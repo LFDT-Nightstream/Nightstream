@@ -11,6 +11,6 @@ import ProtogaLattice.Claims.TwoAccumulator.Scheme
 import ProtogaLattice.Claims.TwoAccumulator.StepCircuit
 import ProtogaLattice.Claims.TwoAccumulator.Work
 
-/-! # Two-accumulator refresh: schedule, reader, work and reverse walk
+/-! # Two-accumulator refresh: step, run, scheme, instance, step circuits and the earlier reader
 
 Deployed v1 uses one slot and its fold limit is unchanged. See `Claims/README.md`. -/

@@ -31,10 +31,12 @@ verifier and retain the selected strategy's stage for the compressed-history the
 
 `two_slot_trace_coverage` and `two_slot_schedule_enforced` are the obligations of the
 two-accumulator refresh. Both take the verifier of frames and terminal states as a parameter,
-since deployed v1 has one slot and no such verifier. Coverage counts only claims on the
-deterministic schedule. `TwoAccumulator.coverage_needs_verifier` and
-`TwoAccumulator.empty_run_covered` show that it fails for a verifier that accepts everything and
-holds for one that accepts only the empty run.
+since deployed v1 has one slot and no such verifier. `TwoAccumulator.scheme_schedule_enforced`
+proves `two_slot_schedule_enforced` for the two-slot scheme's verifier. The proposition stays
+here for any other verifier of frames. `two_slot_trace_coverage` is unproved for the scheme's
+verifier. Coverage counts only claims on the deterministic schedule.
+`TwoAccumulator.coverage_needs_verifier` and `TwoAccumulator.empty_run_covered` show that it
+fails for a verifier that accepts everything and holds for one that accepts only the empty run.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity

@@ -1,7 +1,7 @@
 import ProtogaLattice.Implementation.Folding.TwoSlot.Capture
 import ProtogaLattice.Proofs.Folding.TwoSlot.Bound
 
-/-! # Two-slot reader: inversion, acceptance, round trip and the lane decision -/
+/-! # Two-slot reader: inversion, acceptance, round trip and the light lane step -/
 
 namespace ProtogaLattice.Claims.TwoAccumulator
 

@@ -10,7 +10,7 @@
 | Nebula memory | [Memory argument](Nebula/Memory.lean) and [event binding](Nebula/EventBinding.lean) |
 | Compiler and costs | [Compiler compatibility](Compiler/Compatibility.lean) and [resource bounds](Cost/Bounds.lean) |
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
-| Two-accumulator refresh, outside v1 | [Schedule](TwoAccumulator/Schedule.lean), [reader](TwoAccumulator/Reader.lean), [honest run](TwoAccumulator/LaneRun.lean), [reverse walk](TwoAccumulator/ReverseWalk.lean) and [coverage](TwoAccumulator/Coverage.lean) |
+| Two-accumulator refresh, outside v1 | [Refresh step](TwoAccumulator/Refresh.lean), [run](TwoAccumulator/Chain.lean), [scheme](TwoAccumulator/Scheme.lean), [instance](TwoAccumulator/Instance.lean), [step circuits](TwoAccumulator/StepCircuit.lean), [parameters](TwoAccumulator/Parameters.lean) and the [earlier reader](TwoAccumulator/Reader.lean) with its [coverage](TwoAccumulator/Coverage.lean) |
 | Security | [Deployed verifier](Security/Deployed/Verifier.lean), [reductions](Security/Reductions/) and [open obligations](Security/Open/) |
 
 ## Kind-14 history extraction
@@ -357,7 +357,11 @@ concrete middle-level (root through level 6) checkpoint extractor remain open.
 
 ## Two-accumulator refresh
 
-This family is outside deployed v1. DR-027 still governs v1: one slot, light folds only, at most 64 steps. Neither the compressed final proof nor `LaneFinalProof` carries a two-slot stream, and no deployed verifier checks one. The claims below describe a schedule, an honest run, a reader that recovers openings from a private trace, and a conditional reverse walk. Extracting that trace from a prover that only submits an accepted proof is open.
+This family is outside deployed v1. DR-027 still governs v1: one slot, light folds only, at most 64 steps. Neither the compressed final proof nor `LaneFinalProof` carries a two-slot stream, and no deployed verifier checks one.
+
+A two-slot run keeps two accumulators. A light fold adds one fresh input to the selected slot. When that slot reaches the cap, a refresh replaces the light fold (DR-020, sections 2, 3 and 5). The prover splits the slot's opening into K balanced ternary children and commits to each. The step's sum-check range-checks every child with the fresh input. The verifier checks that the children's commitments recompose to the slot's commitment at radix 3. One fold of K + 1 inputs, the fresh input and the children, then gives the slot's new accumulator at depth zero. K stays a parameter. The claims below are stated for any K and evaluated at 9 and 10.
+
+The claims prove the pieces of this protocol: the refresh step, a run of light and refresh folds, the scheme, its instance over the lane steps, the executable refresh verifier and both step circuits at v1's dimensions. Two links are open. The fold's knowledge soundness `Assumption1` is a hypothesis and not a consequence of the tree extraction. Trace coverage for a prover that only submits an accepted proof is unproved. The last subsection lists both.
 
 ### Schedule
 
@@ -376,43 +380,89 @@ The base application step initializes both slots and counts as zero folds, so n 
 
 `TwoAccumulator.all_depths_bounded` holds for any cap and fold count from the base state. `TwoAccumulator.self_refresh` resets a selected, full refresh slot and keeps the light depth. Both concern the scheduler. Neither says anything about an opening.
 
-The schedule is deterministic. SuperNeo's verified relation is weaker: only its light circuit has a depth guard, so its prover may run the refresh circuit at any depth ([SPEC.md Algorithm 3](https://github.com/LFDT-Nightstream/SuperNeo-deprecated/blob/96fddfbc260ae200ef2796ad1af672c6315b38c1/SPEC.md#L418-L425), SECURITY_MODEL.md trust item 4). The reader below rejects an early refresh. `OpenSecurity.two_slot_schedule_enforced` names the missing property of a verifier.
+The schedule is deterministic. SuperNeo's verified relation is weaker: only its light circuit has a depth guard, so its prover may run the refresh circuit at any depth ([SPEC.md Algorithm 3](https://github.com/LFDT-Nightstream/SuperNeo-deprecated/blob/96fddfbc260ae200ef2796ad1af672c6315b38c1/SPEC.md#L418-L425), SECURITY_MODEL.md trust item 4). The scheme here guards both circuits. [TwoAccumulator/Scheme.lean](TwoAccumulator/Scheme.lean) states what its fold verifier accepts.
 
-### Honest run on the lane step
+- `TwoAccumulator.verify_iff` characterizes `NIFS.V`. It accepts when the fresh instance has the kind of the circuit that ran last, the proof has the kind that the schedule selects, the selected depth is at most the cap, and the selected fold accepts on the selected slot.
+- `TwoAccumulator.refresh_at_cap` and `TwoAccumulator.light_below_cap` say that an accepted refresh finds its slot at depth exactly the cap and an accepted light fold finds it below the cap.
+- `TwoAccumulator.scheme_schedule_enforced` proves `OpenSecurity.two_slot_schedule_enforced` for `schemeVerifier`, the scheme's verifier on frames and a terminal state. Its verdict says that some terminal slot witnesses pass the final check.
+- `TwoAccumulator.lane_schedule_enforced` gives the same property for the verifier of `LaneTwoSlotIVC` that checks the claim's two terminal witnesses.
 
-`TwoAccumulator.lane_run_decides` in [TwoAccumulator/LaneRun.lean](TwoAccumulator/LaneRun.lean) runs both slots over the executable lane step. A light fold applies `laneHonestStep` to the selected slot. A refresh first resets that slot with `TwoAccumulator.rebase_decides`, then applies the same step. For a cap of at most 64 and any number of valid inputs, the lane decision accepts each slot at bound 1,408 + 128 · depth, and both depths stay within the cap. An input is valid when its fresh witness is ternary and satisfies the CCS on its public state, and its ten reset coins are short.
+### Refresh step
 
-The theorem also places one further input, not yet folded, in the fresh lane relation at bound one. This is the pending claim that SuperNeo's terminal carries for the last step. Here both circuit kinds use one CCS, the reset coins are inputs and not transcript outputs, and the reader's `Terminal` holds only the schedule and the two slot commitments. A terminal statement that binds the pending claim to the circuit that just ran is not modelled.
+[TwoAccumulator/Refresh.lean](TwoAccumulator/Refresh.lean) covers one refresh on the lane cube, for any ring with a coefficient representation, any radix d and any K ≥ 1.
 
-The reset uses ten balanced ternary digits mixed by ten short challenges, followed by one fold challenge. This reset has no SuperNeo source, and no tree bound or binding-route count exists for its eleven challenges. DR-027 records the limits that the deleted v1 refresh set. They do not carry over.
+- `TwoAccumulator.refresh_step_complete` accepts the honest prover. It takes children of norm at most b − 1 whose parent is in `LaneAccRel` and a fresh witness in `CCSFreshRelLane` with bound b − 1. The output witness is the challenge-weighted sum of the fresh witness and the children, and the output accumulator is in `LaneAccRel` with bound (K + 1) · T · (b − 1). The parent's own bound does not enter the output bound. This is how the refresh resets the norm.
+- `TwoAccumulator.refresh_count` fixes the openings. If they fail `LaneRefreshValid`, a prover is accepted with claims exact for them on at most (laneUnits + K + ℓ₂) · |S|^(2ℓ + ℓ₀ + ℓ₂ + 1) of the |S|^(2ℓ + ℓ₀ + ℓ₂ + 2) paths.
+- `TwoAccumulator.refresh_tree_extract` is special soundness on trees. The tree has K + 1 values of the batching challenge θ, three of γ, and at each node a star of K + 2 fold challenge vectors in which each input is rewound on its own coordinate. If the step accepts at every leaf with output bound γ, each break between two nodes' openings is zero or a Module-SIS solution at norm 8 · T · γ. If every break is zero, the fresh opening is valid and the parent of the extracted children opens the slot's commitment in `LaneAccRel` with bound (b − 1) · ∑_{j < K} d^j. That bound does not depend on γ.
 
-### Reader
+### Run of light and refresh folds
 
-`extract` in [the reader](../Implementation/Folding/TwoSlot/History.lean) takes a fixed commitment key, a depth cap, an expected terminal state, an ordered list of frames and a separate private stream. Each frame names the selected slot, the fold kind, the challenge, the fresh commitment and the resulting commitment. A refresh also carries the ten mixing challenges. The stream supplies the updated slot's mixed opening after each fold.
+[TwoAccumulator/Chain.lean](TwoAccumulator/Chain.lean) extracts backwards over a whole run. Write γ(d) = γ_max + (cap − d) · T · (b − 1) for the extraction bound of a slot at depth d.
 
-For each frame the reader computes the scheduled slot and fold kind. It uses the prior opening directly on a light fold and the rebased opening on a refresh. Call that vector `seed`. The equation is `out = seed + c · fresh`. The reader solves for `fresh`, checks that its norm is at most one, checks both commitments and updates the selected slot.
+- `TwoAccumulator.chain_extract` takes an accepted tree of a two-slot run and a valid rewinding strategy. Every break of a light node that folds a slot at depth d is zero or a Module-SIS solution at norm 6 · T · γ(d + 1). Every break of a refresh node is zero or a solution at norm 8 · T · γ(0). If every break is zero, both slots at every node open in `LaneAccRel` with bound γ of their depth, and every fresh opening is in `CCSFreshRelLane` with bound b − 1. No bound depends on the number of folds or refreshes.
+- `TwoAccumulator.chain_dichotomy` states the same result as one alternative: some node has a break that solves Module-SIS at norm 8 · T · γ(0), or every slot at every node opens and every fresh opening is valid.
+- `TwoAccumulator.chain_norms` evaluates the bounds at T = 128, b = 2, radix 3, cap 64 and γ_max = (3^K − 1) / 2. They are `Params.TwoSlot.gamma K`, `Params.TwoSlot.lightNode K` and `Params.TwoSlot.refreshNode K`.
+- `TwoAccumulator.honest_tree_accepted` accepts the honest prover's tree at every node for any number of fresh inputs. A slot at depth d holds a witness within (K + 1 + d) · T · (b − 1). The hypotheses ask that this bound at the cap fits K digits and that the final check allows it.
 
-- `TwoAccumulator.reciprocal_mul` proves the executable inverse correct for every nonzero v1 challenge. The reader rejects a zero or out-of-range challenge, so a success bound for an adversary must account for the zero case.
-- `TwoAccumulator.extract_iff` characterizes success for arbitrary frames and observations: matching lengths, the scheduled slot and mode, checked norms and commitments, the opening equations and both terminal slots. It does not check application constraints or derive challenges from proof bytes.
+These are statements about trees of accepting transcripts. They assume nothing about Module-SIS. A soundness bound for a prover needs Module-SIS to be hard at the two node norms, and a rewinding argument that builds the tree from the prover.
+
+[TwoAccumulator/Parameters.lean](TwoAccumulator/Parameters.lean) holds the numbers.
+
+| K | Digit range (3^K − 1) / 2 | Honest bound at depth 64 | Loosest extraction bound γ(0) | Refresh node norm 8 · T · γ(0) | Largest light node norm 6 · T · γ(1) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 9 | 9,841 | 9,472 | 18,033 | 18,465,792 | 13,751,040 |
+| 10 | 29,524 | 9,600 | 37,716 | 38,621,184 | 28,867,584 |
+
+`TwoAccumulator.bounds_nine`, `TwoAccumulator.bounds_ten`, `TwoAccumulator.node_norms_nine` and `TwoAccumulator.node_norms_ten` prove the rows. `TwoAccumulator.honest_within_extraction` puts the honest bound of every depth inside the extraction bound once the honest bound at the cap fits K digits. `TwoAccumulator.light_loosens_by_expansion` and `TwoAccumulator.light_node_le_refresh_node` relate the bounds across depths. The refresh node norm is the largest of a run.
+
+### Scheme and instance
+
+The two-slot scheme is one instance of Construction 2, so Lemma 17 applies to it unchanged. [TwoAccumulator/Instance.lean](TwoAccumulator/Instance.lean) states the results for `LaneTwoSlotIVC`, the scheme with the lane accumulator in both slots.
+
+- `TwoAccumulator.state_hash_binds` shows that the state hash binds both slots, both depths and the circuit that ran last. Two different inputs with one hash give a collision of the sponge or of the accumulator digest on one slot.
+- `TwoAccumulator.lane_knowledge_sound` is Lemma 17's conclusion for claims of any number of steps. It assumes `Assumption1`, the fold's knowledge soundness with error ε for the relations at `Params.TwoSlot.gamma K`, and `Closed`, closure of the stage class under one extraction. It also takes both step circuits sound for their layouts, a cap of at most 64 and an honest bound at depth 64 that fits K digits. The conclusion is a chain of efficient extractors that fails on at most an n · ε share of tapes for claims of at most n steps.
+- `TwoAccumulator.lane_complete` accepts the honest prover's final proof for every valid run of fewer than q steps, through every refresh. It takes both step circuits complete for their layouts.
+
+### Executable refresh verifier
+
+[TwoAccumulator/RefreshVerifier.lean](TwoAccumulator/RefreshVerifier.lean) ties `laneRefreshFsVerify`, the verifier on proof bytes, to the refresh step.
+
+- `TwoAccumulator.refresh_verifier_iff` reads acceptance with an output that opens at a witness as the step's `LaneRefreshStepAccepts` at the challenges that the transcript derives.
+- `TwoAccumulator.refresh_verifier_honest` accepts the honest proof and puts its output in `LaneAccRel` with bound (K + 1) · T · (b − 1).
+- `TwoAccumulator.light_rejects_refresh_proof` shows that the light verifier rejects every byte string that the refresh verifier accepts. The two proofs have different lengths.
+
+### Step circuits at v1
+
+[TwoAccumulator/StepCircuit.lean](TwoAccumulator/StepCircuit.lean) discharges the two circuit hypotheses of the instance at v1's dimensions: 2^19 key columns, κ = 17, cap 64 and b = 2. The light step circuit carries the guard depth < 64 and the refresh one the guard depth = 64.
+
+- `TwoAccumulator.step_circuits_sound` proves `StepSound` for both kinds, for every application block whose rows fit after the refresh step circuit.
+- `TwoAccumulator.step_circuits_complete` proves `StepComplete` for both kinds on the span layouts, for every block that fits its rows, columns and spans.
+
+| Step circuit | Columns | Rows | Claim |
+| --- | ---: | ---: | --- |
+| Light | 118,864 | 118,936 | `TwoAccumulator.light_step_size` |
+| Refresh, K = 9 | 285,568 | 286,852 | `TwoAccumulator.refresh_step_size_nine` |
+| Refresh, K = 10 | 304,146 | 305,444 | `TwoAccumulator.refresh_step_size_ten` |
+
+The one-slot F′ of deployed v1 takes 93,783 columns and 93,854 rows. `tests/V1/TwoSlotClosed.lean` assembles both circuits into the instance at K = 9 and K = 10 and states knowledge soundness and completeness there with no step-circuit hypothesis. `Assumption1` and closure remain hypotheses of those targets.
+
+### Earlier coin-based reader
+
+The claims in [TwoAccumulator/Reader.lean](TwoAccumulator/Reader.lean), [TwoAccumulator/Work.lean](TwoAccumulator/Work.lean), [TwoAccumulator/ReverseWalk.lean](TwoAccumulator/ReverseWalk.lean) and [TwoAccumulator/Coverage.lean](TwoAccumulator/Coverage.lean) predate the range-checked refresh. They describe a reader that recovers openings from a private trace, and a conditional reverse walk.
+
+The reader models a refresh as the earlier reset: ten balanced ternary digits of the parent, recomputed by the reader and mixed by ten coins that the frame carries, with a fixed bound of 29,524 on the parent and the output. That reset has no range check on prover-supplied digits and no extraction that resets the norm. Its honest run on the lane step and its lane decision have been deleted. The reader stays because `OpenSecurity.two_slot_trace_coverage` is stated over it. No theorem relates its refresh frame to the range-checked refresh, and its ten digits cannot match a refresh with nine children.
+
+`extract` in [the reader](../Implementation/Folding/TwoSlot/History.lean) takes a fixed commitment key, a depth cap, an expected terminal state, an ordered list of frames and a separate private stream. Each frame names the selected slot, the fold kind, the challenge, the fresh commitment and the resulting commitment. A refresh also carries the ten mixing challenges. The stream supplies the updated slot's mixed opening after each fold. For each frame the reader computes the scheduled slot and fold kind, solves `out = seed + c · fresh` for `fresh`, checks its norm and both commitments, and updates the selected slot.
+
+- `TwoAccumulator.reciprocal_mul` proves the executable inverse correct for every nonzero v1 challenge. The reader rejects a zero or out-of-range challenge.
+- `TwoAccumulator.extract_iff` characterizes success for arbitrary frames and observations. It does not check application constraints or derive challenges from proof bytes.
 - `TwoAccumulator.accepted_depths` gives the terminal schedule and its depth bound on acceptance.
-- `TwoAccumulator.roundtrip` proves exact recovery from the honest recorder for any number of folds at a cap of at most 64.
-- `TwoAccumulator.recover_lane_step` recovers the fresh witness from the honest lane step's input and output openings when its challenge is short and nonzero.
-- `TwoAccumulator.mixed_of_extracted` regenerates the observations from any extracted history at fixed frames. With `TwoAccumulator.extract_iff` this makes the observations witness-equivalent on accepted inputs. Treat the whole capture as private. Keep it out of the public proof and logs.
+- `TwoAccumulator.roundtrip` proves exact recovery from the reader's own recorder for any number of folds at a cap of at most 64. The recorder mixes with coins taken as inputs.
+- `TwoAccumulator.recover_lane_step` recovers the fresh witness from the honest light lane step's input and output openings when its challenge is short and nonzero.
+- `TwoAccumulator.mixed_of_extracted` regenerates the observations from any extracted history at fixed frames. Treat the whole capture as private. Keep it out of the public proof and logs.
+- `TwoAccumulator.recovered_history`, `TwoAccumulator.extraction_linear`, `TwoAccumulator.ring_budget` and `TwoAccumulator.record_and_extract_linear` price the reader given the trace. A recorded run of n folds costs exactly 2n + 1 control units, and ring products at width m and rank κ number at most n(2κm + 11m + 4098) + 2κm + 1. They do not price acquiring the trace from a prover.
 
-The reader's 29,524 check on the parent and the output is an honest-run bound. No claim states at what norm an extracted predecessor opens, or what Module-SIS norm binding needs for a two-slot chain. In SuperNeo the light predecessor opens at the successor bound plus 128, the refresh recovers below B, and the chain norm is 25,165,824. The corresponding statement for this reader is open and has no Lean proposition yet.
-
-### Work
-
-- `TwoAccumulator.recovered_history` gives exactly 2n + 1 control units for an honest recorded run of n folds.
-- `TwoAccumulator.extraction_linear` bounds accepted and rejected runs by n(C + 2) + C + 1 for a constant C that depends on the dimensions, cap and prices.
-- `TwoAccumulator.ring_budget` charges ring products at width m and rank κ: at most n(2κm + 11m + 4098) + 2κm + 1. This is an operation count. It does not measure processor time.
-- `TwoAccumulator.record_and_extract_linear` includes recording from the honest prover's inputs.
-
-These claims price the reader given the trace. They do not price acquiring the trace from a prover.
-
-### Reverse walk
-
-[TwoAccumulator/ReverseWalk.lean](TwoAccumulator/ReverseWalk.lean) keeps six conditional results adapted from SuperNeo's [reverse stages](https://github.com/LFDT-Nightstream/SuperNeo-deprecated/blob/96fddfbc260ae200ef2796ad1af672c6315b38c1/formal/nightstream-fprime/NightstreamFPrime/Spec/HyperNova/ReverseStages.lean).
+[TwoAccumulator/ReverseWalk.lean](TwoAccumulator/ReverseWalk.lean) keeps conditional results adapted from SuperNeo's [reverse stages](https://github.com/LFDT-Nightstream/SuperNeo-deprecated/blob/96fddfbc260ae200ef2796ad1af672c6315b38c1/formal/nightstream-fprime/NightstreamFPrime/Spec/HyperNova/ReverseStages.lean). They do not mention the reader or a reset.
 
 | Claim | What it establishes |
 | --- | --- |
@@ -423,22 +473,19 @@ These claims price the reader given the trace. They do not price acquiring the t
 | `TwoAccumulator.light_predecessor` | Given a linear commitment, the output equation and a fresh opening, subtraction yields a parent opening. |
 | `TwoAccumulator.weighted_predecessor` | Given every child opening and the weighted commitment equation, recomposition yields a parent opening, for any digit count. |
 
-`TwoAccumulator.refresh_predecessor` is the 14-digit instance, SuperNeo's binary split. The reader here uses the ten-digit balanced ternary reset. Both predecessor results give a commitment opening only. Neither bounds a norm.
+`TwoAccumulator.refresh_predecessor` is the 14-digit instance, SuperNeo's binary split. The predecessor results give a commitment opening only. `TwoAccumulator.chain_extract` gives the opening with its norm.
 
 ### What remains open
 
-Two propositions in [Security/Open/Security.lean](Security/Open/Security.lean) register the obligations. Both take the verifier of frames and terminal states as a parameter, because v1 has none.
+**From tree extraction to `Assumption1`.** `TwoAccumulator.lane_knowledge_sound` assumes `Assumption1` and `Closed` for the two-slot scheme. `TwoAccumulator.chain_extract` extracts from a tree of accepting transcripts. No claim derives `Assumption1` from it. That step needs a rewinding extractor with its success probability and running time, the Fiat-Shamir transform of the refresh and light steps, and Module-SIS at the node norms 6 · T · γ(d + 1) and 8 · T · γ(0). It has no Lean proposition in [Security/Open/Security.lean](Security/Open/Security.lean) yet.
 
-- `OpenSecurity.two_slot_trace_coverage`: every prover within a machine profile has an extractor within a second profile whose stream the reader accepts, except with probability ε over the seed, the prover's tape and the extractor's coins. It counts claims of at most a stated depth that the verifier accepts on the deterministic schedule.
-- `OpenSecurity.two_slot_schedule_enforced`: the verifier accepts no claim off the deterministic schedule.
+**Long-run coverage.** `OpenSecurity.two_slot_trace_coverage` says that every prover within a machine profile has an extractor within a second profile whose stream the reader accepts, except with probability ε over the seed, the prover's tape and the extractor's coins. It counts claims of at most a stated depth that the verifier accepts on the deterministic schedule. It is proved only for a verifier that accepts the empty run: `TwoAccumulator.empty_run_covered`. `TwoAccumulator.coverage_needs_verifier` shows that it fails for a verifier that accepts everything. `TwoAccumulator.walk_loss_from_coverage` is the conditional bridge: under coverage with error ε, a reverse walk that meets the hypotheses of `TwoAccumulator.closure_by_comparison` outside the missed draws returns a bad history with probability at most ε plus the stage comparisons. The proposition is stated over the earlier coin-based reader. A statement for the range-checked refresh needs a reader for K children first.
 
-`TwoAccumulator.coverage_needs_verifier` shows that coverage fails for a verifier that accepts everything, and `TwoAccumulator.empty_run_covered` that it holds with no loss for a verifier that accepts only the empty run. `TwoAccumulator.walk_loss_from_coverage` is the conditional bridge: under coverage with error ε, a reverse walk that meets the hypotheses of `TwoAccumulator.closure_by_comparison` outside the missed draws returns a bad history with probability at most ε plus the stage comparisons.
+**Schedule for other verifiers.** `OpenSecurity.two_slot_schedule_enforced` takes the verifier as a parameter. It is proved for `schemeVerifier` by `TwoAccumulator.scheme_schedule_enforced` and for the verifier that accepts only the empty run by `TwoAccumulator.empty_run_scheduled`. It stays in the list of open propositions as a predicate, like `OpenSecurity.adaptive_evidence_reduction`: any other verifier of frames, such as a deployed one, has to prove it. v1 has no such verifier.
 
 Coverage has to overcome two obstacles that SuperNeo records ([SECURITY_MODEL.md](https://github.com/LFDT-Nightstream/SuperNeo-deprecated/blob/96fddfbc260ae200ef2796ad1af672c6315b38c1/formal/nightstream-fprime/SECURITY_MODEL.md#L1065-L1080), trust item 3 and adversary 3). Stage j + 1 runs the extractor of stage j, which may rerun stage j. Cost therefore grows with depth, and no random-oracle closure premise exists because a stage's query bound grows with its depth. The step circuits evaluate the fixed Poseidon2 permutation, so a random-oracle result for one fold bounds no deployed recursive check. SuperNeo's [IvcWalk.covered](https://github.com/LFDT-Nightstream/SuperNeo-deprecated/blob/96fddfbc260ae200ef2796ad1af672c6315b38c1/formal/nightstream-fprime/NightstreamFPrime/Export/BoundedDepth/IvcWalk.lean#L598) uses its own terminal relation and depth bound and leaves the cost of composing extractors to the caller.
 
-Statement binding is also missing. SuperNeo binds the running claim to each fold only through the prior state digest in the fresh public input (PriorLink, SuperNeo PR #155), with a state-collision term, and binds the inactive slot through its prior digest word. A `Frame` here has no prior-state link. A soundness statement needs that link, its collision term, and a binding of the application transitions to the verified statement.
-
-`tests/Exec/ExecTwoSlotReader.lean` exercises the first self-refresh at a small cap, a polynomial challenge, and malformed frames and openings on a one-row key. To cross the first self-refresh at depth 64 with the same fixture, run this from `formal/` after the build.
+`tests/Exec/ExecTwoSlotReader.lean` exercises the reader on the first self-refresh at a small cap, a polynomial challenge, and malformed frames and openings on a one-row key. To cross the first self-refresh at depth 64 with the same fixture, run this from `formal/` after the build.
 
 ```sh
 lake env lean --stdin <<'LEAN'

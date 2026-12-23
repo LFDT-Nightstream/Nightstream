@@ -494,7 +494,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [IVC.lean](ProtogaLattice/Claims/IVC.lean): IVC for one step function
 * [Nebula.lean](ProtogaLattice/Claims/Nebula.lean): Nebula memory checking
 * [Security.lean](ProtogaLattice/Claims/Security.lean): Deployed security, reductions and open obligations
-* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: schedule, reader, work and reverse walk
+* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, step circuits and the earlier reader
 
 `ProtogaLattice/Claims/CCS/`
 
@@ -626,11 +626,17 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/TwoAccumulator/`
 
+* [Chain.lean](ProtogaLattice/Claims/TwoAccumulator/Chain.lean): The two-slot run on the lane cube: extraction over light and refresh folds, and the honest tree
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
-* [LaneRun.lean](ProtogaLattice/Claims/TwoAccumulator/LaneRun.lean): Honest two-slot run: the lane decision on both slots after any number of folds
-* [Reader.lean](ProtogaLattice/Claims/TwoAccumulator/Reader.lean): Two-slot reader: inversion, acceptance, round trip and the lane decision
+* [Instance.lean](ProtogaLattice/Claims/TwoAccumulator/Instance.lean): The two-slot IVC over the lane steps: state hash, knowledge soundness and completeness
+* [Parameters.lean](ProtogaLattice/Claims/TwoAccumulator/Parameters.lean): Norm bounds of the two-slot schedule at `T = 128` and cap `64`
+* [Reader.lean](ProtogaLattice/Claims/TwoAccumulator/Reader.lean): Two-slot reader: inversion, acceptance, round trip and the light lane step
+* [Refresh.lean](ProtogaLattice/Claims/TwoAccumulator/Refresh.lean): The refresh step on the lane cube: counting, completeness and extraction from a tree
+* [RefreshVerifier.lean](ProtogaLattice/Claims/TwoAccumulator/RefreshVerifier.lean): The executable refresh verifier: its specification, the honest step and proofs of the other kind
 * [ReverseWalk.lean](ProtogaLattice/Claims/TwoAccumulator/ReverseWalk.lean): Reverse walk: read cost, loss, stage comparison and predecessor openings
 * [Schedule.lean](ProtogaLattice/Claims/TwoAccumulator/Schedule.lean): Two-slot schedule: depth bounds and the refresh of the refresh slot
+* [Scheme.lean](ProtogaLattice/Claims/TwoAccumulator/Scheme.lean): The two-slot IVC scheme: what its fold verifier accepts and the schedule it enforces
+* [StepCircuit.lean](ProtogaLattice/Claims/TwoAccumulator/StepCircuit.lean): The two step circuits of the two-slot IVC at v1: soundness, completeness and sizes
 * [Work.lean](ProtogaLattice/Claims/TwoAccumulator/Work.lean): Two-slot reader and recorder: linear work bounds
 
 `ProtogaLattice/Foundations/Commitments/`
@@ -2206,8 +2212,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Comparison.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Comparison.lean): Comparing the local reader with one reference answer per stage
 * [Coverage.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Coverage.lean): Trace coverage for a two-slot prover: the open obligation and its limits
 * [CoverageLoss.lean](ProtogaLattice/Proofs/Folding/TwoSlot/CoverageLoss.lean): The reverse walk's loss under trace coverage
-* [Lane.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Lane.lean): Connection to the executable lane step and checked lane reset
-* [LaneRun.lean](ProtogaLattice/Proofs/Folding/TwoSlot/LaneRun.lean): The honest two-slot run over the executable lane step
+* [Lane.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Lane.lean): Connection of the reader to the executable lane step
 * [OpenedCoverage.lean](ProtogaLattice/Proofs/Folding/TwoSlot/OpenedCoverage.lean): Trace coverage for a verifier that checks the terminal slot witnesses
 * [Predecessor.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Predecessor.lean): Light subtraction and weighted refresh recomposition
 * [Products.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Products.lean): Fixed-width budget for v1 ring products and list traversal

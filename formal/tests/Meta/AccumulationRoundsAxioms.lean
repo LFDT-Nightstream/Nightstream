@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.PolyFn
 import ProtogaLattice.Proofs.Accumulation.Hash.PartialSum
 import ProtogaLattice.Proofs.Accumulation.Hash.FirstRound
 import ProtogaLattice.Proofs.Accumulation.Hash.SecondRound
+import ProtogaLattice.Proofs.Accumulation.Hash.PartialFold
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the round functions of the two sum-checks of hash-based accumulation -/
@@ -69,3 +70,21 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_full
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondRound_truth
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eqVal_cons
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mlFold_cons
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mlFold_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldHead_apply_pairGen
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldHead_mem
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.encode_foldHead
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.levelSummand_cons
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.headRound_levelSummand
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.levelSummand_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eqVal_update
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mlFold_update
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mixPoint_nil
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mixPoint_of_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mixPoint_append
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_nil
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_full
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_append
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_append_pairGen

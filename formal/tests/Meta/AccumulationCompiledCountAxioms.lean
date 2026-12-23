@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Count
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.QueryBound
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the counting side of the compiled accumulation step -/
@@ -36,3 +37,30 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_firstRoundBad_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_secondRoundBad_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_midBad_le_midBound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.val_succPos
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.absorbCalls_snd
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.squeezeCalls_snd
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.squeezeCalls_zero_fst
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.squeezeCalls_full_fst
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.hashCalls_eq
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Costs.nil
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Costs.append
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Costs.calls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.costs_pair
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_encK
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_encVec
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_encClaim
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_encStatement
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.costs_roundOps
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.costs_transcriptOps
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.calls_transcriptOps
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.collectStep_ensures
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.collectStep_queryBound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldlM_collectStep_queryBound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.queryBound_squeezesM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.queryBound_hashVec
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.queryBound_pathDigestM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.queryBound_opensM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.verify_queryBound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_trace_pathDigestM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.not_verify_queryBound

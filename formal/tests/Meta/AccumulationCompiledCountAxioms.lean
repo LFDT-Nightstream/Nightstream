@@ -37,6 +37,10 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_firstRoundBad_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_secondRoundBad_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_midBad_le_midBound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.treeError_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spongeError_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.walkError_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mul_div_le_walkError
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.val_succPos
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.absorbCalls_snd
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.squeezeCalls_snd

@@ -27,9 +27,12 @@ draws of the same squeeze. Each count is a bound `β` on `#(bad h x)` in the for
 * `headBad`, `roundBad`, `midBad`, `rateBad`: the bad lists of each squeeze, and the bad rates of
   a challenge of one element of `K`. `card_headBad_le`, `card_roundBad_le`, `card_midBad_le`,
   `card_rateBad_le`.
-* `headBound`, `roundBound`, `midBound`, `finalBound`: the numbers `β` at the bad sets of
-  `stepGame`. `card_headBad_le_headBound`, `card_firstRoundBad_le`, `card_midBad_le_midBound`,
-  `card_secondRoundBad_le`.
+* `headBound`, `roundBound`, `midBound`, and `2` for the second sum-check: the numbers `β` at
+  the bad sets of `stepGame`. `card_headBad_le_headBound`, `card_firstRoundBad_le`,
+  `card_midBad_le_midBound`, `card_secondRoundBad_le`.
+* `treeError_le_mul`, `spongeError_le_mul`, `walkError_le_mul`, `mul_div_le_walkError`: each
+  term of `Duplex.compileError` at `N ≤ B` queries is `N` times a rate at `B`, and the bad
+  tuples of a draw of `b` blocks enter through their density.
 
 The shift queries are the only draw whose decoding is not a bijection: an element of `F` names
 the position `val x mod 2^ν`, and a set of `t` positions of density `ε` is named by a set of
@@ -656,5 +659,116 @@ theorem card_midBad_le_midBound (hval : Function.Injective Z.val)
   Nat.le_floor (Z.card_midBad_le hval hlt _ T (density_shiftBad_le _ _ _ _))
 
 end CompiledStep
+
+/-! ## The error terms as a rate per query -/
+
+/-- `Duplex.treeError` at `N ≤ B` queries is at most `N` times its rate at `B`. -/
+theorem treeError_le_mul (ρ a m Cc D : ℕ) {N B : ℕ} (hN : N ≤ B) :
+    Duplex.treeError ρ a m Cc D N ≤
+      N * (((B + ρ : ℕ) : ℚ) / (Cc - 1 : ℕ) +
+        (((a + 1) * B + 2 * (a + m) : ℕ) : ℚ) / (D : ℕ)) := by
+  rw [Duplex.treeError, mul_add (N : ℚ), ← mul_div_assoc, ← mul_div_assoc, ← Nat.cast_mul,
+    ← Nat.cast_mul]
+  refine add_le_add (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _))
+    (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _))
+  · have h : N ^ 2 + ρ * N ≤ N * (B + ρ) := by nlinarith
+    exact_mod_cast h
+  · have h : (a + 1) * (N * (N - 1)) + 2 * (a + m) * N ≤ N * ((a + 1) * B + 2 * (a + m)) := by
+      have h1 : N - 1 ≤ B := by omega
+      nlinarith [Nat.mul_le_mul_left ((a + 1) * N) h1]
+    exact_mod_cast h
+
+/-- `Duplex.spongeError` at `N ≤ B` queries is at most `N` times its rate at `B`. -/
+theorem spongeError_le_mul (ρ β Rr Cc : ℕ) {N B : ℕ} (hN : N ≤ B) :
+    Duplex.spongeError ρ β Rr Cc N ≤
+      N * (((B + ρ : ℕ) : ℚ) / (Cc - 1 : ℕ) + ((β * Cc : ℕ) : ℚ) / (Rr * (Cc - 1) : ℕ)) := by
+  rw [Duplex.spongeError, mul_add (N : ℚ), ← mul_div_assoc, ← mul_div_assoc, ← Nat.cast_mul,
+    ← Nat.cast_mul]
+  refine add_le_add (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)) (le_of_eq ?_)
+  · have h : N ^ 2 + ρ * N ≤ N * (B + ρ) := by nlinarith
+    exact_mod_cast h
+  · push_cast
+    ring
+
+/-- `Duplex.walkError` at `N ≤ B` queries, for a draw of `b` blocks whose bad tuples of rates have
+density at most `δ`, is at most `N` times the collisions' rate at `B` plus
+`δ / (1 − b (B + b)/(Rr · Cc))`. No power of `b` remains to evaluate. -/
+theorem walkError_le_mul (Rr Cc b βb : ℕ) {N B : ℕ} (hN : N ≤ B) (hR : 0 < Rr) (hC : 0 < Cc)
+    {δ : ℚ} (hδ : (βb : ℚ) ≤ δ * (Rr : ℚ) ^ b) (hroom : b * (B + b) < Rr * Cc) :
+    Duplex.walkError Rr Cc N b βb ≤
+      N * (((b * ((2 * (B + b) + 1) * Rr) : ℕ) : ℚ) / (Rr * Cc - B - b + 1 : ℕ) +
+        δ / (1 - ((b * (B + b) : ℕ) : ℚ) / (Rr * Cc : ℕ))) := by
+  have hRq : (0 : ℚ) < Rr := by exact_mod_cast hR
+  have hCq : (0 : ℚ) < Cc := by exact_mod_cast hC
+  have hM : (0 : ℚ) < (Rr * Cc : ℕ) := by exact_mod_cast Nat.mul_pos hR hC
+  have hδ0 : 0 ≤ δ := by
+    by_contra h
+    have : δ * (Rr : ℚ) ^ b < 0 := mul_neg_of_neg_of_pos (not_le.mp h) (pow_pos hRq b)
+    linarith [(Nat.cast_nonneg βb : (0 : ℚ) ≤ βb)]
+  have hDB : (0 : ℚ) < (Rr * Cc - B - b + 1 : ℕ) := by exact_mod_cast Nat.succ_pos _
+  have hD : (0 : ℚ) < (Rr * Cc - N - b + 1 : ℕ) := by exact_mod_cast Nat.succ_pos _
+  have hx : ((b * (B + b) : ℕ) : ℚ) / (Rr * Cc : ℕ) < 1 := by
+    rw [div_lt_one hM]
+    exact_mod_cast hroom
+  rw [Duplex.walkError, MultiBlock.walkRate]
+  refine mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) (Nat.cast_nonneg _)
+  · refine div_le_div₀ (Nat.cast_nonneg _) ?_ hDB ?_
+    · have h : b * ((2 * (N + b) + 1) * Rr) ≤ b * ((2 * (B + b) + 1) * Rr) := by gcongr
+      exact_mod_cast h
+    · have h : Rr * Cc - B - b + 1 ≤ Rr * Cc - N - b + 1 := by omega
+      exact_mod_cast h
+  · have hratio : 1 - ((b * (B + b) : ℕ) : ℚ) / (Rr * Cc : ℕ) ≤
+        (((Rr * Cc - N - b + 1 : ℕ) : ℚ) / (Rr * Cc : ℕ)) ^ b := by
+      rcases Nat.eq_zero_or_pos b with rfl | hb
+      · simp
+      · have hy : ((B + b : ℕ) : ℚ) / (Rr * Cc : ℕ) ≤ 1 := by
+          rw [div_le_one hM]
+          have h : B + b ≤ Rr * Cc := by nlinarith
+          exact_mod_cast h
+        have hbern := one_add_mul_le_pow (a := -(((B + b : ℕ) : ℚ) / (Rr * Cc : ℕ)))
+          (by linarith) b
+        have hbase : 1 + -(((B + b : ℕ) : ℚ) / (Rr * Cc : ℕ)) ≤
+            ((Rr * Cc - N - b + 1 : ℕ) : ℚ) / (Rr * Cc : ℕ) := by
+          rw [le_div_iff₀ hM, add_mul, one_mul, neg_mul, div_mul_cancel₀ _ hM.ne']
+          have h : Rr * Cc ≤ (Rr * Cc - N - b + 1) + (B + b) := by omega
+          have h' : ((Rr * Cc : ℕ) : ℚ) ≤ ((Rr * Cc - N - b + 1 : ℕ) : ℚ) + ((B + b : ℕ) : ℚ) := by
+            exact_mod_cast h
+          linarith
+        have hpow := pow_le_pow_left₀ (by linarith) hbase b
+        refine le_trans ?_ (hbern.trans hpow)
+        push_cast
+        apply le_of_eq
+        ring
+    have hpos : 0 < 1 - ((b * (B + b) : ℕ) : ℚ) / (Rr * Cc : ℕ) := by linarith
+    calc ((βb * Cc ^ b : ℕ) : ℚ) / ((Rr * Cc - N - b + 1) ^ b : ℕ)
+        ≤ δ * (Rr : ℚ) ^ b * (Cc : ℚ) ^ b / ((Rr * Cc - N - b + 1 : ℕ) : ℚ) ^ b := by
+          push_cast
+          exact div_le_div_of_nonneg_right
+            (mul_le_mul_of_nonneg_right hδ (pow_nonneg hCq.le b)) (pow_nonneg (by positivity) b)
+      _ = δ / (((Rr * Cc - N - b + 1 : ℕ) : ℚ) / (Rr * Cc : ℕ)) ^ b := by
+          rw [div_pow, Nat.cast_mul Rr Cc, mul_pow]
+          field_simp
+      _ ≤ δ / (1 - ((b * (B + b) : ℕ) : ℚ) / (Rr * Cc : ℕ)) :=
+          div_le_div_of_nonneg_left hδ0 hpos hratio
+
+/-- `Duplex.walkError` is at least `N` times the density of the bad tuples of rates. -/
+theorem mul_div_le_walkError (Rr Cc N b βb : ℕ) (hb : 0 < b) (hR : 0 < Rr) (hC : 0 < Cc) :
+    (N : ℚ) * ((βb : ℚ) / (Rr : ℚ) ^ b) ≤ Duplex.walkError Rr Cc N b βb := by
+  have hRq : (0 : ℚ) < Rr := by exact_mod_cast hR
+  have hCq : (0 : ℚ) < Cc := by exact_mod_cast hC
+  have hD : (0 : ℚ) < (Rr * Cc - N - b + 1 : ℕ) := by exact_mod_cast Nat.succ_pos _
+  have hDM : ((Rr * Cc - N - b + 1 : ℕ) : ℚ) ≤ (Rr : ℚ) * Cc := by
+    have h : Rr * Cc - N - b + 1 ≤ Rr * Cc := by
+      have := Nat.mul_pos hR hC
+      omega
+    exact_mod_cast h
+  rw [Duplex.walkError, MultiBlock.walkRate]
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  refine le_trans ?_ (le_add_of_nonneg_left (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)))
+  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
+    div_le_div_iff₀ (pow_pos hRq b) (pow_pos hD b)]
+  calc (βb : ℚ) * ((Rr * Cc - N - b + 1 : ℕ) : ℚ) ^ b ≤ βb * ((Rr : ℚ) * Cc) ^ b := by
+        gcongr
+    _ = βb * (Cc : ℚ) ^ b * (Rr : ℚ) ^ b := by ring
 
 end ProtogaLattice.Protocols.HashAccumulation

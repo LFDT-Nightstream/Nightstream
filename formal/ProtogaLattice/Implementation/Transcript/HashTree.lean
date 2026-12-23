@@ -32,7 +32,7 @@ def nodeTag (params : List Nat) (arity digest : Nat) : Fin q × Fin q :=
 
 /-- The tree of the given arity, leaf width and digest length on DR-008's sponge, its leaf and
 node hashes starting from the two tags. -/
-def shape (params : List Nat) (arity width digest : Nat) :
+abbrev shape (params : List Nat) (arity width digest : Nat) :
     RoK.HashTree.SpongeTree (Fin q) capacity where
   arity := arity
   width := width

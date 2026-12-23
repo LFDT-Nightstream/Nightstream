@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Code
 import ProtogaLattice.Proofs.Accumulation.Hash.Degree
 import ProtogaLattice.Proofs.Accumulation.Hash.Fields
 import ProtogaLattice.Proofs.Accumulation.Hash.Instance
+import ProtogaLattice.Proofs.Transcript.Code.ExtractBound
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the join of the code commitment and the accumulation relation -/
@@ -56,3 +57,17 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_prod_linPoly_le
 #audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_rowPoly_le
 #audit_axioms ProtogaLattice.Exec.FqCCS.toSystem_degree_le
+#audit_axioms ProtogaLattice.RoK.HashTree.length_digits_le
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.trace_checkAll
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_checkAll
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.length_checked_le
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.length_le_of_mem_checked
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_openAllGame
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.trace_openAllGame
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.pathDigestM_trace_subset_of_agrees
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.checkTrace_subset_of_agrees
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_eq_of_checked_adversary
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.permEscapes_of_readWord_adversary_ne
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_readWord_adversary_ne_le
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readWord_adversary_ne_le
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.extract_adversary_ne_le

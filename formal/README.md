@@ -1671,8 +1671,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Accumulation/Hash/Sound/`
 
+* [Bound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Bound.lean): Knowledge soundness of one step of hash-based accumulation, as an interactive game
+* [Extract.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Extract.lean): What the extractor of the accumulation step returns
 * [FirstZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/FirstZeroCheck.lean): The zero-check of the first sum-check
 * [Fresh.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Fresh.lean): The fresh instances' zero-check
+* [Invariant.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Invariant.lean): The invariant of the first sum-check of hash-based accumulation
 * [SecondZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/SecondZeroCheck.lean): The zero-check of the second sum-check
 * [Shift.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Shift.lean): The shift queries
 * [ZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/ZeroCheck.lean): A non-zero family folds to zero at few challenges
@@ -3463,6 +3466,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Code.lean](ProtogaLattice/Spec/Accumulation/Hash/Code.lean): One code for the commitment and for the accumulation relation
 * [Decider.lean](ProtogaLattice/Spec/Accumulation/Hash/Decider.lean): The decider of hash-based accumulation
 * [EquationSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/EquationSystem.lean): Systems of polynomial equations and their bundled form
+* [Extract.lean](ProtogaLattice/Spec/Accumulation/Hash/Extract.lean): The extractor of one step of hash-based accumulation
 * [Family.lean](ProtogaLattice/Spec/Accumulation/Hash/Family.lean): Many instances of one system of polynomial equations, and padding to a power of two
 * [Fields.lean](ProtogaLattice/Spec/Accumulation/Hash/Fields.lean): The base field and the challenge field
 * [Game.lean](ProtogaLattice/Spec/Accumulation/Hash/Game.lean): One step of hash-based accumulation as a public-coin game
@@ -3789,6 +3793,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
 * [AccumulationRelationAxioms.lean](tests/Meta/AccumulationRelationAxioms.lean): Axiom audit for the relations of hash-based accumulation
 * [AccumulationRoundsAxioms.lean](tests/Meta/AccumulationRoundsAxioms.lean): Axiom audit for the round functions of the two sum-checks of hash-based accumulation
+* [AccumulationSoundAxioms.lean](tests/Meta/AccumulationSoundAxioms.lean): Axiom audit for the knowledge soundness of one step of hash-based accumulation
 * [AdaptiveSecurityAxioms.lean](tests/Meta/AdaptiveSecurityAxioms.lean): Axiom checks for the adaptive fold and history security games
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
@@ -3880,6 +3885,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationJoin.lean](tests/V1/AccumulationJoin.lean): The accumulation relation at v1
 * [AccumulationRelation.lean](tests/V1/AccumulationRelation.lean): The two-slot step circuits at v1 as systems of polynomial equations
 * [AccumulationRounds.lean](tests/V1/AccumulationRounds.lean): The degree of the first sum-check's rounds at v1
+* [AccumulationSound.lean](tests/V1/AccumulationSound.lean): Knowledge soundness of one accumulation step at v1
 * [AccumulationStepError.lean](tests/V1/AccumulationStepError.lean): The error terms of one accumulation step at v1
 * [Binding.lean](tests/V1/Binding.lean): The binding route: v1's step at `k = 1` from a fraction of the challenges
 * [CCSStep.lean](tests/V1/CCSStep.lean): DR-010: a CCS over `F_q`, its public columns and its fresh witnesses

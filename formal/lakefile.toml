@@ -84,6 +84,7 @@ roots = [
   "tests.V1.TwoSlotSchedule",
   "tests.V1.TwoSlotNumbers",
   "tests.V1.TwoSlotIVC",
+  "tests.V1.TwoSlotStep",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

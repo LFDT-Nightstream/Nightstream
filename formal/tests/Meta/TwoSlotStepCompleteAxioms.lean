@@ -1,8 +1,9 @@
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Size
+import ProtogaLattice.Proofs.FPrime.TwoSlot.V1
 import tests.Meta.AxiomAudit
 
-/-! # Axiom audit for the completeness and the size of the two-slot step circuits -/
+/-! # Axiom audit for the completeness, the size and the span layout of the two-slot step circuits -/
 
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.ofNat_mod
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.arrange_slots
@@ -32,3 +33,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepInSlot_light_v1
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRows_light_v1
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepEnd_light_v1
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepLayout_laneEncodes
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.step_complete_spans
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepLight_v1_complete

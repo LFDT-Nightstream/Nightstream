@@ -30,13 +30,15 @@ Boolean values of the coordinates from `j` on. Coordinate `0` is the first coord
   `1 + max {log n + 1, log M + d}`).
 * `firstPartial`, `firstRound`: the partial sums and the true round polynomials of the first
   sum-check, in the form of `Compression.Lib.RoundTruth`.
+* `secondPartial`, `secondRound`: the same for the second sum-check, whose rounds have degree
+  at most `2` (Construction 8.2's quadratic messages).
 -/
 
 namespace ProtogaLattice.Protocols.HashAccumulation
 
 open Finset Polynomial ProtogaLattice.RoK
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] {m κ k ν lam n r : ℕ}
+variable {F K : Type*} [Field F] [Field K] [Algebra F K] {m κ k ν lam ρ n r : ℕ}
 
 /-- The point of `K^n` with the coordinates of `l`, and `0` past the end of `l`. -/
 def listPoint (l : List K) : Fin n → K :=
@@ -81,5 +83,15 @@ noncomputable def firstRound (S : EquationSystem F m κ k) (τ : Fin lam → K) 
     (cs : (Fin lam → Bool) → Claim K m κ ν) (Ws : (Fin lam → Bool) → AccWitness K k ν)
     (pre : List K) : K[X] :=
   roundPoly (firstDegree ν m S.degree) fun c => firstPartial S τ ω cs Ws (pre ++ [c])
+
+/-- The second sum-check's partial sum after the challenges `pre`. -/
+def secondPartial (ξ : Fin ρ → K) (ζs : (Fin ρ → Bool) → Fin ν → K) (f : (Fin ν → Bool) → K)
+    (pre : List K) : K :=
+  partialSum (secondSummand ξ ζs f) pre
+
+/-- The second sum-check's true round polynomial after the challenges `pre`. -/
+noncomputable def secondRound (ξ : Fin ρ → K) (ζs : (Fin ρ → Bool) → Fin ν → K)
+    (f : (Fin ν → Bool) → K) (pre : List K) : K[X] :=
+  roundPoly 2 fun c => secondPartial ξ ζs f (pre ++ [c])
 
 end ProtogaLattice.Protocols.HashAccumulation

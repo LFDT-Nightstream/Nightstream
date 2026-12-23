@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.PolyFn
 import ProtogaLattice.Proofs.Accumulation.Hash.PartialSum
 import ProtogaLattice.Proofs.Accumulation.Hash.FirstRound
+import ProtogaLattice.Proofs.Accumulation.Hash.SecondRound
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the round functions of the two sum-checks of hash-based accumulation -/
@@ -60,3 +61,11 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_full
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRound_truth
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eqStar_update_polyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_update_polyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondSummand_coordPolyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_nil
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_halves
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_full
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_polyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondRound_truth

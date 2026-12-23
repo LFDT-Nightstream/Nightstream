@@ -103,6 +103,7 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.ScheduleEnforced
 import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain
+import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
 import ProtogaLattice.Proofs.History.Checkpoint.Addresses.Prefixes
 import ProtogaLattice.Proofs.History.Checkpoint.Deployed.FixedRejection
 import ProtogaLattice.Proofs.History.Checkpoint.Lookup.Parser

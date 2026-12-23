@@ -50,6 +50,7 @@ roots = [
   "tests.Meta.TwoSlotInstanceAxioms",
   "tests.Meta.TwoSlotChainAxioms",
   "tests.Meta.TwoSlotStepAxioms",
+  "tests.Meta.TwoSlotStepCompleteAxioms",
   "tests.Meta.LaneRefreshExecAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",

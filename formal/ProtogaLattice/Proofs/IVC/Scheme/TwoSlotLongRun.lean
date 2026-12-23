@@ -18,10 +18,14 @@ a knowledge assumption in the sense of BCCT, not a falsifiable one, and nothing 
 an overhead below the size of a kernel vector of the key.
 
 * `MachineProfile.plus`: a profile with `n` copies of an overhead.
-* `FoldOfStage`, `Prepends`, `assumption1_of_additive`: the one-fold premise, an extractor for
-  each stage of the class with which the next stage is one overhead up, gives `Assumption1` for
-  the pending folds of those stages, with the extractors that take some such stage one overhead
-  up. These two classes forget the stage, so they are not closed.
+* `Chain.Within`, `Chain.Within.last`: one machine within `P.plus c (j + i)` computes the `i`-th
+  stage of a chain, and so the last one within `P.plus c (j + k)`.
+* `additive_chain`: from the one-fold premise and `CircuitSound`, `k` stages from a stage within
+  `P.plus c j` stay within their profiles and leave at most an `x + k ε` share of failures.
+* `FoldOfStage`, `Prepends`, `assumption1_of_additive`: the one-fold premise gives `Assumption1`
+  for the pending folds of the stages in the class, with the extractors that take some such stage
+  one overhead up. These two classes forget the stage, so they are not closed: `additive_chain`
+  works on stages.
 * `opening_of_additive`: with `ε < 1` the premise gives every accepted fold claim that a profile
   of the class can hold an opening of both instances or a break.
 * `breakReport`, `additive_of_break_report`: a break of the relations gives the premise with no
@@ -30,6 +34,9 @@ an overhead below the size of a kernel vector of the key.
 * `LaneTwoSlotIVC.assumption1_of_additive_fold`, `opening_of_additive_fold`,
   `additive_fold_of_kernel`: its relation to `Assumption1`, what it forces, and the hardwired
   kernel vector that satisfies it at a large overhead.
+* `LaneTwoSlotIVC.knowledgeSound_of_additive_fold`: Lemma 17's conclusion for claims of at most
+  `n` steps, with the stage after `k` extractions within `P.plus c k` and at most an `n ε` share
+  of failures.
 -/
 
 namespace ProtogaLattice.Protocols.IVC
@@ -55,6 +62,76 @@ open Finset ProtogaLattice.Protocols.IVC
 
 variable {T : Types} {S : Scheme T} {R : Relations T} (wire : StageWire T)
 
+/-- One machine within `P.plus c (j + i)` computes the `i`-th stage of the chain, for every stage
+of it, the first at `i = 0`. -/
+def _root_.ProtogaLattice.Protocols.IVC.Chain.Within (P c : MachineProfile) :
+    {st : Stage T T.RunningWitness} → {k : ℕ} → Chain S R st k → ℕ → Prop
+  | st, _, .nil _ => fun j => stageAdmitted (P.plus c j) wire st
+  | st, _, .cons _ _ rest => fun j =>
+      stageAdmitted (P.plus c j) wire st ∧ rest.Within P c (j + 1)
+
+/-- One machine within `P.plus c (j + k)` computes the last stage of a chain of `k` stages that
+is within its profiles from `j`. -/
+theorem _root_.ProtogaLattice.Protocols.IVC.Chain.Within.last {P c : MachineProfile}
+    {st : Stage T T.RunningWitness} {k : ℕ} (ch : Chain S R st k) :
+    ∀ j, ch.Within wire P c j → stageAdmitted (P.plus c (j + k)) wire ch.last := by
+  induction ch with
+  | nil st => exact fun _ within => within
+  | cons st E rest ih =>
+    intro j within
+    have up := ih (j + 1) within.2
+    rwa [Nat.add_right_comm, Nat.add_assoc] at up
+
+/-- Lemma 17's reverse extraction with an additive overhead per stage. The premise `step` is
+about one fold: every stage that one machine within a profile `P'` of the class `limit` computes
+has an extractor for its pending fold that fails on at most an `ε` share and with which one
+machine within `P'.plus c 1` computes the next stage. From a stage within `P.plus c j` whose bad
+tapes with `k` stages left are at most an `x` share, `k` such extractors keep every stage within
+its profile and leave at most an `x + k ε` share of failures. -/
+theorem additive_chain {acc : Claim T T.RunningWitness → Prop} {limit : MachineProfile → Prop}
+    {c : MachineProfile} {ε : ℝ}
+    (step : ∀ (P' : MachineProfile) (st : Stage T T.RunningWitness), limit P' →
+      stageAdmitted P' wire st → ∃ E : NifsExtractor st.nifs,
+        stageAdmitted (P'.plus c 1) wire (st.next S R E) ∧
+          ((E.failures S R).card : ℝ) ≤ ε * Fintype.card (st.Tape × E.Coins))
+    (sound : S.CircuitSound R) (P : MachineProfile) :
+    ∀ (k j : ℕ) (st : Stage T T.RunningWitness) (x : ℝ),
+      (∀ i < k, limit (P.plus c (j + i))) → stageAdmitted (P.plus c j) wire st →
+      ((st.bad S R acc k).card : ℝ) ≤ x * Fintype.card st.Tape →
+      ∃ ch : Chain S R st k, ch.Within wire P c j ∧
+        ((ch.last.failuresOf S R acc).card : ℝ) ≤ (x + k * ε) * Fintype.card ch.last.Tape
+  | 0, _, st, x, _, at_, bad => by
+    refine ⟨.nil st, at_, ?_⟩
+    simp only [Chain.last, Nat.cast_zero, zero_mul, add_zero]
+    exact (Nat.cast_le.mpr (card_le_card (Stage.failures_subset_bad S R acc st))).trans bad
+  | k + 1, j, st, x, within, at_, bad => by
+    obtain ⟨E, up, lost⟩ := step _ st (by simpa using within 0 (Nat.succ_pos k)) at_
+    rw [MachineProfile.plus_succ] at up
+    have next : (((st.next S R E).bad S R acc k).card : ℝ) ≤
+        (x + ε) * Fintype.card (st.next S R E).Tape := by
+      have tapes : Fintype.card (st.next S R E).Tape =
+          Fintype.card st.Tape * Fintype.card E.Coins := Fintype.card_prod _ _
+      have pairs : Fintype.card (st.nifs.Tape × E.Coins) =
+          Fintype.card st.Tape * Fintype.card E.Coins := Fintype.card_prod _ _
+      rw [tapes]
+      rw [show Fintype.card (st.Tape × E.Coins) = Fintype.card (st.nifs.Tape × E.Coins) from rfl,
+        pairs] at lost
+      have both : (((st.next S R E).bad S R acc k).card : ℝ) ≤
+          ((st.bad S R acc (k + 1)).card : ℝ) * Fintype.card E.Coins +
+            ((E.failures S R).card : ℝ) := by
+        exact_mod_cast Stage.card_bad_next acc sound st E k
+      have scaled := mul_le_mul_of_nonneg_right bad (Nat.cast_nonneg (Fintype.card E.Coins))
+      push_cast at lost ⊢
+      linarith
+    obtain ⟨ch, kept, last⟩ := additive_chain step sound P k (j + 1) (st.next S R E) (x + ε)
+      (fun i hi => by
+        have further := within (i + 1) (by omega)
+        rwa [show j + (i + 1) = j + 1 + i by omega] at further) up next
+    refine ⟨.cons st E ch, ⟨at_, kept⟩, ?_⟩
+    have sum : x + ε + k * ε = x + ((k + 1 : ℕ) : ℝ) * ε := by push_cast; ring
+    rw [sum] at last
+    exact last
+
 /-- The fold adversary is the pending fold of a stage that one machine within a profile of the
 class computes. -/
 def FoldOfStage (limit : MachineProfile → Prop) (A : NifsAdversary T) : Prop :=
@@ -69,7 +146,7 @@ def Prepends (limit : MachineProfile → Prop) (c : MachineProfile) (A : NifsAdv
   ∃ (P : MachineProfile) (st : Stage T T.RunningWitness) (same : st.nifs = A),
     limit P ∧ stageAdmitted P wire st ∧ stageAdmitted (P.plus c 1) wire (st.next S R (same ▸ E))
 
-/-- The one-fold premise gives HyperNova's Assumption 1 at the same error,
+/-- The one-fold premise of `additive_chain` gives HyperNova's Assumption 1 at the same error,
 for the pending folds of the stages in the class and the extractors that take such a stage one
 overhead up. -/
 theorem assumption1_of_additive {limit : MachineProfile → Prop} {c : MachineProfile} {ε : ℝ}
@@ -139,6 +216,7 @@ namespace ProtogaLattice.Exec.IVC
 open Finset ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
   ProtogaLattice.Protocols.IVC ProtogaLattice.Protocols.TwoSlot
   ProtogaLattice.Exec.IVC.AdaptiveFoldGame
+open ProtogaLattice.Params.TwoSlot (limit digitRange)
 
 variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
 
@@ -214,6 +292,47 @@ theorem additive_fold_of_kernel (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (
       X.two_slot_additive_fold_knowledge βf β lay wire inClass c 0 := by
   obtain ⟨v, broken⟩ := X.exists_break βf β lay hβ wide
   exact ⟨v, fun report => additive_of_break_report wire broken report⟩
+
+/-- Knowledge soundness of the two-slot IVC over the steps on the lane cube for claims of at most
+`n` steps at any `n`, from `two_slot_additive_fold_knowledge` in place of `Assumption1` and both
+closure premises of `knowledgeSoundAt`. Take sound step circuits, a cap of at most `64`, an
+honest bound that fits `K` digits, an adversary whose first stage one machine within `P`
+computes, and profiles `P.plus c k` in the class for `k < n`. Some `n` extractors keep the stage
+after `k` of them within `P.plus c k`, so one machine within `P.plus c n` computes the last
+stage, and at most an `n ε` share of its tapes carry an accepted claim without a valid
+extraction: the witnesses of a valid run, two preimages with one hash, or a break. A break counts
+as valid, so the conclusion bounds nothing about a run once the control of `P.plus c n` holds a
+kernel vector of the key (`exists_break`). -/
+theorem knowledgeSound_of_additive_fold (lay : ∀ kind, X.Layout kind)
+    (sound : ∀ kind, X.StepSound kind (lay kind)) (hcap : X.cap ≤ Params.TwoSlot.cap)
+    (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K) (βf β : ℕ)
+    {wire : StageWire X.types} {inClass : MachineProfile → Prop} {c : MachineProfile} {ε : ℝ}
+    (fold : X.two_slot_additive_fold_knowledge βf β lay wire inClass c ε) (P : MachineProfile)
+    (A : Adversary X.types (Slots X.shape.AccWitness)) (n : ℕ)
+    (within : ∀ k < n, inClass (P.plus c k))
+    (hs : stageAdmitted P wire (A.stage X.scheme fun _ _ W => W))
+    (hn : ∀ t, (A.claim t).steps ≤ n) :
+    ∃ ch : Chain X.scheme (X.relations βf β lay) (A.stage X.scheme fun _ _ W => W) n,
+      ch.Within wire P c 0 ∧ stageAdmitted (P.plus c n) wire ch.last ∧
+        ((ch.last.failures X.scheme (X.relations βf β lay) X.finalCheck).card : ℝ) ≤
+          n * ε * Fintype.card ch.last.Tape := by
+  classical
+  have start : (((A.stage X.scheme fun _ _ W => W).bad X.scheme (X.relations βf β lay)
+      (X.scheme.Accepts X.finalCheck) n).card : ℝ) ≤
+      0 * Fintype.card (A.stage X.scheme fun _ _ W => W).Tape := by
+    have none : (A.stage X.scheme fun _ _ W => W).bad X.scheme (X.relations βf β lay)
+        (X.scheme.Accepts X.finalCheck) n = ∅ :=
+      filter_false_of_mem fun t _ ⟨accepted, bad⟩ => bad (Pending.good_start
+        (X.scheme.accepts_mono (fun _ _ _ h => X.finalCheck_relaxes βf β lay hcap fits h)
+          accepted) (hn t))
+    simp [none]
+  obtain ⟨ch, kept, bound⟩ := additive_chain wire fold (X.circuitSound βf β lay sound) P n 0
+    (A.stage X.scheme fun _ _ W => W) 0 (fun k hk => by simpa using within k hk)
+    (by rwa [MachineProfile.plus_zero]) start
+  have last := Chain.Within.last wire ch 0 kept
+  rw [Nat.zero_add] at last
+  rw [zero_add] at bound
+  exact ⟨ch, kept, last, bound⟩
 
 end LaneTwoSlotIVC
 

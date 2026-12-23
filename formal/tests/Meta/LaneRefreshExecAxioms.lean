@@ -1,0 +1,39 @@
+import ProtogaLattice.Implementation.Folding.Lane.Computation.RefreshStepSpec
+import tests.Exec.ExecLaneRefresh
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the non-interactive refresh step on the lane cube -/
+
+#audit_axioms ProtogaLattice.Exec.length_encodeLaneRefreshProof
+#audit_axioms ProtogaLattice.Exec.decodeLaneRefreshProof_eq_some_iff
+#audit_axioms ProtogaLattice.Exec.decodeLaneRefreshProof_encodeLaneRefreshProof
+#audit_axioms ProtogaLattice.Exec.length_of_decodeLaneRefreshProof
+#audit_axioms ProtogaLattice.Exec.encodeLaneRefreshProof_eq
+#audit_axioms ProtogaLattice.Exec.laneRefreshFinalVC_eq
+#audit_axioms ProtogaLattice.Exec.laneRefreshHolds_iff
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_eq_some_iff_holds
+#audit_axioms ProtogaLattice.Exec.toRq_recomb
+#audit_axioms ProtogaLattice.Exec.recomb_eq_cm_iff
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_eq_some_iff
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_eq_none_of_length
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsCheck_eq_error_iff
+#audit_axioms ProtogaLattice.Exec.toRq_childSlack
+#audit_axioms ProtogaLattice.Exec.toRq_refreshSlacks
+#audit_axioms ProtogaLattice.Exec.toRq_sum_smul_cons
+#audit_axioms ProtogaLattice.Exec.toLaneAcc_laneRefreshOut
+#audit_axioms ProtogaLattice.Exec.laneRefreshStepAccepts_toSpec_iff
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_laneRefreshStepAccepts
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsProof_spec
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsProof_msgs
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_fsProve
+#audit_axioms ProtogaLattice.Exec.refreshProver_ext
+#audit_axioms ProtogaLattice.Exec.toSpec_laneRefreshScC
+#audit_axioms ProtogaLattice.Exec.toSpec_laneRefreshHonestC
+#audit_axioms ProtogaLattice.Exec.hfoldHonest_star_eq_zero
+#audit_axioms ProtogaLattice.Exec.toLaneAcc_laneRefreshOut_honest
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_honest
+#audit_axioms ProtogaLattice.Exec.laneRefreshHonestStep_complete
+#audit_axioms ProtogaLattice.Exec.stackProofLen_lt_laneRefreshProofLen
+#audit_axioms ProtogaLattice.Exec.laneFsVerify_eq_none_of_laneRefreshFsVerify
+#audit_axioms ProtogaLattice.Exec.laneRefreshFsVerify_eq_none_of_laneFsVerify
+#audit_axioms ProtogaLattice.Exec.refreshDomainLabel_ne

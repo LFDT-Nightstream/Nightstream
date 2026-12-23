@@ -48,6 +48,7 @@ roots = [
   "tests.Meta.LaneRefreshAxioms",
   "tests.Meta.TwoSlotSchemeAxioms",
   "tests.Meta.TwoSlotChainAxioms",
+  "tests.Meta.LaneRefreshExecAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",
@@ -123,6 +124,7 @@ roots = [
   "tests.Exec.ExecPieceMetadata",
   "tests.Exec.ExecLaneKernels",
   "tests.Exec.ExecTwoSlotReader",
+  "tests.Exec.ExecLaneRefresh",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 

@@ -72,6 +72,8 @@ These targets have no test theorem closing them without additional premises.
 - `AuditNegative.openAxiomClaim` (tests.Meta.AuditNegative)
 - `AuditNegative.openClaim` (tests.Meta.AuditNegative)
 - `Counterexamples.LiteralBootPerDigit` (tests.Paper.Counterexamples)
+- `AccumulationRelation.V1StepSystem` (tests.V1.AccumulationRelation)
+- `AccumulationRelation.V1StepSystemReads` (tests.V1.AccumulationRelation)
 - `Chain.RangeTightFor` (tests.V1.Chain)
 - `Chain.RelStepSoundFor` (tests.V1.Chain)
 - `Corollary1.RPComplete` (tests.V1.Corollary1)
@@ -114,6 +116,7 @@ These targets have no test theorem closing them without additional premises.
 
 These theorems state the indicated proposition under the listed binders or record fields.
 
+- `AccumulationRelation.v1StepSystem` states `AccumulationRelation.V1StepSystem` given `hK (LT.lt)`.
 - `Repaired.rangeTightFor_of_rpSoundFor` states `Chain.RangeTightFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.Tests.Repaired.RPSoundFor)`.
 - `Nega64.ncRPNega_complete` states `Corollary1.RPComplete` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le)`.
 - `StepNonVacuity.sendRP_complete` states `Corollary1.RPComplete` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)`.

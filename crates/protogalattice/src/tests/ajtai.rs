@@ -104,3 +104,41 @@ fn toom8_commit_and_blinded_commit_match_schoolbook_on_remainders_and_maximal_wi
         }
     }
 }
+
+#[cfg(all(feature = "prover", feature = "compress"))]
+#[test]
+fn prepared_prefix_commit_and_blinded_commit_match_schoolbook_across_toom8_threshold() {
+    use pgl_arith::{D, Fq, Q, Rq};
+
+    let seed = [37u8; 32];
+    let kappa = 3;
+    let mut shared = super::compress::seeded_prefix(seed, kappa, 24);
+    let max_rq = Rq::from_coeffs([Fq::from_canonical(Q - 1).unwrap(); D]);
+    let ramp = |j: usize| Rq::from_coeffs(core::array::from_fn(|h| Fq::reduce((7 * j + h + 1) as u64)));
+    for prefix in [1, 9] {
+        shared.prepare_evaluations(prefix, usize::MAX);
+        for uncached in [0, 1, 15, 16, 17] {
+            let live = prefix + uncached;
+            let mut key = CommitKey::new(kappa, live, KeySource::Seed(seed)).unwrap();
+            assert!(key.share(&shared));
+            assert_eq!(key.coverage(live).unwrap().prepared_columns, prefix);
+            let maximal = alloc::vec![max_rq; live];
+            let ramped: Vec<_> = (0..live).map(ramp).collect();
+            for (label, w) in [("maximal", &maximal), ("ramp", &ramped)] {
+                let reference: Vec<Rq> = (0..kappa)
+                    .map(|row| w.iter().enumerate().fold(Rq::ZERO, |acc, (col, &wj)| acc + key_element(&seed, row as u32, col as u64) * wj))
+                    .collect();
+                assert_eq!(commit(&key, |j| w[j]), reference, "{label} commit prefix={prefix} uncached={uncached}");
+                let classified = SecretVec::new(w.clone());
+                for threads in [1, 2, 4] {
+                    let blinded = commit_blinded(&key, threads, live, |j| classified[j]);
+                    assert_eq!(
+                        blinded.declassify(Reason::Export),
+                        reference,
+                        "{label} commit_blinded prefix={prefix} uncached={uncached} threads={threads}"
+                    );
+                }
+            }
+        }
+    }
+}

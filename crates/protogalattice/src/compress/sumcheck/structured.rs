@@ -401,7 +401,7 @@ const MIN_BLOCK_VARS: usize = 6;
 /// non-empty, non-overlapping, power-of-two aligned lookup slices of at least 64 cells,
 /// `weights` in canonical `WEIGHT_CHUNK` chunks covering `witness` and every lookup slice
 /// with a multiple-of-4 cell count, and `codes` covering `0..span_end`.
-fn fast_path_block_vars<W: WitnessCell>(witness: &[W], weights: &[Vec<E>], lookup: &StructuredLookup<'_>, rounds: usize, deferred: bool) -> Option<usize> {
+pub(crate) fn fast_path_block_vars<W: WitnessCell>(witness: &[W], weights: &[Vec<E>], lookup: &StructuredLookup<'_>, rounds: usize, deferred: bool) -> Option<usize> {
     const CHUNK_VARS: usize = WEIGHT_CHUNK.trailing_zeros() as usize;
     if lookup.slices.is_empty() || rounds < 2 {
         return None;

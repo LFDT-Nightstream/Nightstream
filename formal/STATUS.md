@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 567 targets in 86 test modules.
-- 545 depend on: choice, Quot.sound, propext.
+- 568 targets in 87 test modules.
+- 546 depend on: choice, Quot.sound, propext.
 - 11 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -480,6 +480,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `FourPointWire` | `fourPointWire` | choice, Quot.sound, propext |  | `d17158a7df5b8236` | At the initial accumulator the four-point strategy emits the registered fresh wire. |
+
+## `tests.Exec.ExecLogUpLookup`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LogUpBatchInverses` | `logUpBatchInverses` | choice, Quot.sound, propext |  | `ed37ea4ec08a7a7a` | For a table below the modulus, a lookup code is the index of the cell's table value, the batch inverse inverts every nonzero value, the table inverses exist exactly when no challenge is a pole, and each stored and combined entry is the inverse or weighted inverse sum of the lookup argument. |
 
 ## `tests.Exec.ExecMemory`
 

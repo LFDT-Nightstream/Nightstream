@@ -195,6 +195,8 @@ jobs:
           python3 ../vectors/ccs_check.py
           lake exe pgl-shake-vectors
           python3 ../vectors/shake_check.py
+          lake exe pgl-logup-lookup-vectors
+          python3 ../vectors/logup_lookup_check.py
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors
           lake exe pgl-lane-run-vectors

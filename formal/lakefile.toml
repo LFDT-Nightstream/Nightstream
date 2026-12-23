@@ -110,6 +110,7 @@ roots = [
   "tests.Exec.ExecJointBlock",
   "tests.Exec.ExecChange",
   "tests.Exec.ExecCompressionBinding",
+  "tests.Exec.ExecLogUpLookup",
   "tests.Exec.ExecLaneKeyCodec",
   "tests.Exec.ExecV2Key28",
   "tests.Exec.ExecV2Key28Checks",
@@ -194,6 +195,10 @@ root = "scripts.sumcheck_refinement_vectors"
 [[lean_exe]]
 name = "pgl-shake-vectors"
 root = "scripts.shake_vectors"
+
+[[lean_exe]]
+name = "pgl-logup-lookup-vectors"
+root = "scripts.logup_lookup_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

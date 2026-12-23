@@ -77,6 +77,11 @@ Two representation boundaries remain explicit.
 First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
 Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
 
+## LogUp lookup tables
+
+[ExecLogUpLookup](tests/Exec/ExecLogUpLookup.lean) proves lookup-code encoding, batched field inversion, four-copy table inverses, linear combination, and `LookupTail.fromCode` equivalence in Lean when `2 * bound < q`.
+Because Lean models codes as `Option Nat`, parity with Rust's `u16` out-of-range sentinel holds only for `2 * bound < 65535`; [the checker](../vectors/logup_lookup_check.py) asserts every emitted code is strictly below 65,535, and [the Rust test](../crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs) checks codes, batched inverses, combined inverses, and singular-challenge rejections.
+
 ## Application CCS
 
 [ExecCCS](tests/Exec/ExecCCS.lean) relates the executable Lean row predicate, public state and reference encoding to the specification.

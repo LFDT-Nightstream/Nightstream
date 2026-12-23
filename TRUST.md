@@ -309,6 +309,12 @@ compressed vectors, strict clippy, the two wasm builds and the minimum Rust vers
 [`ShakeXofLengthAndPrefix`](formal/tests/Exec/ExecHash.lean) proves output length and prefix consistency for `shake128` and `shake256` from the general sponge lemmas `Keccak.length_shake` and `Keccak.take_shake`.
 No Lean theorem relates `keccakF` to FIPS 202 or to RustCrypto's Keccak-f[1600] permutation; that link rests on the 112 Lean-emitted cases in [vectors/shake/shake.json](vectors/shake/shake.json), replayed independently against Python `hashlib` by [vectors/shake_check.py](vectors/shake_check.py) and against 1-, 2-, and 8-way Rust batches by [crates/pgl-hash/tests/shake.rs](crates/pgl-hash/tests/shake.rs).
 
+### LogUp lookup codes and batched table inverses
+
+[`LogUpBatchInverses`](formal/tests/Exec/ExecLogUpLookup.lean) proves lookup code round-tripping, Montgomery batch inversion over `Base` (backed by the generic `batchInverse_eq`), four-copy table inversion, linear combination, and lookup-tail evaluation equivalence in Lean for bounds satisfying `2 * bound < q`.
+Lean's `lookupCode` uses natural numbers and `Option`, matching Rust's `u16` sentinel representation only when `2 * bound < 65535`.
+[vectors/logup_lookup/lookup.json](vectors/logup_lookup/lookup.json) pins 40 code mappings, three multi-copy tables, and 36 singular-challenge refusals, checked independently by [vectors/logup_lookup_check.py](vectors/logup_lookup_check.py) and replayed against Rust in [crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs](crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs).
+
 ### Application CCS and step shape
 
 [The CCS tests](crates/protogalattice/src/tests/ccs_vectors.rs) compare four Lean applications with Rust, including every single-column increment, public evaluations, private cells, reference digits and setup words.

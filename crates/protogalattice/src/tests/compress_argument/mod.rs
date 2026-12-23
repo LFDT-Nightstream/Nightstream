@@ -20,6 +20,7 @@ mod claim_values;
 mod claims_vectors;
 mod commitments;
 mod honest_arguments;
+mod lookup_vectors;
 mod soundness_error;
 mod sumcheck_rounds;
 mod transcript;

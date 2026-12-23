@@ -93,6 +93,12 @@ v1, so the cap of 64 folds is a cap of 64 steps on a run.
 Each case records `{rate, input_hex, out_len, output_hex}` where `rate` is the sponge rate in bytes (168 or 136).
 [The checker](shake_check.py) replays every output against Python `hashlib` and checks the manifest pin; [the Rust test](../crates/pgl-hash/tests/shake.rs) checks every SHAKE128 case across 1-, 2-, and 8-way batches in bytes and words and every SHAKE256 case in bytes.
 
+## LogUp lookup tables and batched inverses
+
+[logup_lookup/lookup.json](logup_lookup/lookup.json) uses schema `pgl-vectors/logup_lookup/v1`.
+[The compiled emitter](../formal/scripts/logup_lookup_vectors.lean) calls `lookupCode`, `tableInverses`, `combineInverses`, and `inverseAt` directly across 40 code mappings (including v1 and key28 bounds), three four-copy inverse tables (bounds 3, 16, and 128), and 36 singular-challenge refusals.
+[The checker](logup_lookup_check.py) independently recomputes every code, inverse, linear combination, and refusal, verifies every emitted code is below 65,535, and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs) replays all cases against the production lookup table and batched-inverse implementation.
+
 ## Sparse CCS applications
 
 [ccs/ccs.json](ccs/ccs.json) uses schema `pgl-vectors/ccs/v1`.
@@ -232,6 +238,11 @@ python3 ../vectors/ccs_check.py
 ```bash
 lake exe pgl-shake-vectors
 python3 ../vectors/shake_check.py
+```
+
+```bash
+lake exe pgl-logup-lookup-vectors
+python3 ../vectors/logup_lookup_check.py
 ```
 
 ```bash

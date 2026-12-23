@@ -1624,6 +1624,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
 * [CachedAggregate.lean](ProtogaLattice/Proofs/Compression/Verifier/CachedAggregate.lean): Substituting cached lookup rounds in the kind-15 aggregate argument
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [LookupTable.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupTable.lean): The lookup table's codes and batched inverses
 * [LookupTail.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupTail.lean): Deferring zero chunks of a lookup slice in the main sum-check
 * [MainLane.lean](ProtogaLattice/Proofs/Compression/Verifier/MainLane.lean): From lane witnesses to the main verifier equation
 * [MainPrefix.lean](ProtogaLattice/Proofs/Compression/Verifier/MainPrefix.lean): A main sum-check prover with access only to past challenges
@@ -3248,6 +3249,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecLaneKeyCodec.lean](tests/Exec/ExecLaneKeyCodec.lean): Full and compact LaneKey envelopes
 * [ExecLaneReuse.lean](tests/Exec/ExecLaneReuse.lean): Lane provers at the initial accumulator on the kind-15 transcript
 * [ExecLaneReuseFourPoint.lean](tests/Exec/ExecLaneReuseFourPoint.lean): The four-point lane prover at the initial accumulator on the kind-15 transcript
+* [ExecLogUpLookup.lean](tests/Exec/ExecLogUpLookup.lean): Rust's lookup codes and batched table inverses against the logUp table
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
 * [ExecMemoryClose.lean](tests/Exec/ExecMemoryClose.lean): DR-037's close: its targets and the axiom audit of every theorem of the close block
 * [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory checking's model for Starstream's runs: Nebula's soundness, its bound and its game

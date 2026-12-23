@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 497 targets in 65 test modules.
-- 477 depend on: choice, Quot.sound, propext.
+- 502 targets in 66 test modules.
+- 482 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -933,3 +933,13 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `StepHonestRun` | `stepHonestRun` | choice, Quot.sound, propext |  | `49e9aa5e2769f058` | For every range proof that is complete in the sense of `RPComplete`, with `deg f_RP,i ≤ d`, `deg f_i ≤ d` and `S ⊆ C`: for every valid accumulator `((t_0, x_0, u, β, e); w_0)` of bound `γ` and every fresh input `(t_j; w_j) ∈ Ξ_{f,n,B}`, the honest prover of `StepCompleteFor` (range proof messages `honest t_j w_j`, `F(δ)`, `G(ρ, δ, α)` and `w* = w_0 + ∑_j c_j w_j`) satisfies `StepSoundFor`'s hypothesis on the transcripts with output bound `γ + kTB`, at every path tuple and every `δ, α ∈ S`, `c ∈ S^k`. |
 | `StepSoundNonVacuous` | `stepSoundNonVacuous` | choice, Quot.sound, propext |  | `9e95b17cea95a522` | `StepSound`'s hypotheses on the toy instance with `sendRP`: some prover passes every check at every challenge of the grid. |
+
+## `tests.V1.TwoSlotChain`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `TwoSlotHonestAccepts` | `twoSlotHonestAccepts` | choice, Quot.sound, propext |  | `9a13109112e3ddbf` | The honest prover's tree of a two-slot run is accepted at every node (the premise of `TwoSlotRunExtraction` about the transcripts), over any ring setting. |
+| `TwoSlotRunExtraction` | `twoSlotRunExtraction` | choice, Quot.sound, propext |  | `2f8762dbab0fb6e0` | Extraction backwards over a two-slot run on the lane cube, over any ring with a coefficient representation and a norm that is the largest centred coefficient. |
+| `TwoSlotRunNonVacuous` | `twoSlotRunNonVacuous` | choice, Quot.sound, propext |  | `0a4ae9275a02f347` | `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance at `2^19` positions, with `K = 9` children and with `K = 10`, for every key `A` of `κ` rows and `2^19` columns and every challenge set with `T = 128` and `5^64` elements: the ring `F_q[X]/(X^64 + 1)` over `q = 2^64 − 59` with its coefficients, its norm and the ring twist, `E = F_q[u]/(u² − 2)` with its basis and all `q²` of its elements as the front ends' grid, `64` coefficient slots, the twist `negaCtTwist E 64`, the layout `bitLayout`, the `6` readings at `bits₆`, `b = 2`, radix `3`, the cap `64`, `γ_max = ∑_{j < K} 3^j`, the final check's bound `γ_max + (64 − d) · 128`, the challenge set as the grid of `σ`, `δ`, `α_f` and `c`, `ν = 2` stacked rows with `t = 1`, a CCS of degree `7` on the lane cube with `4` matrices, a valid strategy, and a tree that the verifier accepts from the schedule's base. |
+| `V1TwoSlotNorms` | `v1TwoSlotNorms` | choice, Quot.sound, propext |  | `ef7c999cc88eb74a` | The two-slot run's numbers at v1, `T = 128`, `b = 2`, radix `3` and cap `64`, for `K = 9` and `K = 10` children. |
+| `V1TwoSlotRun` | `v1TwoSlotRun` | choice, Quot.sound, propext |  | `d5d895f57d96101b` | v1's two-slot runs on the lane cube, `TwoSlotChain.extract` at `t = 1`. |

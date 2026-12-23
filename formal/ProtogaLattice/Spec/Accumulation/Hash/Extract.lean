@@ -31,7 +31,7 @@ The code of the step is the extension to `K` of a linear code `C₀` over `F`, r
   radius of the old words.
 * `Level.last` is the last claim of the first sum-check that is true for a message `w` at the
   challenges `γ`.
-* `Reaches g Q` says that some play of the game `g` ends in an outcome with `Q`.
+* `Reaches g a` says that some play of the game `g` ends in `a`.
 -/
 
 namespace ProtogaLattice.Protocols.HashAccumulation
@@ -41,12 +41,11 @@ open Finset ProtogaLattice.RoK ProtogaLattice.RoK.Code ProtogaLattice.Exec
 
 section Play
 
-/-- Some play of the game, a choice of every message and every challenge, ends in an outcome
-with `Q`. -/
-def Reaches {α : Type} : Game α → (α → Prop) → Prop
-  | .pure a, Q => Q a
-  | @Game.draw _ C _ _ _ next, Q => ∃ c : C, Reaches (next c) Q
-  | @Game.recv _ M _ next, Q => ∃ m : M, Reaches (next m) Q
+/-- Some play of the game, a choice of every message and every challenge, ends in `a`. -/
+def Reaches {α : Type} : Game α → α → Prop
+  | .pure a, b => a = b
+  | @Game.draw _ C _ _ _ next, b => ∃ c : C, Reaches (next c) b
+  | @Game.recv _ M _ next, b => ∃ m : M, Reaches (next m) b
 
 end Play
 
@@ -103,7 +102,13 @@ variable [DecidableEq F]
 radius of the new word of which the new claim holds, the extractor returns fresh witnesses `ws`
 and old accumulator witnesses `oldWs`: each `(x_j, ws_j)` satisfies the system over `F`, the
 base codeword of `ws_j` is within the radius of fresh word `j`, and each old claim holds of the
-codeword `(oldWs j).word` of `(oldWs j).msg`, which is within the radius of old word `j`. -/
+codeword `(oldWs j).word` of `(oldWs j).msg`, which is within the radius of old word `j`.
+
+The hypothesis on the new accumulator and the conclusion on each old one have the same shape, a
+codeword within the radius of the word of which the claim holds, so the statement chains across
+steps. No word is asked to be a codeword. The fresh witnesses are over `F` because
+`StepInput.fresh` is: a codeword of the extension code within the radius of a lifted word over
+`F` is the lift of a base codeword (`exists_freshWord_of_hammingDist_lt`). -/
 def Extracts (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ) (C₀ : Code.LinearCode F k (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (o : Outcome F K m κ ν lam l₁ l₂ t ρ) : Prop :=

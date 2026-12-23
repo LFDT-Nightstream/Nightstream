@@ -230,6 +230,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Count.lean](ProtogaLattice/Foundations/Sumcheck/Count.lean): The sumcheck on a fixed claim, counted
 * [Protocol.lean](ProtogaLattice/Foundations/Sumcheck/Protocol.lean): The sumcheck protocol over a commutative ring
+* [Refinement.lean](ProtogaLattice/Foundations/Sumcheck/Refinement.lean): Stateful sum-check provers and correctness at every challenge prefix
 * [Rounds.lean](ProtogaLattice/Foundations/Sumcheck/Rounds.lean): The sumcheck with a degree bound per round
 * [Tree.lean](ProtogaLattice/Foundations/Sumcheck/Tree.lean): Trees of challenges for many rounds, and the sumcheck on a tree
 
@@ -1530,6 +1531,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CompactLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactLane.lean): Recursive verification and history extraction with the compact accumulator
 * [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered whole-run direct proofs with the compact circuit
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
+* [DirectFreshPhase.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/DirectFreshPhase.lean): Base-to-extension DirectFresh rounds and registered file substitution
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [JointTranscript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/JointTranscript.lean): Registered DirectFresh proofs on the kind-17 transcript
 * [PairFile.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairFile.lean): Simultaneous split fresh and pair-fold scalar substitution
@@ -1626,10 +1628,14 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [MainLane.lean](ProtogaLattice/Proofs/Compression/Verifier/MainLane.lean): From lane witnesses to the main verifier equation
 * [MainPrefix.lean](ProtogaLattice/Proofs/Compression/Verifier/MainPrefix.lean): A main sum-check prover with access only to past challenges
 * [MainRounds.lean](ProtogaLattice/Proofs/Compression/Verifier/MainRounds.lean): Computing the main sum-check messages
+* [MultiSlice.lean](ProtogaLattice/Proofs/Compression/Verifier/MultiSlice.lean): Simultaneous multi-slice main sum-check and non-lookup deferred zero-chunk substitution
+* [RefinementAdapters.lean](ProtogaLattice/Proofs/Compression/Verifier/RefinementAdapters.lean): Replacing table provers by prefix-correct sum-check machines
 * [Run.lean](ProtogaLattice/Proofs/Compression/Verifier/Run.lean): The bound of one interactive run of the verifier game
 * [Scaled.lean](ProtogaLattice/Proofs/Compression/Verifier/Scaled.lean): Split evaluation of the scaled lookup term in a main sum-check round
 * [ScheduledOptimization.lean](ProtogaLattice/Proofs/Compression/Verifier/ScheduledOptimization.lean): Replacing all three sum-checks of a scheduled kind-15 file
+* [SeparableProduct.lean](ProtogaLattice/Proofs/Compression/Verifier/SeparableProduct.lean): Lane-first separable key products and registered kind-15 files
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
+* [StructuredTracker.lean](ProtogaLattice/Proofs/Compression/Verifier/StructuredTracker.lean): Structured main rounds from equality tiles and a running claim
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
 
 `ProtogaLattice/Proofs/Cost/`
@@ -3260,6 +3266,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecSumcheckChain.lean](tests/Exec/ExecSumcheckChain.lean): Sum-check callers shared by executable prover experiments
 * [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
 * [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
+* [ExecSumcheckRefinement.lean](tests/Exec/ExecSumcheckRefinement.lean): Sum-check refinements at the registered file boundary
 * [ExecV2Key28.lean](tests/Exec/ExecV2Key28.lean): Rank-16 balanced radix-7 circuit, folding and compressed extraction
 * [ExecV2Key28Checks.lean](tests/Exec/ExecV2Key28Checks.lean): Execution witnesses and non-vacuity checks for key28 replay
 * [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier, whole-L2 witness and multi-run file

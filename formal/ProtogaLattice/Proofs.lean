@@ -56,6 +56,7 @@ import ProtogaLattice.Proofs.Compression.Files.Key28Stock
 import ProtogaLattice.Proofs.Compression.Files.WireKind
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.DirectFreshPhase
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.PairFile
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
@@ -79,8 +80,12 @@ import ProtogaLattice.Proofs.Compression.Transfer.OpeningTransfer
 import ProtogaLattice.Proofs.Compression.Verifier.AggregateRounds
 import ProtogaLattice.Proofs.Compression.Verifier.CachedAggregate
 import ProtogaLattice.Proofs.Compression.Verifier.Complete
+import ProtogaLattice.Proofs.Compression.Verifier.MultiSlice
+import ProtogaLattice.Proofs.Compression.Verifier.RefinementAdapters
 import ProtogaLattice.Proofs.Compression.Verifier.Run
 import ProtogaLattice.Proofs.Compression.Verifier.ScheduledOptimization
+import ProtogaLattice.Proofs.Compression.Verifier.SeparableProduct
+import ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 import ProtogaLattice.Proofs.Compression.Verifier.Sum
 import ProtogaLattice.Proofs.Cost.Update
 import ProtogaLattice.Proofs.Cost.Update.Count

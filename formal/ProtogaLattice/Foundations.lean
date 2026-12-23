@@ -16,6 +16,7 @@ import ProtogaLattice.Foundations.Ring.Rq.Digits
 import ProtogaLattice.Foundations.Ring.Rq.SharedKey
 import ProtogaLattice.Foundations.Ring.Rq.Toom8x4
 import ProtogaLattice.Foundations.Sumcheck.Computation.SumCheckTab
+import ProtogaLattice.Foundations.Sumcheck.Refinement
 import ProtogaLattice.Foundations.Sumcheck.Rounds
 
 /-! # Algebraic foundations -/

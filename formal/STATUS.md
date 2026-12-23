@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 561 targets in 84 test modules.
-- 540 depend on: choice, Quot.sound, propext.
+- 565 targets in 85 test modules.
+- 544 depend on: choice, Quot.sound, propext.
 - 11 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -664,6 +664,15 @@ These theorems state the indicated proposition under the listed binders or recor
 | `MainRoundProver` | `mainRoundProver` | choice, Quot.sound, propext |  | `e66925d66881714c` | For any split and challenges, optimizing one eligible lookup slice preserves every main round polynomial and takes the decoded verifier from the honest claimed sum to the original final evaluation. |
 | `ScaledLookupRound` | `scaledLookupRound` | choice, Quot.sound, propext |  | `339eaefa060887cc` | On any disjoint lookup slice of a well-formed layout, projecting the high coordinates and rebuilding at the split returns the same scaled term in the global main sum-check at every challenge. |
 | `SplitFile` | `splitFile` | choice, Quot.sound, propext |  | `47583253f40d4a4b` | The split sender preserves the whole kind-17 file, including subsequent scalar rounds. |
+
+## `tests.Exec.ExecSumcheckRefinement`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `DirectFreshPhaseRefinement` | `directFreshPhaseRefinement` | choice, Quot.sound, propext |  | `2897203a24b8a7ac` | The base-to-extension sender agrees on every valid prefix and preserves the direct file when the base tables embed to the registered columns on each group’s Boolean cube. |
+| `MultiSliceMainSubstitution` | `multiSliceMainSubstitution` | choice, Quot.sound, propext |  | `3a03ee45da0f46b9` | Lean’s window contributions agree with the main round at every prefix and preserve the scheduled file for disjoint lookup and fresh zero-tail windows. |
+| `SeparableKeyProductRefinement` | `separableKeyProductRefinement` | choice, Quot.sound, propext |  | `a90e01b8f00ab727` | The lane-first key product agrees with every quadratic round and preserves the scheduled file. |
+| `StructuredTrackerRefinement` | `structuredTrackerRefinement` | choice, Quot.sound, propext |  | `16520f081bcadcb4` | Non-deferred tracker, tile and joined rounds agree at every prefix and preserve the scheduled file. |
 
 ## `tests.Exec.ExecV2Key28`
 

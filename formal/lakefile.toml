@@ -76,6 +76,7 @@ roots = [
   "tests.V1.LaneRun",
   "tests.V1.SpongeTrace",
   "tests.V1.TwoSlotSchedule",
+  "tests.V1.TwoSlotNumbers",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

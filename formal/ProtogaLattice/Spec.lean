@@ -35,6 +35,7 @@ import ProtogaLattice.Spec.Nebula.Memory.SlotPlan
 import ProtogaLattice.Spec.Parameters.LaneSecurity
 import ProtogaLattice.Spec.Parameters.Memory
 import ProtogaLattice.Spec.Parameters.ModuleSISGame
+import ProtogaLattice.Spec.Parameters.TwoSlot
 import ProtogaLattice.Spec.Security.Evidence.PrimitiveOutputCutoff
 import ProtogaLattice.Spec.Security.ModuleSIS.Experiment
 import ProtogaLattice.Spec.Security.ModuleSIS.FramedMSIS

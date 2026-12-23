@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RefreshSize
+import ProtogaLattice.Proofs.FPrime.TwoSlot.V1Gadgets
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the refresh step circuit's size and the two-slot step circuits at v1 -/
@@ -30,3 +31,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRows_refresh_v1_ten
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepEnd_refresh_v1_nine
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepEnd_refresh_v1_ten
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.v1Gadgets_light
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.v1Gadgets_refresh
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.v1Gadgets_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.v1Gadgets_complete

@@ -180,8 +180,8 @@ inductive Reached (S : Config X) : ℕ → Running X.Acc → Prop
 /-! ## The honest prover -/
 
 /-- An honest prover's parts: the fold prover of each kind on one accumulator at its depth and its
-witness, the witness of the initial accumulator, the instance and witness of each circuit for an input and
-output of the augmented function, and the advice that the base step ignores. -/
+witness, the witness of the initial accumulator, the instance and witness of each circuit for an
+input and output of the augmented function, and the advice that the base step ignores. -/
 structure Prover (X : Shape) where
   light : X.Key → CircuitKind → ℕ → X.Acc → X.AccWitness → X.Inst → X.FreshWitness →
     X.LightProof × X.Acc × X.AccWitness

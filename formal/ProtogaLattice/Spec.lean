@@ -28,6 +28,7 @@ import ProtogaLattice.Spec.IVC.Compiler.CCS
 import ProtogaLattice.Spec.IVC.Scheme.Experiment
 import ProtogaLattice.Spec.IVC.Scheme.Targets
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlot
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotV1
 import ProtogaLattice.Spec.Nebula.Memory.Setup
 import ProtogaLattice.Spec.Nebula.Memory.MemoryTrace
 import ProtogaLattice.Spec.Nebula.Memory.Records

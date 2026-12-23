@@ -19,7 +19,7 @@ use crate::compress::akita::verifier::Opening;
 use crate::compress::akita::{self, AkitaSetupMode, Config, DirectConfig, PROTO_V2_SCHEDULES, Polynomial, SCHEDULES, Schedules, Shape, base, extension, fresh_row, profile, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
 use crate::compress::layout::{CAPACITY, Layout};
-use crate::compress::{CompressError, ProverOptions, place_runs};
+use crate::compress::{CompressError, ProverOptions, place_runs_for};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -59,10 +59,10 @@ const SESSION: &[u8] = b"protogalattice/tests/compress";
 const SMALL: &Schedules = &SCHEDULES[0];
 const V1: &Schedules = &SCHEDULES[1];
 /// The pinned row that one argument takes at v1 for `long` runs of two steps or more, each with
-/// the table of `bound`, and `short` runs of one step (`compress::place_runs`), or its refusal.
+/// the table of `bound`, and `short` runs of one step (`compress::place_runs_for`), or its refusal.
 fn v1_row(long: usize, bound: u64, short: usize) -> Result<(usize, usize), CompressError> {
     let runs: Vec<(usize, Option<u64>)> = (0..long).map(|_| (V1_BLOCKS, Some(bound))).chain((0..short).map(|_| (V1_BLOCKS, None))).collect();
-    place_runs(&runs, V1_BLOCKS).map(|layout| (layout.witness_vars, layout.inverse_vars))
+    place_runs_for(&runs, V1).map(|layout| (layout.witness_vars, layout.inverse_vars))
 }
 
 #[test]
@@ -169,13 +169,13 @@ fn v1s_rows_hold_up_to_eight_runs_of_two_steps_at_the_packages_size_and_seed() {
 
 #[test]
 fn direct_fresh_capacity_depends_on_packed_width_and_run_count() {
-    use crate::compress::place_direct_fresh_runs;
+    use crate::compress::place_direct_fresh_runs_for;
 
     for runs in [33, 64] {
-        assert!(place_direct_fresh_runs(&vec![1 << 24; runs], V1_BLOCKS).is_ok());
+        assert!(place_direct_fresh_runs_for(&vec![1 << 24; runs], V1).is_ok());
     }
-    assert_eq!(place_direct_fresh_runs(&[1 << 25; 33], V1_BLOCKS), Err(CompressError::Layout(CAPACITY)));
-    assert_eq!(place_direct_fresh_runs(&[1; 65], V1_BLOCKS), Err(CompressError::Layout("more than 64 runs")));
+    assert_eq!(place_direct_fresh_runs_for(&[1 << 25; 33], V1), Err(CompressError::Layout(CAPACITY)));
+    assert_eq!(place_direct_fresh_runs_for(&[1; 65], V1), Err(CompressError::Layout("more than 64 runs")));
 }
 
 /// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order, each its columns
@@ -194,7 +194,7 @@ const SMALL_CREATE: [(usize, usize); 6] = [
 #[test]
 fn the_small_creates_direct_chunks_are_leans() {
     let cols = SMALL_CREATE.map(|(cols, _)| cols);
-    let layout = Layout::new_direct_fresh(&cols, V1_BLOCKS).expect("the Small create's layout");
+    let layout = Layout::new_direct_fresh_for(&cols, V1).expect("the Small create's layout");
     let offsets: Vec<usize> = layout.cells.iter().map(|cells| cells.witness.offset >> layout.chunk_vars).collect();
     assert_eq!((layout.chunk_vars, layout.witness_vars), (15, 24));
     assert_eq!(offsets, SMALL_CREATE.map(|(_, chunk)| chunk));

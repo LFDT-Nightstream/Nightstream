@@ -39,7 +39,7 @@ use crate::compress::key::SEED;
 use crate::compress::layout::Layout;
 use crate::compress::transcript::{Counts, Statement};
 use crate::compress::verifier::{Draws, commitments, draws};
-use crate::compress::{self, CompressError, Proof, ProverKey, Run, RunWitness, VerificationKey, claim, layout as layout_of};
+use crate::compress::{self, CompressError, Proof, ProverKey, Run, RunWitness, VerificationKey, claim, layout_for as layout_of};
 use crate::folding::{LaneAccInstance, LaneFresh, LaneGenerators, LaneSetup, Layout as LaneLayout, claims, ell2, equation};
 use crate::support::commitment::{KeySpec, commit as commit_rows};
 use crate::circuit::ccs::shape::Profile;
@@ -283,7 +283,7 @@ pub(super) fn honest() -> &'static Proof {
 
 /// The layout of `runs` and the verifier's draws on `proof`.
 fn replayed(runs: &[Run<'_>], proof: &Proof) -> (Layout, Counts, Draws) {
-    let layout = layout_of(runs, pinned().blocks()).expect("a layout");
+    let layout = layout_of(runs, pinned()).expect("a layout");
     let counts = compress::counts(runs, &layout, commitments(pinned(), &layout).expect("the lengths"));
     let words: Vec<Vec<Fq>> = runs.iter().map(claim::run_words).collect();
     let key = pinned().to_bytes();

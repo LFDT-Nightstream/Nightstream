@@ -15,7 +15,7 @@ use crate::circuit::ccs::shape::Profile;
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::compress::akita::Polynomial;
 use crate::compress::factored;
-use crate::compress::key::{self, LANE_VARS, SEED, row_point};
+use crate::compress::key::{self, LANE_VARS, ROW_VARS, SEED, row_point_for};
 use crate::compress::layout::{LOOKUPS, Layout, Slice};
 use crate::compress::lookup::{Inverses, OUTSIDE, code};
 use crate::compress::prover::{Committed, Source, WitnessCells, commit, table_inverses};
@@ -25,7 +25,7 @@ use crate::compress::transcript::{self, Statement};
 use crate::compress::weights::{self, Challenges, Uses};
 use crate::compress::{
     self, CompressError, FreshOnlyProof, Proof, Run, RunWitness, claim,
-    inverse_point, layout as layout_of,
+    inverse_point, layout_for as layout_of,
 };
 use crate::folding::sumcheck::direct::DirectFresh;
 use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout, Span, claims};
@@ -40,7 +40,7 @@ fn cheated(change: impl FnOnce(&mut Committed<'_>)) -> Result<(), CompressError>
     let f = fixture();
     let which = [0, 1];
     let runs = f.runs(&which);
-    let layout = layout_of(&runs, small_key().verification_key().blocks())?;
+    let layout = layout_of(&runs, small_key().verification_key())?;
     let cpu = Cpu::default();
     let fresh: Vec<LaneFresh<'_>> = which.iter().map(|&toy| f.fresh(toy, &cpu)).collect();
     let held: Vec<Held> = which.iter().map(|&toy| (resident(&f.toys[toy].witness), f.carried(toy))).collect();
@@ -110,7 +110,7 @@ fn out_of_range_witness_cell_is_refused() {
     .collect();
     let bad_run0 = Run::of_setup(setup0, f.toys[0].steps, &bad_running, &f.toys[0].fresh, &f.toys[0].state).expect("run 0");
     let runs = [bad_run0, f.run(1)];
-    let layout = layout_of(&runs, small_key().verification_key().blocks()).expect("layout");
+    let layout = layout_of(&runs, small_key().verification_key()).expect("layout");
     let cpu = Cpu::default();
 
     for fabricate_code in [false, true] {
@@ -177,7 +177,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
     let runs = f.runs(&which);
     let key = small_key();
     let verification = key.verification_key();
-    let layout = layout_of(&runs, verification.blocks()).expect("layout");
+    let layout = layout_of(&runs, verification).expect("layout");
     let cpu = Cpu::default();
     let fresh: Vec<LaneFresh<'_>> = which.iter().map(|&toy| f.fresh(toy, &cpu)).collect();
     let held: Vec<Held> = which.iter().map(|&toy| (resident(&f.toys[toy].witness), f.carried(toy))).collect();
@@ -217,7 +217,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
 
     let forged_key_part = base.key_part + E::ONE;
     let (column, mut key_phase) = main.values(base.witness_value, &base.inverse_values, forged_key_part);
-    let (row_point, scale) = row_point(challenges.omega).expect("row point");
+    let (row_point, scale) = row_point_for(challenges.omega, ROW_VARS).expect("row point");
     let folded = key.fold(challenges.omega).expect("fold key");
     let uses = Uses::new(&layout, &challenges, &rho);
     let block_weights = key::block_weights(&uses);
@@ -691,7 +691,7 @@ fn full_rounds(key: &crate::compress::VerificationKey, runs: &[Run<'_>], proof: 
     let (batches, _) = compress::fresh_batches(runs);
     let akita = key.akita_fresh(layout.witness_vars).expect("akita fresh");
     let commitment_len = akita.fresh_commitment_len().expect("commitment len");
-    let wire_kind = compress::fresh_only_wire_kind(key, Kind::FactoredFreshProof);
+    let wire_kind = compress::fresh_only_wire_kind(key);
     let counts = compress::fresh_only_counts(runs, &batches, &layout, commitment_len, wire_kind);
     let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::fresh_run_words).collect();
     let key_bytes = key.to_bytes();
@@ -777,8 +777,8 @@ fn vk2_fresh_only_wire_kind_and_kappa_rejection() {
     let pk_k16 = ProverKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Recursive).expect("key19 rec");
     let vk_k16 = pk_k16.verification_key();
     assert_eq!(&vk_k16.to_bytes()[..16], b"PGL-COMPRESS-VK2");
-    assert_eq!(compress::fresh_only_wire_kind(vk_k16, Kind::FactoredFreshProof), Some(Kind::FactoredFreshProof));
-    assert_eq!(compress::fresh_only_wire_kind(pinned(), Kind::FactoredFreshProof), None);
+    assert_eq!(compress::fresh_only_wire_kind(vk_k16), Some(Kind::FactoredFreshProof));
+    assert_eq!(compress::fresh_only_wire_kind(pinned()), None);
 
     let case16 = direct_fresh_case_with_profile(0x1617_cafe, None, Profile::V2_TERNARY_KEY28);
     let cpu = Cpu::default();
@@ -851,7 +851,7 @@ fn factored_fresh_wire_reencoded_as_kind_16_is_refused() {
 fn a_challenge_without_a_proof_gives_no_proof_and_no_acceptance() {
     let f = fixture();
     let runs = f.runs(&[0, 1]);
-    let layout: Layout = layout_of(&runs, pinned().blocks()).expect("a layout");
+    let layout: Layout = layout_of(&runs, pinned()).expect("a layout");
     let mut rng = Rng(13);
     let fresh_points: Vec<Vec<E>> = runs.iter().map(|run| rng.es(run.fresh_counts().rounds)).collect();
     let claims_of = compress::claims(&runs, &fresh_points);
@@ -878,5 +878,5 @@ fn a_challenge_without_a_proof_gives_no_proof_and_no_acceptance() {
         let (inverses, prover, verifier) = run(tau, &mut rng);
         assert!(inverses.is_ok() && prover.is_ok() && verifier.is_ok(), "τ = {}", tau.get());
     }
-    assert_eq!(row_point(-E::ONE).err(), Some(CompressError::Challenge), "ω = −1");
+    assert_eq!(row_point_for(-E::ONE, ROW_VARS).err(), Some(CompressError::Challenge), "ω = −1");
 }

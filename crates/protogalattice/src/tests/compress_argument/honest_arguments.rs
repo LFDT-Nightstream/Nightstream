@@ -13,7 +13,7 @@ use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKern
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::support::par::Workers;
 use crate::compress::key::SEED;
-use crate::compress::{self, CompressError, Engine, ProverKey, ProverOptions, Run, RunWitness, layout as layout_of};
+use crate::compress::{self, CompressError, Engine, ProverKey, ProverOptions, Run, RunWitness, layout_for as layout_of};
 use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout};
 use crate::support::commitment::KeySpec;
 use crate::circuit::ccs::shape::Profile;
@@ -27,7 +27,7 @@ fn the_prover_is_deterministic() {
 #[test]
 fn honest_arguments_of_one_to_four_runs_verify() {
     let f = fixture();
-    let layout = layout_of(&f.runs(&[0, 1, 2, 3]), pinned().blocks()).expect("a layout");
+    let layout = layout_of(&f.runs(&[0, 1, 2, 3]), pinned()).expect("a layout");
     assert_eq!((layout.witness_vars, layout.inverse_vars, layout.table_witness_vars), (16, 16, 14), "the tests' row holds four runs, seven claims");
     assert_eq!((layout.cells.len(), layout.tables().count()), (7, 3), "a running claim for each run of two steps or more, a fresh claim for each run");
     accepts(&f.runs(&[0, 1]), honest()).expect("two runs");
@@ -204,7 +204,7 @@ fn factored_direct_rounds_match_linear_and_quadratic_ccs() {
 fn a_run_of_one_step_has_its_fresh_claim_alone() {
     let f = fixture();
     let runs = f.runs(&[3]);
-    let layout = layout_of(&runs, pinned().blocks()).expect("a layout");
+    let layout = layout_of(&runs, pinned()).expect("a layout");
     assert_eq!((layout.cells.len(), layout.tables().count(), layout.table_witness_len), (1, 0, 0));
     let proof = prove(&[3]).expect("an honest proof");
     assert!(proof.fresh_only.is_none(), "20-digit toy layout falls back to the general argument");

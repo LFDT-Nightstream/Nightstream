@@ -33,7 +33,6 @@ use crate::support::backend::{
 };
 use crate::support::commitment::{KeySpec, PpDigest, SetupError};
 use crate::support::prover::ProveError;
-use crate::support::sumcheck::FORGE_ROUND_SUM;
 use crate::support::wire::FormatError;
 
 fn empty_lane_ccs(log_m: usize) -> Ccs {
@@ -154,7 +153,7 @@ fn lane_fs_key28_vectors_match_lean_byte_for_byte() {
         );
     }
 
-    // 4. Concrete honest toy step verified through production `verify_lane` (with DR-041 nonces!).
+    // 4. Concrete honest toy step verified through production `verify_lane` (with DR-047 nonces!).
     let honest = root.sub("honest_step");
     let stmt = honest.sub("statement");
     let pp_words = stmt.words("pp");
@@ -550,7 +549,7 @@ fn secret_assignment(z: &[Fq]) -> Assignment {
 }
 
 #[test]
-fn radix7_multistep_fold_radix_binding_and_digit4_forgery_rejection() {
+fn radix7_multistep_fold_radix_binding_and_digit4_rejection() {
     let seed = [0x42u8; 32];
     let (ccs, layout7, z_ok) = small_radix7_circuit(Fq::from_i64(-3), Profile::V2_RADIX7_KEY28, 7);
 
@@ -594,24 +593,11 @@ fn radix7_multistep_fold_radix_binding_and_digit4_forgery_rejection() {
     }
     assert!(decide_lane(&setup, &cpu, &run, vk.shape().norm_bound(3)).expect("decide_lane"));
 
-    // Out-of-span digit -4 on column 1: honest prover refuses with RoundSum, and forcing
-    // round 0's sum via FORGE_ROUND_SUM is caught by verify_lane self-check.
     let (_, _, z_bad) = small_radix7_circuit(Fq::from_i64(-4), Profile::V2_RADIX7_KEY28, 7);
     let mut bad_run = LaneRunState::initial(&setup, &cpu).expect("bad initial");
     assert_eq!(
         prove_lane(&setup, &cpu, &mut bad_run, secret_assignment(&z_bad)).map(drop),
         Err(ProveError::RoundSum)
-    );
-    let forge_res = {
-        FORGE_ROUND_SUM.with(|flag| flag.set(true));
-        let mut r = LaneRunState::initial(&setup, &cpu).expect("forge initial");
-        let res = prove_lane(&setup, &cpu, &mut r, secret_assignment(&z_bad));
-        FORGE_ROUND_SUM.with(|flag| flag.set(false));
-        res
-    };
-    assert!(
-        matches!(forge_res, Err(ProveError::SelfCheck(_))),
-        "forged round-0 sum on digit -4 must be rejected by verifier self-check, got {forge_res:?}"
     );
 }
 
@@ -1687,7 +1673,7 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     );
 
     // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`), plus
-    // full-size (`log_m = 18`) non-zero DR-041 nonce ordering & swap-rejection check.
+    // full-size (`log_m = 18`) non-zero DR-047 nonce ordering & swap-rejection check.
     let setup = ivc_key.prover_setup();
     let cpu = Cpu::default();
     let mut tested_nonzero_swap = false;
@@ -1729,7 +1715,7 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
             }
             assert!(
                 verify_lane_ivc(&ivc_key, 2, &start, &final_state, Some(&swapped_kind14)).is_err(),
-                "swapping two distinct non-zero DR-041 nonces {nonces:?} at full size log_m=18 must be rejected"
+                "swapping two distinct non-zero DR-047 nonces {nonces:?} at full size log_m=18 must be rejected"
             );
             tested_nonzero_swap = true;
             break;

@@ -21,7 +21,7 @@ use pgl_arith::{D, E, Q};
 
 use super::CompressError;
 use super::akita::{Schedules, Shape};
-use super::key::{KAPPA, LANE_VARS};
+use super::key::LANE_VARS;
 
 /// `L`, the lookup challenges (`error_three_gt_v1`: `L = 3` is above `2^−120` for one run).
 pub(crate) const LOOKUPS: usize = 4;
@@ -129,14 +129,8 @@ pub(crate) const CAPACITY: &str =
     "no pinned Akita row holds the claims. At v1, direct one-step batches must fit the packed column limit and at most 64 runs. General batches hold up to 32 fresh claims alone or 31 total claims including at most 8 running claims";
 
 impl Layout {
-    /// The layout of claims of `(blocks, bound)`, a bound for a claim with a table, under the v1
-    /// key of `key_blocks` blocks, if a pinned Akita row holds them ([`CAPACITY`]).
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn new(claims: &[(usize, Option<u64>)], key_blocks: usize) -> Result<Self, CompressError> {
-        let schedules = Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
-        Self::new_for(claims, schedules)
-    }
-
+    /// The layout of claims of `(blocks, bound)`, a bound for a claim with a table, under
+    /// `schedules`, if a pinned Akita row holds them ([`CAPACITY`]).
     pub(crate) fn new_for(claims: &[(usize, Option<u64>)], schedules: &Schedules) -> Result<Self, CompressError> {
         let key_blocks = schedules.blocks();
         if claims.iter().any(|&(blocks, _)| blocks > key_blocks) {
@@ -166,12 +160,6 @@ impl Layout {
     /// contiguous `2^chunk_vars`-aligned chunks (`chunk_vars <= 15`) under the single-group Akita
     /// rows. Each `Cells` stores `witness = Slice { offset: chunk_offset << chunk_vars, vars: chunk_vars }`
     /// and `blocks = num_chunks`.
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn new_direct_fresh(direct_cols: &[usize], key_blocks: usize) -> Result<Self, CompressError> {
-        let schedules = Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
-        Self::new_direct_fresh_for(direct_cols, schedules)
-    }
-
     pub(crate) fn new_direct_fresh_for(direct_cols: &[usize], schedules: &Schedules) -> Result<Self, CompressError> {
         if direct_cols.is_empty() || direct_cols.contains(&0) {
             return Err(CompressError::Layout("no claim"));
@@ -238,11 +226,6 @@ pub(crate) const TARGET_BITS: f64 = 120.0;
 /// `2^25` cells a claim, a run of one step, its fresh claim alone, gives 121.45 bits, a run of
 /// several steps 121.09, 64 runs of several steps, 128 claims, 120.02, 65 such runs 120.006 and 66
 /// runs 119.994 (computed); Lean bounds up to 128 claims below `2^−120` (`v1_error_128`).
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn error_bits(cells: &[Cells], span_vars: usize, matrices: usize) -> f64 {
-    error_bits_for(cells, span_vars, matrices, KAPPA)
-}
-
 pub(crate) fn error_bits_for(cells: &[Cells], span_vars: usize, matrices: usize, kappa: usize) -> f64 {
     let q = Q as f64;
     let lookups: f64 = cells.iter().filter_map(|cells| cells.table.map(|(bound, _)| ((cells.witness.len() as f64 + (2 * bound + 1) as f64) / q).powi(LOOKUPS as i32))).sum();

@@ -669,7 +669,7 @@ impl Committed<'_> {
         let key_bytes = verification.to_bytes();
         let statement = Statement { key: &key_bytes, runs: &run_words };
         let commitment_len = self.key.akita.fresh_commitment_len(self.layout.witness_vars)?;
-        let wire_kind = super::fresh_only_wire_kind(verification, crate::support::wire::Kind::FactoredFreshProof);
+        let wire_kind = super::fresh_only_wire_kind(verification);
         let counts = super::fresh_only_counts(runs, &batches, &self.layout, commitment_len, wire_kind);
 
         let mut sponge = transcript::fresh_only::sponge(&statement, &counts);

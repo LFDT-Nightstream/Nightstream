@@ -72,9 +72,9 @@ use akita_types as types;
 use config::proof_optimized::fp64;
 
 mod schedule;
-// Test-only schedule inspection helpers are re-exported for `crate::tests::compress`.
-#[cfg_attr(not(test), allow(unused_imports))]
-pub(crate) use schedule::{Config, DirectConfig, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
+pub(crate) use schedule::{
+    Config, DirectConfig, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row,
+};
 use akita_serialization::{AkitaDeserialize, AkitaSerialize};
 use akita_types::{CommittedGroup, SetupPrefixVerifierRegistry, sample_akita_setup_seed};
 use jolt_field::Ring;
@@ -238,11 +238,6 @@ pub(crate) enum Polynomial {
 }
 
 impl Schedules {
-    /// The schedules whose key has exactly `blocks` blocks at v1's κ = 17 and recursive mode.
-    pub(crate) fn of_blocks(blocks: usize) -> Option<&'static Self> {
-        Self::find(blocks, KAPPA, AkitaSetupMode::Recursive)
-    }
-
     pub(crate) fn find(blocks: usize, kappa: usize, setup_mode: AkitaSetupMode) -> Option<&'static Self> {
         SCHEDULES
             .iter()

@@ -656,12 +656,6 @@ pub(crate) fn row_point_for(omega: E, row_vars: usize) -> Result<(Vec<E>, E), Co
     Ok((point, scale))
 }
 
-#[cfg(test)]
-pub(crate) fn row_point(omega: E) -> Result<([E; ROW_VARS], E), CompressError> {
-    let (point, scale) = row_point_for(omega, ROW_VARS)?;
-    Ok((point.try_into().expect("ROW_VARS coordinates"), scale))
-}
-
 /// The key sum-check's weights `T` on the key's cells `h + 64 j` (Lean `weightTable`): lane `h`'s
 /// form times `Σ_c coefficient_c eq(β_c, j)`.
 #[cfg(feature = "prover")]

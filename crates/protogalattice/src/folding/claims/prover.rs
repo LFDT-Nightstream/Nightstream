@@ -631,6 +631,14 @@ pub(in crate::folding) fn encode_signed(offsets: &[u32], radix: u32, z: &[Secret
     outside
 }
 
+/// `w₁ = encodeLaneC(z)` on its first `elements` elements, the caller's statement that `z`'s lanes
+/// past them are zero (`LaneSetup::live_elements`, from the assignment's length), and the count of
+/// the columns that do not fit their spans ([`Secret::lane_digits_radix`]): lane `(k, t)` holds
+/// digit `i` of the centred `z_c` when it is digit `i` of column `c`, and 0 when no column owns
+/// it. A column's digits are computed once a piece of elements that reads it, the piece keeping the
+/// last column's. The count tests each positive-width column against its span's reach, so it is 0
+/// exactly when every column fits, and then `w₁` is Lean's `encodeLaneCBase`
+/// (`decodeLaneC_encodeLaneC`, `decodeLaneCBase_encodeLaneCBase`).
 pub(crate) fn encode(layout: &Layout, owners: &Owners, z: &[Secret<Fq>], elements: usize, threads: usize) -> (SecretVec<Rq>, Secret<Fq>) {
     if let Some(offsets) = layout.packed_offsets() {
         return encode_packed(offsets, layout.radix(), z, elements, threads);

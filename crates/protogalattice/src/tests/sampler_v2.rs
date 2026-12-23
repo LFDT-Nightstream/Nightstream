@@ -1,6 +1,6 @@
 //! Byte-exact conformance against Lean's `vectors/sampler_v2/sampler.json`
 //! (`Spec/Transcript/BoundedNonce.lean`, `Proofs/Transcript/BoundedNonce.lean`,
-//! `Implementation/Circuits/Gadgets/SpectralQ15.lean`, `Proofs/FPrime/ChallengeBind.lean`, DR-041).
+//! `Implementation/Circuits/Gadgets/SpectralQ15.lean`, `Proofs/FPrime/ChallengeBind.lean`, DR-047).
 
 use std::string::ToString;
 use std::vec;
@@ -225,5 +225,18 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
             }
             other => panic!("unexpected reject case {other}"),
         }
+    }
+}
+
+#[test]
+fn bounded_nonce_search_returns_none_when_all_candidates_exhausted() {
+    let tight = BoundedNonceProfile { threshold_t: 1, nonce_bits: 2 };
+    let seed = [Fq::ZERO; DRAW];
+    assert!(bounded_nonce::search(tight, seed).is_none());
+    for nonce in 0..tight.nonce_limit() {
+        assert!(matches!(
+            bounded_nonce::verify(tight, seed, nonce),
+            Err(BoundedNonceReject::SpectralNormExceeded { .. })
+        ));
     }
 }

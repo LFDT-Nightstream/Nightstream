@@ -162,8 +162,8 @@ impl<'a> Run<'a> {
     }
 
     /// The run of `setup`'s circuit after `steps` steps with this `U_n` and fresh instance. Its key
-    /// must be seeded, with κ = 17 rows: the compression's key is a seed's (`key::SEED`). After one
-    /// step `U_1` must be `u_⊥`, and the run has no running claim.
+    /// must be seeded, with κ = 17 (v1) or κ = 16 (key28) rows: the compression's key is a seed's
+    /// (`key::SEED`). After one step `U_1` must be `u_⊥`, and the run has no running claim.
     pub(crate) fn of_setup(setup: &'a LaneSetup, steps: u32, running: &'a LaneAccInstance, commitment: &'a [Rq], state: &'a [Fq]) -> Result<Run<'a>, CompressError> {
         let shape = setup.verifier_key().shape();
         let KeySource::Seed(seed) = setup.key().source() else {
@@ -324,10 +324,10 @@ pub(crate) struct FreshOnlyProof {
     pub(crate) opening: Vec<u8>,
 }
 
-/// Under a non-v1 key, fresh-only transcripts absorb the wire kind after the statement
-/// (`DirectFile.freshOnlyStart`). v1 keys preserve their pinned transcript (`None`).
-pub(crate) fn fresh_only_wire_kind(key: &VerificationKey, kind: Kind) -> Option<Kind> {
-    (!key.schedules().is_v1()).then_some(kind)
+/// Under a non-v1 key, fresh-only transcripts absorb `Kind::FactoredFreshProof` after the
+/// statement (`DirectFile.freshOnlyStart`). v1 keys preserve their pinned transcript (`None`).
+pub(crate) fn fresh_only_wire_kind(key: &VerificationKey) -> Option<Kind> {
+    (!key.schedules().is_v1()).then_some(Kind::FactoredFreshProof)
 }
 
 /// Check that every run's commitment row count matches `key_kappa` (`CompressionKey.checkKappa`).
@@ -427,12 +427,6 @@ pub(crate) fn layout_fresh(runs: &[Run<'_>], key: &VerificationKey) -> Result<La
     Ok(layout)
 }
 
-#[cfg(all(test, feature = "prover"))]
-pub(crate) fn place_direct_fresh_runs(direct_cols: &[usize], key_blocks: usize) -> Result<Layout, CompressError> {
-    let schedules = akita::Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
-    place_direct_fresh_runs_for(direct_cols, schedules)
-}
-
 #[cfg(feature = "prover")]
 pub(crate) fn place_direct_fresh_runs_for(direct_cols: &[usize], schedules: &akita::Schedules) -> Result<Layout, CompressError> {
     if direct_cols.len() > MAX_RUNS {
@@ -517,14 +511,8 @@ pub fn verify_key28(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> R
     verifier::verify(key, runs, proof)
 }
 
-/// The layout of the runs' claims under the v1 key of `key_blocks` blocks ([`place_runs`]), if
-/// each draw's density is within DR-028's target, and a fresh sum-check's too.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn layout(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout, CompressError> {
-    let schedules = akita::Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
-    layout_for_schedules(runs, schedules)
-}
-
+/// The layout of the runs' claims under `key`'s schedules ([`place_runs_for`]), if each draw's
+/// density is within DR-028's target, and a fresh sum-check's too.
 pub(crate) fn layout_for(runs: &[Run<'_>], key: &VerificationKey) -> Result<Layout, CompressError> {
     layout_for_schedules(runs, key.schedules())
 }
@@ -549,13 +537,7 @@ fn layout_for_schedules(runs: &[Run<'_>], schedules: &akita::Schedules) -> Resul
     Ok(layout)
 }
 
-/// The layout of runs of `(blocks, bound)` under the v1 key of `key_blocks` blocks (`claimList`).
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn place_runs(runs: &[(usize, Option<u64>)], key_blocks: usize) -> Result<Layout, CompressError> {
-    let schedules = akita::Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
-    place_runs_for(runs, schedules)
-}
-
+/// The layout of runs of `(blocks, bound)` under `schedules` (`claimList`).
 pub(crate) fn place_runs_for(runs: &[(usize, Option<u64>)], schedules: &akita::Schedules) -> Result<Layout, CompressError> {
     if runs.len() > MAX_RUNS {
         return Err(CompressError::Layout("more than 64 runs"));

@@ -228,7 +228,7 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     if proof.witness_commitment.len() != commitment_len {
         return Err(CompressError::Rejected("a commitment does not have its profile's length"));
     }
-    let wire_kind = super::fresh_only_wire_kind(key, crate::support::wire::Kind::FactoredFreshProof);
+    let wire_kind = super::fresh_only_wire_kind(key);
     let counts = super::fresh_only_counts(runs, &batches, &layout, commitment_len, wire_kind);
     let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::fresh_run_words).collect();
     let key_bytes = key.to_bytes();

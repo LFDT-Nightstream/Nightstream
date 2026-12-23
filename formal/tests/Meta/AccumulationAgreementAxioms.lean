@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Transcript.Code.AgreementPairs
 import ProtogaLattice.Proofs.Accumulation.Hash.Agreement
+import ProtogaLattice.Proofs.Accumulation.Hash.AgreementInstance
 import ProtogaLattice.Proofs.Accumulation.Hash.BaseWord
 import tests.Meta.AxiomAudit
 
@@ -38,3 +39,15 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_foldGen
 #audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_foldGen_of_three_mul_lt
 #audit_axioms ProtogaLattice.RoK.Code.exists_agree_of_not_foldFails
+#audit_axioms ProtogaLattice.RoK.Code.sum_lineGen
+#audit_axioms ProtogaLattice.RoK.Code.agreementFails_pairGen_iff_lineGen
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_pairGen_iff_lineGen
+#audit_axioms ProtogaLattice.RoK.Code.two_mul_uniqueRadius_lt
+#audit_axioms ProtogaLattice.Params.v1ReedSolomonAgreement_of_three_mul_lt
+#audit_axioms ProtogaLattice.Params.V1ReedSolomonAgreement.extend
+#audit_axioms ProtogaLattice.Params.V1ReedSolomonAgreement.uniqueRadius
+#audit_axioms ProtogaLattice.RoK.Code.AgreementFails.comp_equiv
+#audit_axioms ProtogaLattice.RoK.Code.agreementFails_cubeWord
+#audit_axioms ProtogaLattice.RoK.Code.MutualCorrelatedAgreement.cubeWord
+#audit_axioms ProtogaLattice.Params.V1ReedSolomonAgreement.onCube
+#audit_axioms ProtogaLattice.Params.V1ReedSolomonAgreement.onCube_foldGen

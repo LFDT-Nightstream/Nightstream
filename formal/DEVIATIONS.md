@@ -70,6 +70,13 @@ The review target is at least 100 bits for the whole protocol. The bounds below 
   `LaneKeyWireCodec` covers kind-11 versions 1–4, including the explicit operator bound on versions 3 and 4.
   It proves canonicality and protocol separation for the Lean reader. Authenticating the digest and Rust conformance require separate checks.
 
+## Application frontend
+
+[PGLApplication.lean](../frontend/lean/PGLApplication.lean) provides executable Lean checkers for exported application descriptions, first failing rows, bounded memory events, continuity, and memory replay, proved equivalent to the specification predicates in the standalone `frontend/lean` Lake package and exercised by [Check.lean](../frontend/lean/tests/Check.lean) against Rust-exported fixtures in [Outcomes.lean](../frontend/lean/tests/Check/Outcomes.lean) and [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs).
+Two representation boundaries remain explicit.
+First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
+Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
+
 ## Application CCS
 
 [ExecCCS](tests/Exec/ExecCCS.lean) relates the executable Lean row predicate, public state and reference encoding to the specification.

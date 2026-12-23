@@ -1,8 +1,7 @@
 import ProtogaLattice.Implementation.Folding.TwoSlot.Step
 import ProtogaLattice.Implementation.Folding.Lane.Computation.Run
-import ProtogaLattice.Proofs.Folding.DigitReset.Decider
 
-/-! # Connection to the executable lane step and checked lane reset -/
+/-! # Connection of the reader to the executable lane step -/
 
 namespace ProtogaLattice.Exec.TwoSlot
 open ProtogaLattice.Protocols.TwoSlot
@@ -34,20 +33,6 @@ variable {κ ℓ₀ ℓ₁ ℓz s ℓ₂ t M r : ℕ} [Fact (NonSquare v1Modulus
   (idx : (Fin ℓ₀ → Bool) ≃ Fin M) (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
   (cs : FqCCS v1Modulus (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s)
   (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) Word)
-
-theorem rebase_decides (a : LaneAccC Word (Fq2 v1Modulus r) κ ℓ₀ ℓ₁ s ℓ₂ t 64)
-    (parent : Block (2 ^ ℓ₁)) (coins : Block 10)
-    (valid : (Mode.refresh coins).valid = true)
-    (before : laneDecide lay idx bits cs A 29524 a (fun j => parent[j]) = true) :
-    laneDecide lay idx bits cs A 1280
-      (DigitReset.nextAcc lay idx bits cs A a (columns parent) (spec coins))
-      (fun j => (rebase coins parent)[j]) = true := by
-  have h := (laneDecide_iff lay idx bits cs A 29524 a _).mp before
-  have small : bounded parent 29524 = true := (bounded_iff parent).mpr h.2.1
-  have checked := DigitReset.checked_reset lay idx bits cs A a (fun j => parent[j])
-    (columns parent) (spec coins) before (split parent small) (valid_coins coins valid)
-  rw [← spec_rebase] at checked
-  simpa only [spec, RqC.ofRq_toRq] using checked
 
 theorem recover_lane_step (xof : LaneHash v1Modulus r 64 κ ℓ₀ ℓ₁ s ℓ₂ t)
     (pp : List UInt8) (st : LaneRunState v1Modulus r 64 κ ℓ₀ ℓ₁ s ℓ₂ t (2 ^ ℓ₁))

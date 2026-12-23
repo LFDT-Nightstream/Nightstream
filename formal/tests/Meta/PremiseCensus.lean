@@ -607,7 +607,6 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.accepted_depths
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.roundtrip
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.mixed_of_extracted
-#audit_axioms ProtogaLattice.Claims.TwoAccumulator.rebase_decides
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.recover_lane_step
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.recovered_history
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.extraction_linear
@@ -620,7 +619,6 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.light_predecessor
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_predecessor
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.weighted_predecessor
-#audit_axioms ProtogaLattice.Claims.TwoAccumulator.lane_run_decides
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.empty_run_scheduled
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.coverage_needs_verifier
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.empty_run_covered

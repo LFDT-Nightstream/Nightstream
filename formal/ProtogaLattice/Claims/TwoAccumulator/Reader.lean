@@ -49,22 +49,6 @@ theorem mixed_of_extracted {m κ : ℕ} {A : Key κ m} {cap : ℕ} {last : Termi
     regenerate cap (initial m) fs ws = some os :=
   Exec.TwoSlot.mixed_of_extracted ok
 
-/-- If the lane decision accepts an accumulator and its opening at bound 29,524 and the ten reset
-coins pass the challenge check, it accepts the reset accumulator and the rebased opening at bound
-1,280. -/
-theorem rebase_decides {κ ℓ₀ ℓ₁ ℓz s ℓ₂ t M r : ℕ} [Fact (NonSquare v1Modulus r)]
-    (lay : LaneLayoutC ℓz (2 ^ ℓ₁) 64) (idx : (Fin ℓ₀ → Bool) ≃ Fin M)
-    (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool)) (cs : FqCCS v1Modulus (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s)
-    (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) Word)
-    (a : LaneAccC Word (Fq2 v1Modulus r) κ ℓ₀ ℓ₁ s ℓ₂ t 64)
-    (parent : Block (2 ^ ℓ₁)) (coins : Block 10)
-    (valid : (Mode.refresh coins).valid = true)
-    (before : laneDecide lay idx bits cs A 29524 a (fun j => parent.get j) = true) :
-    laneDecide lay idx bits cs A 1280
-      (DigitReset.nextAcc lay idx bits cs A a (columns parent) (spec coins))
-      (fun j => (rebase coins parent).get j) = true :=
-  Exec.TwoSlot.rebase_decides lay idx bits cs A a parent coins valid before
-
 /-- For one honest lane step, if its derived fold challenge is short and nonzero, the reader's
 recovery applied to the input and output openings returns the fresh witness. -/
 theorem recover_lane_step {κ ℓ₀ ℓ₁ ℓz s ℓ₂ t M r : ℕ} [Fact (NonSquare v1Modulus r)]

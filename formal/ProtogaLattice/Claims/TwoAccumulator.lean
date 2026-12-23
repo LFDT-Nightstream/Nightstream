@@ -1,7 +1,6 @@
 import ProtogaLattice.Claims.TwoAccumulator.Chain
 import ProtogaLattice.Claims.TwoAccumulator.Coverage
 import ProtogaLattice.Claims.TwoAccumulator.Instance
-import ProtogaLattice.Claims.TwoAccumulator.LaneRun
 import ProtogaLattice.Claims.TwoAccumulator.Parameters
 import ProtogaLattice.Claims.TwoAccumulator.Reader
 import ProtogaLattice.Claims.TwoAccumulator.Refresh

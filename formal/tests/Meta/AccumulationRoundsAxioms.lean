@@ -3,6 +3,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.PartialSum
 import ProtogaLattice.Proofs.Accumulation.Hash.FirstRound
 import ProtogaLattice.Proofs.Accumulation.Hash.SecondRound
 import ProtogaLattice.Proofs.Accumulation.Hash.PartialFold
+import ProtogaLattice.Proofs.Accumulation.Hash.RoundSound
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the round functions of the two sum-checks of hash-based accumulation -/
@@ -55,12 +56,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.bundle_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.gVal_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.levelSummand_coordPolyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstDegree_mono
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstSummand_eq_levelSummand
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstSummand_coordPolyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_nil
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_halves
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_full
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_polyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRound_natDegree_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRound_truth
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.eqStar_update_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_update_polyFn
@@ -88,3 +91,23 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_full
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_append
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.prefixFold_append_pairGen
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.roundBad_self
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mem_roundBad
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_roundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.round_sound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.round_back
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.round_true
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.polyFn_coeffPoly
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_roundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.roundBad_subset_zeros
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.roundBad_eq_zeros
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_firstPartial_roundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_round_sound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_round_true
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_levelSummand_roundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.levelSummand_round_sound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.levelSummand_round_back
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.levelSummand_round_true
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_secondPartial_roundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_round_sound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondPartial_round_true

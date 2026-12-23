@@ -21,6 +21,7 @@ coordinate.
   `gVal_polyFn` joins the two.
 * `levelSummand_coordPolyFn`, `firstSummand_coordPolyFn`: the first summand is a polynomial
   function of degree at most `firstDegree ν m d` of each coordinate.
+* `firstDegree_mono`, `firstRound_natDegree_le`: the bound at any bound `d` on the system's degree.
 * `firstRound_truth`: `firstRound` gives the true round polynomials of the partial sums
   `firstPartial`, of degree at most `firstDegree ν m d`.
 * `firstPartial_nil`, `firstPartial_halves`, `firstPartial_full`: the first partial sum is the sum
@@ -125,6 +126,10 @@ theorem levelSummand_coordPolyFn (S : EquationSystem F m κ k) (ω : K)
     (gVal_polyFn S ω (mlFold_update_polyFn I i f) (mlFold_update_polyFn I i w)
       (mlFold_update_polyFn I i A) (mlFold_update_polyFn I i Bτ) (mlFold_update_polyFn I i Bx))
 
+theorem firstDegree_mono (ν m : ℕ) {d d' : ℕ} (h : d ≤ d') :
+    firstDegree ν m d ≤ firstDegree ν m d' :=
+  Nat.add_le_add_left (max_le_max le_rfl (Nat.add_le_add_left h m)) 1
+
 theorem firstSummand_eq_levelSummand (S : EquationSystem F m κ k) (τ : Fin lam → K) (ω : K)
     (cs : (Fin lam → Bool) → Claim K m κ ν) (Ws : (Fin lam → Bool) → AccWitness K k ν) :
     firstSummand S τ ω cs Ws =
@@ -138,8 +143,7 @@ theorem firstSummand_coordPolyFn (S : EquationSystem F m κ k) {d : ℕ} (hd : S
     (τ : Fin lam → K) (ω : K) (cs : (Fin lam → Bool) → Claim K m κ ν)
     (Ws : (Fin lam → Bool) → AccWitness K k ν) :
     CoordPolyFn (firstDegree ν m d) (firstSummand S τ ω cs Ws) := fun I i =>
-  (levelSummand_coordPolyFn S ω _ _ _ _ _ τ I i).mono
-    (Nat.add_le_add_left (max_le_max le_rfl (Nat.add_le_add_left hd m)) 1)
+  (levelSummand_coordPolyFn S ω _ _ _ _ _ τ I i).mono (firstDegree_mono ν m hd)
 
 end Degree
 
@@ -171,6 +175,12 @@ theorem firstPartial_full {pre : List K} (h : lam ≤ pre.length) :
 theorem firstPartial_polyFn {d : ℕ} (hd : S.degree ≤ d) (pre : List K) :
     PolyFn (firstDegree ν m d) fun c => firstPartial S τ ω cs Ws (pre ++ [c]) :=
   partialSum_polyFn (firstSummand_coordPolyFn S hd τ ω cs Ws) pre
+
+/-- The first sum-check's true round polynomial has degree at most `firstDegree ν m d`, for every
+bound `d` on the system's degree. -/
+theorem firstRound_natDegree_le {d : ℕ} (hd : S.degree ≤ d) (pre : List K) :
+    (firstRound S τ ω cs Ws pre).natDegree ≤ firstDegree ν m d :=
+  (roundPoly_natDegree_le _ _).trans (firstDegree_mono ν m hd)
 
 end Partial
 

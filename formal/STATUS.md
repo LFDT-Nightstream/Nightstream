@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 510 targets in 68 test modules.
-- 486 depend on: choice, Quot.sound, propext.
+- 513 targets in 69 test modules.
+- 489 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -970,3 +970,11 @@ These theorems state their result directly. The target counts above exclude them
 | `HonestRunFits` | `honestRunFits` | propext |  | `795467ddd70d032b` | An honest run fits the digit range of `9` digits and of `10`, and not of `8`: the honest bound at the cap, `(K + 1) · 128 + 128 · 64`, against `(3^K − 1) / 2`. |
 | `LoosestBound` | `loosestBound` | propext |  | `b4fcd5efcb3fc84a` | The loosest extraction bound is the digit range plus `64` expansions: `18033` at `9` digits and `37716` at `10`. |
 | `NodeNorms` | `nodeNorms` | propext |  | `a31f8475c3ba3619` | The Module-SIS norms of a two-slot run, with `γ(d) = (3^K − 1) / 2 + (64 − d) · 128`. |
+
+## `tests.V1.TwoSlotStep`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1TwoSlotLightStepComplete` | `v1TwoSlotLightStepComplete`, for its parameters | choice, Quot.sound, propext |  | `246bd7dafca1f2f4` | At v1 with `K` children, with the light fold verifier for the light kind and any fold verifier for the refresh kind, on the span layout from column 124,701 on 41 digits a field value for the light kind: the light step circuit is complete for its layout (`StepComplete`) for every block whose rows from 118,944 end within `2^25` and whose own columns from 124,701 end within `2^{ℓz}`, with one span an own column, within the key's `2^19` elements, and that fits its spans. |
+| `V1TwoSlotLightStepSize` | `v1TwoSlotLightStepSize`, for its parameters | choice, Quot.sound, propext |  | `0a681cf2d63bad03` | At v1 with `K` children, for any seed, circuits and application: the light step circuit takes 118,864 columns and 118,936 rows from any start; its inputs take 5,828 columns; and in its assembly, after the 8 link rows and the constant and 8 public columns, a block's rows start at 118,944 and its own columns at 124,701. |
+| `V1TwoSlotLightStepSound` | `v1TwoSlotLightStepSound`, for its parameters | choice, Quot.sound, propext |  | `9e96ae482e09f33a` | At v1 with `K` children, with the light fold verifier for the light kind and any fold verifier for the refresh kind, under any lane layouts: the light step circuit is sound for its layout (`StepSound`) for every block whose rows from 118,944 end within `2^25`. |

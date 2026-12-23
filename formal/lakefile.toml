@@ -101,6 +101,7 @@ roots = [
   "tests.V1.AccumulationJoin",
   "tests.V1.AccumulationRounds",
   "tests.V1.AccumulationStepError",
+  "tests.V1.CompileGroundwork",
   "tests.V1.TwoSlotSchedule",
   "tests.V1.TwoSlotNumbers",
   "tests.V1.TwoSlotIVC",

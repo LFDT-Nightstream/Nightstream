@@ -11,6 +11,8 @@ Paper: ePrint 2025/753, Remark 5.4 and Definition 5.2. Decision record:
 * `eval_colVar`, `eval_linPoly`, `eval_rowPoly`: the system's polynomials at a public input and a
   witness are the CCS's rows at `assign x w`.
 * `toSystem_sat_iff`: `x` and `w` satisfy the system exactly when `assign x w` satisfies the CCS.
+* `assign_zero`, `pubOf_assign`: `assign x w` holds `1` in column `0` and `x` on its public
+  columns.
 * `assign_pubOf`, `satC_iff_toSystem`: an assignment with `1` in column `0` is `assign` of its own
   public values and itself, so it satisfies the CCS exactly when its public values and itself
   satisfy the system.
@@ -76,6 +78,22 @@ theorem assign_pubOf {z : Fin M → Fin q} (h0 : ∀ j : Fin M, j.val = 0 → z 
     split_ifs with hp
     · exact C.pubAt_pubOf z hp
     · rfl
+
+theorem assign_zero (x : Fin (C.w + C.w) → Fin q) (w : Fin M → Fin q) {j : Fin M}
+    (hj : j.val = 0) : C.assign x w j = 1 :=
+  ite_eq_left hj
+
+/-- With a column for every state coordinate, `assign x w` holds `x` on its public columns. -/
+theorem pubOf_assign (h : C.w + C.w < M) (x : Fin (C.w + C.w) → Fin q) (w : Fin M → Fin q) :
+    C.pubOf (C.assign x w) = x := by
+  funext i
+  have hi : i.val + 1 < M := by omega
+  have hc : 0 < (⟨i.val + 1, hi⟩ : Fin M).val ∧ (⟨i.val + 1, hi⟩ : Fin M).val ≤ C.w + C.w :=
+    ⟨by simp, by simp only; omega⟩
+  have hp : C.isPub ⟨i.val + 1, hi⟩ = true := by rw [isPub, decide_eq_true_eq]; exact hc
+  rw [pubOf, dite_eq_left hi, assign, ite_eq_right (by simp), ite_eq_left hp, pubAt,
+    dite_eq_left hc]
+  exact congrArg x (Fin.ext (by simp))
 
 variable [Fact q.Prime] {m : ℕ}
 

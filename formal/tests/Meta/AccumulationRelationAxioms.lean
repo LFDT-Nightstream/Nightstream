@@ -13,6 +13,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.FqCCS.eval_colVar
 #audit_axioms ProtogaLattice.Exec.FqCCS.eval_linPoly
 #audit_axioms ProtogaLattice.Exec.FqCCS.eval_rowPoly
+#audit_axioms ProtogaLattice.Exec.FqCCS.assign_zero
+#audit_axioms ProtogaLattice.Exec.FqCCS.pubOf_assign
 #audit_axioms ProtogaLattice.Exec.FqCCS.assign_pubOf
 #audit_axioms ProtogaLattice.Exec.FqCCS.toSystem_sat_iff
 #audit_axioms ProtogaLattice.Exec.FqCCS.satC_iff_toSystem

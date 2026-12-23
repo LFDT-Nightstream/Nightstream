@@ -90,10 +90,10 @@ structure FoldGadget (kind : CircuitKind) where
       run src (X.statement key src depth acc u) (parse π) = some out
   eval_agree : ∀ {π m} {E env : Env Q}, slot.Depends π m → (∀ i < m, E i = env i) →
     slot.eval π E = slot.eval π env
-  guard_sound : ∀ e d m env, (guard e d).Spec m env → e.eval env ≠ 0 → Depth (d.eval env).val
+  guard_sound : ∀ e d m env, (guard e d).Spec m env → e.eval env = 1 → Depth (d.eval env).val
   guard_assumptions : ∀ {e d m}, e.DependsBelow m → d.DependsBelow m → (guard e d).Assumptions m
   guard_pre : ∀ {e d m}, e.DependsBelow m → d.DependsBelow m → ∀ env,
-    (e.eval env = 0 ∨ Depth (d.eval env).val) → (guard e d).Pre m env
+    (e.eval env = 0 ∨ e.eval env = 1 ∧ Depth (d.eval env).val) → (guard e d).Pre m env
   next_depends : ∀ {d m}, d.DependsBelow m → (next d).DependsBelow m
   next_eval : ∀ d env, Depth (d.eval env).val →
     (next d).eval env = Fin.ofNat Q (nextDepth kind (d.eval env).val)

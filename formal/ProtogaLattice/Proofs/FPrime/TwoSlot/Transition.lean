@@ -425,7 +425,6 @@ theorem guardsFC_sound (inp : In G) {m : ℕ} {env : Env Q} (h : (guardsFC X G i
   rw [Lin.eval_add, Lin.eval_ofConst] at hne
   refine ⟨hz, succ_lt_of_ne hne, h3, fun hi0 => G.guard_sound _ _ _ _ h4 ?_⟩
   rw [Lin.eval_sub, Lin.eval_ofConst, hz, ite_eq_right hi0, sub_zero]
-  exact one_ne_zero_Q
 
 theorem guardsFC_assumptions {inp : In G} {m : ℕ} (h : inp.DependsBelow m) :
     (guardsFC X G inp).Assumptions m ∧
@@ -491,7 +490,7 @@ theorem guardsFC_pre {inp : In G} {m : ℕ} (h : inp.DependsBelow m) (env : Env 
   rw [Lin.eval_sub, Lin.eval_ofConst, hz₃, hdD _ _ hE₃]
   by_cases hi0 : inp.iter.eval env = 0
   · exact Or.inl (by rw [ite_eq_left hi0, sub_self])
-  · exact Or.inr (hdepth hi0)
+  · exact Or.inr ⟨by rw [ite_eq_right hi0, sub_zero], hdepth hi0⟩
 
 /-! ## The fold -/
 

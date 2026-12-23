@@ -8,6 +8,7 @@
 
 mod ajtai;
 mod assembly;
+mod ccs_vectors;
 #[cfg(feature = "compress")]
 mod compress;
 #[cfg(feature = "compress")]

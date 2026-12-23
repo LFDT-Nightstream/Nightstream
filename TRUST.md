@@ -256,7 +256,7 @@ Each script asserts its own outputs, and paper CI runs them.
 `crates/` is not proved. It is checked by differential testing against `vectors/`. Lean emits every
 family but `ivc/`, `compressed/` and `poseidon2/`, and the Rust tests reproduce every family of v1
 byte for byte, including the cases that must be rejected. Python implementations independent of
-Lean's executable code check every family, v1's `rq/`, `lane_fs/`, `lane_run/`, `golden/`,
+Lean's executable code check every family, v1's `rq/`, `ccs/`, `lane_fs/`, `lane_run/`, `golden/`,
 `lane_golden/`, `circuit/`, `lane_package/`, `ivc/` and `compressed/`
 (`vectors/*_check.py`), and `paper/checks/v1_security.py` checks `params`. `compressed_check.py`
 checks every check that needs no transcript and treats Akita's bytes as opaque. `lane_package_check.py`
@@ -303,6 +303,14 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 `tests::lane_ivc::ivc_lane_three_steps_at_v1` and `tests::lane_ivc::ivc_lane_cap_at_v1`), the IVC
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
+
+### Application CCS and step shape
+
+[The CCS tests](crates/protogalattice/src/tests/ccs_vectors.rs) compare four Lean applications with Rust, including every single-column increment, public evaluations, private cells, reference digits and setup words.
+The independent [Python checker](vectors/ccs_check.py) recomputes the results and checks the manifest pin.
+These cases test row satisfaction only at the supplied assignments. They give no proof of Rust equivalence or general correctness of application lowering by `StepBuilder`.
+The shape tests compare the twelve parameter words at v1 and key28 and exercise individual field limits.
+Raw shape validation also accepts combinations outside the profile registry. It provides no security guarantee for those combinations.
 
 ### Compression sum-check provers
 

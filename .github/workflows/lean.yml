@@ -189,6 +189,8 @@ jobs:
           lake exe pgl-compression-binding-vectors
           python3 ../vectors/compression_v2_binding_check.py
           lake exe pgl-akita-terminal-vector
+          lake exe pgl-ccs-vectors
+          python3 ../vectors/ccs_check.py
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors
           lake exe pgl-lane-run-vectors

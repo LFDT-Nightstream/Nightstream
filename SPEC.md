@@ -97,6 +97,12 @@ The sections follow the Lean development. Lean paths in this document are under 
 - A witness `w ∈ R_q^m` decodes to `z_0 = 1` and `z_c = Σ_i 3^i·cf_{t_i}(w_{k_i})` for `c ≥ 1` (`decodeLaneC`). The witness of an assignment is its encoding (`encodeLaneC`): lane `(k_i, t_i)` holds digit `i` of `centre(z_c)` in balanced ternary, and a lane that no column holds is 0. It decodes to `z`, and its coefficients lie in `{−1, 0, 1}` when every column's centred value fits its digits (`LaneEncodes` (`aa62ebfcb4eef1bb`); DR-010 item 2).
 - The ring value of column `c` is `col_c(u, w) = u` for `c = 0` and `Σ_i 3^i·X^{−t_i}·w_{k_i}` otherwise (`colDigC`), so `cf_0(col_c(1, w)) = z_c` for every `c`. The ring value of row `y` of `M_l` is `ρ_l(u, w, y) = Σ v·col_c(u, w)` over the cells `(y, c, v)` of `M_l^priv` (`rowValC`; `LaneRowsAgree` (`1410a5033c0aded5`)). A scalar `v ∈ F_q` multiplies every coefficient.
 
+Repeated cells add in the row equations. Setup retains every occurrence in list order in `ccsWords` (Algorithm 1, step 3).
+For power-of-two dimensions over the v1 prime field, `SatCIff` (`079fa1ce8d43e971`) identifies the row check with the CCS relation. The constant-column convention is a separate requirement.
+With 2 a nonsquare, `PublicStateIsSpec` (`df52c3c0c85e03e7`) identifies the public term over the quadratic extension and the private matrices with their specifications.
+For the one-ring-element-per-column reference encoding, `EncodeDecode` (`25867e04ca0f62d5`) gives the round trip at ring degree 64 when `z_0 = 1`.
+[CCS vectors](vectors/ccs/ccs.json) exercise these operations before lane padding.
+
 ### 2.6 The accumulator and its relation
 
 An accumulator instance is `(cm, r, λ⃗, μ_0, K, Ŷ, β, e, u)` (`LaneAccC`; DR-027 section 5, DR-030 section 3):

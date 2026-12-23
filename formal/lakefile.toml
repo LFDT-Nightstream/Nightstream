@@ -160,6 +160,10 @@ name = "pgl-lane-golden"
 root = "ProtogaLattice.Implementation.Export.Vectors.LaneGoldenVectorsMain"
 
 [[lean_exe]]
+name = "pgl-ccs-vectors"
+root = "scripts.ccs_vectors"
+
+[[lean_exe]]
 name = "pgl-circuit-vectors"
 root = "ProtogaLattice.Implementation.Export.Circuits.CircuitVectorsMain"
 

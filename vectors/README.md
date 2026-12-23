@@ -13,7 +13,7 @@ v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
 (`paper/decisions/DR-027-stacked-claims.md`, "Dropping the refresh";
 `paper/decisions/DR-030-hybrid-encoding.md`). An accumulator takes at most 64 light folds, and a
 run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
-has no refresh and no boot. v1's families are `rq/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
+has no refresh and no boot. v1's families are `rq/`, `ccs/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
 (the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
 `compressed/`, `starstream/` and `params/`.
 DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
@@ -85,6 +85,25 @@ v1 has no boot (DR-002, chosen by the user on 2026-10-21) and no refresh. DR-020
 started an accumulator again at depth 0 after 64 light folds, superseded DR-004's boot, whose
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
+
+## Sparse CCS applications
+
+[ccs/ccs.json](ccs/ccs.json) uses schema `pgl-vectors/ccs/v1`.
+[The compiled emitter](../formal/scripts/ccs_vectors.lean) runs the functions exercised by [ExecCCS](../formal/tests/Exec/ExecCCS.lean) and emits the exact setup words from `ccsWords`.
+
+| Case | Rows × columns | State width | Row polynomial |
+|---|---|---|---|
+| bits | 2 × 2 | 0 | R1CS bit check |
+| cubic | 4 × 4 | 1 | A³ − B with unsorted, repeated cells |
+| nightstream | 8 × 8 | 2 | A·B − C + S⁷ |
+| mixed | 4 × 8 | 1 | 2A²B − 3AB + 5C − D |
+
+Each case stores the satisfied `z`, its ternary `encoded` witness with one ring element per column, the round-trip result, and one rejected assignment per column with that value incremented modulo q.
+Each rejection records every row residual. Width zero has no public columns.
+At the extension point `u` in low-bit-first row order, `pub_val` holds one pair per matrix. Removing columns 1 through 2w gives `priv_ccs`.
+The `ccs_words` list retains cell order, duplicates and the original dimensions, with a trailing width only for positive widths.
+[The checker](ccs_check.py) replays the arithmetic using `common_check.py` and verifies the SHA-256 pin.
+[The Rust tests](../crates/protogalattice/src/tests/ccs_vectors.rs) use the unpadded constructor for these words and pad the degree-seven summary to the lane count of each profile for the parameter comparison.
 
 ## Compression sum-check refinements
 
@@ -181,6 +200,11 @@ lake exe pgl-vectors
 
 ```bash
 lake exe pgl-toom8x4-vectors
+```
+
+```bash
+lake exe pgl-ccs-vectors
+python3 ../vectors/ccs_check.py
 ```
 
 ```bash

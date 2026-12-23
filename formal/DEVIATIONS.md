@@ -70,6 +70,13 @@ The review target is at least 100 bits for the whole protocol. The bounds below 
   `LaneKeyWireCodec` covers kind-11 versions 1–4, including the explicit operator bound on versions 3 and 4.
   It proves canonicality and protocol separation for the Lean reader. Authenticating the digest and Rust conformance require separate checks.
 
+## Application CCS
+
+[ExecCCS](tests/Exec/ExecCCS.lean) relates the executable Lean row predicate, public state and reference encoding to the specification.
+The row predicate alone does not enforce `z_0 = 1`. Each [fixture](../vectors/ccs/ccs.json) includes a row that fails when this column changes from 1 to 2.
+The Rust builder test uses separate multiplication and seventh-power rows to reproduce the degree-seven assignment.
+The two circuits have different cell lists. General builder lowering, Rust shape validation and profile selection remain outside these Lean proofs.
+
 ## Compression prover refinements
 
 [The four targets](tests/Exec/ExecSumcheckRefinement.lean) prove per-round agreement and file substitution in Lean.

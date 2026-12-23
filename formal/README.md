@@ -1665,6 +1665,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
 * [Step.lean](ProtogaLattice/Proofs/Accumulation/Hash/Step.lean): Completeness of the algebra of one accumulation step
 
+`ProtogaLattice/Proofs/Accumulation/Hash/Compiled/`
+
+* [Complete.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Complete.lean): Completeness of the compiled step
+* [Link.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Link.lean): An accepted proof of the compiled step is a play of the step's game
+* [Play.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Play.lean): Playing the step's game against challenges that are functions of the messages
+* [Relaxed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Relaxed.lean): The relaxed decider of the compiled step
+* [Target.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Target.lean): Target statement: knowledge soundness of the compiled step
+* [Transcript.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Transcript.lean): The compiled step's transcript: its calls and its squeezes
+* [Verifier.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Verifier.lean): The compiled verifier's run and its calls
+
 `ProtogaLattice/Proofs/Accumulation/Hash/Proximity/`
 
 * [V1.lean](ProtogaLattice/Proofs/Accumulation/Hash/Proximity/V1.lean): Mutual correlated agreement of the accumulation relation's code at v1, proved
@@ -3464,6 +3474,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CCS.lean](ProtogaLattice/Spec/Accumulation/Hash/CCS.lean): A CCS over `ℤ_q` as a system of polynomial equations
 * [ClaimGap.lean](ProtogaLattice/Spec/Accumulation/Hash/ClaimGap.lean): How far a claim is from true
 * [Code.lean](ProtogaLattice/Spec/Accumulation/Hash/Code.lean): One code for the commitment and for the accumulation relation
+* [Compiled.lean](ProtogaLattice/Spec/Accumulation/Hash/Compiled.lean): The accumulation step compiled to a non-interactive argument over one permutation
 * [Decider.lean](ProtogaLattice/Spec/Accumulation/Hash/Decider.lean): The decider of hash-based accumulation
 * [EquationSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/EquationSystem.lean): Systems of polynomial equations and their bundled form
 * [Extract.lean](ProtogaLattice/Spec/Accumulation/Hash/Extract.lean): The extractor of one step of hash-based accumulation
@@ -3788,6 +3799,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `tests/Meta/`
 
 * [AccumulationAgreementAxioms.lean](tests/Meta/AccumulationAgreementAxioms.lean): Axiom audit for the agreement lemmas of the accumulation step's knowledge soundness
+* [AccumulationCompiledAxioms.lean](tests/Meta/AccumulationCompiledAxioms.lean): Axiom audit for the compiled accumulation step
 * [AccumulationDensitiesAxioms.lean](tests/Meta/AccumulationDensitiesAxioms.lean): Axiom audit for the stand-alone density lemmas of the hash accumulation step
 * [AccumulationGameAxioms.lean](tests/Meta/AccumulationGameAxioms.lean): Axiom audit for the game of one step of hash-based accumulation
 * [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
@@ -3882,6 +3894,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/V1/`
 
+* [AccumulationCompiled.lean](tests/V1/AccumulationCompiled.lean): A small instance of the compiled accumulation step
 * [AccumulationJoin.lean](tests/V1/AccumulationJoin.lean): The accumulation relation at v1
 * [AccumulationRelation.lean](tests/V1/AccumulationRelation.lean): The two-slot step circuits at v1 as systems of polynomial equations
 * [AccumulationRounds.lean](tests/V1/AccumulationRounds.lean): The degree of the first sum-check's rounds at v1

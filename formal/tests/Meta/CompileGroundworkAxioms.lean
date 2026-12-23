@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Transcript.HashTree.StableBound
 import ProtogaLattice.Proofs.Transcript.Duplex.MultiBlock
 import ProtogaLattice.Proofs.Transcript.Duplex.IndexDraw
+import ProtogaLattice.Proofs.Transcript.Duplex.Separation
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation -/
@@ -41,3 +42,15 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.IndexDraw.one_add_pow_le
 #audit_axioms ProtogaLattice.RoK.IndexDraw.density_position_le_linear
 #audit_axioms ProtogaLattice.RoK.IndexDraw.density_position_zmod_le
+#audit_axioms ProtogaLattice.RoK.card_filter_fst_mem
+#audit_axioms ProtogaLattice.RoK.card_nodeEsc_le
+#audit_axioms ProtogaLattice.RoK.card_spongeEsc_le
+#audit_axioms ProtogaLattice.RoK.rate_not_mem_bad_of_btChain
+#audit_axioms ProtogaLattice.RoK.card_spongeEscapes_le
+#audit_axioms ProtogaLattice.RoK.spongeEscapes_le
+#audit_axioms ProtogaLattice.RoK.Duplex.follows_root_unique
+#audit_axioms ProtogaLattice.RoK.Duplex.follows_of_mem
+#audit_axioms ProtogaLattice.RoK.Duplex.follows_root_unique_of_not_traceEscapes
+#audit_axioms ProtogaLattice.RoK.Duplex.follows_rate_not_mem_bad
+#audit_axioms ProtogaLattice.RoK.Duplex.run_rate_not_mem_bad
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_call_ne_of_root_ne

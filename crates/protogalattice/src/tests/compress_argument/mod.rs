@@ -17,6 +17,7 @@ mod changed_proofs;
 mod changed_statements;
 mod cheating_provers;
 mod claim_values;
+mod claims_vectors;
 mod commitments;
 mod honest_arguments;
 mod soundness_error;

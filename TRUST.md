@@ -312,6 +312,15 @@ These cases test row satisfaction only at the supplied assignments. They give no
 The shape tests compare the twelve parameter words at v1 and key28 and exercise individual field limits.
 Raw shape validation also accepts combinations outside the profile registry. It provides no security guarantee for those combinations.
 
+### Compression claims and weights
+
+[`CompressionNamedChecks`](formal/tests/Exec/ExecV2Key28Checks.lean) relates the two executable Lean checks to their predicates given matching commitment, point and named lanes for four matrices and 64 lanes.
+[The vectors](vectors/compress_claims/claims.json) give finite differential evidence for Rust on synthetic keys, fixed challenges, and a 256-row shared circuit.
+The emitter embeds base words with zero imaginary part, caches each matrix form at its claim point, and builds script-local batch relation/parameter glue rather than calling the unit-width base relation from `Compress.lean`; runtime weight-table equality checks replace formal `WellFormed`/`Shaped` proofs on the batch fixture.
+The Rust test uses a seeded setup to construct the runs, calls `cfg(test)` wrappers (`weights::table`, `weights::key_part`, `claim::claims`) driving `prepare` and `assemble` with empty fresh caches and no live tails, and computes commitments and folded rows separately from the explicit four-block key in the fixture.
+[The Python checker](vectors/compress_claims_check.py) independently reconstructs the inputs, decisions and every weight from the circuit.
+These cases leave transcript binding, key registration and opening verification to separate checks.
+
 ### Compression sum-check provers
 
 [The registered substitutions](formal/tests/Exec/ExecSumcheckRefinement.lean) establish per-round agreement and file equality within Lean.

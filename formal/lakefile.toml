@@ -234,3 +234,7 @@ name = "V2Key28Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V2Key28", "Challenge.V2Key28", "Solution.V2Key28"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_exe]]
+name = "pgl-compress-claims-vectors"
+root = "scripts.compress_claims_vectors"

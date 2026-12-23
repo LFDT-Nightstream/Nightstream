@@ -50,20 +50,31 @@ def rowWeights (r : Fin 24 → E) : Array E × Array E :=
 def weightAt (tables : Array E × Array E) (y : ℕ) : E :=
   eqVal tables.1 (y % tables.1.size) * eqVal tables.2 (y / tables.1.size)
 
-def colWeightZero (cs : CCS) (weight : ℕ → E) (m : Fin 4) : E :=
+def colWeightZero {rows cols : ℕ} (cs : FqCCS Q rows cols 4) (weight : ℕ → E) (m : Fin 4) : E :=
   (cs.mats m).foldl (fun acc c =>
     if c.col.val == 0 then acc + weight c.row.val * Fq2.ofBase c.val else acc) 0
 
+def freshValue {n z : ℕ} (b : ℕ) (cs : FqCCS Q (2^n) (2^z) 4)
+    (alpha : Fin n → E) (gamma : E) (rho : Fin n → E)
+    (offset : Fin 4 → E) (named : Named) : E :=
+  let nc := ((rangeList b).map fun a : ℤ => named 0 0 - (a : E)).prod
+  let combined := combineC (ℓn := n) (ℓz := z) cs fun m => named m.succ 0 + offset m
+  Lib.eqEval (List.ofFn alpha) (List.ofFn rho) * (nc + gamma * combined)
+
+def freshCheckFor {n z : ℕ} (b : ℕ) (cs : FqCCS Q (2^n) (2^z) 4)
+    (alpha : Fin n → E) (gamma : E) (rho : Fin n → E) (value : E)
+    (offset : Fin 4 → E) (named : Named) : Bool :=
+  value == freshValue b cs alpha gamma rho offset named
+
 def freshCheck (cs : CCS) (d : FreshDraws24) (value : E)
     (offset : Fin 4 → E) (named : Named) : Bool :=
-  let nc := ((rangeList 4).map fun a => named 0 0 - (a : E)).prod
-  let combined := combineC (ℓn := 24) (ℓz := 17) cs fun m => named m.succ 0 + offset m
-  value == Lib.eqEval (List.ofFn d.alpha) (List.ofFn d.rho) * (nc + d.gamma * combined)
+  freshCheckFor 4 cs d.alpha d.gamma d.rho value offset named
 
-def claimCheck (acc : Running) (constant : Fin 4 → E) (named : Named) : Bool :=
+def claimCheck {κ n : ℕ} (acc : LaneAccC (RqC Q 64) E κ 6 n 4 3 1 64)
+    (constant : Fin 4 → E) (named : Named) : Bool :=
   let bits := ProtogaLattice.Protocols.binBits (by decide : 4 + 2 ≤ 2^3)
-  let g := Compress.Lane.laneScale (ℓ₀ := 6) (ℓ₁ := 18) bits acc
-  let cf := laneCfOfC (binEquiv 6) (fun i => acc.r (Fin.castAdd 18 i)) acc.μ0 acc.K
+  let g := Compress.Lane.laneScale (ℓ₀ := 6) (ℓ₁ := n) bits acc
+  let cf := laneCfOfC (binEquiv 6) (fun i => acc.r (Fin.castAdd n i)) acc.μ0 acc.K
   let mult : Fin 5 → Fin 64 → E := Fin.cases (Compress.Lane.scaleRead (ℓ₀ := 6) g)
     (fun m => stackCfC bits cf acc.lam m.succ)
   let lanes : Named := Fin.cases (named 0) fun m h =>
@@ -126,9 +137,9 @@ def matrixPart (rs : List (Circuit.Row Q)) (point : Fin 18 → E) (form : ℕ �
   omega ^ 17 * (matrixRows (Circuit.linkRows 4) 0 digits omega rowWeight +
     matrixRows rs 8 (digits.extract 9 digits.size) omega rowWeight)
 
-def evalKTerm (form : ℕ → E) (omega : E) (claim : Algebra.Use E) (point : List E) : E :=
+def evalKTerm (form : ℕ → E) (omega : E) (claim : Algebra.Use E) (point : List E) (κ : ℕ := 16) : E :=
   let conjugate := Algebra.conjugate 64 (Lib.eqAt (point.take 6))
-  let row := ∑ h ∈ Finset.range 64, form h * (omega ^ 16 * conjugate h)
+  let row := ∑ h ∈ Finset.range 64, form h * (omega ^ κ * conjugate h)
   claim.coefficient * row * Algebra.prefixEquality claim.point claim.blocks (point.drop 6)
 
 inductive Failure where

@@ -36,6 +36,17 @@ theorem weightAt_rowWeights (r : Fin 24 → E) (y : ℕ) (hy : y < 2 ^ 24) :
   rw [eqVal_eqTable _ _ (Nat.mod_lt _ (by decide)), eqVal_eqTable _ _ (by omega)]
   exact split
 
+theorem evalKTerm_eq {F : Type} [Field F] [Algebra F E] (P : Verifier.Params F E)
+    (st : Verifier.Statement P) (ch : Verifier.Challenges P) (ρ : List E) (c : Fin P.claims)
+    (lanes : P.laneVars = 6) :
+    evalKTerm (Verifier.laneForm P ch ρ) ch.omega (Verifier.uses P ch ρ c) (st c).point P.rows =
+      (Verifier.uses P ch ρ c).coefficient *
+        ((∑ h ∈ Finset.range P.lanes, Verifier.laneForm P ch ρ h * Verifier.evalLanes P st ch c h) *
+          Algebra.prefixEquality (Verifier.uses P ch ρ c).point (P.shape c).blocks
+            ((st c).point.drop P.laneVars)) := by
+  simp only [evalKTerm, Verifier.evalLanes, Verifier.Params.lanes, lanes, ← mul_assoc]
+  rfl
+
 theorem namedChecks_rowWeight_eq (rs : List (Row Q)) (s : Statement) (pp : State)
     (part : Part s.steps) (d : FreshDraws24) (freshFinal : E) (runUse freshUse : Algebra.Use E)
     (y : ℕ) (hy : y < 2 ^ 24) :
@@ -46,7 +57,7 @@ theorem namedChecks_rowWeight_eq (rs : List (Row Q)) (s : Statement) (pp : State
 
 private abbrev Cell := FqCell Q (2^24) (2^17)
 
-private theorem fold_zero (cs : CCS) (weight : ℕ → E) (m : Fin 4) :
+private theorem fold_zero {rows cols : ℕ} (cs : FqCCS Q rows cols 4) (weight : ℕ → E) (m : Fin 4) :
     colWeightZero cs weight m =
       (((cs.mats m).filter fun c => c.col.val == 0).map fun c =>
         weight c.row.val * Fq2.ofBase c.val).sum := by
@@ -66,11 +77,11 @@ private theorem fold_zero (cs : CCS) (weight : ℕ → E) (m : Fin 4) :
 
 local notation "column" => colWeight (ℓ₀ := 6) (ℓ₁ := 18) (ℓz := 17)
 
-theorem colWeightZero_eq (cs : CCS) (weight : ℕ → E) (m : Fin 4) (r : Fin 24 → E)
-    (hw : ∀ y < 2^24, weight y = Lib.eqAt (List.ofFn r) y) :
+theorem colWeightZero_eq {n z : ℕ} (cs : FqCCS Q (2^(6+n)) (2^z) 4) (weight : ℕ → E) (m : Fin 4) (r : Fin (6+n) → E)
+    (hw : ∀ y < 2^(6+n), weight y = Lib.eqAt (List.ofFn r) y) :
     colWeightZero cs weight m =
-      column (cs.toSpec.priv cs.pubSet) r m (fun _ => false) := by
-  have zero : (binEquiv 17 fun _ => false).val = 0 := (binEquiv_eq_zero_iff _ _).mpr rfl
+      colWeight (ℓ₀ := 6) (ℓ₁ := n) (ℓz := z) (cs.toSpec.priv cs.pubSet) r m (fun _ => false) := by
+  have zero : (binEquiv z fun _ => false).val = 0 := (binEquiv_eq_zero_iff _ _).mpr rfl
   have priv : (fun _ => false) ∉ cs.pubSet := by
     intro h
     have := (of_decide_eq_true (Finset.mem_filter.mp h).2).1
@@ -82,16 +93,16 @@ theorem colWeightZero_eq (cs : CCS) (weight : ℕ → E) (m : Fin 4) (r : Fin 24
   induction L with
   | nil => simp
   | cons c L ih =>
-    have test (x : Fin 24 → Bool) :
-        (c.row = binEquiv 24 x ∧ c.col = binEquiv 17 (fun _ => false)) ↔
-          x = (binEquiv 24).symm c.row ∧ c.col.val = 0 := by
+    have test (x : Fin (6+n) → Bool) :
+        (c.row = binEquiv (6+n) x ∧ c.col = binEquiv z (fun _ => false)) ↔
+          x = (binEquiv (6+n)).symm c.row ∧ c.col.val = 0 := by
       rw [Equiv.eq_symm_apply, eq_comm (a := c.row), Fin.ext_iff (a := c.col), zero]
     simp only [List.map_cons, List.sum_cons, map_add, mul_add, Finset.sum_add_distrib]
     rw [ih]
     apply congrArg (· + _)
     simp only [decide_eq_true_eq, test, beq_iff_eq]
     by_cases hc : c.col.val = 0
-    · have h := eqAt_binEquiv r ((binEquiv 24).symm c.row)
+    · have h := eqAt_binEquiv r ((binEquiv (6+n)).symm c.row)
       rw [Equiv.apply_symm_apply] at h
       rw [ite_eq_left hc, hw _ c.row.isLt, h, ofBase_eq_algebraMap]
       simp only [hc, and_true, apply_ite (algebraMap Base E), map_zero, mul_ite, mul_zero,
@@ -102,16 +113,16 @@ local notation "bits28" => Protocols.binBits (by decide : 4 + 2 ≤ 2^3)
 local notation "scale28" => laneScale (ℓ₀ := 6) (ℓ₁ := 18) bits28
 local notation "acc28" => toLaneAcc (ℓ₁ := 18) (binEquiv 6) bits28
 
-theorem claimCheck_iff (acc : Running) (constant : Fin 4 → E) (named : Named)
-    (cs : Protocols.FieldCCS Base (6 + 18) 17 4) (v : ClaimValues Base E)
-    (commit : ∀ j (hj : j < 16), ∀ h < 64,
+theorem claimCheck_iff {κ n z : ℕ} (acc : LaneAccC (RqC Q 64) E κ 6 n 4 3 1 64) (constant : Fin 4 → E) (named : Named)
+    (cs : Protocols.FieldCCS Base (6 + n) z 4) (v : ClaimValues Base E)
+    (commit : ∀ j (hj : j < κ), ∀ h < 64,
       v.commitment j h = cells (lv := 6) (RqC.toRq (acc.cm ⟨j,hj⟩)) h)
     (point : v.point = List.ofFn acc.r)
     (key : ∀ h : Fin 64, v.evalK h = named 0 h)
     (matrix : ∀ (m : Fin 4) (h : Fin 64), v.evalA m h = named m.succ h)
-    (offset : ∀ m, constant m = column cs acc.r m (fun _ => false)) :
+    (offset : ∀ m, constant m = colWeight (ℓ₀ := 6) (ℓ₁ := n) (ℓz := z) cs acc.r m (fun _ => false)) :
     claimCheck acc constant named = true ↔
-      ClaimCheck Fq2.basis cs (acc28 acc) (scale28 acc) v := by
+      ClaimCheck Fq2.basis cs (toLaneAcc (binEquiv 6) bits28 acc) (laneScale (ℓ₀ := 6) bits28 acc) v := by
   let lanes : Named := Fin.cases (named 0) fun m h =>
     named m.succ h + constant m * Fq2.ofBase (acc.u.coeff h)
   have read (l : Fin 5) (h : Fin 64) :
@@ -141,6 +152,25 @@ theorem claimCheck_iff (acc : Running) (constant : Fin 4 → E) (named : Named)
   rw [RqC.equivRq_apply, congrFun (mulCoordC_eq _ _) a, claims l, stackCfC_eq, laneCfOfC_eq]
   rfl
 
+theorem freshCheckFor_iff {κ n z : ℕ} (b : ℕ) (cs : FqCCS Q (2^(6+n)) (2^z) 4)
+    (alpha : Fin (6+n) → E) (gamma : E) (rho : Fin (6+n) → E) (value : E) (offset : Fin 4 → E)
+    (named : Named) (inputs : Fin (cs.w + cs.w) → Fin Q) (cm : Fin κ → RqC Q 64) (v : ClaimValues Base E)
+    (commit : ∀ j (hj : j < κ), ∀ h < 64,
+      v.commitment j h = cells (lv := 6) (RqC.toRq (cm ⟨j,hj⟩)) h)
+    (point : v.point = List.ofFn rho)
+    (key : v.evalK 0 = named 0 0)
+    (matrix : ∀ m : Fin 4, v.evalA m 0 = named m.succ 0)
+    (hoff : ∀ m, offset m = colWeight (ℓ₀ := 6) (ℓ₁ := n) (ℓz := z) (cs.toSpec.priv cs.pubSet) rho m (fun _ => false) +
+      cs.toSpec.pubEval cs.pubSet (cs.pubVals inputs) m rho) :
+    freshCheckFor b cs alpha gamma rho value offset named = true ↔
+      FreshCheck (ℓ₀ := 6) (ℓ₁ := n) (ℓz := z) b cs.toSpec cs.pubSet (cs.pubVals inputs)
+        (fun j => RqC.toRq (cm j)) alpha gamma rho value v := by
+  rw [FreshCheck]
+  refine Iff.trans ?_ ((and_iff_right commit).trans (and_iff_right point)).symm
+  rw [freshCheckFor, freshValue, beq_iff_eq,
+    combineC_eq, ← toFinset_rangeList, List.prod_toFinset _ (rangeList_nodup b), key]
+  simp only [hoff, matrix, add_assoc]
+
 theorem freshCheck_iff (cs : CCS) (d : FreshDraws24) (value : E) (offset : Fin 4 → E)
     (named : Named) (inputs : Fin (cs.w + cs.w) → Fin Q) (cm : Commitment) (v : ClaimValues Base E)
     (commit : ∀ j (hj : j < 16), ∀ h < 64,
@@ -153,12 +183,8 @@ theorem freshCheck_iff (cs : CCS) (d : FreshDraws24) (value : E) (offset : Fin 4
     freshCheck cs d value offset named = true ↔
       FreshCheck (ℓ₀ := 6) (ℓ₁ := 18) (ℓz := 17) 4 cs.toSpec cs.pubSet (cs.pubVals inputs)
         (fun j => RqC.toRq (cm j)) d.alpha d.gamma d.rho value v := by
-  rw [FreshCheck]
-  refine Iff.trans ?_ ((and_iff_right commit).trans (and_iff_right point)).symm
-  rw [freshCheck, beq_iff_eq,
-    combineC_eq, ← toFinset_rangeList, List.prod_toFinset _ (rangeList_nodup 4), key]
-  simp only [hoff, matrix, add_assoc]
-  rfl
+  exact freshCheckFor_iff (n := 18) (z := 17) 4 cs d.alpha d.gamma d.rho value offset named
+    inputs cm v commit point key matrix hoff
 
 private theorem lowCells (f : Lin Q) (j : Fin (2^24)) (p : ℕ → Bool)
     (low : ∀ c, p c = true → c < 9) :
@@ -213,7 +239,7 @@ private theorem lowColumns (rs : List (Row Q)) (p : ℕ → Bool) (low : ∀ c, 
 private theorem constant_eq (rs : List (Row Q)) (r : Fin 24 → E) (m : Fin 4) :
     colWeightZero (publicAndConstantCCS rs).val (weightAt (rowWeights r)) m =
       column ((full rs).toSpec.priv (full rs).pubSet) r m (fun _ => false) := by
-  rw [← colWeightZero_eq _ _ _ _ (weightAt_rowWeights r), fold_zero, fold_zero,
+  rw [← colWeightZero_eq (n := 18) (z := 17) _ _ _ _ (weightAt_rowWeights r), fold_zero, fold_zero,
     lowColumns rs (· == 0) (by simp)]
 
 private theorem public_eq (rs : List (Row Q)) (r : Fin 24 → E)
@@ -232,7 +258,7 @@ private theorem fresh_full (rs : List (Row Q)) (d : FreshDraws24) (value : E)
     freshCheck (publicAndConstantCCS rs).val d value offset named =
       freshCheck (full rs) d value offset named := by
   have terms : (publicAndConstantCCS rs).val.terms = (full rs).terms := rfl
-  simp only [freshCheck, combineC, terms]
+  simp only [freshCheck, freshCheckFor, freshValue, combineC, terms]
 
 private theorem get_ofFn (f : Fin 4 → E) (m : Fin 4) : (Vector.ofFn f).get m = f m :=
   Vector.getElem_ofFn m.isLt
@@ -249,7 +275,7 @@ private theorem running_iff (rs : List (Row Q)) (s : Statement) (pp : State)
       ClaimCheck Fq2.basis ((full rs).toSpec.priv (full rs).pubSet)
         (acc28 part.running) (scale28 part.running) v := by
   simp only [namedChecks]
-  refine claimCheck_iff _ _ _ _ _ commit point key matrix fun m => ?_
+  refine claimCheck_iff (z := 17) _ _ _ _ _ commit point key matrix fun m => ?_
   simp only [get_ofFn, constant_eq]
 
 private theorem fresh_iff (rs : List (Row Q)) (s : Statement) (pp : State)

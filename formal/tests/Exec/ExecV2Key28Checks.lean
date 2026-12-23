@@ -160,6 +160,39 @@ theorem pinnedSetupNonVacuous (raw : List Bool) :
   exact ⟨h8, ⟨sample, (26, 27), draws⟩, pick,
     stockWellFormed (z0 := 0) (zn := 0) h8 stockKey raw _ pick, rfl, replayed⟩
 
+open Exec.Compress Exec.Compress.Lane in
+/-- For four matrices and 64 lanes, the executable running and fresh checks agree with
+`ClaimCheck` and `FreshCheck` when the commitment, point and named lanes match. -/
+def CompressionNamedChecks : Prop :=
+  ∀ {κ n z : ℕ} (cs : FqCCS Q (2^(6+n)) (2^z) 4)
+    (acc : LaneAccC (RqC Q 64) E κ 6 n 4 3 1 64) (named : Named)
+    (v : Verifier.ClaimValues Base E),
+    (∀ j (hj : j < κ), ∀ h < 64,
+      v.commitment j h = cells (lv := 6) (RqC.toRq (acc.cm ⟨j,hj⟩)) h) →
+    v.point = List.ofFn acc.r →
+    (∀ h : Fin 64, v.evalK h = named 0 h) →
+    (∀ (m : Fin 4) (h : Fin 64), v.evalA m h = named m.succ h) →
+    let bits := Protocols.binBits (by decide : 4 + 2 ≤ 2^3)
+    let constant := colWeightZero cs (Lib.eqAt (List.ofFn acc.r))
+    (claimCheck acc constant named = true ↔
+      ClaimCheck Fq2.basis (cs.toSpec.priv cs.pubSet) (toLaneAcc (binEquiv 6) bits acc)
+        (laneScale (ℓ₀ := 6) bits acc) v) ∧
+    (∀ (b : ℕ) (inputs : Fin (cs.w + cs.w) → Fin Q) (alpha : Fin (6+n) → E) (gamma value : E),
+      let offset := fun m => constant m + pubValC (ℓn := 6+n) (ℓz := z) cs inputs acc.r m
+      freshCheckFor b cs alpha gamma acc.r value offset named = true ↔
+        FreshCheck (ℓ₀ := 6) (ℓ₁ := n) (ℓz := z) b cs.toSpec cs.pubSet (cs.pubVals inputs)
+          (fun j => RqC.toRq (acc.cm j)) alpha gamma acc.r value v)
+
+theorem compressionNamedChecks : CompressionNamedChecks := by
+  intro κ n z cs acc named v commit r key matrix bits constant
+  have column := fun m => colWeightZero_eq (n := n) (z := z) cs
+    (Lib.eqAt (List.ofFn acc.r)) m acc.r (fun _ _ => rfl)
+  refine ⟨claimCheck_iff acc constant named _ v commit r key matrix column, ?_⟩
+  intro b inputs alpha gamma value offset
+  exact freshCheckFor_iff b cs alpha gamma acc.r value offset named inputs acc.cm v commit r
+    (key 0) (fun m => matrix m 0) fun m =>
+      congrArg₂ (· + ·) (column m) (pubValC_eq cs inputs acc.r m)
+
 /-- For the pinned two-step chain and a 471-byte commitment, `checked` requires successful
 replay, `passingExec`, and opening verification. On the selected stock row, `passingExec` agrees
 with `Passing` and yields `S.Clear` given correct opened values and `Outside`. -/
@@ -274,7 +307,9 @@ end ProtogaLattice.Tests.ExecV2Key28Checks
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.weight_sum private_in ProtogaLattice.Proofs.Folding.Lane.Key28Matrix
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.weighted_eq private_in ProtogaLattice.Proofs.Folding.Lane.Key28Matrix
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.window_eq private_in ProtogaLattice.Proofs.Folding.Lane.Key28Matrix
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.evalKTerm_eq
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.claimCheck_iff
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.freshCheckFor_iff
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.freshCheck_iff
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.namedChecks_iff
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Checks.namedChecks_twoStep_iff
@@ -287,3 +322,5 @@ end ProtogaLattice.Tests.ExecV2Key28Checks
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28Checks.stockWellFormed private_in tests.Exec.ExecV2Key28Checks
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28Checks.pinnedSetupNonVacuous
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28Checks.v2Key28PassingExec
+
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28Checks.compressionNamedChecks

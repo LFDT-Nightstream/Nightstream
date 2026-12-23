@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 565 targets in 85 test modules.
-- 544 depend on: choice, Quot.sound, propext.
+- 566 targets in 85 test modules.
+- 545 depend on: choice, Quot.sound, propext.
 - 11 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -702,7 +702,8 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V2Key28PassingExec` | `v2Key28PassingExec` | choice, Quot.sound, propext |  | `ac979dd03f4741de` | For the pinned two-step chain and a 471-byte commitment, `checked` requires successful replay, `passingExec`, and opening verification. |
+| `CompressionNamedChecks` | `compressionNamedChecks` | choice, Quot.sound, propext |  | `e47b0d750de6d009` | For four matrices and 64 lanes, the executable running and fresh checks agree with `ClaimCheck` and `FreshCheck` when the commitment, point and named lanes match. |
+| `V2Key28PassingExec` | `v2Key28PassingExec` | choice, Quot.sound, propext |  | `88d8b0d2c90e01a9` | For the pinned two-step chain and a 471-byte commitment, `checked` requires successful replay, `passingExec`, and opening verification. |
 
 ## `tests.Exec.ExecV2Key28Comparator`
 

@@ -84,6 +84,13 @@ The row predicate alone does not enforce `z_0 = 1`. Each [fixture](../vectors/cc
 The Rust builder test uses separate multiplication and seventh-power rows to reproduce the degree-seven assignment.
 The two circuits have different cell lists. General builder lowering, Rust shape validation and profile selection remain outside these Lean proofs.
 
+## Compression claims and weights
+
+`CompressionNamedChecks` covers four matrices and 64 lanes at arbitrary commitment rank and digit bound, given matching commitment, point and named lanes.
+[The small batches](../vectors/compress_claims/claims.json) exercise two profiles on a shared circuit and an 11-variable witness cube. They do not replay full multi-run files.
+Lean division is total. When a row factor vanishes, the vectors record zero scale and rejection.
+Rust returns a challenge error before using the point. The power identity in `Algebra.rowPoint_spec` requires every factor to be nonzero.
+
 ## Compression prover refinements
 
 [The four targets](tests/Exec/ExecSumcheckRefinement.lean) prove per-round agreement and file substitution in Lean.

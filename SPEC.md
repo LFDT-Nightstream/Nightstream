@@ -578,6 +578,14 @@ Lean states the verifier as one public-coin game. The prover names the runs, and
 
 **Source.** Lean `CompressSetup.game`, `RunProof.Pre`, `Checks`, `ClaimCheck`, `FreshCheck` and `Accepts` (`Implementation/IVC/Verifier/Final.lean`, `Implementation/Folding/Lane/Computation/Compress.lean`, `Implementation/Folding/Lane/Computation/Fresh.lean`, `Spec/Compression/Verifier/Game.lean`). Targets `LaneFinalSound` (`f2d6e739bf206a8c`), `LaneFinalRealSound` (`ec1a3e5ee25243db`), `LaneFinalComplete` (`f085ee605a89e6e4`) and `CompressLaneError` (`77a93e643a1320e8`). DR-028 sections 1, 4 to 7 and unit C8, amended by DR-033's item 6. Vectors `vectors/compressed/compressed_v1.json`.
 
+For four matrices and 64 lanes, `CompressionNamedChecks` (`e47b0d750de6d009`) identifies the executable checks with `ClaimCheck` and `FreshCheck` when the commitment, point and named lanes match.
+The running check restores the constant column scaled by u. The fresh check adds the constant and public columns on lane 0.
+With six lane variables, `Key28Checks.evalKTerm_eq` identifies each Eval_K contribution to the closed term at any rank.
+For r row variables, `Algebra.rowPoint_spec` gives ωⁱ = rowScale · eq(rowPoint, i) for i < 2ʳ when every factor 1 + ω^(2ᵏ) for k < r is nonzero.
+`Verifier.mle_weightTable` splits G(ρ) into key, matrix and closed terms for well-formed parameters, a shaped statement and a point of the witness dimension.
+`Verifier.matrixPass_spec` requires the factored forms to agree with the registered matrices and equal block counts for claims sharing a relation.
+[Compression claim vectors](vectors/compress_claims/claims.json) exercise these operations for v1 and key28.
+
 For direct-assignment proofs (wire kind 17), each run must have one step and a direct-eligible v1 layout. The verifier reconstructs the packed witness layout from the registered circuits, checks the batched fresh sum-checks and reduces their claimed values to a single Akita opening for `W`. Kind 17 encodes each fresh round as the nonconstant coefficients of its quotient by the current equality factor. It encodes each quadratic main round as its constant and quadratic coefficients. The verifier reconstructs each full polynomial from the incoming claim before absorbing it in the transcript. The 512-row Small create selects the 24-variable row of [key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks). [DR-034](paper/decisions/DR-034-direct-fresh-compression.md)
 
 #### Prover substitutions for compression sum-checks
@@ -758,7 +766,7 @@ DR-047 and DR-048 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   For 1–64 runs of 1–64 steps, `Key28Schedule.pick` selects the first registered row (w, v) with `witnessLen` ≤ 2ʷ and ⌈log₂(max(1, r · 2²⁴))⌉ + 2 ≤ v.
   `Key28.pick_stockFits` proves that selection implies `Key28.StockFits`.
   `Key28.readyLayout_stock` fixes the witness dimension at w. The inverse table uses the running span and two column variables, padded to v.
-- **Executable two-step key28 replay.** For a replayed two-step chain on the selected `stockSetup` row, `V2Key28PassingExec` (`ac979dd03f4741de`) proves that `Key28Checks.passingExec` agrees with `Key28File.Passing`.
+- **Executable two-step key28 replay.** For a replayed two-step chain on the selected `stockSetup` row, `V2Key28PassingExec` (`88d8b0d2c90e01a9`) proves that `Key28Checks.passingExec` agrees with `Key28File.Passing`.
   For a 471-byte key commitment, `Key28File.accepted` is equivalent to `passingExec` and the external opening callback both succeeding.
   `Key28File.checked` then returns a file exactly when `Key28File.replayRead` returns it and both checks succeed.
   If the three requested values equal the multilinear evaluations of their opening tables at the requested points and `Outside` holds, `passingExec = true` implies `Clear`.

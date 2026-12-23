@@ -105,6 +105,21 @@ The `ccs_words` list retains cell order, duplicates and the original dimensions,
 [The checker](ccs_check.py) replays the arithmetic using `common_check.py` and verifies the SHA-256 pin.
 [The Rust tests](../crates/protogalattice/src/tests/ccs_vectors.rs) use the unpadded constructor for these words and pad the degree-seven summary to the lane count of each profile for the parameter comparison.
 
+## Compression claims and weights
+
+[The emitter](../formal/scripts/compress_claims_vectors.lean) writes [claims.json](compress_claims/claims.json) with schema `pgl-vectors/compress_claims/v1` and fully qualified theorem names (including contextual soundness theorems whose interactive hypotheses are not discharged on the synthetic fixture).
+[Python](compress_claims_check.py) reconstructs the fixture and checks the manifest pin. [Rust](../crates/protogalattice/src/tests/compress_argument/claims_vectors.rs) replays the verifier claim/row/weight checks and `cfg(test)` weight-table wrappers (`weights::table`, `weights::key_part`, `claim::claims`).
+Field words are decimal strings, extension elements are pairs `[re, im]` with u² = 2, and ring coefficients start at degree zero.
+The 256-row circuit packs six columns into four blocks with 41 radix-3 digits per column at κ = 17 or 23 radix-7 digits at κ = 16.
+
+- `row_point_cases` checks every scaled equality weight for four and five variables. The singular cases have ω, ω² or ω⁴ equal to −1.
+- `claim_check_cases` and `fresh_check_cases` compare the carried and zero-constant claims and all five named families.
+  Each mutation starts from the honest case. Running mutations add one to Eval_K[0], Eval_A[1][47], e or u, or replace Eval_K with X₀.
+  Fresh mutations add one to the value, Eval_K[0], Eval_A[2][0] or the first public input.
+- `key_weight_cases` uses a two-step run and a one-step run sharing the circuit. The three claims start at offsets 0, 256 and 512, with counts at 1,024.
+  Compare the explicit key fold, claimed sum, all 2,048 weights and the key, matrix and closed contributions at ρ.
+  Both the batch and three distinct block points with lengths 4, 3 and 2 pin the block weights, key weight and individual Eval_K terms.
+
 ## Compression sum-check refinements
 
 [The emitter](../formal/scripts/sumcheck_refinement_vectors.lean) writes [vectors.json](sumcheck_refinement/vectors.json) with schema `pgl-vectors/sumcheck_refinement/v1`, a list of fully qualified theorem names and the five objects below.
@@ -230,6 +245,12 @@ lake env lean --run scripts/params_vectors.lean
 
 ```bash
 lake exe pgl-circuit-vectors
+```
+
+```bash
+lake exe pgl-compress-claims-vectors
+python3 ../vectors/manifest.py --write
+python3 -B ../vectors/compress_claims_check.py
 ```
 
 ```bash

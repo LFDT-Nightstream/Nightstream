@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 526 targets in 73 test modules.
+- 527 targets in 74 test modules.
 - 502 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
-- 10 depend on: Quot.sound, propext.
+- 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -75,6 +75,7 @@ These targets have no test theorem closing them without additional premises.
 - `AccumulationJoin.V1StepSystemDegree` (tests.V1.AccumulationJoin)
 - `AccumulationRelation.V1StepSystem` (tests.V1.AccumulationRelation)
 - `AccumulationRelation.V1StepSystemReads` (tests.V1.AccumulationRelation)
+- `AccumulationRounds.V1FirstRoundDegree` (tests.V1.AccumulationRounds)
 - `Chain.RangeTightFor` (tests.V1.Chain)
 - `Chain.RelStepSoundFor` (tests.V1.Chain)
 - `Corollary1.RPComplete` (tests.V1.Corollary1)
@@ -119,6 +120,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 - `AccumulationJoin.v1StepSystemDegree` states `AccumulationJoin.V1StepSystemDegree` given `hK (LT.lt)`.
 - `AccumulationRelation.v1StepSystem` states `AccumulationRelation.V1StepSystem` given `hK (LT.lt)`.
+- `AccumulationRounds.v1FirstRoundDegree` states `AccumulationRounds.V1FirstRoundDegree` given `hK (LT.lt)`.
 - `Repaired.rangeTightFor_of_rpSoundFor` states `Chain.RangeTightFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.Tests.Repaired.RPSoundFor)`.
 - `Nega64.ncRPNega_complete` states `Corollary1.RPComplete` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le)`.
 - `StepNonVacuity.sendRP_complete` states `Corollary1.RPComplete` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)`.
@@ -710,6 +712,12 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `V1AccumulatorInRelation` | `v1AccumulatorInRelation` | choice, Quot.sound, propext |  | `59058e8951cb474c` | At v1's field, for every tree of v1's shape, every oracle and every value of the challenges: the fresh accumulator of the pair `(toyX, toyW)` is in the two-field accumulation relation at the Reed-Solomon code on the points `2^j`; the accumulator that one step makes of that pair and that accumulator is in the relation; the decider accepts it; and it is in `rsAccRelation` on those points. |
 | `V1CodeExtraction` | `v1CodeExtraction` | choice, Quot.sound, propext |  | `a35ba53efc21f113` | `SpongeTree.extract_adversary_ne_le` at v1's sponge (rate `12`, capacity `4` over `2^64 − 59`), a tree of three children a node and digests of four elements whose leaf holds `width` symbols, and the `width`-interleaving of the Reed-Solomon code of message length `k` on the `n ≤ 2^25` points `2^j`, corrected a row at a time by interpolation. |
+
+## `tests.V1.AccumulationRounds`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1FirstRoundNumbers` | `v1FirstRoundNumbers` | Quot.sound, propext |  | `ab7ded1b03cb7e8a` | `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. |
 
 ## `tests.V1.Binding`
 

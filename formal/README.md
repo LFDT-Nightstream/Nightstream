@@ -1654,8 +1654,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [EquationSystem.lean](ProtogaLattice/Proofs/Accumulation/Hash/EquationSystem.lean): Polynomial equation systems: the bundled form
 * [Family.lean](ProtogaLattice/Proofs/Accumulation/Hash/Family.lean): Padded families of instances
 * [Fields.lean](ProtogaLattice/Proofs/Accumulation/Hash/Fields.lean): The two-field accumulation relation and the base code
+* [FirstRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/FirstRound.lean): The true rounds of the first sum-check and their degree
 * [Instance.lean](ProtogaLattice/Proofs/Accumulation/Hash/Instance.lean): The instantiated accumulation relation, unfolded
+* [PartialFold.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialFold.lean): Partial folds: one challenge at a time
+* [PartialSum.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialSum.lean): Partial sums over the cube and their round functions
+* [PolyFn.lean](ProtogaLattice/Proofs/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree: closure and the root count
 * [Relation.lean](ProtogaLattice/Proofs/Accumulation/Hash/Relation.lean): The accumulation relation: its claims and the claims that enter it
+* [RoundSound.lean](ProtogaLattice/Proofs/Accumulation/Hash/RoundSound.lean): One round of each sum-check, without probability
+* [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
 * [Step.lean](ProtogaLattice/Proofs/Accumulation/Hash/Step.lean): Completeness of the algebra of one accumulation step
 
 `ProtogaLattice/Proofs/CCS/Computation/`
@@ -3431,7 +3437,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Family.lean](ProtogaLattice/Spec/Accumulation/Hash/Family.lean): Many instances of one system of polynomial equations, and padding to a power of two
 * [Fields.lean](ProtogaLattice/Spec/Accumulation/Hash/Fields.lean): The base field and the challenge field
 * [Instance.lean](ProtogaLattice/Spec/Accumulation/Hash/Instance.lean): The accumulation relation on a hash tree and a Reed-Solomon code
+* [PartialFold.lean](ProtogaLattice/Spec/Accumulation/Hash/PartialFold.lean): Partial folds of a family
+* [PolyFn.lean](ProtogaLattice/Spec/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree in one variable
 * [Relation.lean](ProtogaLattice/Spec/Accumulation/Hash/Relation.lean): The accumulation relation of hash-based accumulation
+* [Rounds.lean](ProtogaLattice/Spec/Accumulation/Hash/Rounds.lean): The rounds of the two sum-checks of hash-based accumulation
 * [Step.lean](ProtogaLattice/Spec/Accumulation/Hash/Step.lean): The algebra of one step of hash-based accumulation
 
 `ProtogaLattice/Spec/CCS/Encoding/`
@@ -3746,6 +3755,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationAgreementAxioms.lean](tests/Meta/AccumulationAgreementAxioms.lean): Axiom audit for the agreement lemmas of the accumulation step's knowledge soundness
 * [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
 * [AccumulationRelationAxioms.lean](tests/Meta/AccumulationRelationAxioms.lean): Axiom audit for the relations of hash-based accumulation
+* [AccumulationRoundsAxioms.lean](tests/Meta/AccumulationRoundsAxioms.lean): Axiom audit for the round functions of the two sum-checks of hash-based accumulation
 * [AdaptiveSecurityAxioms.lean](tests/Meta/AdaptiveSecurityAxioms.lean): Axiom checks for the adaptive fold and history security games
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
@@ -3834,6 +3844,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [AccumulationJoin.lean](tests/V1/AccumulationJoin.lean): The accumulation relation at v1
 * [AccumulationRelation.lean](tests/V1/AccumulationRelation.lean): The two-slot step circuits at v1 as systems of polynomial equations
+* [AccumulationRounds.lean](tests/V1/AccumulationRounds.lean): The degree of the first sum-check's rounds at v1
 * [Binding.lean](tests/V1/Binding.lean): The binding route: v1's step at `k = 1` from a fraction of the challenges
 * [CCSStep.lean](tests/V1/CCSStep.lean): DR-010: a CCS over `F_q`, its public columns and its fresh witnesses
 * [Chain.lean](tests/V1/Chain.lean): S1 targets: does extraction compose across a schedule?

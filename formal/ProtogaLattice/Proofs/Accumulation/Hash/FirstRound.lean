@@ -22,8 +22,8 @@ coordinate.
 * `levelSummand_coordPolyFn`, `firstSummand_coordPolyFn`: the first summand is a polynomial
   function of degree at most `firstDegree ν m d` of each coordinate.
 * `firstDegree_mono`, `firstRound_natDegree_le`: the bound at any bound `d` on the system's degree.
-* `firstRound_truth`: `firstRound` gives the true round polynomials of the partial sums
-  `firstPartial`, of degree at most `firstDegree ν m d`.
+* `firstRound_truth`, `firstRound_truth_of_le`: `firstRound` gives the true round polynomials of
+  the partial sums `firstPartial`, of degree at most `firstDegree ν m d`.
 * `firstPartial_nil`, `firstPartial_halves`, `firstPartial_full`: the first partial sum is the sum
   of the summand over the cube; a true round's values at `0` and `1` add to the partial sum before
   it; and after `λ` challenges the partial sum is the summand at the challenge point, which
@@ -198,6 +198,14 @@ theorem firstRound_truth (S : EquationSystem F m κ k) (τ : Fin lam → K) (ω 
     RoundTruth (firstDegree ν m S.degree) lam (firstPartial S τ ω cs Ws)
       (firstRound S τ ω cs Ws) :=
   roundTruth_partialSum (firstSummand_coordPolyFn S le_rfl τ ω cs Ws)
+
+/-- `firstRound_truth` at any bound `d` on the system's degree. -/
+theorem firstRound_truth_of_le (S : EquationSystem F m κ k) {d : ℕ} (hd : S.degree ≤ d)
+    (τ : Fin lam → K) (ω : K) (cs : (Fin lam → Bool) → Claim K m κ ν)
+    (Ws : (Fin lam → Bool) → AccWitness K k ν) :
+    RoundTruth (firstDegree ν m d) lam (firstPartial S τ ω cs Ws) (firstRound S τ ω cs Ws) :=
+  have h := firstRound_truth S τ ω cs Ws
+  ⟨fun p hp => (h.degree p hp).trans (firstDegree_mono ν m hd), h.halves, h.binds⟩
 
 end Truth
 

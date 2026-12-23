@@ -65,6 +65,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstPartial_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRound_natDegree_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRound_truth
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRound_truth_of_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.eqStar_update_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_update_polyFn
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondSummand_coordPolyFn

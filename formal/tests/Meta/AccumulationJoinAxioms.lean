@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.Code
+import ProtogaLattice.Proofs.Accumulation.Hash.Instance
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the join of the code commitment and the accumulation relation -/
@@ -15,3 +16,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.onCube_encode_eq_iff
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.hasDist_onCube
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.minDist_onCube
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.treeAccRelation_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.rsAccRelation_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.rsAccRelation_mem_words
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.treeDecider_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.verifiesOn_openAt_of_treeAccRelation

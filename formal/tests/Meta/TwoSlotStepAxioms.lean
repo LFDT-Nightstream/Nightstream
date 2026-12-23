@@ -1,7 +1,7 @@
-import ProtogaLattice.Implementation.FPrime.TwoSlot.Light
+import ProtogaLattice.Implementation.FPrime.TwoSlot.Layout
 import tests.Meta.AxiomAudit
 
-/-! # Axiom audit for the two-slot step circuit over a fold verifier and its light verifier -/
+/-! # Axiom audit for the two-slot step circuits, their light verifier and their layouts -/
 
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindElem_light
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindElem_refresh
@@ -57,3 +57,19 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.xof_eq
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fsVerify_kind
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fsVerify_decodes
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshFinalVC_linkedCCS
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshHolds_linkedCCS
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshFsVerify_linkedCCS
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.folds_withRows
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.transition_withRows
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.stateHash_withRows
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.inputForms_depends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepIVC_transition
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepIVC_stateHash
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.sIn_eval
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.sOut_eval
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.zi_eval
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.zNext_eval
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.block_zi
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.witnessOf_step
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.step_sound

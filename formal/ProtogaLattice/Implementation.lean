@@ -49,6 +49,8 @@ import ProtogaLattice.Implementation.Export.Vectors.Vectors
 import ProtogaLattice.Implementation.Export.Vectors.VectorsSpec
 import ProtogaLattice.Implementation.FPrime.CCS
 import ProtogaLattice.Implementation.FPrime.Transition
+import ProtogaLattice.Implementation.FPrime.TwoSlot.CCS
+import ProtogaLattice.Implementation.FPrime.TwoSlot.Layout
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Light
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Transition
 import ProtogaLattice.Implementation.Folding.Boot.Computation.Repair

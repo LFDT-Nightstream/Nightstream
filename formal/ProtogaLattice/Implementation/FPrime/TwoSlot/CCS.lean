@@ -131,4 +131,13 @@ theorem transition_withRows (X : LaneTwoSlotIVC Q r N M κ ℓ₀ ℓ₁ ℓz 4 
     linkedCircuit, linkedCCS, compile]
   exact Iff.rfl
 
+omit [Fact (NonSquare Q r)] [NeZero N] in
+/-- The circuits' own rows, their layouts and the seed change nothing of the state hash. -/
+theorem stateHash_withRows (X : LaneTwoSlotIVC Q r N M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t) (s₁ s₀ : List UInt8)
+    (rows rows' : Slots (List (Row Q))) (lays lays' : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) N))
+    (words words' : Slots (List ℕ)) (h : Protocols.IVC.HashInput X.types) :
+    (X.withRows s₁ rows lays words).stateHash h = (X.withRows s₀ rows' lays' words').stateHash h := by
+  dsimp only [withRows, linkedCircuit]
+  rfl
+
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

@@ -95,6 +95,7 @@ roots = [
   "tests.V1.CodeCommitment",
   "tests.V1.AccumulationRelation",
   "tests.V1.AccumulationJoin",
+  "tests.V1.AccumulationRounds",
   "tests.V1.TwoSlotSchedule",
   "tests.V1.TwoSlotNumbers",
   "tests.V1.TwoSlotIVC",

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 534 targets in 75 test modules.
-- 509 depend on: choice, Quot.sound, propext.
+- 539 targets in 76 test modules.
+- 514 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -782,6 +782,16 @@ These theorems state their result directly. The target counts above exclude them
 | `CodeCommitmentExtracts` | `codeCommitmentExtracts` | choice, Quot.sound, propext |  | `e7ea3677bfacd54c` | Extraction of an exact codeword. |
 | `ToyCodeExtracts` | `toyCodeExtracts` | choice, Quot.sound, propext |  | `1b352cb2a3746432` | The hypotheses of `SpongeTree.extractMessages_eq_of_verifiesOn` hold on the toy, given that the trace of the four honest openings has no collision: from that trace and the commitment, the extractor returns the three messages. |
 | `V1ReedSolomon` | `v1ReedSolomon` | choice, Quot.sound, propext |  | `aca4a78ab7a2d54a` | DR-041's code at v1: on the points `1, 2, …, 2^(n-1)` of `F_q`, for a length `n ≤ 2^25` and a message length `k ≤ n`, the points are distinct, two codewords differ in at least `n − k + 1` positions, and `ReedSolomon.correct` is an erasure corrector up to that distance (`RoK.Code.IsErasureCorrector`). |
+
+## `tests.V1.CompileGroundwork`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1PositionDraw` | `v1PositionDraw` | choice, Quot.sound, propext |  | `ad93417e494f13d3` | `IndexDraw.density_position_le_linear` at v1's field, for 132 positions among `2^25`, each the value of a field element modulo `2^25`. |
+| `V1SpongeEscapes` | `v1SpongeEscapes` | choice, Quot.sound, propext |  | `49186873fe322388` | `spongeEscapes_le` at v1's sponge. |
+| `V1SqueezeDraw` | `v1SqueezeDraw` | choice, Quot.sound, propext |  | `9e6711e19cb41c2c` | `Duplex.card_squeezeEvent_le` at v1's sponge. |
+| `V1TreeStable` | `v1TreeStable` | choice, Quot.sound, propext |  | `179118b87eddb4f8` | `HashTree.SpongeTree.readWord_append_ne_le` at v1's sponge, for a tree of three children a node and digests of four elements, of any leaf width. |
+| `V1WalkDraw` | `v1WalkDraw` | choice, Quot.sound, propext |  | `73539d4db6456478` | `MultiBlock.card_walkEvent_le` at v1's sponge. |
 
 ## `tests.V1.Corollary1`
 

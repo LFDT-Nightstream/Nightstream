@@ -3429,6 +3429,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PermutationWalkCapacity.lean](ProtogaLattice/Proofs/Transcript/Duplex/PermutationWalkCapacity.lean): Capacity collision probability during sequential forward permutation queries
 * [RateSwap.lean](ProtogaLattice/Proofs/Transcript/Duplex/RateSwap.lean): Relabeling the rate at capacity-tagged permutation states
 * [Separation.lean](ProtogaLattice/Proofs/Transcript/Duplex/Separation.lean): One permutation for the transcript and the tree: challenges and domain separation
+* [Squeeze.lean](ProtogaLattice/Proofs/Transcript/Duplex/Squeeze.lean): The sponge's squeeze is a walk of its permutation
 * [Trace.lean](ProtogaLattice/Proofs/Transcript/Duplex/Trace.lean): The duplex sponge's trace in the adding mode, and its backtracking
 
 `ProtogaLattice/Proofs/Transcript/Encoding/`
@@ -3884,6 +3885,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CCSStep.lean](tests/V1/CCSStep.lean): DR-010: a CCS over `F_q`, its public columns and its fresh witnesses
 * [Chain.lean](tests/V1/Chain.lean): S1 targets: does extraction compose across a schedule?
 * [CodeCommitment.lean](tests/V1/CodeCommitment.lean): The code commitment: a Reed-Solomon code, a committed interleaved word, and its extractor
+* [CompileGroundwork.lean](tests/V1/CompileGroundwork.lean): The permutation-model groundwork at v1's sponge
 * [Corollary1.lean](tests/V1/Corollary1.lean): Definition 7 and Corollary 1
 * [FrozenClaims.lean](tests/V1/FrozenClaims.lean): Transitive statement fingerprints for the v1 comparator targets
 * [HashTree.lean](tests/V1/HashTree.lean): The hash tree on the sponge: completeness, the reader, and its error

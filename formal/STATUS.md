@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 524 targets in 72 test modules.
-- 500 depend on: choice, Quot.sound, propext.
+- 526 targets in 73 test modules.
+- 502 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -72,6 +72,7 @@ These targets have no test theorem closing them without additional premises.
 - `AuditNegative.openAxiomClaim` (tests.Meta.AuditNegative)
 - `AuditNegative.openClaim` (tests.Meta.AuditNegative)
 - `Counterexamples.LiteralBootPerDigit` (tests.Paper.Counterexamples)
+- `AccumulationJoin.V1StepSystemDegree` (tests.V1.AccumulationJoin)
 - `AccumulationRelation.V1StepSystem` (tests.V1.AccumulationRelation)
 - `AccumulationRelation.V1StepSystemReads` (tests.V1.AccumulationRelation)
 - `Chain.RangeTightFor` (tests.V1.Chain)
@@ -116,6 +117,7 @@ These targets have no test theorem closing them without additional premises.
 
 These theorems state the indicated proposition under the listed binders or record fields.
 
+- `AccumulationJoin.v1StepSystemDegree` states `AccumulationJoin.V1StepSystemDegree` given `hK (LT.lt)`.
 - `AccumulationRelation.v1StepSystem` states `AccumulationRelation.V1StepSystem` given `hK (LT.lt)`.
 - `Repaired.rangeTightFor_of_rpSoundFor` states `Chain.RangeTightFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.Tests.Repaired.RPSoundFor)`.
 - `Nega64.ncRPNega_complete` states `Corollary1.RPComplete` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le)`.
@@ -701,6 +703,13 @@ These theorems state their result directly. The target counts above exclude them
 | `Lemma1Count` | `lemma1Count` | choice, Quot.sound, propext |  | `a9f1e537a5c0df0d` | Lemma 1 (line 203) in counting form: a nonzero `k`-variate `f` of degree at most `d` in each variable has at most `d·k·\|S\|^(k−1)` zeros in `S^k`, for a sampling set `S`. |
 | `SZRootCount` | `szRootCount` | choice, Quot.sound, propext |  | `8793906d64f13264` | Lemma 1 for one variable: a nonzero polynomial of degree at most `d` has at most `d` roots in a sampling set. |
 | `SZTotalDegree` | `szTotalDegree` | choice, Quot.sound, propext |  | `679e3b526f25a966` | Schwartz–Zippel over a sampling set, total-degree form: a nonzero `k`-variate `f` has at most `totalDegree f · \|S\|^(k−1)` zeros in `S^k`. |
+
+## `tests.V1.AccumulationJoin`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AccumulatorInRelation` | `v1AccumulatorInRelation` | choice, Quot.sound, propext |  | `59058e8951cb474c` | At v1's field, for every tree of v1's shape, every oracle and every value of the challenges: the fresh accumulator of the pair `(toyX, toyW)` is in the two-field accumulation relation at the Reed-Solomon code on the points `2^j`; the accumulator that one step makes of that pair and that accumulator is in the relation; the decider accepts it; and it is in `rsAccRelation` on those points. |
+| `V1CodeExtraction` | `v1CodeExtraction` | choice, Quot.sound, propext |  | `a35ba53efc21f113` | `SpongeTree.extract_adversary_ne_le` at v1's sponge (rate `12`, capacity `4` over `2^64 − 59`), a tree of three children a node and digests of four elements whose leaf holds `width` symbols, and the `width`-interleaving of the Reed-Solomon code of message length `k` on the `n ≤ 2^25` points `2^j`, corrected a row at a time by interpolation. |
 
 ## `tests.V1.Binding`
 

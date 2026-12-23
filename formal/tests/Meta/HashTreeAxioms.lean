@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Transcript.HashTree.Game
+import ProtogaLattice.Proofs.Transcript.HashTree.Unqueried
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the hash tree on the sponge and its straight-line reader -/
@@ -45,3 +45,16 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.trace_openGame
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.permEscapes_of_readTree_ne
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_readTree_ne_le
+#audit_axioms ProtogaLattice.RoK.known_of_reveal_mem
+#audit_axioms ProtogaLattice.RoK.answerFrom_eq
+#audit_axioms ProtogaLattice.RoK.run_answerFrom
+#audit_axioms ProtogaLattice.RoK.mem_or_fresh_of_forward
+#audit_axioms ProtogaLattice.RoK.HashTree.card_chunkEsc_le
+#audit_axioms ProtogaLattice.RoK.HashTree.card_openEsc_le
+#audit_axioms ProtogaLattice.RoK.HashTree.follows_mem
+#audit_axioms ProtogaLattice.RoK.HashTree.hashVec_trace_subset
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.nodeHash_anatomy
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.pathDigestM_trace_subset
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_eq_of_verifiesOn_adversary
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.permEscapes_of_readTree_adversary_ne
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_readTree_adversary_ne_le

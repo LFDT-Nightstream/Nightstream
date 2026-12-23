@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.V2Key28
+import ProtogaLattice.Proofs.Parameters.Key28Binding
 
-/-! # Whole-witness tree extraction and conditional reverse extraction at rank 16 -/
+/-! # Binding, whole-witness tree extraction and conditional reverse extraction at rank 16 -/
 
 namespace ProtogaLattice.Claims.IVC
 
@@ -14,6 +15,31 @@ set_option maxHeartbeats 1000000
 theorem v2Key28Lane_grid_error :
     RoK.knowledgeError (Key28.key28RoundList (boxQ15ChallengeSet 27 (by decide)).C.card) < 1 / 2 ^ 120 :=
   Exec.IVC.Key28.grid_error
+
+section Binding
+
+open Params
+
+theorem v2Key28Lane_bind_bounds :
+    Key28Binding.threshold < 1 / 2 ^ 120 ∧ Key28Binding.threshold * Key28Binding.cap = 3 ∧
+    6 * 128 * 24576 * 4096 < adps16Ceiling :=
+  Key28Binding.bounds
+
+theorem v2Key28Lane_bind_knowledge {q : ℕ} [Fact q.Prime] {E : Type*} [Field E] [Algebra (ZMod q) E]
+    (S : Finset E) (Ch : ChallengeSet (negaNorm q 64)) {ℓ₁ ℓz s : ℕ} (ℓ₂ : ℕ)
+    (cs : FieldCCS (ZMod q) (6 + ℓ₁) ℓz s)
+    (hS : #S = v1Modulus ^ 2) (hC : 35 * 5 ^ 64 / 100 ≤ #Ch.C)
+    (hU : laneUnits 6 ℓ₁ 4 cs.degree + ℓ₂ ≤ 255) :
+    Key28Binding.Knowledge S Ch ℓ₂ cs :=
+  Key28Binding.knowledge S Ch ℓ₂ cs hS hC hU
+
+theorem v2Key28Lane_bind_q15 {E : Type*} [Field E] [Algebra (ZMod v1Modulus) E]
+    (S : Finset E) {ℓ₁ ℓz s : ℕ} (cs : FieldCCS (ZMod v1Modulus) (6 + ℓ₁) ℓz s)
+    (hS : #S = v1Modulus ^ 2) (hℓ : ℓ₁ ≤ 18) (hd : cs.degree ≤ 7) :
+    Key28Binding.Knowledge S Key28Binding.q15 3 cs :=
+  Key28Binding.q15_knowledge S cs hS hℓ hd
+
+end Binding
 
 section Tree
 

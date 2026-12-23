@@ -70,6 +70,70 @@ theorem compressError : V2Key28CompressError := Claims.IVC.v2Key28_compress_erro
 set_option maxRecDepth 20000
 set_option maxHeartbeats 1200000
 
+section Binding
+
+open Params.Key28Binding
+
+universe v
+
+/-- The binding extractor for radix 7 and its specialization to the accepted Q15 grid. -/
+def V2Key28LaneBindKnowledge : Prop :=
+  (∀ {q : ℕ} [Fact q.Prime] {E : Type v} [Field E] [Algebra (ZMod q) E]
+    (S : Finset E) (Ch : ChallengeSet (negaNorm q 64)) {ℓ₁ ℓz s : ℕ} (ℓ₂ : ℕ)
+    (cs : FieldCCS (ZMod q) (6 + ℓ₁) ℓz s),
+    #S = Q ^ 2 → 35 * 5 ^ 64 / 100 ≤ #Ch.C → laneUnits 6 ℓ₁ 4 cs.degree + ℓ₂ ≤ 255 →
+      Knowledge S Ch ℓ₂ cs) ∧
+  (∀ {E : Type v} [Field E] [Algebra (ZMod Q) E] (S : Finset E) {ℓ₁ ℓz s : ℕ}
+    (cs : FieldCCS (ZMod Q) (6 + ℓ₁) ℓz s),
+    #S = Q ^ 2 → ℓ₁ ≤ 18 → cs.degree ≤ 7 → Knowledge S q15 3 cs) ∧
+  q15.C = (boxQ15ChallengeSet 27 (by decide)).C ∧ q15.T = 128 ∧
+  35 * 5 ^ 64 / 100 ≤ #q15.C ∧ laneUnits 6 18 4 7 + 3 = 227 ∧
+  cap = 3 * 2 ^ 120 + 1 ∧ threshold = 3 / cap ∧
+  threshold < 1 / 2 ^ 120 ∧ threshold * cap = 3 ∧
+  6 * 128 * 24576 * 4096 < adps16Ceiling
+
+theorem laneBindKnowledge : V2Key28LaneBindKnowledge.{v} :=
+  ⟨Claims.IVC.v2Key28Lane_bind_knowledge, Claims.IVC.v2Key28Lane_bind_q15,
+    rfl, rfl, q15_card, Exec.IVC.Key28.grid_units, rfl, rfl, Claims.IVC.v2Key28Lane_bind_bounds⟩
+
+local notation "R" => NegaQ Q 64
+local notation "E₂" => Fq2 Q 2
+
+open Classical in
+/-- For every rank-16 key the zero witness gives an honest degree-seven instance with acceptance one. -/
+def V2Key28LaneBindNonVacuous : Prop :=
+  ∀ (A : Matrix (Fin 16) (Fin (2 ^ 18)) R) (lay : Layout Q 24 (2 ^ 18) 64),
+    ∃ (cs : FieldCCS (ZMod Q) 24 24 4) (bits : Fin 6 ↪ (Fin 3 → Bool))
+      (pr : StackStepProver R E₂ 6 24 3 6 2 (2 ^ 18) 1),
+      let S : Finset E₂ := univ
+      let Acc := LaneStepAccepts (negaCoeffRep Q 64) (negaCtTwist E₂ 64) (binEquiv 6)
+        Fq2.basis (negaRingTwist Q 64) (binEquiv 18) lay bits (negaNorm Q 64) A 4 24576
+        cs ∅ 0 ⟨0, 0, 0, 0, 0, 0, 0⟩ 0 pr
+      #S = Q ^ 2 ∧ cs.degree = 7 ∧ Knowledge (ℓ₁ := 18) S q15 3 cs ∧
+      35 * 5 ^ 64 / 100 ≤ #q15.C ∧ ∀ y : StackTuple R E₂ 6 24 3, y.2.2.2 ∈ q15.C → Acc y
+
+open Classical in
+theorem laneBindNonVacuous : V2Key28LaneBindNonVacuous := by
+  intro A lay
+  let cs : FieldCCS (ZMod Q) 24 24 4 := ⟨0, [(1, [3, 3, 3, 3, 3, 3, 3])]⟩
+  let bits := (Fin.castLEEmb (by decide : 6 ≤ 2 ^ 3)).trans (binEquiv 3).symm.toEmbedding
+  let inst : StackAccInst R E₂ 16 24 4 64 2 1 := ⟨0, 0, 0, 0, 0, 0, 0⟩
+  have fresh : CCSFreshRelLane (negaCoeffRep Q 64) (negaNorm Q 64) A lay cs ∅ 0 3 0 0 :=
+    ⟨Matrix.mulVec_zero A, (negaNorm Q 64).vecNorm_le_iff.mpr fun _ => by
+      simp [(negaNorm Q 64).norm_zero], fun _ => by simp [cs, FieldCCS.rowVal, FieldCCS.mulVec]⟩
+  have complete := lane_step_complete (negaCoeffRep Q 64) (negaCtTwist E₂ 64) (binEquiv 6)
+    Fq2.basis (negaRingTwist Q 64) (binEquiv 18) lay bits negaNorm_norm_le_iff (b := 4)
+    (by decide) le_rfl q15 A cs ∅ 0 inst fresh
+    (laneAccRel_zero _ _ _ _ _ _ _ (24576 - 128 * 3) 0 0)
+  refine ⟨cs, bits, laneStepHonest (negaCoeffRep Q 64) (negaCtTwist E₂ 64) (binEquiv 6)
+    Fq2.basis (negaRingTwist Q 64) (binEquiv 18) lay bits 4 cs ∅ 0 inst 0 0 0, ?_⟩
+  intro S Acc
+  have hS : #S = Q ^ 2 := card_univ.trans (Fq2.card _ _)
+  refine ⟨hS, rfl, Claims.IVC.v2Key28Lane_bind_q15 (ℓ₁ := 18) S cs hS le_rfl le_rfl, ?_⟩
+  exact ⟨q15_card, fun y hy => (complete y hy).1⟩
+
+end Binding
+
 section
 open Exec.Circuit.Key28
 
@@ -506,6 +570,17 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_complete
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_knowledgeSound_compressed
 
+#audit_axioms ProtogaLattice.Params.Key28Binding.bounds
+#audit_axioms ProtogaLattice.Params.Key28Binding.digit_bound
+#audit_axioms ProtogaLattice.Params.Key28Binding.q15_card
+#audit_axioms ProtogaLattice.Params.Key28Binding.error_lt
+#audit_axioms ProtogaLattice.Params.Key28Binding.success
+#audit_axioms ProtogaLattice.Params.Key28Binding.geometric
+#audit_axioms ProtogaLattice.Params.Key28Binding.search_cost
+#audit_axioms ProtogaLattice.Params.Key28Binding.calls_le
+#audit_axioms ProtogaLattice.Params.Key28Binding.knowledge
+#audit_axioms ProtogaLattice.Params.Key28Binding.q15_knowledge
+
 #audit_axioms ProtogaLattice.Params.v2Key28_bounds_below_ceiling
 #audit_axioms ProtogaLattice.Exec.Compress.Lane.error_le_key28
 #audit_axioms ProtogaLattice.Exec.Compress.Lane.v2Key28_compress_error_128
@@ -515,6 +590,8 @@ end ProtogaLattice.Tests.ExecV2Key28
 
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.paramsAndGate
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.compressError
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneBindKnowledge
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneBindNonVacuous
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneBase
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneFPrime
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.stepReplay

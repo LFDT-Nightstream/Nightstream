@@ -2788,6 +2788,16 @@ Claims.IVC.v1_lane_complete	h8	LT.lt
 Claims.IVC.v1_lane_complete	hB	Exec.Circuit.V1LaneFits
 Claims.IVC.v1_lane_complete	hS	Exec.Circuit.Block.FitsSpans
 Claims.IVC.v2Key28Lane_beta	hj	LE.le
+Claims.IVC.v2Key28Lane_bind_bounds	-	-
+Claims.IVC.v2Key28Lane_bind_knowledge	inst	Fact
+Claims.IVC.v2Key28Lane_bind_knowledge	Ch.opNorm_le	LE.le
+Claims.IVC.v2Key28Lane_bind_knowledge	Ch.isUnit_sub	IsUnit
+Claims.IVC.v2Key28Lane_bind_knowledge	hS	Eq
+Claims.IVC.v2Key28Lane_bind_knowledge	hC	LE.le
+Claims.IVC.v2Key28Lane_bind_knowledge	hU	LE.le
+Claims.IVC.v2Key28Lane_bind_q15	hS	Eq
+Claims.IVC.v2Key28Lane_bind_q15	hℓ	LE.le
+Claims.IVC.v2Key28Lane_bind_q15	hd	LE.le
 Claims.IVC.v2Key28Lane_circuitSound	h8	LT.lt
 Claims.IVC.v2Key28Lane_circuitSound	fits	Exec.Circuit.V2Key28LaneFits
 Claims.IVC.v2Key28Lane_complete	h8	LT.lt

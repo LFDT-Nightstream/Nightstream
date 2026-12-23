@@ -157,6 +157,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.CertifiedChain
 import ProtogaLattice.Proofs.IVC.Scheme.Prefix
 import ProtogaLattice.Proofs.IVC.Scheme.V2Key28
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
+import ProtogaLattice.Proofs.Parameters.Key28Binding
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Fold.Agreement
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Registered.Time
 import ProtogaLattice.Proofs.IVC.Scheme.Update.SharedRecursiveUpdate

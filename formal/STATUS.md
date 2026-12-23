@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 557 targets in 82 test modules.
-- 536 depend on: choice, Quot.sound, propext.
+- 559 targets in 82 test modules.
+- 538 depend on: choice, Quot.sound, propext.
 - 11 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -673,6 +673,8 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V2Key28CircuitSound` | `circuitSound` | choice, Quot.sound, propext |  | `de3eaf380699cf56` | A fresh witness for a fitting circuit gives a valid transition and its public output. |
 | `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `b6697a8d45b19d04` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
 | `V2Key28LaneBase` | `laneBase` | choice, Quot.sound, propext |  | `a853dd271e8c1ec9` | The chain application fits from 17 column variables and encodes the honest base transition. |
+| `V2Key28LaneBindKnowledge` | `laneBindKnowledge` | choice, Quot.sound, propext |  | `f3d5e91e2d55e806` | The binding extractor for radix 7 and its specialization to the accepted Q15 grid. |
+| `V2Key28LaneBindNonVacuous` | `laneBindNonVacuous` | choice, Quot.sound, propext |  | `8530fe56f356c2e1` | For every rank-16 key the zero witness gives an honest degree-seven instance with acceptance one. |
 | `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `0649602e6e4628c5` | Valid runs of at most 64 steps are accepted when nonce search succeeds at the base and every fold. |
 | `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1, Akita | `8e5a8ded43d71e8e` | For a selected run, an admitted opening simulation, fold knowledge and closure give the split extraction bound including residual collisions and whole-witness breaks. |
 | `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `b700612fa5c65f1f` | Satisfaction implies the sampled transition. |

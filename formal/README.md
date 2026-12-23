@@ -702,7 +702,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/IVC/RecursiveUpdate.lean): Running time of the recursive update in HyperNova Appendix H.3
 * [V1KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V1KnowledgeSoundness.lean): Reverse extraction at the v1 parameters
 * [V2Key28Completeness.lean](ProtogaLattice/Claims/IVC/V2Key28Completeness.lean): Rank-16 run completeness and the terminal opening
-* [V2Key28KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean): Whole-witness tree extraction and conditional reverse extraction at rank 16
+* [V2Key28KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean): Binding, whole-witness tree extraction and conditional reverse extraction at rank 16
 
 `ProtogaLattice/Claims/Nebula/`
 
@@ -3438,6 +3438,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Parameters/`
 
 * [Adps16Gate.lean](ProtogaLattice/Proofs/Parameters/Adps16Gate.lean): Profile ceiling comparisons and verifier error for 128 claims
+* [Key28Binding.lean](ProtogaLattice/Proofs/Parameters/Key28Binding.lean): Binding-route knowledge for the key28 lane fold
 
 `ProtogaLattice/Proofs/Ring/Rq/`
 

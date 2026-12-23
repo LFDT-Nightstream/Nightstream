@@ -16,6 +16,12 @@
 
 * [F′](FPrime/V2Key28.lean) requires a fitting layout. For `v2Key28_fprime_sound`, the assignment must satisfy the circuit and set column zero to one. For `v2Key28_radix_encoding`, the block must also fit its spans.
 * [Run completeness](IVC/V2Key28Completeness.lean) requires both fits, a valid run of at most 64 steps and successful nonce search at the base and every fold. The [bounded-nonce transition](FPrime/BoundedNonce.lean) uses `v2SamplerT27B8` with an 8-bit nonce and operator bound 27. The failure estimates assume uniform independent draws.
+* [Interactive binding](IVC/V2Key28KnowledgeSoundness.lean) uses uniform draws from a front-end set of size `q²` at the profile modulus.
+  `v2Key28Lane_bind_knowledge` requires at most 255 units and at least `⌊35 · 5^64 / 100⌋` challenges.
+  `v2Key28Lane_bind_q15` uses the accepted Q15 grid at spectral threshold 27 with coefficient operator bound 128, at most 18 position variables, three lambda coordinates and degree at most seven.
+  Each win gives valid openings or a Module-SIS solution of norm at most `6Tγ` on the same key.
+  With cap `M = 3 · 2^120 + 1` and threshold `τ = 3/M`, the extractor makes at most five expected prover calls and succeeds with probability at least `ε − τ` when the accepted fraction `ε ≥ τ`.
+  `v2Key28Lane_bind_bounds` proves `τ < 2⁻¹²⁰` and compares the scaled coefficient bound with the externally supplied ceiling.
 * [Reverse extraction](IVC/V2Key28KnowledgeSoundness.lean) applies to a selected run in a batch of 1–64 runs of the same circuit.
   The compressed theorem requires a fitting circuit, a ready layout, fold knowledge, closure and an admitted simulator meeting the opening bound for that run.
   The bound retains collision and whole-witness Module-SIS events.

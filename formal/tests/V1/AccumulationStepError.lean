@@ -33,8 +33,8 @@ two that holds `1 + t` of them for `t = 132` and for `t = 222`.
 * `V1AgreementTerms`: the agreement term of a round of the first sum-check is the pair error
   times the number of pairs, at most `2^6` in the first round and `2^7 − 1` over all rounds
   (`mutualCorrelatedAgreement_foldGen`). With the proved pair error `(e + 1) / |K|` at the
-  third-distance radius, and with the pair error `n / |K|` that `V1ReedSolomonAgreement` assumes
-  at the unique decoding radius.
+  third-distance radius, and with the pair error `n / |K|` of `v1ReedSolomonAgreement` at the
+  unique decoding radius.
 * `V1FirstRoundTerm`: the two bad sets of the first round of the first sum-check together, at the
   third-distance radius.
 -/
@@ -98,7 +98,7 @@ theorem v1SumCheckTerms : V1SumCheckTerms := by
 
 /-- The agreement terms. At the third-distance radius with the proved pair error `(e + 1) / |K|`:
 `2^6` pairs in the first round, and `2^7 − 1` pairs over the seven rounds. At the unique decoding
-radius with the assumed pair error `2^25 / |K|`: the same two counts. -/
+radius with the pair error `2^25 / |K|` of `v1ReedSolomonAgreement`: the same two counts. -/
 def V1AgreementTerms : Prop :=
   (2 : ℚ) ^ 6 * ((10485760 + 1 : ℕ) / (Q ^ 4 : ℕ)) ≤ 1 / 2 ^ 226 ∧
     ((2 : ℚ) ^ 7 - 1) * ((10485760 + 1 : ℕ) / (Q ^ 4 : ℕ)) ≤ 1 / 2 ^ 225 ∧

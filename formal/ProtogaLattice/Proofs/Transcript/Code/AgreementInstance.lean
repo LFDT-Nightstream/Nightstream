@@ -3,10 +3,10 @@ import ProtogaLattice.Proofs.Transcript.Code.AgreementThird
 import ProtogaLattice.Proofs.Transcript.Code.Extension
 
 /-!
-# The v1 agreement hypothesis: its generator, its proved range and its code
+# The v1 agreement statement: its generator, its third-distance proof and its code
 
-`Params.V1ReedSolomonAgreement` (`Spec.Transcript.Code.AgreementInstance`) is a hypothesis. These
-facts check its statement.
+Facts about the statement `Params.V1ReedSolomonAgreement` (`Spec.Transcript.Code.AgreementInstance`),
+which `Params.v1ReedSolomonAgreement` proves.
 
 * `agreementFails_pairGen_iff_lineGen`, `mutualCorrelatedAgreement_pairGen_iff_lineGen`: for a
   linear code the generator `(1 − γ, γ)` of the accumulation step and the generator `(1, α)` of

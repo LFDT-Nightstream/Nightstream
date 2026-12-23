@@ -4,7 +4,7 @@ import ProtogaLattice.Spec.Transcript.Code.ReedSolomon
 import ProtogaLattice.Spec.Parameters.Modulus
 
 /-!
-# Mutual correlated agreement at v1's radius, as a named hypothesis
+# Mutual correlated agreement at v1's radius
 
 `MutualCorrelatedAgreement` (`Spec.Transcript.Code.Agreement`) has the code, the generator, the
 radius and the error as parameters. This file fixes them at the values of
@@ -15,7 +15,8 @@ theorem.
 * `lineGen`: the generator `α ↦ (1, α)` of the cited theorems. For a linear code it has the
   property exactly when `pairGen` has (`mutualCorrelatedAgreement_pairGen_iff_lineGen`,
   `Proofs.Transcript.Code.AgreementInstance`).
-* `Params.V1ReedSolomonAgreement K ν k`: the hypothesis. Lean does not prove it.
+* `Params.V1ReedSolomonAgreement K ν k`: the statement. `Params.v1ReedSolomonAgreement`
+  (`Proofs.Transcript.Code.Proximity.Instance`) proves it.
 -/
 
 namespace ProtogaLattice.RoK.Code
@@ -33,8 +34,8 @@ namespace ProtogaLattice.Params
 
 open ProtogaLattice.RoK.Code
 
-/-- **Mutual correlated agreement of v1's Reed-Solomon code within unique decoding**, a
-hypothesis. Lean does not prove it.
+/-- **Mutual correlated agreement of v1's Reed-Solomon code within unique decoding**, proved as
+`Params.v1ReedSolomonAgreement`.
 
 The code is the Reed-Solomon code of dimension `k` on the `2^ν` points `1, 2, …, 2^(2^ν − 1)` of
 `F_q`, `q = 2^64 − 59`, over an extension field `K` of `F_q`: the evaluations at those points of
@@ -46,7 +47,8 @@ The generator is `pairGen`, `γ ↦ (1 − γ, γ)`, with the seed `γ` uniform 
 for every `e` with `2 e < d` and every two words over `K`, at most `2^ν` seeds `γ` have the event
 of ePrint 2025/753, Definition 3.15 (`AgreementFails`). The error is `2^ν / |K|`.
 
-Sources, as read for the proof plan of the accumulation step. Neither proof is checked here.
+Sources. Lean proves both statements (`ReedSolomon.lineAgreement_words`,
+`mutualCorrelatedAgreement_pairGen_of_lineAgreement`).
 
 * Ben-Sasson, Carmon, Ishai, Kopparty and Saraf, ePrint 2020/654, Theorem 4.1: for a
   Reed-Solomon code `V` of rate `ρ` on any `n` points of a field and `δ ≤ (1 − ρ) / 2`, if more
@@ -57,15 +59,15 @@ Sources, as read for the proof plan of the accumulation step. Neither proof is c
   implication gives mutual correlated agreement at the same error, here `n / |K|`. As printed,
   the lemma's bound has `min` where its proof and Corollary 4.11 need `max`. Corollary 4.11
   states the result for `δ` below `(1 − ρ) / 2` strictly, one position short of `2 e < d` when
-  `n − k` is even. The hypothesis here is the lemma applied to Theorem 4.1, which covers
+  `n − k` is even. The statement here is the lemma applied to Theorem 4.1, which covers
   `δ = (1 − ρ) / 2`.
 
 Both sources state the generator `(1, α)`, `lineGen`. For a linear code the two generators have
 the same failing seeds on the words `(f₀, f₁ − f₀)` and `(f₀, f₁)`
-(`agreementFails_pairGen_iff_lineGen`), so the hypothesis is the cited statement.
+(`agreementFails_pairGen_iff_lineGen`), so the statement is the cited one.
 
-Lean proves the statement for `3 e < d` (`v1ReedSolomonAgreement_of_three_mul_lt`). The
-assumption is the range `d ≤ 3 e`, `2 e < d`.
+`v1ReedSolomonAgreement_of_three_mul_lt` is a second proof for `3 e < d`, at the smaller error
+`(e + 1) / |K|`.
 
 The bounds `ν ≤ 25` and `0 < k ≤ 2^ν` are DR-041's. For `ν ≤ 25` the points are distinct
 (`v1_geomPoints_injective_of_le`). -/

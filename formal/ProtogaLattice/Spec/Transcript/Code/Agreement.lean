@@ -3,13 +3,14 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fin.VecNotation
 
 /-!
-# Mutual correlated agreement, as a hypothesis
+# Mutual correlated agreement
 
 The property of a code that WARP's accumulation scheme needs (ePrint 2025/753, Section 2.9 and
 Definition 3.15, from Arnon, Chiesa, Fenzi and Yogev, WHIR, ePrint 2024/1586). It is stated here
-and not proved at the radius of `paper/decisions/DR-041-refresh-certificate.md`, which lists it
-as assumption 2 of its security argument. `Proofs.Transcript.Code.AgreementThird` proves it within
-a third of the distance.
+with the code, the generator, the radius and the error as parameters.
+`Proofs.Transcript.Code.AgreementThird` proves it for every linear code within a third of the
+distance, and `Proofs.Transcript.Code.Proximity.BerlekampWelch` for Reed-Solomon codes within
+half the distance, the radius of `paper/decisions/DR-041-refresh-certificate.md`.
 
 * `AgreementFails C f e γ`: the event of Definition 3.15 for one combination `γ`.
 * `MutualCorrelatedAgreement C gen e err`: the share of seeds on which it happens is at most
@@ -32,7 +33,7 @@ def AgreementFails (C : Set (ι → F)) (f : Fin ℓ → ι → F) (e : ℕ) (γ
     ∃ i, ∀ v ∈ C, ∃ j ∈ S, v j ≠ f i j
 
 open Classical in
-/-- **Mutual correlated agreement** (ePrint 2025/753, Definition 3.15), a hypothesis with the
+/-- **Mutual correlated agreement** (ePrint 2025/753, Definition 3.15), with the
 error as a parameter: `gen`, a generator of combinations of `ℓ` words from a seed, is a strong
 proximity generator for `C` at `e` disagreements with error `err`. For every `ℓ` words, on at
 most a share `err` of the seeds does the combination agree with a codeword on a set that misses
@@ -49,8 +50,9 @@ The paper states it for two cases, each from a cited theorem:
   (`mutualCorrelatedAgreement_pairGen_of_three_mul_lt`);
 * a Reed-Solomon code, within its unique decoding radius, `2 e < d` with `d = n − k + 1`
   (`ReedSolomon.minDist_words`), at error `n / |F|` (Section 2.9, from Ben-Sasson, Carmon,
-  Ishai, Kopparty and Saraf, ePrint 2020/654, and WHIR). Lean does not prove this case.
-  `Params.V1ReedSolomonAgreement` states it for v1's code with its generator and seed space.
+  Ishai, Kopparty and Saraf, ePrint 2020/654, and WHIR). Lean proves this case for `pairGen`
+  (`ReedSolomon.mutualCorrelatedAgreement_words`), and `Params.v1ReedSolomonAgreement` is it for
+  v1's code with its generator and seed space.
 
 DR-041's rows at "unique decoding" use the second. -/
 def MutualCorrelatedAgreement (C : Set (ι → F)) {Ω : Type*} [Fintype Ω] (gen : Ω → Fin ℓ → F)

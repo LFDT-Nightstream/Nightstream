@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Transcript.Code.Distance
+import ProtogaLattice.Proofs.Transcript.Code.Interleave
 import ProtogaLattice.Proofs.Transcript.Code.ReedSolomon
 import tests.Meta.AxiomAudit
 
@@ -28,6 +29,19 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.enc_injective
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.enc_mem_words
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.finrank_words
+#audit_axioms ProtogaLattice.RoK.Code.minDist_eq_zero
+#audit_axioms ProtogaLattice.RoK.Code.exists_hammingDist_eq_minDist
+#audit_axioms ProtogaLattice.RoK.Code.hammingDist_row_le
+#audit_axioms ProtogaLattice.RoK.Code.exists_row_ne
+#audit_axioms ProtogaLattice.RoK.Code.hasDist_interleave
+#audit_axioms ProtogaLattice.RoK.Code.minDist_interleave
+#audit_axioms ProtogaLattice.RoK.Code.erasures_eraseRow
+#audit_axioms ProtogaLattice.RoK.Code.consistent_iff_rows
+#audit_axioms ProtogaLattice.RoK.Code.isErasureCorrector_correctRows
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.encodeRows_mem
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.decodeRows_encodeRows
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.encodeRows_injective
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.mem_interleave_words
 #audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.lagrangeAt_eq_eval
 #audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.mem_words
 #audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.hasDist_words

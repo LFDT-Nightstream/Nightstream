@@ -44,6 +44,7 @@ import ProtogaLattice.Spec.Security.Oracle.Keys.KeyOracleGame
 import ProtogaLattice.Spec.Security.StateHash.Ideal
 import ProtogaLattice.Spec.Security.StateHash.KeyedStateHash
 import ProtogaLattice.Spec.Transcript.Code.Basic
+import ProtogaLattice.Spec.Transcript.Code.Commit
 import ProtogaLattice.Spec.Transcript.Code.Interleave
 import ProtogaLattice.Spec.Transcript.Code.ReedSolomon
 import ProtogaLattice.Spec.Transcript.Duplex.Model

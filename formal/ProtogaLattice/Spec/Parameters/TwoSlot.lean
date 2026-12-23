@@ -14,9 +14,16 @@ import Mathlib.Tactic.Ring
 * `limit_le_gamma`: when the honest bound at the cap fits the digit range, the honest bound of each
   depth up to the cap is inside the extraction bound. `fits_nine` and `fits_ten` show the premise
   for `K = 9` and `K = 10`.
-* `lightNode`, `refreshNode`: the norm of a collision at a light node and at a refresh node, as a
-  factor times the extraction bound that the node opens at. The factors are parameters: this
-  module fixes neither.
+* `lightNode K d = 6 · 128 · gamma K (d + 1)`: the Module-SIS norm of a break at a light node that
+  folds a slot at depth `d`. Its output is at depth `d + 1`. The largest is `lightNode K 0`
+  (`lightNode_le`).
+* `refreshNode K = 8 · 128 · gamma K 0`: the Module-SIS norm of a break at a refresh node, whose
+  output is at depth `0`. It is the largest norm of a run (`lightNode_le_refreshNode`).
+* `nodes_nine`, `nodes_ten`: the two norms at `K = 9` and `K = 10`.
+
+`Proofs.Folding.Lane.TwoSlotChain` proves that these are the norms of `TwoSlotChain.extract` at
+`T = 128`, `b = 2`, radix `3` and cap `64` (`TwoSlotChain.bounds_eq_params`,
+`TwoSlotChain.extract_params`).
 -/
 
 namespace ProtogaLattice.Params.TwoSlot
@@ -36,11 +43,12 @@ def limit (K d : ℕ) : ℕ := (K + 1) * expansion + expansion * d
 /-- The extraction bound of an accumulator at depth `d`. -/
 def gamma (K d : ℕ) : ℕ := digitRange K + (cap - d) * expansion
 
-/-- The norm of a collision at a light node that opens at depth `d`, for a factor. -/
-def lightNode (factor K d : ℕ) : ℕ := factor * gamma K d
+/-- The Module-SIS norm of a break at a light node that folds a slot at depth `d`: `6 T γ(d + 1)`
+at `T = 128`. -/
+def lightNode (K d : ℕ) : ℕ := 6 * expansion * gamma K (d + 1)
 
-/-- The norm of a collision at a refresh node, which opens at depth `0`, for a factor. -/
-def refreshNode (factor K : ℕ) : ℕ := factor * gamma K 0
+/-- The Module-SIS norm of a break at a refresh node: `8 T γ(0)` at `T = 128`. -/
+def refreshNode (K : ℕ) : ℕ := 8 * expansion * gamma K 0
 
 theorem gamma_zero (K : ℕ) : gamma K 0 = digitRange K + 8192 := rfl
 
@@ -74,18 +82,22 @@ theorem table_nine : digitRange 9 = 9841 ∧ limit 9 cap = 9472 ∧ gamma 9 0 = 
 /-- At `K = 10`: the digit range, the honest bound at the cap and the loosest extraction bound. -/
 theorem table_ten : digitRange 10 = 29524 ∧ limit 10 cap = 9600 ∧ gamma 10 0 = 37716 := by decide
 
-/-- Every light node's norm is at most the factor times the loosest extraction bound. -/
-theorem lightNode_le (factor K d : ℕ) : lightNode factor K d ≤ factor * gamma K 0 :=
-  Nat.mul_le_mul_left _ (gamma_le_zero K d)
+/-- The extraction bound does not grow with the depth. -/
+theorem gamma_anti (K : ℕ) {d d' : ℕ} (h : d ≤ d') : gamma K d' ≤ gamma K d :=
+  Nat.add_le_add_left (Nat.mul_le_mul_right _ (Nat.sub_le_sub_left h _)) _
 
-/-- The node norms at `K = 9` as functions of their factors. -/
-theorem nodes_nine (light refresh : ℕ) :
-    lightNode light 9 0 = light * 18033 ∧ refreshNode refresh 9 = refresh * 18033 :=
-  ⟨rfl, rfl⟩
+/-- The largest light node folds a slot at depth `0`. -/
+theorem lightNode_le (K d : ℕ) : lightNode K d ≤ lightNode K 0 :=
+  Nat.mul_le_mul_left _ (gamma_anti K (Nat.succ_le_succ (Nat.zero_le d)))
 
-/-- The node norms at `K = 10` as functions of their factors. -/
-theorem nodes_ten (light refresh : ℕ) :
-    lightNode light 10 0 = light * 37716 ∧ refreshNode refresh 10 = refresh * 37716 :=
-  ⟨rfl, rfl⟩
+/-- A light node's norm is at most the refresh node's. -/
+theorem lightNode_le_refreshNode (K d : ℕ) : lightNode K d ≤ refreshNode K :=
+  Nat.mul_le_mul (Nat.mul_le_mul_right _ (by decide)) (gamma_le_zero K (d + 1))
+
+/-- At `K = 9`: the refresh node's norm and the largest light node's. -/
+theorem nodes_nine : refreshNode 9 = 18465792 ∧ lightNode 9 0 = 13751040 := by decide
+
+/-- At `K = 10`: the refresh node's norm and the largest light node's. -/
+theorem nodes_ten : refreshNode 10 = 38621184 ∧ lightNode 10 0 = 28867584 := by decide
 
 end ProtogaLattice.Params.TwoSlot

@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Folding.Lane.Chain
 import ProtogaLattice.Proofs.Folding.Lane.Refresh
 import ProtogaLattice.Proofs.Folding.Lane.RefreshStep
 import ProtogaLattice.Spec.Folding.TwoSlot.Schedule
+import ProtogaLattice.Spec.Parameters.TwoSlot
 
 /-!
 # The two-slot run on the lane cube: extraction backwards over light and refresh folds
@@ -45,6 +46,9 @@ The schedule then advances (`Schedule.advance`).
   `TwoSlotChain.extract_dichotomy`: an accepted tree has a node, on some branch of the grids,
   whose break is a solution of `MSIS_{8Tγ(0)}`, or every slot at every node opens and every fresh
   opening is valid.
+* `TwoSlotChain.bounds_eq_params`, `TwoSlotChain.extract_params`: at `T = 128`, `b = 2`, radix
+  `3`, cap `64` and `γ_max = (3^K − 1) / 2`, the bounds and norms of `extract` are
+  `Params.TwoSlot.gamma K`, `Params.TwoSlot.lightNode K` and `Params.TwoSlot.refreshNode K`.
 -/
 
 namespace ProtogaLattice.Protocols
@@ -866,5 +870,79 @@ theorem twoSlotNorm_closed (K cap T : ℕ) :
     omega
   rw [h]
   ring
+
+/-- `K` balanced ternary digits hold `∑_{j < K} 3^j`. -/
+theorem digitRange_eq_sum (K : ℕ) : Params.TwoSlot.digitRange K = ∑ j ∈ range K, 3 ^ j := by
+  have h := two_mul_sum_three_pow K
+  unfold Params.TwoSlot.digitRange
+  omega
+
+section Parameters
+
+variable {q : ℕ} [Fact q.Prime] {R : Type u} {E : Type v} [CommRing R] [Algebra (ZMod q) R]
+  [Field E] [Algebra (ZMod q) E] {D ℓ₀ M ν ℓ₁ ℓz ℓ₂ m s κ t K : ℕ}
+
+namespace TwoSlotChain
+
+variable (C : TwoSlotChain q R E D ℓ₀ M ν ℓ₁ ℓz ℓ₂ m s κ)
+
+/-- At `T = 128`, `b = 2`, cap `64` and `γ_max = (3^K − 1) / 2`, the bounds and norms of
+`TwoSlotChain.extract` are the parameter module's: `γ(d)` is `Params.TwoSlot.gamma K d`, a light
+node's `6Tγ(d + 1)` is `Params.TwoSlot.lightNode K d` and a refresh node's `8Tγ(0)` is
+`Params.TwoSlot.refreshNode K`. -/
+theorem bounds_eq_params (Ch : ChallengeSet C.N) (K : ℕ) (hT : Ch.T = Params.TwoSlot.expansion)
+    (hb : C.b = 2) (hcap : C.cap = Params.TwoSlot.cap)
+    (hγ : C.γmax = Params.TwoSlot.digitRange K) :
+    (∀ d, C.γmax + (C.cap - d) * Ch.T * (C.b - 1) = Params.TwoSlot.gamma K d) ∧
+      (∀ d, 6 * Ch.T * (C.γmax + (C.cap - (d + 1)) * Ch.T * (C.b - 1)) =
+        Params.TwoSlot.lightNode K d) ∧
+      8 * Ch.T * (C.γmax + C.cap * Ch.T * (C.b - 1)) = Params.TwoSlot.refreshNode K := by
+  have hg : ∀ d, C.γmax + (C.cap - d) * Ch.T * (C.b - 1) = Params.TwoSlot.gamma K d := fun d => by
+    rw [hT, hb, hcap, hγ, Params.TwoSlot.gamma, Nat.add_one_sub_one, mul_one]
+  refine ⟨hg, fun d => ?_, ?_⟩
+  · rw [Params.TwoSlot.lightNode, ← hg (d + 1), hT]
+  · rw [Params.TwoSlot.refreshNode, ← hg 0, Nat.sub_zero, hT]
+
+/-- `TwoSlotChain.extract` at the parameter module's numbers. Under `extract`'s conditions on the
+ring, the grids and the strategy, at `T = 128`, `b = 2`, radix `3`, cap `64` and
+`γ_max = (3^K − 1) / 2` for the refresh's `K` children, with the final check's bound at most
+`Params.TwoSlot.gamma K d` at every depth `d ≤ 64`: every break of an accepted tree is `0` or a
+solution of `MSIS` at `Params.TwoSlot.lightNode K d` at a light node that folds a slot at depth
+`d` and at `Params.TwoSlot.refreshNode K` at a refresh node; at every node it is `0` or a solution
+at `Params.TwoSlot.refreshNode K`; and if every break is `0`, each slot at every node opens with
+bound `Params.TwoSlot.gamma K` of its depth and every fresh opening is valid. -/
+theorem extract_params
+    (hN : ∀ x B, C.N.norm x ≤ B ↔ ∀ i : Fin D, cabs ((C.cr.rep x).coeff i) ≤ B)
+    (hDM : D ≤ M) (hK : 0 < K) (hn : ν ≤ 2 ^ t) (Ch : ChallengeSet C.N)
+    (hgrid : C.grid ⊆ Ch.C) (hσ : ν ≤ #C.grid) (hα : t + 1 ≤ #C.grid) (hS3 : 3 ≤ #C.S)
+    (hSK : K + 1 ≤ #C.S) (hSd : max (2 * C.b) (C.cs.degree + 1) < #C.S)
+    (hT : Ch.T = Params.TwoSlot.expansion) (hb : C.b = 2) (hradix : C.radix = 3)
+    (hcap : C.cap = Params.TwoSlot.cap) (hγ : C.γmax = Params.TwoSlot.digitRange K)
+    (hfin : ∀ d ≤ Params.TwoSlot.cap, C.γfin d ≤ Params.TwoSlot.gamma K d)
+    {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} (hst : C.ValidStrategy st)
+    (tr : TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K)
+    (h : List (TwoSlotTuple R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K)) (sch : Schedule)
+    (insts : CircuitKind → StackAccInst R E κ (ℓ₀ + ℓ₁) s D ν t) (hA : C.Accepts sch insts tr) :
+    C.CollOK st (Params.TwoSlot.lightNode K) (Params.TwoSlot.refreshNode K) h sch insts tr ∧
+      C.CollOK st (fun _ => Params.TwoSlot.refreshNode K) (Params.TwoSlot.refreshNode K) h sch
+        insts tr ∧
+      (C.AllZero st h sch insts tr →
+        C.AccOK st (Params.TwoSlot.gamma K) h sch insts tr ∧ C.FreshOK st h sch insts tr) := by
+  obtain ⟨hg, hl, hr⟩ := C.bounds_eq_params Ch K hT hb hcap hγ
+  have hR : (C.b - 1) * ∑ j ∈ range K, C.radix ^ j ≤ C.γmax := by
+    rw [hb, hradix, hγ, digitRange_eq_sum, Nat.add_one_sub_one, one_mul]
+  have key := C.extract hN (by omega) hDM hK hn Ch hgrid hσ hα hS3 hSK hSd hR
+    (fun d hd => (hfin d (hcap ▸ hd)).trans_eq (hg d).symm) hst tr h sch insts hA
+  have el : (fun d => 6 * Ch.T * (C.γmax + (C.cap - (d + 1)) * Ch.T * (C.b - 1))) =
+      Params.TwoSlot.lightNode K := funext hl
+  have eg : (fun d => C.γmax + (C.cap - d) * Ch.T * (C.b - 1)) = Params.TwoSlot.gamma K :=
+    funext hg
+  rw [el, hr, eg] at key
+  exact ⟨key.1, CollOK.mono C (Params.TwoSlot.lightNode_le_refreshNode K) le_rfl tr h sch insts
+    key.1, key.2⟩
+
+end TwoSlotChain
+
+end Parameters
 
 end ProtogaLattice.Protocols

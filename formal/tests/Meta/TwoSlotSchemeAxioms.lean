@@ -44,6 +44,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Params.TwoSlot.fits_ten
 #audit_axioms ProtogaLattice.Params.TwoSlot.table_nine
 #audit_axioms ProtogaLattice.Params.TwoSlot.table_ten
+#audit_axioms ProtogaLattice.Params.TwoSlot.gamma_anti
 #audit_axioms ProtogaLattice.Params.TwoSlot.lightNode_le
+#audit_axioms ProtogaLattice.Params.TwoSlot.lightNode_le_refreshNode
 #audit_axioms ProtogaLattice.Params.TwoSlot.nodes_nine
 #audit_axioms ProtogaLattice.Params.TwoSlot.nodes_ten

@@ -25,6 +25,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.extract_dichotomy
 #audit_axioms ProtogaLattice.Protocols.two_mul_sum_three_pow
 #audit_axioms ProtogaLattice.Protocols.twoSlotNorm_closed
+#audit_axioms ProtogaLattice.Protocols.digitRange_eq_sum
+#audit_axioms ProtogaLattice.Protocols.TwoSlotChain.bounds_eq_params
+#audit_axioms ProtogaLattice.Protocols.TwoSlotChain.extract_params
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.honestTree_accepts
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.honestTree_accepts_zero
 #audit_axioms ProtogaLattice.Tests.TwoSlotChain.twoSlotRunExtraction

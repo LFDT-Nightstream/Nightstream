@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Transcript.HashTree.StableBound
 import ProtogaLattice.Proofs.Transcript.Duplex.MultiBlock
 import ProtogaLattice.Proofs.Transcript.Duplex.IndexDraw
 import ProtogaLattice.Proofs.Transcript.Duplex.Separation
+import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation -/

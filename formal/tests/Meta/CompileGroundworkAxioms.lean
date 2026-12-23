@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Transcript.HashTree.StableBound
 import ProtogaLattice.Proofs.Transcript.Duplex.MultiBlock
 import ProtogaLattice.Proofs.Transcript.Duplex.IndexDraw
 import ProtogaLattice.Proofs.Transcript.Duplex.Separation
+import ProtogaLattice.Proofs.Transcript.Duplex.Squeeze
 import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
 import tests.Meta.AxiomAudit
 
@@ -55,3 +56,20 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Duplex.follows_rate_not_mem_bad
 #audit_axioms ProtogaLattice.RoK.Duplex.run_rate_not_mem_bad
 #audit_axioms ProtogaLattice.RoK.Duplex.hashVec_call_ne_of_root_ne
+#audit_axioms ProtogaLattice.RoK.PermutationVisits.visits_mono
+#audit_axioms ProtogaLattice.RoK.Duplex.squeezeOne_run
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_succ
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_add
+#audit_axioms ProtogaLattice.RoK.Duplex.length_squeeze_run
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_within
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_block
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_blocks
+#audit_axioms ProtogaLattice.RoK.Duplex.length_flatRates
+#audit_axioms ProtogaLattice.RoK.Duplex.flatten_injOn_length
+#audit_axioms ProtogaLattice.RoK.Duplex.flatRates_injective
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_eq_flatRates
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_eq_take
+#audit_axioms ProtogaLattice.RoK.Duplex.squeeze_run_eq_squeezed
+#audit_axioms ProtogaLattice.RoK.Duplex.drop_eq_ofFn_getD
+#audit_axioms ProtogaLattice.RoK.Duplex.card_flatRates_take_mem_le
+#audit_axioms ProtogaLattice.RoK.Duplex.card_squeezeEvent_le

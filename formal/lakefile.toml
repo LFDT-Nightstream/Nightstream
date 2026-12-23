@@ -57,6 +57,7 @@ roots = [
   "tests.Meta.TwoSlotLongRunAxioms",
   "tests.Meta.LaneRefreshExecAxioms",
   "tests.Meta.HashTreeAxioms",
+  "tests.Meta.CodeCommitmentAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",

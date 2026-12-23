@@ -60,6 +60,7 @@ roots = [
   "tests.Meta.CodeCommitmentAxioms",
   "tests.Meta.AccumulationRelationAxioms",
   "tests.Meta.AccumulationJoinAxioms",
+  "tests.Meta.AccumulationAgreementAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",

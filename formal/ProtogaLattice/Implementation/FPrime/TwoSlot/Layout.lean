@@ -1,4 +1,5 @@
 import ProtogaLattice.Implementation.FPrime.TwoSlot.CCS
+import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshGadget
 
 /-!
 # The two-slot step circuits as CCS data, and their layouts
@@ -15,6 +16,10 @@ the link rows alone, and assembled with the application's block as the one-slot 
   off the circuit's columns and writes the prover's assignment.
 * `step_sound`: each kind's circuit is sound for its layout (`LaneTwoSlotIVC.StepSound`) when its
   rows and the block's fit in `2^{ℓ₀+ℓ₁}`.
+* `stepLight`, `stepRefresh`, `stepGadgets`: the light and the refresh fold verifier on the shape,
+  and the two as the step circuits' verifiers. `stepGadgets_sound`, `stepLight_sound`,
+  `stepRefresh_sound`: with them each kind's circuit is sound for its layout when its rows and the
+  block's fit.
 -/
 
 namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
@@ -271,5 +276,59 @@ def stepLight (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (h�
     (ht : 1 ≤ t) (k : ℕ) (hk : 2 ^ k + 1 < Q) (hcap : X.cap = 2 ^ k) :
     FoldGadget (stepShape X h8) .light :=
   lightGadget (stepShape X h8) hX rfl hℓ hℓ₂ ht k hk hcap
+
+variable (X h8) in
+/-- The refresh fold verifier on the shape, for DR-008's sponge, a cap below `q` and
+`K + 1 < 2^32` children. -/
+def stepRefresh (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
+    (hK : X.K + 1 < 2 ^ 32) (ht : 1 ≤ t) (hcap : X.cap < Q) :
+    FoldGadget (stepShape X h8) .refresh :=
+  refreshGadget (stepShape X h8) hX rfl hℓ hℓ₂ hK ht hcap
+
+variable (X h8) in
+/-- Both step circuits' fold verifiers on the shape, for DR-008's sponge, a cap `2^k` and
+`K + 1 < 2^32` children: `stepLight` and `stepRefresh`. -/
+def stepGadgets (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
+    (hK : X.K + 1 < 2 ^ 32) (ht : 1 ≤ t) (k : ℕ) (hk : 2 ^ k + 1 < Q) (hcap : X.cap = 2 ^ k) :
+    ∀ kind, FoldGadget (stepShape X h8) kind
+  | .light => stepLight X h8 hX hℓ hℓ₂ ht k hk hcap
+  | .refresh => stepRefresh X h8 hX hℓ hℓ₂ hK ht (hcap ▸ Nat.lt_of_succ_lt hk)
+
+variable (X h8) in
+/-- With the light and the refresh fold verifier, each kind's step circuit is sound for its
+layout, for every block whose rows fit with the circuit's. -/
+theorem stepGadgets_sound (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32)
+    (hℓ₂ : ℓ₂ < 2 ^ 32) (hK : X.K + 1 < 2 ^ 32) (ht : 1 ≤ t) (k : ℕ) (hk : 2 ^ k + 1 < Q)
+    (hcap : X.cap = 2 ^ k) (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64)) (words : Slots (List ℕ))
+    (kind : CircuitKind)
+    (hR : 4 + 4 + (stepRows (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap kind)).length +
+      X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+    (stepIVC X h8 (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap) lays words).StepSound kind
+      (stepLayout X h8 (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap) lays words kind) :=
+  step_sound X h8 hX _ lays words kind hR
+
+variable (X h8) in
+/-- The light step circuit over `stepLight` is sound for its layout when its rows and the block's
+fit in `2^{ℓ₀+ℓ₁}`. -/
+theorem stepLight_sound (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
+    (hK : X.K + 1 < 2 ^ 32) (ht : 1 ≤ t) (k : ℕ) (hk : 2 ^ k + 1 < Q) (hcap : X.cap = 2 ^ k)
+    (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64)) (words : Slots (List ℕ))
+    (hR : 4 + 4 + (stepRows (stepLight X h8 hX hℓ hℓ₂ ht k hk hcap)).length +
+      X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+    (stepIVC X h8 (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap) lays words).StepSound .light
+      (stepLayout X h8 (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap) lays words .light) :=
+  stepGadgets_sound X h8 hX hℓ hℓ₂ hK ht k hk hcap lays words .light hR
+
+variable (X h8) in
+/-- The refresh step circuit over `stepRefresh` is sound for its layout when its rows and the
+block's fit in `2^{ℓ₀+ℓ₁}`. -/
+theorem stepRefresh_sound (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32)
+    (hℓ₂ : ℓ₂ < 2 ^ 32) (hK : X.K + 1 < 2 ^ 32) (ht : 1 ≤ t) (k : ℕ) (hk : 2 ^ k + 1 < Q)
+    (hcap : X.cap = 2 ^ k) (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64)) (words : Slots (List ℕ))
+    (hR : 4 + 4 + (stepRows (stepRefresh X h8 hX hℓ hℓ₂ hK ht
+      (hcap ▸ Nat.lt_of_succ_lt hk))).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+    (stepIVC X h8 (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap) lays words).StepSound .refresh
+      (stepLayout X h8 (stepGadgets X h8 hX hℓ hℓ₂ hK ht k hk hcap) lays words .refresh) :=
+  stepGadgets_sound X h8 hX hℓ hℓ₂ hK ht k hk hcap lays words .refresh hR
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

@@ -1,6 +1,7 @@
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Layout
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshCheck
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshFold
+import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshGadget
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshTranscript
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshVerifier
 import tests.Meta.AxiomAudit
@@ -48,6 +49,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.refreshFoldFC_sound
 #audit_axioms ProtogaLattice.Exec.Circuit.refreshFoldFC_assumptions
 #audit_axioms ProtogaLattice.Exec.Circuit.refreshFoldFC_noPre
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rxof_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshVerify_kind
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshVerify_decodes
 #audit_axioms ProtogaLattice.Exec.Circuit.opsV_refreshOps
 #audit_axioms ProtogaLattice.Exec.Circuit.sampleChallenges_take_elems
 #audit_axioms ProtogaLattice.Exec.Circuit.getD_refreshOuts_mid
@@ -74,3 +78,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_assumptions
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_pre
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_complete
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshGadget
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRefresh
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepGadgets
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepGadgets_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepLight_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRefresh_sound

@@ -1655,6 +1655,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Family.lean](ProtogaLattice/Proofs/Accumulation/Hash/Family.lean): Padded families of instances
 * [Fields.lean](ProtogaLattice/Proofs/Accumulation/Hash/Fields.lean): The two-field accumulation relation and the base code
 * [FirstRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/FirstRound.lean): The true rounds of the first sum-check and their degree
+* [Game.lean](ProtogaLattice/Proofs/Accumulation/Hash/Game.lean): The accumulation step's game: its bad sets, its verifier and its honest prover
 * [Instance.lean](ProtogaLattice/Proofs/Accumulation/Hash/Instance.lean): The instantiated accumulation relation, unfolded
 * [PartialFold.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialFold.lean): Partial folds: one challenge at a time
 * [PartialSum.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialSum.lean): Partial sums over the cube and their round functions
@@ -3463,12 +3464,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [EquationSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/EquationSystem.lean): Systems of polynomial equations and their bundled form
 * [Family.lean](ProtogaLattice/Spec/Accumulation/Hash/Family.lean): Many instances of one system of polynomial equations, and padding to a power of two
 * [Fields.lean](ProtogaLattice/Spec/Accumulation/Hash/Fields.lean): The base field and the challenge field
+* [Game.lean](ProtogaLattice/Spec/Accumulation/Hash/Game.lean): One step of hash-based accumulation as a public-coin game
 * [Instance.lean](ProtogaLattice/Spec/Accumulation/Hash/Instance.lean): The accumulation relation on a hash tree and a Reed-Solomon code
 * [PartialFold.lean](ProtogaLattice/Spec/Accumulation/Hash/PartialFold.lean): Partial folds of a family
 * [PolyFn.lean](ProtogaLattice/Spec/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree in one variable
 * [Relation.lean](ProtogaLattice/Spec/Accumulation/Hash/Relation.lean): The accumulation relation of hash-based accumulation
 * [Rounds.lean](ProtogaLattice/Spec/Accumulation/Hash/Rounds.lean): The rounds of the two sum-checks of hash-based accumulation
 * [Step.lean](ProtogaLattice/Spec/Accumulation/Hash/Step.lean): The algebra of one step of hash-based accumulation
+* [Verifier.lean](ProtogaLattice/Spec/Accumulation/Hash/Verifier.lean): The interactive verifier of one step of hash-based accumulation
 
 `ProtogaLattice/Spec/CCS/Encoding/`
 
@@ -3781,6 +3784,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [AccumulationAgreementAxioms.lean](tests/Meta/AccumulationAgreementAxioms.lean): Axiom audit for the agreement lemmas of the accumulation step's knowledge soundness
 * [AccumulationDensitiesAxioms.lean](tests/Meta/AccumulationDensitiesAxioms.lean): Axiom audit for the stand-alone density lemmas of the hash accumulation step
+* [AccumulationGameAxioms.lean](tests/Meta/AccumulationGameAxioms.lean): Axiom audit for the game of one step of hash-based accumulation
 * [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
 * [AccumulationRelationAxioms.lean](tests/Meta/AccumulationRelationAxioms.lean): Axiom audit for the relations of hash-based accumulation
 * [AccumulationRoundsAxioms.lean](tests/Meta/AccumulationRoundsAxioms.lean): Axiom audit for the round functions of the two sum-checks of hash-based accumulation

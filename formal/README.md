@@ -1053,6 +1053,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CCS.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CCS.lean): The two-slot step circuits' CCS reads through its link rows
 * [Layout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Layout.lean): The two-slot step circuits as CCS data, and their layouts
 * [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
+* [RefreshCheck.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshCheck.lean): The refresh step's checks on the lane cube, as formal circuits
+* [RefreshFold.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshFold.lean): The refresh step's fold of `K + 1` instances, as a formal circuit
+* [RefreshGadget.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshGadget.lean): The refresh fold verifier of the two-slot step circuit
+* [RefreshTranscript.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshTranscript.lean): The refresh step's transcript on the lane cube, as a formal circuit
+* [RefreshVerifier.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshVerifier.lean): The refresh step on the lane cube: its verifier as a formal circuit
 * [Transition.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Transition.lean): The two-slot step circuit over a fold verifier of its kind, as a formal circuit
 
 `ProtogaLattice/Implementation/Folding/Boot/Computation/`
@@ -3676,6 +3681,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
 * [TwoSlotInstanceAxioms.lean](tests/Meta/TwoSlotInstanceAxioms.lean): Axiom audit for the two-slot IVC on the lane cube and its checked-witness verifier
+* [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
 * [TwoSlotStepCompleteAxioms.lean](tests/Meta/TwoSlotStepCompleteAxioms.lean): Axiom audit for the completeness, the size and the span layout of the two-slot step circuits

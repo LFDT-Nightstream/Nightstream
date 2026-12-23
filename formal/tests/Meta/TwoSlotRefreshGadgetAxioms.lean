@@ -1,6 +1,8 @@
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Layout
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshCheck
+import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshFold
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshTranscript
+import ProtogaLattice.Implementation.FPrime.TwoSlot.RefreshVerifier
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the refresh fold verifier of the two-slot step circuit -/
@@ -35,6 +37,17 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.refreshInstances_depends
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshCheckFC_assumptions
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshCheckFC_pre
+#audit_axioms ProtogaLattice.Exec.Circuit.sum_refreshSlacks
+#audit_axioms ProtogaLattice.Exec.Circuit.ringDotFC_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.ringDotFC_assumptions
+#audit_axioms ProtogaLattice.Exec.Circuit.ringDotFC_noPre
+#audit_axioms ProtogaLattice.Exec.Circuit.refreshSlackFC_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.refreshSlackFC_assumptions
+#audit_axioms ProtogaLattice.Exec.Circuit.refreshSlackFC_noPre
+#audit_axioms ProtogaLattice.Exec.Circuit.eval_cons_rlin
+#audit_axioms ProtogaLattice.Exec.Circuit.refreshFoldFC_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.refreshFoldFC_assumptions
+#audit_axioms ProtogaLattice.Exec.Circuit.refreshFoldFC_noPre
 #audit_axioms ProtogaLattice.Exec.Circuit.opsV_refreshOps
 #audit_axioms ProtogaLattice.Exec.Circuit.sampleChallenges_take_elems
 #audit_axioms ProtogaLattice.Exec.Circuit.getD_refreshOuts_mid
@@ -57,3 +70,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.LRefreshProof.DependsBelow.mono
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshTranscriptFC_assumptions
 #audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshTranscriptFC_noPre
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_assumptions
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_pre
+#audit_axioms ProtogaLattice.Exec.Circuit.laneRefreshVerifierFC_complete

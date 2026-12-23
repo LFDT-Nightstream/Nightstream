@@ -49,7 +49,8 @@ field of the challenges and of an accumulator (Appendix D's `B` and `F`). A word
   field and lifts the codeword, and uses that the lift is the extension code's codeword of the
   lifted witness. This file takes the code over `K` alone and encodes the lifted witness
   (`freshWord`). The base code, the extension code of Definition D.2 and the identity between the
-  two are not stated here.
+  two are not stated here. `Proofs.Accumulation.Hash.Fields` states them: with the code the
+  extension of a base code, `freshWord` is the base codeword lifted (`freshWord_extend`).
 * **The dummy claim** is a choice. Remark 9.3 names dummy claims and does not define them.
 -/
 

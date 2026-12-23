@@ -638,6 +638,17 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.state_hash_binds
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.lane_knowledge_sound
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.lane_complete
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.light_fold_extract
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_fold_extract
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.light_fold_extracted
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_fold_extracted
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.assumption1_of_tree_coverage
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.knowledge_sound_of_tree_coverage
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.tree_coverage_of_kernel
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.assumption1_of_additive_fold
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.opening_of_additive_fold
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_of_kernel
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.knowledge_sound_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_verifier_iff
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_verifier_honest
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.light_rejects_refresh_proof

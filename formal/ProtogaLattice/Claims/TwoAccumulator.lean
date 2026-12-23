@@ -1,6 +1,8 @@
 import ProtogaLattice.Claims.TwoAccumulator.Chain
 import ProtogaLattice.Claims.TwoAccumulator.Coverage
+import ProtogaLattice.Claims.TwoAccumulator.FoldKnowledge
 import ProtogaLattice.Claims.TwoAccumulator.Instance
+import ProtogaLattice.Claims.TwoAccumulator.LongRun
 import ProtogaLattice.Claims.TwoAccumulator.Parameters
 import ProtogaLattice.Claims.TwoAccumulator.Reader
 import ProtogaLattice.Claims.TwoAccumulator.Refresh
@@ -11,6 +13,7 @@ import ProtogaLattice.Claims.TwoAccumulator.Scheme
 import ProtogaLattice.Claims.TwoAccumulator.StepCircuit
 import ProtogaLattice.Claims.TwoAccumulator.Work
 
-/-! # Two-accumulator refresh: step, run, scheme, instance, step circuits and the earlier reader
+/-! # Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, step circuits
+and the earlier reader
 
 Deployed v1 uses one slot and its fold limit is unchanged. See `Claims/README.md`. -/

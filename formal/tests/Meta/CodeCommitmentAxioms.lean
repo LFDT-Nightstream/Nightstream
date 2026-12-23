@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.Transcript.Code.Agreement
 import ProtogaLattice.Proofs.Transcript.Code.Distance
 import ProtogaLattice.Proofs.Transcript.Code.Extract
 import ProtogaLattice.Proofs.Transcript.Code.Interleave
@@ -6,6 +7,11 @@ import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for linear codes, the interleaved code commitment and its extractor -/
 
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_one
+#audit_axioms ProtogaLattice.RoK.Code.not_agreementFails_univ
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_univ
+#audit_axioms ProtogaLattice.RoK.Code.AgreementFails.mono
+#audit_axioms ProtogaLattice.RoK.Code.MutualCorrelatedAgreement.mono
 #audit_axioms ProtogaLattice.RoK.Code.hasDist_minDist
 #audit_axioms ProtogaLattice.RoK.Code.le_minDist_of_hasDist
 #audit_axioms ProtogaLattice.RoK.Code.HasDist.mono

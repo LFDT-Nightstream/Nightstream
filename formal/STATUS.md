@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 493 targets in 64 test modules.
-- 473 depend on: choice, Quot.sound, propext.
+- 497 targets in 65 test modules.
+- 477 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -91,6 +91,8 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleCompleteAt` (tests.V1.Schedule)
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
+- `TwoSlotNumbers.HonestRunFits` (tests.V1.TwoSlotNumbers)
+- `TwoSlotNumbers.LoosestBound` (tests.V1.TwoSlotNumbers)
 
 ## Test theorems with premise binders
 
@@ -752,6 +754,15 @@ These theorems state the indicated proposition under the listed binders or recor
 | `TreeAboveError` | `treeAboveError` | choice, Quot.sound, propext |  | `f941147c2238f118` | The counting part of ACK21 Lemma 5 for three rounds, with a deterministic prover. |
 | `V1CapCollision` | `v1CapCollision` | choice, Quot.sound, propext |  | `7aec20819311481a` | Capacity collision bound for v1 as a function of query count and root count. |
 | `V1FiatShamirErrors` | `v1FiatShamirErrors` | choice, Quot.sound, propext |  | `c56e836454edf32b` | AFK22 Theorem 3's error multiplier at query count Q for the v1 boot and lane step. |
+
+## `tests.V1.LaneRefresh`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1LaneRefreshArithmetic` | `v1LaneRefreshArithmetic` | choice, Quot.sound, propext |  | `6e5e5ff7d44ddd7f` | The refresh's numbers at v1, for `10` children and for `9`. |
+| `V1LaneRefreshCount` | `v1LaneRefreshCount` | choice, Quot.sound, propext |  | `800c80ee95a8c7c8` | The refresh front end at v1's instance, on fixed openings: `negaCoeffRep q 64`, `negaCtTwist E 64` and `negaRingTwist q 64`, `64` coefficient slots on `ℓ₀ = 6`, `2^19` positions, `b = 2`, `ν = 2` rows with `t = 1`, `λ⃗ ∈ E^3`, `10` children at radix `3`, any extension `E` with a basis of size `2`, any sampling set `S ⊆ E` of size `q²` and any CCS of degree at most `7`. |
+| `V1LaneRefreshStepComplete` | `v1LaneRefreshStepComplete` | choice, Quot.sound, propext |  | `8b470306e97eb619` | v1's refresh step is complete for any number `K ≥ 1` of children at radix `3`. |
+| `V1LaneRefreshStepTreeSS` | `v1LaneRefreshStepTreeSS` | choice, Quot.sound, propext |  | `06ef87b383cc085a` | v1's refresh step is special sound on trees (`Protocols.laneRefresh_step_tree_extract`), for any number `K ≥ 1` of children at radix `3` and a CCS of degree at most `7` whose rows are the `2^{6 + ℓ₁}` lanes. |
 
 ## `tests.V1.LaneRun`
 

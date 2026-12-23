@@ -2077,6 +2077,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
+* [Refresh.lean](ProtogaLattice/Proofs/Folding/Lane/Refresh.lean): The refresh front end on the lane cube, on fixed openings, counted
+* [RefreshStep.lean](ProtogaLattice/Proofs/Folding/Lane/RefreshStep.lean): The refresh step on the lane cube: extraction from a star
+* [RefreshTree.lean](ProtogaLattice/Proofs/Folding/Lane/RefreshTree.lean): The refresh front end on the lane cube: soundness on trees
 
 `ProtogaLattice/Proofs/Folding/Lane/Extraction/`
 
@@ -2184,6 +2187,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Products.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Products.lean): Fixed-width budget for v1 ring products and list traversal
 * [Reference.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
 * [Restore.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Restore.lean): Restoring the selected slot during a reverse walk and its read budget
+* [ScheduleEnforced.lean](ProtogaLattice/Proofs/Folding/TwoSlot/ScheduleEnforced.lean): The two-slot scheme's verifier on frames enforces the deterministic schedule
 * [Uniform.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Uniform.lean): Uniform laws on finite tapes and their marginals
 * [Walk.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Walk.lean): History reconstruction with a fixed view and local reader costs
 * [Work.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Work.lean): Structural work of the concrete reader at fixed key dimensions
@@ -3019,6 +3023,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
+* [TwoSlot.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlot.lean): The two-slot IVC: schedule, knowledge soundness and completeness
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3442,6 +3447,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Acc.lean](ProtogaLattice/Spec/Folding/Lane/Acc.lean): DR-030: the stacked accumulator on the lane cube
 * [FrontEnd.lean](ProtogaLattice/Spec/Folding/Lane/FrontEnd.lean): DR-030: the stacked front end on the lane cube
+* [Refresh.lean](ProtogaLattice/Spec/Folding/Lane/Refresh.lean): The refresh front end on the lane cube: range-checked children at a radix
+* [RefreshStep.lean](ProtogaLattice/Spec/Folding/Lane/RefreshStep.lean): The refresh step on the lane cube: range-checked children, then one fold of `K + 1` inputs
 * [Schedule.lean](ProtogaLattice/Spec/Folding/Lane/Schedule.lean): DR-030: the run on the lane cube, the honest prover's tree and run, complete
 * [Step.lean](ProtogaLattice/Spec/Folding/Lane/Step.lean): DR-030: the stacked step on the lane cube
 
@@ -3487,6 +3494,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Experiment.lean](ProtogaLattice/Spec/IVC/Scheme/Experiment.lean): A game's draws as an adversary's uniform tape
 * [StackV1.lean](ProtogaLattice/Spec/IVC/Scheme/StackV1.lean): The IVC's state hash pattern and its reasons to reject
 * [Targets.lean](ProtogaLattice/Spec/IVC/Scheme/Targets.lean): DR-018's targets over the step on the lane cube in one slot
+* [TwoSlot.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlot.lean): The two-slot IVC as an instance of Construction 2
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
 `ProtogaLattice/Spec/Nebula/Memory/`
@@ -3510,6 +3518,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Modulus.lean](ProtogaLattice/Spec/Parameters/Modulus.lean): v1's modulus: DR-022's prime `2^64 − 59`
 * [Profile.lean](ProtogaLattice/Spec/Parameters/Profile.lean): v1's parameters: derived bounds, sizes, validity and the MSIS instances
 * [Ring.lean](ProtogaLattice/Spec/Parameters/Ring.lean): v1's ring: `F_q[X]/(X^64 + 1)` over `2^64 − 59`, and Akita's rings `X^d + 1`
+* [TwoSlot.lean](ProtogaLattice/Spec/Parameters/TwoSlot.lean): Norm bounds of the two-slot schedule at `T = 128` and cap `64`
 * [V1.lean](ProtogaLattice/Spec/Parameters/V1.lean): v1's parameter profile
 
 `ProtogaLattice/Spec/Security/Evidence/`
@@ -3633,6 +3642,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HistoryReplayReductionAxioms.lean](tests/Meta/HistoryReplayReductionAxioms.lean): Axiom checks for clear-file history replay and recovery
 * [HistoryStackingAxioms.lean](tests/Meta/HistoryStackingAxioms.lean): Axiom checks for the physical stacking challenge and its full-output retries
 * [KeyAndFoldCostAxioms.lean](tests/Meta/KeyAndFoldCostAxioms.lean): Axiom checks for the finite machines used by the v1 cost claims
+* [LaneRefreshAxioms.lean](tests/Meta/LaneRefreshAxioms.lean): Axiom audit for the refresh step on the lane cube
 * [NonVacuity.lean](tests/Meta/NonVacuity.lean): Non-vacuity of the soundness targets
 * [Notation.lean](tests/Meta/Notation.lean): Notation shared by the test files
 * [PremiseAudit.lean](tests/Meta/PremiseAudit.lean): Claims theorem and premise audit command
@@ -3640,6 +3650,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ProfileReductionAxioms.lean](tests/Meta/ProfileReductionAxioms.lean): Axiom checks for security reductions and machine costs
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
+* [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 
 `tests/Paper/`
 
@@ -3702,6 +3713,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Corollary1.lean](tests/V1/Corollary1.lean): Definition 7 and Corollary 1
 * [FrozenClaims.lean](tests/V1/FrozenClaims.lean): Transitive statement fingerprints for the v1 comparator targets
 * [Knowledge.lean](tests/V1/Knowledge.lean): Knowledge soundness: special soundness on trees, and v1's knowledge errors
+* [LaneRefresh.lean](tests/V1/LaneRefresh.lean): The refresh step on v1's lane cube: counted, complete and extractable
 * [LaneRun.lean](tests/V1/LaneRun.lean): DR-030: v1's run on the lane cube, its extraction at `κ = 17`, completeness and non-vacuity
 * [LaneStep.lean](tests/V1/LaneStep.lean): DR-030: v1's step on the lane cube, its knowledge error, its trees and its binding route
 * [MergedFrontEnd.lean](tests/V1/MergedFrontEnd.lean): DR-015: the accumulator with a carried point, the batching identity, `σ` and the merged front end
@@ -3715,6 +3727,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+* [TwoSlotNumbers.lean](tests/V1/TwoSlotNumbers.lean): Two-slot norm bounds at nine and ten digits, and the fold verifier on a toy scheme
 * [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
 <!-- /module-index -->
 

@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Transcript.Code.AgreementPairs
+import ProtogaLattice.Proofs.Accumulation.Hash.Agreement
 import ProtogaLattice.Proofs.Accumulation.Hash.BaseWord
 import tests.Meta.AxiomAudit
 
@@ -20,3 +21,20 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.liftWord_msg_injective
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.exists_freshWord_of_hammingDist_lt
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.freshWord_extend_injective
+#audit_axioms ProtogaLattice.RoK.Code.sum_pairGen_eq_line
+#audit_axioms ProtogaLattice.RoK.Code.eq_of_line_eq
+#audit_axioms ProtogaLattice.RoK.Code.eq_line_of_hammingDist_le
+#audit_axioms ProtogaLattice.RoK.Code.card_mul_card_sub_le
+#audit_axioms ProtogaLattice.RoK.Code.card_agreementFails_pairGen_le
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_pairGen_of_three_mul_lt
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.mutualCorrelatedAgreement_words_of_three_mul_lt
+#audit_axioms ProtogaLattice.RoK.Code.mlFold_word_apply
+#audit_axioms ProtogaLattice.RoK.Code.sum_foldGen
+#audit_axioms ProtogaLattice.RoK.Code.agreementFails_foldGen_iff
+#audit_axioms ProtogaLattice.RoK.Code.eqVal_cube_cons
+#audit_axioms ProtogaLattice.RoK.Code.mlFold_cons_word
+#audit_axioms ProtogaLattice.RoK.Code.FoldFails.cons
+#audit_axioms ProtogaLattice.RoK.Code.card_foldFails_le
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_foldGen
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_foldGen_of_three_mul_lt
+#audit_axioms ProtogaLattice.RoK.Code.exists_agree_of_not_foldFails

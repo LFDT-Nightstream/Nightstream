@@ -59,6 +59,7 @@ roots = [
   "tests.Meta.HashTreeAxioms",
   "tests.Meta.CodeCommitmentAxioms",
   "tests.Meta.AccumulationRelationAxioms",
+  "tests.Meta.AccumulationJoinAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",

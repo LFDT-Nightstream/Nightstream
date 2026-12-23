@@ -55,6 +55,7 @@ import ProtogaLattice.Implementation.Folding.Lane.Computation.Claims
 import ProtogaLattice.Implementation.Folding.Lane.Computation.FinalFork
 import ProtogaLattice.Implementation.Folding.Lane.Computation.GammaFork
 import ProtogaLattice.Implementation.Folding.Lane.Computation.Gate
+import ProtogaLattice.Implementation.Folding.Lane.Computation.RefreshStepSpec
 import ProtogaLattice.Implementation.Folding.Lane.Computation.RunSpec
 import ProtogaLattice.Implementation.Folding.Lane.Computation.ZeroFresh
 import ProtogaLattice.Implementation.Folding.Lane.Prover.Machine

@@ -494,7 +494,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [IVC.lean](ProtogaLattice/Claims/IVC.lean): IVC for one step function
 * [Nebula.lean](ProtogaLattice/Claims/Nebula.lean): Nebula memory checking
 * [Security.lean](ProtogaLattice/Claims/Security.lean): Deployed security, reductions and open obligations
-* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, step circuits and the earlier reader
+* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, step circuits and the earlier reader
 
 `ProtogaLattice/Claims/CCS/`
 
@@ -628,7 +628,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Chain.lean](ProtogaLattice/Claims/TwoAccumulator/Chain.lean): The two-slot run on the lane cube: extraction over light and refresh folds, and the honest tree
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
+* [FoldKnowledge.lean](ProtogaLattice/Claims/TwoAccumulator/FoldKnowledge.lean): One fold of the two-slot IVC: extraction from trees and the open step to `Assumption1`
 * [Instance.lean](ProtogaLattice/Claims/TwoAccumulator/Instance.lean): The two-slot IVC over the lane steps: state hash, knowledge soundness and completeness
+* [LongRun.lean](ProtogaLattice/Claims/TwoAccumulator/LongRun.lean): Long runs of the two-slot IVC from the additive knowledge assumption on one fold
 * [Parameters.lean](ProtogaLattice/Claims/TwoAccumulator/Parameters.lean): Norm bounds of the two-slot schedule at `T = 128` and cap `64`
 * [Reader.lean](ProtogaLattice/Claims/TwoAccumulator/Reader.lean): Two-slot reader: inversion, acceptance, round trip and the light lane step
 * [Refresh.lean](ProtogaLattice/Claims/TwoAccumulator/Refresh.lean): The refresh step on the lane cube: counting, completeness and extraction from a tree
@@ -3059,6 +3061,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotFoldCoverage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldCoverage.lean): From trees of the two-slot fold to its knowledge soundness: the open step and its limit
 * [TwoSlotFoldKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldKnowledge.lean): Special soundness of the two-slot fold against the scheme's own relations
 * [TwoSlotKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotKnowledge.lean): Knowledge soundness of the two-slot IVC over the steps on the lane cube
+* [TwoSlotLongRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotLongRun.lean): Long runs of the two-slot IVC from one additive knowledge assumption on a fold
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3691,6 +3694,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
 * [TwoSlotFoldKnowledgeAxioms.lean](tests/Meta/TwoSlotFoldKnowledgeAxioms.lean): Axiom audit for the two-slot fold's special soundness on trees and the open step above it
 * [TwoSlotInstanceAxioms.lean](tests/Meta/TwoSlotInstanceAxioms.lean): Axiom audit for the two-slot IVC on the lane cube and its checked-witness verifier
+* [TwoSlotLongRunAxioms.lean](tests/Meta/TwoSlotLongRunAxioms.lean): Axiom audit for the additive one-fold knowledge assumption of the two-slot scheme and its long runs
 * [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
@@ -3775,6 +3779,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
 * [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`
+* [TwoSlotLongRun.lean](tests/V1/TwoSlotLongRun.lean): Long runs of the two-slot IVC at v1 from one additive knowledge assumption on a fold
 * [TwoSlotNumbers.lean](tests/V1/TwoSlotNumbers.lean): Two-slot norm bounds at nine and ten digits, and the fold verifier on a toy scheme
 * [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
 * [TwoSlotStep.lean](tests/V1/TwoSlotStep.lean): The light step circuit of the two-slot IVC at v1's sizes

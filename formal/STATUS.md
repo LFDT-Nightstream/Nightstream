@@ -51,6 +51,8 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.seeded_admitted_compressed_opening_transfer` (`384fdbacf794a366`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_compressed_opening_transfer` (`862a49e5dfd7405a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.state_hash_advantage` (`8f305fe02d8ee15c`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`d540fdb7c8cd62ad`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`0defac50a2ac4b73`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced` (`68d42b20975745f9`, axioms none)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage` (`158fc6b12dae7679`, axioms propext, choice, Quot.sound)
 
@@ -104,6 +106,9 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotIVC.V1TwoSlotKnowledge` (tests.V1.TwoSlotIVC)
 - `TwoSlotIVC.V1TwoSlotKnowledgeAt` (tests.V1.TwoSlotIVC)
 - `TwoSlotIVC.V1TwoSlotLongRun` (tests.V1.TwoSlotIVC)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveAssumption1` (tests.V1.TwoSlotLongRun)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveKernel` (tests.V1.TwoSlotLongRun)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveLongRun` (tests.V1.TwoSlotLongRun)
 
 ## Test theorems with premise binders
 

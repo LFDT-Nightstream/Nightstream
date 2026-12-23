@@ -27,7 +27,7 @@ The prover may supply any nonce satisfying both checks.
 The Lean prover and vectors pick the smallest passing nonce for reproducibility.
 
 For positive advice width, `boundedStackOps` absorbs the advice for σ, δ and αF into the main sponge immediately after squeezing each corresponding five-word seed.
-The δ nonce precedes the absorb of F. The final c nonce affects only its own draw.
+The δ nonce precedes the absorb of F. The final c nonce affects only its own draw (it is not absorbed into the main sponge, so the prover has up to `2^b` choices for `c` per step; grinding over all four nonces is bounded in the random-oracle model for singleton bad sets below, and remains open for Poseidon2).
 The step tag binds the three absorbs with labels `fold/sigma_nonce`, `fold/delta_nonce` and `fold/alpha_nonce`, each with count `auxWidth` (one word).
 The squeeze indices stay fixed. At width zero the pattern and operations reduce to v1 by definition.
 

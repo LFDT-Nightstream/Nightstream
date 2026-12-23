@@ -1656,10 +1656,8 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
         "different seed must be rejected at statement/seed check"
     );
 
-    // 3b. Isolated altered caller-supplied `pp` digest on the exact same circuit and SEED:
-    // increment only `pp[0]` by 1, recompute the dependent `state_hash`, and adaptively recompute
-    // all prover-controlled fresh, main, and key sum-check rounds under the new transcript;
-    // public `compress::verify_key28` must still reject at FreshCheck with its exact reason.
+    // 3b. Altered public `state_hash` (computed with `pp[0] + 1`) paired with recomputed fresh,
+    // main, and key sum-checks under `ivc_key` -> rejected at FreshCheck with exact reason.
     let mut forged_pp = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
     let mut alt_pp_words = *ivc_key.lane_key().pp().words();
     alt_pp_words[0] += Fq::ONE;
@@ -1675,16 +1673,16 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     assert_ne!(
         alt_state[4..],
         ivc_key.state_hash(stmt.steps, &z0, &zn, &part.running)[..],
-        "isolated pp[0] tamper must change state_hash"
+        "altered pp[0] must change state_hash"
     );
     let cm = part.fresh.as_ref().expect("fresh cm").elements();
-    let alt_pp_run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &alt_state).expect("run with altered pp state_hash");
+    let alt_pp_run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &alt_state).expect("run with altered state_hash");
     recompute_rounds(&[alt_pp_run], &mut forged_pp.argument, true);
-    let alt_pp_run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &alt_state).expect("run with altered pp state_hash");
+    let alt_pp_run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &alt_state).expect("run with altered state_hash");
     assert_eq!(
         crate::compress::verify_key28(&vk, &[alt_pp_run], &forged_pp.argument),
         Err(CompressError::Rejected("a run's fresh sum-check ends in another value")),
-        "isolated altered LaneKey pp[0] with recomputed state_hash and fresh+main+key sum-checks must be rejected by FreshCheck"
+        "altered state_hash with recomputed fresh+main+key sum-checks must be rejected by FreshCheck"
     );
 
     // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`), plus

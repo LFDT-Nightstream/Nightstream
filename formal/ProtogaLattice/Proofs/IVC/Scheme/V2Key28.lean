@@ -60,14 +60,12 @@ theorem adversary_steps (hl : Y.L = 64) (st : Strategy (Result Y batch)) (querie
   | some (some o), hres => exact ((hres _ rfl _ rfl).1.2 c).2.1.trans hl.le
   | some none, _ | none, _ => exact Nat.zero_le _
 
-/-- Opening-knowledge transfer paired with stage admission for the simulated ideal strategy.
-Includes `OpeningKnowledge` explicitly so `STATUS.md` counts the `Akita` opening hypothesis. -/
+/-- Opening-knowledge transfer paired with stage admission for the simulated ideal strategy. -/
 def AdmittedOpeningKnowledge {α : Type} {Real : Type*} (ideal : ProtogaLattice.Compression.Game α)
     (winsOf : Real → ℝ) (event : Option α → Prop) (admitted : Strategy (Option α) → Prop)
     (queries : ℕ) (ε : ℝ) : Prop :=
-  OpeningKnowledge ideal winsOf event queries ε ∧
-    ∀ real, ∃ st : Strategy (Option α),
-      winsOf real ≤ prob st (restore ideal queries []) event + ε ∧ admitted st
+  ∀ real, ∃ st : Strategy (Option α),
+    winsOf real ≤ prob st (restore ideal queries []) event + ε ∧ admitted st
 
 end Key28
 
@@ -130,7 +128,7 @@ def Key28Transfer : Prop :=
 theorem key28_transfer (hc : (S).CircuitSound R) : Key28Transfer h8 seed B spans c cfg wire := by
   classical
   intro ready Admitted StageAdmitted Efficient ε ha hcl q opening Real wins knowledge real
-  obtain ⟨sim, hop, hs⟩ := knowledge.2 real
+  obtain ⟨sim, hop, hs⟩ := knowledge real
   obtain ⟨ch, hch, hfail⟩ := Scheme.knowledgeSoundSplit S R ha hc hcl
     (Key28.adversary X c G sim q) 63 (key28_decider h8 seed B spans c cfg wire sim q ready)
     hs (Key28.adversary_steps X c G rfl sim q)

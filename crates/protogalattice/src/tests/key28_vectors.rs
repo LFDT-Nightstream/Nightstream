@@ -1607,7 +1607,7 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     // fresh claim untouched so FreshCheck passes) and recompute every downstream main round;
     // ClaimCheck / terminal / Akita opening must still reject through the public gate.
     let mut forged_running = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
-    forged_running.argument.named[0].eval_a[0] += E::ONE;
+    forged_running.argument.named[0].eval_a[0][0] += E::ONE;
     recompute_main_rounds(&ivc_key, &mut forged_running);
     let running_err = verify_lane_ivc_compressed_key28(&vk, &[stmt], &forged_running.to_bytes())
         .expect_err("adaptive recomputed-transcript forgery past FreshCheck must be rejected");
@@ -1617,14 +1617,31 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
         "running-claim tamper must get past FreshCheck and hit ClaimCheck/terminal/opening"
     );
 
-    // 3. Altered caller-supplied LaneKey `pp` digest (via a modified seed producing a distinct
-    // `pp` and distinct `state_hash`) + recomputed downstream main sum-check -> must be rejected!
+    // 3a. Different seed -> rejected by seed binding (`CompressError::Statement`).
     let alt_seed = [0xABu8; 32];
-    let alt_ivc_key = LaneIvcKey::new(assembly.clone(), alt_seed);
+    let alt_seed_key = LaneIvcKey::new(assembly.clone(), alt_seed);
+    let alt_seed_stmt = RunStatement { key: &alt_seed_key, steps: stmt.steps, z0: &z0, zn: &zn };
+    assert!(
+        matches!(
+            verify_lane_ivc_compressed_key28(&vk, &[alt_seed_stmt], &proof_bytes),
+            Err(CompressedReject::Argument(CompressError::Statement(_)))
+        ),
+        "different seed must be rejected at statement/seed check"
+    );
+
+    // 3b. Same SEED, altered caller-supplied LaneKey `pp` digest (distinct application circuit
+    // `counter` vs `chain` under the same `SEED`, producing a distinct `pp` and distinct
+    // `state_hash`) + recomputed downstream main sum-check -> must be rejected!
+    let alt_app = crate::circuits::counter::circuit();
+    let alt_spans = vec![Span::Field; alt_app.columns() - 9];
+    let alt_pkg = Package::from_bytes_with_profile(&ccs_bytes, &witness_bytes, inputs, Profile::V2_RADIX7_KEY28)
+        .expect("reload Lean key28 F' package");
+    let alt_assembly = LaneAssembly::new(alt_pkg, alt_app, &alt_spans).expect("assemble alt key28");
+    let alt_ivc_key = LaneIvcKey::new(alt_assembly, SEED);
     assert_ne!(
         alt_ivc_key.lane_key().pp().words(),
         ivc_key.lane_key().pp().words(),
-        "altered seed must produce a distinct caller-supplied LaneKey pp digest"
+        "distinct application under same SEED must produce a distinct LaneKey pp digest"
     );
     let alt_stmt = RunStatement { key: &alt_ivc_key, steps: stmt.steps, z0: &z0, zn: &zn };
     let mut forged_pp = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
@@ -1634,7 +1651,7 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
             verify_lane_ivc_compressed_key28(&vk, &[alt_stmt], &forged_pp.to_bytes()),
             Err(CompressedReject::Argument(CompressError::Rejected(_)))
         ),
-        "altered caller-supplied LaneKey pp digest with recomputed transcript must be rejected"
+        "altered caller-supplied LaneKey pp digest under same SEED with recomputed transcript must be rejected"
     );
 
     // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`).

@@ -17,12 +17,8 @@ private def theorems : List String :=
    "ProtogaLattice.Exec.IVC.Lane.CompressionKey.vk2_tag_eq",
    "ProtogaLattice.Exec.IVC.Lane.CompressionKey.vk2_transcript_diverged",
    "ProtogaLattice.Exec.IVC.Lane.DirectFile.vk1_start_eq",
-   "ProtogaLattice.Exec.IVC.Lane.DirectFile.wire_kind_16_ne_17",
    "ProtogaLattice.Exec.IVC.Lane.DirectFile.freshOnlyOps_sponge_injective",
-   "ProtogaLattice.Exec.IVC.Lane.DirectFile.freshOnlyStart_diverged",
-   "ProtogaLattice.Exec.IVC.Lane.DirectFile.opsV_diverged",
-   "ProtogaLattice.Exec.IVC.Lane.DirectFile.freshOnly_never_merges",
-   "ProtogaLattice.Exec.IVC.Lane.DirectFile.rom_swap_le"]
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.opsV_diverged"]
 
 private def key (kappa : ℕ) (mode : SetupMode) : KeyRecord :=
   ⟨2^19, kappa, mode, (List.range 32).map UInt8.ofNat, [255,0,1,128,3,5,8,13,21]⟩
@@ -43,7 +39,7 @@ private def keyCase (v : KeyVersion) (k : KeyRecord) : IO Json := do
   let encoded := v.encode k
   if let .vk2 := v then
     unless decodeVK2 encoded == some k do throw (IO.userError "VK2 round trip failed")
-  let tag := freshOnlyKeyTag layout runs.length (startOps v k runs 16 witness)
+  let tag := freshOnlyKeyTag layout runs.length (startOps v k runs 17 witness)
   return Json.mkObj [
     ("version", toJson (version v)), ("blocks", toJson k.blocks), ("kappa", toJson k.kappa),
     ("setup_mode", toJson k.mode.byte.toNat), ("commitment", toJson (Export.hex k.commitment)),
@@ -69,12 +65,9 @@ private def rejects : IO (List Json) := do
   let recursive := encodeVK2 (key 16 .recursive)
   let some decoded := decodeVK2 recursive | throw (IO.userError "malformed mode fixture")
   if decoded = key 16 .direct then throw (IO.userError "setup mode accepted")
-  let original := challenge .vk2 17
-  let changed := challenge .vk2 16
-  if original = changed then throw (IO.userError "wire kind accepted")
   let k := key 16 .direct
   let other := { k with kappa := 17 }
-  let start := fun v => freshOnlyStart layout v runs 16 witness
+  let start := fun v => freshOnlyStart layout v runs 17 witness
   if checkKappa other.kappa [16,16] || encodeVK2 other == encodeVK2 k ||
       drawFour (start k) == drawFour (start other) then
     throw (IO.userError "VK2 rank swap accepted")
@@ -82,9 +75,6 @@ private def rejects : IO (List Json) := do
     ← mismatch "wrong_kappa_fresh_only_one_step" 17 [15],
     Json.mkObj [("name", toJson "swapped_setup_mode"), ("encoded_hex", toJson (Export.hex recursive)),
       ("expected_hex", toJson (Export.hex (encodeVK2 (key 16 .direct))))],
-    Json.mkObj [("name", toJson "wire_kind_17_reencoded_as_16"), ("version", toJson 2),
-      ("original_kind", toJson 17), ("reencoded_kind", toJson 16),
-      ("original_squeeze", toJson original), ("reencoded_squeeze", toJson changed)],
     Json.mkObj [("name", toJson "swapped_kappa_vk2"), ("run_kappas", toJson [16,16]),
       ("expected_hex", toJson (Export.hex (encodeVK2 k))), ("encoded_hex", toJson (Export.hex (encodeVK2 other))),
       ("original_squeeze", toJson (drawFour (start k))), ("swapped_squeeze", toJson (drawFour (start other)))]]
@@ -152,7 +142,7 @@ def main : IO Unit := do
   let v1 ← keyCase .vk1 (key 17 .recursive)
   let keys := [15,16,17].flatMap fun k => [key k .recursive, key k .direct]
   let v2 ← keys.mapM (keyCase .vk2)
-  let wire := [KeyVersion.vk1, .vk2].flatMap fun v => [wireCase v 16, wireCase v 17]
+  let wire := [KeyVersion.vk1, .vk2].map fun v => wireCase v 17
   let data := Json.mkObj [
     ("schema", toJson "pgl-vectors/compression_v2_binding/binding/v1"), ("theorems", toJson theorems),
     ("rounds", toJson layout.rounds), ("witness_vars", toJson layout.witnessVars),

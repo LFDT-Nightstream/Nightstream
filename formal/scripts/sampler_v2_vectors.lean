@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.FPrime.ChallengeBind
+import ProtogaLattice.Proofs.IVC.Scheme.BoundedNonceSearch
 import ProtogaLattice.Implementation.Export.Vectors.Vectors
 
 /-!
@@ -42,22 +43,26 @@ def fields (seed : Seed) (T b n : ℕ) (d : Draw) : List (String × Json) :=
    ("T", toJson T), ("b", toJson b), ("nonce", toJson n),
    ("squeezed_words", toJson (d.words.map Fin.val)), ("coeffs", toJson (List.ofFn d.coeffs))]
 
-def accepted (seed : Seed) (T b : ℕ) : IO Json := do
-  for n in [:2 ^ b] do
-    let d := draw seed n
-    if (firstFailure d T).isSome then continue
-    let rs := spectral32Rows 0 64 25 (q15ThresholdSq T)
-    let env := witness d T
-    unless rs.length == 864 && (failingRows rs env).isEmpty do
-      throw (IO.userError "invalid spectral witness")
-    let sq := List.ofFn d.sq
-    let digits := (List.range 32).map fun k =>
-      (List.range 25).map fun i => (env (64 + k * 26 + 1 + i)).val
-    return Json.mkObj (fields seed T b n d ++ [
-      ("eval32_re", toJson (List.ofFn d.re)), ("eval32_im", toJson (List.ofFn d.im)),
-      ("eval32_sq", toJson sq), ("max_eval32_sq", toJson (sq.foldl max 0)),
-      ("slack_digits_32", toJson digits), ("rows_hold", toJson true)])
-  throw (IO.userError "nonce range exhausted")
+def accepted (seed : Seed) : IO Json := do
+  let bs := drawBytes seed
+  let nWord := ProtogaLattice.Exec.IVC.Key28.nonce bs
+  unless ProtogaLattice.Exec.Circuit.Key28.pass bs nWord do
+    throw (IO.userError "nonce range exhausted")
+  let n := nWord.val
+  let d := draw seed n
+  unless (firstFailure d 27).isNone do
+    throw (IO.userError "proved nonce failed Q15 check")
+  let rs := spectral32Rows 0 64 25 (q15ThresholdSq 27)
+  let env := witness d 27
+  unless rs.length == 864 && (failingRows rs env).isEmpty do
+    throw (IO.userError "invalid spectral witness")
+  let sq := List.ofFn d.sq
+  let digits := (List.range 32).map fun k =>
+    (List.range 25).map fun i => (env (64 + k * 26 + 1 + i)).val
+  return Json.mkObj (fields seed 27 8 n d ++ [
+    ("eval32_re", toJson (List.ofFn d.re)), ("eval32_im", toJson (List.ofFn d.im)),
+    ("eval32_sq", toJson sq), ("max_eval32_sq", toJson (sq.foldl max 0)),
+    ("slack_digits_32", toJson digits), ("rows_hold", toJson true)])
 
 def zeroSeed : Seed := List.replicate 5 0
 
@@ -116,13 +121,16 @@ def theorems : List String :=
    ``spectralBatch_fill, ``bounded_nonce_q15_rows, ``boundedNonceSeed_eval,
    ``fprime_challenge_bind_sound, ``fprime_challenge_bind_complete,
    ``v2SamplerT27B8_transition,
+   ``ProtogaLattice.Exec.IVC.Key28.nonce_found_iff,
+   ``ProtogaLattice.Exec.IVC.Key28.nonce_eq_zero_of_not_found,
+   ``ProtogaLattice.Exec.IVC.Key28.nonce_minimal,
    ``uniform_t27_nonce8_honest_failure_lt, ``uniform_t26_nonce11_honest_failure_lt,
    ``bounded_nonce_grinding_bits].map Name.toString
 
 def vectors : IO Json := do
   let edge : Seed := [Fin.ofNat Q (Q - 1), 0, Fin.ofNat Q (2 ^ 63), 1, 42]
   let seeds : List Seed := [zeroSeed, edge, [1, 2, 3, 4, 5], List.replicate 5 (Fin.ofNat Q (Q - 1))]
-  let cases ← seeds.mapM fun seed => accepted seed 27 8
+  let cases ← seeds.mapM accepted
   let thresholds := Json.mkObj ([26, 27].map fun t => (toString t, toJson (q15ThresholdSq t)))
   return Json.mkObj [
     ("schema", toJson "pgl-vectors/sampler_v2/sampler/v1"), ("theorems", toJson theorems),

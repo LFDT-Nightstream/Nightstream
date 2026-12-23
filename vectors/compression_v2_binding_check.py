@@ -16,8 +16,7 @@ THEOREMS = [LANE + "CompressionKey." + name for name in (
     "decodeVK2_encodeVK2", "encodeVK2_injective", "encodeVK1_ne_encodeVK2",
     "checkKappa_eq_true_iff", "vk2_tag_eq", "vk2_transcript_diverged",
 )] + [LANE + "DirectFile." + name for name in (
-    "vk1_start_eq", "wire_kind_16_ne_17", "freshOnlyOps_sponge_injective",
-    "freshOnlyStart_diverged", "opsV_diverged", "freshOnly_never_merges", "rom_swap_le",
+    "vk1_start_eq", "freshOnlyOps_sponge_injective", "opsV_diverged",
 )]
 MAGIC = {1: b"PGL-COMPRESS-VK1", 2: b"PGL-COMPRESS-VK2"}
 
@@ -98,13 +97,13 @@ def check_kappa(key, runs):
     return all(k == key for k in runs)
 
 
-def check_rejects(data, cases, keys, draws):
-    general, fresh, swapped, wire, rank = cases
+def check_rejects(data, cases, keys):
+    general, fresh, swapped, rank = cases
     left, right = (keys[2, k, 1] for k in (16, 17))
     a, b = decode(left), decode(right)
     require(a[:2] + a[3:] == b[:2] + b[3:] and a[2] != b[2], "isolated VK2 rank")
     runs = [16] * len(data["runs"])
-    before, after = (replay(data, 2, raw, 16)[2] for raw in (left, right))
+    before, after = (replay(data, 2, raw, 17)[2] for raw in (left, right))
     require(before != after and check_kappa(a[2], runs) and not check_kappa(b[2], runs), "VK2 swap")
     require(rank == dict(name="swapped_kappa_vk2", run_kappas=runs, expected_hex=left.hex(),
                          encoded_hex=right.hex(), original_squeeze=before, swapped_squeeze=after),
@@ -121,10 +120,6 @@ def check_rejects(data, cases, keys, draws):
     actual, expected = (decode(bytes.fromhex(swapped[f])) for f in ("encoded_hex", "expected_hex"))
     require(actual[3] != expected[3] and actual[:3] + actual[4:] == expected[:3] + expected[4:],
             "mode must be the only mismatch")
-    require(wire == dict(name="wire_kind_17_reencoded_as_16", version=2, original_kind=17,
-                         reencoded_kind=16, original_squeeze=draws[2, 17], reencoded_squeeze=draws[2, 16]),
-            "wire swap inputs")
-    require(wire["original_squeeze"] != wire["reencoded_squeeze"], "wire swap accepted")
 
 
 def decode_kind15(raw, steps, cm_len, main_rounds, key_rounds, rank=16):
@@ -240,7 +235,7 @@ def check(data):
         fields = v, 2**19, k, mode, bytes(range(32)), bytes([255, 0, 1, 128, 3, 5, 8, 13, 21])
         raw = encode(*fields)
         require(decode(bytes.fromhex(case["encoded_hex"])) == fields, f"decode {v, k, mode}")
-        tag, squeeze, _ = replay(data, v, raw, 16)
+        tag, squeeze, _ = replay(data, v, raw, 17)
         require(case == dict(version=v, blocks=fields[1], kappa=k, setup_mode=mode,
                              commitment=fields[4].hex(), setup_prefixes=fields[5].hex(),
                              encoded_hex=raw.hex(), tag=tag, squeeze=squeeze), f"key {v, k, mode}")
@@ -249,13 +244,12 @@ def check(data):
             outputs.add(tuple(squeeze))
     require(len(set(keys.values())) == 7 and len(outputs) == 6, "key separation")
     draws = {}
-    for case, (v, kind) in zip(data["wire_kind_cases"], [(1, 16), (1, 17), (2, 16), (2, 17)], strict=True):
+    for case, (v, kind) in zip(data["wire_kind_cases"], [(1, 17), (2, 17)], strict=True):
         raw = keys[1, 17, 0] if v == 1 else keys[2, 17, 1]
         _, _, draws[v, kind] = replay(data, v, raw, kind)
         require(case == dict(version=v, encoded_hex=raw.hex(), wire_kind=kind, squeeze=draws[v, kind]),
                 f"wire {v, kind}")
-    require(draws[1, 16] == draws[1, 17], "VK1 must ignore the kind")
-    check_rejects(data, data["reject_cases"], keys, draws)
+    check_rejects(data, data["reject_cases"], keys)
 
 
 def check_real_kind15():
@@ -298,4 +292,4 @@ if __name__ == "__main__":
     check(json.loads(FILE.read_text()))
     check_real_kind15()
     check_stock_rows()
-    print("compression binding: 7 keys, 4 wire starts, 5 binding rejections, 1 kind-15 file, 5 file rejections, 3 stock .aks rows, and 1 real Rust key28 proof match")
+    print("compression binding: 7 keys, 2 wire starts, 4 binding rejections, 1 kind-15 file, 5 file rejections, 3 stock .aks rows, and 1 real Rust key28 proof match")

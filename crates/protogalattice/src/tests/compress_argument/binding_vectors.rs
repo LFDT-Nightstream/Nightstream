@@ -130,8 +130,8 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
     assert_eq!(v2_squeezes.len(), 6, "all 6 (kappa, setup_mode) VK2 profiles must produce distinct duplex outputs");
 
     let wire_cases = root.list("wire_kind_cases");
-    assert_eq!(wire_cases.len(), 4);
-    let mut v2_retired = None;
+    assert_eq!(wire_cases.len(), 2);
+    let mut v1_factored = None;
     let mut v2_factored = None;
     for case in &wire_cases {
         let version = case.u64("version");
@@ -139,25 +139,23 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
         let key_bytes = case.hex("encoded_hex");
         let expected_squeeze = case.words("squeeze");
         let absorbed = match (version, kind) {
-            (1, RETIRED_DIRECT_FRESH | FACTORED_FRESH) => None,
+            (1, FACTORED_FRESH) => None,
             (2, FACTORED_FRESH) => Some(Kind::FactoredFreshProof),
-            (2, RETIRED_DIRECT_FRESH) => {
-                v2_retired = Some(expected_squeeze);
-                continue;
-            }
             other => panic!("unexpected wire kind case {other:?}"),
         };
         let got_squeeze = fresh_only_squeeze(&root, &key_bytes, &runs_fq, &witness_commitment, absorbed);
         assert_eq!(got_squeeze.as_slice(), expected_squeeze.as_slice(), "wire_kind squeeze mismatch for v{version} kind {kind}");
-        if version == 2 {
-            v2_factored = Some(expected_squeeze);
+        if version == 1 {
+            v1_factored = Some(got_squeeze);
+        } else {
+            v2_factored = Some(got_squeeze);
         }
     }
-    assert_ne!(v2_retired.expect("a v2 kind 16 case"), v2_factored.expect("a v2 kind 17 case"), "v2 fresh-only transcript must separate kind 16 and 17");
+    assert_ne!(v1_factored.expect("v1 kind 17"), v2_factored.expect("v2 kind 17"), "v1 and v2 fresh-only starts must differ");
     assert_no_decoder_reads(RETIRED_DIRECT_FRESH as u8);
 
     let reject_cases = root.list("reject_cases");
-    assert_eq!(reject_cases.len(), 5);
+    assert_eq!(reject_cases.len(), 4);
     for case in &reject_cases {
         match case.str("name") {
             "swapped_kappa_vk2" => {
@@ -170,11 +168,12 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
                 let run_kappas: Vec<usize> = case.words("run_kappas").into_iter().map(|k| k as usize).collect();
                 assert!(compress::check_kappa(dec_exp.kappa as usize, run_kappas.iter().copied()).is_ok());
                 assert!(compress::check_kappa(dec_enc.kappa as usize, run_kappas.iter().copied()).is_err());
-                // Lean draws these squeezes under the retired kind 16, so Rust checks the same
-                // separation under kind 17.
-                assert_ne!(case.words("original_squeeze"), case.words("swapped_squeeze"));
                 let run_squeeze = |key_bytes: &[u8]| fresh_only_squeeze(&root, key_bytes, &runs_fq, &witness_commitment, Some(Kind::FactoredFreshProof));
-                assert_ne!(run_squeeze(&expected), run_squeeze(&encoded), "swapped kappa in VK2 must separate transcript squeeze");
+                let got_original = run_squeeze(&expected);
+                let got_swapped = run_squeeze(&encoded);
+                assert_eq!(got_original.as_slice(), case.words("original_squeeze").as_slice(), "original VK2 squeeze must match Lean byte-for-byte");
+                assert_eq!(got_swapped.as_slice(), case.words("swapped_squeeze").as_slice(), "swapped-kappa VK2 squeeze must match Lean byte-for-byte");
+                assert_ne!(got_original, got_swapped, "swapped kappa in VK2 must separate transcript squeeze");
             }
             "wrong_kappa_general" | "wrong_kappa_fresh_only_one_step" => {
                 let key_kappa = case.u64("key_kappa") as usize;
@@ -209,21 +208,6 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
                     "swapped setup_mode on pinned VK2 must be rejected by VerificationKey::from_bytes"
                 );
             }
-            "wire_kind_17_reencoded_as_16" => {
-                assert_eq!(case.u64("version"), 2);
-                assert_eq!(case.u64("original_kind"), FACTORED_FRESH);
-                assert_eq!(case.u64("reencoded_kind"), RETIRED_DIRECT_FRESH);
-                let key_bytes = encoded_by_profile
-                    .iter()
-                    .find(|(v, k, m, _)| *v == 2 && *k == 17 && *m == AkitaSetupMode::Direct.byte())
-                    .expect("vk2 k=17 direct")
-                    .3
-                    .as_slice();
-                let got_orig = fresh_only_squeeze(&root, key_bytes, &runs_fq, &witness_commitment, Some(Kind::FactoredFreshProof));
-                assert_eq!(got_orig.as_slice(), case.words("original_squeeze").as_slice());
-                assert_ne!(got_orig.as_slice(), case.words("reencoded_squeeze").as_slice(), "re-encoding kind 17 as 16 must change the v2 transcript");
-                assert_no_decoder_reads(RETIRED_DIRECT_FRESH as u8);
-            }
             other => panic!("unexpected reject case {other}"),
         }
     }
@@ -242,16 +226,17 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
     assert_eq!(pinned().to_bytes(), SCHEDULES[0].key);
     assert_eq!(pinned().kappa(), key::KAPPA);
     assert_eq!(pinned().setup_mode(), AkitaSetupMode::Recursive);
-    assert_eq!(compress::fresh_only_wire_kind(pinned(), Kind::FactoredFreshProof), None);
-    assert_eq!(compress::fresh_only_wire_kind(pinned(), Kind::CompressedFinalProof), None);
+    assert_eq!(compress::fresh_only_wire_kind(pinned()), None);
 
     // Public `compress::verify` rejects test-sized 512-block keys at both kappa=17 and kappa=16.
-    let pk_key19 = crate::compress::ProverKey::new_with_mode(&crate::compress::key::SEED, 512, 16, AkitaSetupMode::Recursive)
-        .expect("key19 recursive pk");
-    assert!(matches!(
-        compress::verify(pk_key19.verification_key(), &[], super::honest()),
-        Err(CompressError::Key(_))
-    ));
+    for kappa in [17usize, 16] {
+        let pk_key19 = crate::compress::ProverKey::new_with_mode(&crate::compress::key::SEED, 512, kappa, AkitaSetupMode::Recursive)
+            .expect("key19 recursive pk");
+        assert!(matches!(
+            compress::verify(pk_key19.verification_key(), &[], super::honest()),
+            Err(CompressError::Key(_))
+        ));
+    }
 }
 
 #[test]
@@ -262,9 +247,13 @@ fn row_vars_and_row_point_parameterize_kappa_cleanly() {
 
     let omega = E { re: Fq::reduce(7), im: Fq::reduce(11) };
     let (pt5, scale5) = row_point_for(omega, 5).expect("row_vars = 5");
-    let (pt_v1, scale_v1) = key::row_point(omega).expect("v1 row_point");
-    assert_eq!(pt5.as_slice(), pt_v1.as_slice());
-    assert_eq!(scale5, scale_v1);
+    assert_eq!(pt5.len(), 5);
+    let eqs5 = crate::compress::weights::equality(&pt5, 17);
+    let mut pow5 = E::ONE;
+    for (i, &w) in eqs5.iter().enumerate() {
+        assert_eq!(w * scale5, pow5, "v1 row {i} weight mismatch");
+        pow5 *= omega;
+    }
 
     // For row_vars = 4 (kappa <= 16), eq(pt4, i) * scale4 == omega^i for all i in 0..16.
     let (pt4, scale4) = row_point_for(omega, 4).expect("row_vars = 4");

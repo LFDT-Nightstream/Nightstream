@@ -621,6 +621,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Fresh.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Fresh.lean): Π_CCS on a run's last fresh instance, on the lane cube, as a public-coin game
 * [GammaFork.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/GammaFork.lean): Programming the pre-message gamma at its exact verifier address
 * [Gate.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Gate.lean): Four-point recovery for sparse seventh-power gates
+* [Key28Checks.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Key28Checks.lean): Pure executable checks for key28 kind-15 proof replay
 * [Layout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean): DR-030: the layout, its decoding and encoding, and the ring entries, executable
 * [Prover.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean): DR-030: the honest prover on the lane cube, executable
 * [RadixLayout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RadixLayout.lean): Executable balanced span weights, encoding and decoding for a variable radix
@@ -1685,6 +1686,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Chain.lean](ProtogaLattice/Proofs/Folding/Lane/Chain.lean): DR-030: the run on the lane cube, extraction backwards over its folds
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
 * [FourPoint.lean](ProtogaLattice/Proofs/Folding/Lane/FourPoint.lean): DR-030 specialization for the compiled four-matrix gate
+* [Key28Checks.lean](ProtogaLattice/Proofs/Folding/Lane/Key28Checks.lean): Equivalence of executable key28 named checks with the compression specification
+* [Key28Matrix.lean](ProtogaLattice/Proofs/Folding/Lane/Key28Matrix.lean): Equivalence of executable key28 sparse matrix evaluation with `matrixPart`
+* [Key28Passing.lean](ProtogaLattice/Proofs/Folding/Lane/Key28Passing.lean): Equivalence of executable key28 passing checks with `Key28File.Passing` and clear witness extraction
 * [KeyCodec.lean](ProtogaLattice/Proofs/Folding/Lane/KeyCodec.lean): LaneKey canonical versions and protocol separation
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
@@ -2613,6 +2617,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/IVC/Scheme/`
 
 * [AdaptiveChoice.lean](ProtogaLattice/Proofs/IVC/Scheme/AdaptiveChoice.lean): Averaging security bounds after setup-dependent choice
+* [BoundedNonceSearch.lean](ProtogaLattice/Proofs/IVC/Scheme/BoundedNonceSearch.lean): Deterministic bounded-nonce search, causal prefix, and conditional completeness accounting
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
@@ -3256,7 +3261,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
 * [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
 * [ExecV2Key28.lean](tests/Exec/ExecV2Key28.lean): Rank-16 balanced radix-7 circuit, folding and compressed extraction
+* [ExecV2Key28Checks.lean](tests/Exec/ExecV2Key28Checks.lean): Execution witnesses and non-vacuity checks for key28 replay
 * [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier, whole-L2 witness and multi-run file
+* [ExecV2Key28NonceSearch.lean](tests/Exec/ExecV2Key28NonceSearch.lean): Key28 bounded-nonce search properties and conditional completeness accounting
 * [ExecV2Key28Sumcheck.lean](tests/Exec/ExecV2Key28Sumcheck.lean): Four-point and pair-fold executions of the rank-16 prover
 
 `tests/Meta/`

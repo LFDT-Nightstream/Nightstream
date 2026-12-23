@@ -635,7 +635,7 @@ lake exe pgl-sampler-v2-vectors
 python3 -B ../vectors/sampler_v2_check.py
 ```
 
-[DR-041](../paper/decisions/DR-041-bounded-nonce-sampler.md) defines the tag framing, nonce range and Q15 acceptance rule.
+[DR-047](../paper/decisions/DR-047-bounded-nonce-sampler.md) defines the tag framing, nonce range and Q15 acceptance rule.
 The two tag words, five seed words and five squeezed words are unsigned JSON integers below the field modulus.
 Read them losslessly as 64-bit integers.
 The seed bytes concatenate the words as eight-byte little-endian values.
@@ -656,7 +656,7 @@ The forged digit remains ternary, so only the slack equation at row 190 fails.
 ## Rank-16 balanced radix-7 vectors
 
 `params/v2_key28.json` records the 12 parameter words, whole-witness bounds for the radix-7
-and ternary profiles, sizes and exact interactive error ([DR-042](../paper/decisions/DR-042-key28-radix7.md)).
+and ternary profiles, sizes and exact interactive error ([DR-048](../paper/decisions/DR-048-key28-radix7.md)).
 The step calculation uses uniform
 draws from the full box before the nonce acceptance test. A separate proof in
 `Proofs/IVC/Scheme/Key28Extraction.lean` bounds the interactive error for uniform draws
@@ -1670,19 +1670,19 @@ The separate kind-15 file tests the byte format. Its opening is synthetic.
   The version selects the byte encoder explicitly, including a VK2 codec case for recursive κ = 17 where Rust's automatic selection uses VK1.
   The tag covers the complete fresh-only operation pattern, including the rounds after the witness commitment.
   The four decimal words in each squeeze come from a copy of the state immediately after key absorption.
-* `wire_kind_cases` uses the same key within each pair and squeezes four words after the witness commitment.
-  VK1 omits the kind and VK2 absorbs it after both runs.
-* `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, a kind-17 transcript replayed as kind 16, and a VK2 rank swap with unchanged payloads and mode.
+* `wire_kind_cases` checks kind-17 fresh-only starts for VK1 and VK2 (Rust retired kind 16 in production and rejects it at every decoder; `FreshOnlyWireKindSeparation` remains a Lean-only theorem).
+* `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, and a VK2 rank swap with unchanged payloads and mode.
 * `key28_kind15_file` contains `encoded_hex` for a full version-1 file with one-step and two-step runs, 26 main rounds and 24 key rounds.
   Both commitment slots contain the commitment from the recursive VK2 in `crates/protogalattice/artifacts/key28.vk`.
   The Lean emitter checks the round trip with `Key28File.read` and rejects the five mutations in `reject_cases`.
   The Python checker reconstructs the entire file and each mutation from the field layout and the checked-in key.
 * `compression_v2_binding/kind15_key28_real.bin` and `kind15_key28_real.json` (schema `pgl-vectors/compression_v2_binding/kind15_key28_real/v1`) record a real 116,532-byte 2-step Rust `key28` kind-15 compressed proof generated on Lean's `lane_package_key28/` `F'` package and `chain` application under stock row `(26, 27)`.
-  Rust's `key28_real_kind15_fixture_verifies_and_rejects_mutations` runs full `protogalattice::verify_lane_ivc_compressed_key28` acceptance and mutation rejection (and checks that default v1-only `verify_lane_ivc_compressed` refuses `key28`); `vectors/compression_v2_binding_check.py` verifies schema, SHA-256 hashes, `key28.vk` header, syntactic kind-15 framing, commitment lengths, round counts, opening point lengths, and `Key28Schedule.registeredRows` parity against the committed `.aks` files; Lean's `pgl-kind15-key28-vector` replays the proof through `Key28File.replayRead`, verifies `key28.vk`, `chainF`, canonical round-trip, `sessionBytes`, all 24+26+24 sum-check rounds, `ClaimCheck`, `FreshCheck`, `claimedSum`, `rowScale`, `key_weight`, `closed_part`, independently recomputed `matrix_part`, both terminal equalities, all three opening requests, and 11 isolated rejections.
+  Rust’s `key28_real_kind15_fixture_verifies_and_rejects_mutations` checks opt-in acceptance, mutation rejection and default v1 refusal, while `vectors/compression_v2_binding_check.py` checks file structure, hashes and stock rows.
+  In CI, Lean’s `pgl-kind15-key28-vector` runs `Key28File.replayRead` and `Key28Checks.passingExec`, checks all three opening requests and rejects hash-consistent mutations.
 
 `CompressionKeyV2Binding` covers u64 counts and full-state separation with fixed payloads.
 `CompressionKappaCheck` covers every run list.
-`FreshOnlyWireKindSeparation` covers common continuations and the random-oracle bound at distinct points for bounded answer sets.
+`FreshOnlyWireKindSeparation` is Lean-only (kind 16 is retired in Rust).
 The distinct four-word outputs are observations for these inputs.
 The Python checker uses `common_check.py` for DR-008 framing and the duplex, whose parameters are checked against `poseidon2/v1.json`.
 

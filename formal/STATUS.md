@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 559 targets in 82 test modules.
-- 538 depend on: choice, Quot.sound, propext.
+- 561 targets in 84 test modules.
+- 540 depend on: choice, Quot.sound, propext.
 - 11 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -689,6 +689,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V2Key28StockBatches` | `stockBatches` | choice, Quot.sound, propext |  | `e8bb615c4822f48b` | The three stock rows fit one, three and four legal runs respectively. |
 | `V2Key28TreeExtraction` | `treeExtraction` | choice, Quot.sound, propext |  | `1078dbd05a8ffc89` | An accepted degree-seven tree yields bounded collisions and, on zero differences, running and fresh witnesses. |
 
+## `tests.Exec.ExecV2Key28Checks`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V2Key28PassingExec` | `v2Key28PassingExec` | choice, Quot.sound, propext |  | `ac979dd03f4741de` | For the pinned two-step chain and a 471-byte commitment, `checked` requires successful replay, `passingExec`, and opening verification. |
+
 ## `tests.Exec.ExecV2Key28Comparator`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -696,6 +702,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `d186429f0cf953f9` | Kind-15 acceptance uses the first fitting row, the pinned key and seed, and a bound of 384 per prior step. |
 | `Key28PinnedStepAcceptance` | `pinnedStepAcceptance` | choice, Quot.sound, propext |  | `5751f226b56eb257` | Acceptance is equivalent to a canonical 5856-byte proof with four valid nonces and the exact replay output. |
 | `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `0a6c179356f0177d` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
+
+## `tests.Exec.ExecV2Key28NonceSearch`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V2Key28BoundedNonceSearch` | `v2Key28BoundedNonceSearch` | choice, Quot.sound, propext |  | `d0741ff765082bed` | Search returns the least passing nonce, or 0 if none passes. |
 
 ## `tests.Exec.ExecV2Key28Sumcheck`
 

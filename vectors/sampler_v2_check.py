@@ -21,7 +21,8 @@ THEOREMS = [
         "Circuit.spectralBatch_fill", "Circuit.bounded_nonce_q15_rows",
         "Circuit.boundedNonceSeed_eval", "Circuit.fprime_challenge_bind_sound",
         "Circuit.fprime_challenge_bind_complete", "Circuit.v2SamplerT27B8_transition",
-        "uniform_t27_nonce8_honest_failure_lt",
+        "IVC.Key28.nonce_found_iff", "IVC.Key28.nonce_eq_zero_of_not_found",
+        "IVC.Key28.nonce_minimal", "uniform_t27_nonce8_honest_failure_lt",
         "uniform_t26_nonce11_honest_failure_lt", "bounded_nonce_grinding_bits",
     )
 ]

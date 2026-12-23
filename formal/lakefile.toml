@@ -111,6 +111,8 @@ roots = [
   "tests.Exec.ExecCompressionBinding",
   "tests.Exec.ExecLaneKeyCodec",
   "tests.Exec.ExecV2Key28",
+  "tests.Exec.ExecV2Key28Checks",
+  "tests.Exec.ExecV2Key28NonceSearch",
   "tests.Exec.ExecV2Key28Sumcheck",
   "tests.Exec.ExecV2Key28Comparator",
   "tests.Exec.ExecJointDirect",

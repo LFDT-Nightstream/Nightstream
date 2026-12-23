@@ -127,5 +127,6 @@ import ProtogaLattice.Implementation.Nebula.Circuit.JointRouting
 import ProtogaLattice.Implementation.Nebula.Circuit.JointSlots
 import ProtogaLattice.Implementation.Nebula.Circuit.WitnessEncoding
 import ProtogaLattice.Implementation.Transcript.FiatShamir.Seeded
+import ProtogaLattice.Implementation.Transcript.HashTree
 
 /-! # Executable constructions -/

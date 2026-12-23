@@ -45,5 +45,6 @@ import ProtogaLattice.Spec.Security.StateHash.Ideal
 import ProtogaLattice.Spec.Security.StateHash.KeyedStateHash
 import ProtogaLattice.Spec.Transcript.Duplex.Model
 import ProtogaLattice.Spec.Transcript.FiatShamir.Transcript
+import ProtogaLattice.Spec.Transcript.HashTree.Tree
 
 /-! # Protocol specifications and parameters -/

@@ -174,6 +174,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.Update.SharedRecursiveUpdate
 import ProtogaLattice.Proofs.IVC.Verifier.Clear.WitnessPrefix
 import ProtogaLattice.Proofs.IVC.Verifier.Key.BoundedPreparation
 import ProtogaLattice.Proofs.IVC.Verifier.Key.CCS.Words
+import ProtogaLattice.Proofs.IVC.WireEnvelope
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Columns.PlacedCoefficient
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Digest.Output
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Input.Matrix

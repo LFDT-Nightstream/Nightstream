@@ -2621,6 +2621,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ChosenFile.lean](ProtogaLattice/Proofs/History/Submission/ChosenFile.lean): Recovering commitments from prover-chosen fold files at a logged final request
 * [FileSchedule.lean](ProtogaLattice/Proofs/History/Submission/FileSchedule.lean): Replaying the 33 byte-oracle reads of a v1 fold file
 
+`ProtogaLattice/Proofs/IVC/`
+
+* [WireEnvelope.lean](ProtogaLattice/Proofs/IVC/WireEnvelope.lean): Process-boundary wire envelopes: header framing and kinds 3 and 13
+
 `ProtogaLattice/Proofs/IVC/Scheme/`
 
 * [AdaptiveChoice.lean](ProtogaLattice/Proofs/IVC/Scheme/AdaptiveChoice.lean): Averaging security bounds after setup-dependent choice
@@ -3278,6 +3282,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier, whole-L2 witness and multi-run file
 * [ExecV2Key28NonceSearch.lean](tests/Exec/ExecV2Key28NonceSearch.lean): Key28 bounded-nonce search properties and conditional completeness accounting
 * [ExecV2Key28Sumcheck.lean](tests/Exec/ExecV2Key28Sumcheck.lean): Four-point and pair-fold executions of the rank-16 prover
+* [ExecWireEnvelope.lean](tests/Exec/ExecWireEnvelope.lean): Process-boundary wire envelopes: the header, kind 3 and kind 13
 
 `tests/Meta/`
 

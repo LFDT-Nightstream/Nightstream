@@ -112,6 +112,7 @@ roots = [
   "tests.Exec.ExecCompressionBinding",
   "tests.Exec.ExecLogUpLookup",
   "tests.Exec.ExecLaneKeyCodec",
+  "tests.Exec.ExecWireEnvelope",
   "tests.Exec.ExecV2Key28",
   "tests.Exec.ExecV2Key28Checks",
   "tests.Exec.ExecV2Key28NonceSearch",
@@ -199,6 +200,10 @@ root = "scripts.shake_vectors"
 [[lean_exe]]
 name = "pgl-logup-lookup-vectors"
 root = "scripts.logup_lookup_vectors"
+
+[[lean_exe]]
+name = "pgl-wire-envelope-vectors"
+root = "scripts.wire_envelope_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

@@ -86,6 +86,12 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## Wire envelope framing
+
+[wire_envelope/envelopes.json](wire_envelope/envelopes.json) uses schema `pgl-vectors/wire_envelope/v1`.
+[The compiled emitter](../formal/scripts/wire_envelope_vectors.lean) exercises envelope framing through the proved commitment (kind 3) and lane-bundle (kind 13) codecs across four commitments (v1 and key28 ranks), two lane bundles (versions 1 and 2), and 40 malformed inputs covering bad magic, retired kinds (including kind 16), kind swaps, bad versions, truncation, trailing bytes, and non-canonical words (generic `decodeEnvelope` is guarded in [ExecWireEnvelope](../formal/tests/Exec/ExecWireEnvelope.lean)).
+[The checker](wire_envelope_check.py) independently encodes and decodes every case and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/wire_envelope_vectors.rs) asserts byte-exact round-tripping and exact `FormatError` variants on every rejection.
+
 ## SHAKE128 and SHAKE256 XOFs
 
 [shake/shake.json](shake/shake.json) uses schema `pgl-vectors/shake/v1` with header fields `schema`, `theorems`, `count`, and `prefix_pairs`.
@@ -243,6 +249,11 @@ python3 ../vectors/shake_check.py
 ```bash
 lake exe pgl-logup-lookup-vectors
 python3 ../vectors/logup_lookup_check.py
+```
+
+```bash
+lake exe pgl-wire-envelope-vectors
+python3 ../vectors/wire_envelope_check.py
 ```
 
 ```bash

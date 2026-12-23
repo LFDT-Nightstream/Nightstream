@@ -304,6 +304,13 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
 
+### Process-boundary wire envelope framing
+
+[`WireEnvelopeCanonical`](formal/tests/Exec/ExecWireEnvelope.lean) proves canonical `PGL || kind || version || body` envelope framing, cross-kind disjointness across all active kinds (3, 11–15, 17), rejection of retired kinds (1, 2, 4–10, 16), and exact canonical round-trip and rejection (`Option`-based) for commitment (kind 3) and lane-bundle (kind 13) bodies in Lean.
+Kind-11 header alignment with the lane-key codec (`laneKey_header`) and field-level error classification (`readCanonical_eq_error_iff`) are proved separately in `WireEnvelope.lean`, while end-to-end `FormatError` variant parity rests on finite differential evidence rather than a universal Lean error-classification theorem.
+Body codecs for kinds 12, 14, 15, and 17, Rust `usize` overflow checks, and `FormatError::Invalid` remain outside this module.
+[vectors/wire_envelope/envelopes.json](vectors/wire_envelope/envelopes.json) exercises four commitments, two bundles, and 40 negative cases, replayed independently by [vectors/wire_envelope_check.py](vectors/wire_envelope_check.py) and against Rust `Commitment::from_bytes` and `LaneBundle::from_bytes` in [crates/protogalattice/src/tests/wire_envelope_vectors.rs](crates/protogalattice/src/tests/wire_envelope_vectors.rs).
+
 ### SHAKE128 and SHAKE256 sponge
 
 [`ShakeXofLengthAndPrefix`](formal/tests/Exec/ExecHash.lean) proves output length and prefix consistency for `shake128` and `shake256` from the general sponge lemmas `Keccak.length_shake` and `Keccak.take_shake`.

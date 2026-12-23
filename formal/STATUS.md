@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 568 targets in 87 test modules.
-- 546 depend on: choice, Quot.sound, propext.
+- 569 targets in 88 test modules.
+- 547 depend on: choice, Quot.sound, propext.
 - 11 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -736,6 +736,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `Key28LaneExecution` | `key28LaneExecution` | choice, Quot.sound, propext |  | `f81804bb5daae087` | Four-point interpolation with either fold preserves the proof, causal advice and all 5856 bytes. |
+
+## `tests.Exec.ExecWireEnvelope`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `WireEnvelopeCanonical` | `wireEnvelopeCanonical` | choice, Quot.sound, propext |  | `728e96d377a63e74` | The `PGL ‖ kind ‖ version` header reads back at every active kind and separates kinds, versions and bodies. |
 
 ## `tests.Meta.NonVacuity`
 

@@ -28,6 +28,7 @@ mod spectral_q15;
 mod state;
 #[cfg(feature = "compress")]
 mod sumcheck_refinement_vectors;
+mod wire_envelope_vectors;
 
 use std::vec::Vec;
 

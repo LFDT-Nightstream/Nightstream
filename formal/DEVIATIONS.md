@@ -77,6 +77,12 @@ Two representation boundaries remain explicit.
 First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
 Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
 
+## Wire envelope framing
+
+[ExecWireEnvelope](tests/Exec/ExecWireEnvelope.lean) proves canonical envelope framing, active-kind disjointness, retired-kind rejection (including retired kind 16), and exact canonical parsing for kind-3 commitments and kind-13 lane bundles.
+It does not model the bodies of kinds 12, 14, 15, or 17, Rust `usize` overflow guards, or `FormatError::Invalid`.
+[The checker](../vectors/wire_envelope_check.py) and [Rust test](../crates/protogalattice/src/tests/wire_envelope_vectors.rs) verify exact `FormatError` classification across 40 malformed, truncated, trailing, retired-kind, wrong-version, and non-canonical inputs.
+
 ## LogUp lookup tables
 
 [ExecLogUpLookup](tests/Exec/ExecLogUpLookup.lean) proves lookup-code encoding, batched field inversion, four-copy table inverses, linear combination, and `LookupTail.fromCode` equivalence in Lean when `2 * bound < q`.

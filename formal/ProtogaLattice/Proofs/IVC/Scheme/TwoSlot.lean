@@ -64,13 +64,15 @@ variable {X : Shape}
 
 /-- `NIFS.V` accepts with `U'` exactly when the fresh instance has the kind of the circuit that ran
 last, the proof has the kind that the schedule selects, the selected depth is at most `cap`, and
-the selected fold accepts on the selected slot with an accumulator that replaces it. -/
+the selected fold accepts on the selected slot at its depth with an accumulator that replaces
+it. -/
 theorem verify_eq_some_iff (cap : ℕ) (folds : Folds X) (key : X.Key) (U : Running X.Acc)
     (u : Fresh X.Inst) (π : X.LightProof ⊕ X.RefreshProof) (U' : Running X.Acc) :
     verify cap folds key U u π = some U' ↔
       u.kind = U.schedule.previous ∧ proofKind π = U.schedule.kind cap ∧
         U.schedule.activeDepth ≤ cap ∧
-        ∃ acc, folds.apply key u.kind U.active u.inst π = some acc ∧ U.next cap acc = U' := by
+        ∃ acc, folds.apply key u.kind U.schedule.activeDepth U.active u.inst π = some acc ∧
+          U.next cap acc = U' := by
   unfold verify
   split
   · rename_i h
@@ -184,10 +186,10 @@ theorem run_default {transcript : List (Fresh X.Inst × (X.LightProof ⊕ X.Refr
 /-- The final check implies the running relation when the honest bound of each depth up to the cap
 is inside the extraction bound. -/
 theorem finalCheck_relaxes {cap : ℕ} {limit γ : ℕ → ℕ} {O : Opens X}
-    (inside : ∀ d ≤ cap, ∀ a W, O.acc (limit d) a W → O.acc (γ d) a W) {k : ℕ}
+    (inside : ∀ d ≤ cap, ∀ slot a W, O.acc slot (limit d) a W → O.acc slot (γ d) a W) {k : ℕ}
     {U : Running X.Acc} {W : Slots X.AccWitness} (h : finalCheck cap limit O k U W) :
     (relations cap γ O).running k U W :=
-  ⟨h.1, fun slot => inside _ (h.1 slot) _ _ (h.2 slot)⟩
+  ⟨h.1, fun slot => inside _ (h.1 slot) _ _ _ (h.2 slot)⟩
 
 /-- What an extractor owes for an accepted fold whose output is in the running relation: an
 opening of the selected slot of the input at the bound of its depth. The other slot's witness and
@@ -196,7 +198,7 @@ theorem running_of_selected {cap : ℕ} {γ : ℕ → ℕ} {O : Opens X} {folds 
     {U U' : Running X.Acc} {u : Fresh X.Inst} {π : X.LightProof ⊕ X.RefreshProof}
     (accepted : verify cap folds key U u π = some U') {k k' : ℕ} {W' : Slots X.AccWitness}
     (output : (relations cap γ O).running k' U' W') {w : X.AccWitness}
-    (selected : O.acc (γ U.schedule.activeDepth) U.active w) :
+    (selected : O.acc U.schedule.previous (γ U.schedule.activeDepth) U.active w) :
     (relations cap γ O).running k U (W'.replace U.schedule.previous w) := by
   refine ⟨(verify_within accepted).mp output.1, fun slot => ?_⟩
   by_cases same : slot = U.schedule.previous
@@ -206,7 +208,7 @@ theorem running_of_selected {cap : ℕ} {γ : ℕ → ℕ} {O : Opens X} {folds 
   · obtain ⟨-, -, -, acc, -, rfl⟩ := (verify_eq_some_iff ..).mp accepted
     have other := output.2 slot
     rw [Slots.inactive _ _ _ _ same]
-    change O.acc (γ ((U.schedule.advance cap).depths.get slot))
+    change O.acc slot (γ ((U.schedule.advance cap).depths.get slot))
       ((U.slots.replace U.schedule.previous acc).get slot) (W'.get slot) at other
     rwa [Schedule.unchanged _ _ _ same, Slots.inactive _ _ _ _ same] at other
 
@@ -235,7 +237,7 @@ stage's adversary contains the stage before it and that stage's extractor, so on
 profile is not expected to hold beyond constant depth. `knowledgeSoundAt` takes a class per
 remaining depth instead. -/
 theorem knowledgeSound (γ limit : ℕ → ℕ) (O : Opens X)
-    (inside : ∀ d ≤ S.cap, ∀ a W, O.acc (limit d) a W → O.acc (γ d) a W)
+    (inside : ∀ d ≤ S.cap, ∀ slot a W, O.acc slot (limit d) a W → O.acc slot (γ d) a W)
     (light : ∀ x w, O.fresh .light x w →
       S.scheme.Transition (O.read w).1 (O.read w).2 ∧ S.out ⟨.light, x⟩ = (O.read w).2.x)
     (refresh : ∀ x w, O.fresh .refresh x w →
@@ -263,7 +265,7 @@ and an efficient extractor leaves a stage of the class with `k` left. The classe
 the stages already run, which one fixed class (`Closed`) does not allow. The fold's knowledge
 soundness and both closure premises are hypotheses. -/
 theorem knowledgeSoundAt (γ limit : ℕ → ℕ) (O : Opens X)
-    (inside : ∀ d ≤ S.cap, ∀ a W, O.acc (limit d) a W → O.acc (γ d) a W)
+    (inside : ∀ d ≤ S.cap, ∀ slot a W, O.acc slot (limit d) a W → O.acc slot (γ d) a W)
     (light : ∀ x w, O.fresh .light x w →
       S.scheme.Transition (O.read w).1 (O.read w).2 ∧ S.out ⟨.light, x⟩ = (O.read w).2.x)
     (refresh : ∀ x w, O.fresh .refresh x w →
@@ -302,17 +304,18 @@ theorem knowledgeSoundAt (γ limit : ℕ → ℕ) (O : Opens X)
 both slots open. -/
 theorem Opens.slots_next (O : Opens X) {cap : ℕ} {bound : ℕ → ℕ} {U : Running X.Acc}
     {W : Slots X.AccWitness} (h : O.slots cap bound U W) {a : X.Acc} {w : X.AccWitness}
-    (opens : O.acc (bound ((U.schedule.advance cap).depths.get U.schedule.previous)) a w) :
+    (opens : O.acc U.schedule.previous
+      (bound ((U.schedule.advance cap).depths.get U.schedule.previous)) a w) :
     O.slots cap bound (U.next cap a) (W.replace U.schedule.previous w) := by
   refine ⟨Schedule.bounded _ cap h.1, fun slot => ?_⟩
   by_cases selected : slot = U.schedule.previous
   · subst selected
-    show O.acc (bound ((U.schedule.advance cap).depths.get U.schedule.previous))
+    show O.acc U.schedule.previous (bound ((U.schedule.advance cap).depths.get U.schedule.previous))
       ((U.slots.replace U.schedule.previous a).get U.schedule.previous)
       ((W.replace U.schedule.previous w).get U.schedule.previous)
     rw [Slots.selected, Slots.selected]
     exact opens
-  · show O.acc (bound ((U.schedule.advance cap).depths.get slot))
+  · show O.acc slot (bound ((U.schedule.advance cap).depths.get slot))
       ((U.slots.replace U.schedule.previous a).get slot) ((W.replace U.schedule.previous w).get slot)
     rw [Slots.inactive _ _ _ _ selected, Slots.inactive _ _ _ _ selected,
       Schedule.unchanged _ _ _ selected]
@@ -340,27 +343,33 @@ theorem fold_honest {i : ℕ} {ps : ProverState X} (h : Honest S limit O z0 i ps
       O.slots S.cap limit (H.fold S ps).2.1 (H.fold S ps).2.2 ∧
       (H.fold S ps).2.1.schedule = ps.running.schedule.advance S.cap := by
   have active : ps.running.schedule.activeDepth ≤ S.cap := h.opens.1 _
+  have selected : ∀ {bound a w}, O.acc ps.fresh.kind bound a w →
+      O.acc ps.running.schedule.previous bound a w := fun opened => h.kind ▸ opened
+  have before : O.acc ps.fresh.kind (limit ps.running.schedule.activeDepth) ps.running.active
+      (ps.witness.get ps.running.schedule.previous) := by
+    rw [h.kind]
+    exact h.opens.2 _
   cases selects : ps.running.schedule.kind S.cap with
   | light =>
     obtain ⟨accepted, opens⟩ := correct.light ps.fresh.kind ps.running.active
       (ps.witness.get ps.running.schedule.previous) ps.fresh.inst ps.w _
-      ((Schedule.kind_light_iff ..).mp selects) (h.opens.2 _) h.fresh
+      ((Schedule.kind_light_iff ..).mp selects) before h.fresh
     simp only [Prover.fold, selects]
     refine ⟨(verify_eq_some_iff ..).mpr ⟨h.kind, selects ▸ rfl, active, _, accepted, rfl⟩,
       O.slots_next h.opens ?_, rfl⟩
     rw [Schedule.advance_light selects]
-    exact opens
+    exact selected opens
   | refresh =>
     have full : ps.running.schedule.activeDepth = S.cap :=
       le_antisymm active ((Schedule.kind_refresh_iff ..).mp selects)
     obtain ⟨accepted, opens⟩ := correct.refresh ps.fresh.kind ps.running.active
-      (ps.witness.get ps.running.schedule.previous) ps.fresh.inst ps.w
-      (full ▸ h.opens.2 ps.running.schedule.previous) h.fresh
+      (ps.witness.get ps.running.schedule.previous) ps.fresh.inst ps.w (full ▸ before) h.fresh
+    rw [← full] at accepted opens
     simp only [Prover.fold, selects]
     refine ⟨(verify_eq_some_iff ..).mpr ⟨h.kind, selects ▸ rfl, active, _, accepted, rfl⟩,
       O.slots_next h.opens ?_, rfl⟩
     rw [Schedule.advance_refresh selects]
-    exact opens
+    exact selected opens
 
 include correct in
 /-- Step `0` with a witness valid at `z_0` leaves an honest state after step `1`. -/
@@ -372,7 +381,7 @@ theorem first_honest (positive : 0 < bound) (ω : X.Witness) (valid : S.valid z0
   obtain ⟨fresh, out⟩ := correct.write .light _ _ holds positive
   refine ⟨rfl, ⟨fun slot => ?_, fun slot => ?_⟩, rfl, fresh, out⟩
   · cases slot <;> exact Nat.zero_le _
-  · cases slot <;> exact correct.init
+  · cases slot <;> exact correct.init _
 
 include correct in
 /-- Step `i ≥ 1` below the bound with a witness valid at `z_i` keeps the state honest. -/

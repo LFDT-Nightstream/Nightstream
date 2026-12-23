@@ -53,15 +53,15 @@ example (d : ℕ) : lightNode 10 d ≤ refreshNode 10 := lightNode_le_refreshNod
 are inside the extraction bounds up to the cap, which is the premise of the scheme's
 `finalCheck_relaxes` and `knowledgeSound`. -/
 theorem bounds_inside {X : Shape} (O : Opens X) (K : ℕ) (fits : limit K cap ≤ digitRange K)
-    (mono : ∀ b b' a W, b ≤ b' → O.acc b a W → O.acc b' a W) :
-    ∀ d ≤ cap, ∀ a W, O.acc (limit K d) a W → O.acc (gamma K d) a W :=
-  fun _ within a W h => mono _ _ a W (limit_le_gamma fits within) h
+    (mono : ∀ slot b b' a W, b ≤ b' → O.acc slot b a W → O.acc slot b' a W) :
+    ∀ d ≤ cap, ∀ slot a W, O.acc slot (limit K d) a W → O.acc slot (gamma K d) a W :=
+  fun _ within slot a W h => mono slot _ _ a W (limit_le_gamma fits within) h
 
 /-! ## The fold verifier on unit types at cap `2` -/
 
 abbrev unitShape : Shape := ⟨Unit, Unit, Unit, Unit, Unit, Unit, Unit, Unit, Unit, Unit, Unit⟩
 
-def acceptAll : Folds unitShape := ⟨fun _ _ _ _ _ => some (), fun _ _ _ _ _ => some ()⟩
+def acceptAll : Folds unitShape := ⟨fun _ _ _ _ _ _ => some (), fun _ _ _ _ _ _ => some ()⟩
 
 def at_ (previous : CircuitKind) (light refresh : ℕ) : Running unitShape.Acc :=
   ⟨⟨previous, ⟨light, refresh⟩⟩, ⟨(), ()⟩⟩

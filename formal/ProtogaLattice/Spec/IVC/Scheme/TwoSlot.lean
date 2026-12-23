@@ -13,7 +13,7 @@ Two circuits, light and refresh, fold into two accumulators. The scheme is one i
 * `Shape`, `Shape.types`: the raw types and the scheme's `Types`. A fold proof is a light proof or
   a refresh proof, and a running witness is one accumulator witness per slot.
 * `Folds`: the light and the refresh fold verifier on one accumulator. Each reads the kind of the
-  fresh instance, which is the slot it folds into.
+  fresh instance, which is the slot it folds into, and that slot's depth.
 * `verify`: `NIFS.V`. It accepts when the fresh instance has the kind of the circuit that ran
   last, the proof has the kind that the schedule selects, the selected slot's depth is at most the
   cap, and the selected fold accepts on the selected slot. A refresh is accepted at depth `cap`
@@ -21,8 +21,9 @@ Two circuits, light and refresh, fold into two accumulators. The scheme is one i
 * `Config`, `Config.scheme`: the cap, the key, the folds, the initial accumulator and the
   application, and their scheme. The scheme's fold count is not read: the schedule holds the
   depths.
-* `Opens`, `relations`, `finalCheck`: both depths within the cap and each slot open at the bound
-  of its depth, read from the hashed schedule, so the relation is the same at every run length.
+* `Opens`, `relations`, `finalCheck`: both depths within the cap and each slot open, as the slot
+  it is, at the bound of its depth, read from the hashed schedule, so the relation is the same at
+  every run length. An accumulator opens per slot because each slot folds its own circuit.
 * `Config.run`, `Reached`: folds accepted in a row, and the running instance after `i` steps of the
   augmented transition.
 * `Prover`, `Prover.Correct`, `Prover.prove`: an honest prover from a complete fold of each kind and
@@ -82,25 +83,26 @@ abbrev Shape.types (X : Shape) : Types where
 variable {X : Shape}
 
 /-- The fold verifier of each kind on one accumulator. Each reads the key, the kind of the fresh
-instance, the accumulator, the fresh instance and its proof. -/
+instance, the depth of the slot it folds into, the accumulator, the fresh instance and its
+proof. -/
 structure Folds (X : Shape) where
-  light : X.Key → CircuitKind → X.Acc → X.Inst → X.LightProof → Option X.Acc
-  refresh : X.Key → CircuitKind → X.Acc → X.Inst → X.RefreshProof → Option X.Acc
+  light : X.Key → CircuitKind → ℕ → X.Acc → X.Inst → X.LightProof → Option X.Acc
+  refresh : X.Key → CircuitKind → ℕ → X.Acc → X.Inst → X.RefreshProof → Option X.Acc
 
 /-- The fold verifier that the proof's kind selects. -/
-def Folds.apply (folds : Folds X) (key : X.Key) (source : CircuitKind) (acc : X.Acc)
+def Folds.apply (folds : Folds X) (key : X.Key) (source : CircuitKind) (depth : ℕ) (acc : X.Acc)
     (inst : X.Inst) : X.LightProof ⊕ X.RefreshProof → Option X.Acc
-  | .inl π => folds.light key source acc inst π
-  | .inr π => folds.refresh key source acc inst π
+  | .inl π => folds.light key source depth acc inst π
+  | .inr π => folds.refresh key source depth acc inst π
 
 /-- `NIFS.V` on both slots: the fresh instance has the kind of the circuit that ran last, the proof
 has the kind that the schedule selects, the selected depth is at most `cap`, and the selected fold
-accepts on the selected slot. -/
+accepts on the selected slot at its depth. -/
 def verify (cap : ℕ) (folds : Folds X) (key : X.Key) (U : Running X.Acc) (u : Fresh X.Inst)
     (π : X.LightProof ⊕ X.RefreshProof) : Option (Running X.Acc) :=
   if u.kind = U.schedule.previous ∧ proofKind π = U.schedule.kind cap ∧
       U.schedule.activeDepth ≤ cap then
-    (folds.apply key u.kind U.active u.inst π).map (U.next cap)
+    (folds.apply key u.kind U.schedule.activeDepth U.active u.inst π).map (U.next cap)
   else none
 
 /-- The cap, the key, the folds, the initial accumulator of both slots, the application as a step
@@ -131,11 +133,11 @@ def Config.scheme (S : Config X) : Scheme X.types where
   out := S.out
   decEq := S.decEq
 
-/-- How accumulators and fresh instances open: an accumulator at a norm bound, a fresh instance of
-each kind, how a fresh witness reads as the augmented function's input and output, and what breaks
-an assumption. -/
+/-- How accumulators and fresh instances open: an accumulator of each slot at a norm bound, a fresh
+instance of each kind, how a fresh witness reads as the augmented function's input and output, and
+what breaks an assumption. -/
 structure Opens (X : Shape) where
-  acc : ℕ → X.Acc → X.AccWitness → Prop
+  acc : CircuitKind → ℕ → X.Acc → X.AccWitness → Prop
   fresh : CircuitKind → X.Inst → X.FreshWitness → Prop
   read : X.FreshWitness → Input X.types × Output X.types
   breaks : X.Break → Prop
@@ -144,7 +146,7 @@ structure Opens (X : Shape) where
 def Opens.slots (O : Opens X) (cap : ℕ) (bound : ℕ → ℕ) (U : Running X.Acc)
     (W : Slots X.AccWitness) : Prop :=
   U.schedule.within cap ∧
-    ∀ slot, O.acc (bound (U.schedule.depths.get slot)) (U.slots.get slot) (W.get slot)
+    ∀ slot, O.acc slot (bound (U.schedule.depths.get slot)) (U.slots.get slot) (W.get slot)
 
 /-- The relations with the extraction bound `γ` of a depth. The running relation reads the depths
 from the schedule and ignores the fold count. -/
@@ -177,13 +179,13 @@ inductive Reached (S : Config X) : ℕ → Running X.Acc → Prop
 
 /-! ## The honest prover -/
 
-/-- An honest prover's parts: the fold prover of each kind on one accumulator and its witness, the
-witness of the initial accumulator, the instance and witness of each circuit for an input and
+/-- An honest prover's parts: the fold prover of each kind on one accumulator at its depth and its
+witness, the witness of the initial accumulator, the instance and witness of each circuit for an input and
 output of the augmented function, and the advice that the base step ignores. -/
 structure Prover (X : Shape) where
-  light : X.Key → CircuitKind → X.Acc → X.AccWitness → X.Inst → X.FreshWitness →
+  light : X.Key → CircuitKind → ℕ → X.Acc → X.AccWitness → X.Inst → X.FreshWitness →
     X.LightProof × X.Acc × X.AccWitness
-  refresh : X.Key → CircuitKind → X.Acc → X.AccWitness → X.Inst → X.FreshWitness →
+  refresh : X.Key → CircuitKind → ℕ → X.Acc → X.AccWitness → X.Inst → X.FreshWitness →
     X.RefreshProof × X.Acc × X.AccWitness
   init : X.AccWitness
   write : CircuitKind → Input X.types → Output X.types → X.Inst × X.FreshWitness
@@ -209,11 +211,12 @@ def fold (ps : ProverState X) :
   let slot := ps.running.schedule.previous
   match ps.running.schedule.kind S.cap with
   | .light =>
-    let r := H.light S.key ps.fresh.kind ps.running.active (ps.witness.get slot) ps.fresh.inst ps.w
+    let r := H.light S.key ps.fresh.kind ps.running.schedule.activeDepth ps.running.active
+      (ps.witness.get slot) ps.fresh.inst ps.w
     (.inl r.1, ps.running.next S.cap r.2.1, ps.witness.replace slot r.2.2)
   | .refresh =>
-    let r := H.refresh S.key ps.fresh.kind ps.running.active (ps.witness.get slot) ps.fresh.inst
-      ps.w
+    let r := H.refresh S.key ps.fresh.kind ps.running.schedule.activeDepth ps.running.active
+      (ps.witness.get slot) ps.fresh.inst ps.w
     (.inr r.1, ps.running.next S.cap r.2.1, ps.witness.replace slot r.2.2)
 
 /-- Step `0` from `z_0`: no fold, `U_1` is the default, and the light circuit writes `u_1`. -/
@@ -247,20 +250,22 @@ def prove (z0 : X.State) : List X.Witness → Option (FinalProof X.types (Slots 
     some ⟨ps.running, ps.fresh, (H.fold S ps).1, (H.fold S ps).2.2⟩
 
 /-- The prover's parts are complete below `steps` iterations at the honest bound `limit` of a
-depth: the initial accumulator opens at depth `0`; a light fold below the cap is accepted and its
-result opens one depth up; a refresh fold at the cap is accepted and its result opens at depth
-`0`; and each circuit's instance and witness for an input and output of the augmented transition
-open and carry the output. -/
+depth: the initial accumulator opens in each slot at depth `0`; a light fold below the cap is
+accepted and its result opens in the same slot one depth up; a refresh fold at the cap is accepted
+and its result opens in the same slot at depth `0`; and each circuit's instance and witness for an
+input and output of the augmented transition open and carry the output. -/
 structure Correct (limit : ℕ → ℕ) (O : Opens X) (steps : ℕ) : Prop where
-  init : O.acc (limit 0) S.init H.init
-  light : ∀ kind a W x w d, d < S.cap → O.acc (limit d) a W → O.fresh kind x w →
-    S.folds.light S.key kind a x (H.light S.key kind a W x w).1 =
-        some (H.light S.key kind a W x w).2.1 ∧
-      O.acc (limit (d + 1)) (H.light S.key kind a W x w).2.1 (H.light S.key kind a W x w).2.2
-  refresh : ∀ kind a W x w, O.acc (limit S.cap) a W → O.fresh kind x w →
-    S.folds.refresh S.key kind a x (H.refresh S.key kind a W x w).1 =
-        some (H.refresh S.key kind a W x w).2.1 ∧
-      O.acc (limit 0) (H.refresh S.key kind a W x w).2.1 (H.refresh S.key kind a W x w).2.2
+  init : ∀ kind, O.acc kind (limit 0) S.init H.init
+  light : ∀ kind a W x w d, d < S.cap → O.acc kind (limit d) a W → O.fresh kind x w →
+    S.folds.light S.key kind d a x (H.light S.key kind d a W x w).1 =
+        some (H.light S.key kind d a W x w).2.1 ∧
+      O.acc kind (limit (d + 1)) (H.light S.key kind d a W x w).2.1
+        (H.light S.key kind d a W x w).2.2
+  refresh : ∀ kind a W x w, O.acc kind (limit S.cap) a W → O.fresh kind x w →
+    S.folds.refresh S.key kind S.cap a x (H.refresh S.key kind S.cap a W x w).1 =
+        some (H.refresh S.key kind S.cap a W x w).2.1 ∧
+      O.acc kind (limit 0) (H.refresh S.key kind S.cap a W x w).2.1
+        (H.refresh S.key kind S.cap a W x w).2.2
   write : ∀ kind inp out, S.scheme.Transition inp out → inp.iteration < steps →
     O.fresh kind (H.write kind inp out).1 (H.write kind inp out).2 ∧
       S.out ⟨kind, (H.write kind inp out).1⟩ = out.x

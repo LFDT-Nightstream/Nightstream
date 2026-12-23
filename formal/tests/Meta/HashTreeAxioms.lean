@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Transcript.HashTree.Unqueried
+import ProtogaLattice.Proofs.Transcript.HashTree.Closed
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the hash tree on the sponge and its straight-line reader -/
@@ -58,3 +58,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_eq_of_verifiesOn_adversary
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.permEscapes_of_readTree_adversary_ne
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_readTree_adversary_ne_le
+#audit_axioms ProtogaLattice.RoK.HashTree.sum_range_two_mul_affine
+#audit_axioms ProtogaLattice.RoK.HashTree.permEscapeSum_digest_le
+#audit_axioms ProtogaLattice.RoK.HashTree.pos_of_two_le_pow
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.digest_fiber_mul
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_ne_le
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_adversary_ne_le

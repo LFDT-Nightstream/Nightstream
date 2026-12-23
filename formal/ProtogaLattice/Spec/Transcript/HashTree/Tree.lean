@@ -13,7 +13,7 @@ children taken from the root down.
   `leaves pos`. `ofList` indexes a list of leaves by position.
 * `HashTree.Step`, `pathDigest`, `Verifies`: an authentication path, the root down, each level
   the child taken and the node's children; the digest it gives a leaf; and the check against a
-  root. `openPath` is the honest path, and `pathNodes` lists the nodes a path hashes.
+  root. `openPath` is the honest path.
 * `Duplex.hashVec`: the sponge's hash of a vector of field elements, as a digest of `d` elements.
   `flat` and `unflat` write a node's children as one vector and read them back.
 * `SpongeTree`: the arity, the leaf width, the digest length and the two capacities.
@@ -42,14 +42,6 @@ def pathDigest (leafHash : L → D) (nodeHash : (Fin a → D) → D) (leaf : L) 
   | [] => leafHash leaf
   | (i, kids) :: path =>
     nodeHash (Function.update kids i (pathDigest leafHash nodeHash leaf path))
-
-/-- The nodes an authentication path hashes for the leaf `leaf`, the root's first. -/
-def pathNodes (leafHash : L → D) (nodeHash : (Fin a → D) → D) (leaf : L) :
-    List (Step D a) → List (Fin a → D)
-  | [] => []
-  | (i, kids) :: path =>
-    Function.update kids i (pathDigest leafHash nodeHash leaf path) ::
-      pathNodes leafHash nodeHash leaf path
 
 /-- The path opens `leaf` against the root `rt`, at the position `path.map Prod.fst`. -/
 def Verifies (leafHash : L → D) (nodeHash : (Fin a → D) → D) (rt : D) (leaf : L)

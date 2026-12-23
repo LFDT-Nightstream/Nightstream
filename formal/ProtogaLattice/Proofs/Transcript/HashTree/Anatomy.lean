@@ -128,7 +128,7 @@ theorem buffered_addAt {st : DState F r c} {pre : List F} (h : Buffered st pre)
     · rw [List.getD_eq_default _ _ (by omega),
         List.getD_eq_default _ _ (by simp; omega)]
 
-/-- A rate that holds `r` buffered elements is those elements. -/
+/-- A rate starts with its buffered elements. -/
 theorem ofFn_of_buffered {st : DState F r c} {pre : List F} (h : Buffered st pre) :
     (List.ofFn st.block.1).take pre.length = pre := by
   obtain ⟨hlen, hrate⟩ := h

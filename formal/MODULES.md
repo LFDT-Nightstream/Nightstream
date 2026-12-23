@@ -2969,6 +2969,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Permutation.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Permutation.lean): Bijectivity of the v1 Poseidon2 block permutation
 * [Spec.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Spec.lean): The transcript's bytes are unambiguous, and its samplers land in their sets
 
+`ProtogaLattice/Proofs/Transcript/Hash/`
+
+* [Keccak.lean](ProtogaLattice/Proofs/Transcript/Hash/Keccak.lean): SHAKE128 and SHAKE256 output length and prefix consistency
+
 `ProtogaLattice/Spec/CCS/Encoding/`
 
 * [Coeff.lean](ProtogaLattice/Spec/CCS/Encoding/Coeff.lean): DR-010: a CCS over `ℤ_q` on a committed digit witness

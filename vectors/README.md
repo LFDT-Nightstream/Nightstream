@@ -86,6 +86,13 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## SHAKE128 and SHAKE256 XOFs
+
+[shake/shake.json](shake/shake.json) uses schema `pgl-vectors/shake/v1` with header fields `schema`, `theorems`, `count`, and `prefix_pairs`.
+[The compiled emitter](../formal/scripts/shake_vectors.lean) calls `shake128` and `shake256` directly across 54 SHAKE128 cases, 58 SHAKE256 cases, and 18 prefix pairs (each naming two cases of the same rate and input).
+Each case records `{rate, input_hex, out_len, output_hex}` where `rate` is the sponge rate in bytes (168 or 136).
+[The checker](shake_check.py) replays every output against Python `hashlib` and checks the manifest pin; [the Rust test](../crates/pgl-hash/tests/shake.rs) checks every SHAKE128 case across 1-, 2-, and 8-way batches in bytes and words and every SHAKE256 case in bytes.
+
 ## Sparse CCS applications
 
 [ccs/ccs.json](ccs/ccs.json) uses schema `pgl-vectors/ccs/v1`.
@@ -220,6 +227,11 @@ lake exe pgl-toom8x4-vectors
 ```bash
 lake exe pgl-ccs-vectors
 python3 ../vectors/ccs_check.py
+```
+
+```bash
+lake exe pgl-shake-vectors
+python3 ../vectors/shake_check.py
 ```
 
 ```bash

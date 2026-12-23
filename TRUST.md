@@ -304,6 +304,11 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
 
+### SHAKE128 and SHAKE256 sponge
+
+[`ShakeXofLengthAndPrefix`](formal/tests/Exec/ExecHash.lean) proves output length and prefix consistency for `shake128` and `shake256` from the general sponge lemmas `Keccak.length_shake` and `Keccak.take_shake`.
+No Lean theorem relates `keccakF` to FIPS 202 or to RustCrypto's Keccak-f[1600] permutation; that link rests on the 112 Lean-emitted cases in [vectors/shake/shake.json](vectors/shake/shake.json), replayed independently against Python `hashlib` by [vectors/shake_check.py](vectors/shake_check.py) and against 1-, 2-, and 8-way Rust batches by [crates/pgl-hash/tests/shake.rs](crates/pgl-hash/tests/shake.rs).
+
 ### Application CCS and step shape
 
 [The CCS tests](crates/protogalattice/src/tests/ccs_vectors.rs) compare four Lean applications with Rust, including every single-column increment, public evaluations, private cells, reference digits and setup words.

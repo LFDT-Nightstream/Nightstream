@@ -193,6 +193,8 @@ jobs:
           lake exe pgl-akita-terminal-vector
           lake exe pgl-ccs-vectors
           python3 ../vectors/ccs_check.py
+          lake exe pgl-shake-vectors
+          python3 ../vectors/shake_check.py
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors
           lake exe pgl-lane-run-vectors

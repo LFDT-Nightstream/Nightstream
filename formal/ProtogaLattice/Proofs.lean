@@ -218,5 +218,6 @@ import ProtogaLattice.Proofs.Security.StateHash.StateRecordHash
 import ProtogaLattice.Proofs.Transcript.BoundedNonce
 import ProtogaLattice.Proofs.Transcript.Duplex.PermutationWalkCapacity
 import ProtogaLattice.Proofs.Transcript.FiatShamir.Spec
+import ProtogaLattice.Proofs.Transcript.Hash.Keccak
 
 /-! # Correctness and security proofs -/

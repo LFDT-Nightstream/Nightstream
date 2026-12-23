@@ -192,6 +192,10 @@ name = "pgl-sumcheck-refinement-vectors"
 root = "scripts.sumcheck_refinement_vectors"
 
 [[lean_exe]]
+name = "pgl-shake-vectors"
+root = "scripts.shake_vectors"
+
+[[lean_exe]]
 name = "pgl-kind15-vector"
 root = "scripts.kind15_vector"
 

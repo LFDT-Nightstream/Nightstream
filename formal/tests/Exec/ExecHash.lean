@@ -1,4 +1,5 @@
-import ProtogaLattice.Implementation.Transcript.Hash.Keccak
+import ProtogaLattice.Proofs.Transcript.Hash.Keccak
+import tests.Meta.AxiomAudit
 
 /-!
 # SHAKE128 and SHAKE256 known-answer tests
@@ -9,12 +10,26 @@ function on the same input. The inputs cover the empty string, `"abc"`, and leng
 rate (135, 136, 137 and 272 for SHAKE256's 136 bytes; 167, 168, 169 and 336 for SHAKE128's 168)
 and past it (1000), with outputs of 32 to 300 bytes. Inputs other than `"abc"` are the bytes
 `i % 251` for `i < n`. Two guards check the XOF property: a shorter output is a prefix of a longer
-one.
+one. `ShakeXofLengthAndPrefix` states that property and the exact output length for every input and
+length. `scripts/shake_vectors.lean` writes these cases, and more at the rate boundaries, to
+`vectors/shake/shake.json`.
 -/
 
 namespace ProtogaLattice.Tests.ExecHash
 
 open ProtogaLattice.Exec
+
+/-- SHAKE128 and SHAKE256 return exactly the requested number of bytes, and their output at a
+shorter length is the prefix of their output at a longer length on the same input. -/
+def ShakeXofLengthAndPrefix : Prop :=
+  ∀ (msg : List UInt8) (n : Nat),
+    ((shake128 msg n).length = n ∧ (shake256 msg n).length = n) ∧
+    ∀ m, m ≤ n →
+      (shake128 msg n).take m = shake128 msg m ∧ (shake256 msg n).take m = shake256 msg m
+
+theorem shakeXofLengthAndPrefix : ShakeXofLengthAndPrefix := fun msg n =>
+  ⟨⟨length_shake128 msg n, length_shake256 msg n⟩,
+    fun _ hmn => ⟨take_shake128 msg hmn, take_shake256 msg hmn⟩⟩
 
 /-- Lowercase hex encoding of a byte list. -/
 def toHex (bytes : List UInt8) : String :=
@@ -84,3 +99,17 @@ def abc : List UInt8 := "abc".toUTF8.toList
   "34833f03ed88bb5f083ce590c7ae5af93ede33e11f53c70e47916c7044746acbdca19a73ff13905e91f8dc25ce6e41ae59fe75441bd548dda9114aca1da7180231fc22b353327cd25e00749aa277ae0fb1103ffd454d17ae8334090a8f3fb2a56df10ec63f46c91ef1d877d559b5a57b4ba9abbe4a38ef7fece7abff861c8d8554b87fd45dc83f6e41c0e2b4dc62718e0d4c20d619494947308d652f47c6db1c79d2e805989f71cfa0e79ebe54006cb264db8d31562676c89ae69c8096688764b7aa6860d89cd4034f525349661911cad72e9a924e5573ab73cd2df07f46bbfe646961dd8f9cf076176ad6b1ac6822ac6384e969edd9de60d116abf05f0baba3c79ce276461698b7eca119fe073c6bdad4492c1d44c3eb5c7da93d8323d0f4948d66aa50b27e78840e063735"
 
 end ProtogaLattice.Tests.ExecHash
+
+#audit_axioms ProtogaLattice.Tests.ExecHash.shakeXofLengthAndPrefix
+#audit_axioms ProtogaLattice.Exec.Keccak.length_rateBytes
+#audit_axioms ProtogaLattice.Exec.Keccak.length_squeeze
+#audit_axioms ProtogaLattice.Exec.Keccak.squeeze_prefix
+#audit_axioms ProtogaLattice.Exec.Keccak.le_rate_mul_blocks
+#audit_axioms ProtogaLattice.Exec.Keccak.length_take_squeeze
+#audit_axioms ProtogaLattice.Exec.Keccak.take_take_squeeze
+#audit_axioms ProtogaLattice.Exec.Keccak.length_shake
+#audit_axioms ProtogaLattice.Exec.Keccak.take_shake
+#audit_axioms ProtogaLattice.Exec.length_shake128
+#audit_axioms ProtogaLattice.Exec.length_shake256
+#audit_axioms ProtogaLattice.Exec.take_shake128
+#audit_axioms ProtogaLattice.Exec.take_shake256

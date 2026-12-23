@@ -1,58 +1,86 @@
-//! The sponge against Lean's: every known answer that `formal/tests/Exec/ExecHash.lean` guards on
-//! `shake128` and `shake256`, read from that file, so the two are checked on one list. Python's
-//! `hashlib` wrote the answers, at lengths around each rate. SHAKE128 squeezed into words must give
-//! the same answers, its words' little-endian bytes. Then SHAKE128 of two inputs at once against
-//! each alone, at every input length across three blocks.
+//! The sponge against Lean's: every case of `vectors/shake/shake.json`, which
+//! `formal/scripts/shake_vectors.lean` writes from Lean's `shake128` and `shake256`. The cases are
+//! those `formal/tests/Exec/ExecHash.lean` guards and inputs and outputs of lengths around each
+//! rate. `vectors/shake_check.py` checks the file against Python's `hashlib`. SHAKE128 must give
+//! each answer alone, beside one other input and beside seven, in every lane, in bytes and in
+//! words, whose little-endian bytes are the answer. Then SHAKE128 of two and of eight inputs at
+//! once against each alone, at input lengths across three blocks.
 
-use pgl_hash::shake::{shake128, shake256};
+use std::collections::HashMap;
+
+use pgl_hash::shake::{Output, shake128, shake256};
+use pgl_testvec::{Case, load};
+
+/// The `rate` of a SHAKE128 case (`Keccak.shake128Rate`).
+const SHAKE128: u64 = 168;
+/// The `rate` of a SHAKE256 case (`Keccak.shake256Rate`).
+const SHAKE256: u64 = 136;
 
 /// `testBytes n`: the bytes `i % 251` for `i < n`.
 fn test_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i % 251) as u8).collect()
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+/// The first `len` bytes or words of SHAKE128(`input`) from lane `lane` of `N`, whose other lanes
+/// hold other inputs of its length.
+fn shake128_in_lane<T: Output + Clone + Default, const N: usize>(input: &[u8], lane: usize, len: usize) -> Vec<T> {
+    let inputs: [Vec<u8>; N] =
+        core::array::from_fn(|k| if k == lane { input.to_vec() } else { input.iter().map(|b| b ^ ((k as u8).wrapping_mul(29) ^ 0x5a)).collect() });
+    let mut outs: [Vec<T>; N] = core::array::from_fn(|_| vec![T::default(); len]);
+    shake128(inputs.each_ref().map(Vec::as_slice), outs.each_mut().map(Vec::as_mut_slice));
+    core::mem::take(&mut outs[lane])
 }
 
-/// Each `#guard toHex (shakeN input len) ==` and the hex string on the next line.
-fn known_answers() -> Vec<(u32, Vec<u8>, usize, String)> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/tests/Exec/ExecHash.lean");
-    let text = std::fs::read_to_string(path).expect("Lean's SHAKE tests");
-    let lines: Vec<&str> = text.lines().collect();
-    let mut cases = Vec::new();
-    for (k, line) in lines.iter().enumerate() {
-        let Some(call) = line.strip_prefix("#guard toHex (shake").and_then(|l| l.strip_suffix(") ==")) else { continue };
-        let (rate, rest) = call.split_once(' ').expect("shakeN and its arguments");
-        let (input, len) = rest.rsplit_once(' ').expect("an input and a length");
-        let input = match input {
-            "abc" => b"abc".to_vec(),
-            _ => test_bytes(input.strip_prefix("(testBytes ").and_then(|n| n.strip_suffix(')')).expect("testBytes n").parse().expect("a length")),
-        };
-        let answer = lines[k + 1].trim().trim_matches('"').to_string();
-        cases.push((rate.parse().expect("128 or 256"), input, len.parse().expect("a length"), answer));
+/// SHAKE128(`input`) is `answer` from every lane of `N`, in bytes and in words.
+fn shake128_answers<const N: usize>(input: &[u8], answer: &[u8]) {
+    for lane in 0..N {
+        let bytes: Vec<u8> = shake128_in_lane::<u8, N>(input, lane, answer.len());
+        assert_eq!(bytes, answer, "SHAKE128 of {} bytes, {} out, lane {lane} of {N}", input.len(), answer.len());
+        let words: Vec<u64> = shake128_in_lane::<u64, N>(input, lane, answer.len().div_ceil(8));
+        let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).take(answer.len()).collect();
+        assert_eq!(bytes, answer, "SHAKE128 of {} bytes, {} words out, lane {lane} of {N}", input.len(), words.len());
     }
-    cases
 }
 
 #[test]
-fn lean_known_answers() {
-    let cases = known_answers();
-    assert_eq!(cases.iter().filter(|c| c.0 == 128).count(), 9, "SHAKE128 cases read");
-    assert_eq!(cases.iter().filter(|c| c.0 == 256).count(), 16, "SHAKE256 cases read");
-    for (rate, input, len, answer) in cases {
-        let mut out = vec![0u8; len];
+fn lean_vectors() {
+    let file = load("shake/shake.json");
+    assert_eq!(file.header["schema"], "pgl-vectors/shake/v1");
+    assert_eq!(file.header["count"], file.cases.len(), "cases read");
+    let mut answers = HashMap::new();
+    for case in &file.cases {
+        let (rate, input, answer) = (case.u64("rate"), case.hex("input_hex"), case.hex("output_hex"));
+        assert_eq!(answer.len() as u64, case.u64("out_len"), "SHAKE at rate {rate} of {} bytes", input.len());
         match rate {
-            128 => shake128([&input[..]], [&mut out[..]]),
-            _ => shake256(&input, &mut out),
+            SHAKE128 => {
+                shake128_answers::<1>(&input, &answer);
+                shake128_answers::<2>(&input, &answer);
+                shake128_answers::<8>(&input, &answer);
+            }
+            SHAKE256 => {
+                let mut out = vec![0u8; answer.len()];
+                shake256(&input, &mut out);
+                assert_eq!(out, answer, "SHAKE256 of {} bytes, {} out", input.len(), answer.len());
+            }
+            _ => panic!("a case at rate {rate}"),
         }
-        assert_eq!(hex(&out), answer, "SHAKE{rate} of {} bytes, {len} out", input.len());
-        if rate == 128 {
-            let mut words = vec![0u64; len.div_ceil(8)];
-            shake128([&input[..]], [&mut words[..]]);
-            let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).take(len).collect();
-            assert_eq!(hex(&bytes), answer, "SHAKE128 of {} bytes, {} words out", input.len(), words.len());
+        assert!(answers.insert((rate, input, answer.len()), answer).is_none(), "a case twice");
+    }
+    for rate in [SHAKE128, SHAKE256] {
+        let block = rate as usize;
+        for len in [0, 1, block - 1, block, block + 1, 2 * block + 1] {
+            assert!(answers.keys().any(|(r, _, n)| (*r, *n) == (rate, len)), "no case at rate {rate} with {len} bytes out");
         }
+    }
+    let pairs = Case(file.header).list("prefix_pairs");
+    for rate in [SHAKE128, SHAKE256] {
+        assert!(pairs.iter().any(|p| (p.u64("rate"), p.u64("short_len"), p.u64("long_len")) == (rate, rate, rate + 1)), "no pair past a block at rate {rate}");
+    }
+    for pair in pairs {
+        let (rate, input) = (pair.u64("rate"), pair.hex("input_hex"));
+        let (short, long) = (pair.u64("short_len") as usize, pair.u64("long_len") as usize);
+        let long_answer = &answers[&(rate, input.clone(), long)];
+        assert_eq!(long_answer[..short], answers[&(rate, input, short)][..], "rate {rate}: {short} bytes are not the first of {long}");
     }
 }
 

@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 566 targets in 85 test modules.
+- 567 targets in 86 test modules.
 - 545 depend on: choice, Quot.sound, propext.
+- 11 depend on: Quot.sound, propext.
 - 11 depend on: propext.
-- 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 1 take `ProtogaLattice.Exec.IVC.Key28.AdmittedOpeningKnowledge` as a hypothesis.
@@ -324,6 +324,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `FPrimeSamplerContractV1` | `fPrimeSamplerContractV1` | choice, Quot.sound, propext |  | `8d1b9104f1c424c4` | The DR-023 compact sampler needs no auxiliary columns, fills every row and returns the byte-derived challenge with Euclidean operator bound 128 and unit differences. |
 | `RadixSpanLayout` | `radixSpanLayout` | choice, Quot.sound, propext |  | `0fb796a5b53e20d8` | Odd balanced spans encode fitting CCS solutions at digit bound B, agree with ternary at base three and require exactly 23 base-seven digits for the v1 field. |
 | `WholeL2LogUpExtraction` | `wholeL2LogUpExtraction` | choice, Quot.sound, propext |  | `6acee8cf10614a3a` | A balanced, pole-free LogUp check covering all coefficients outside its bad set bounds the leaf, and an accepting lane tree with unit challenge differences gives whole-witness MSIS bounds at each extraction depth. |
+
+## `tests.Exec.ExecHash`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `ShakeXofLengthAndPrefix` | `shakeXofLengthAndPrefix` | Quot.sound, propext |  | `b831017ee7d328fb` | SHAKE128 and SHAKE256 return exactly the requested number of bytes, and their output at a shorter length is the prefix of their output at a longer length on the same input. |
 
 ## `tests.Exec.ExecIncremental`
 

@@ -33,7 +33,8 @@ hypothesis is what restricts `O`.
   its output state, and the augmented transition from its parts.
 * `latticeFold_honest`, `fold_books`, `first_honest`, `advance_honest`, `run_honest`,
   `prove_honest`: **every step of the honest run satisfies its step circuit.**
-* `tailSet_sat`, `length_tailSet_le`, `tailInputs_final`, `final_opens`, `final_checks`,
+* `tailSet_sat`, `length_tailSet_le`, `tailInputs_final`, `final_opens`, `final_short`,
+  `final_checks`,
   `honest_accepts`: the final proof of an honest state is accepted.
 * `StepComplete.mono`, `stepComplete_of_unchecked`: a step circuit that is complete under a
   check of the exported statement is complete under any check that implies it.
@@ -614,6 +615,15 @@ theorem final_opens (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
     exact ⟨aW.1, aW.2, by simp only [final, hnil, ite_true, hacc], rfl⟩
 
 omit [Fact (NonSquare q r)] [NeZero N] in
+/-- **The honest final proof's pending lists hold at most `cap` public inputs a kind**: a
+kind's book has as many pending instances as its slot's depth, which is within the cap. -/
+theorem final_short (G : R.Certifier) (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    {ps : R.ProverState} (htracks : ps.Tracks R) : (R.final G O ps).Short R := fun kind => by
+  show ((ps.book kind).pending.map Prod.fst).length ≤ X.cap
+  rw [List.length_map, htracks.count]
+  exact htracks.within kind
+
+omit [Fact (NonSquare q r)] [NeZero N] in
 /-- **The honest final proof passes the final verifier's calls** on `O`: the compiled verifier
 accepts each kind's tail certificate, and the decider accepts the accumulator it reads, for
 compiled steps whose codes extend `C₀` on trees of at least `2^ν` leaves. -/
@@ -669,7 +679,7 @@ theorem honest_accepts {H : TwoSlot.Prover X.shape} (hsys : X.Compiles R.steps)
   · exact R.final_checks hsys hG hcode hnA h.tracks h.books h.one h.sat
   · intro p hp
     obtain rfl := Option.some.inj hp
-    exact R.final_opens hsys hG hwidth h.tracks h.books h.one h.sat
+    exact ⟨R.final_opens hsys hG hwidth h.tracks h.books h.one h.sat, R.final_short G O h.tracks⟩
 
 end Final
 

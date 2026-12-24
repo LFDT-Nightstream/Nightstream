@@ -302,7 +302,7 @@ theorem ideal_knowledgeSound_trace {lay : ∀ kind, R.Layout kind}
         R.ideal_col sound ranged hsys hcap hq j z0 zi U kind x w hj hU h hne hh)
       hstep hfl hfn hal han hfr had har hr hw hmid hA bound)
   simp only [mem_filter, mem_univ, true_and] at hσ ⊢
-  exact ⟨hσ.1, fun hv => hσ.2 (R.idealValid_of_valid hv)⟩
+  exact ⟨hσ.1.1, fun hv => hσ.2 (R.idealValid_of_valid hv)⟩
 
 open Classical in
 /-- **Under a bound on the collisions that the extractor returns, an accepted ideal claim has a

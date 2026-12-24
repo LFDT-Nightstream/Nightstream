@@ -60,8 +60,8 @@ input of zeros would have one hash.
 * `InRange`, `SpongeCollision`: collisions between hash inputs in range.
 * `Layout`, `Verified`, `Certified`, `StepSound`, `StepRanged`, `StepComplete`: what the scheme
   asks of each step circuit, deployed or ideal.
-* `Final`, `tailInputs`, `Final.Opens`, `CompiledStep.tailCheckM`, `finalCheckM`, `claimCheckM`,
-  `RAccepts`: **the deployed final verifier**.
+* `Final`, `tailInputs`, `Final.Opens`, `Final.Short`, `CompiledStep.tailCheckM`, `finalCheckM`,
+  `claimCheckM`, `RAccepts`: **the deployed final verifier**.
 * `shape`, `state`, `assignment`, `ideal`: **variant R as the state and the ideal scheme of
   `Spec.IVC.Scheme.TwoSlotIdealAbstract`**, the second with a layout for each step circuit.
 * `IdealFinal`, `Final.withExports`, `withExports`, `IdealAccepts`: **the ideal final
@@ -565,6 +565,14 @@ structure Final.Opens (f : R.Final) (U : Running X.shape.Acc × RState q)
     ∀ d, U.2.hacc.get kind = some d → ∃ a W, f.last kind = some (a, W) ∧ R.accHash kind a = d
 
 omit [Fact (NonSquare q r)] [NeZero N] in
+/-- **Each kind's pending list of a final proof holds at most `cap` public inputs.** A slot is
+refreshed once its depth reaches the cap, so the honest prover's lists are within it
+(`ProverState.Tracks`). Both final verifiers check it: without it a claim with a long pending
+list makes the verifier hash without bound. -/
+def Final.Short (f : R.Final) : Prop :=
+  ∀ kind, (f.pending kind).length ≤ X.cap
+
+omit [Fact (NonSquare q r)] [NeZero N] in
 /-- **The calls of the deployed final verifier**: for the light kind and then the refresh kind,
 the compiled verifier on the tail certificate if there is one and the decider on the accumulator
 it reads if there is one. -/
@@ -583,14 +591,14 @@ noncomputable def claimCheckM (claim : Claim R.types (Slots X.shape.AccWitness �
 /-- **The deployed final verifier of variant R**, on the permutation `O`: the verifier of
 Construction 2 with the two-slot final check on both lattice witnesses, at most one tail
 certificate a kind checked by the compiled verifier, one decider a kind, the openings of the
-pending and accumulator digests of the last running instance (`Final.Opens`), and a step count
-below `q`. It reads no exported certificate, and neither the proof nor the calls grow with the
-number of steps. -/
+pending and accumulator digests of the last running instance (`Final.Opens`) by pending lists
+of at most `cap` public inputs a kind (`Final.Short`), and a step count below `q`. It reads no
+exported certificate, and neither the proof nor the calls grow with the number of steps. -/
 def RAccepts (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
     (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) : Prop :=
   R.scheme.Accepts (fun n U p => X.finalCheck n U.1 p.1) claim ∧
     (R.claimCheckM claim).run O = true ∧
-    (∀ p, claim.proof = some p → p.decider.2.Opens R p.running p.fresh) ∧
+    (∀ p, claim.proof = some p → p.decider.2.Opens R p.running p.fresh ∧ p.decider.2.Short R) ∧
     claim.steps < q
 
 /-! ## The ideal scheme -/
@@ -653,13 +661,15 @@ def withExports (E : ∀ kind, List (R.Cert kind))
 
 /-- **The ideal final verifier of variant R**, the minimal one, on the permutation `O`:
 `Protocols.IVC.IdealAccepts` at the state of variant R with the two-slot final check on both
-lattice witnesses and the limit `q` on the step count. It checks the compiled verifier on each
-of at most `bound kind` supplied certificates of each kind, whose statements open the kind's
-export digest in the last running instance, and on the tail certificate, with one decider a
-kind. It reads no layout of a step circuit. -/
+lattice witnesses and the limit `q` on the step count, and pending lists of at most `cap`
+public inputs a kind, as the deployed final verifier asks (`Final.Short`). It checks the
+compiled verifier on each of at most `bound kind` supplied certificates of each kind, whose
+statements open the kind's export digest in the last running instance, and on the tail
+certificate, with one decider a kind. It reads no layout of a step circuit. -/
 def IdealAccepts (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (bound : CircuitKind → ℕ)
     (claim : Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)) : Prop :=
-  Protocols.IVC.IdealAccepts R.state (fun n U p => X.finalCheck n U.1 p) O bound q claim
+  Protocols.IVC.IdealAccepts R.state (fun n U p => X.finalCheck n U.1 p) O bound q claim ∧
+    ∀ p, claim.proof = some p → ∀ kind, (p.decider.2.pending kind).length ≤ X.cap
 
 /-- **What the ideal scheme's extractor may return for a claim**: the witnesses of a valid run
 of the claim's length from `z_0` to `z_n`, or a collision of a fixed sponge hash on two

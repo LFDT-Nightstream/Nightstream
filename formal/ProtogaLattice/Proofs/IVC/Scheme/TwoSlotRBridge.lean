@@ -124,10 +124,10 @@ theorem idealAccepts_withExports_iff (O : Block (ZMod q) rt cp → Block (ZMod q
       IVC.Scheme.Accepts, idealClaimCheckM, idealFinal, claimCheckM, Option.map_some,
       Option.some.injEq, forall_eq', R.run_idealCheckM_withExports, R.opens_withExports_iff]
     constructor
-    · rintro ⟨hacc, ⟨hlen, hver, hfin⟩, ⟨hopen, hexp⟩, hq⟩
-      exact ⟨⟨hacc, hfin, hopen, hq⟩, hlen, hver, hexp⟩
-    · rintro ⟨⟨hacc, hfin, hopen, hq⟩, hlen, hver, hexp⟩
-      exact ⟨hacc, ⟨hlen, hver, hfin⟩, ⟨hopen, hexp⟩, hq⟩
+    · rintro ⟨⟨hacc, ⟨hlen, hver, hfin⟩, ⟨hopen, hexp⟩, hq⟩, hshort⟩
+      exact ⟨⟨hacc, hfin, ⟨hopen, hshort⟩, hq⟩, hlen, hver, hexp⟩
+    · rintro ⟨⟨hacc, hfin, ⟨hopen, hshort⟩, hq⟩, hlen, hver, hexp⟩
+      exact ⟨⟨hacc, ⟨hlen, hver, hfin⟩, ⟨hopen, hexp⟩, hq⟩, hshort⟩
 
 /-- **Deployed acceptance with the certificates gives ideal acceptance.** Let the deployed final
 verifier accept a claim on `O`, and let `E` be for each kind a list of at most `bound kind`

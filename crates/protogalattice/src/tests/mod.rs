@@ -18,6 +18,7 @@ mod compress_final;
 mod ct_timing;
 mod encoding;
 mod golden;
+mod ivc_compiler_vectors;
 mod key28_vectors;
 mod lane;
 mod lane_ivc;

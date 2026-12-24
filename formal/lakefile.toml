@@ -101,6 +101,7 @@ roots = [
   "tests.Exec.ExecLaneReuseFourPoint",
   "tests.Exec.ExecDuplex",
   "tests.Exec.ExecCCS",
+  "tests.Exec.ExecCompiler",
   "tests.Exec.ExecFiatShamir",
   "tests.Exec.ExecChallenge",
   "tests.Exec.ExecMerged",
@@ -209,6 +210,10 @@ root = "scripts.wire_envelope_vectors"
 [[lean_exe]]
 name = "pgl-reference-apps-vectors"
 root = "scripts.reference_apps_vectors"
+
+[[lean_exe]]
+name = "pgl-ivc-compiler-vectors"
+root = "scripts.ivc_compiler_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

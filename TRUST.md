@@ -304,6 +304,12 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
 
+### General IVC compiler and circuit-encoding compatibility
+
+[`CompilerCompatibilityBridge`](formal/tests/Exec/ExecCompiler.lean) connects canonical straight-line source decoding (`Program.readSource`), lane-block compilation, compiled CCS satisfaction (`satC_compile_iff`), left-inverse CCS word readback (`decodeCCS_ccsWords`, where `decodeCCS` discards the first three header words whereas Rust `Ccs::from_bytes` validates them), `CellBlock.WellFormed`, and `v1_laneAssembleCells` in Lean.
+Rust has no straight-line source-program compiler; [crates/protogalattice/src/tests/ivc_compiler_vectors.rs](crates/protogalattice/src/tests/ivc_compiler_vectors.rs) injects Lean's compiled cells via the `#[cfg(test)]` hook `StepCircuit::with_matrices` to check parity of `Ccs::unpadded`, `Ccs::words`, `Ccs::from_bytes`, row evaluation, and `LaneAssembly::new` placement at a small 8192×128 lane cube (fixed offsets `4, 26, 1, 41`, exercising generic `assembleCells` rather than noncomputable `v1LaneAlone`).
+In [vectors/ivc_compiler/compiler.json](vectors/ivc_compiler/compiler.json), the six malformed source-word cases are checked by Lean and [vectors/ivc_compiler_check.py](vectors/ivc_compiler_check.py) only, the five malformed CCS encodings are also checked in Rust via `Ccs::from_bytes`, and the assembly cell-rule/span/width rejections are Rust-side checks without Lean-emitted negative verdicts.
+
 ### Built-in reference applications
 
 [`BlockCCS`](formal/tests/Exec/ExecReferenceApps.lean) and [`ReferenceAppsTransition`](formal/tests/Exec/ExecReferenceApps.lean) prove exact transition soundness and completeness for `counterBlock`, `inverseBlock`, and `chainApp` in Lean (`counterApp_holds_iff`, `inverseApp_holds_iff`, `inverseApp_transition`) and tie block row satisfaction directly to compiled CCS satisfaction (`Block.satC_compileCells_iff`).

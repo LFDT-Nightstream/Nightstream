@@ -77,6 +77,12 @@ Two representation boundaries remain explicit.
 First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
 Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
 
+## General IVC compiler
+
+[ExecCompiler](tests/Exec/ExecCompiler.lean) ties canonical straight-line source decoding, four-word lane-block compilation, compiled CCS satisfaction, left-inverse `ccsWords` readback (`decodeCCS` discards the first three header words while Rust `Ccs::from_bytes` validates power-of-two sizes, log bounds, non-empty terms, and state-width bounds), `CellBlock.WellFormed`, and `v1_laneAssembleCells` into a single audited target.
+Because Rust has no straight-line program compiler, [ivc_compiler_vectors.rs](../crates/protogalattice/src/tests/ivc_compiler_vectors.rs) constructs a test block via `#[cfg(test)]` `StepCircuit::with_matrices` and tests generic `assembleCells` placement on a small 8192×128 cube rather than noncomputable `v1LaneAlone`.
+Malformed source encodings are checked by Lean and [ivc_compiler_check.py](../vectors/ivc_compiler_check.py) only; Rust checks the five malformed CCS encodings via `Ccs::from_bytes` and exercises `LaneAssembly::new` cell-rule, span, and state-width rejections as Rust-side checks.
+
 ## Built-in reference applications
 
 [ExecReferenceApps](tests/Exec/ExecReferenceApps.lean) proves transition soundness and completeness for `counterBlock`, `inverseBlock` (with two private inputs enforcing `a * b = 1`), and `chainApp`, and links block row satisfaction to compiled CCS satisfaction.

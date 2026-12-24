@@ -3226,6 +3226,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecChallenge.lean](tests/Exec/ExecChallenge.lean): DR-023's challenge decoder: known answers and its law
 * [ExecChange.lean](tests/Exec/ExecChange.lean): DR-039. Three Starstream spends under the v1 lane protocol
 * [ExecCircuit.lean](tests/Exec/ExecCircuit.lean): The circuit framework: rows `a · b + s⁷ = c`, the bridge to v1's CCS, and Poseidon2 re-proved in it
+* [ExecCompiler.lean](tests/Exec/ExecCompiler.lean): Four-word source programs, compiled witnesses and v1 lane assembly
 * [ExecCompressionBinding.lean](tests/Exec/ExecCompressionBinding.lean): Verification key binding, run profiles and fresh-only transcript separation
 * [ExecDirectFile.lean](tests/Exec/ExecDirectFile.lean): DR-038 direct file framing and replay on registered v1 one-step lanes
 * [ExecDirectFresh.lean](tests/Exec/ExecDirectFresh.lean): Direct-assignment fresh-only compression targets and axiom audit

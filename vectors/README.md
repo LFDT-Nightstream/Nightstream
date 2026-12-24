@@ -86,6 +86,12 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## General IVC compiler and circuit encoding
+
+[ivc_compiler/compiler.json](ivc_compiler/compiler.json) uses schema `pgl-vectors/ivc_compiler/v1`.
+[The compiled emitter](../formal/scripts/ivc_compiler_vectors.lean) runs the proved straight-line compiler across four programs, eight positive executions, 54 witness mutations, and 11 malformed source and CCS encodings.
+[The checker](ivc_compiler_check.py) independently decodes the source words, compiles the rows and setup words, verifies every positive and negative witness, and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/ivc_compiler_vectors.rs) verifies `Ccs::unpadded`, `Ccs::words`, witness satisfaction, and `LaneAssembly::new` placement and error rejections.
+
 ## Built-in reference applications
 
 [reference_apps/apps.json](reference_apps/apps.json) uses schema `pgl-vectors/reference_apps/v1`.
@@ -276,6 +282,11 @@ python3 ../vectors/wire_envelope_check.py
 ```bash
 lake exe pgl-reference-apps-vectors
 python3 ../vectors/reference_apps_check.py
+```
+
+```bash
+lake exe pgl-ivc-compiler-vectors
+python3 ../vectors/ivc_compiler_check.py
 ```
 
 ```bash

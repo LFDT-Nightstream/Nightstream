@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 571 targets in 89 test modules.
-- 549 depend on: choice, Quot.sound, propext.
+- 572 targets in 90 test modules.
+- 550 depend on: choice, Quot.sound, propext.
 - 11 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -214,6 +214,12 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `CircuitBridge` | `circuitBridge` | choice, Quot.sound, propext |  | `b2f97d8525dfbfdd` | The compiled CCS of a program's rows has the terms `a · b − c + s⁷`. |
 | `Poseidon2Circuit` | `poseidon2Circuit` | choice, Quot.sound, propext |  | `ef22c00ad2fec94c` | Poseidon2's permutation as a program on input forms, with `α = 7` and a width divisible by `4`: its rows imply that its output forms evaluate to `permute` of the inputs; for inputs that depend only on the columns below its start, the prover's assignment changes only its own columns and makes every row hold; and it allocates one column per S-box. |
+
+## `tests.Exec.ExecCompiler`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CompilerCompatibilityBridge` | `compilerCompatibilityBridge` | choice, Quot.sound, propext |  | `d83d6f72a47ef5c0` | Canonical four-word programs and their compiled blocks have identical transitions, with exact CCS readback and ordered cells that assemble into v1's F' when the rows, columns and spans fit. |
 
 ## `tests.Exec.ExecCompressionBinding`
 

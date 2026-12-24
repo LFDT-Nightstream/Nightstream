@@ -217,7 +217,7 @@ def rStepLayout (G : ∀ kind, FoldGadget (stepShape X h8) kind) (T : RConsts)
       fun j => (sideAt ((stepInSlot (G kind)).width + 13) j).eval E
     (⟨inp.key, inp.iteration, inp.z0, inp.zi, (inp.running, e), inp.fresh, inp.witness,
         (inp.proof, o.2.eval E)⟩,
-      ⟨out.zNext,
+      ⟨fun j => ((inputForms (G kind)).zNext j).eval E,
         (out.runningNext,
           if inp.iteration = 0 then (rVariant X h8 G T Ms lays words Z S hold).init
           else (rVariant X h8 G T Ms lays words Z S hold).next inp.running e inp.fresh

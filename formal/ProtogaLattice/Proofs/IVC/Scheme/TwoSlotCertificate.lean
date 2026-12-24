@@ -179,7 +179,7 @@ zero accumulator, which no theorem reads. -/
 def claimChain (kind : CircuitKind)
     (c : Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs)) : (Zs kind).CertChain :=
   match c.proof with
-  | none => ⟨⟨0, ⟨0, 0, 0, 0, 0⟩⟩, [], ⟨⟨0, 0⟩, fun _ => []⟩⟩
+  | none => ⟨⟨0, ⟨0, 0, 0, 0, 0⟩⟩, [], ⟨0, 0⟩⟩
   | some p => p.decider.2.chains kind
 
 variable (Zs) in

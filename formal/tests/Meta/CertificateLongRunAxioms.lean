@@ -6,6 +6,17 @@ import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L -/
 
+#audit_axioms ProtogaLattice.RoK.OracleComp.run_collect
+#audit_axioms ProtogaLattice.RoK.OracleComp.mem_trace_collect
+#audit_axioms ProtogaLattice.RoK.OracleComp.queryBound_collect
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.run_rootM
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.rootCalls_succ
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.rootCalls_eq
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_rootM
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.mem_trace_rootM_of_openOn
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.run_commitM
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_commitM
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.mem_trace_commitM_of_openAt
 #audit_axioms ProtogaLattice.RoK.not_traceEscapes_of_revealed
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.not_traceEscapes_append_of_mem
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_append_of_mem
@@ -40,7 +51,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_chainBad_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.CertChain.extract_sat_of_not_chainBad
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.certChain_sound
-#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_openAt
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.decideM_complete
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.chain_complete
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.CertChain.checkM_complete

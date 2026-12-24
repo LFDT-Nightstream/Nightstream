@@ -1,4 +1,5 @@
 import ProtogaLattice.Spec.Accumulation.Hash.Compiled
+import ProtogaLattice.Spec.Transcript.HashTree.Root
 
 /-!
 # A chain of certificates of the compiled accumulation step
@@ -19,13 +20,12 @@ accumulator `start`.
   certificate's statement, new accumulator and proof.
 * `verifyAll`: the compiled verifier on every certificate in turn. It does not stop at a
   rejection, so its calls are the calls of every certificate.
-* `Opening`, `Opening.Checks`, `decideM`: the decider on the last accumulator. It reads the
-  accumulated witness and an authentication path for every symbol of its word, checks that every
-  path has the tree's height before it hashes one, checks every path against the root, and
-  checks the code and the claim. Construction 10.4's decider recommits to the word instead. The
-  two accept the same witnesses off a digest collision, and this one puts the calls of every
-  honest opening in the trace, which the reader of `RelaxedAcc` needs. It costs `2^ν` paths
-  where a tree costs about `2^ν · arity / (arity − 1)` hashes.
+* `commitWordM`, `decideM`: the decider on the last accumulator, Construction 10.4's with the
+  commitment recomputed through the permutation. It reads the accumulated witness, rejects before
+  any call a tree with fewer leaves than the word has symbols, recomputes the root of the tree
+  over the word's symbols, and compares it with the accumulator's root, the word with the
+  message's encoding and the claim with the word. Its calls are one hash a node of the tree, and
+  they hold the calls of the honest path to every symbol, which the reader of `RelaxedAcc` needs.
 * `CertChain`, `CertChain.entry`, `CertChain.checkM`: a slot's chain with its decider part, its
   `i`-th certificate as the compiled verifier reads it, and the check of the
   final verifier of variant L on it: at most `bound` certificates, every one verified, and the
@@ -73,36 +73,6 @@ def chain (start : AccInstance Z.acc.Digest K m κ ν) :
   | [] => []
   | C :: Cs => (C.statement start, C.new, C.proof) :: chain C.new Cs
 
-/-- The decider's part of a final proof for one slot: the witness of the last accumulator and an
-authentication path for each symbol of its word. -/
-structure Opening where
-  witness : AccWitness K k ν
-  paths : Fin (2 ^ ν) → List (Step Z.acc.Digest Z.acc.arity)
-
-variable {Z}
-
-/-- The row of the tree at position `j`: the coordinates of the word's symbol there. -/
-def Opening.leaf (D : Z.Opening) (j : Fin (2 ^ ν)) : Z.acc.Leaf :=
-  Z.coords ((cubeWord ν).symm D.witness.word j)
-
-/-- Every path has the tree's height. The decider rejects any other opening before it hashes. -/
-def Opening.Shaped (D : Z.Opening) : Prop :=
-  ∀ j, (D.paths j).length = Z.accHeight
-
-/-- What the decider checks without the permutation: path `j` leads to position `j`, the word
-encodes the message, and the accumulator's claim holds of the word. -/
-def Opening.Checks (D : Z.Opening) (a : AccInstance Z.acc.Digest K m κ ν) : Prop :=
-  (∀ j : Fin (2 ^ ν), (D.paths j).map Prod.fst = digits Z.acc.arity Z.accHeight j) ∧
-    Z.step.code.encode D.witness.msg = D.witness.word ∧
-    a.claim.Holds Z.step.code Z.step.system D.witness.word
-
-/-- The openings that the decider checks against the root `rt`: every symbol of the word. -/
-def Opening.openings (D : Z.Opening) (rt : Z.acc.Digest) :
-    List (Z.acc.Digest × Z.acc.Leaf × List (Step Z.acc.Digest Z.acc.arity)) :=
-  List.ofFn fun j => (rt, D.leaf j, D.paths j)
-
-variable (Z)
-
 section Verifier
 
 variable [DecidableEq F]
@@ -114,23 +84,31 @@ noncomputable def verifyAll :
   | [] => .pure true
   | o :: os => (Z.verify o.1 o.2.1 o.2.2).bind fun b => (fun bs => b && bs) <$> verifyAll os
 
+/-- The commitment to a word on the cube recomputed from its symbols, a computation whose queries
+are the permutation's calls: on `O` it returns `treeCommit Z.acc O Z.accHeight Z.coords f`. -/
+def commitWordM (f : (Fin ν → Bool) → K) : BlockComp F r c Z.acc.Digest :=
+  Z.acc.commitM Z.accHeight fun j => Z.coords ((cubeWord ν).symm f j)
+
 open Classical in
 /-- **The decider on an accumulator**, a computation whose queries are the permutation's calls:
-reject an opening with a path that does not have the tree's height, check every symbol's path
-against the root, and check the code and the claim. -/
-noncomputable def decideM (a : AccInstance Z.acc.Digest K m κ ν) (D : Z.Opening) :
+reject a tree that has fewer than `2^ν` leaves, recompute the commitment to the witness's word,
+and check it against the accumulator's root, the word against the code and the claim against the
+word. Without the first check a symbol past the tree's last leaf would not be under the root. -/
+noncomputable def decideM (a : AccInstance Z.acc.Digest K m κ ν) (W : AccWitness K k ν) :
     BlockComp F r c Bool :=
-  if D.Shaped then
-    (opensM Z.acc (D.openings a.root)).bind fun b => .pure (b && decide (D.Checks a))
+  if 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight then
+    (Z.commitWordM W.word).bind fun rt =>
+      .pure (decide (a.root = rt ∧ Z.step.code.encode W.msg = W.word ∧
+        a.claim.Holds Z.step.code Z.step.system W.word))
   else .pure false
 
 end Verifier
 
-/-- A slot's chain of certificates with the decider's part for its last accumulator. -/
+/-- A slot's chain of certificates with the decider's witness for its last accumulator. -/
 structure CertChain where
   start : AccInstance Z.acc.Digest K m κ ν
   certs : List Z.Certificate
-  opening : Z.Opening
+  witness : AccWitness K k ν
 
 variable {Z}
 
@@ -153,7 +131,7 @@ noncomputable def CertChain.checkM [DecidableEq F] (bound : ℕ) (L : Z.CertChai
     BlockComp F r c Bool :=
   if L.certs.length ≤ bound then
     (Z.verifyAll (Z.chain L.start L.certs)).bind fun b =>
-      (Z.decideM L.last L.opening).bind fun d => .pure (b && d)
+      (Z.decideM L.last L.witness).bind fun d => .pure (b && d)
   else .pure false
 
 variable (Z)
@@ -188,6 +166,6 @@ noncomputable def CertChain.extract [DecidableEq F] [DecidableEq K] (L : Z.CertC
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (O : Block F r c → Block F r c) (tr : List (PermQuery (Block F r c) × Block F r c)) :
     List (Fin Z.fresh.width → Fin k → F) :=
-  (Z.extractChain C₀ ec O tr L.start L.certs L.opening.witness.word).1
+  (Z.extractChain C₀ ec O tr L.start L.certs L.witness.word).1
 
 end ProtogaLattice.Protocols.HashAccumulation.CompiledStep

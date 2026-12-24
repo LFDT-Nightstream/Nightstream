@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Trace
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
+import ProtogaLattice.Proofs.Transcript.HashTree.Root
 
 /-!
 # The chain of certificates: the calls of its check, and extraction along it
@@ -14,14 +15,16 @@ Everything here is about one permutation `σ` and one trace `tr` of it. No proba
 * `run_verifyAll`, `mem_trace_verifyAll`, `queryBound_verifyAll`, `length_chain`: the verifier of
   a chain accepts when every certificate is accepted, its calls hold every certificate's, and
   they number at most `verifyCalls r` a certificate.
-* `run_decideM`, `trace_decideM`, `queryBound_decideM`: the decider accepts when the opening is
-  shaped, every path verifies and the pure checks hold; its calls are the paths', at most
-  `2^ν · pathCalls`.
+* `run_decideM`, `trace_decideM`, `decideCalls`, `queryBound_decideM`: the decider accepts when
+  the tree has a leaf for every symbol and the accumulator is in the accumulation relation with
+  the tree's commitment on `O`; its calls are those of recomputing the commitment, at most
+  `rootCalls` at the tree's height, one hash a node.
 * `CertChain.run_checkM`, `CertChain.mem_trace_checkM_verify`,
   `CertChain.mem_trace_checkM_decide`, `CertChain.queryBound_checkM`: the same for the check of
   a slot's chain, at most `chainCalls r bound` calls on every chain.
 * `readAcc_eq_of_decideM`: on a trace with no escape of `treeEsc` that holds the decider's
-  calls, an accepted opening's word is the word read under the accumulator's root.
+  calls, an accepted witness's word is the word read under the accumulator's root. The decider
+  opens no path: its calls hold the calls of the honest path to every symbol.
 * `extractChain_sat`: **the chain lemma.** If every certificate of a chain is accepted on `σ`,
   the outcome each names on `tr` has `Extracts`, and a codeword within the radius of the word
   read under the last accumulator's root has the last claim, then the chain's extractor returns,
@@ -87,45 +90,43 @@ theorem queryBound_verifyAll (hr : 0 < r) (hw : 0 < Z.acc.width) (hmid : 0 < Z.m
 
 variable {Z}
 
-/-- The decider accepts on `O` exactly when the opening's paths have the tree's height, every
-path verifies against the root, and the pure checks hold. -/
+/-- **The decider accepts on `O` exactly when** the tree has a leaf for each of the word's `2^ν`
+symbols and the accumulator and the witness are in Construction 10.4's accumulation relation
+with the tree's commitment on `O`. -/
 theorem run_decideM (O : Block F r c → Block F r c) (a : AccInstance Z.acc.Digest K m κ ν)
-    (D : Z.Opening) :
-    (Z.decideM a D).run O = true ↔
-      D.Shaped ∧ (∀ j, Z.acc.VerifiesOn O a.root (D.leaf j) (D.paths j)) ∧ D.Checks a := by
-  by_cases hD : D.Shaped
-  · simp only [decideM, hD, ↓reduceIte, OracleComp.run_bind, OracleComp.run_pure',
-      Bool.and_eq_true, decide_eq_true_eq, opensM_run, true_and]
-    refine and_congr ?_ Iff.rfl
-    simp [Opening.openings, List.mem_ofFn]
-  · simp [decideM, hD]
+    (W : AccWitness K k ν) :
+    (Z.decideM a W).run O = true ↔
+      2 ^ ν ≤ Z.acc.arity ^ Z.accHeight ∧
+        AccRelation (treeCommit Z.acc O Z.accHeight Z.coords) Z.step.code Z.step.system a W := by
+  by_cases hn : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight
+  · simp only [decideM, hn, ↓reduceIte, OracleComp.run_bind, OracleComp.run_pure',
+      decide_eq_true_eq, true_and, commitWordM, Z.acc.run_commitM]
+    rfl
+  · simp [decideM, hn]
 
-/-- The calls of the decider on a shaped opening are the calls of its paths. -/
+/-- The calls of the decider on a tree with a leaf for every symbol are the calls of recomputing
+the commitment to the witness's word. -/
 theorem trace_decideM (O : Block F r c → Block F r c) (a : AccInstance Z.acc.Digest K m κ ν)
-    {D : Z.Opening} (hD : D.Shaped) :
-    (Z.decideM a D).trace O =
-      (D.openings a.root).flatMap fun o => (Z.acc.pathDigestM o.2.1 o.2.2).trace O := by
-  simp only [decideM, hD, ↓reduceIte, OracleComp.trace_bind, trace_opensM]
+    (W : AccWitness K k ν) (hn : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight) :
+    (Z.decideM a W).trace O = (Z.commitWordM W.word).trace O := by
+  simp only [decideM, hn, ↓reduceIte, OracleComp.trace_bind]
   simp [OracleComp.trace]
 
 variable (Z) in
-/-- The decider's calls at rate `r`: one path of the accumulator's tree for each symbol. -/
+/-- The decider's calls at rate `r`: one leaf hash for each leaf of the accumulator's tree and
+one node hash for each node above them. -/
 def decideCalls (r : ℕ) : ℕ :=
-  2 ^ ν * Z.acc.pathCalls r Z.accHeight
+  Z.acc.rootCalls r Z.accHeight
 
-/-- The decider calls the permutation at most `decideCalls r` times on every opening. -/
-theorem queryBound_decideM (a : AccInstance Z.acc.Digest K m κ ν) (D : Z.Opening) :
-    (Z.decideM (r := r) a D).QueryBound (Z.decideCalls r) := by
-  by_cases hD : D.Shaped
-  · have hopen := queryBound_opensM (r := r) Z.acc Z.accHeight (D.openings a.root) fun o ho => by
-      obtain ⟨j, rfl⟩ := (List.mem_ofFn' _ _).mp ho
-      exact hD j
-    have hlen : (D.openings a.root).length = 2 ^ ν := by simp [Opening.openings]
-    rw [hlen] at hopen
-    simp only [decideM, hD, ↓reduceIte]
-    exact (hopen.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun b (_ : True) =>
-      OracleComp.QueryBound.pure _ 0).mono (Nat.le_refl _)
-  · simp only [decideM, hD, ↓reduceIte]
+/-- The decider calls the permutation at most `decideCalls r` times on every witness. -/
+theorem queryBound_decideM (a : AccInstance Z.acc.Digest K m κ ν) (W : AccWitness K k ν) :
+    (Z.decideM (r := r) a W).QueryBound (Z.decideCalls r) := by
+  by_cases hn : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight
+  · simp only [decideM, hn, ↓reduceIte]
+    exact ((Z.acc.queryBound_commitM Z.accHeight _).bind
+      (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun rt (_ : True) =>
+        OracleComp.QueryBound.pure _ 0).mono (Nat.le_refl _)
+  · simp only [decideM, hn, ↓reduceIte]
     exact .pure _ _
 
 /-! ## The check of a slot's chain -/
@@ -137,7 +138,7 @@ theorem CertChain.run_checkM (O : Block F r c → Block F r c) (bound : ℕ) (L 
     (L.checkM bound).run O = true ↔
       L.certs.length ≤ bound ∧
         (∀ o ∈ Z.chain L.start L.certs, (Z.verify o.1 o.2.1 o.2.2).run O = true) ∧
-        (Z.decideM L.last L.opening).run O = true := by
+        (Z.decideM L.last L.witness).run O = true := by
   by_cases hL : L.certs.length ≤ bound
   · simp [CertChain.checkM, hL, run_verifyAll]
   · simp [CertChain.checkM, hL]
@@ -155,7 +156,7 @@ theorem CertChain.mem_trace_checkM_verify (O : Block F r c → Block F r c) {bou
 /-- The calls of the check of a chain of at most `bound` certificates hold the decider's. -/
 theorem CertChain.mem_trace_checkM_decide (O : Block F r c → Block F r c) {bound : ℕ}
     {L : Z.CertChain} (hL : L.certs.length ≤ bound) {p : Block F r c × Block F r c}
-    (hp : p ∈ (Z.decideM L.last L.opening).trace O) : p ∈ (L.checkM bound).trace O := by
+    (hp : p ∈ (Z.decideM L.last L.witness).trace O) : p ∈ (L.checkM bound).trace O := by
   simp only [CertChain.checkM, hL, ↓reduceIte, OracleComp.trace_bind, List.mem_append]
   exact Or.inr (Or.inl hp)
 
@@ -175,7 +176,7 @@ theorem CertChain.queryBound_checkM (hr : 0 < r) (hw : 0 < Z.acc.width) (hmid : 
     rw [Z.length_chain] at hall
     refine ((hall.mono (Nat.mul_le_mul_right _ hL)).bind
       (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun b (_ : True) =>
-        (queryBound_decideM L.last L.opening).bind
+        (queryBound_decideM L.last L.witness).bind
           (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun d (_ : True) =>
             OracleComp.QueryBound.pure _ 0).mono ?_
     unfold chainCalls
@@ -189,24 +190,25 @@ variable [Fintype F] {σ : Perm (Block F r c)}
   {tr : List (PermQuery (Block F r c) × Block F r c)} {roots : Finset (Fin c → F)}
 
 /-- **The decider's word is the word read under the root.** On a trace of `σ` with no escape of
-`treeEsc` that holds the decider's calls, if the decider accepts an opening, the word read under
-the accumulator's root is the opening's word. -/
+`treeEsc` that holds the decider's calls, if the decider accepts a witness, the word read under
+the accumulator's root is the witness's word. -/
 theorem readAcc_eq_of_decideM (hal : Z.acc.leafRoot ∈ roots) (han : Z.acc.nodeRoot ∈ roots)
     (had : 0 < Z.acc.digest) (har : Z.acc.digest ≤ r) (htr : ∀ e ∈ tr, e.2 = answer σ e.1)
     (hEa : ¬ TraceEscapes (treeEsc roots (digestOf Z.acc.digest)) [] tr)
-    {a : AccInstance Z.acc.Digest K m κ ν} {D : Z.Opening}
-    (hrun : (Z.decideM a D).run σ = true)
-    (hin : ∀ p ∈ (Z.decideM a D).trace σ, p ∈ known [] tr) :
-    Z.readAcc tr a.root = D.witness.word := by
-  obtain ⟨hD, hver, hpos, -, -⟩ := (run_decideM σ a D).mp hrun
+    {a : AccInstance Z.acc.Digest K m κ ν} {W : AccWitness K k ν}
+    (hrun : (Z.decideM a W).run σ = true)
+    (hin : ∀ p ∈ (Z.decideM a W).trace σ, p ∈ known [] tr) :
+    Z.readAcc tr a.root = W.word := by
+  obtain ⟨hn, hroot, -, -⟩ := (run_decideM σ a W).mp hrun
   funext p
   have hread := Z.acc.readWord_eq_of_opensOn (n := 2 ^ ν) (h := Z.accHeight) (rt := a.root)
     hal han had har htr hEa (j := binEquiv ν p)
-    ⟨D.paths (binEquiv ν p), hpos _, fun q hq => hin q (by
-      rw [trace_decideM σ a hD]
-      exact List.mem_flatMap.mpr ⟨(a.root, D.leaf (binEquiv ν p), D.paths (binEquiv ν p)),
-        (List.mem_ofFn' _ _).mpr ⟨_, rfl⟩, hq⟩), hver _⟩
-  simp [readAcc, hread, Opening.leaf, cubeWord]
+    ⟨_, Z.acc.map_fst_openAt σ hn _ _, fun q hq => hin q (by
+      rw [trace_decideM σ a W hn]
+      exact Z.acc.mem_trace_commitM_of_openAt σ hn _ _ hq), by
+      rw [hroot]
+      exact Z.acc.verifiesOn_openAt σ hn _ _⟩
+  simp [readAcc, hread, cubeWord]
 
 variable [DecidableEq K] (Z)
 
@@ -266,8 +268,8 @@ theorem CertChain.extract_sat (hl : 0 < l₂) (C₀ : Code.LinearCode F k (2 ^ �
   obtain ⟨hL, hver, hdec⟩ := (CertChain.run_checkM σ bound L).mp hrun
   have hword := readAcc_eq_of_decideM hal han had har htr hEa hdec fun p hp =>
     hin p (CertChain.mem_trace_checkM_decide σ hL hp)
-  obtain ⟨-, -, -, henc, hholds⟩ := (run_decideM σ _ _).mp hdec
-  exact (Z.extractChain_sat hl C₀ ec L.certs L.start L.opening.witness.word
+  obtain ⟨-, -, -, hholds⟩ := (run_decideM σ _ _).mp hdec
+  exact (Z.extractChain_sat hl C₀ ec L.certs L.start L.witness.word
     (fun o ho => ⟨hver o ho, hext o ho⟩) hholds
     (by rw [show Z.lastAcc L.start L.certs = L.last from rfl, hword, hammingDist_self]
         exact Nat.zero_le _)).1

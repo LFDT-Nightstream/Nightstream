@@ -61,6 +61,7 @@ import ProtogaLattice.Spec.Transcript.Code.Interleave
 import ProtogaLattice.Spec.Transcript.Code.ReedSolomon
 import ProtogaLattice.Spec.Transcript.Duplex.Model
 import ProtogaLattice.Spec.Transcript.FiatShamir.Transcript
+import ProtogaLattice.Spec.Transcript.HashTree.Root
 import ProtogaLattice.Spec.Transcript.HashTree.Tree
 
 /-! # Protocol specifications and parameters -/

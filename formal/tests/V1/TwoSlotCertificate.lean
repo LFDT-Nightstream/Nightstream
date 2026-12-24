@@ -24,9 +24,10 @@ on the step.
   system.
 * `v1Compilers_sound`: each kind's compiled step is sound within `(N + 5634) · 2^-120`, from
   `v1_compiled_sound` and the degree `7` of each step circuit (`v1StepSystemDegree`).
-* `v1CertCalls`, `v1Compilers_certCalls`: the final verifier calls the permutation at most
-  `2 (5634 bound + 2^27)` times: 5634 a certificate, and `2^23` paths of 16 calls for the decider
-  of each chain.
+* `v1Compilers_decideCalls`, `v1CertCalls`, `v1Compilers_certCalls`: the final verifier calls
+  the permutation at most `2 (5634 bound + 21523360)` times: 5634 a certificate, and for the
+  decider of each chain one call a node of the tree of arity 3 and height 15, `3^15` leaves and
+  `(3^15 − 1) / 2` nodes above them.
 * `v1CertError`, `v1TreeEscapeShare_le`, `v1Compilers_certError_le`: the long-run error at `N`
   queries in closed form, `2 bound (N + 5634) 2^-120` for the steps and
   `4 ((N² + 8N)/(q^4 − 1) + N (N − 1)/q^4)` for the escapes of the four trees.
@@ -128,10 +129,26 @@ theorem card_v1Roots_le : #(v1Roots T) ≤ 8 :=
 
 /-! ## The final verifier's calls and the error in closed form -/
 
+/-- **The decider's calls at v1**: 21,523,360 for each chain, one for each of the `3^15` leaves
+and one for each of the `(3^15 − 1) / 2` nodes above them, between `2^24` and `2^25`. -/
+theorem v1Compilers_decideCalls (kind : CircuitKind) :
+    (v1Compilers K h8 children hK seed circuits B lays words coords T kind).decideCalls 12 =
+        21523360 ∧
+      3 ^ 15 + (3 ^ 15 - 1) / 2 = 21523360 ∧ 2 ^ 24 < 21523360 ∧ 21523360 < 2 ^ 25 := by
+  have hpath : ∀ n d : ℕ, Duplex.hashCalls 12 n d = (n - 1) / 12 + (d + 12 - 1) / 12 :=
+    fun n d => hashCalls_eq (by norm_num) n d
+  refine ⟨?_, by norm_num, by norm_num, by norm_num⟩
+  rw [decideCalls, HashTree.SpongeTree.rootCalls_eq _ (show 2 ≤ 3 by norm_num)]
+  simp only [hpath]
+  change 3 ^ 15 * ((4 - 1) / 12 + (4 + 12 - 1) / 12) +
+    (3 ^ 15 - 1) / (3 - 1) * ((3 * 4 - 1) / 12 + (4 + 12 - 1) / 12) = 21523360
+  norm_num
+
 /-- The calls of the final verifier of variant L at v1 on chains of at most `bound` certificates:
-for each of the two kinds, 5634 a certificate and the decider's `2^23` paths of 16 calls. -/
+for each of the two kinds, 5634 a certificate and the decider's 21,523,360, one a node of the
+accumulator's tree. -/
 def v1CertCalls (bound : ℕ) : ℕ :=
-  2 * (bound * 5634 + 2 ^ 27)
+  2 * (bound * 5634 + 21523360)
 
 theorem v1Compilers_certCalls (bound : ℕ) :
     certCalls (v1Compilers K h8 children hK seed circuits B lays words coords T) 12 bound =
@@ -142,9 +159,8 @@ theorem v1Compilers_certCalls (bound : ℕ) :
       ((v1Steps h8 children hK seed circuits B lays words).cs kind).toSystem coords (T kind)).trans
       (v1Steps_verifyCalls h8 children hK seed circuits B lays words)
   have hdecide : ∀ kind, (v1Compilers K h8 children hK seed circuits B lays words coords T
-      kind).decideCalls 12 = 2 ^ 27 := fun kind => by
-    rw [decideCalls]
-    exact congrArg (2 ^ 23 * ·) (v1Compiled_pathCalls K _ coords (T kind)).2
+      kind).decideCalls 12 = 21523360 := fun kind =>
+    (v1Compilers_decideCalls K h8 children hK seed circuits B lays words coords T kind).1
   rw [certCalls, chainCalls, chainCalls, hverify, hverify, hdecide, hdecide, v1CertCalls]
   ring
 
@@ -217,10 +233,10 @@ children, `2^19` columns, the code of length `2^23`, a challenge field `K` with 
 
 What it claims. Take any adversary of at most `n` forward and backward queries to the
 permutation that outputs a claim `z_0 → z_n` with a certificate log, and any chain bound
-`bound`. The final verifier of variant L checks every certificate of both chains and opens the
-last accumulator of each in full, so its work is linear in the run: at most `v1CertCalls bound`
-calls. On all but a `v1CertError bound (n + v1CertCalls bound)` share of the permutations, if it
-accepts then the straight-line extraction from the adversary's and the verifier's queries is
+`bound`. The final verifier of variant L checks every certificate of both chains and
+recomputes the commitment to the last accumulator of each from its whole word, so its work is
+linear in the run: at most `v1CertCalls bound` calls. On all but a
+`v1CertError bound (n + v1CertCalls bound)` share of the permutations, if it accepts then the straight-line extraction from the adversary's and the verifier's queries is
 valid: it is the witnesses of a valid run of the computation from `z_0` to `z_n`, or two
 different inputs with one state hash.
 
@@ -277,21 +293,26 @@ theorem v1_certified_knowledgeSound [Fintype K] [DecidableEq K]
 theorem v1RunCertificates : 2 ^ 20 ≤ 16132 * 65 ∧ 16131 * 65 < 2 ^ 20 := by
   constructor <;> norm_num
 
-/-- At 16,132 certificates a kind the final verifier calls the permutation 450,210,832 times,
-fewer than `2^29`, and the long-run error at `2^64` queries of the adversary is below `2^-41`. -/
+/-- At 16,132 certificates a kind the final verifier calls the permutation 224,822,096 times,
+between `2^27` and `2^28`, and the long-run error at `2^64` queries of the adversary is below
+`2^-41` and above `2^-42`. -/
 theorem v1CertError_run :
-    v1CertCalls 16132 = 450210832 ∧ v1CertCalls 16132 < 2 ^ 29 ∧
-      v1CertError 16132 (2 ^ 64 + v1CertCalls 16132) < 1 / 2 ^ 41 := by
-  refine ⟨by norm_num [v1CertCalls], by norm_num [v1CertCalls], ?_⟩
-  rw [v1CertError, v1CertCalls, Params.v1Modulus_eq]
-  norm_num
+    v1CertCalls 16132 = 224822096 ∧ 2 ^ 27 < v1CertCalls 16132 ∧ v1CertCalls 16132 < 2 ^ 28 ∧
+      v1CertError 16132 (2 ^ 64 + v1CertCalls 16132) < 1 / 2 ^ 41 ∧
+      1 / 2 ^ 42 < v1CertError 16132 (2 ^ 64 + v1CertCalls 16132) := by
+  refine ⟨by norm_num [v1CertCalls], by norm_num [v1CertCalls], by norm_num [v1CertCalls], ?_,
+    ?_⟩
+  · rw [v1CertError, v1CertCalls, Params.v1Modulus_eq]
+    norm_num
+  · rw [v1CertError, v1CertCalls, Params.v1Modulus_eq]
+    norm_num
 
 open Classical in
 /-- **The long-run advantage at v1 for runs of `2^20` steps of each kind.** With chains of at
 most 16,132 certificates, which hold `2^20` steps of each kind (`v1RunCertificates`), an
 adversary of at most `2^64` queries makes the final verifier of variant L accept a claim whose
 extraction is not valid on less than a `2^-41` share of the permutations. The verifier's own
-450,210,832 calls, the decider's `2^28` among them, are counted in the error. -/
+224,822,096 calls, the two deciders' 43,046,720 among them, are counted in the error. -/
 theorem v1_certified_advantage [Fintype K] [DecidableEq K]
     (hrows : 286860 + B.rows.length ≤ 2 ^ 25)
     (R : Relations (v1Steps h8 9 nine_children seed circuits B lays words).types)
@@ -316,7 +337,7 @@ theorem v1_certified_advantage [Fintype K] [DecidableEq K]
     exact_mod_cast Nat.factorial_pos _
   have h := v1_certified_knowledgeSound K h8 seed circuits B lays words coords T hrows R hA 16132
   have hmono := v1CertError_mono 16132 (Nat.add_le_add_right hn (v1CertCalls 16132))
-  have hlt := (Rat.cast_lt (K := ℝ)).mpr (hmono.trans_lt v1CertError_run.2.2)
+  have hlt := (Rat.cast_lt (K := ℝ)).mpr (hmono.trans_lt v1CertError_run.2.2.2.1)
   rw [div_lt_iff₀ hfact]
   refine h.trans_lt (mul_lt_mul_of_pos_right ?_ hfact)
   simpa using hlt
@@ -329,6 +350,7 @@ end ProtogaLattice.Tests.TwoSlotCertificateV1
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.v1Steps_verifyCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.v1Compilers_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.card_v1Roots_le
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.v1Compilers_decideCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.v1Compilers_certCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.v1CertError_mono
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateV1.v1TreeEscapeShare_le

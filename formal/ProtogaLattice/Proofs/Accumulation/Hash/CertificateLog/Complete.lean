@@ -7,12 +7,10 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Relation
 
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, "Variant L". The honest prover
 accumulates each pending set into the last accumulator with the compiled step
-(`verify_complete`), and opens every symbol of the last accumulator's word for the decider. Paper:
+(`verify_complete`), and hands the decider the last accumulator's witness. Paper:
 ePrint 2025/753, Construction 10.4 and Theorem 9.2, completeness.
 
-* `length_openAt`: the honest opening of a symbol has the tree's height.
-* `decideM_complete`: the decider accepts an accumulator in the tree relation, on the opening of
-  every symbol of its word.
+* `decideM_complete`: the decider accepts an accumulator in the tree relation on its witness.
 * `chain_complete`: from an accumulator in the tree relation, any list of satisfying families
   has certificates, one a family, with those public inputs and the roots of those witnesses'
   codewords, that the compiled verifier accepts in turn, and the last accumulator is in the tree
@@ -32,30 +30,15 @@ variable {F K : Type} [Field F] [Field K] [Algebra F K] [DecidableEq F]
   {r c m κ k ν lam l₂ s t ρ : ℕ} {Z : CompiledStep F K c m κ k ν lam l₂ s t ρ}
   {O : Block F r c → Block F r c}
 
-omit [DecidableEq F] in
-/-- The honest opening of a symbol has the tree's height. -/
-theorem length_openAt {T : SpongeTree F c} {n h : ℕ} (hn : n ≤ T.arity ^ h) (W : Fin n → T.Leaf)
-    (j : Fin n) : (T.openAt O h W j).length = h := by
-  rw [← List.length_map (f := Prod.fst), T.map_fst_openAt O hn W j]
-  exact length_digits h j (lt_of_lt_of_le j.isLt hn)
-
-/-- **The decider accepts an accumulator in the tree relation**, on its witness and the honest
-opening of every symbol of its word. -/
+/-- **The decider accepts an accumulator in the tree relation** on its witness, in a tree with a
+leaf for every symbol of the word. -/
 theorem decideM_complete (C₀ : Code.LinearCode F k (2 ^ ν))
     (hcode : Z.step.code = (C₀.extend K).onCube) (hnA : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     {a : AccInstance Z.acc.Digest K m κ ν} {W : AccWitness K k ν}
     (hR : treeAccRelation Z.acc O Z.accHeight Z.coords (C₀.extend K) Z.step.system a W) :
-    ∃ D : Z.Opening, D.witness = W ∧ (Z.decideM a D).run O = true := by
-  refine ⟨⟨W, fun j => Z.acc.openAt O Z.accHeight
-    (fun j => Z.coords ((cubeWord ν).symm W.word j)) j⟩, rfl, ?_⟩
-  rw [run_decideM]
-  refine ⟨fun j => length_openAt hnA _ j, fun j =>
-    verifiesOn_openAt_of_treeAccRelation Z.acc O Z.accHeight Z.coords Z.step.system a W hR hnA j,
-    fun j => Z.acc.map_fst_openAt O hnA _ j, ?_, ?_⟩
-  · rw [hcode]
-    exact hR.2.1
-  · rw [hcode]
-    exact hR.2.2
+    (Z.decideM a W).run O = true := by
+  rw [run_decideM, hcode]
+  exact ⟨hnA, hR⟩
 
 variable [Fintype K] [DecidableEq K]
 
@@ -113,9 +96,8 @@ theorem CertChain.checkM_complete (C₀ : Code.LinearCode F k (2 ^ ν))
       ∀ bound, fams.length ≤ bound → (L.checkM bound).run O = true := by
   obtain ⟨certs, W, hxs, hroots, hall, hlast⟩ :=
     chain_complete C₀ hcode hdeg hnF hnA fams start W₀ hstart hsat
-  obtain ⟨D, -, hD⟩ := decideM_complete C₀ hcode hnA hlast
-  refine ⟨⟨start, certs, D⟩, rfl, hxs, hroots, fun bound hbound =>
-    (CertChain.run_checkM O bound _).mpr ⟨?_, hall, hD⟩⟩
+  refine ⟨⟨start, certs, W⟩, rfl, hxs, hroots, fun bound hbound =>
+    (CertChain.run_checkM O bound _).mpr ⟨?_, hall, decideM_complete C₀ hcode hnA hlast⟩⟩
   have hlen := congrArg List.length hxs
   simp only [List.length_map] at hlen
   exact hlen ▸ hbound

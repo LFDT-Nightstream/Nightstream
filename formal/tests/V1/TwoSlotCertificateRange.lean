@@ -72,9 +72,9 @@ the final verifier of variant L accepts then `certExtractionOf` on the trace of 
 and the verifier's queries is valid in range: it is the witnesses of a valid run of the
 computation from `z_0` to `z_n`, or a `SpongeCollision`.
 
-Scope. The final verifier checks every certificate of both chains and opens the last accumulator
-of each in full, so its work is linear in the run: at most `v1CertCalls bound` calls. A collision
-outcome is a collision of a fixed hash on different inputs: two hash inputs whose iterations and
+Scope. The final verifier checks every certificate of both chains and recomputes the commitment
+to the last accumulator of each from its whole word, so its work is linear in the run: at most
+`v1CertCalls bound` calls. A collision outcome is a collision of a fixed hash on different inputs: two hash inputs whose iterations and
 depths are below `q`, with one state hash, and either the state sponge at `stateTag` gives one
 output on the different element lists `stateElems` of the two, or the digest sponge at
 `digestTag` gives one 4-element output on the different element lists `digestInput` of the two
@@ -132,7 +132,7 @@ fixed hash and the extractor of the trace alone.** With chains of at most 16,132
 which hold `2^20` steps of each kind (`v1RunCertificates`), an adversary of at most `2^64`
 queries makes the final verifier of variant L accept a claim for which `certExtractionOf` on the
 trace is not valid in range on less than a `2^-41` share of the permutations. The verifier's own
-450,210,832 calls are counted in the error.
+224,822,096 calls are counted in the error.
 
 Scope. The final verifier checks every certificate of the run, so its work is linear in the run.
 A collision outcome is a collision of a fixed hash on different inputs (`SpongeCollision`): the
@@ -162,7 +162,7 @@ theorem v1_certified_advantage_trace [Fintype K] [DecidableEq K]
   have h := v1_certified_knowledgeSound_trace K h8 seed circuits B lays words coords T hrows hA
     16132
   have hmono := v1CertError_mono 16132 (Nat.add_le_add_right hn (v1CertCalls 16132))
-  have hlt := (Rat.cast_lt (K := ℝ)).mpr (hmono.trans_lt v1CertError_run.2.2)
+  have hlt := (Rat.cast_lt (K := ℝ)).mpr (hmono.trans_lt v1CertError_run.2.2.2.1)
   rw [div_lt_iff₀ hfact]
   refine h.trans_lt (mul_lt_mul_of_pos_right ?_ hfact)
   simpa using hlt

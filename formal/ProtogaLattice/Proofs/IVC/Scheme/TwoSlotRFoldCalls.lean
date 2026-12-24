@@ -35,7 +35,9 @@ Why the count of a proof's operation list is that of the circuit's. The fold ver
 the proof into its typed fields before any call, so every payload has the length of its type,
 and a proof of another length or one that does not decode is rejected with no call.
 
-Not counted. The key `ppElems` is a constant of the parameter set. The side state's update
+Not counted. The key `ppElems` is a constant of the parameter set: a Poseidon2 digest of the
+seed, each kind's constraint system and its layout words (`ppDigest`), whose calls no theorem
+bounds. The side state's update
 `VariantR.next` hashes a pending or an export digest; `RAccepts` does not read it, since the lattice final
 check reads the lattice part of the fold verifier's output alone.
 -/

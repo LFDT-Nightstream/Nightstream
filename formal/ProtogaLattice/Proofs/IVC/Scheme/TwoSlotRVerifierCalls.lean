@@ -34,7 +34,8 @@ Not counted here. The last fold's verifier `X.scheme.verify` is a function of th
 this module. `Proofs.IVC.Scheme.TwoSlotRFoldCalls` writes it as a computation, bounds its calls
 by `stackStepCalls` and `refreshStepCalls`, and puts it with the digests in one computation. The
 statement it absorbs holds the digest of one lattice accumulator. The key `X.ppElems` is a
-constant of the parameter set.
+constant of the parameter set. It is itself a Poseidon2 digest, of the seed, each kind's
+constraint system and its layout words (`ppDigest`), and its calls are in no count here.
 -/
 
 namespace ProtogaLattice.RoK.Duplex

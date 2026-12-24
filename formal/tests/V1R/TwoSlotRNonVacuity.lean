@@ -67,9 +67,9 @@ def baseLayout {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact
 reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for
 every parameter list, seed, circuits, lane words and tags, and every `n < q`, the deployed final
 verifier of variant R with 9 children accepts on Poseidon2 the claim of the honest prover of
-`V1RComplete` for a valid run of `n` steps, which the statement names with its lattice layouts,
-initial state and witnesses. The prover's certificates are chosen among those that exist;
-`tests.V1R.TwoSlotRHonest` states the same for the prover as a function.
+`V1RComplete` for a valid run of `n` steps, which the statement names with its initial
+state and witnesses, on every choice of lattice layouts. The prover's certificates are chosen
+among those that exist; `tests.V1R.TwoSlotRHonest` states the same for the prover as a function.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -85,8 +85,8 @@ def V1RCompleteNonVacuous : Prop :=
         words
       let lay := rDeployedLayout 9 nine_children params seed circuits chainApp.block T
         (rLays chainApp.block.fields) words
-      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+      ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
               (Duplex.poseidonZ Q) z0 ωs⟩
@@ -97,12 +97,11 @@ theorem v1RCompleteNonVacuous : V1RCompleteNonVacuous := by
     (rScheme 9 nine_children params seed circuits chainApp.block T
       (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
       words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
-  have h := (v1RComplete params seed circuits chainApp.block T chainApp.block.fields words
+  have h := fun lat => (v1RComplete params seed circuits chainApp.block T chainApp.block.fields words
     rStepFits_chain.1).1
-    (fun kind => baseLayout _ (rDeployedLayout 9 nine_children params seed circuits
-      chainApp.block T (rLays chainApp.block.fields) words kind)) (fun _ => 0) ωs hrun
+    lat (fun _ => 0) ωs hrun
     (hlen ▸ hn)
-  exact ⟨_, _, ωs, hlen, hrun, h⟩
+  exact ⟨_, ωs, hlen, hrun, h⟩
 
 /-- At a cap of 64 the 65 folds of a run of 66 steps hold one refresh fold, after a light step,
 and the 64 folds of a run of 65 steps hold none. -/

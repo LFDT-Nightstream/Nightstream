@@ -242,7 +242,7 @@ column 350,616, and for every parameter list, seed, circuits, lane words and tag
 `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with
 10 children accepts on `σ`, at the bound of `2^49` exported certificates a kind, the claim of
 the honest prover of `V1RIdealCompleteTen` for a valid run of `n` steps, which the statement
-names with its lattice layouts, initial state and witnesses.
+names with its initial state and witnesses, on every choice of lattice layouts.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -259,8 +259,8 @@ def V1RIdealNonVacuousTen : Prop :=
         (rIdealLaysTen chainApp.block.fields) words
       let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
         (rIdealLaysTen chainApp.block.fields) words
-      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+      ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.IdealAccepts σ (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             R.proveIdeal (X.prover lat) (R.certifier σ rStepCode) L σ z0 ωs⟩
 
@@ -272,12 +272,11 @@ theorem v1RIdealNonVacuousTen : V1RIdealNonVacuousTen := by
       (rIdealLaysTen chainApp.block.fields) words).scheme chainApp.witness
     (fun z => (chainApp.block_complete z).1) n fun _ => 0
   have hq : n < Q := lt_of_le_of_lt hn (by rw [Params.v1Modulus_eq]; norm_num)
-  have h := v1RIdealCompleteTen params seed circuits chainApp.block T chainApp.block.fields words
+  have h := fun lat => v1RIdealCompleteTen params seed circuits chainApp.block T chainApp.block.fields words
     rIdealFits_chain_ten σ
-    (fun kind => baseLayout _ (rIdealLayout 10 ten_children params seed circuits
-      chainApp.block T (rIdealLaysTen chainApp.block.fields) words kind)) (fun _ => 0) ωs hrun
+    lat (fun _ => 0) ωs hrun
     (hlen ▸ hq) (fun _ => 2 ^ 49) fun kind => refreshCount_run kind (hlen ▸ hn)
-  exact ⟨_, _, ωs, hlen, hrun, h⟩
+  exact ⟨_, ωs, hlen, hrun, h⟩
 
 example (params : List ℕ) (seed : List UInt8)
     (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (words : Slots (List ℕ)) (T : V1Tags)

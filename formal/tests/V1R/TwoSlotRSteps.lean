@@ -316,13 +316,15 @@ theorem rDeployed_complete {rows fin : ℕ}
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐌
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
         (rSystems children hK params seed circuits B T 𝐌
-          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .light 126071 spans rfl (congrArg (fun n => 1 + 4 + 4 + n) hl.1)
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .light 126071 spans
+        rfl (congrArg (fun n => 1 + 4 + 4 + n) hl.1)
         fitsL.2.2.1 fitsL.2.2.2.1 fitsL.2.2.2.2 inp out hb.1
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐌
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
         (rSystems children hK params seed circuits B T 𝐌
-          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .refresh (1 + 4 + 4 + fin) spans rfl
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .refresh
+        (1 + 4 + 4 + fin) spans rfl
         (congrArg (fun n => 1 + 4 + 4 + n) hend) fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out
         hb.1
 

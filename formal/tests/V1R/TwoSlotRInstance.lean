@@ -202,8 +202,8 @@ variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed
 
 /-- Both fold verifiers on the shape of `rTwoSlot`: the light one with the guard `depth < 2^6`
 and the refresh one with the guard `depth = 2^6` and `children` children. -/
-noncomputable def rFolds : ∀ kind, FoldGadget (stepShape (rTwoSlot children params seed circuits B) rColumns)
-    kind :=
+noncomputable def rFolds :
+    ∀ kind, FoldGadget (stepShape (rTwoSlot children params seed circuits B) rColumns) kind :=
   stepGadgets (rTwoSlot children params seed circuits B) rColumns rfl (by norm_num) (by norm_num)
     hK le_rfl 6 v1_hk rfl
 

@@ -1,0 +1,108 @@
+import tests.V1R.TwoSlotRRun
+
+/-!
+# Non-vacuity of deployed variant R's completeness at its sizes
+
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R). Roadmap
+of variant R, unit U10. `V1RComplete` (`tests.V1R.TwoSlotRRun`) says nothing if no block meets
+its fit or if no run is valid. The conventions are those of `tests.Meta.NonVacuity`.
+
+* `exists_validRun`: a scheme whose every state has a valid witness has a valid run of every
+  length from every state.
+* `baseLayout`: a layout of the two-slot scheme from a layout of variant R, for the lattice
+  prover.
+* `V1RCompleteNonVacuous`: **the reference block fits, and for every number of steps `n < q`
+  the deployed final verifier accepts a claim of `n` steps on Poseidon2**, for every parameter
+  words, seed, circuits, words and tags. The runs of at least 66 steps pass the first refresh
+  step, whose circuit verifies a certificate.
+* `refreshCount_r`: a run of 66 steps has one refresh fold, and one of 65 steps has none.
+
+The accepted claims are on Poseidon2 as the certificates' permutation. Poseidon2 is a function
+on the sponge's states here; this file states nothing over the permutations of those states.
+-/
+
+namespace ProtogaLattice.Tests.TwoSlotRNonVacuity
+
+open ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
+  ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.RoK ProtogaLattice.Exec ProtogaLattice.Exec.IVC
+  ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.TwoSlotRInstance
+  ProtogaLattice.Tests.TwoSlotRSteps ProtogaLattice.Tests.TwoSlotRRun
+
+attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
+
+attribute [local instance high] neZero_64
+
+local notation "Q" => Params.v1Modulus
+
+/-- A scheme whose every state has a valid witness has a valid run of every length from every
+state. -/
+theorem exists_validRun {T : Types} (S : Scheme T) (w : T.State → T.Witness)
+    (hw : ∀ z, S.valid z (w z)) (n : ℕ) (z0 : T.State) :
+    ∃ ωs : List T.Witness, ωs.length = n ∧ S.ValidRun z0 ωs := by
+  induction n generalizing z0 with
+  | zero => exact ⟨[], rfl, trivial⟩
+  | succ n ih =>
+    obtain ⟨ωs, hlen, hrun⟩ := ih (S.step z0 (w z0))
+    exact ⟨w z0 :: ωs, congrArg (· + 1) hlen, hw z0, hrun⟩
+
+/-- A layout of the two-slot scheme from a layout of variant R: it reads the same input and
+output without the side state and the exported statement. -/
+def baseLayout {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    [Fact (NonSquare q r)] [NeZero N] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type}
+    [Field K] [Algebra (ZMod q) K] {cp ν lam l₂ sp tq ρ : ℕ}
+    (R : X.VariantR K cp ν lam l₂ sp tq ρ) {kind : CircuitKind} (lay : R.Layout kind) :
+    X.Layout kind where
+  read z :=
+    (⟨(lay.read z).1.key, (lay.read z).1.iteration, (lay.read z).1.z0, (lay.read z).1.zi,
+        (lay.read z).1.running.1, (lay.read z).1.fresh, (lay.read z).1.witness,
+        (lay.read z).1.proof.1⟩,
+      ⟨(lay.read z).2.zNext, (lay.read z).2.runningNext.1, (lay.read z).2.x⟩)
+  write _ _ _ := 0
+  read_priv z z' h := by rw [lay.read_priv z z' h]
+
+/-- **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The
+reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for
+every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final
+verifier of variant R with 9 children accepts a claim of `n` steps on Poseidon2. -/
+def V1RCompleteNonVacuous : Prop :=
+  RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
+    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (T : V1Tags) (n : ℕ), n < Q →
+      let X := rSteps 9 nine_children params seed circuits chainApp.block T
+        (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
+        words
+      let R := rScheme 9 nine_children params seed circuits chainApp.block T
+        (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
+        words
+      ∃ c : Claim R.types (Slots X.shape.AccWitness × R.Final),
+        R.RAccepts (Duplex.poseidonZ Q) c ∧ c.steps = n
+
+theorem v1RCompleteNonVacuous : V1RCompleteNonVacuous := by
+  refine ⟨rStepFits_chain.1, fun params seed circuits words T n hn => ?_⟩
+  obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
+    (rScheme 9 nine_children params seed circuits chainApp.block T
+      (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
+      words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
+  have h := (v1RComplete params seed circuits chainApp.block T chainApp.block.fields words
+    rStepFits_chain.1).1
+    (fun kind => baseLayout _ (rDeployedLayout 9 nine_children params seed circuits
+      chainApp.block T (rLays chainApp.block.fields) words kind)) (fun _ => 0) ωs hrun
+    (hlen ▸ hn)
+  exact ⟨_, h, hlen⟩
+
+/-- At a cap of 64 the 65 folds of a run of 66 steps hold one refresh fold, after a light step,
+and the 64 folds of a run of 65 steps hold none. -/
+theorem refreshCount_r :
+    refreshCount 64 .light 65 = 1 ∧ refreshCount 64 .refresh 65 = 0 ∧
+      refreshCount 64 .light 64 = 0 := by
+  decide
+
+end ProtogaLattice.Tests.TwoSlotRNonVacuity
+
+#audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.exists_validRun
+#audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.v1RCompleteNonVacuous
+#audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.refreshCount_r

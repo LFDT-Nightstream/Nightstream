@@ -172,6 +172,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealAbstract
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotR
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRBridge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRCalls
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete

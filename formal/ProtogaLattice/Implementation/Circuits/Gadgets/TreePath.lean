@@ -19,7 +19,8 @@ tree's height.
 * `pathDigestFC T leaf path`: `SpongeTree.pathDigestM`, the leaf's hash and one node hash for each
   level, the root's last. `pathFC T root leaf path` then asks the digest to be `root`.
 * `zPath env pos path`: the specification's path that the forms name at `env`, the child taken at
-  each level from `pos` and the node's children from the forms.
+  each level from `pos` and the node's children from the forms. `zOpen env pos kids` is the same
+  from the children's forms alone (`zPath_zip`).
 * `pathFC_sound`, `path_rows_sound`: the rows give `T.VerifiesOn Duplex.poseidonZ` of the root,
   the leaf and the path at `env`.
 * `pathFC_complete`: for a root, a leaf and a path that verify, the prover's assignment `fill`
@@ -166,6 +167,28 @@ theorem oneHot_zip {a d : ℕ} {env : Env q} :
   | _, _, _ :: kids, hl, .cons h₁ h₂ =>
     .cons h₁ (oneHot_zip kids (Nat.succ.inj hl) h₂)
 
+/-- The specification's path with the children taken `pos` and the nodes' children the forms
+`kids` at `env`. -/
+def zOpen {a d : ℕ} (env : Env q) (pos : List (Fin a)) (kids : List (Fin a → Fin d → Lin q)) :
+    List (Step (Fin d → ZMod q) a) :=
+  pos.zip (kids.map fun k j c => (k j c).zval env)
+
+theorem zPath_zip {a d : ℕ} (env : Env q) :
+    ∀ (es : List (Fin a → Lin q)) (pos : List (Fin a)) (kids : List (Fin a → Fin d → Lin q)),
+      es.length = kids.length → zPath env pos (es.zip kids) = zOpen env pos kids
+  | _, [], _, _ => by simp [zPath, zOpen]
+  | [], _ :: _, [], _ => rfl
+  | _ :: es, i :: pos, k :: kids, hl => by
+    have ih := zPath_zip env es pos kids (Nat.succ.inj hl)
+    simp only [zPath, zOpen, List.zip_cons_cons, List.zipWith_cons_cons, List.map_cons] at ih ⊢
+    rw [ih]
+
+theorem zOpen_congr {a d : ℕ} {env env' : Env q} {n : ℕ} (hag : ∀ k < n, env' k = env k)
+    (pos : List (Fin a)) {kids : List (Fin a → Fin d → Lin q)}
+    (hk : ∀ k ∈ kids, ∀ j c, (k j c).DependsBelow n) : zOpen env' pos kids = zOpen env pos kids :=
+  congrArg pos.zip (List.map_congr_left fun k hkm =>
+    funext fun j => funext fun c => congrArg toZ (hk k hkm j c env' env hag))
+
 /-- A path whose forms depend only on the columns below `n` names the same specification path,
 and marks the same children, on assignments that agree below `n`. -/
 theorem path_congr {a d : ℕ} {env env' : Env q} {n : ℕ} (hag : ∀ k < n, env' k = env k) :
@@ -288,6 +311,26 @@ theorem path_rows_sound {root : Fin T.digest → Lin q} {leaf : Fin T.width → 
       (zPath env pos path) :=
   pathFC_sound T hot ((pathFC T root leaf path).sound n env (pathFC_assume T hr hl hp) h)
 
+/-- The path check's prover makes every row hold of a root, a leaf and a path that verify. -/
+theorem pathFC_pre {root : Fin T.digest → Lin q} {leaf : Fin T.width → Lin q}
+    {path : List (PathStep q T.arity T.digest)} {pos : List (Fin T.arity)} {n : ℕ} (env : Env q)
+    (hr : ∀ k, (root k).DependsBelow n) (hl : ∀ i, (leaf i).DependsBelow n)
+    (hp : PathDepends path n) (hot : List.Forall₂ (fun s i => OneHot env s.1 i) path pos)
+    (hver : T.VerifiesOn (Duplex.poseidonZ q) (fun k => (root k).zval env)
+      (fun i => (leaf i).zval env) (zPath env pos path)) :
+    (pathFC T root leaf path).Pre n env := by
+  refine FormalCircuit.andThen_pre_of (pathFC_assume T hr hl hp).1
+    (pathDigestFC_noPre T leaf path n env) fun env' hspec hag => ?_
+  obtain ⟨hot', hpath⟩ := path_congr hag hp hot
+  have hrun := pathDigestFC_run T leaf path pos n env' hot' hspec
+  have hleaf : (fun i => (leaf i).zval env') = fun i => (leaf i).zval env :=
+    funext fun i => congrArg toZ (hl i env' env hag)
+  rw [hpath, hleaf, show pathDigest _ _ _ _ = _ from hver] at hrun
+  refine forFC_pre_rows () _ (fun _ _ => rfl) fun k m => ?_
+  show ((pathDigestFC T leaf path).main.output n k).eval env' = (root k).eval env'
+  rw [hr k env' env hag]
+  exact toZ_injective (congrFun hrun k)
+
 /-- **Completeness.** For a root, a leaf and a path that verify at `env`, the prover's assignment
 `fill` makes every row of the path check hold and changes only the check's own columns. -/
 theorem pathFC_complete {root : Fin T.digest → Lin q} {leaf : Fin T.width → Lin q}
@@ -299,20 +342,9 @@ theorem pathFC_complete {root : Fin T.digest → Lin q} {leaf : Fin T.width → 
     AgreesOutside env (fill ((pathFC T root leaf path).main.ops n) env) n
         (width ((pathFC T root leaf path).main.ops n)) ∧
       RowsHold (fill ((pathFC T root leaf path).main.ops n) env)
-        (rows ((pathFC T root leaf path).main.ops n)) := by
-  have hA := pathFC_assume T hr hl hp
-  refine (pathFC T root leaf path).complete n env hA
-    (FormalCircuit.andThen_pre_of hA.1 (pathDigestFC_noPre T leaf path n env)
-      fun env' hspec hag => ?_)
-  obtain ⟨hot', hpath⟩ := path_congr hag hp hot
-  have hrun := pathDigestFC_run T leaf path pos n env' hot' hspec
-  have hleaf : (fun i => (leaf i).zval env') = fun i => (leaf i).zval env :=
-    funext fun i => congrArg toZ (hl i env' env hag)
-  rw [hpath, hleaf, show pathDigest _ _ _ _ = _ from hver] at hrun
-  refine forFC_pre_rows () _ (fun _ _ => rfl) fun k m => ?_
-  show ((pathDigestFC T leaf path).main.output n k).eval env' = (root k).eval env'
-  rw [hr k env' env hag]
-  exact toZ_injective (congrFun hrun k)
+        (rows ((pathFC T root leaf path).main.ops n)) :=
+  (pathFC T root leaf path).complete n env (pathFC_assume T hr hl hp)
+    (pathFC_pre T env hr hl hp hot hver)
 
 /-- **Completeness from the honest opening.** If the forms at `env` are the commitment to a word
 `W` of at most `arity ^ h` symbols, its symbol `j` and the honest opening `openAt` of that symbol,

@@ -114,6 +114,7 @@ roots = [
   "tests.V1.AccumulationCompiled",
   "tests.V1.AccumulationCompiledV1",
   "tests.V1.AccumulationCompiledSound",
+  "tests.V1.RGadgetCounts",
   "tests.V1.TwoSlotSchedule",
   "tests.V1.TwoSlotNumbers",
   "tests.V1.TwoSlotIVC",

@@ -24,6 +24,9 @@ module is that map on forms over v1's prime, for any arity.
 * `position_complete`: for `ν ≤ 64` and `2^ν ≤ a^h`, the prover's assignment `fill` makes every
   row hold.
 * `positionFC_sized`: `66 + h · a` columns and `68 + h · (a + 1)` rows.
+* `openFC T x ν h root leaf kids`: one opening, the position and then the path check of
+  `Implementation.Circuits.Gadgets.TreePath` at it (`openFC_sound`, `openFC_complete`,
+  `openFC_sized`).
 -/
 
 namespace ProtogaLattice.Exec.Circuit
@@ -462,5 +465,100 @@ theorem positionFC_length (n : ℕ) : ((positionFC x ν a h ha ha2).main.output 
   digitsFC_length a ha ha2 h _ _
 
 end Position
+
+/-! ## One opening -/
+
+section Opening
+
+open RoK RoK.HashTree
+
+variable (T : SpongeTree (ZMod Q) 4) (hT : 0 < T.arity) (hT2 : 2 * T.arity ≤ Q) (x : Lin Q)
+  (ν h : ℕ) (root : Fin T.digest → Lin Q) (leaf : Fin T.width → Lin Q)
+  (kids : List (Fin T.arity → Fin T.digest → Lin Q))
+
+/-- **One opening of a tree at the position a squeezed element names**: the position's digits,
+then the path check with the children `kids`, one node for each level from the root down. Its
+result is the position's forms, for a second tree of the same arity. -/
+def openFC : FormalCircuit Q (List (Fin T.arity → Lin Q)) :=
+  (positionFC x ν T.arity h hT hT2).andThen fun es =>
+    (pathFC T root leaf (es.zip kids)).mapOut fun _ => es
+
+/-- **Soundness of an opening.** The rows give the specification's `VerifiesOn` on Poseidon2 of
+the root, the leaf and the path whose children are `kids` and whose position is `digits` of the
+shift query that the compiled verifier reads from `x`: the two facts `AcceptsOn` and `Decides`
+ask of each opened row. -/
+theorem openFC_sound {n : ℕ} {env : Env Q} (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+    (hk : kids.length = h) (hs : (openFC T hT hT2 x ν h root leaf kids).Spec n env) :
+    T.VerifiesOn (Duplex.poseidonZ Q) (fun k => (root k).zval env) (fun i => (leaf i).zval env)
+        (zOpen env (digits T.arity h (binEquiv ν ((binEquiv ν).symm
+          (IndexDraw.position ZMod.val (2 ^ ν) (x.zval env))))) kids) ∧
+      List.Forall₂ (fun e i => OneHot env e i) ((openFC T hT hT2 x ν h root leaf kids).main.output n)
+        (digits T.arity h (binEquiv ν ((binEquiv ν).symm
+          (IndexDraw.position ZMod.val (2 ^ ν) (x.zval env))))) := by
+  obtain ⟨hpos, hpath⟩ := hs
+  obtain ⟨pos, hot, rfl⟩ := positionFC_sound x ν T.arity h hT hT2 hν hQ hpos
+  rw [← positionFC_draw]
+  have hlen : ((positionFC x ν T.arity h hT hT2).main.output n).length = kids.length := by
+    rw [positionFC_length, hk]
+  refine ⟨?_, hot⟩
+  rw [← zPath_zip env _ _ kids hlen]
+  exact pathFC_sound T (oneHot_zip kids hlen hot) hpath
+
+theorem openFC_assume {n : ℕ} (hν : ν ≤ 64) (hx : x.DependsBelow n)
+    (hr : ∀ k, (root k).DependsBelow n) (hl : ∀ i, (leaf i).DependsBelow n)
+    (hkids : ∀ k ∈ kids, ∀ j c, (k j c).DependsBelow n) :
+    (openFC T hT hT2 x ν h root leaf kids).Assumptions n := by
+  obtain ⟨hA, hD⟩ := positionFC_assume x ν T.arity h hT hT2 hν hx
+  have hle := (positionFC x ν T.arity h hT hT2).le_next n
+  exact ⟨hA, pathFC_assume T (fun k => (hr k).mono hle) (fun i => (hl i).mono hle) fun s hs =>
+    ⟨hD s.1 (List.of_mem_zip hs).1, fun j c => (hkids s.2 (List.of_mem_zip hs).2 j c).mono hle⟩⟩
+
+/-- **Completeness of an opening.** For a tree with a leaf for each of the `2^ν` positions, and
+a root, a leaf and children that verify at the position `x` names, the prover's assignment `fill`
+makes every row hold and changes only the opening's own columns. -/
+theorem openFC_complete {n : ℕ} (env : Env Q) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+    (hleaves : 2 ^ ν ≤ T.arity ^ h) (hk : kids.length = h) (hx : x.DependsBelow n)
+    (hr : ∀ k, (root k).DependsBelow n) (hl : ∀ i, (leaf i).DependsBelow n)
+    (hkids : ∀ k ∈ kids, ∀ j c, (k j c).DependsBelow n)
+    (hver : T.VerifiesOn (Duplex.poseidonZ Q) (fun k => (root k).zval env)
+      (fun i => (leaf i).zval env)
+      (zOpen env (digits T.arity h ((x.eval env).val % 2 ^ ν)) kids)) :
+    AgreesOutside env (fill ((openFC T hT hT2 x ν h root leaf kids).main.ops n) env) n
+        (width ((openFC T hT hT2 x ν h root leaf kids).main.ops n)) ∧
+      RowsHold (fill ((openFC T hT hT2 x ν h root leaf kids).main.ops n) env)
+        (rows ((openFC T hT hT2 x ν h root leaf kids).main.ops n)) := by
+  have hA := openFC_assume T hT hT2 x ν h root leaf kids hν hx hr hl hkids
+  obtain ⟨hAp, hD⟩ := positionFC_assume x ν T.arity h hT hT2 hν hx
+  have hle := (positionFC x ν T.arity h hT hT2).le_next n
+  refine (openFC T hT hT2 x ν h root leaf kids).complete n env hA
+    (FormalCircuit.andThen_pre_of hAp (positionFC_pre x ν T.arity h hT hT2 env hν hleaves hx)
+      fun env' hspec hag => ?_)
+  obtain ⟨pos, hot, rfl⟩ := positionFC_sound x ν T.arity h hT hT2 hν hQ hspec
+  have hlen : ((positionFC x ν T.arity h hT hT2).main.output n).length = kids.length := by
+    rw [positionFC_length, hk]
+  refine pathFC_pre T env' (fun k => (hr k).mono hle) (fun i => (hl i).mono hle) (fun s hs =>
+    ⟨hD s.1 (List.of_mem_zip hs).1, fun j c => (hkids s.2 (List.of_mem_zip hs).2 j c).mono hle⟩)
+    (oneHot_zip kids hlen hot) ?_
+  rw [zPath_zip env' _ _ kids hlen, zOpen_congr hag _ hkids, hx env' env hag,
+    show (fun k => (root k).zval env') = fun k => (root k).zval env from
+      funext fun k => congrArg toZ (hr k env' env hag),
+    show (fun i => (leaf i).zval env') = fun i => (leaf i).zval env from
+      funext fun i => congrArg toZ (hl i env' env hag)]
+  exact hver
+
+/-- **An opening's size**: the position's `66 + h · a` columns, `150` for each of the
+specification's `pathCalls` permutation calls, and `a · digest` for each level. -/
+theorem openFC_sized (hk : kids.length = h) :
+    (openFC T hT hT2 x ν h root leaf kids).Sized
+      (66 + h * T.arity + (150 * T.pathCalls 12 h + h * (T.arity * T.digest)))
+      (68 + h * (T.arity + 1) + (150 * T.pathCalls 12 h + h * (T.arity * T.digest) + T.digest)) :=
+  (positionFC_sized x ν T.arity h hT hT2).andThen fun n => by
+    have hlen : (((positionFC x ν T.arity h hT hT2).main.output n).zip kids).length = h := by
+      rw [List.length_zip, positionFC_length, hk, Nat.min_self]
+    have := (pathFC_sized T root leaf (((positionFC x ν T.arity h hT hT2).main.output n).zip
+      kids)).mapOut fun _ => (positionFC x ν T.arity h hT hT2).main.output n
+    rwa [hlen] at this
+
+end Opening
 
 end ProtogaLattice.Exec.Circuit

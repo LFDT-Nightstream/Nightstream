@@ -556,7 +556,7 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 A key chooses once, before Akita setup or key expansion, and `ProverKey::engine` returns its choice. No proof changes it. A GPU kernel that does not finish ends the proof with `CompressError::Metal`, under `Auto` too, and the CPU does not repeat its work. The next proof opens a new device for its commitments. A kernel serves only some sizes, so the CPU computes the others. The public shape decides that, never a failure.
 
-The sum-checks run on the CPU with every engine. `pgl_metal::ProductSumcheck` gives the same messages and is slower. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
+The sum-checks run on the CPU with every engine. `pgl_metal::ProductSumcheck` gives the same messages, is slower and does not detect a failed command buffer. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
 
 `RunProver::load` and `CreateCircuits::into_prover_with` take the same options. The verifier uses the same proof format and verification key for all of them.
 
@@ -1016,7 +1016,9 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
 - **The `metal` feature** builds `pgl-metal` with wgpu 30.0.2 on Apple Silicon macOS. A key
   whose engine is Metal uses it for batched commitments. The prover sends each masked operand and its
   mask to the same local device, subtracts the products on the host, and clears the device buffers
-  after each batch. `Engine::Cpu` keeps the commitments on the CPU.
+  after each batch. wgpu-hal reports a Metal command buffer that failed as finished. So a tile's kernels
+  share one compute pass, whose last dispatch counts the tile, and the host refuses a batch with a missing
+  tile or an uncleared count. `Engine::Cpu` keeps the commitments on the CPU.
 - **The test-only dependencies** are `serde_json`, `sha2` and `lzma-rs`. `pgl-starstream` also reads its
   JSON and xz inputs with `serde_json` and `lzma-rs`.
 - **Proc macros.** The verifier and the prover build none. The compression builds four,

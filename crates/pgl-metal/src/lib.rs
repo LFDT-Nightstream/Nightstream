@@ -87,8 +87,10 @@ pub struct Batch {
     queue: g::Queue,
     failure: DeviceFailure,
     operands: usize,
-    pipelines: [g::ComputePipeline; 3],
+    pipelines: [g::ComputePipeline; 4],
     weights: g::Buffer,
+    #[cfg(test)]
+    lost_submission: Option<usize>,
 }
 
 impl Batch {
@@ -105,7 +107,7 @@ impl Batch {
                 concat!(include_str!("field.wgsl"), include_str!("commit.wgsl")).into(),
             ),
         });
-        let pipelines = ["evaluate", "dots", "collapse"].map(|entry| {
+        let pipelines = ["evaluate", "dots", "collapse", "count_tile"].map(|entry| {
             device.create_compute_pipeline(&g::ComputePipelineDescriptor {
                 label: Some(entry),
                 layout: None,
@@ -136,6 +138,8 @@ impl Batch {
             operands,
             pipelines,
             weights,
+            #[cfg(test)]
+            lost_submission: None,
         })
     }
 
@@ -182,8 +186,42 @@ impl Batch {
         })
     }
 
+    fn submit(&self, _index: usize, encoder: g::CommandEncoder) {
+        #[cfg(test)]
+        if self.lost_submission == Some(_index) {
+            return;
+        }
+        self.queue.submit([encoder.finish()]);
+    }
+
+    fn read(
+        &self,
+        out: &g::Buffer,
+        expected_tiles: usize,
+        consume: impl FnOnce(&[u64]),
+    ) -> Result<(), String> {
+        self.map(out, g::MapMode::Read)?;
+        let result = (|| {
+            let data = out
+                .slice(..)
+                .get_mapped_range()
+                .map_err(|e| e.to_string())?;
+            self.failure.check()?;
+            match bytemuck::cast_slice(&data) {
+                [values @ .., tiles] if *tiles == expected_tiles as u64 => {
+                    consume(values);
+                    Ok(())
+                }
+                _ => Err("Metal did not finish every tile of the batch".into()),
+            }
+        })();
+        out.unmap();
+        result
+    }
+
     /// Accumulates the masked channels across tiles. The caller fills every input word for each tile.
-    /// Delivers 126 field elements per row and operand, or returns a mapping or device error.
+    /// Delivers 126 field elements per row and operand. Returns an error if the device fails or if it
+    /// does not finish every tile and then clear its buffers.
     pub fn compute(
         &mut self,
         tiles: usize,
@@ -204,13 +242,14 @@ impl Batch {
         let raw = [0, 1].map(|_| buffer(TILE_RINGS * channels * 64, g::BufferUsages::MAP_WRITE));
         let spec = buffer(channels * TILE_RINGS * 126, g::BufferUsages::empty());
         let partial = buffer(rows * (TILE_RINGS / 64) * 126, g::BufferUsages::empty());
-        let out = buffer(rows * 126, g::BufferUsages::MAP_READ);
+        let out = buffer(rows * 126 + 1, g::BufferUsages::MAP_READ);
         self.failure.check()?;
         let eval = raw
             .each_ref()
             .map(|b| self.group(0, &[(0, b), (1, &spec), (2, &self.weights)]));
         let dots = self.group(1, &[(1, &spec), (3, &partial)]);
         let collapse = self.group(2, &[(3, &partial), (4, &out)]);
+        let count = self.group(3, &[(4, &out)]);
         let result = (|| {
             for i in 0..tiles {
                 let slot = i % raw.len();
@@ -221,42 +260,37 @@ impl Batch {
                 if i == 0 {
                     enc.clear_buffer(&out, 0, None);
                 }
-                for (pipeline, group, [x, y, z]) in [
-                    (0, &eval[slot], [(channels * TILE_RINGS / 4) as u32, 1, 1]),
-                    (1, &dots, [1, rows as u32, (TILE_RINGS / 64) as u32]),
-                    (2, &collapse, [1, rows as u32, 1]),
-                ] {
+                {
+                    // wgpu-hal 30.0.2 (`metal::Fence::get_latest`) reports a failed command buffer
+                    // as finished and gives each pass its own command buffer. One pass holds the
+                    // tile's kernels, so a failure in any of them also stops the count.
                     let mut pass = enc.begin_compute_pass(&Default::default());
-                    pass.set_pipeline(&self.pipelines[pipeline]);
-                    pass.set_bind_group(0, group, &[]);
-                    pass.dispatch_workgroups(x, y, z);
+                    for (pipeline, group, [x, y, z]) in [
+                        (0, &eval[slot], [(channels * TILE_RINGS / 4) as u32, 1, 1]),
+                        (1, &dots, [1, rows as u32, (TILE_RINGS / 64) as u32]),
+                        (2, &collapse, [1, rows as u32, 1]),
+                        (3, &count, [1, 1, 1]),
+                    ] {
+                        pass.set_pipeline(&self.pipelines[pipeline]);
+                        pass.set_bind_group(0, group, &[]);
+                        pass.dispatch_workgroups(x, y, z);
+                    }
                 }
-                self.queue.submit([enc.finish()]);
+                self.submit(i, enc);
                 self.failure.check()?;
             }
-            self.map(&out, g::MapMode::Read)?;
-            let read: Result<(), String> = (|| {
-                let data = out
-                    .slice(..)
-                    .get_mapped_range()
-                    .map_err(|e| e.to_string())?;
-                self.failure.check()?;
-                consume(bytemuck::cast_slice(&data));
-                Ok(())
-            })();
-            out.unmap();
-            read
+            self.read(&out, tiles, consume)
         })();
         let mut erase = self.device.create_command_encoder(&Default::default());
         for buffer in raw.iter().chain([&spec, &partial, &out]) {
             erase.clear_buffer(buffer, 0, None);
         }
-        self.queue.submit([erase.finish()]);
+        self.submit(tiles, erase);
         self.device
             .poll(g::PollType::wait_indefinitely())
             .map_err(|e| e.to_string())?;
         result?;
-        self.failure.check()
+        self.read(&out, 0, |_| ())
     }
 }
 
@@ -295,6 +329,24 @@ mod tests {
             |_| panic!("lost device produced output"),
         );
         assert!(result.is_err());
+    }
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn a_tile_or_an_erasure_that_never_ran_is_an_error() {
+        const TILES: usize = 3;
+        let mut batch = Batch::new(1).unwrap();
+        let zeros = vec![0; TILE_RINGS * D * (17 + batch.operands)];
+        let fill = |_: usize, tile: &MappedTile<'_>| tile.write(0, &zeros);
+        for tile in 0..TILES {
+            batch.lost_submission = Some(tile);
+            let result = batch.compute(TILES, fill, |_| panic!("tile {tile} is missing"));
+            assert!(result.is_err(), "tile {tile}");
+        }
+        batch.lost_submission = Some(TILES);
+        assert!(batch.compute(TILES, fill, |_| ()).is_err(), "erasure");
+        batch.lost_submission = None;
+        batch.compute(TILES, fill, |_| ()).unwrap();
     }
 
     #[test]

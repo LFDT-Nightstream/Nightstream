@@ -69,19 +69,37 @@ def walk (root : Name) : MetaM (Nat × Array (Name × Name)) := do
 
 /-- `#audit_explicit d` fails unless `d` is written as its full name and no constant of this
 package that the value of `d` reaches outside proofs and propositions names a constant of
-`chosen` or `decided`. On success it logs the number of constants walked and whether `d` is
-marked `noncomputable`. -/
-elab "#audit_explicit " decl:ident : command => do
+`chosen` or `decided`. `#audit_explicit d apart_from c₁ … cₙ` allows the constants `cᵢ` of this
+package to name one: it fails when another constant does, when a `cᵢ` is not a full name, and
+when a `cᵢ` names none. On success it logs the number of constants walked, what each `cᵢ` names,
+and whether `d` is marked `noncomputable`. -/
+syntax "#audit_explicit " ident (" apart_from " ident+)? : command
+
+/-- The check of `#audit_explicit decl apart_from allowed`. -/
+def auditExplicit (decl : Ident) (allowed : Array Ident) : CommandElabM Unit := do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo decl
   unless decl.getId == name do
     throwError m!"{decl.getId} is not fully qualified; it resolves to {name}"
+  let exempt ← allowed.toList.mapM fun c => do
+    let resolved ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo c
+    unless c.getId == resolved do
+      throwError m!"{c.getId} is not fully qualified; it resolves to {resolved}"
+    pure resolved
   let (walked, found) ← liftTermElabM <| walk name
-  unless found.isEmpty do
-    let lines := (found.qsort fun a b => Name.lt a.1 b.1).toList.map fun (c, used) =>
-      s!"{c} names {used}"
-    throwError m!"{name} is not explicit: {", ".intercalate lines}"
-  let mark := if isNoncomputable (← getEnv) name then
-    "marked noncomputable" else "compiled"
-  logInfo m!"{name}: explicit, {walked} constants walked, {mark}"
+  let render (pairs : Array (Name × Name)) : String :=
+    ", ".intercalate <| ((pairs.map fun (c, used) => s!"{c} names {used}").qsort (· < ·)).toList
+  let refused := found.filter fun (c, _) => !exempt.contains c
+  unless refused.isEmpty do
+    throwError m!"{name} is not explicit: {render refused}"
+  for c in exempt do
+    unless found.any fun (d, _) => d == c do
+      throwError m!"{name} does not reach a chosen constant through {c}"
+  let granted := found.filter fun (c, _) => exempt.contains c
+  let apart := if granted.isEmpty then "" else s!" apart from: {render granted};"
+  let mark := if isNoncomputable (← getEnv) name then "marked noncomputable" else "compiled"
+  logInfo m!"{name}: explicit,{apart} {walked} constants walked, {mark}"
+elab_rules : command
+  | `(#audit_explicit $decl:ident $[apart_from $allowed:ident*]?) =>
+    auditExplicit decl (allowed.getD #[])
 
 end ProtogaLattice.Tests.ExplicitAudit

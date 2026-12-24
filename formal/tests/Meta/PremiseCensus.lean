@@ -676,7 +676,13 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_history_sound
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_complete
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_complete
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_complete_explicit
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_complete_explicit
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_honest_queries
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_final_calls
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_digest_calls
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_accepts_iff_digests
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_proof_size
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_certified_accepts_iff
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_step_sound
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_step_sound

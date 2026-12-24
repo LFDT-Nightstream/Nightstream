@@ -78,6 +78,7 @@ roots = [
   "tests.Meta.AccumulationCompiledSoundAxioms",
   "tests.Meta.CorrelatedAgreementAxioms",
   "tests.Meta.AccVerifierSoundAxioms",
+  "tests.Meta.AccVerifierCompleteAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",

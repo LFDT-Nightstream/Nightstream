@@ -116,6 +116,7 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.SchedulePending
 import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierComplete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierMath
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierRead
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierSound

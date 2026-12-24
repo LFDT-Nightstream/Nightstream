@@ -664,6 +664,13 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.bounds_ten
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.node_norms_nine
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.node_norms_ten
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.accumulation_step_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.compiled_step_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.compiled_step_error_linear
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.certificate_knowledge_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.certificate_check_calls
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.certificate_valid_of_in_range
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.certificate_log_complete
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.covariance
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_law
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_single

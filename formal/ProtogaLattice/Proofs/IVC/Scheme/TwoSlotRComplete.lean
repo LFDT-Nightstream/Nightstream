@@ -218,6 +218,21 @@ theorem entry_sat (hsys : X.Compiles R.steps) (kind : CircuitKind) {z : Fin (2 ^
 
 variable [Fact (NonSquare q r)] [NeZero N]
 
+/-- A step circuit that is complete when a refresh circuit's statement meets `Checked` is
+complete when it meets any check that implies `Checked`. -/
+theorem StepComplete.mono {kind : CircuitKind} {lay : R.Layout kind}
+    {Checked Checked' : CircuitKind → RStmt q → Prop}
+    (himp : ∀ k S, Checked' k S → Checked k S) (h : R.StepComplete kind lay Checked) :
+    R.StepComplete kind lay Checked' := fun inp out hb hi hk hc =>
+  h inp out hb hi hk fun hr hp => himp _ _ (hc hr hp)
+
+/-- **A step circuit that is complete with nothing asked of the exported statement is complete
+with every check.** -/
+theorem stepComplete_of_unchecked {kind : CircuitKind} {lay : R.Layout kind}
+    (Checked : CircuitKind → RStmt q → Prop) (h : R.StepComplete kind lay fun _ _ => True) :
+    R.StepComplete kind lay Checked :=
+  StepComplete.mono R (fun _ _ _ => trivial) h
+
 /-- The fresh instance and witness that a circuit writes with an assignment that has `1` in
 column `0`, satisfies the kind's CCS and that the kind's lane layout encodes open at norm
 `b − 1`. -/

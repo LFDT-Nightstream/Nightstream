@@ -149,6 +149,7 @@ roots = [
   "tests.V1R.TwoSlotRIdeal",
   "tests.V1R.TwoSlotRIdealRun",
   "tests.V1R.RStepCountTen",
+  "tests.V1R.TwoSlotRTen",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

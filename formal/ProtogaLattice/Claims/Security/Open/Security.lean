@@ -49,6 +49,10 @@ proves that it is sufficient at a Module-SIS bound of at least `Params.TwoSlot.r
 extractor that has to find its output. `TwoAccumulator.tree_coverage_of_kernel` and
 `TwoAccumulator.additive_fold_of_kernel` show that each holds with no error once the extractor's
 budget pays for one hardwired kernel vector of the key.
+
+`TwoAccumulator.certificate_knowledge_sound` takes neither of the two. Its open cost obligation
+is `OpenCost.two_slot_certificate_extractor`. No proposition here bounds the chance of its
+collision outcome, `LaneTwoSlotIVC.SpongeCollision`, and none states a succinct final verifier.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity

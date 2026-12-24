@@ -1,17 +1,42 @@
 import ProtogaLattice.Implementation.Folding.Lane.Verifier.SuccinctFoldCost
 import ProtogaLattice.Proofs.Folding.Lane.Prover.Cost
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
 
 /-!
-# Cost propositions for the single-function v1 lane
+# Cost propositions for the single-function v1 lane and for the extractor of variant L
 
 HyperNova Definitions 7 and 8. Budgets and finite-control sizes are supplied before the machines.
 Concrete deployment bounds require specifying and meeting these budgets.
+
+`two_slot_certificate_extractor` is the cost of the extractor of the two-slot IVC's certificate
+log (`LaneTwoSlotIVC.certExtractionOf`). The extractor is a noncomputable definition and
+`TwoAccumulator.certificate_knowledge_sound` bounds no running time. The proposition is unproved
+for every encoding.
 -/
 
 namespace ProtogaLattice.Claims.OpenCost
 
-open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.LaneCost
+open ProtogaLattice.Exec ProtogaLattice.Exec.IVC ProtogaLattice.Exec.IVC.LaneCost
 
 export ProtogaLattice.Exec.IVC.LaneCost (key_preparation bounded_key_preparation fold_prover succinct_fold)
+
+/-- One machine of control at most `control` computes the extraction of variant L from a trace
+and a claim with its certificate log, within `time` transitions in the length of its input. The
+encodings of the input and of the extraction are parameters and nothing is asked of them. The
+proposition has content only for an output encoding that determines the extraction and an input
+encoding no longer than a polynomial in the trace and the log. -/
+def two_slot_certificate_extractor {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) [Fact (NonSquare q r)] [NeZero N] {K : Type}
+    [Field K] [Algebra (ZMod q) K] [DecidableEq K] {rt cp ν lam l₂ sp tq ρ : ℕ}
+    (Zs : X.StepCompilers K cp ν lam l₂ sp tq ρ) (lay : ∀ kind, X.Layout kind)
+    (C₀ : RoK.Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (input : List (RoK.PermQuery (RoK.Block (ZMod q) rt cp) × RoK.Block (ZMod q) rt cp) ×
+      Protocols.IVC.Claim X.types
+        (Protocols.TwoSlot.Slots X.shape.AccWitness × X.CertLog Zs) → List UInt8)
+    (output : Protocols.IVC.Extraction X.types → List UInt8) (control : ℕ)
+    (time : Polynomial ℕ) : Prop :=
+  computesWithin control input (fun a => output (X.certExtractionOf lay C₀ ec a.1 a.2))
+    fun a => time.eval (input a).length
 
 end ProtogaLattice.Claims.OpenCost

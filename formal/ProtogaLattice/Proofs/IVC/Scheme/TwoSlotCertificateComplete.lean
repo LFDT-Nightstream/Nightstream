@@ -312,7 +312,7 @@ theorem certified_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb
   obtain ⟨log, honest, hcount, hcov, hcheck⟩ := exists_honest_log (O := O) hsys C₀ hcode hdeg
     hnF hnA hwidth (fun e he => (hrun e he).1) (fun e he => (hrun e he).2)
   simp only [length_kindSteps_honestRun correct valid] at hcount hcheck
-  refine ⟨log, honest, hcount, fun bound hbound => ⟨?_, ?_, ?_⟩⟩
+  refine ⟨log, honest, hcount, fun bound hbound => ⟨?_, ?_, ?_, short⟩⟩
   · cases proof : (X.prover lay).prove X.config z0 ωs with
     | none =>
       simp only [IVC.Scheme.Accepts, proof] at hacc

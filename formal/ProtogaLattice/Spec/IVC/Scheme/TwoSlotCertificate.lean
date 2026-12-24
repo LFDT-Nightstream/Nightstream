@@ -47,7 +47,8 @@ So every step of a claim is covered by a certificate, and no step is left to the
 * `CertLog.Covers`, `CertLog.Binds`: the checks that read no permutation.
 * `CertLog.checkM`, `claimCheckM`: the check of both chains, for a log and for a claim.
 * `CertAccepts`: **the final verifier of variant L** on a permutation: the two-slot verifier
-  with its final check, the binding of the log, and the check of both chains.
+  with its final check, the binding of the log, the check of both chains, and a step count
+  below `q`.
 * `CertLog.assignment`, `CertLog.reading`, `certExtraction`: the extractor. Each step's
   assignment is the public input with the witness that the chain's extractor reads at the step's
   place, each reading is the layout's, and the extraction is the walk through the readings
@@ -138,12 +139,15 @@ noncomputable def claimCheckM (bound : ℕ)
 variable (X Zs) in
 /-- **The final verifier of variant L**, on the permutation `O`: the two-slot verifier with its
 final check on both slot witnesses, the check of both chains of the log, each of at most `bound`
-certificates, and the binding of the log to the claim's step count and last fresh instance. -/
+certificates, the binding of the log to the claim's step count and last fresh instance, and a
+step count below `q`. The state hash reads the step count as an element of `ℤ_q`, so without the
+last check a claim of `n + q` steps carries the hash of a claim of `n`. -/
 def CertAccepts (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (bound : ℕ)
     (c : Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs)) : Prop :=
   X.scheme.Accepts (fun n U p => X.finalCheck n U p.1) c ∧
     (claimCheckM bound c).run O = true ∧
-    ∀ p, c.proof = some p → p.decider.2.Binds c.steps (X.scheme.out p.fresh)
+    (∀ p, c.proof = some p → p.decider.2.Binds c.steps (X.scheme.out p.fresh)) ∧
+    c.steps < q
 
 /-! ## The extractor -/
 

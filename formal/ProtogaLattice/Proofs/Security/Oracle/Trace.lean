@@ -90,6 +90,18 @@ theorem eq_of_mem_trace {A : OracleComp T F α} {O : T → F} {e : T × F} (he :
     · rfl
     · exact ih (O t) he
 
+/-- A run depends on the table through the answers of its trace alone: a table that gives every
+query of the trace on `O` the same answer gives the same result. -/
+theorem run_eq_of_trace {A : OracleComp T F α} {O O' : T → F}
+    (h : ∀ e ∈ A.trace O, O' e.1 = e.2) : A.run O' = A.run O := by
+  induction A with
+  | pure a => rfl
+  | query t k ih =>
+    have ht : O' t = O t := h (t, O t) (List.mem_cons_self ..)
+    show (k (O' t)).run O' = (k (O t)).run O
+    rw [ht]
+    exact ih (O t) fun e he => h e (List.mem_cons_of_mem _ he)
+
 end OracleComp
 
 /-! ## Traces of a permutation -/

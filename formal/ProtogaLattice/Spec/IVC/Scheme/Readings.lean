@@ -18,6 +18,8 @@ inputs, the walk needs no running witness and no fold.
   preimage must be `(vk, i, z_0, z_i, U_i)`; if it is not, the two preimages end the walk. If it
   is, `ω_{i−1}` joins the witnesses and the walk goes on at `i − 1` from the input's `z_{i−1}`
   and `U_{i−1}`. At `0` the witnesses are the result.
+* `Extraction.ValidWith S Col c`: the result is the witnesses of a valid run of the claim's
+  length from `z_0` to `z_n`, or two hash inputs that `Col` relates. It is never a break.
 -/
 
 namespace ProtogaLattice.Protocols.IVC
@@ -35,5 +37,15 @@ def Scheme.walk (S : Scheme T) (wit : ℕ → Input T × Output T) :
     if (wit (i + 1)).1.next (wit (i + 1)).2 = ⟨S.key, i + 1, z0, zi, U⟩ then
       S.walk wit i z0 (wit (i + 1)).1.zi (wit (i + 1)).1.running ((wit (i + 1)).1.witness :: ws)
     else .collision ⟨S.key, i + 1, z0, zi, U⟩ ((wit (i + 1)).1.next (wit (i + 1)).2)
+
+/-- A result is valid for a claim with the collisions `Col` when it is the witnesses of a valid
+run of the claim's length from `z_0` to `z_n`, or two hash inputs that `Col` relates. A break is
+not valid. With `Col a b` implying `a ≠ b` and `S.hash a = S.hash b`, it implies
+`Extraction.Valid` for every `Relations`. -/
+def Extraction.ValidWith {P : Type} (S : Scheme T) (Col : HashInput T → HashInput T → Prop)
+    (c : Claim T P) : Extraction T → Prop
+  | .history ws => ws.length = c.steps ∧ S.ValidRun c.z0 ws ∧ ws.foldl S.step c.z0 = c.zn
+  | .collision a b => Col a b
+  | .broken _ => False
 
 end ProtogaLattice.Protocols.IVC

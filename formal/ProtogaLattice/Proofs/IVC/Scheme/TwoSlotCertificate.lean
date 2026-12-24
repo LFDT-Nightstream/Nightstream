@@ -16,15 +16,19 @@ Nothing here reads the lattice fold: no fold's extractor, no opening of an accum
 Module-SIS solution. The theorem holds of `Scheme.Accepts` because that verifier checks the hash
 that the last fresh instance carries.
 
-* `CertLog.assignment_sat`, `CertLog.reading_sound`: where the chain's extractor returns
+* `CertLog.assignment_sat`, `CertLog.reading_sound_lt`, `CertLog.reading_sound`: where the chain's extractor returns
   satisfying witnesses for every certificate, a covered step's assignment satisfies its kind's
   CCS, so by `StepSound` its reading satisfies the augmented transition, carries the step's
-  output state and has the step's input state as the hash of its prior.
+  output state and has the step's input state as the hash of its prior, at an iteration `i` with
+  `i + 1 < q`.
 * `scheme_hash`, `certExtraction_valid`: so the extraction of an accepted claim is valid: the witnesses of a
   valid run from `z_0` to `z_n`, or two different inputs with one state hash.
 * `claimChain`, `certCalls`, `queryBound_claimCheckM`, `run_checkM_of_claimCheckM`,
   `mem_trace_claimCheckM`: a claim's chain of each kind, and the calls and the result of the
   check of both.
+* `chains_sat_of_not_chainBad`, `card_certAccepts_not_le`: off both chains' bad events the
+  extractors' witnesses satisfy, so any event that holds of accepted claims with satisfying
+  witnesses fails with acceptance on at most a `certError` share of the permutations.
 * `certError`, `certified_knowledgeSound`: **the long-run theorem for variant L.** Against an
   adversary of at most `Q` permutation queries, the share of the permutations on which the final
   verifier accepts a claim whose extraction is not valid is at most the sum over the two kinds
@@ -76,6 +80,34 @@ variable [Fact (NonSquare q r)] [NeZero N]
 theorem scheme_hash : X.scheme.hash = X.stateHash := by
   simp only [scheme, Config.scheme, config, configWithEquality]
 
+/-- **The reading of a covered step is sound, with its iteration in range.** With sound step
+circuits and the extractor's witnesses satisfying, the reading of a step that the log covers
+satisfies the augmented transition, carries the step's output state, the state hash of its
+prior is the step's input state, and its iteration `i` has `i + 1 < q`. -/
+theorem CertLog.reading_sound_lt {lay : ∀ kind, X.Layout kind}
+    (sound : ∀ kind, X.StepSound kind (lay kind)) (hsys : X.Compiles Zs) {log : X.CertLog Zs}
+    {j : ℕ} {e : X.StepEntry} (he : log.steps[j - 1]? = some e) (hcov : log.Covers e)
+    (hsat : List.Forall₂
+      (fun (C : (Zs e.kind).Certificate) ws => (Zs e.kind).step.system.FamilySat C.xs ws)
+      (log.chains e.kind).certs ((log.chains e.kind).extract C₀ ec O tr)) :
+    X.scheme.Transition (log.reading lay C₀ ec O tr j).1 (log.reading lay C₀ ec O tr j).2 ∧
+      (log.reading lay C₀ ec O tr j).2.x = outState e.pub ∧
+      X.scheme.hash (log.reading lay C₀ ec O tr j).1.prior = inState e.pub ∧
+      (log.reading lay C₀ ec O tr j).1.iteration + 1 < q := by
+  rw [scheme_hash]
+  have hget : log.steps.getD (j - 1) ⟨fun _ => 0, .light, 0, 0⟩ = e := by
+    rw [List.getD_eq_getElem?_getD, he, Option.getD_some]
+  obtain ⟨holds, hout, hin, hit⟩ := sound e.kind (log.assignment C₀ ec O tr e)
+    (fun c hc => FqCCS.assign_zero _ _ _ hc) (CertLog.assignment_sat hsys hcov hsat)
+  have hpub : (X.cs e.kind).pubOf (log.assignment C₀ ec O tr e) = e.pub :=
+    FqCCS.pubOf_assign _ X.two_w_lt _ _
+  rw [CertLog.reading, hget]
+  refine ⟨holds, hout.symm.trans ?_, hin.symm.trans ?_, hit⟩
+  · funext i
+    rw [FqCCS.outOf, hpub, outState]
+  · funext i
+    rw [FqCCS.inOf, hpub, inState]
+
 /-- **The reading of a covered step is sound.** With sound step circuits and the extractor's
 witnesses satisfying, the reading of a step that the log covers satisfies the augmented
 transition, carries the step's output state, and the state hash of its prior is the step's input
@@ -88,20 +120,10 @@ theorem CertLog.reading_sound {lay : ∀ kind, X.Layout kind}
       (log.chains e.kind).certs ((log.chains e.kind).extract C₀ ec O tr)) :
     X.scheme.Transition (log.reading lay C₀ ec O tr j).1 (log.reading lay C₀ ec O tr j).2 ∧
       (log.reading lay C₀ ec O tr j).2.x = outState e.pub ∧
-      X.scheme.hash (log.reading lay C₀ ec O tr j).1.prior = inState e.pub := by
-  rw [scheme_hash]
-  have hget : log.steps.getD (j - 1) ⟨fun _ => 0, .light, 0, 0⟩ = e := by
-    rw [List.getD_eq_getElem?_getD, he, Option.getD_some]
-  obtain ⟨holds, hout, hin, -⟩ := sound e.kind (log.assignment C₀ ec O tr e)
-    (fun c hc => FqCCS.assign_zero _ _ _ hc) (CertLog.assignment_sat hsys hcov hsat)
-  have hpub : (X.cs e.kind).pubOf (log.assignment C₀ ec O tr e) = e.pub :=
-    FqCCS.pubOf_assign _ X.two_w_lt _ _
-  rw [CertLog.reading, hget]
-  refine ⟨holds, hout.symm.trans ?_, hin.symm.trans ?_⟩
-  · funext i
-    rw [FqCCS.outOf, hpub, outState]
-  · funext i
-    rw [FqCCS.inOf, hpub, inState]
+      X.scheme.hash (log.reading lay C₀ ec O tr j).1.prior = inState e.pub :=
+  have h := CertLog.reading_sound_lt (C₀ := C₀) (ec := ec) (O := O) (tr := tr) sound hsys he
+    hcov hsat
+  ⟨h.1, h.2.1, h.2.2.1⟩
 
 /-- **The extraction of an accepted claim is valid**, on a permutation and a trace where the
 extractor of each chain of the claim's log returns satisfying witnesses for every certificate.
@@ -117,7 +139,7 @@ theorem certExtraction_valid {lay : ∀ kind, X.Layout kind}
       (fun (C : (Zs kind).Certificate) ws => (Zs kind).step.system.FamilySat C.xs ws)
       (p.decider.2.chains kind).certs ((p.decider.2.chains kind).extract C₀ ec O tr)) :
     (X.certExtraction lay C₀ ec O tr c).Valid X.scheme R c := by
-  obtain ⟨accepted, -, binds⟩ := hacc
+  obtain ⟨accepted, -, binds, -⟩ := hacc
   unfold certExtraction
   cases proof : c.proof with
   | none =>
@@ -215,6 +237,95 @@ noncomputable def certError (rt : ℕ) (roots : Finset (Fin cp → ZMod q))
   (Zs .light).chainError rt roots (err .light) bound n +
     (Zs .refresh).chainError rt roots (err .refresh) bound n
 
+omit [Fact (NonSquare q r)] [NeZero N] in
+/-- **Off both chains' bad events the extractors' witnesses satisfy.** On a permutation where
+the final verifier of variant L accepts the adversary's claim and neither kind's chain has its
+bad event, the extractor of each chain of the claim's log, on the trace of the adversary followed
+by the final check, returns satisfying witnesses for every certificate. -/
+theorem chains_sat_of_not_chainBad (hl : 0 < l₂) {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (had : ∀ kind, 0 < (Zs kind).acc.digest) (har : ∀ kind, (Zs kind).acc.digest ≤ rt)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {bound : ℕ} {σ : Perm (Block (ZMod q) rt cp)}
+    (hrun : (claimCheckM bound (A.run (answer σ))).run σ = true)
+    (hgood : ∀ kind, ¬ (Zs kind).ChainBad C₀ ec roots A (claimCheckM bound) (claimChain kind)
+      bound σ) {p} (proof : (A.run (answer σ)).proof = some p) (kind : CircuitKind) :
+    List.Forall₂
+      (fun (C : (Zs kind).Certificate) ws => (Zs kind).step.system.FamilySat C.xs ws)
+      (p.decider.2.chains kind).certs
+      ((p.decider.2.chains kind).extract C₀ ec σ
+        ((logGame A (claimCheckM bound)).trace (answer σ))) := by
+  have hchain : claimChain kind (A.run (answer σ)) = p.decider.2.chains kind := by
+    simp only [claimChain, proof]
+  have hsat := CertChain.extract_sat_of_not_chainBad hl C₀ ec (hfl kind) (hfn kind) (hal kind)
+    (han kind) (had kind) (har kind) (claimChain kind) (A := A) (G := claimCheckM bound)
+    (σ := σ) (bound := bound)
+    (by rw [hchain]; exact run_checkM_of_claimCheckM proof hrun kind)
+    (fun e he => by
+      rw [hchain] at he
+      exact mem_trace_logGame (answer σ) (mem_trace_claimCheckM proof kind he))
+    (hgood kind)
+  rwa [hchain] at hsat
+
+open Classical in
+/-- **The share of the permutations with an accepted claim and a bad chain.** Let each kind's
+compiled step be sound within `err kind` and the adversary ask at most `Q` permutation queries.
+For every event `Good` that holds wherever the final verifier of variant L accepts the
+adversary's claim and each chain's extractor returns satisfying witnesses on the trace of the
+adversary followed by the final check, the share of the permutations on which the verifier
+accepts and `Good` fails is at most `certError` at `Q + certCalls rt bound` queries. -/
+theorem card_certAccepts_not_le (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) (Good : Perm (Block (ZMod q) rt cp) → Prop)
+    (hGood : ∀ σ : Perm (Block (ZMod q) rt cp), X.CertAccepts Zs σ bound (A.run (answer σ)) →
+      (∀ p, (A.run (answer σ)).proof = some p → ∀ kind, List.Forall₂
+        (fun (C : (Zs kind).Certificate) ws => (Zs kind).step.system.FamilySat C.xs ws)
+        (p.decider.2.chains kind).certs
+        ((p.decider.2.chains kind).extract C₀ ec σ
+          ((logGame A (claimCheckM bound)).trace (answer σ)))) → Good σ) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ Good σ} : ℝ) ≤
+      certError Zs rt roots err bound (Q + certCalls Zs rt bound) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial := by
+  have hG : ∀ o, (claimCheckM (X := X) (Zs := Zs) (rt := rt) bound o).QueryBound
+      (certCalls Zs rt bound) := fun o => queryBound_claimCheckM hr hw hmid bound o
+  have hlight := card_chainBad_le (hstep .light) roots (hfr .light) (har .light) hA hG
+    (claimChain .light) bound
+  have hrefresh := card_chainBad_le (hstep .refresh) roots (hfr .refresh) (har .refresh) hA hG
+    (claimChain .refresh) bound
+  have hsub : (univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
+      X.CertAccepts Zs σ bound (A.run (answer σ)) ∧ ¬ Good σ) ⊆
+      (univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
+        (Zs .light).ChainBad C₀ ec roots A (claimCheckM bound) (claimChain .light) bound σ) ∪
+      univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
+        (Zs .refresh).ChainBad C₀ ec roots A (claimCheckM bound) (claimChain .refresh) bound σ := by
+    intro σ hσ
+    obtain ⟨hacc, hbad⟩ := (mem_filter.mp hσ).2
+    by_contra hnot
+    simp only [mem_union, mem_filter, mem_univ, true_and, not_or] at hnot
+    refine hbad (hGood σ hacc fun p proof kind =>
+      chains_sat_of_not_chainBad hl hfl hfn hal han had har hacc.2.1 (fun kind => ?_) proof kind)
+    cases kind
+    exacts [hnot.1, hnot.2]
+  have hcast := (Nat.cast_le (α := ℝ)).mpr ((card_le_card hsub).trans (card_union_le _ _))
+  push_cast at hcast
+  rw [certError, add_mul]
+  linarith
+
 open Classical in
 /-- **Long-run knowledge soundness of the two-slot IVC under variant L, from the soundness of the
 compiled accumulation step.** Let both step circuits be sound for their layouts, let each kind's
@@ -224,7 +335,9 @@ which the final verifier of variant L accepts the adversary's claim and the stra
 extraction from the adversary's and the verifier's queries is not valid is at most `certError`
 at `Q + certCalls rt bound` queries, at any number of steps: `bound` times each kind's step error
 and the tree escapes at each digest. A valid extraction is the witnesses of a valid run from
-`z_0` to `z_n`, or two different inputs with one state hash. -/
+`z_0` to `z_n`, or two different inputs with one state hash. The two inputs may differ by a
+multiple of `q` in a counter alone: `certified_knowledgeSound_inRange`
+(`Proofs.IVC.Scheme.TwoSlotCertificateRange`) excludes that. -/
 theorem certified_knowledgeSound {lay : ∀ kind, X.Layout kind}
     (sound : ∀ kind, X.StepSound kind (lay kind)) (hsys : X.Compiles Zs)
     (R : Relations X.types) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
@@ -245,45 +358,8 @@ theorem certified_knowledgeSound {lay : ∀ kind, X.Layout kind}
           ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ))).Valid
             X.scheme R (A.run (answer σ))} : ℝ) ≤
       certError Zs rt roots err bound (Q + certCalls Zs rt bound) *
-        (Fintype.card (Block (ZMod q) rt cp)).factorial := by
-  have hG : ∀ o, (claimCheckM (X := X) (Zs := Zs) (rt := rt) bound o).QueryBound
-      (certCalls Zs rt bound) := fun o => queryBound_claimCheckM hr hw hmid bound o
-  have hlight := card_chainBad_le (hstep .light) roots (hfr .light) (har .light) hA hG
-    (claimChain .light) bound
-  have hrefresh := card_chainBad_le (hstep .refresh) roots (hfr .refresh) (har .refresh) hA hG
-    (claimChain .refresh) bound
-  have hsub : (univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
-      X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
-        ¬ (X.certExtraction lay C₀ ec σ
-          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ))).Valid
-            X.scheme R (A.run (answer σ))) ⊆
-      (univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
-        (Zs .light).ChainBad C₀ ec roots A (claimCheckM bound) (claimChain .light) bound σ) ∪
-      univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
-        (Zs .refresh).ChainBad C₀ ec roots A (claimCheckM bound) (claimChain .refresh) bound σ := by
-    intro σ hσ
-    obtain ⟨hacc, hbad⟩ := (mem_filter.mp hσ).2
-    by_contra hnot
-    simp only [mem_union, mem_filter, mem_univ, true_and, not_or] at hnot
-    refine hbad (certExtraction_valid sound hsys R hacc fun p proof kind => ?_)
-    have hchain : claimChain kind (A.run (answer σ)) = p.decider.2.chains kind := by
-      simp only [claimChain, proof]
-    have hgood : ¬ (Zs kind).ChainBad C₀ ec roots A (claimCheckM bound) (claimChain kind)
-        bound σ := by
-      cases kind
-      exacts [hnot.1, hnot.2]
-    have hsat := CertChain.extract_sat_of_not_chainBad hl C₀ ec (hfl kind) (hfn kind) (hal kind)
-      (han kind) (had kind) (har kind) (claimChain kind) (A := A) (G := claimCheckM bound)
-      (σ := σ) (bound := bound)
-      (by rw [hchain]; exact run_checkM_of_claimCheckM proof hacc.2.1 kind)
-      (fun e he => by
-        rw [hchain] at he
-        exact mem_trace_logGame (answer σ) (mem_trace_claimCheckM proof kind he))
-      hgood
-    rwa [hchain] at hsat
-  have hcast := (Nat.cast_le (α := ℝ)).mpr ((card_le_card hsub).trans (card_union_le _ _))
-  push_cast at hcast
-  rw [certError, add_mul]
-  linarith
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  card_certAccepts_not_le hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
+    fun _ hacc hsat => certExtraction_valid sound hsys R hacc hsat
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

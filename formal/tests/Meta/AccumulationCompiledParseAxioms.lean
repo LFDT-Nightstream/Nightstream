@@ -34,8 +34,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.Stage.length_blocks_pre_lt
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.Stage.eq_of_blocks_pre_eq
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.Named.unique
-#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pointHits_iff
-#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pointsHits_iff
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.sumcheckHitAt_iff
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstHitAt_iff
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.headHits_of_HeadHits

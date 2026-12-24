@@ -35,8 +35,7 @@ The transcript absorbs no stage or length marker and needs none.
 
 ## The bad set of a squeeze at a query
 
-* `pointHits_iff`, `pointsHits_iff`, `headHits_of_HeadHits`, `midHits_of_MidHits`,
-  `firstHitAt_iff`, `sumcheckHitAt_iff`: the predicates of the path
+* `headHits_of_HeadHits`, `midHits_of_MidHits`, `firstHitAt_iff`, `sumcheckHitAt_iff`: the predicates of the path
   (`Spec.Accumulation.Hash.CompiledPath`) in the form `Proofs.Accumulation.Hash.Compiled.Count`
   counts. A round's challenge is in its bad set exactly when it is in one fixed set.
 * `stageBound err n`: the number `β` of a squeeze of `n` elements. `Stage.card_bad_le`: the bad
@@ -543,25 +542,6 @@ section Hits
 variable {F K : Type} [Field F] [Field K] [Fintype K] [DecidableEq K]
   {m κ k ν lam l₁ l₂ s t ρ n : ℕ}
 
-section Points
-
-variable {V : Type*} [AddCommGroup V] [Module K V] [DecidableEq V]
-
-omit [DecidableEq K] in
-theorem pointHits_iff :
-    ∀ (n : ℕ) (T : (Fin n → Bool) → V) (γ : Fin n → K), PointHits n T γ ↔ pointHits n T γ
-  | 0, _, _ => Iff.rfl
-  | n + 1, _, _ => or_congr Iff.rfl (pointHits_iff n _ _)
-
-omit [DecidableEq K] in
-theorem pointsHits_iff :
-    ∀ (l : ℕ) (T : Fin l → (Fin n → Bool) → V) (τs : Fin l → Fin n → K),
-      PointsHits l T τs ↔ pointsHits l T τs
-  | 0, _, _ => Iff.rfl
-  | l + 1, _, _ => or_congr (pointHits_iff n _ _) (pointsHits_iff l _ _)
-
-end Points
-
 /-- **The bad set of round `j` of the second sum-check.** With the challenges before round `j`
 fixed, the challenge of round `j` is in its bad set exactly when it is a zero of one polynomial,
 a message minus the true round polynomial at a point of `j` more challenges. -/
@@ -624,7 +604,7 @@ theorem headHits_of_HeadHits (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
         (codeWitnesses P.code (candidate P.code P.radius (I.words (lam := lam)))))
       (fun τs τ => mlFold τ (claimGap P.system (I.claims P.system μs τs)
         (codeWitnesses P.code (candidate P.code P.radius (I.words (lam := lam)))))) h :=
-  hit.imp (pointsHits_iff _ _ _).mp (Or.imp (pointHits_iff _ _ _).mp id)
+  hit
 
 /-- A draw of the mid squeeze in its bad set, in the form `card_midBad_le_midBound` counts. -/
 theorem midHits_of_MidHits (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
@@ -637,7 +617,7 @@ theorem midHits_of_MidHits (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
       (fun shift i => mleVal (P.code.encode (nearest P.code P.radius newWord))
           (stepPoints P.points (I.claims P.system μs τs) γ shift i) -
         evalValues P.points ν₀ (fun j => mlFold γ fun i => I.words i (shift j)) i) d :=
-  hit.imp id (pointHits_iff _ _ _).mp
+  hit
 
 end Hits
 

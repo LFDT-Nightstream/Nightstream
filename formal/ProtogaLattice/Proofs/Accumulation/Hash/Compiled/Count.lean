@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Relaxed
 import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
+import ProtogaLattice.Spec.Accumulation.Hash.CompiledPath
 
 /-!
 # Counting the squeezed lists that decode to a bad draw
@@ -15,8 +16,9 @@ draws of the same squeeze. Each count is a bound `β` on `#(bad h x)` in the for
 * `card_exists_mem_le`: tuples with some coordinate in a bad set that does not read that
   coordinate number at most the sum of the densities times the number of tuples.
 * `density_or_le`: pairs whose first part is bad, or whose second part is bad given the first.
-* `pointHits`, `pointsHits`, `headHits`, `midHits`: some draw of `drawPoint`, of `drawPoints`, of
-  the head squeeze, of the mid squeeze is in its bad set. `drawPoint_avoids_of_not_hits`,
+* `headHits`, `midHits`: some draw of the head squeeze, of the mid squeeze is in its bad set, on
+  `PointHits` and `PointsHits` of `Spec.Accumulation.Hash.CompiledPath` for the draws of
+  `drawPoint` and `drawPoints`. `drawPoint_avoids_of_not_hits`,
   `drawPoints_avoids_of_not_hits`: the predicates name every bad draw of the game's two loops.
   `density_pointHits_le`, `density_pointsHits_le`, `density_headHits_le`, `density_midHits_le`.
 * `hitSet P`: the elements on which `P` holds, so that no statement depends on how `P` is
@@ -186,33 +188,22 @@ variable {K : Type} [Field K] [Fintype K] [DecidableEq K] {V V' : Type*} [AddCom
   [Module K V] [DecidableEq V] [AddCommGroup V'] [Module K V'] [DecidableEq V']
   {m lam l₁ ν t ρ n : ℕ}
 
-/-- Some draw of `drawPoint n T` at the point `γ` is in its bad set: a coordinate of `γ` is in
-`collapseSet` of the table folded by the coordinates before it. -/
-def pointHits : (n : ℕ) → ((Fin n → Bool) → V) → (Fin n → K) → Prop
-  | 0, _, _ => False
-  | n + 1, T, γ => γ 0 ∈ collapseSet T ∨ pointHits n (foldHead (γ 0) T) (Fin.tail γ)
-
-/-- Some draw of `drawPoints l T` at the points `τs` is in its bad set. -/
-def pointsHits : (l : ℕ) → (Fin l → (Fin n → Bool) → V) → (Fin l → Fin n → K) → Prop
-  | 0, _, _ => False
-  | l + 1, T, τs => pointHits n (T 0) (τs 0) ∨ pointsHits l (Fin.tail T) (Fin.tail τs)
-
 omit [DecidableEq K] in
-/-- `pointHits` names every bad draw of `drawPoint`: if what follows the points with no draw in
+/-- `PointHits` names every bad draw of `drawPoint`: if what follows the points with no draw in
 its bad set avoids `Q`, the game does. -/
 theorem drawPoint_avoids_of_not_hits {α : Type} {Q : α → Prop} :
     ∀ (n : ℕ) (T : (Fin n → Bool) → V) (next : (Fin n → K) → Game α),
-      (∀ γ, ¬ pointHits n T γ → (next γ).Avoids Q) → (drawPoint n T next).Avoids Q
+      (∀ γ, ¬ PointHits n T γ → (next γ).Avoids Q) → (drawPoint n T next).Avoids Q
   | 0, _, _, h => h _ id
   | n + 1, T, _, h => fun c hc =>
       drawPoint_avoids_of_not_hits n (foldHead c T) _ fun γ hγ =>
         h (Fin.cons c γ) fun hit => hit.elim hc hγ
 
 omit [DecidableEq K] in
-/-- `pointsHits` names every bad draw of `drawPoints`. -/
+/-- `PointsHits` names every bad draw of `drawPoints`. -/
 theorem drawPoints_avoids_of_not_hits {α : Type} {Q : α → Prop} :
     ∀ (l : ℕ) (T : Fin l → (Fin n → Bool) → V) (next : (Fin l → Fin n → K) → Game α),
-      (∀ τs, ¬ pointsHits l T τs → (next τs).Avoids Q) → (drawPoints l T next).Avoids Q
+      (∀ τs, ¬ PointsHits l T τs → (next τs).Avoids Q) → (drawPoints l T next).Avoids Q
   | 0, _, _, h => h _ id
   | l + 1, T, _, h =>
       drawPoint_avoids_of_not_hits n (T 0) _ fun τ hτ =>
@@ -222,20 +213,20 @@ theorem drawPoints_avoids_of_not_hits {α : Type} {Q : α → Prop} :
 omit [DecidableEq K] in
 /-- The points with a draw of `drawPoint n T` in its bad set have density at most `n / |K|`. -/
 theorem density_pointHits_le (n : ℕ) (T : (Fin n → Bool) → V) :
-    density (hitSet fun γ : Fin n → K => pointHits n T γ) ≤ n / Fintype.card K := by
+    density (hitSet fun γ : Fin n → K => PointHits n T γ) ≤ n / Fintype.card K := by
   induction n with
   | zero =>
-    have hempty : (hitSet fun γ : Fin 0 → K => pointHits 0 T γ) = ∅ :=
+    have hempty : (hitSet fun γ : Fin 0 → K => PointHits 0 T γ) = ∅ :=
       eq_empty_of_forall_notMem fun γ h => mem_hitSet.mp h
     rw [hempty, density_empty]
     positivity
   | succ n ih =>
     have h := density_or_le (fun c : K => c ∈ collapseSet T)
-      (fun c (γ : Fin n → K) => pointHits n (foldHead c T) γ) (ε := n / Fintype.card K)
+      (fun c (γ : Fin n → K) => PointHits n (foldHead c T) γ) (ε := n / Fintype.card K)
       (by positivity) fun c => ih (foldHead c T)
-    have hsame : density (hitSet fun γ : Fin (n + 1) → K => pointHits (n + 1) T γ) =
+    have hsame : density (hitSet fun γ : Fin (n + 1) → K => PointHits (n + 1) T γ) =
         density (hitSet fun p : K × (Fin n → K) =>
-          p.1 ∈ collapseSet T ∨ pointHits n (foldHead p.1 T) p.2) :=
+          p.1 ∈ collapseSet T ∨ PointHits n (foldHead p.1 T) p.2) :=
       density_congr (Fin.consEquiv fun _ : Fin (n + 1) => K).symm _ _ fun γ => by
         rw [mem_hitSet, mem_hitSet]
         exact Iff.rfl
@@ -250,22 +241,22 @@ omit [DecidableEq K] in
 /-- The families of points with a draw of `drawPoints l T` in its bad set have density at most
 `l n / |K|`. -/
 theorem density_pointsHits_le (l : ℕ) (T : Fin l → (Fin n → Bool) → V) :
-    density (hitSet fun τs : Fin l → Fin n → K => pointsHits l T τs) ≤
+    density (hitSet fun τs : Fin l → Fin n → K => PointsHits l T τs) ≤
       ((l * n : ℕ) : ℝ) / Fintype.card K := by
   induction l with
   | zero =>
-    have hempty : (hitSet fun τs : Fin 0 → Fin n → K => pointsHits 0 T τs) = ∅ :=
+    have hempty : (hitSet fun τs : Fin 0 → Fin n → K => PointsHits 0 T τs) = ∅ :=
       eq_empty_of_forall_notMem fun τs h => mem_hitSet.mp h
     rw [hempty, density_empty]
     positivity
   | succ l ih =>
-    have h := density_or_le (fun τ : Fin n → K => pointHits n (T 0) τ)
-      (fun _ (τs : Fin l → Fin n → K) => pointsHits l (Fin.tail T) τs)
+    have h := density_or_le (fun τ : Fin n → K => PointHits n (T 0) τ)
+      (fun _ (τs : Fin l → Fin n → K) => PointsHits l (Fin.tail T) τs)
       (ε := ((l * n : ℕ) : ℝ) / Fintype.card K) (by positivity) fun _ => ih (Fin.tail T)
     have hsame : density (hitSet fun τs : Fin (l + 1) → Fin n → K =>
-          pointsHits (l + 1) T τs) =
+          PointsHits (l + 1) T τs) =
         density (hitSet fun p : (Fin n → K) × (Fin l → Fin n → K) =>
-          pointHits n (T 0) p.1 ∨ pointsHits l (Fin.tail T) p.2) :=
+          PointHits n (T 0) p.1 ∨ PointsHits l (Fin.tail T) p.2) :=
       density_congr (Fin.consEquiv fun _ : Fin (l + 1) => Fin n → K).symm _ _ fun τs => by
         rw [mem_hitSet, mem_hitSet]
         exact Iff.rfl
@@ -283,7 +274,7 @@ def headHits (Ts : Fin l₁ → (Fin m → Bool) → V)
     (T : (Fin l₁ → Fin m → K) → (Fin lam → Bool) → V')
     (p : (Fin l₁ → Fin m → K) → (Fin lam → K) → K × K)
     (h : (Fin l₁ → Fin m → K) × (Fin lam → K) × K) : Prop :=
-  pointsHits l₁ Ts h.1 ∨ pointHits lam (T h.1) h.2.1 ∨ h.2.2 ∈ pairBad (p h.1 h.2.1)
+  PointsHits l₁ Ts h.1 ∨ PointHits lam (T h.1) h.2.1 ∨ h.2.2 ∈ pairBad (p h.1 h.2.1)
 
 /-- **The head squeeze's draws.** The triples `(τ_i, τ, ω)` with a draw in its bad set have
 density at most `(ℓ₁ m + λ + 1) / |K|`. -/
@@ -293,21 +284,21 @@ theorem density_headHits_le (Ts : Fin l₁ → (Fin m → Bool) → V)
     density (hitSet (headHits Ts T p)) ≤ ((l₁ * m + lam + 1 : ℕ) : ℝ) / Fintype.card K := by
   have inner : ∀ τs : Fin l₁ → Fin m → K,
       density (hitSet fun b : (Fin lam → K) × K =>
-        pointHits lam (T τs) b.1 ∨ b.2 ∈ pairBad (p τs b.1)) ≤
+        PointHits lam (T τs) b.1 ∨ b.2 ∈ pairBad (p τs b.1)) ≤
         lam / Fintype.card K + 1 / Fintype.card K := fun τs => by
-    have h := density_or_le (fun τ : Fin lam → K => pointHits lam (T τs) τ)
+    have h := density_or_le (fun τ : Fin lam → K => PointHits lam (T τs) τ)
       (fun τ (ω : K) => ω ∈ pairBad (p τs τ)) (ε := 1 / Fintype.card K) (by positivity)
       fun τ => by
         rw [hitSet_mem]
         exact density_pairBad_le _
     have hp := density_pointHits_le lam (T τs) (K := K)
     linarith
-  have h := density_or_le (fun τs : Fin l₁ → Fin m → K => pointsHits l₁ Ts τs)
-    (fun τs (b : (Fin lam → K) × K) => pointHits lam (T τs) b.1 ∨ b.2 ∈ pairBad (p τs b.1))
+  have h := density_or_le (fun τs : Fin l₁ → Fin m → K => PointsHits l₁ Ts τs)
+    (fun τs (b : (Fin lam → K) × K) => PointHits lam (T τs) b.1 ∨ b.2 ∈ pairBad (p τs b.1))
     (ε := lam / Fintype.card K + 1 / Fintype.card K) (by positivity) inner
   have hp := density_pointsHits_le l₁ Ts (K := K)
   have hsame : hitSet (headHits Ts T p) = hitSet fun h : (Fin l₁ → Fin m → K) × (Fin lam → K) × K =>
-      pointsHits l₁ Ts h.1 ∨ pointHits lam (T h.1) h.2.1 ∨ h.2.2 ∈ pairBad (p h.1 h.2.1) := rfl
+      PointsHits l₁ Ts h.1 ∨ PointHits lam (T h.1) h.2.1 ∨ h.2.2 ∈ pairBad (p h.1 h.2.1) := rfl
   rw [hsame]
   calc _ ≤ _ := h
     _ ≤ ((l₁ * m : ℕ) : ℝ) / Fintype.card K +
@@ -324,7 +315,7 @@ def shiftOf {X : Type*} (val : X → ℕ) (ν : ℕ) (xs : Fin t → X) : Fin t 
 def midHits (S : Finset (Fin t → Fin ν → Bool))
     (T : (Fin t → Fin ν → Bool) → (Fin ρ → Bool) → V)
     (d : (Fin t → Fin ν → Bool) × (Fin ρ → K)) : Prop :=
-  d.1 ∈ S ∨ pointHits ρ (T d.1) d.2
+  d.1 ∈ S ∨ PointHits ρ (T d.1) d.2
 
 /-- The elements that name shift queries in a set of density at most `ε` have density at most
 `ε (1 + 2^ν/|X|)^t`, for values that are distinct and below `|X|`. -/
@@ -360,14 +351,14 @@ theorem density_midHits_le {X : Type} [Fintype X] [Nonempty X] {val : X → ℕ}
         midHits S T (shiftOf val ν y.1, y.2)) ≤
       ε * (1 + (2 ^ ν : ℝ) / Fintype.card X) ^ t + ρ / Fintype.card K := by
   have h := density_or_le (fun xs : Fin t → X => shiftOf val ν xs ∈ S)
-    (fun xs (ξ : Fin ρ → K) => pointHits ρ (T (shiftOf val ν xs)) ξ)
+    (fun xs (ξ : Fin ρ → K) => PointHits ρ (T (shiftOf val ν xs)) ξ)
     (ε := ρ / Fintype.card K) (by positivity)
     fun xs => density_pointHits_le ρ (T (shiftOf val ν xs))
   have hs := density_shiftOf_mem_le (ν := ν) (t := t) hval hlt S hS
   have hsame : (hitSet fun y : (Fin t → X) × (Fin ρ → K) =>
         midHits S T (shiftOf val ν y.1, y.2)) =
       hitSet fun y : (Fin t → X) × (Fin ρ → K) =>
-        shiftOf val ν y.1 ∈ S ∨ pointHits ρ (T (shiftOf val ν y.1)) y.2 := rfl
+        shiftOf val ν y.1 ∈ S ∨ PointHits ρ (T (shiftOf val ν y.1)) y.2 := rfl
   rw [hsame]
   linarith
 

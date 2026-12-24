@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 554 targets in 81 test modules.
+- 555 targets in 82 test modules.
 - 529 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
-- 11 depend on: Quot.sound, propext.
+- 12 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -73,6 +73,7 @@ These targets have no test theorem closing them without additional premises.
 - `ExecMemoryRun.V1LaneRunMemoryOn` (tests.Exec.ExecMemoryRun)
 - `AuditNegative.openAxiomClaim` (tests.Meta.AuditNegative)
 - `AuditNegative.openClaim` (tests.Meta.AuditNegative)
+- `TwoSlotIdealNonVacuity.toyRel` (tests.Meta.TwoSlotIdealNonVacuity)
 - `Counterexamples.LiteralBootPerDigit` (tests.Paper.Counterexamples)
 - `AccumulationJoin.V1StepSystemDegree` (tests.V1.AccumulationJoin)
 - `AccumulationRelation.V1StepSystem` (tests.V1.AccumulationRelation)
@@ -137,6 +138,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)`.
 - `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
 - `TwoSlotClosed.v1TwoSlotStepsShape` states `TwoSlotClosed.V1TwoSlotStepsShape` given `hK (LT.lt)`.
+- `TwoSlotIdealNonVacuity.toyLast` states `TwoSlotIdealNonVacuity.toyRel` given `h (Eq)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
 
 ## Other test theorems with named assumptions
@@ -607,6 +609,12 @@ These theorems state their result directly. The target counts above exclude them
 | `SumcheckSoundNonVacuous` | `sumcheckSoundNonVacuous` | choice, Quot.sound, propext |  | `6ca0dc7a8fa0c6eb` | `SumcheckSound`'s hypotheses for `Q = X_0 X_1` over `ZMod 11`, with `ℓ = 2` rounds, `D = 1` and `S = {−1, 0, 1}`: some claim `c` and prover pass every path of `S^2`. |
 | `SumcheckSoundTypo` | `sumcheckSoundTypo` | choice, Quot.sound, propext |  | `f8b55d1f31909710` | `SumcheckSound` with a typo: the sampling-set hypothesis has lost its `a ≠ a'`. |
 | `SumcheckSoundTypoNonVacuous` | refuted by `sumcheckSoundTypoNonVacuous_false` | choice, Quot.sound, propext |  | `39bbb40474ae94a9` | `SumcheckSoundNonVacuous` with the typo of `SumcheckSoundTypo`. |
+
+## `tests.Meta.TwoSlotIdealNonVacuity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `IdealExtractionNonVacuous` | `idealExtractionNonVacuous` | Quot.sound, propext |  | `48c1d1d36c75c0a9` | **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new accumulator into satisfying witnesses of its public inputs and a witness of its old accumulator; the verifier of Construction 2 accepts `toyClaim`; the final proof's digests open at the last running and fresh instances; each decider's accumulator has a witness; `Binds` holds at the light step and at the refresh step, both past the base; the final proof has one export and a tail certificate; and the extraction is the three witnesses of the run. |
 
 ## `tests.Paper.AuthorPoints`
 

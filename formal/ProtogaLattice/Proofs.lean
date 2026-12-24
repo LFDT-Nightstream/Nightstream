@@ -164,6 +164,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlot
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificate
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateRange
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealAbstract
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldCoverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldKnowledge

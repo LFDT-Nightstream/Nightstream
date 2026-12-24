@@ -3435,7 +3435,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Transcript/Duplex/`
 
 * [Capacity.lean](ProtogaLattice/Proofs/Transcript/Duplex/Capacity.lean): Capacity collisions of a uniform permutation of sponge states
-* [CompileTarget.lean](ProtogaLattice/Proofs/Transcript/Duplex/CompileTarget.lean): Target statement: the compiled scheme over one permutation
+* [CompileTarget.lean](ProtogaLattice/Proofs/Transcript/Duplex/CompileTarget.lean): The error terms of a scheme compiled over one permutation
 * [FreshForward.lean](ProtogaLattice/Proofs/Transcript/Duplex/FreshForward.lean): A sponge state's call entered the trace as a fresh forward query
 * [IndexDraw.lean](ProtogaLattice/Proofs/Transcript/Duplex/IndexDraw.lean): Positions drawn from field elements
 * [Layout.lean](ProtogaLattice/Proofs/Transcript/Duplex/Layout.lean): Recovering sponge operations from the clear-rate blocks of a fixed schedule

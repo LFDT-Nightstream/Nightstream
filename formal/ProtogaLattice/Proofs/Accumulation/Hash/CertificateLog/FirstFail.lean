@@ -33,9 +33,12 @@ here, for any error `err`. Nothing else is assumed.
   `fails_firstFail`: the step fails against it wherever some one of the entries fails.
 * `card_exists_failsOn_le`: **no union over certificates.** Over a uniform permutation, some one
   of the first `L` entries fails on at most an `err (Q + g + L · verifyCalls)` share.
-* `chainFirstError`, `ChainFirstBad`, `card_chainFirstBad_le`,
-  `CertChain.extract_sat_of_not_chainFirstBad`: the bad event of a chain inside any final check,
-  a failure against `firstFail` or a tree escape, its share, and extraction off it.
+* `chainFirstError`, `PicksFirstBad`, `card_picksFirstBad_le`: the bad event of any list of
+  entries inside any final check, a failure against `firstFail` or a tree escape, and its share,
+  with the step's error once.
+* `ChainFirstBad`, `chainFirstBad_iff_picksFirstBad`, `card_chainFirstBad_le`,
+  `CertChain.extract_sat_of_not_chainFirstBad`: the case of a chain's entries, and extraction
+  off it.
 * `certChain_sound_firstFail`: **a chain is sound within one step error.** The share of the
   permutations on which the check of a chain of at most `bound` certificates accepts and the
   extractor's witnesses for some certificate do not satisfy the system is at most
@@ -282,11 +285,11 @@ theorem card_exists_failsOn_le {err : ℕ → ℝ} (hsound : Z.SoundWithin C₀ 
       mem_filter.mpr ⟨mem_univ _, fails_firstFail (mem_filter.mp hσ).2⟩))
     (card_fails_firstFail_le hsound hr hw hmid hA hG picks L)
 
-/-! ## A chain inside a final check -/
+/-! ## A list of entries inside a final check -/
 
 variable (Z) in
-/-- **The error of a chain of at most `bound` certificates at `N` queries, with one step error
-for the chain**, at rate `r`: the step's error once, at `N` queries and `verifyCalls r` more a
+/-- **The error of at most `bound` certificates at `N` queries, with one step error for all of
+them**, at rate `r`: the step's error once, at `N` queries and `verifyCalls r` more a
 certificate, and the share of the permutations with a tree escape at the digest of each tree. -/
 noncomputable def chainFirstError (r : ℕ) (roots : Finset (Fin c → F)) (err : ℕ → ℝ)
     (bound N : ℕ) : ℝ :=
@@ -294,16 +297,17 @@ noncomputable def chainFirstError (r : ℕ) (roots : Finset (Fin c → F)) (err 
     (treeEscapeShare F r c roots Z.acc.digest N : ℝ)
 
 variable (Z) in
-/-- **The bad event of a chain inside a final check, with one adversary for the chain**: the step
-fails against `firstFail` on the chain's first `bound` certificates, or the trace of the
-adversary followed by the final check has an escape of `treeEsc` at the digest of either tree. -/
-def ChainFirstBad (C₀ : Code.LinearCode F k (2 ^ ν))
+/-- **The bad event of a list of entries inside a final check, with one adversary for the list**:
+the step fails against `firstFail` on the first `L` entries that `picks` names, or the trace of
+the adversary followed by the final check has an escape of `treeEsc` at the digest of either
+tree. The entries need not be a chain: no entry's statement is related to another's. -/
+def PicksFirstBad (C₀ : Code.LinearCode F k (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (roots : Finset (Fin c → F)) (A : OracleComp (PermQuery (Block F r c)) (Block F r c) α)
-    (G : α → BlockComp F r c Bool) (log : α → Z.CertChain) (bound : ℕ)
+    (G : α → BlockComp F r c Bool)
+    (picks : α → List (Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof)) (L : ℕ)
     (σ : Perm (Block F r c)) : Prop :=
-  Z.Fails C₀ ec
-      (Z.firstFail C₀ ec A G (fun o => Z.chain (log o).start (log o).certs) bound) σ ∨
+  Z.Fails C₀ ec (Z.firstFail C₀ ec A G picks L) σ ∨
     TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
       ((logGame A G).trace (answer σ)) ∨
     TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
@@ -311,26 +315,26 @@ def ChainFirstBad (C₀ : Code.LinearCode F k (2 ^ ν))
 
 omit [Fintype K] in
 open Classical in
-/-- **The bad event of a chain is rare, with no factor in the number of certificates.** If the
+/-- **The bad event of a list of entries is rare, with no factor in their number.** If the
 compiled step is sound within `err`, then against a log adversary of at most `Q` queries whose
-final check asks at most `g`, the bad event of a chain has at most a `chainFirstError` share of
-the permutations at `Q + g` queries. -/
-theorem card_chainFirstBad_le {err : ℕ → ℝ} (hsound : Z.SoundWithin C₀ ec r err)
+final check asks at most `g`, the bad event of the first `L` entries that `picks` names has at
+most a `chainFirstError` share of the permutations at `Q + g` queries: the step's error once, at
+`L · verifyCalls r` more queries, and the two tree escapes. -/
+theorem card_picksFirstBad_le {err : ℕ → ℝ} (hsound : Z.SoundWithin C₀ ec r err)
     (roots : Finset (Fin c → F)) (hfr : Z.fresh.digest ≤ r) (har : Z.acc.digest ≤ r)
     (hr : 0 < r) (hw : 0 < Z.acc.width) (hmid : 0 < Z.midSize) {Q g : ℕ}
-    (hA : A.QueryBound Q) (hG : ∀ o, (G o).QueryBound g) (log : α → Z.CertChain) (bound : ℕ) :
-    (#{σ : Perm (Block F r c) | Z.ChainFirstBad C₀ ec roots A G log bound σ} : ℝ) ≤
-      Z.chainFirstError r roots err bound (Q + g) *
-        (Fintype.card (Block F r c)).factorial := by
+    (hA : A.QueryBound Q) (hG : ∀ o, (G o).QueryBound g)
+    (picks : α → List (Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof)) (L : ℕ) :
+    (#{σ : Perm (Block F r c) | Z.PicksFirstBad C₀ ec roots A G picks L σ} : ℝ) ≤
+      Z.chainFirstError r roots err L (Q + g) * (Fintype.card (Block F r c)).factorial := by
   have hgame := logGame_queryBound hA hG
-  have hfails := card_fails_firstFail_le hsound hr hw hmid hA hG
-    (fun o => Z.chain (log o).start (log o).certs) bound
+  have hfails := card_fails_firstFail_le hsound hr hw hmid hA hG picks L
   have hescF := card_treeEscapes_digestOf_le roots hfr hgame
   have hescA := card_treeEscapes_digestOf_le roots har hgame
   have hsub : (univ.filter fun σ : Perm (Block F r c) =>
-      Z.ChainFirstBad C₀ ec roots A G log bound σ) ⊆
-      ((univ.filter fun σ : Perm (Block F r c) => Z.Fails C₀ ec
-          (Z.firstFail C₀ ec A G (fun o => Z.chain (log o).start (log o).certs) bound) σ) ∪
+      Z.PicksFirstBad C₀ ec roots A G picks L σ) ⊆
+      ((univ.filter fun σ : Perm (Block F r c) =>
+          Z.Fails C₀ ec (Z.firstFail C₀ ec A G picks L) σ) ∪
         univ.filter fun σ : Perm (Block F r c) =>
           TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
             ((logGame A G).trace (answer σ))) ∪
@@ -349,6 +353,66 @@ theorem card_chainFirstBad_le {err : ℕ → ℝ} (hsound : Z.SoundWithin C₀ e
   push_cast at hcast
   rw [chainFirstError, add_mul, add_mul]
   linarith
+
+omit [Fintype K] in
+/-- **Off the bad event every checked entry's outcome has `Extracts`** on the trace of the log
+adversary followed by the final check, when that trace holds the calls of the compiled verifier
+on each of the first `L` entries, for every entry among them that the verifier accepts. -/
+theorem extracts_of_not_picksFirstBad (hfl : Z.fresh.leafRoot ∈ roots)
+    (hfn : Z.fresh.nodeRoot ∈ roots) (hal : Z.acc.leafRoot ∈ roots)
+    (han : Z.acc.nodeRoot ∈ roots)
+    (hgood : ¬ Z.PicksFirstBad C₀ ec roots A G picks L σ)
+    (hin : ∀ o ∈ (picks (A.run (answer σ))).take L, ∀ p ∈ (Z.verify o.1 o.2.1 o.2.2).trace σ,
+      ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈
+        (logGame A G).trace (answer σ))
+    {e : Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof}
+    (he : e ∈ (picks (A.run (answer σ))).take L)
+    (hacc : (Z.verify e.1 e.2.1 e.2.2).run σ = true) :
+    Extracts Z.step C₀ Z.coords ec
+      (Z.outcome σ ((logGame A G).trace (answer σ)) e.1 e.2.1 e.2.2) := by
+  simp only [PicksFirstBad, not_or] at hgood
+  exact extracts_of_not_firstFail hfl hfn hal han hgood.2.1 hgood.2.2 hin he hacc hgood.1
+
+/-! ## A chain inside a final check -/
+
+variable (Z) in
+/-- **The bad event of a chain inside a final check, with one adversary for the chain**: the step
+fails against `firstFail` on the chain's first `bound` certificates, or the trace of the
+adversary followed by the final check has an escape of `treeEsc` at the digest of either tree. -/
+def ChainFirstBad (C₀ : Code.LinearCode F k (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (roots : Finset (Fin c → F)) (A : OracleComp (PermQuery (Block F r c)) (Block F r c) α)
+    (G : α → BlockComp F r c Bool) (log : α → Z.CertChain) (bound : ℕ)
+    (σ : Perm (Block F r c)) : Prop :=
+  Z.Fails C₀ ec
+      (Z.firstFail C₀ ec A G (fun o => Z.chain (log o).start (log o).certs) bound) σ ∨
+    TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
+      ((logGame A G).trace (answer σ)) ∨
+    TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
+      ((logGame A G).trace (answer σ))
+
+omit [Fintype K] in
+/-- The bad event of a chain with one adversary is that of its entries. -/
+theorem chainFirstBad_iff_picksFirstBad (log : α → Z.CertChain) (bound : ℕ) :
+    Z.ChainFirstBad C₀ ec roots A G log bound σ ↔
+      Z.PicksFirstBad C₀ ec roots A G (fun o => Z.chain (log o).start (log o).certs) bound σ :=
+  Iff.rfl
+
+omit [Fintype K] in
+open Classical in
+/-- **The bad event of a chain is rare, with no factor in the number of certificates.** If the
+compiled step is sound within `err`, then against a log adversary of at most `Q` queries whose
+final check asks at most `g`, the bad event of a chain has at most a `chainFirstError` share of
+the permutations at `Q + g` queries. -/
+theorem card_chainFirstBad_le {err : ℕ → ℝ} (hsound : Z.SoundWithin C₀ ec r err)
+    (roots : Finset (Fin c → F)) (hfr : Z.fresh.digest ≤ r) (har : Z.acc.digest ≤ r)
+    (hr : 0 < r) (hw : 0 < Z.acc.width) (hmid : 0 < Z.midSize) {Q g : ℕ}
+    (hA : A.QueryBound Q) (hG : ∀ o, (G o).QueryBound g) (log : α → Z.CertChain) (bound : ℕ) :
+    (#{σ : Perm (Block F r c) | Z.ChainFirstBad C₀ ec roots A G log bound σ} : ℝ) ≤
+      Z.chainFirstError r roots err bound (Q + g) *
+        (Fintype.card (Block F r c)).factorial :=
+  card_picksFirstBad_le hsound roots hfr har hr hw hmid hA hG
+    (fun o => Z.chain (log o).start (log o).certs) bound
 
 omit [Fintype K] in
 /-- **Extraction off the bad event.** On a permutation where a chain's check accepts, the trace

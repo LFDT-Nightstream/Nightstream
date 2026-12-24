@@ -16,7 +16,7 @@ proves it from the library.
   polynomial has degree at most `33`, and a prover's round function of degree at most `33` that
   differs from it has the true value at no more than `33` challenges.
 * `V1FirstRoundNumbers`: the bound as a number. At `2^25` equations it is `33` for every
-  `ν ≤ 30`. At `2^21` equations and `ν ≤ 25` it would be `29`.
+  `ν ≤ 30`, so at v1's words on `{0,1}^23`. At `2^21` equations and `ν ≤ 25` it would be `29`.
 -/
 
 namespace ProtogaLattice.Tests.AccumulationRounds
@@ -30,10 +30,10 @@ attribute [local instance] fact_nonSquare_v1
 
 local notation "Q" => Params.v1Modulus
 
-/-- `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, and at `m ≤ 21`,
-`ν ≤ 25` it is at most `29`. -/
+/-- `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, so at v1's `ν = 23`,
+and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. -/
 def V1FirstRoundNumbers : Prop :=
-  (∀ ν ≤ 30, firstDegree ν (6 + 19) 7 = 33) ∧ firstDegree 25 21 7 = 29 ∧
+  (∀ ν ≤ 30, firstDegree ν (6 + 19) 7 = 33) ∧ firstDegree 23 (6 + 19) 7 = 33 ∧
     ∀ ν ≤ 25, ∀ m ≤ 21, firstDegree ν m 7 ≤ 29
 
 theorem v1FirstRoundNumbers : V1FirstRoundNumbers := by

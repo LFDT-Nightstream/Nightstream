@@ -14,7 +14,7 @@ size hypothesis is discharged, and each bound is evaluated in exact rational ari
 * `V1TreeStable` (`HashTree.SpongeTree.readWord_append_ne_le`), `V1SpongeEscapes`
   (`spongeEscapes_le`), `V1WalkDraw` (`MultiBlock.card_walkEvent_le`), `V1SqueezeDraw`
   (`Duplex.card_squeezeEvent_le`), `V1PositionDraw` (`IndexDraw.density_position_le_linear` at
-  `2^25` positions drawn 132 at a time).
+  `2^23` positions drawn 132 at a time).
 * The collisions at `N = 2^64` queries and eight roots: `treeError` below `2^-125`,
   `spongeError` for a bad set of 33 extension elements below `2^-127`, `walkError` for that set as
   a draw of one block below `2^-126`, and `walkError`'s collisions for a draw of 11 blocks below
@@ -23,7 +23,7 @@ size hypothesis is discharged, and each bound is evaluated in exact rational ari
   `2^67` for the sponge and for a draw of one block, `2^65` for a draw of 11 blocks.
 * The bad sets: a bad set of rates of density `δ` costs at most `N δ (1 + 2^-255)` in
   `spongeError`, a bad set of 11 blocks of density `δ` at most `N δ (1 + 2^-256)` in `walkError`
-  at `N = 2^64`, and positions cost a factor of at most `1 + 2^-30` in density. These terms are
+  at `N = 2^64`, and positions cost a factor of at most `1 + 2^-32` in density. These terms are
   below `2^-120` only while `N δ` is.
 -/
 
@@ -138,21 +138,21 @@ theorem v1SqueezeDraw : V1SqueezeDraw := by
   rw [card_v1Rate, card_v1Capacity, hq] at hb
   exact hb
 
-/-- `IndexDraw.density_position_le_linear` at v1's field, for 132 positions among `2^25`, each
-the value of a field element modulo `2^25`. The hypothesis `2 · 132 · 2^25 ≤ q` holds, and a set
-of 132-tuples of positions of density `#B / (2^25)^132` has density at most that times
-`1 + 2^-30` among the 132-tuples of field elements. -/
+/-- `IndexDraw.density_position_le_linear` at v1's field, for 132 positions among `2^23`, each
+the value of a field element modulo `2^23`. The hypothesis `2 · 132 · 2^23 ≤ q` holds, and a set
+of 132-tuples of positions of density `#B / (2^23)^132` has density at most that times
+`1 + 2^-32` among the 132-tuples of field elements. -/
 def V1PositionDraw : Prop :=
-  ∀ B : Finset (Fin 132 → Fin (2 ^ 25)),
+  ∀ B : Finset (Fin 132 → Fin (2 ^ 23)),
     (#{xs : Fin 132 → Fin Params.v1Modulus |
-        (fun i => IndexDraw.position Fin.val (2 ^ 25) (xs i)) ∈ B} : ℝ) /
+        (fun i => IndexDraw.position Fin.val (2 ^ 23) (xs i)) ∈ B} : ℝ) /
         Fintype.card (Fin 132 → Fin Params.v1Modulus) ≤
-      (#B : ℝ) / ((2 ^ 25 : ℕ) : ℝ) ^ 132 * (1 + 1 / 2 ^ 30)
+      (#B : ℝ) / ((2 ^ 23 : ℕ) : ℝ) ^ 132 * (1 + 1 / 2 ^ 32)
 
 theorem v1PositionDraw : V1PositionDraw := by
   intro B
   have hb := IndexDraw.density_position_le_linear (X := Fin Params.v1Modulus) (val := Fin.val)
-    (q := Params.v1Modulus) (n := 2 ^ 25) Fin.val_injective (fun x => x.isLt) (Fintype.card_fin _)
+    (q := Params.v1Modulus) (n := 2 ^ 23) Fin.val_injective (fun x => x.isLt) (Fintype.card_fin _)
     (by rw [Params.v1Modulus_eq]; norm_num) (t := 132)
     (by rw [Params.v1Modulus_eq]; norm_num) B
   refine hb.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))

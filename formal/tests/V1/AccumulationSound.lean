@@ -12,10 +12,11 @@ Paper: ePrint 2025/753, Theorems 9.1 and B.4. Decision record:
 the code: its distance, its erasure corrector and its mutual correlated agreement are theorems.
 
 The numbers: the base field of `q = 2^64 − 59` elements; a challenge field `K` over it, of
-`q^4` elements in the bound; the Reed-Solomon code on the `2^25` points `2^j` at rate `1/16`,
-extended to `K`; the unique decoding radius `e = 15728640`; `ℓ₁ = 65` fresh instances and
-`ℓ₂ = 1` old accumulator among `2^7` claims; `2^25` equations of degree at most `7`; and
-`t = 132` shift queries with `s = 123` padding claims among `2^8` evaluation claims.
+`q^4` elements in the bound; the Reed-Solomon code of dimension `2^19`, the column exponent of
+both step circuits, on the `2^23` points `2^j` at rate `1/16`, extended to `K`; the unique
+decoding radius `e = 3932160`; `ℓ₁ = 65` fresh instances and `ℓ₂ = 1` old accumulator among
+`2^7` claims; `2^25` equations of degree at most `7`; and `t = 132` shift queries with `s = 123`
+padding claims among `2^8` evaluation claims.
 
 * `v1StepCode`, `v1StepParams`, `v1StepCorrector`: the code over the base field, the step's
   parameters, and the erasure corrector by interpolation, read on the cube.
@@ -34,47 +35,48 @@ open ProtogaLattice.RoK.Code ProtogaLattice.Protocols.HashAccumulation ProtogaLa
 
 local notation "Q" => ProtogaLattice.Params.v1Modulus
 
-/-- The `2^25` points `2^j` are distinct in the v1 field. -/
+/-- The `2^23` points `2^j` are distinct in the v1 field. -/
 theorem v1StepPoints_injective :
-    Function.Injective (ReedSolomon.geomPoints (2 : ZMod Q) (2 ^ 25)) :=
-  v1_geomPoints_injective_of_le le_rfl
+    Function.Injective (ReedSolomon.geomPoints (2 : ZMod Q) (2 ^ 23)) :=
+  v1_geomPoints_injective_of_le (by norm_num)
 
-/-- The v1 code over the base field: Reed-Solomon on the `2^25` points `2^j`, rate `1/16`. -/
-def v1StepCode : ProtogaLattice.RoK.Code.LinearCode (ZMod Q) (2 ^ 21) (2 ^ 25) :=
-  ReedSolomon.code (ReedSolomon.geomPoints (2 : ZMod Q) (2 ^ 25)) v1StepPoints_injective
+/-- The v1 code over the base field: Reed-Solomon of dimension `2^19` on the `2^23` points `2^j`,
+rate `1/16`. -/
+def v1StepCode : ProtogaLattice.RoK.Code.LinearCode (ZMod Q) (2 ^ 19) (2 ^ 23) :=
+  ReedSolomon.code (ReedSolomon.geomPoints (2 : ZMod Q) (2 ^ 23)) v1StepPoints_injective
     (Nat.pow_le_pow_right (by norm_num) (by norm_num))
 
 variable (K : Type) [Field K] [Fintype K] [DecidableEq K] [Algebra (ZMod Q) K] {κ : ℕ}
 
-/-- The parameters of the v1 step for a system of `2^25` equations: the extension code on the
-cube, the declared degree `7`, the unique decoding radius, `65 + 1` claims among `2^7`, and
-`1 + 123 + 132 = 2^8` evaluation claims. -/
-noncomputable def v1StepParams (S : EquationSystem (ZMod Q) 25 κ (2 ^ 21)) :
-    StepParams (ZMod Q) K 25 κ (2 ^ 21) 25 7 65 1 123 132 8 where
+/-- The parameters of the v1 step for a system of `2^25` equations in `2^19` witness variables:
+the extension code on the cube `{0,1}^23`, the declared degree `7`, the unique decoding radius,
+`65 + 1` claims among `2^7`, and `1 + 123 + 132 = 2^8` evaluation claims. -/
+noncomputable def v1StepParams (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19)) :
+    StepParams (ZMod Q) K 25 κ (2 ^ 19) 23 7 65 1 123 132 8 where
   code := (v1StepCode.extend K).onCube
   system := S
   degree := 7
-  radius := 15728640
+  radius := 3932160
   fits := by norm_num
   points := by norm_num
 
 /-- Erasure correction of the v1 code over `K` by interpolation, read on the cube. -/
-def v1StepCorrector : ((Fin 25 → Bool) → Option K) → Option ((Fin 25 → Bool) → K) :=
+def v1StepCorrector : ((Fin 23 → Bool) → Option K) → Option ((Fin 23 → Bool) → K) :=
   cubeCorrector
-    (ReedSolomon.correct (liftWord K (ReedSolomon.geomPoints (2 : ZMod Q) (2 ^ 25))) (2 ^ 21))
+    (ReedSolomon.correct (liftWord K (ReedSolomon.geomPoints (2 : ZMod Q) (2 ^ 23))) (2 ^ 19))
 
-variable (S : EquationSystem (ZMod Q) 25 κ (2 ^ 21))
+variable (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19))
 
 omit [Fintype K] in
 theorem v1StepParams_hasDist :
-    HasDist (Set.range (v1StepParams K S).code.encode) (2 ^ 25 - 2 ^ 21 + 1) := by
+    HasDist (Set.range (v1StepParams K S).code.encode) (2 ^ 23 - 2 ^ 19 + 1) := by
   change HasDist (Set.range (v1StepCode.extend K).onCube.encode) _
   rw [hasDist_onCube_extend, v1StepCode, ReedSolomon.words_code]
   exact ReedSolomon.hasDist_words v1StepPoints_injective
 
 omit [Fintype K] in
 theorem v1StepCorrector_isErasureCorrector :
-    IsErasureCorrector (Set.range (v1StepParams K S).code.encode) (2 ^ 25 - 2 ^ 21 + 1)
+    IsErasureCorrector (Set.range (v1StepParams K S).code.encode) (2 ^ 23 - 2 ^ 19 + 1)
       (v1StepCorrector K) := by
   change IsErasureCorrector (Set.range (v1StepCode.extend K).onCube.encode) _ _
   rw [ProtogaLattice.RoK.Code.LinearCode.range_onCube_encode, v1StepCode,
@@ -86,16 +88,16 @@ theorem v1StepCorrector_isErasureCorrector :
 omit [DecidableEq K] in
 theorem v1StepParams_agreement :
     MutualCorrelatedAgreement (Set.range (v1StepParams K S).code.encode) (pairGen (F := K))
-      (v1StepParams K S).radius ((2 : ℚ) ^ 25 / Fintype.card K) :=
-  v1_mutualCorrelatedAgreement_onCube K (ν := 25) (k := 2 ^ 21) (e := 15728640) le_rfl
+      (v1StepParams K S).radius ((2 : ℚ) ^ 23 / Fintype.card K) :=
+  v1_mutualCorrelatedAgreement_onCube K (ν := 23) (k := 2 ^ 19) (e := 3932160) (by norm_num)
     (by norm_num) (Nat.pow_le_pow_right (by norm_num) (by norm_num)) (by norm_num)
 
 omit [DecidableEq K] in
 /-- **The step's error at v1 is at most `2^-120`** over a challenge field of `q^4` elements: the
 largest term is the shift queries' (`v1ShiftHalf`). -/
 theorem v1StepError_le (hK : Fintype.card K = Q ^ 4) :
-    stepError (v1StepParams K S) ((2 : ℚ) ^ 25 / Fintype.card K) ≤ 1 / 2 ^ 120 := by
-  have hshift : (((2 ^ 25 - 15728640 - 1 : ℕ) : ℝ) / (2 ^ 25 : ℕ)) ^ 132 ≤ 1 / 2 ^ 120 := by
+    stepError (v1StepParams K S) ((2 : ℚ) ^ 23 / Fintype.card K) ≤ 1 / 2 ^ 120 := by
+  have hshift : (((2 ^ 23 - 3932160 - 1 : ℕ) : ℝ) / (2 ^ 23 : ℕ)) ^ 132 ≤ 1 / 2 ^ 120 := by
     have h := (Rat.cast_le (K := ℝ)).mpr v1ShiftHalf.1
     simp only [Rat.cast_pow, Rat.cast_div, Rat.cast_natCast, Rat.cast_one, Rat.cast_ofNat] at h
     exact h
@@ -108,7 +110,7 @@ theorem v1StepError_le (hK : Fintype.card K = Q ^ 4) :
     have h := (Rat.cast_le (K := ℝ)).mpr v1SumCheckTerms.2.2
     simp only [Rat.cast_pow, Rat.cast_div, Rat.cast_natCast, Rat.cast_one, Rat.cast_ofNat] at h
     exact h
-  have hagree : (2 : ℝ) ^ 6 * ((2 : ℝ) ^ 25 / (Q ^ 4 : ℕ)) ≤ 1 / 2 ^ 224 := by
+  have hagree : (2 : ℝ) ^ 6 * ((2 : ℝ) ^ 23 / (Q ^ 4 : ℕ)) ≤ 1 / 2 ^ 226 := by
     have h := (Rat.cast_le (K := ℝ)).mpr v1AgreementTerms.2.2.1
     simp only [Rat.cast_pow, Rat.cast_div, Rat.cast_natCast, Rat.cast_one, Rat.cast_ofNat,
       Rat.cast_mul] at h
@@ -131,7 +133,7 @@ witnesses over the v1 field that satisfy the system, with codewords within the r
 fresh words, and an old accumulator witness whose codeword is within the radius of the old word
 and satisfies the old claim (`Extracts`). -/
 theorem v1_step_restore_sound (hK : Fintype.card K = Q ^ 4) (hS : S.degree ≤ 7)
-    (st : Strategy (Option (Option (Outcome (ZMod Q) K 25 κ 25 7 65 1 132 8)))) (n : ℕ) :
+    (st : Strategy (Option (Option (Outcome (ZMod Q) K 25 κ 23 7 65 1 132 8)))) (n : ℕ) :
     prob st (restore (stepGame (v1StepParams K S)) n [])
         (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o →
           Extracts (v1StepParams K S) v1StepCode (v1StepCorrector K) o) ≤

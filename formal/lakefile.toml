@@ -125,6 +125,7 @@ roots = [
   "tests.V1.TwoSlotCertificateComplete",
   "tests.V1.TwoSlotStepCount",
   "tests.V1.TwoSlotCertificateRun",
+  "tests.V1.TwoSlotCertificateNonVacuity",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

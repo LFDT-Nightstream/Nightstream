@@ -37,6 +37,8 @@ covers `FoldCommitmentExtraction`, `SumcheckHonestRun` covers `SumcheckSound`, `
 `RelaxedBinding` are covered on instances only. The targets about v1's ring over `2^64 − 59`
 (`tests/V1/Nega64.lean`) have no hypotheses. `StepSound` (`tests/V1/Corollary1.lean`) and
 `StepNC` (`tests/V1/Nega64.lean`), Corollary 1's step, are covered in `tests/V1/StepNonVacuity.lean`.
+`V1CertifiedRunTrace` (`tests/V1/TwoSlotCertificateRun.lean`), the joint statement of the two-slot
+certificate log, is covered in `tests/V1/TwoSlotCertificateNonVacuity.lean`.
 Not restated: `GridVanishing` and `SeedCoefficients`, whose inner hypothesis holds only for the zero
 input, which is their claim, and whose setting hypotheses appear
 in `SchwartzZippelNonVacuous` and `HFoldSoundNonVacuous`; `Theorem2Soundness`, `LiteralFig2Sound`,

@@ -755,8 +755,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RingMul.lean](ProtogaLattice/Implementation/Circuits/Gadgets/RingMul.lean): Products in `R_q = F_q[X]/(X^N + 1)` as a formal circuit
 * [Sampler.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sampler.lean): The sampler of `C`: SuperNeo's wide reduction
 * [Sponge.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sponge.lean): DR-008's duplex sponge as a formal circuit
+* [SpongeGen.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SpongeGen.lean): The duplex sponge's gadgets against the specification's sponge on Poseidon2
 * [SumCheck.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SumCheck.lean): The sum-check verifier over `E` as formal circuits
+* [Ternary.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Ternary.lean): A squeezed element as a position of a hash tree
 * [Tower4.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Tower4.lean): Arithmetic in `K = F_{q^2}[v]/(v² − u)` as formal circuits
+* [TreePath.lean](ProtogaLattice/Implementation/Circuits/Gadgets/TreePath.lean): An authentication path of a sponge tree as a formal circuit
 
 `ProtogaLattice/Implementation/Circuits/Lane/`
 
@@ -3968,6 +3971,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [MergedStep.lean](tests/V1/MergedStep.lean): v1's step: the fold at degree `1` with `σ`, path independence and completeness
 * [Nega64.lean](tests/V1/Nega64.lean): DR-022's ring `F_q[X]/(X^64 + 1)`: norms, challenges, units, digits and the range proof
 * [Profile.lean](tests/V1/Profile.lean): v1's parameter profile
+* [RGadgetCounts.lean](tests/V1/RGadgetCounts.lean): Variant R's sponge, path and position gadgets, counted
 * [Repaired.lean](tests/V1/Repaired.lean): DR-004, the deferred boot: the gated system, sub-digits, completeness, non-vacuity and the profile
 * [Schedule.lean](tests/V1/Schedule.lean): Schedules of folds and boots: completeness and the norm budget
 * [SlackFold.lean](tests/V1/SlackFold.lean): DR-001: the slack-variable fold, and PGL-Boot on its accumulator

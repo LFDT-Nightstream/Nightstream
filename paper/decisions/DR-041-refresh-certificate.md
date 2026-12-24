@@ -8,9 +8,9 @@ The record marks where each claim comes from. "Read" means the cited paper or fi
 
 The route was posed as a certificate that opens the refreshed accumulator, its K = 9 children, through a hash. That certificate does not give the goal. The certificate that does give it commits something else: the witnesses of 65 steps of one step circuit, as field values. It proves the step circuit on those values directly.
 
-- **Variant L is proved and is not succinct.** The final proof carries every certificate, and the final verifier checks every one. Its work is linear in the run. Lean proves knowledge soundness and completeness of this verifier at v1's sizes (`v1_certified_knowledgeSound_trace`, `v1_certified_complete_run`).
+- **Variant L is proved and is not succinct.** The final proof carries every certificate, and the final verifier checks every one. Its work is linear in the run. Lean proves knowledge soundness and completeness of this verifier at v1's sizes (`v1_certified_knowledgeSound_firstFail_of`, `v1_certified_complete_run`).
 - **L's theorem uses almost nothing from the lattice fold.** It is knowledge soundness of a hash-based batch proof of the run's steps, carried beside the lattice IVC. From the lattice side it reads one state-hash equation, the depth caps and the bound on the step count.
-- **The security of L degrades with the run.** One certificate has 120 bits of work over advantage. A run of about 2^20 steps has about 105, because the error adds over the certificates. At 2^64 queries the proved bound is below 2^-41.
+- **The security of L does not degrade with the number of certificates.** One certificate has 120 bits of work over advantage. A run has about 119 (computed): the proved error pays the step error once for each of the two circuit kinds and does not add over the certificates (Lean, `certified_knowledgeSound_trace_firstFail`). At 2^64 queries the proved bound is below 2^-54 for chains of up to 2^49 certificates a kind (Lean, `v1_certified_advantage_firstFail_of`). The number of certificates enters through the verifier's query count alone.
 - **Variant R is not proved.** It verifies the certificate inside the refresh circuit and keeps the proof constant-size. It has no Lean statement, and its theorem would end in a transfer that cannot be proved (section 8).
 
 | | |
@@ -19,8 +19,8 @@ The route was posed as a certificate that opens the refreshed accumulator, its K
 | Checked | One step of hash-based accumulation (WARP, ePrint 2025/753) of those 65 instances into a hash accumulator, one accumulator for each circuit kind |
 | Extractor | Straight-line, a function of the permutation queries and the claim (Lean, `certExtractionOf`). Lean proves no bound on its running time |
 | One certificate | Extraction fails on at most `(N + 5634) * 2^-120` of the permutations at `N` adversary queries (Lean, `v1Compilers_sound`). That is 120 bits of work over advantage, not an advantage of 2^-120 |
-| A run under L | With at most 16,132 certificates a kind and at most 2^64 queries, failure on less than 2^-41 of the permutations (Lean, `v1_certified_advantage_trace`). The honest log fits that bound for runs of at most 1,064,964 steps (Lean, `v1_certified_complete_run`) |
-| L's final verifier | At most 224,822,096 permutation calls at that bound: 5,634 a certificate and 21,523,360 for each of two deciders (Lean, `v1CertError_run`) |
+| A run under L | With at most 2^49 certificates a kind and at most 2^64 queries, failure on less than 2^-54 of the permutations (Lean, `v1_certified_advantage_firstFail_of`). The honest log is accepted at the bound `bound` exactly for runs of at most `66 * bound + floor((bound - 1) / 64)` steps: 1,064,964 at 16,132 and 70,883,737,599 at 2^30 (Lean, `v1_certified_complete_run`, `v1CertRun_values`) |
+| L's final verifier | At most `2 * (5634 * bound + 21523360)` permutation calls: 5,634 a certificate and 21,523,360 for each of two deciders (Lean, `v1Compilers_certCalls`). That is 224,822,096 at 16,132 certificates a kind and 12,098,965,919,552 at 2^30 (Lean, `v1CertError_run`, `v1CertFirstError_headline`) |
 | R, in the refresh circuit | Estimate: about 5,900 Poseidon2 calls and 885,000 columns. The circuit would grow from 285,568 to about 1.26 million columns and need a key of 2^20 ring elements |
 | K | 9. The certificate does not touch the children, so K does not enter its cost |
 
@@ -131,11 +131,20 @@ In Lean the extractor is built from three functions, with no search and no rewin
 
 The middle column is Lean (`v1SoundError_tolerates`). The last column is computed from Lean's definition of `v1SoundRate`, which bounds `soundError` (`v1SoundError_le`). The largest term is the squeeze that yields the 132 positions: at 2^64 queries it is between 2^-57 and `3/4 * 2^-56` (`v1SqueezeTerms`). The others at 2^64 queries are below 2^-117 for the first squeeze and 2^-126 for a round (`v1SqueezeTerms`), and below 2^-124 for the tree and sponge escapes (`v1EscTerm`).
 
-**The run costs bits.** The long-run bound adds one certificate's error for every certificate of both chains, each charged all the queries (Lean, `certError`, `v1CertError`). For chains of at most `bound` certificates and `N` queries in all, the verifier's included, it is
+**The union over certificates costs bits, and the long-run bound does not take it.** A union bound adds one certificate's error for every certificate of both chains, each charged all the queries (Lean, `certError`, `v1CertError`). For chains of at most `bound` certificates and `N` queries in all, the verifier's included, that sum is
 
     2 * bound * (N + 5634) * 2^-120 + 4 * ((N^2 + 8 N) / (q^4 - 1) + N (N - 1) / q^4)
 
-At `bound = 16,132` and 2^64 adversary queries this is below 2^-41 and above 2^-42 (Lean, `v1CertError_run`). That is about 105 bits of work over advantage, against 120 for one certificate: 32,264 certificates are charged, a factor of 2^14.98 (computed). This loss is the price of variant L as proved. Lean has no instance with more opened positions. By the paper's query rule, holding 120 bits over such a run would take about 148 positions in place of 132 (estimate, from equation (13) at 135 bits).
+At `bound = 16,132` and 2^64 adversary queries the sum is below 2^-41 and above 2^-42 (Lean, `v1CertError_run`). That would be about 105 bits of work over advantage, against 120 for one certificate: 32,264 certificates are charged, a factor of 2^14.98 (computed).
+
+The proved long-run bound avoids the sum (Lean, `certified_knowledgeSound_trace_firstFail`, `certFirstError`). One adversary against the step runs the log adversary, the final check and the compiled verifier on each certificate of a chain, and outputs the first certificate that fails (Lean, `CompiledStep.firstFail`, `card_exists_failsOn_le`; ePrint 2023/1646, Theorem 1). Which certificate fails is a function of the answers it received, so the output costs no query. Each kind's step error is paid once, at 5,634 more queries for each certificate. In closed form (Lean, `v1CertFirstError`, `v1Compilers_certFirstError_le`) the bound is
+
+    2 * (N + 5634 * bound + 5634) * 2^-120 + 4 * ((N^2 + 8 N) / (q^4 - 1) + N (N - 1) / q^4)
+
+At 2^64 adversary queries this is above 2^-55 at every bound, below 2^-55 + 2^-90 at `bound = 16,132`, below 2^-55 + 2^-74 at 2^30, below 2^-54 at 2^49, and above 2^-54 at 2^50 (Lean, `v1CertFirstError_run`, `v1CertFirstError_headline`, `v1CertFirstError_long`). That is about 119 bits of work over advantage: the factor 2 is the two circuit kinds (computed). The number of certificates enters through the query count alone.
+
+- **What the reduction judges.** The failure of every certificate is judged on one trace: that of the log adversary, the final check and the verifications (Lean, `checkedLog`, `card_exists_failsOn_le`). The theorem's event is not on that trace. It is the extractor's failure on the trace of the adversary followed by the final check, as before.
+- **The two forms at small bounds.** From two certificates a chain and 5,634 queries on, the proved form is at most the sum (Lean, `v1CertFirstError_le_certError`). At a bound of zero or one certificate the sum is smaller (Lean, `v1CertError_lt_certFirstError`). Lean keeps the theorem with the sum in the library (`certified_knowledgeSound_trace`). No claim and no v1 target states it.
 
 ### 4. The interval
 
@@ -158,9 +167,8 @@ One Poseidon2 call costs 150 columns. A column takes 41 lanes, so a key of 2^19 
 | Unique decoding, rate 1/16 | 100 | 110 | 5,041 | 756,150 | about 1,132,000 | 21 | 2^20 elements |
 | Unique decoding, rate 1/4 | 120 | 177 | 7,303 | 1,095,450 | about 1,471,000 | 21 | 2^20 elements |
 | Johnson radius, rate 1/16 | 120 | 63 | 3,203 | 480,450 | about 856,000 | 20 | 2^20 elements |
-| Unique decoding, rate 1/16, 120 bits over 32,264 certificates | 135 | 148 | 6,526 | 978,900 | about 1,354,000 | 21 | 2^20 elements |
 
-`lambda` is the paper's parameter in `t >= lambda / -log2(1 - delta)`. It is bits of work over advantage for one certificate, as section 3 says.
+`lambda` is the paper's parameter in `t >= lambda / -log2(1 - delta)`. It is bits of work over advantage for one certificate, as section 3 says. An earlier revision had a fifth row at `lambda = 135` and `t = 148`, sized to hold 120 bits over 32,264 certificates under a bound that added over them. That loss is gone for L: its proved bound does not add over certificates (Lean, `certified_knowledgeSound_trace_firstFail`), and the row is removed. No theorem states this of R.
 
 - **The guessed input** is 90,000 columns of field arithmetic. Theorem 10.3's operation count bounds it only up to the constant of an `O()`. For the first row it is between 63,556 and 122,976 columns at constant 1 and 4 columns a product in the extension (computed). The script prints the range for each row.
 - **The Johnson row does not fit today's key.** It is 37,618 columns over the limit of 818,400. It would fit only if the arithmetic stayed under 52,382 columns, against the low count of 37,924 at constant 1 and the guess of 90,000 (computed). The row also omits the out-of-domain samples that list decoding needs.
@@ -187,7 +195,7 @@ The prover builds two trees at a certificate: one over the 65 fresh codewords an
 
 The first row counts calls by the formula of `SpongeTree.rootCalls`. The second row is an estimate of a root computation that Lean does not define. A certificate comes once in 65 steps of its kind, about 5.8 s a step on one thread, or 4.4 s with the skip. Hashing leaves and encoding codewords are independent across leaves and codewords, so threads should divide both (derived).
 
-L's final verifier makes at most 224,822,096 calls at the bound of 16,132 certificates a kind (Lean, `v1CertError_run`), about 450 s of hashing on one thread by the same timing. On the honest log of a run of 1,064,964 steps it makes 135,359,810 calls, about 271 s (computed).
+L's final verifier makes at most 224,822,096 calls at the bound of 16,132 certificates a kind (Lean, `v1CertError_run`), about 450 s of hashing on one thread by the same timing. On the honest log of a run of 1,064,964 steps it makes 135,359,810 calls, about 271 s (computed). At the bound of 2^30 certificates a kind it makes at most 12,098,965,919,552 calls (Lean, `v1CertFirstError_headline`), about 280 days of hashing on one thread (computed). The 70,883,737,599 steps that bound covers would take the honest prover about 13,000 years on one thread at 5.8 s a step (estimate).
 
 ### 7. Variants
 
@@ -243,7 +251,7 @@ At a third of the distance, radius 2,621,440, 222 positions would be the least t
 
 **No assumption concerns Module-SIS, and none asserts an extractor.**
 
-**The statement for variant L, in general** (Lean, `certified_knowledgeSound_trace`). Hypotheses:
+**The statement for variant L, in general** (Lean, `certified_knowledgeSound_trace_firstFail`). Hypotheses:
 
 - both step circuits are sound for their layouts (`StepSound`), and each layout reads slot depths below `q` (`StepRanged`),
 - each kind's compiled step is on that kind's CCS as an equation system (`Compiles`) and is sound within some error `err` (`SoundWithin`),
@@ -251,13 +259,13 @@ At a third of the distance, radius 2,621,440, 222 positions would be the least t
 - there is at least one old accumulator, the tree capacities lie in a set `roots`, the digests fit the rate, and the rate, the digests and the squeeze sizes are positive,
 - the adversary makes at most `Q` permutation queries.
 
-Conclusion: for every `bound`, the share of the permutations on which the final verifier accepts the adversary's claim at that bound and `certExtractionOf`, on the trace of the adversary's queries followed by the verifier's, is not valid in range, is at most `certError` at `Q + certCalls` queries. The run may have any number of steps. `certified_knowledgeSound_inRange` is the same statement for the extractor that is given the permutation.
+Conclusion: for every `bound`, the share of the permutations on which the final verifier accepts the adversary's claim at that bound and `certExtractionOf`, on the trace of the adversary's queries followed by the verifier's, is not valid in range, is at most `certFirstError` at `Q + certCalls` queries: each kind's step error once, taken at `bound` times the compiled verifier's calls more queries, and the tree escapes. The run may have any number of steps. `certified_knowledgeSound_inRange_firstFail` is the same statement for the extractor that is given the permutation.
 
 **What a valid extraction is** (Lean, `InRangeValid`). Either the witnesses of a valid run of the computation from `z_0` to `z_n`, or a `SpongeCollision`. A `SpongeCollision` is two hash inputs, with iterations and slot depths below `q`, that have one state hash, and a `Duplex.HashCollision` between them: two different lists of field elements on which one fixed sponge hash gives one output. Either the state sponge collides on the absorbed elements of the two inputs, or the digest sponge collides on the absorbed elements of the two accumulators of one slot. The theorem does not rule such a collision out. The range conditions matter: the state hash reads counters as elements of `F_q`, so without them two inputs that differ by a multiple of `q` in a counter would count as a collision without being one. `q <= 2^64` is used to show that the digest's input is injective (`digestInput_injective`).
 
-**The statement at v1** (Lean, `v1_certified_knowledgeSound_trace`, `v1_certified_advantage_trace`). With nine children, 2^19 columns, the code of length 2^23, a challenge field with coordinates of length 4 over `F_q`, and any tree capacities, the hypotheses left are two: the application block's rows, placed from row 286,860, end within 2^25, and the adversary's query bound. The error is `v1CertError bound (n + v1CertCalls bound)`, the closed form of section 3. At `bound = 16,132` and `n <= 2^64` it is below 2^-41.
+**The statement at v1** (Lean, `V1CertifiedKnowledgeSoundFirstFail`, `v1_certified_advantage_firstFail_of`). With nine children, 2^19 columns, the code of length 2^23, a challenge field with coordinates of length 4 over `F_q`, and any tree capacities, the hypotheses left are two: the application block's rows, placed from row 286,860, end within 2^25, and the adversary's query bound. The error is `v1CertFirstError bound (n + v1CertCalls bound)`, the closed form of section 3. At `bound <= 2^49` and `n <= 2^64` it is below 2^-54. The same holds with ten children, from row 305,452.
 
-**Completeness** (Lean, `certified_complete`, `v1_certified_complete_run`). Under the hypotheses of the two-slot IVC's completeness (`LaneTwoSlotIVC.complete`), with compiled steps on one base code whose trees hold the words, for every valid run of fewer than `q` steps there is an honest log, each kind's steps packed 65 a certificate, that the final verifier accepts at every bound that is at least the longer chain's certificate count. At v1 that count is at most 16,132 exactly for runs of at most 1,064,964 steps (`v1_certCounts_le_iff`): such a run has 1,048,580 light steps in 16,132 certificates and 16,384 refresh steps in 253. A longer run needs a larger bound and has a larger error. At v1 the hypothesis is that the application block fits its spans. `v1CertifiedRun` states completeness and the 2^-41 bound together for the same compiled steps, layouts and bound. Its soundness half is `v1_certified_advantage`, where a collision is any two different inputs with one state hash.
+**Completeness** (Lean, `certified_complete`, `v1_certified_complete_run`). Under the hypotheses of the two-slot IVC's completeness (`LaneTwoSlotIVC.complete`), with compiled steps on one base code whose trees hold the words, for every valid run of fewer than `q` steps there is an honest log, each kind's steps packed 65 a certificate, that the final verifier accepts at every bound that is at least the longer chain's certificate count. At v1 that count is at most `bound` exactly for runs of at most `v1CertRun bound = 66 * bound + floor((bound - 1) / 64)` steps (`v1_certCounts_le_iff`), and the final verifier accepts the honest prover's claim with the honest log at `bound` exactly for those runs (`V1CertifiedCompleteRun`). At 16,132 that is 1,064,964 steps: such a run has 1,048,580 light steps in 16,132 certificates and 16,384 refresh steps in 253 (computed). At 2^30 it is 70,883,737,599 steps (`v1CertRun_values`). A longer run needs a larger bound, and the bound enters the error through the verifier's calls alone. At v1 the hypothesis is that the application block fits its spans. `V1CertifiedRunFirstFail` states completeness and the 2^-54 bound together for the same compiled steps, layouts and bound. It is closed at 2^30 certificates a kind (`v1CertifiedRunFirstFail`) and proved at every bound up to 2^49 (`v1_certified_run_firstFail`). The reason for 2^30 is the verifier's cost, which is linear in the bound: at 2^30 the error is within 2^-74 of its floor of 2^-55 and the covered run would take the honest prover about 13,000 years on one thread (estimate, section 6), while at 2^49 the final verifier would make more than 2^62 calls (`v1CertFirstError_headline`).
 
 **What the conclusion uses from the lattice fold.** Nothing beyond the hash equation that the last fresh instance carries and the range checks: the step count below `q`, both depths within the cap, and `i + 1 < q` in each step circuit. It uses no fold's extractor, no opening of a lattice accumulator and no Module-SIS solution. So variant L's long-run theorem is knowledge soundness of a hash-based batch proof that runs beside the lattice IVC. The lattice IVC still runs, and its verifier is a conjunct of `CertAccepts`, but the long-run guarantee does not come from it.
 
@@ -268,8 +276,9 @@ Conclusion: for every `bound`, the share of the permutations on which the final 
 - **Variant R.** No definition and no statement.
 - **An efficiency bound for the extractor.** Section 3.
 - **Anything outside the random permutation model with one fixed permutation.** There is no statement for Poseidon2 itself, and none for a model in which the state hash is also an oracle.
-- **Collision resistance of the state hash.** A `SpongeCollision` is a valid outcome, and the fixed state and digest sponges cost the adversary no queries. So the 2^-41 figure bounds the share of permutations on which the extractor fails. It is not a bound on accepting a false claim. That needs also an efficient extractor and collision resistance of those sponges, the open proposition `OpenSecurity.two_slot_sponge_collision`. Given a bound ε on the share where the extractor returns a collision, the share where the verifier accepts and the extractor returns no valid history is below 2^-41 + ε (`certified_history_trace`, `v1_certified_history_trace`). Lean does not derive that ε from the open proposition.
-- **A long-run bound that does not add over certificates.** The 2^-41 figure is the proved bound for the stated run. A direct count over the whole run might give less. None is proved.
+- **Collision resistance of the state hash.** A `SpongeCollision` is a valid outcome, and the fixed state and digest sponges cost the adversary no queries. So the 2^-54 figure bounds the share of permutations on which the extractor fails. It is not a bound on accepting a false claim. That needs also an efficient extractor and collision resistance of those sponges, the open proposition `OpenSecurity.two_slot_sponge_collision`. Given a bound ε on the share where the extractor returns a collision, the share where the verifier accepts and the extractor returns no valid history is below 2^-54 + ε (`certified_history_trace_firstFail`, `v1_certified_history_firstFail_of`). Lean does not derive that ε from the open proposition.
+
+An earlier revision listed here a long-run bound that does not add over certificates. It is proved: `certified_knowledgeSound_trace_firstFail`, with the error `certFirstError` of section 3.
 
 ## 8. The model gap
 
@@ -278,7 +287,7 @@ The step circuits evaluate Poseidon2 as rows. The argument needs the permutation
 - **L has the ordinary gap.** Its certificates are checked outside every circuit. Its theorem is about a scheme whose certificate permutation is ideal and independent of the function the circuits compute for the state hash. Deployment uses Poseidon2 for both, under different tags. This is the random-oracle methodology, with the caveat that the proved statements mention the function that instantiates the oracle.
 - **R has the recursion gap.** What the ideal model can give is the theorem for R's trace-carrying idealization: every permutation call that a refresh circuit makes to check a certificate is exported with the proof, and the final verifier checks each against the oracle (the construction of ePrint 2023/1646, Section 6.3). That scheme is not succinct. The heuristic step is the claim that the deployed R, which exports nothing, is no easier to attack than its idealization. It cannot be proved, and it is the claim every deployed recursive hash-based system makes.
 
-What the route buys: for L the unproved premise "every fold has an additive extractor" is gone, at the price of a proof that is linear in the run and a bound that adds over certificates. For R that premise would change to "the ideal-model extractor transfers to Poseidon2".
+What the route buys: for L the unproved premise "every fold has an additive extractor" is gone, at the price of a proof that is linear in the run. For R that premise would change to "the ideal-model extractor transfers to Poseidon2".
 
 ## What this supersedes
 
@@ -299,10 +308,10 @@ Units, in dependency order, with their state.
 5. **The accumulation relation and the step**, with completeness, over a base field and an extension. Done (`fieldsAccRelation`, `stepGame_complete`).
 6. **Knowledge soundness of the interactive step.** Done (`step_restore_sound`).
 7. **Compilation in the permutation model.** Done (`compiled_sound`, at the error `soundError`).
-8. **The certificate log**: the final verifier of variant L, its soundness and its completeness. Done (`CertAccepts`, `certified_knowledgeSound_trace`, `certified_complete`).
+8. **The certificate log**: the final verifier of variant L, its soundness and its completeness. Done (`CertAccepts`, `certified_knowledgeSound_trace_firstFail`, `certified_complete`).
 9. **R's idealization**: exported traces, its theorem, the transfer as a named proposition, and R's conditional theorem. Not started.
 10. **The refresh circuit with the accumulation verifier**: rows, size, soundness and completeness. Not started.
-11. **Claims and status pages.** The claims are in `Claims.TwoAccumulator` (`accumulation_step_sound`, `compiled_step_sound`, `certificate_knowledge_sound`, `certificate_history_sound`, `certificate_log_complete`). The v1 status targets are `V1CertifiedRunTrace` and `V1CertifiedKnowledgeSoundTrace`, each proved for nine and for ten children, with `V1CertifiedCompleteAt`, `V1CertifiedCompleteRun`, `V1CompiledSound` and `V1StepRestoreSound`. `V1CertifiedRunTraceNonVacuous` shows that the joint statement's hypotheses can be met and that some claim is accepted under every permutation.
+11. **Claims and status pages.** The claims are in `Claims.TwoAccumulator` (`accumulation_step_sound`, `compiled_step_sound`, `certificate_knowledge_sound`, `certificate_history_sound`, `certificate_log_complete`). The v1 status targets are `V1CertifiedRunFirstFail` and `V1CertifiedKnowledgeSoundFirstFail`, each proved for nine and for ten children, with `V1CertifiedCompleteAt`, `V1CertifiedCompleteRun`, `V1CompiledSound` and `V1StepRestoreSound`. `V1CertifiedRunFirstFailNonVacuous` shows that the joint statement's hypotheses can be met and that some claim is accepted under every permutation.
 
 Units 1 to 8 give L. Units 9 and 10 would give R.
 
@@ -318,9 +327,9 @@ Each line names a declaration that backs it.
 - **Relations.** The CCS as a system of equations (`toSystem_sat_iff`), the accumulation relation over two fields (`fieldsAccRelation`) and the decider (`decider_iff`).
 - **The step as a game.** `stepGame`, with the density of every bad set bounded (`stepGame_densityLe`), the honest prover winning (`stepGame_complete`), and knowledge soundness (`step_restore_sound`, `v1_step_restore_sound`).
 - **The compiled step.** Proof format, transcript and verifier over one permutation (`CompiledStep`), completeness (`compiled_complete`), a bound on the verifier's calls that holds for every proof (`verify_queryBound`), and knowledge soundness (`compiled_sound`, `v1_compiled_sound`). The proof goes through three lemmas that an earlier version of this record listed as open: a query's blocks name at most one stage of the transcript (`Named.unique`), a failure puts a draw of the accepted proof's own path in its bad set (`hits_stepPos`), and such a draw makes some stage's squeeze bad (`exists_stage_bad_of_stepHits`). Together: a failure with no escape visits one of three squeeze events (`fails_visits`).
-- **The certificate log under variant L.** Soundness (`certified_knowledgeSound`, `certified_knowledgeSound_inRange`, `certified_knowledgeSound_trace`), completeness from the honest prover (`certified_complete`), and both at v1 (`v1_certified_knowledgeSound_trace`, `v1_certified_advantage_trace`, `v1_certified_complete_run`, `v1CertifiedRun`).
+- **The certificate log under variant L.** Soundness with no factor in the number of certificates (`card_exists_failsOn_le`, `certified_knowledgeSound_firstFail`, `certified_knowledgeSound_inRange_firstFail`, `certified_knowledgeSound_trace_firstFail`), completeness from the honest prover (`certified_complete`), and both at v1 (`v1_certified_knowledgeSound_firstFail_of`, `v1_certified_advantage_firstFail_of`, `v1_certified_complete_run`, `v1CertifiedRunFirstFail`).
 
-**Not proved.** The list at the end of "Security argument": variant R, an efficiency bound for the extractor, anything outside the random permutation model with one fixed permutation, collision resistance of the state hash, and a long-run bound that does not add over certificates.
+**Not proved.** The list at the end of "Security argument": variant R, an efficiency bound for the extractor, anything outside the random permutation model with one fixed permutation, and collision resistance of the state hash.
 
 ## Defects found and fixed during the proof
 
@@ -355,15 +364,14 @@ Ranked by how much would fall.
 6. **The transfer for R.** The circuits would evaluate the very function the proof treats as an oracle.
 7. **The cost table for R.** Every row is an estimate. The arithmetic count is a guess, and R's circuit is not a Lean object.
 8. **Prover time.** Section 6 is an estimate from a micro-benchmark and a guessed encoding model. A real encoder without a fast transform over `F_q` could cost several times more.
-9. **What 132 positions buy.** One certificate's bound is below 2^-56 at 2^64 permutation queries, and the run's is below 2^-41 for about 2^20 steps. If the owner needs a small fixed advantage against 2^64 queries or more, 132 positions do not give it.
+9. **What 132 positions buy.** One certificate's bound is below 2^-56 at 2^64 permutation queries, and the run's is below 2^-54 for chains of up to 2^49 certificates a kind. If the owner needs a small fixed advantage against 2^64 queries or more, 132 positions do not give it.
 10. **The extraction time.** No bound is proved. The paper's is quadratic in the queries for each certificate.
 
 ## Open
 
-- **Choose between L and R.** The owner's decision. L is proved, linear in the run, and loses about 15 bits over a run of 2^20 steps. R is constant-size and unproved.
+- **Choose between L and R.** The owner's decision. L is proved and linear in the run. Its bound loses about one bit against one certificate's, for the two circuit kinds, and nothing more over the run. R is constant-size and unproved.
 - **Whether to skip the padding when a root is recomputed.** The decider and the prover hash `3^15 = 14,348,907` leaves for a word of `2^23 = 8,388,608` symbols. A root computation that skips the all-zero subtrees would take about 12.6 million calls a chain in place of 21.5 million (estimate, computed by the script, no Lean definition). It would change `decideM` and its call count, and the proofs that read the decider's trace.
 - **Review by the protocol's cryptographers.** This record and the Lean statements it cites have not had it.
-- **More positions for long runs.** Holding 120 bits over 32,264 certificates would take about 148 positions (estimate). Lean has no instance at that `t`.
 - **Keep the lattice fold or drop it.** With the certificate it carries no part of the long-run theorem. Dropping it would make this a hash-accumulation IVC and is a different project.
 - **The light kind at a smaller exponent.** The light circuit's 118,864 columns would fit `2^17`. Lean commits both kinds at `2^19`. Whether a separate, smaller code for the light chain is worth a second layout is not examined.
 - **The decider's witnesses.** A message of 16 MiB and a word of 256 MiB for each chain. Whether they can go under the existing compression.
@@ -386,3 +394,8 @@ Ranked by how much would fall.
   9. A collision outcome is a collision of a fixed sponge hash between inputs in range, not any two inputs with one state hash.
   10. The rows for R are recomputed at 8 public elements and marked as estimates. The rows sized for 2^30 folds are removed.
   11. The three verifier defects found during the proof are listed.
+- **The bound that does not add over certificates, 2026-12-24.** The long-run theorem cited for L is `certified_knowledgeSound_trace_firstFail`. This revision changes the following.
+  1. The run's bound is below 2^-54 at 2^64 queries for chains of up to 2^49 certificates a kind. The earlier figure was 2^-41 at 16,132 certificates a kind, from a sum over 32,264 certificates.
+  2. Completeness is stated at every chain bound: the honest log is accepted at `bound` exactly for runs of at most `66 * bound + floor((bound - 1) / 64)` steps. The joint statement is closed at 2^30 certificates a kind.
+  3. The v1 statements of the summed bound are removed from Lean. The library theorem (`certified_knowledgeSound_trace`) and the comparison figure (`v1CertError_run`) stay.
+  4. The open item on a bound that does not add over certificates is closed. The row for R at 148 positions and the open item on more positions for long runs are removed: they priced a loss that the proved bound does not have.

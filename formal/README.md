@@ -3985,10 +3985,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Tower4.lean](tests/V1/Tower4.lean): The concrete challenge field of v1: `F_q[v]/(v^4 − 2)`
 * [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
 * [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
-* [TwoSlotCertificateFirstFail.lean](tests/V1/TwoSlotCertificateFirstFail.lean): The long-run theorem of variant L at v1 with one step error a chain
+* [TwoSlotCertificateFirstFail.lean](tests/V1/TwoSlotCertificateFirstFail.lean): The long-run theorem of variant L at v1, with one step error a chain
 * [TwoSlotCertificateNonVacuity.lean](tests/V1/TwoSlotCertificateNonVacuity.lean): Non-vacuity of the joint statement of variant L at v1
-* [TwoSlotCertificateRange.lean](tests/V1/TwoSlotCertificateRange.lean): The long-run theorem of variant L at v1 with collisions of a fixed hash and the trace's extractor
-* [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness and soundness of the certificate log at v1, for one compiled step
+* [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness of the certificate log at v1, at every chain bound
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
 * [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`

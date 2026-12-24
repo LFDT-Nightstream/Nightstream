@@ -19,8 +19,11 @@ the refresh slot, and a refresh of the light slot, then a refresh of the refresh
 * `certCount_le_iff`, `certCount_mono`: `⌈n / width⌉ ≤ c` exactly when `n ≤ c · width`.
 * `v1_kindSteps_le_iff`: both kinds have at most `2^20` steps exactly in the runs of at most
   1,064,959 steps.
-* `v1_certCounts_le_iff`: both kinds have at most 16,132 certificates of 65 exactly in the runs
-  of at most 1,064,964 steps.
+* `v1CertRun`, `kindCount_light_le_iff`, `v1_certCounts_le_iff`: at every `bound`, both kinds
+  have at most `bound` certificates of 65 exactly in the runs of at most
+  `v1CertRun bound = 66 bound + ⌊(bound − 1)/64⌋` steps.
+* `v1CertRun_values`: it is 1,064,964 at 16,132, 70,883,737,599 at `2^30` and
+  37,163,493,018,828,799 at `2^49`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotStepCount
@@ -200,28 +203,39 @@ theorem v1_kindSteps_le_iff (n : ℕ) :
     · exact hlight
     · exact (kindCount_refresh_le_light n).trans hlight
 
-/-- **The runs with at most 16,132 certificates of 65 steps of each kind** at the cap `64` are
-the runs of at most 1,064,964 steps: the run of 1,064,964 steps has 1,048,580 light steps, which
-fill 16,132 certificates, and the next step is light. -/
-theorem v1_certCounts_le_iff (n : ℕ) :
-    max (certCount 65 (kindCount 64 .light n)) (certCount 65 (kindCount 64 .refresh n)) ≤ 16132 ↔
-      n ≤ 1064964 := by
-  have hat : kindCount 64 .light 1064964 = 1048580 := by
-    rw [kindCount_light_v1]
-    decide
-  have hnext : kindCount 64 .light 1064965 = 1048581 := by
-    rw [kindCount_light_v1]
-    decide
+/-- **The longest run at the cap `64` whose chains each have at most `bound` certificates of 65
+steps**: `66 bound + ⌊(bound − 1)/64⌋` steps, the `65 bound` light steps that fill `bound`
+certificates and the refresh steps before the next light one. -/
+def v1CertRun (bound : ℕ) : ℕ :=
+  66 * bound + (bound - 1) / 64
+
+theorem v1CertRun_mono {bound bound' : ℕ} (h : bound ≤ bound') :
+    v1CertRun bound ≤ v1CertRun bound' := by
+  unfold v1CertRun
+  omega
+
+/-- **The runs with at most `65 bound` light steps** at the cap `64` are the runs of at most
+`v1CertRun bound` steps. -/
+theorem kindCount_light_le_iff (bound n : ℕ) :
+    kindCount 64 .light n ≤ bound * 65 ↔ n ≤ v1CertRun bound := by
+  rw [kindCount_light_v1, v1RefreshSteps, v1CertRun]
+  split_ifs <;> omega
+
+/-- **The runs with at most `bound` certificates of 65 steps of each kind** at the cap `64` are
+the runs of at most `v1CertRun bound` steps, at every `bound`. The light chain is the longer
+one. -/
+theorem v1_certCounts_le_iff (bound n : ℕ) :
+    max (certCount 65 (kindCount 64 .light n)) (certCount 65 (kindCount 64 .refresh n)) ≤ bound ↔
+      n ≤ v1CertRun bound := by
   rw [max_eq_left (certCount_mono 65 (kindCount_refresh_le_light n)),
-    certCount_le_iff (by norm_num)]
-  constructor
-  · intro h
-    by_contra hn
-    have hmono := kindCount_mono 64 .light (show 1064965 ≤ n by omega)
-    omega
-  · intro hn
-    have hlight := (kindCount_mono 64 .light hn).trans_eq hat
-    omega
+    certCount_le_iff (by norm_num), kindCount_light_le_iff]
+
+/-- `v1CertRun` at 16,132 certificates a kind, which hold `2^20` steps of a kind, at `2^30` and
+at `2^49`: 1,064,964 steps, 70,883,737,599 steps and 37,163,493,018,828,799 steps. -/
+theorem v1CertRun_values :
+    v1CertRun 16132 = 1064964 ∧ v1CertRun (2 ^ 30) = 70883737599 ∧
+      v1CertRun (2 ^ 49) = 37163493018828799 := by
+  decide
 
 end ProtogaLattice.Tests.TwoSlotStepCount
 
@@ -239,4 +253,7 @@ end ProtogaLattice.Tests.TwoSlotStepCount
 #audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.certCount_le_iff
 #audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.certCount_mono
 #audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.v1_kindSteps_le_iff
+#audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.v1CertRun_mono
+#audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.kindCount_light_le_iff
 #audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.v1_certCounts_le_iff
+#audit_axioms ProtogaLattice.Tests.TwoSlotStepCount.v1CertRun_values

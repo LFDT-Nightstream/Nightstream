@@ -10,8 +10,11 @@ The Lean instance is at column exponent 19: message length 2^19, code length 2^2
 arity 3 and height 15, 132 opened positions, and 8 public elements a step (two state hashes of 4).
 Its files are formal/tests/V1/AccumulationStepError.lean, AccumulationSound.lean,
 AccumulationCompiledV1.lean, AccumulationCompiledSound.lean, TwoSlotStepCount.lean,
-TwoSlotCertificate.lean and TwoSlotCertificateRun.lean. sound_rate and cert_error are the Lean
-definitions v1SoundRate and v1CertError in exact rationals.
+TwoSlotCertificate.lean, TwoSlotCertificateRun.lean and TwoSlotCertificateFirstFail.lean.
+sound_rate, cert_first_error and cert_error are the Lean definitions v1SoundRate,
+v1CertFirstError and v1CertError in exact rationals. The long-run bound that Lean proves of the
+final verifier is v1CertFirstError. v1CertError adds over the certificates and is printed for
+comparison.
 
 The other inputs are the measured sizes of the two-slot step circuits at K = 9
 (formal/ProtogaLattice/Claims/README.md, "Step circuits at v1"), DR-026's Poseidon2 (width 16,
@@ -67,6 +70,8 @@ ROWS_LOG2 = 25
 CLAIMS_LOG2 = 7
 OLD_ACCUMULATORS = 1
 CHAIN_BOUND = 16_132
+LONG_BOUND = 2**30
+LARGEST_BOUND = 2**49
 REFRESH_NODE_NORM = 18_465_792
 PERMUTATION_SECONDS = 2.0e-6
 NTT_2_22_SECONDS = 0.088
@@ -239,8 +244,22 @@ def cert_calls(bound, per_certificate, decider):
     return 2 * (bound * per_certificate + decider)
 
 
+def cert_run(bound):
+    """v1CertRun: the longest run whose chains have at most `bound` certificates each. Lean's
+    subtraction on the naturals stops at zero."""
+    return 66 * bound + max(bound - 1, 0) // 64
+
+
+def cert_first_error(bound, n, per_certificate):
+    """v1CertFirstError: the long-run error of variant L at n queries in all, with each kind's
+    step error once."""
+    return (2 * Fraction(n + bound * per_certificate + per_certificate, 2**120)
+            + 4 * (Fraction(n**2 + 8 * n, Q**4 - 1) + Fraction(n * (n - 1), Q**4)))
+
+
 def cert_error(bound, n, per_certificate):
-    """v1CertError: the long-run error of variant L at n queries in all."""
+    """v1CertError: the error at n queries in all that adds the step error over the
+    certificates."""
     return (2 * bound * Fraction(n + per_certificate, 2**120)
             + 4 * (Fraction(n**2 + 8 * n, Q**4 - 1) + Fraction(n * (n - 1), Q**4)))
 
@@ -347,16 +366,26 @@ def main():
     light_certs, refresh_certs = chain_certificates(run)
     assert (light_steps, refresh_count, light_certs, refresh_certs) == (1_048_580, 16_384, 16_132, 253)
     print(f"  both chains have at most {CHAIN_BOUND:,} certificates exactly in the runs of at most "
-          f"{run:,} steps" + lean("v1_certCounts_le_iff") + f": {light_steps:,} light steps in "
+          f"{run:,} steps" + lean("v1_certCounts_le_iff", "v1CertRun_values")
+          + f": {light_steps:,} light steps in "
           f"{light_certs:,} certificates, and {refresh_count:,} refresh steps in {refresh_certs}")
+    for bound in list(range(0, 200)) + [4_095, 4_096, 4_097, CHAIN_BOUND]:
+        longest = cert_run(bound)
+        assert max(chain_certificates(longest)) <= bound < max(chain_certificates(longest + 1))
+    long_run = cert_run(LONG_BOUND)
+    assert cert_run(CHAIN_BOUND) == run and long_run == 70_883_737_599
+    assert cert_run(LARGEST_BOUND) == 37_163_493_018_828_799 < Q
+    assert max(chain_certificates(long_run)) == LONG_BOUND < max(chain_certificates(long_run + 1))
+    print(f"  at every bound, both chains have at most `bound` certificates exactly in the runs of "
+          f"at most 66 * bound + floor((bound - 1) / 64) steps" + lean("v1CertRun",
+                                                                         "v1_certCounts_le_iff")
+          + f": {long_run:,} steps at 2^30 and {cert_run(LARGEST_BOUND):,} at 2^49"
+          + lean("v1CertRun_values"))
     kinds_run = 1_064_959
     assert kinds_run - refresh_steps(kinds_run) == 2**20 and refresh_steps(kinds_run) == 16_383
     assert kinds_run + 1 - refresh_steps(kinds_run + 1) == 2**20 + 1
     print(f"  both kinds have at most 2^20 steps exactly in the runs of at most {kinds_run:,} "
           f"steps: 2^20 light and 16,383 refresh" + lean("v1_kindSteps_le_iff"))
-    charged = 2 * CHAIN_BOUND
-    print(f"  the long-run bound charges both chains at the bound: {charged:,} certificates, "
-          f"2^{math.log2(charged):.2f}")
 
     print("\nThe compiled step as Lean defines it, at k = 2^19, n = 2^23, t = 132, 8 public elements")
     n, k = 2**CODE_LOG2, 2**COLUMN_EXPONENT
@@ -460,16 +489,51 @@ def main():
     honest_calls = (light_certs + refresh_certs) * per_certificate + 2 * decider
     print(f"  on the honest log of a run of {run:,} steps, {light_certs:,} + {refresh_certs} "
           f"certificates: {honest_calls:,} calls")
-    error = cert_error(CHAIN_BOUND, 2**64 + final_calls, per_certificate)
-    assert Fraction(1, 2**42) < error < Fraction(1, 2**41)
-    steps_part = 2 * CHAIN_BOUND * Fraction(2**64 + final_calls + per_certificate, 2**120)
+    first = cert_first_error(CHAIN_BOUND, 2**64 + final_calls, per_certificate)
+    assert Fraction(1, 2**55) < first < Fraction(1, 2**55) + Fraction(1, 2**90)
     print(f"  long-run error at 2^64 adversary queries and the bound {CHAIN_BOUND:,}: "
-          f"2^{log2_fraction(error):.3f}, below 2^-41 and above 2^-42"
-          + lean("v1CertError_run", "v1_certified_advantage", "v1_certified_advantage_trace"))
-    print(f"    of which the certificates 2^{log2_fraction(steps_part):.3f} and the four trees' "
-          f"escapes 2^{log2_fraction(error - steps_part):.1f}" + lean("v1CertError"))
-    print(f"    as work over advantage: N * 2^-{120 - math.log2(charged):.2f}, against "
-          f"N * 2^-120 for one certificate")
+          f"2^{log2_fraction(first):.6f}, above 2^-55 and below 2^-55 + 2^-90"
+          + lean("v1CertFirstError_run", "certified_knowledgeSound_trace_firstFail"))
+    long_calls = cert_calls(LONG_BOUND, per_certificate, decider)
+    assert long_calls == 12_098_965_919_552 and 2**43 < long_calls < 2**44
+    long_error = cert_first_error(LONG_BOUND, 2**64 + long_calls, per_certificate)
+    assert Fraction(1, 2**55) < long_error < Fraction(1, 2**55) + Fraction(1, 2**74)
+    steps_part = 2 * Fraction(2**64 + long_calls + LONG_BOUND * per_certificate + per_certificate,
+                              2**120)
+    print(f"  at the bound 2^30: final verifier at most {long_calls:,} calls, between 2^43 and "
+          f"2^44; long-run error 2^{log2_fraction(long_error):.6f}, below 2^-55 + 2^-74"
+          + lean("v1CertFirstError_headline", "V1CertifiedRunFirstFail"))
+    print(f"    of which the two step errors 2^{log2_fraction(steps_part):.6f} and the four trees' "
+          f"escapes 2^{log2_fraction(long_error - steps_part):.1f}" + lean("v1CertFirstError"))
+    print(f"    as work over advantage at 2^64 adversary queries: N * "
+          f"2^{log2_fraction(long_error) - 64:.4f}, against N * 2^-120 for one certificate")
+    largest_calls = cert_calls(LARGEST_BOUND, per_certificate, decider)
+    assert largest_calls == 6_343_320_075_194_390_336 and 2**62 < largest_calls < 2**63
+    largest = cert_first_error(LARGEST_BOUND, 2**64 + largest_calls, per_certificate)
+    above = cert_first_error(2 * LARGEST_BOUND, 2**64 + cert_calls(2 * LARGEST_BOUND,
+                                                                  per_certificate, decider),
+                             per_certificate)
+    assert Fraction(1, 2**55) < largest < Fraction(1, 2**54) < above
+    print(f"  the error does not add over the certificates; their number enters through the "
+          f"query count: at 2^49 certificates a kind the final verifier makes "
+          f"{largest_calls:,} calls, between 2^62 and 2^63, and the error is "
+          f"2^{log2_fraction(largest):.3f}, below 2^-54; at 2^50 it is "
+          f"2^{log2_fraction(above):.3f}, above 2^-54"
+          + lean("v1CertFirstError_long", "v1CertFirstError_headline"))
+    union = cert_error(CHAIN_BOUND, 2**64 + final_calls, per_certificate)
+    assert Fraction(1, 2**42) < union < Fraction(1, 2**41)
+    assert all(cert_first_error(b, n, per_certificate) <= cert_error(b, n, per_certificate)
+               for b in (2, 3, CHAIN_BOUND, LONG_BOUND) for n in (per_certificate, 2**64))
+    assert all(cert_error(b, n, per_certificate) < cert_first_error(b, n, per_certificate)
+               for b in (0, 1) for n in (0, per_certificate, 2**64))
+    charged = 2 * CHAIN_BOUND
+    print(f"  for comparison, the sum of the step error over the {charged:,} certificates of both "
+          f"chains, a factor of 2^{math.log2(charged):.2f} and N * "
+          f"2^-{120 - math.log2(charged):.2f} as work over advantage, "
+          f"would give 2^{log2_fraction(union):.3f} at that bound, between 2^-42 and 2^-41"
+          + lean("v1CertError_run") + "; the proved bound is at most that sum from two "
+          "certificates a chain on" + lean("v1CertFirstError_le_certError")
+          + " and above it at a bound of zero or one" + lean("v1CertError_lt_certFirstError"))
     v1_proof = int(V1["sizes"]["proof_bytes"])
     assert v1_proof == 5_952
     openings = proof_bytes(t, CODE_LOG2)
@@ -488,14 +552,10 @@ def main():
           f"2^{CODE_LOG2}, {2**CODE_LOG2 * EXTENSION_BYTES / 2**20:.0f} MiB")
 
     print("\nR. ESTIMATES, no Lean theorem: verify the accumulation in the refresh circuit")
-    union_bits = 120 + math.ceil(math.log2(charged))
-    assert (union_bits, queries(union_bits, UNIQUE)) == (135, 148)
     rows = [("unique decoding, rate 1/16", 120, UNIQUE, 4),
             ("unique decoding, rate 1/16", 100, UNIQUE, 4),
             ("unique decoding, rate 1/4", 120, (1 - 1 / 4) / 2, 2),
-            ("Johnson radius less 1/64, rate 1/16", 120, JOHNSON, 4),
-            (f"unique decoding, rate 1/16, 120 bits over {charged:,} certificates", union_bits,
-             UNIQUE, 4)]
+            ("Johnson radius less 1/64, rate 1/16", 120, JOHNSON, 4)]
     totals = {}
     for name, bits, delta, rate_log2 in rows:
         t_row = queries(bits, delta)
@@ -516,6 +576,9 @@ def main():
               f"exponent {columns_log2(total)}, {fits}")
         print(f"    arithmetic {low_columns:,} to {high_columns:,} columns at constant 1 against "
               f"the guess of {ARITHMETIC_GUESS:,}; circuit {low:,} to {high:,}")
+    print("  no row adds bits for the run: L's proved long-run bound does not add over the "
+          "certificates" + lean("certified_knowledgeSound_trace_firstFail")
+          + ", so the earlier row at 135 bits and t = 148 is dropped; no theorem states this of R")
     assert queries(120, JOHNSON) == 63
     assert queries(100, UNIQUE) == 110 and queries(120, (1 - 1 / 4) / 2) == 177
     proved = totals["unique decoding, rate 1/16", 120]
@@ -579,6 +642,11 @@ def main():
     print(f"  final verifier of L at the bound {CHAIN_BOUND:,}: "
           f"{final_calls * PERMUTATION_SECONDS:,.0f} s of hashing; on the honest log of "
           f"{run:,} steps: {honest_calls * PERMUTATION_SECONDS:,.0f} s")
+    long_seconds = long_calls * PERMUTATION_SECONDS
+    print(f"  final verifier of L at the bound 2^30: {long_seconds:,.0f} s of hashing, "
+          f"{long_seconds / 86_400:,.0f} days; the honest prover of a run of {long_run:,} steps "
+          f"at {(hashing + encoding) / INTERVAL:.1f} s a step: "
+          f"{long_run * (hashing + encoding) / INTERVAL / (365.25 * 86_400):,.0f} years")
 
 
 if __name__ == "__main__":

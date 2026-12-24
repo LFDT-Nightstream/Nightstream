@@ -28,16 +28,19 @@ each kind on that kind's CCS and sound within `err kind`, a cap below `q`, `q �
 accumulator place or more, the four tree capacities in `roots`, digests within a positive rate,
 and positive accumulator digests, widths and mid squeezes. Against an adversary of at most `Q`
 forward and backward queries that outputs a claim with a log, the final verifier `CertAccepts`
-accepts a claim for which `certExtractionOf` is not valid in range on at most a `certError` share
-of the permutations, at `Q + certCalls rt bound` queries and any number of steps. The error is
-`bound` times each kind's step error plus the tree escapes: it adds over the certificates. A
-valid extraction is the witnesses of a valid run from `z_0` to `z_n`, or a `SpongeCollision` of
-the fixed state sponge or digest sponge between inputs in range. The extractor is a function of
-the trace of the adversary followed by the final check, and of the claim. Its definition makes
-no classical choice, the corrector `ec` is a parameter that may, and no claim bounds its running
-time. The final verifier checks every certificate of both chains, each of at most `bound`
-certificates. No hypothesis is on the soundness of the lattice fold, on the commitment key or on
-Module-SIS, and the outcome has no Module-SIS branch. -/
+accepts a claim for which `certExtractionOf` is not valid in range on at most a `certFirstError`
+share of the permutations, at `Q + certCalls rt bound` queries and any number of steps. The
+error is each kind's step error once, at `bound` times the compiled verifier's calls more
+queries, plus the tree escapes: it does not add over the certificates. One adversary against the
+step runs the log adversary, the final check and the compiled verifier on each certificate, and
+outputs the first that fails. A valid extraction is the witnesses of a valid run from `z_0` to
+`z_n`, or a `SpongeCollision` of the fixed state sponge or digest sponge between inputs in
+range. The extractor is a function of the trace of the adversary followed by the final check,
+and of the claim. Its definition makes no classical choice, the corrector `ec` is a parameter
+that may, and no claim bounds its running time. The final verifier checks every certificate of
+both chains, each of at most `bound` certificates. No hypothesis is on the soundness of the
+lattice fold, on the commitment key or on Module-SIS, and the outcome has no Module-SIS
+branch. -/
 theorem certificate_knowledge_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (NonSquare q r)] [NeZero N] {K : Type}
     [Field K] [Algebra (ZMod q) K] [DecidableEq K] {rt cp ν lam l₂ sp tq ρ : ℕ}
@@ -62,17 +65,17 @@ theorem certificate_knowledge_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : 
     (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
         ¬ X.InRangeValid (A.run (answer σ)) (X.certExtractionOf lay C₀ ec
           ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
-      certError Zs rt roots err bound (Q + certCalls Zs rt bound) *
+      certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) *
         (Fintype.card (Block (ZMod q) rt cp)).factorial :=
-  Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_trace sound ranged hsys hcap hq hl hstep hfl
-    hfn hal han hfr had har hr hw hmid hA bound
+  Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_trace_firstFail sound ranged hsys hcap hq hl
+    hstep hfl hfn hal han hfr had har hr hw hmid hA bound
 
 open Classical in
 /-- The conditional form of `certificate_knowledge_sound` with no collision outcome. Take its
 hypotheses and an adversary for which the final verifier accepts and `certExtractionOf` returns a
 `SpongeCollision` on at most an `ε` share of the permutations. Then the final verifier accepts a
 claim for which `certExtractionOf` is not the witnesses of a valid run from `z_0` to `z_n` on at
-most a `certError + ε` share of the permutations. The hypothesis is on this adversary followed by
+most a `certFirstError + ε` share of the permutations. The hypothesis is on this adversary followed by
 this extractor. No theorem derives it from `OpenSecurity.two_slot_sponge_collision`, which is
 about a machine with a random tape and no permutation, and no claim bounds the extractor's
 running time. -/
@@ -104,10 +107,10 @@ theorem certificate_history_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : �
     (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
         ¬ X.IsHistory (A.run (answer σ)) (X.certExtractionOf lay C₀ ec
           ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
-      (certError Zs rt roots err bound (Q + certCalls Zs rt bound) + ε) *
+      (certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) + ε) *
         (Fintype.card (Block (ZMod q) rt cp)).factorial :=
-  Exec.IVC.LaneTwoSlotIVC.certified_history_trace sound ranged hsys hcap hq hl hstep hfl hfn hal
-    han hfr had har hr hw hmid hA bound hcol
+  Exec.IVC.LaneTwoSlotIVC.certified_history_trace_firstFail sound ranged hsys hcap hq hl hstep
+    hfl hfn hal han hfr had har hr hw hmid hA bound hcol
 
 /-- The check of a claim's log calls the permutation at most `certCalls rt bound` times, on every
 claim, at a positive rate, accumulator width and mid squeeze. `certCalls` is the sum over the two

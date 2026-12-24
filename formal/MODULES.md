@@ -2627,6 +2627,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CompressedLifecycleGate.lean](ProtogaLattice/Proofs/IVC/CompressedLifecycleGate.lean): Compressed final proof lifecycle: entry points, wire dispatch and profile gates
 * [LifecycleBoundary.lean](ProtogaLattice/Proofs/IVC/LifecycleBoundary.lean): Lifecycle boundary of the one-slot lane IVC: zero steps, the cap `L` and the state hash
 * [WireEnvelope.lean](ProtogaLattice/Proofs/IVC/WireEnvelope.lean): Process-boundary wire envelopes: header framing and kinds 3 and 13
+* [WireEnvelopeCodecs.lean](ProtogaLattice/Proofs/IVC/WireEnvelopeCodecs.lean): Alignment of active file codecs with process-boundary wire envelopes
 
 `ProtogaLattice/Proofs/IVC/Scheme/`
 

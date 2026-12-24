@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.WireEnvelope
+import ProtogaLattice.Proofs.IVC.WireEnvelopeCodecs
 import tests.Meta.AxiomAudit
 
 /-! # Process-boundary wire envelopes: the header, kind 3 and kind 13 -/
@@ -133,7 +133,143 @@ private def bundleChecks (v : UInt8) : Bool :=
   (decodeEnvelope [80, 71, 76, 11, 5]).isNone && (decodeEnvelope [80, 71, 76, 13, 2]).isSome &&
   (decodeEnvelope [80, 71, 76, 13, 3]).isNone && (decodeEnvelope [80, 71, 76, 17, 2]).isSome
 
+section CodecAlignment
+open Exec Exec.IVC Exec.IVC.Lane Exec.IVC.Lane.CompressedArgument
+
+/-- All five modeled active readers (`LaneKey` kind 11, `Kind14File` kind 14, `Key28File` and
+`CompressedPrefix` kind 15 version 1, and `DirectFile` kind 17) open with `WireEnvelope` headers,
+decode and open at their own kind and version, and reject envelopes of other kinds/versions as well
+as every retired kind (including retired kind 16). -/
+def WireEnvelopeCodecAlignment : Prop :=
+  (∀ protocol bounded,
+    LaneKey.header protocol bounded =
+      encodeEnvelope Kind.laneKey (LaneKey.version protocol bounded) []) ∧
+  Kind14File.header = encodeEnvelope Kind.laneFinalProof 1 [] ∧
+  Key28File.header = encodeEnvelope Kind.compressedFinalProof 1 [] ∧
+  CompressedPrefix.header = encodeEnvelope Kind.compressedFinalProof 1 [] ∧
+  DirectFile.header = encodeEnvelope Kind.factoredFreshProof 1 [] ∧
+  (∀ protocol key,
+    let bounded := decide (key.opBound ≠ 128)
+    let body := LaneKey.profile.encode (key.kappa, key.ncB, key.maxFolds) ++
+      ((if bounded then LaneKey.u64.encode key.opBound else []) ++
+        LaneKey.payload.encode (key.ell1, key.ellz, key.summary, key.pp))
+    decodeEnvelope (LaneKey.encode protocol key) =
+      some (Kind.laneKey, LaneKey.version protocol bounded, body) ∧
+    openEnvelope Kind.laneKey (LaneKey.version protocol bounded) (LaneKey.encode protocol key) =
+      Except.ok body) ∧
+  (∀ {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+      (X : LaneIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (hq : q ≤ 2^64) (live : Fin (2^ℓ₁ + 1))
+      (p : Kind14File.Proof X),
+    let body := (Kind14File.body X hq live).encode (Kind14File.fields X live p)
+    decodeEnvelope (Kind14File.encode X hq live p) = some (Kind.laneFinalProof, 1, body) ∧
+    openEnvelope Kind.laneFinalProof 1 (Kind14File.encode X hq live p) = Except.ok body) ∧
+  (∀ {k : ℕ} {st : Fin k → Key28File.Statement} (f : Key28File.File st),
+    let body := (Key28File.codec st).encode f
+    decodeEnvelope (Key28File.encode f) = some (Kind.compressedFinalProof, 1, body) ∧
+    openEnvelope Kind.compressedFinalProof 1 (Key28File.encode f) = Except.ok body) ∧
+  (∀ {k : ℕ} (steps : Fin k → ℕ) (ps : Fin k → CompressedPrefix.Part) (tail : Bytes),
+    let body := CompressedPrefix.bytes k steps ps ++ tail
+    decodeEnvelope (CompressedPrefix.header ++ CompressedPrefix.bytes k steps ps ++ tail) =
+      some (Kind.compressedFinalProof, 1, body) ∧
+    openEnvelope Kind.compressedFinalProof 1
+      (CompressedPrefix.header ++ CompressedPrefix.bytes k steps ps ++ tail) = Except.ok body) ∧
+  (∀ {k : ℕ} {p : DirectFile.Profile} {valid : Bytes → Bool} (f : DirectFile.File k p valid),
+    let body := (DirectFile.codec k p valid).encode f
+    decodeEnvelope (DirectFile.header ++ body) = some (Kind.factoredFreshProof, 1, body) ∧
+    openEnvelope Kind.factoredFreshProof 1 (DirectFile.header ++ body) = Except.ok body) ∧
+  (∀ {kind : Kind} {v : UInt8} (body : Bytes),
+    (kind ≠ Kind.laneKey → ∀ protocol, LaneKey.decode protocol (encodeEnvelope kind v body) = none) ∧
+    (kind ≠ Kind.laneFinalProof ∨ v ≠ 1 →
+      ∀ {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+        (X : LaneIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (hq : q ≤ 2^64) (live : Fin (2^ℓ₁ + 1)),
+        Kind14File.read X hq live (encodeEnvelope kind v body) = none) ∧
+    (kind ≠ Kind.compressedFinalProof ∨ v ≠ 1 →
+      (∀ {k : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key) (vkBytes : Bytes)
+        (ranks : Fin k → ℕ) (pp : Fin k → Key28File.State),
+        Key28File.read st key vkBytes ranks pp (encodeEnvelope kind v body) = none) ∧
+      (∀ {k : ℕ} (steps : Fin k → ℕ),
+        CompressedPrefix.read steps (encodeEnvelope kind v body) = none)) ∧
+    (kind ≠ Kind.factoredFreshProof ∨ v ≠ 1 →
+      ∀ {k : ℕ} (p : DirectFile.Profile) (valid : Bytes → Bool)
+        (st : Fin k → CompressedPrefix.Statement),
+        DirectFile.read p valid st (encodeEnvelope kind v body) = none)) ∧
+  (∀ b ∈ Kind.retired, ∀ (v : UInt8) (body : Bytes),
+    (∀ protocol, LaneKey.decode protocol (80 :: 71 :: 76 :: b :: v :: body) = none) ∧
+    (∀ {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+      (X : LaneIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (hq : q ≤ 2^64) (live : Fin (2^ℓ₁ + 1)),
+      Kind14File.read X hq live (80 :: 71 :: 76 :: b :: v :: body) = none) ∧
+    (∀ {k : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key) (vkBytes : Bytes)
+      (ranks : Fin k → ℕ) (pp : Fin k → Key28File.State),
+      Key28File.read st key vkBytes ranks pp (80 :: 71 :: 76 :: b :: v :: body) = none) ∧
+    (∀ {k : ℕ} (steps : Fin k → ℕ),
+      CompressedPrefix.read steps (80 :: 71 :: 76 :: b :: v :: body) = none) ∧
+    (∀ {k : ℕ} (p : DirectFile.Profile) (valid : Bytes → Bool)
+      (st : Fin k → CompressedPrefix.Statement),
+      DirectFile.read p valid st (80 :: 71 :: 76 :: b :: v :: body) = none))
+
+theorem wireEnvelopeCodecAlignment : WireEnvelopeCodecAlignment := by
+  refine ⟨laneKey_header, kind14_header, key28_header, compressedPrefix_header, directFile_header,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro protocol key
+    exact ⟨decodeEnvelope_laneKey_encode protocol key, openEnvelope_laneKey_encode protocol key⟩
+  · intro q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t _ X hq live p
+    exact ⟨decodeEnvelope_kind14_encode X hq live p, openEnvelope_kind14_encode X hq live p⟩
+  · intro k st f
+    exact ⟨decodeEnvelope_key28_encode f, openEnvelope_key28_encode f⟩
+  · intro k steps ps tail
+    exact ⟨decodeEnvelope_compressedPrefix_encode steps ps tail,
+      openEnvelope_compressedPrefix_encode steps ps tail⟩
+  · intro k p valid f
+    exact ⟨decodeEnvelope_directFile_encode f, openEnvelope_directFile_encode f⟩
+  · intro kind v body
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro wrong protocol
+      exact laneKey_decode_rejects_envelope_of_ne protocol body wrong
+    · intro wrong q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t _ X hq live
+      exact kind14_read_rejects_envelope_of_ne X hq live body wrong
+    · intro wrong
+      exact ⟨fun st key vkBytes ranks pp =>
+          key28_read_rejects_envelope_of_ne st key vkBytes ranks pp body wrong,
+        fun steps => compressedPrefix_read_rejects_envelope_of_ne steps body wrong⟩
+    · intro wrong k p valid st
+      exact directFile_read_rejects_envelope_of_ne p valid st body wrong
+  · intro b ret v body
+    exact active_codecs_reject_retired ret v body
+
+end CodecAlignment
+
 end ProtogaLattice.Tests.ExecWireEnvelope
+
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.kind14_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.key28_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.compressedPrefix_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.directFile_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.active_codec_versions_taken
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.encodeEnvelope_append_nil
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.decodeEnvelope_laneKey_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.openEnvelope_laneKey_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.decodeEnvelope_kind14_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.decodeEnvelope_key28_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.decodeEnvelope_compressedPrefix_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.decodeEnvelope_directFile_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.openEnvelope_kind14_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.openEnvelope_key28_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.openEnvelope_compressedPrefix_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.openEnvelope_directFile_encode
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.header5_ne
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.key28_read_rejects_other_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.key28_read_rejects_envelope_of_ne
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.kind14_read_rejects_other_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.kind14_read_rejects_envelope_of_ne
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.directFile_read_rejects_other_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.directFile_read_rejects_envelope_of_ne
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.compressedPrefix_read_rejects_other_header
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.compressedPrefix_read_rejects_envelope_of_ne
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.laneKey_decode_rejects_other_kind
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.laneKey_decode_rejects_envelope_of_ne
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.retired_kind_byte_ne_active
+#audit_axioms ProtogaLattice.Exec.WireEnvelope.active_codecs_reject_retired
+#audit_axioms ProtogaLattice.Tests.ExecWireEnvelope.wireEnvelopeCodecAlignment
 
 #audit_axioms ProtogaLattice.Exec.WireEnvelope.Kind.ofByte_byte
 #audit_axioms ProtogaLattice.Exec.WireEnvelope.Kind.byte_of_ofByte

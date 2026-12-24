@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 574 targets in 92 test modules.
-- 551 depend on: choice, Quot.sound, propext.
+- 575 targets in 92 test modules.
+- 552 depend on: choice, Quot.sound, propext.
 - 12 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -767,6 +767,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `WireEnvelopeCanonical` | `wireEnvelopeCanonical` | choice, Quot.sound, propext |  | `728e96d377a63e74` | The `PGL ‖ kind ‖ version` header reads back at every active kind and separates kinds, versions and bodies. |
+| `WireEnvelopeCodecAlignment` | `wireEnvelopeCodecAlignment` | choice, Quot.sound, propext |  | `5c4b1de5cb17d095` | All five modeled active readers (`LaneKey` kind 11, `Kind14File` kind 14, `Key28File` and `CompressedPrefix` kind 15 version 1, and `DirectFile` kind 17) open with `WireEnvelope` headers, decode and open at their own kind and version, and reject envelopes of other kinds/versions as well as every retired kind (including retired kind 16). |
 
 ## `tests.Meta.NonVacuity`
 

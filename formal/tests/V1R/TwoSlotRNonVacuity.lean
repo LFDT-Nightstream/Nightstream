@@ -12,9 +12,8 @@ its fit or if no run is valid. The conventions are those of `tests.Meta.NonVacui
 * `baseLayout`: a layout of the two-slot scheme from a layout of variant R, for the lattice
   prover.
 * `V1RCompleteNonVacuous`: **the reference block fits, and for every number of steps `n < q`
-  the deployed final verifier accepts a claim of `n` steps on Poseidon2**, for every parameter
-  words, seed, circuits, words and tags. The runs of at least 66 steps pass the first refresh
-  step, whose circuit verifies a certificate.
+  there is a valid run of `n` steps whose honest claim the deployed final verifier accepts on
+  Poseidon2**, for every parameter words, seed, circuits, words and tags.
 * `refreshCount_r`: a run of 66 steps has one refresh fold, and one of 65 steps has none.
 
 The accepted claims are on Poseidon2 as the certificates' permutation. Poseidon2 is a function
@@ -67,7 +66,10 @@ def baseLayout {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact
 /-- **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The
 reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for
 every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final
-verifier of variant R with 9 children accepts a claim of `n` steps on Poseidon2. -/
+verifier of variant R with 9 children accepts on Poseidon2 the claim of the honest prover of
+`V1RComplete` for a valid run of `n` steps, which the statement names with its lattice layouts,
+initial state and witnesses. The prover's certificates are chosen among those that exist;
+`tests.V1R.TwoSlotRHonest` states the same for the prover as a function. -/
 def V1RCompleteNonVacuous : Prop :=
   RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
@@ -78,8 +80,13 @@ def V1RCompleteNonVacuous : Prop :=
       let R := rScheme 9 nine_children params seed circuits chainApp.block T
         (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
         words
-      ∃ c : Claim R.types (Slots X.shape.AccWitness × R.Final),
-        R.RAccepts (Duplex.poseidonZ Q) c ∧ c.steps = n
+      let lay := rDeployedLayout 9 nine_children params seed circuits chainApp.block T
+        (rLays chainApp.block.fields) words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
+              (Duplex.poseidonZ Q) z0 ωs⟩
 
 theorem v1RCompleteNonVacuous : V1RCompleteNonVacuous := by
   refine ⟨rStepFits_chain.1, fun params seed circuits words T n hn => ?_⟩
@@ -92,7 +99,7 @@ theorem v1RCompleteNonVacuous : V1RCompleteNonVacuous := by
     (fun kind => baseLayout _ (rDeployedLayout 9 nine_children params seed circuits
       chainApp.block T (rLays chainApp.block.fields) words kind)) (fun _ => 0) ωs hrun
     (hlen ▸ hn)
-  exact ⟨_, h, hlen⟩
+  exact ⟨_, _, ωs, hlen, hrun, h⟩
 
 /-- At a cap of 64 the 65 folds of a run of 66 steps hold one refresh fold, after a light step,
 and the 64 folds of a run of 65 steps hold none. -/

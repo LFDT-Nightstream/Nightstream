@@ -23,6 +23,8 @@ handed the certificate of the fold.
   of `TwoSlotRComplete` along `runWith`.
 * `completeWith_of_correct`, `idealCompleteWith_of_correct`: both final verifiers accept
   `proveWith` and `proveIdealWith`, for any correct certifier and lattice prover.
+* `exportsWith_of_correct`, `ideal_exports_explicit`: the ideal final proof holds one
+  certificate for each refresh fold.
 * `r_complete_explicit`, `ideal_complete_explicit`, `r_complete_poseidon_explicit`:
   **completeness of variant R for the honest prover as a function.**
 -/
@@ -332,6 +334,29 @@ theorem idealCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps
     rw [honest.count]
     exact hbound kind
 
+/-- **`proveIdealWith` holds one certificate for each refresh fold**, under the hypotheses of
+`completeWith_of_correct`: after a valid run of `n < q` steps, each kind's exported certificates
+in the ideal final proof are as many as the refresh folds of that kind among the run's `n − 1`
+folds. -/
+theorem exportsWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
+    (hG : G.Correct R O C₀)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
+    (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
+    (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (short : ωs.length < q)
+    {p : FinalProof R.types (Slots X.shape.AccWitness × R.IdealFinal)}
+    (hp : R.proveIdealWith H G lay D O z0 ωs = some p) (kind : CircuitKind) :
+    (p.decider.2.exports kind).length = refreshCount X.cap kind (ωs.length - 1) := by
+  cases ωs with
+  | nil => cases hp
+  | cons ω ωs =>
+    obtain ⟨honest, -⟩ := R.proveWith_honest hb hsys hG hwidth hlay hgood hD correct ω ωs valid
+      short
+    obtain rfl := Option.some.inj hp
+    exact honest.count kind
+
 /-- **Completeness of deployed variant R for the honest prover as a function.** Take the
 hypotheses of `r_complete` with two changes. The step circuits are complete for layouts that are
 given certificates that the compiled verifier accepts on `O` (`StepCompleteWith`), and the
@@ -398,6 +423,37 @@ theorem ideal_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M
       hnA)
     hcode hnA hwidth hlay hgood hD
     (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ωs valid short bound hbound
+
+/-- **The ideal final proof of the honest prover as a function holds one certificate for each
+refresh fold**, under the hypotheses of `ideal_complete_explicit`: each kind's exported
+certificates are as many as the refresh folds of that kind among the run's `n − 1` folds. -/
+theorem ideal_exports_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
+    (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
+    (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)
+    (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K) (lat : ∀ kind, X.Layout kind)
+    (lay : (∀ k, R.Cert k) → ∀ kind, R.Layout kind) (D : ∀ k, R.Cert k)
+    (Good : ∀ k, R.Cert k → Prop)
+    (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
+    (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
+    (hsys : X.Compiles R.steps) (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (R.steps kind).step.degree)
+    (hnodes : ∀ kind, Function.Injective
+      fun j : Fin ((R.steps kind).step.roundDegree + 1) => (j.val : K))
+    (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (short : ωs.length < q)
+    {p : FinalProof R.types (Slots X.shape.AccWitness × R.IdealFinal)}
+    (hp : R.proveIdealWith (X.prover lat) (R.honestCertifier O C₀) lay D O z0 ωs = some p)
+    (kind : CircuitKind) :
+    (p.decider.2.exports kind).length = refreshCount X.cap kind (ωs.length - 1) :=
+  R.exportsWith_of_correct hb hsys
+    (R.honestCertifier_correct hcode (fun kind => by rw [hsys kind]; exact hdeg kind) hnodes hnF
+      hnA)
+    hwidth hlay hgood hD (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ωs valid short
+    hp kind
 
 /-- **Completeness of deployed variant R on DR-008's Poseidon2 permutation for the honest
 prover as a function**: `r_complete_explicit` at `O := Duplex.poseidonZ q`, the permutation

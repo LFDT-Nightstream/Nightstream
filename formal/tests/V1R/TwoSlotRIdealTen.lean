@@ -33,7 +33,8 @@ the compiled steps and the export bounds, not the number of children, so the bou
 * `V1RIdealCompleteTen`: **the ideal final verifier accepts the honest prover on every function
   on the sponge's states.**
 * `V1RIdealNonVacuousTen`: the reference block fits, and on every permutation the ideal final
-  verifier accepts a claim of `n` steps at the bound `2^49`, for every `n ≤ 65 · 2^49`.
+  verifier accepts at the bound `2^49` the honest claim of a valid run of `n` steps, for every
+  `n ≤ 65 · 2^49`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRIdealTen
@@ -217,8 +218,9 @@ theorem v1RIdealCompleteTen : V1RIdealCompleteTen :=
 empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
 column 350,616, and for every parameter words, seed, circuits, words and tags, every permutation
 `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with
-10 children accepts on `σ` a claim of `n` steps at the bound of `2^49` exported certificates a
-kind. The runs of at least 66 steps pass a refresh step. -/
+10 children accepts on `σ`, at the bound of `2^49` exported certificates a kind, the claim of
+the honest prover of `V1RIdealCompleteTen` for a valid run of `n` steps, which the statement
+names with its lattice layouts, initial state and witnesses. -/
 def V1RIdealNonVacuousTen : Prop :=
   RStepFits 332901 350616 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
@@ -230,8 +232,12 @@ def V1RIdealNonVacuousTen : Prop :=
       let R := rScheme 10 ten_children params seed circuits chainApp.block T
         (rIdealSides 10 params seed circuits chainApp.block T)
         (rIdealLaysTen chainApp.block.fields) words
-      ∃ c : Claim R.types (Slots X.shape.AccWitness × R.IdealFinal),
-        R.IdealAccepts σ (fun _ => 2 ^ 49) c ∧ c.steps = n
+      let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
+        (rIdealLaysTen chainApp.block.fields) words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.IdealAccepts σ (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            R.proveIdeal (X.prover lat) (R.certifier σ rStepCode) L σ z0 ωs⟩
 
 theorem v1RIdealNonVacuousTen : V1RIdealNonVacuousTen := by
   refine ⟨rIdealFits_chain_ten, fun params seed circuits words T σ n hn => ?_⟩
@@ -246,7 +252,7 @@ theorem v1RIdealNonVacuousTen : V1RIdealNonVacuousTen := by
     (fun kind => baseLayout _ (rIdealLayout 10 ten_children params seed circuits
       chainApp.block T (rIdealLaysTen chainApp.block.fields) words kind)) (fun _ => 0) ωs hrun
     (hlen ▸ hq) (fun _ => 2 ^ 49) fun kind => refreshCount_run kind (hlen ▸ hn)
-  exact ⟨_, h, hlen⟩
+  exact ⟨_, _, ωs, hlen, hrun, h⟩
 
 example (params : List ℕ) (seed : List UInt8)
     (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (words : Slots (List ℕ)) (T : V1Tags)

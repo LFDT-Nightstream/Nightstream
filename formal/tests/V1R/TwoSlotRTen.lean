@@ -32,8 +32,8 @@ calls and the deciders' witnesses do not read the number of children.
   the final verifier's calls.
 * `V1RBridgeTen`: **the certificate-checking final verifier on the deployed scheme with 10
   children at Poseidon2**.
-* `V1RCompleteNonVacuousTen`: the reference block fits, and for every `n < q` the deployed final
-  verifier accepts a claim of `n` steps on Poseidon2.
+* `V1RCompleteNonVacuousTen`: the reference block fits, and for every `n < q` there is a valid
+  run of `n` steps whose honest claim the deployed final verifier accepts on Poseidon2.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRTen
@@ -248,8 +248,9 @@ theorem v1RBridgeTen : V1RBridgeTen := fun params seed circuits B T spans words 
 /-- **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The
 reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for
 every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final
-verifier of variant R with 10 children accepts a claim of `n` steps on Poseidon2. The runs of at
-least 66 steps pass the first refresh step, whose circuit verifies a certificate
+verifier of variant R with 10 children accepts on Poseidon2 the claim of the honest prover of
+`V1RCompleteTen` for a valid run of `n` steps, which the statement names with its lattice
+layouts, initial state and witnesses. A run of 66 steps has one refresh fold
 (`refreshCount_r`). -/
 def V1RCompleteNonVacuousTen : Prop :=
   RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
@@ -261,8 +262,13 @@ def V1RCompleteNonVacuousTen : Prop :=
       let R := rScheme 10 ten_children params seed circuits chainApp.block T
         (rSideGadgets 10 params seed circuits chainApp.block T)
         (rLaysTen chainApp.block.fields) words
-      ∃ c : Claim R.types (Slots X.shape.AccWitness × R.Final),
-        R.RAccepts (Duplex.poseidonZ Q) c ∧ c.steps = n
+      let lay := rDeployedLayout 10 ten_children params seed circuits chainApp.block T
+        (rLaysTen chainApp.block.fields) words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
+              (Duplex.poseidonZ Q) z0 ωs⟩
 
 theorem v1RCompleteNonVacuousTen : V1RCompleteNonVacuousTen := by
   refine ⟨rStepFits_chain_ten.1, fun params seed circuits words T n hn => ?_⟩
@@ -275,7 +281,7 @@ theorem v1RCompleteNonVacuousTen : V1RCompleteNonVacuousTen := by
     (fun kind => baseLayout _ (rDeployedLayout 10 ten_children params seed circuits
       chainApp.block T (rLaysTen chainApp.block.fields) words kind)) (fun _ => 0) ωs hrun
     (hlen ▸ hn)
-  exact ⟨_, h, hlen⟩
+  exact ⟨_, _, ωs, hlen, hrun, h⟩
 
 end ProtogaLattice.Tests.TwoSlotRTen
 

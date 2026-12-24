@@ -95,7 +95,8 @@ theorem rProver_encoder {κ : ℕ} (S : EquationSystem (ZMod Q) 26 κ (2 ^ 21)) 
         (fun s : Fin (2 ^ 21) => (2 : ZMod Q) ^ (s : ℕ)) univ m (2 ^ (j : ℕ))) ∧
       ∀ (w : Fin (2 ^ 21) → RField) (b : Fin 25 → Bool),
         (rCompiled S T).step.code.encode w b =
-          ∑ i, w i * algebraMap (ZMod Q) RField (rStepCode.enc (Pi.single i 1) (binEquiv 25 b)) := by
+          ∑ i, w i *
+            algebraMap (ZMod Q) RField (rStepCode.enc (Pi.single i 1) (binEquiv 25 b)) := by
   refine ⟨fun m j => code_enc_apply _ rStepPoints_injective _ m j, fun w b => ?_⟩
   rw [rCompiled_code]
   exact onCube_extend_encode rStepCode w b

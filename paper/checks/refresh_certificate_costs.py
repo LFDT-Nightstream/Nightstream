@@ -30,7 +30,8 @@ with one guessed input, and was written before Lean had an instance of R. The bl
 the Lean instance of R: message length 2^21, code length 2^25, trees of height 16, 2^26 equations,
 a key of 2^20 ring elements. Its files are formal/tests/V1R/AccumulationStepR.lean,
 AccumulationCompiledR.lean, AccVerifierCount.lean, RStepCount.lean, RStepCountTen.lean,
-TwoSlotRRun.lean and TwoSlotRIdeal.lean, and formal/tests/V1RIdeal/RStepIdealCount.lean.
+TwoSlotRRun.lean, TwoSlotRIdeal.lean, TwoSlotRVerifier.lean, TwoSlotRProverExplicit.lean and
+TwoSlotRHonest.lean, and formal/tests/V1RIdeal/RStepIdealCount.lean.
 r_ideal_calls and r_ideal_error are the Lean definitions rIdealCalls and rIdealError in exact
 rationals.
 
@@ -349,10 +350,31 @@ def r_instance(room_at_2_19):
     print(f"  compiled verifier {per_certificate:,} calls" + lean("rVerifyCalls_state")
           + f", decider {decider:,}" + lean("rCompiled_decideCalls")
           + f"; the compiled verifiers and the deciders of the deployed final verifier at most "
-          f"{final:,} calls on every claim" + lean("rFinalCalls_deployed", "rClaimCalls")
-          + "; the verifier's sponge hashes for the state hash, the last fold's verifier and the "
-          "openings of the pending and accumulator digests are not in this count, and no Lean "
-          "theorem bounds them")
+          f"{final:,} calls on every claim" + lean("rFinalCalls_deployed", "rClaimCalls"))
+    lattice_acc, state, pending_input, hash_acc = 1_980, 54, 1 + DIGEST + 8, 248
+    assert hash_acc == DIGEST + (25 + 1 + 26 + 8 + 1) * EXTENSION_DEGREE
+    state_calls = 2 * sponge_calls(lattice_acc) + sponge_calls(state)
+    pending_calls = (CAP + 1) * sponge_calls(pending_input)
+    digests = state_calls + 2 * pending_calls + 2 * sponge_calls(hash_acc)
+    assert (state_calls, pending_calls, sponge_calls(hash_acc), digests) == (335, 130, 21, 637)
+    fold_nine, fold_ten, fold_light = 1_093, 1_195, 180
+    assert final + digests + fold_nine == 129_153_736
+    assert final + digests + fold_ten == 129_153_838
+    print(f"  the digests of the deployed final verifier on the fixed sponge at most {digests} "
+          f"calls: {state_calls} for the state hash with both lattice accumulators' digests, "
+          f"{pending_calls} a kind for a pending chain within the cap, {sponge_calls(hash_acc)} "
+          "a kind for a hash accumulator's digest" + lean("rDigestCalls", "queryBound_digestsM")
+          + "; the verifier reads the fixed sponge through them and the last fold's verifier "
+          "alone" + lean("rAccepts_iff_with"))
+    print(f"  one deployed final verification at most {final + digests + fold_nine:,} calls "
+          f"with 9 children and {final + digests + fold_ten:,} with 10"
+          + lean("V1RVerifierCalls", "V1RVerifierCallsTen", "rVerifierCalls_values")
+          + f"; the last fold's transcript, {fold_nine:,} or {fold_ten:,} calls for a refresh "
+          f"fold and {fold_light} for a light fold, is quoted from the call count of the step "
+          "circuits' operation list" + lean("refreshStepCalls_r", "rRefreshCalls_ten",
+                                           "laneStepCalls_r")
+          + ", which is not yet a bound on the sponge calls of the specification's fold "
+          "verifier")
     print("  one certificate fails on at most (N + 5,922) * 2^-120 of the permutations at N "
           "queries" + lean("rCompiled_sound") + ", linear up to 2^123 queries"
           + lean("rSoundError_le_work", "rSoundError_exceeds"))
@@ -402,18 +424,66 @@ def r_instance(room_at_2_19):
 
     word = (2**25 + 2**21) * EXTENSION_DEGREE
     assert word == 142_606_336 and 2 * word == 285_212_672
-    print(f"  the two deciders' witnesses: {2 * word:,} field elements, arithmetic on the sizes"
-          + lean("rWordElements") + f", {2 * word * 8 / 2**30:.3f} GiB at 8 bytes, which the "
-          "final verifier reads; no Lean theorem states the final proof's size: by its type it "
-          "holds no exported certificate and at most one tail certificate a kind, and its pending "
-          "list has no bound by type")
-    honest = root_calls(height, INTERVAL) + decider
-    assert honest == 344_373_767 and 2**35 < 2**64 // honest < 2**36
-    print(f"  estimate, no Lean theorem: an honest prover hashes the fresh tree and the "
-          f"accumulator's tree of each certificate, {honest:,} calls, so 2^64 calls pay for "
-          f"about 2^{math.log2(2**64 / honest):.2f} certificates, far fewer than the 2^49 a kind "
-          "of the ideal bound; the non-vacuity targets exhibit accepted claims and no prover "
-          "within a query bound" + lean("V1RIdealNonVacuous", "V1RCompleteNonVacuous"))
+    paths = QUERIES * ((INTERVAL + height * ARITY * DIGEST)
+                       + OLD_ACCUMULATORS * (EXTENSION_DEGREE + height * ARITY * DIGEST))
+    assert certificate == (INTERVAL * 8 + DIGEST + OLD_ACCUMULATORS * hash_acc + hash_acc
+                           + (INTERVAL + CLAIMS_LOG2 * (first_degree(25, 26) + 1) + 1 + 25 * 3)
+                           * EXTENSION_DEGREE + paths)
+    kind_elements = CAP * 8 + certificate + hash_acc + word
+    assert kind_elements == 142_669_456 and 2 * kind_elements == 285_338_912
+    lattice = 2 * lattice_acc + 3 + (1 + 17 * 64 + 8) + 2 * 2**20 * 64 + (26 + 12)
+    assert lattice == 134_222_826 and 2 * 2**20 * 64 == 134_217_728
+    fold_words_nine, fold_words_ten = 11_672, 12_900
+    proof_nine = lattice + fold_words_nine + 2 * kind_elements
+    proof_ten = lattice + fold_words_ten + 2 * kind_elements
+    assert (proof_nine, proof_ten) == (419_573_410, 419_574_638)
+    assert f"{proof_nine * 8 / 2**30:.3f}" == f"{proof_ten * 8 / 2**30:.3f}" == "3.126"
+    print(f"  the certificate part of an accepted deployed final proof at most "
+          f"{2 * kind_elements:,} field elements" + lean("rFinalElems")
+          + f": for each kind {CAP} pending public inputs of 8, one tail certificate of "
+          f"{certificate:,}, and an accumulator of {hash_acc} with its witness of {word:,}; the "
+          f"two deciders' witnesses are {2 * word:,} of it" + lean("rWordElements"))
+    print(f"  an accepted deployed final proof at most {proof_nine:,} field elements with 9 "
+          f"children and {proof_ten:,} with 10, at any number of steps"
+          + lean("V1RProofSize", "V1RProofSizeTen", "rProofBound_values")
+          + f": {lattice:,} for the lattice part and the side state, the refresh fold proof's "
+          f"{fold_words_nine:,} or {fold_words_ten:,} 8-byte words, quoted from the theorem, and "
+          f"the certificate part; computed, no Lean theorem: {proof_nine * 8 / 2**30:.3f} GiB at "
+          f"8 bytes an element, of which the certificate part is "
+          f"{2 * kind_elements * 8 / 2**30:.3f} GiB; a count of elements, since Lean gives no "
+          "encoding of the whole proof")
+    fresh = root_calls(height, INTERVAL)
+    honest = fresh + decider
+    assert (fresh, honest) == (279_803_686, 344_373_767)
+    assert 2**35 * honest <= 2**64 < 2**36 * honest
+    assert 2**37 * (2 * decider) <= 2**64 < 2**38 * (2 * decider)
+    print(f"  the two commitments of one certificate, recomputed leaf by leaf: {fresh:,} and "
+          f"{decider:,} calls, {honest:,} together, so 2^64 calls hold 2^35 such certificates "
+          "and not 2^36, far fewer than the 2^49 a kind of the ideal bound"
+          + lean("rCommitCalls")
+          + "; arithmetic on this prover's own count, not a bound over all provers")
+    transcript = 774
+    messages = (2 * CLAIMS_LOG2 + 1) * transcript + (2 * 25 + 1) * (decider + transcript)
+    challenges = (CLAIMS_LOG2 + 1) * transcript + (25 + 1) * (decider + transcript)
+    prove = (fresh + messages + challenges + decider
+             + QUERIES * (2 * fresh + OLD_ACCUMULATORS * 2 * decider))
+    assert (messages, challenges) == (3_293_125_215, 1_678_848_422)
+    assert prove == 96_231_021_892
+    adversary = (66 + 2) * (decider + prove)
+    assert adversary == 6_548_100_254_164 < 2**43
+    print(f"  the output of the honest prover of one certificate is computed within {prove:,} "
+          "calls, recomputing a commitment for each challenge and each path"
+          + lean("rProveCalls") + f"; the honest ideal claim of a run of 66 steps within "
+          f"{adversary:,} queries, below 2^43, by an adversary that the ideal final verifier "
+          "accepts on every permutation, with one exported certificate of the light kind and "
+          "none of the refresh kind" + lean("V1RIdealHonest", "V1RIdealHonestExtracts")
+          + "; an upper bound for one computation that is shown to exist, not an efficient "
+          "prover's cost")
+    print("  with 9 children the honest prover is a function that picks no certificate among "
+          "those that exist" + lean("V1RCompleteExplicit", "V1RIdealCompleteExplicit")
+          + ", and the non-vacuity targets name the run and the honest claim"
+          + lean("V1RIdealNonVacuous", "V1RCompleteNonVacuous", "V1RIdealExplicitNonVacuous",
+                 "V1RCompleteExplicitNonVacuous"))
 
     bound = LARGEST_BOUND
     calls = r_ideal_calls(bound, bound, per_certificate, decider)

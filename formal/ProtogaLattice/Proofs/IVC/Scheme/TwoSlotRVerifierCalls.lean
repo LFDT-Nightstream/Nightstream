@@ -30,10 +30,11 @@ sponge through that computation's result and the fold verifier alone, and bounds
 * `rAccepts_iff`, `AcceptsWith`, `rAccepts_iff_with`: **the deployed final verifier reads the
   fixed sponge through `digestsM` and the last fold's verifier alone.**
 
-Not counted here. The last fold's verifier `X.scheme.verify` is a function of the sponge with no
-counted computation in this library; its transcript's calls are those of the step circuits'
-fold verifier (`stackStepCalls`, `refreshStepCalls`), and the statement it absorbs holds the
-digest of one lattice accumulator. The key `X.ppElems` is a constant of the parameter set.
+Not counted here. The last fold's verifier `X.scheme.verify` is a function of the sponge in
+this module. `Proofs.IVC.Scheme.TwoSlotRFoldCalls` writes it as a computation, bounds its calls
+by `stackStepCalls` and `refreshStepCalls`, and puts it with the digests in one computation. The
+statement it absorbs holds the digest of one lattice accumulator. The key `X.ppElems` is a
+constant of the parameter set.
 -/
 
 namespace ProtogaLattice.RoK.Duplex

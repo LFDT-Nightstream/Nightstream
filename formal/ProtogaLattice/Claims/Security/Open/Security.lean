@@ -290,8 +290,10 @@ the export hash, or the transcript of the light fold or of the refresh fold on e
 CCS.
 
 This is a condition on one instance and no probability. It is here because no theorem of
-variant R takes it or proves it: the five roots are free in every theorem (`V1Tags` at v1's
-sizes) and no instance fixes them. The ideal scheme's theorem needs none, since its
+variant R's soundness or completeness takes it or proves it: the five roots are free in every
+theorem (`V1Tags` at v1's sizes) and no instance fixes them. Two of its inequalities, a tree's
+leaf root against its node root, are hypotheses of the lower bound on the calls of computing
+commitments (`V1RCommitLower`), which `V1Tags` does not give. The ideal scheme's theorem needs none, since its
 certificates call a sampled permutation and its other hashes a fixed one. In the deployed
 scheme all of these are calls of one Poseidon2, and nothing is proved about a call of a
 certificate that is also a call of another hash. The key digest's tag and the tags of other

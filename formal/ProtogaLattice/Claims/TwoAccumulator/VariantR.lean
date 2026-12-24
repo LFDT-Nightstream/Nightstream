@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdeal
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverQueries
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepIdealSound
 
 /-! # Two-slot IVC with a certificate at each refresh, variant R: the ideal scheme's knowledge soundness, and what is proved of the deployed scheme -/
@@ -220,16 +221,18 @@ Every part of that proof is a function of the run, the lattice prover's layouts 
 layouts `lay`, the defaults `D` and the permutation: each certificate is the output of
 `CompiledStep.prove`, and a refresh circuit is handed the certificate whose statement it exports.
 The statement picks no certificate among those that exist. The layouts `lay` and the defaults
-`D` are arguments, and the instance supplies them with 9 children (`V1RCompleteExplicit`). No
-target states it with 10 children.
+`D` are arguments, and the instance supplies them with 9 children and with 10
+(`V1RCompleteExplicit`, `V1RCompleteExplicitTen`).
 
-At the instance the audit `#audit_explicit` checks that the provers `rProve` and `rProveIdeal`
-reach no constant that picks a witness of an existence statement, with one named exception.
-`LinearCode.extend` holds a decoder that is the inverse of its encoder (`Function.invFun`). The
-step's code is that extension read on the cube, which keeps the encoder alone
-(`rProver_encoder`). That the prover reads no decoder is read off the types and is no theorem.
-The definitions are not marked computable, and no claim gives an executable prover or its
-running time.
+At the instance the audit `#audit_explicit` checks that the provers `rProveAt` and
+`rProveIdealAt`, at any number of children, reach through this package no constant that picks a
+witness of an existence statement or decides a proposition by the excluded middle. The audit
+has no exception. The instance's code is `LinearCode.extendOnCube`, which is built from the
+extension encoder alone and is the code `(C₀.extend K).onCube` of `hcode`
+(`LinearCode.extendOnCube_eq`). The audit refuses `LinearCode.extend` itself, whose value holds
+an inverse of the encoder that is not computed. The audit does not enter Mathlib or the
+toolchain. The prover is a function and not a program: the definitions are not marked
+computable, and no claim gives an executable prover or its running time.
 
 This is not a statement on a random permutation and it gives no probability. -/
 theorem variant_r_complete_explicit {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
@@ -271,11 +274,11 @@ fewer than `q` steps, `IdealAccepts` holds on `O` of the claim with the final pr
 number of refresh folds among the run's `n − 1` folds (`refreshCount`).
 
 Step circuits that run no compiled verifier meet `hlay` with `Good` true of every certificate,
-on every function `O`. The ideal circuits do so at the instance with 9 children
-(`V1RIdealCompleteExplicit`), so there the prover as a function is accepted on every
-permutation. No target states it with 10 children. What `variant_r_complete_explicit` says of
-the proof's parts and of the audit holds here, and the exported certificates are those that the
-run made, one for each refresh fold (`ideal_exports_explicit`). -/
+on every function `O`. The ideal circuits do so at the instance with 9 children and with 10
+(`V1RIdealCompleteExplicit`, `V1RIdealCompleteExplicitTen`), so there the prover as a function
+is accepted on every permutation. What `variant_r_complete_explicit` says of the proof's parts
+and of the audit holds here, and the exported certificates are those that the run made, one for
+each refresh fold (`ideal_exports_explicit`). -/
 theorem variant_r_ideal_complete_explicit {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
     [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
     [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -316,14 +319,23 @@ returns the value on every `O`). Then the honest ideal final proof `proveIdealWi
 a function of a permutation that is computed within `n` calls is the run of a computation of at
 most `n` queries that asks the permutation forwards only, which is of the type of adversary
 that `variant_r_ideal_knowledge_sound` quantifies over. The bound is that of one way to compute
-the prover's output. It is not the number of calls of an efficient prover, and no claim bounds
-from below the calls of a computation of a certificate.
+the prover's output. It is not the number of calls of an efficient prover.
+
+No claim bounds from below the calls of a computation of a certificate, or the number of
+certificates of an accepted claim within a number of calls. What is proved from below is about
+commitments alone. A computation that returns, on every function on the sponge's states, the
+commitments to `k` words of `n` rows whose rows all differ in their first `r` elements makes at
+least `k · n` calls, for a tree whose leaf and node tags differ
+(`SpongeTree.le_of_computes_commits`). The hypothesis on the rows is needed: the commitment to
+the zero word is computed within one leaf hash and one node hash a level
+(`SpongeTree.computes_commit_zero`).
 
 The certifier `honestCertifier` meets the hypothesis at `b = proveCalls`
-(`computes_honestCertifier`). At the instance with 9 children one certificate is within
-96,231,021,892 calls (`rProveCalls`), and the honest claim of a run of 66 steps is the output of
-an adversary of at most 6,548,100,254,164 queries that the ideal final verifier accepts on every
-permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`). -/
+(`computes_honestCertifier`). At the instance one certificate is within 96,231,021,892 calls
+(`rProveCalls`), and with 9 children and with 10 the honest claim of a run of 66 steps is the
+output of an adversary of at most 6,548,100,254,164 queries that the ideal final verifier
+accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
+`V1RIdealHonestExtractsTen`). -/
 theorem variant_r_honest_queries {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -345,11 +357,10 @@ bound on those calls and not on all the calls of `RAccepts`.
 
 The final verifier also hashes on the instance's fixed sponge: the state hash, the last fold's
 verifier, and the openings of the pending and accumulator digests. In the deployed scheme these
-are calls of the same Poseidon2. They are not in this count. `variant_r_digest_calls` bounds
-the calls of the digests, and `variant_r_accepts_iff_digests` says that the last fold's verifier
-is the only other reader of the fixed sponge. No claim bounds the verifier's work between
-calls, and the final proof still carries each kind's decider witness
-(`variant_r_proof_size`). -/
+are calls of the same Poseidon2. They are not in this count. `variant_r_verifier_calls` bounds
+all the calls of one final verification, these and the fixed sponge's together. No claim bounds
+the verifier's work between calls, and the final proof still carries each kind's decider
+witness (`variant_r_proof_size`). -/
 theorem variant_r_final_calls {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ) (hr : 0 < rt)
@@ -367,9 +378,9 @@ makes at most `digestCalls` calls, on every answer of the permutation. `digestCa
 of the instance's sizes alone: the state hash, a pending chain of at most `cap` public inputs
 for each kind, and one accumulator's digest for each kind.
 
-This bounds the digests' calls. It does not bound the calls of the last fold's verifier, which
-`variant_r_accepts_iff_digests` leaves as the other reader of the fixed sponge. At the instance
-the digests are at most 637 calls (`rDigestCalls`). -/
+This bounds the digests' calls. It does not bound the calls of the last fold's verifier, the
+other reader of the fixed sponge (`variant_r_accepts_iff_digests`). `variant_r_verifier_calls`
+bounds both. At the instance the digests are at most 637 calls (`rDigestCalls`). -/
 theorem variant_r_digest_calls {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -388,12 +399,9 @@ than `q` steps.
 
 So the calls of one deployed final verification are those of the certificate checks
 (`variant_r_final_calls`), of the digests (`variant_r_digest_calls`) and of the last fold's
-verifier. The first two are query bounds of computations. The fold verifier of the
-specification, `scheme.verify`, is a function of the sponge and no claim runs it as a counted
-computation. Its transcript's calls are counted for the operation list of the step circuits'
-fold verifier (`refreshStepCalls`, `stackStepCalls`), and the totals at the instance
-(`V1RVerifierCalls`, `V1RVerifierCallsTen`) add that count to the two bounds. The key's
-elements are a constant of the parameter set and are not counted. -/
+verifier. `variant_r_verifier_calls` and `variant_r_accepts_iff_verifier` put the three in one
+computation and bound its queries. The key's elements are a constant of the parameter set and
+are not counted. -/
 theorem variant_r_accepts_iff_digests {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
     [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
     [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -404,6 +412,54 @@ theorem variant_r_accepts_iff_digests {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t 
       ((R.digestsM ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩
         p.decider.2).run X.sponge.permute) :=
   Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_with R O hp
+
+/-- DR-041, section 7, variant R: the calls of the whole deployed final verifier. `verifierM` is
+one computation whose queries are the calls of the fixed sponge's permutation and of the
+certificates' permutation, and whose result is a proposition. On every claim, of any number of
+steps, and on every answer to a query, it makes at most `spongeCalls + finalCalls rt` queries,
+at a positive rate, accumulator width and mid squeeze. Both are terms of the instance's sizes
+alone: `spongeCalls` is `digestCalls` and `foldCalls`, the larger of the light fold's and the
+refresh fold's transcript over both kinds, and `finalCalls` is the certificate checks' count of
+`variant_r_final_calls`. `variant_r_accepts_iff_verifier` says that this computation is the
+deployed final verifier.
+
+What the count covers. The last fold's verifier is in the computation: it decodes the proof into
+its typed fields before any call, and a proof of another length than its kind's, or one that
+does not decode, is rejected with no call of the fold's transcript. A final proof with a pending
+list above the cap is rejected with no call. At the instance the bound is 129,153,736 calls with
+9 children and 129,153,838 with 10 (`V1RVerifierCalls`, `V1RVerifierCallsTen`).
+
+What it does not say. The bound counts calls and not the work between them, so it is not a
+running time, and it does not state that the verifier is succinct. `verifierM` is not marked
+computable. The key's elements are a constant of the parameter set and are not counted. The two
+kinds of query are separate oracles here. In the deployed scheme one Poseidon2 answers both. -/
+theorem variant_r_verifier_calls {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
+    {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    [Fact (NonSquare q r)] [NeZero N] (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+    (R.verifierM (rt := rt) claim).QueryBound (R.spongeCalls + R.finalCalls rt) :=
+  Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_verifierM R hr hw hmid claim
+
+/-- DR-041, section 7, variant R: the counted computation `verifierM` is the deployed final
+verifier. It takes DR-008's sponge as the fixed sponge, `q ≤ 2^64` and lengths below `2^32`. On
+every function `O` on the certificates' sponge's states and every claim, `RAccepts` holds on `O`
+exactly when the proposition that `verifierM` returns holds, with the fixed sponge's permutation
+answering the calls of the fixed sponge and `O` the calls of the certificates' permutation.
+
+The result is a proposition and not a Boolean: the lattice final check and the match of the
+final proof with the digests read neither permutation and are asked as propositions, with no
+program that decides them. `variant_r_verifier_calls` bounds the computation's queries. -/
+theorem variant_r_accepts_iff_verifier {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
+    [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    [Fact (NonSquare q r)] [NeZero N] (hX : X.sponge = Duplex.v1) (hq : q ≤ 2 ^ 64)
+    (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32) (hK : X.K + 1 < 2 ^ 32)
+    (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+    R.RAccepts O claim ↔ (R.verifierM claim).run (Sum.map X.sponge.permute O) :=
+  Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_verifierM R hX hq hℓ hℓ₂ hK O claim
 
 /-- DR-041, section 7, variant R: the size of an accepted deployed final proof. For every
 function `O` on the sponge's states and every claim that `RAccepts` accepts on `O`, of any

@@ -241,11 +241,17 @@ The value of the bound and its reach are `rIdealError_values` and `refreshCount_
 queries the bound is above `2^-55` at every export bound and above `2^-54` at `2^50` exported
 certificates a kind: these are values of the bound, and no attack is shown. `2^49` a kind cover
 every run of at most `65 · 2^49` steps, and so every adversary that exports up to `2^49`
-certificates a kind. An honest prover within `2^64` calls reaches fewer: the two commitments of
-one certificate are 344,373,767 calls when recomputed leaf by leaf, so fewer than `2^36`
-certificates in all (`rCommitCalls` in `tests.V1R.TwoSlotRHonest`). `V1RIdealHonest` there is
-an adversary with 9 children within the query bound that the verifier accepts on every
-permutation.
+certificates a kind. The reference computation of the honest
+prover reaches fewer: `SpongeTree.commitM` recomputes the two
+commitments of one certificate leaf by leaf within 344,373,767 calls, so `2^64` calls hold fewer
+than `2^36` certificates at that count (`rCommitCalls` in `tests.V1R.TwoSlotRHonest`). That is
+the count of one computation and no bound on every prover. Commitments to words whose rows all
+differ in their first 12 elements take at least one call a row, so `2^64` calls return at most
+`2^39` of them at `2^25` rows, and the commitment to the zero word takes 22 calls
+(`V1RCommitLower`, `rCommitReach`, `V1RCommitZero` in `tests.V1R.TwoSlotRCommitLower`). No
+theorem bounds the certificates of an accepted claim within `2^64` calls below `2^49` a kind.
+`V1RIdealHonest` in `tests.V1R.TwoSlotRHonest` is an adversary with 9 children within the query
+bound that the verifier accepts on every permutation.
 
 Scope. `σ` is the certificates' permutation alone; the step circuits and all digests use fixed
 Poseidon2, and its collisions are outcomes of the extractor, never excluded. `ε` is a hypothesis.

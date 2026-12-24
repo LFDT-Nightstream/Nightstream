@@ -1,7 +1,8 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
+import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
 import tests.Meta.AxiomAudit
 
-/-! # Audit of variant R's counted fold verifier and whole final verifier -/
+/-! # Audit of variant R's counted final verifier, encoder-only code and commitment bounds -/
 
 #audit_axioms ProtogaLattice.RoK.OracleComp.run_embed
 #audit_axioms ProtogaLattice.RoK.OracleComp.QueryBound.embed
@@ -29,3 +30,25 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_verifierM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_verifierM
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.extendOnCube_eq
+#audit_axioms ProtogaLattice.RoK.OracleComp.Computes.card_le_of_sensitive
+#audit_axioms ProtogaLattice.RoK.Duplex.gate_of
+#audit_axioms ProtogaLattice.RoK.Duplex.gate_of_not
+#audit_axioms ProtogaLattice.RoK.Duplex.answerDigest_clean_ne
+#audit_axioms ProtogaLattice.RoK.Duplex.follows_gate_star
+#audit_axioms ProtogaLattice.RoK.Duplex.follows_const_cap
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_anatomy
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_single
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_first
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_const_cap
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_gate
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_gate_of_const
+#audit_axioms ProtogaLattice.RoK.Duplex.hashVec_const_of_gate
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.cleanCall_cap
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.rootOn_gate_clean
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.rootOn_gate_changed
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_le_of_computes_roots
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_le_of_computes_rootOn
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.le_of_computes_commits
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.le_of_computes_commit
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.computes_rootOn_const
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.computes_commit_zero

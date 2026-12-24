@@ -38,7 +38,9 @@ What the call counts are. `rProveCalls` and the bound of `V1RIdealHonest` are th
 computation that recomputes a commitment for each challenge and each authentication path. They
 are upper bounds for one way to compute the honest prover's output. The computation is shown to
 exist and is not written out. `rCommitCalls` counts the hashes of `SpongeTree.commitM`, one a
-leaf and one a node; no theorem here says that every computation of a commitment makes as many.
+leaf and one a node. Not every computation of a commitment makes as many: the commitment to the
+zero word takes 22 calls, and a word whose rows differ in their first 12 elements takes at least
+one call a row (`tests.V1R.TwoSlotRCommitLower`).
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRHonest
@@ -73,7 +75,8 @@ local notation "Q" => Params.v1Modulus
 calls for the fresh tree, whose leaves hold 65 elements, and 64,570,081 for an accumulator's
 tree. At 344,373,767 calls a certificate, `2^64` calls hold `2^35` certificates and not `2^36`.
 Two commitments of 64,570,081 calls each, which is less than one certificate takes, would hold
-`2^37` and not `2^38`. -/
+`2^37` and not `2^38`. These are counts of `SpongeTree.commitM` and bound no other computation
+from below (`V1RCommitZero` in `tests.V1R.TwoSlotRCommitLower`). -/
 theorem rCommitCalls (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (T : V1Tags) :
     (rCompiled S T).fresh.rootCalls 12 (rCompiled S T).freshHeight = 279803686 ∧
       (rCompiled S T).acc.rootCalls 12 (rCompiled S T).accHeight = 64570081 ∧

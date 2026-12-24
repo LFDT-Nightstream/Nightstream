@@ -191,6 +191,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverQueries
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.ProverQueries
 import ProtogaLattice.Proofs.Security.Oracle.Computes
+import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest

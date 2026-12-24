@@ -3127,10 +3127,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [TwoSlot.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlot.lean): The two-slot IVC: schedule, knowledge soundness and completeness
 * [TwoSlotCertificate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificate.lean): Long runs of the two-slot IVC from the soundness of the compiled accumulation step
-* [TwoSlotCertificateComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateComplete.lean): Completeness of the final verifier of variant L
+* [TwoSlotCertificateComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateComplete.lean): Completeness of the final verifier of variant L for the honest prover
 * [TwoSlotComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotComplete.lean): Completeness of the two-slot IVC over the steps on the lane cube
 * [TwoSlotFoldCoverage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldCoverage.lean): From trees of the two-slot fold to its knowledge soundness: the open step and its limit
 * [TwoSlotFoldKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldKnowledge.lean): Special soundness of the two-slot fold against the scheme's own relations
+* [TwoSlotHonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotHonestRun.lean): What the honest two-slot prover runs its circuits on
 * [TwoSlotKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotKnowledge.lean): Knowledge soundness of the two-slot IVC over the steps on the lane cube
 * [TwoSlotLongRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotLongRun.lean): Long runs of the two-slot IVC from one additive knowledge assumption on a fold
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
@@ -3668,6 +3669,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Targets.lean](ProtogaLattice/Spec/IVC/Scheme/Targets.lean): DR-018's targets over the step on the lane cube in one slot
 * [TwoSlot.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlot.lean): The two-slot IVC as an instance of Construction 2
 * [TwoSlotCertificate.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotCertificate.lean): The two-slot IVC with a certificate log: the final verifier of variant L
+* [TwoSlotHonestLog.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotHonestLog.lean): The honest prover's certificate log
 * [TwoSlotV1.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotV1.lean): The two-slot IVC over the light and the refresh step on the lane cube
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
@@ -3955,6 +3957,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
 * [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
+* [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
 * [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`

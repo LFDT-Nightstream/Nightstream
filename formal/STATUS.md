@@ -97,6 +97,7 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleCompleteAt` (tests.V1.Schedule)
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
+- `TwoSlotCertificateComplete.V1CertifiedComplete` (tests.V1.TwoSlotCertificateComplete)
 - `TwoSlotClosed.V1StepFits` (tests.V1.TwoSlotClosed)
 - `TwoSlotClosed.V1TwoSlotRefreshStepSize` (tests.V1.TwoSlotClosed)
 - `TwoSlotClosed.V1TwoSlotStepsComplete` (tests.V1.TwoSlotClosed)

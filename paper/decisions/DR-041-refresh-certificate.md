@@ -1,6 +1,6 @@
 # DR-041: A hash certificate at each refresh for long two-slot runs
 
-Status: **Proposed**, 2026-12-23, pending cryptographic review. Nothing here is implemented in Rust. Lean proves the long-run theorem for one variant, L, in which the final verifier checks every certificate. Lean proves nothing about the succinct variant, R. The owner chose this route on 2026-12-23 ("lets go full D"), fixed the refresh at K = 9 balanced ternary children ("9 bits"), and fixed the certificate's column exponent at 19. The choice between variants L and R is open, and this record does not make it. The record concerns the two-slot scheme, which is outside deployed v1 (DR-027 governs v1).
+Status: **Proposed**, 2026-12-23, pending cryptographic review. Nothing here is implemented in Rust. Lean proves the long-run theorem for one variant, L, in which the final verifier checks every certificate. For variant R, whose refresh circuit verifies a certificate, Lean proves knowledge soundness of an ideal scheme and, for the deployed scheme, step-circuit soundness, completeness on Poseidon2 and the final verifier's call count. It proves no probability statement for the deployed scheme. The owner chose this route on 2026-12-23 ("lets go full D"), fixed the refresh at K = 9 balanced ternary children ("9 bits"), and fixed the certificate's column exponent at 19. The choice between variants L and R is open, and this record does not make it. The record concerns the two-slot scheme, which is outside deployed v1 (DR-027 governs v1).
 
 The record marks where each claim comes from. "Read" means the cited paper or file says it, at the section given. "Lean" means the named declaration in `formal/` proves it. "Computed" means `paper/checks/refresh_certificate_costs.py` prints or asserts it. "Estimate" means a computed or scaled figure that no Lean theorem covers. "Derived" means this record argues it and nothing checks it.
 
@@ -11,7 +11,7 @@ The route was posed as a certificate that opens the refreshed accumulator, its K
 - **Variant L is proved and is not succinct.** The final proof carries every certificate, and the final verifier checks every one. Its work is linear in the run. Lean proves knowledge soundness and completeness of this verifier at v1's sizes (`v1_certified_knowledgeSound_firstFail_of`, `v1_certified_complete_run`).
 - **L's theorem uses almost nothing from the lattice fold.** It is knowledge soundness of a hash-based batch proof of the run's steps, carried beside the lattice IVC. From the lattice side it reads one state-hash equation, the depth caps and the bound on the step count.
 - **The security of L does not degrade with the number of certificates.** One certificate has 120 bits of work over advantage. A run has about 119 (computed): the proved error pays the step error once for each of the two circuit kinds and does not add over the certificates (Lean, `certified_knowledgeSound_trace_firstFail`). At 2^64 queries the proved bound is below 2^-54 for chains of up to 2^49 certificates a kind (Lean, `v1_certified_advantage_firstFail_of`). The number of certificates enters through the verifier's query count alone.
-- **Variant R is not proved.** It verifies the certificate inside the refresh circuit and keeps the proof constant-size. It has no Lean statement, and its theorem would end in a transfer that cannot be proved (section 8).
+- **Variant R is proved for its ideal scheme only.** R verifies a certificate inside the refresh circuit, so the final proof and the final verifier's calls do not depend on the run's length. Lean proves knowledge soundness of R's ideal scheme, whose refresh circuits have no verifier block and whose final verifier is given every exported certificate, below 2^-54 at 2^64 queries and at most 2^49 exported certificates a kind (Lean, `V1RIdealSound`). For the deployed scheme Lean proves no probability. It proves that the refresh circuit is sound, that the honest prover is accepted on Poseidon2, and that the final verifier makes at most 129,152,006 permutation calls (Lean, `RDeployedSound`, `V1RComplete`). The step from the ideal scheme to the deployed one is an open proposition that cannot be proved in the model (Lean, `two_slot_recursion_transfer`; section 8).
 
 | | |
 |---|---|
@@ -21,7 +21,8 @@ The route was posed as a certificate that opens the refreshed accumulator, its K
 | One certificate | Extraction fails on at most `(N + 5634) * 2^-120` of the permutations at `N` adversary queries (Lean, `v1Compilers_sound`). That is 120 bits of work over advantage, not an advantage of 2^-120 |
 | A run under L | With at most 2^49 certificates a kind and at most 2^64 queries, failure on less than 2^-54 of the permutations (Lean, `v1_certified_advantage_firstFail_of`). The honest log is accepted at the bound `bound` exactly for runs of at most `66 * bound + floor((bound - 1) / 64)` steps: 1,064,964 at 16,132 and 70,883,737,599 at 2^30 (Lean, `v1_certified_complete_run`, `v1CertRun_values`) |
 | L's final verifier | At most `2 * (5634 * bound + 21523360)` permutation calls: 5,634 a certificate and 21,523,360 for each of two deciders (Lean, `v1Compilers_certCalls`). That is 224,822,096 at 16,132 certificates a kind and 12,098,965,919,552 at 2^30 (Lean, `v1CertError_run`, `v1CertFirstError_headline`) |
-| R, in the refresh circuit | Estimate: about 5,900 Poseidon2 calls and 885,000 columns. The circuit would grow from 285,568 to about 1.26 million columns and need a key of 2^20 ring elements |
+| R, in the refresh circuit | 5,922 Poseidon2 calls (Lean, `rVerifyCalls`) and a verifier block of 1,053,694 columns (Lean, `rAccVerifier_sized`). The refresh circuit is 1,366,693 columns and 1,374,043 rows on a key of 2^20 ring elements and 2^26 rows (Lean, `rRefresh_sized`) |
+| R's deployed final proof | Its size and the verifier's at most 129,152,006 calls do not depend on the run's length (Lean, `rFinalCalls_deployed`). It carries both deciders' witnesses, 285,212,672 field elements (Lean, `rWordElements`) |
 | K | 9. The certificate does not touch the children, so K does not enter its cost |
 
 ## Problem
@@ -157,7 +158,24 @@ The certificate covers the steps' assignments and not the refreshed accumulator.
 
 ### 5. Cost in the refresh circuit, variant R
 
-Everything in this section is an estimate. Lean has no statement about variant R, and no row below is a Lean instance. The rows evaluate the formula of `CompiledStep.verifyCalls` at the sizes R would need, and add one guessed input, the field arithmetic.
+**The Lean instance.** R's circuits are Lean objects since 2026-12-24, with nine children on a key of 2^20 ring elements, 2^26 rows and 2^21 columns. The certificate's code has message length 2^21 and length 2^25, 132 shift queries and trees of height 16.
+
+| | Columns | Rows | Lean |
+|---|---:|---:|---|
+| Light circuit, deployed and ideal | 120,188 | 120,270 | `rLight_sized`, `idealSides_light` |
+| Verifier block | 1,053,694 | 1,059,742 | `rAccVerifier_sized` |
+| Deployed refresh circuit | 1,366,693 | 1,374,043 | `rRefresh_sized` |
+| Ideal refresh circuit | 312,999 | 314,301 | `idealRefresh_sized` |
+
+- **The compiled verifier makes 5,922 calls**: 774 for the transcript, and for each of 132 queries a path of 22 calls in the fresh tree and one of 17 in the accumulator's (Lean, `rVerifyCalls`, `rTranscriptCalls`, `rPathCalls`).
+- **The field arithmetic is 93,322 columns** (Lean, `rArith`), against the guess of 90,000 below.
+- **The deployed refresh circuit fits.** After 79,146 input columns its columns end at 1,445,839. With the constant and the 8 public columns that is 1,445,848, which leaves 190,953 of the 1,636,801 field columns that a key of 2^20 ring elements holds at 41 lanes a column. Its rows with the 8 link rows are 1,374,051 of 2^26 (Lean, `rRefresh_inputs`, `rRefresh_end`, `rRefresh_fits`, `laneCapacity_r`). The application's block takes its columns and rows from that room.
+- **The ideal refresh circuit** ends at column 330,801 after 17,802 input columns (Lean, `idealRefresh_inputs`, `idealRefresh_end`, `idealRefresh_fits`). It is the deployed circuit without the verifier block and without 61,344 input columns of the certificate (Lean, `idealRefresh_saves`).
+- **The light circuit grows by 965 columns** over the two-slot light circuit at the same dimensions (Lean, `rLight_growth`).
+- **Ten children.** The sizes and the fit are proved: the deployed refresh circuit ends at column 1,465,645 with 1,392,635 rows and leaves 171,147 columns, and the ideal one ends at 350,607 with 332,893 rows (Lean, `rRefresh_end_ten`, `idealRefresh_end_ten`, `rRefresh_fits_ten`). The scheme's theorems are stated with nine children only.
+- **The points are powers of 2.** `q - 1` is 4 modulo 8, so `F_q` has no subgroup of order 2^25, and the code's 2^25 points are `1, 2, 4, …` (Lean, `rModulus_twoAdicity`, `rStepCode`). No theorem gives a fast encoder.
+
+**The estimates made before the instance.** The rest of this section was written before the Lean instance and is kept as dated. Every row below is an estimate. The rows evaluate the formula of `CompiledStep.verifyCalls` at 2^25 rows and add one guessed input, the field arithmetic. The first row's 5,901 calls and circuit of about 1,261,000 columns are 5,922 calls and 1,366,693 columns in the instance, which has 2^26 rows.
 
 One Poseidon2 call costs 150 columns. A column takes 41 lanes, so a key of 2^19 ring elements holds 818,400 columns and leaves 3,552 calls beside today's refresh circuit (computed). R's enlarged circuit needs a longer code than L's, so its verifier opens paths of 16 levels, 39 calls a query.
 
@@ -175,7 +193,7 @@ One Poseidon2 call costs 150 columns. A column takes 41 lanes, so a key of 2^19 
 - **The Johnson row needs a conjecture.** It needs mutual correlated agreement of Reed-Solomon codes up to the Johnson radius. WARP states it as a conjecture (read, ePrint 2025/753, Section 2.9). ePrint 2025/2110 outlines a proof (abstract only read). The agreement up to capacity is false (read, ePrint 2025/2046, abstract), so no row uses it.
 - **At proved coding bounds R does not fit today's key.** The refresh circuit quadruples and the key doubles to 2^20 ring elements.
 - **Every light step runs at the larger size.** Both circuits share one CCS layout at one size (read, DR-020, section 1). So in R every step, light or refresh, commits against the key of 2^20 ring elements and runs its sum-checks over one more variable.
-- **R's step circuits are not Lean objects.** Lean's systems have 2^25 equations. If R's equations double with the key, the first row counts 5,922 calls and rounds of degree 34 (computed).
+- **R's equations double with the key.** L's systems have 2^25 equations and R's have 2^26. At 2^26 the first row counts 5,922 calls and rounds of degree 34 (computed), which is the Lean instance's count (Lean, `rVerifyCalls`, `RSizes`).
 - **Module-SIS under the doubled key.** At rank 17 and the refresh node's norm 18,465,792, doubling the key from 2^19 to 2^20 ring elements lowers the project's estimate from 149.50 to 143.96 bits in ADPS16's classical model, from 135.68 to 130.65 in its quantum model, and from 175.73 to 170.42 in the default model (computed with `sis_l2` of `paper/checks/msis_cost.py`). That is about 5.5 bits lost. All three stay above 120.
 - **The challenge field must have degree 4.** WARP needs `|F| >= 2^lambda * l * n / 2` in the unique decoding regime (read, ePrint 2025/753, equation (12)). With `l = 128` and `n = 2^23`, `E = F_q^2` gives at most 99 bits and a degree-4 extension 227 (computed). The certificate draws its challenges from a degree-4 extension. The fold's own challenges stay in `E`.
 - **Committed sizes.** 8.12 GiB of codewords a certificate at the Johnson row and 16.25 GiB at the first row, against 4.06 GiB in L (computed).
@@ -204,7 +222,7 @@ L's final verifier makes at most 224,822,096 calls at the bound of 16,132 certif
 | A | The 9 children, hashed whole by the circuit | 629,146 calls, 94 million columns (computed) | Rewinding, a tree of 2^7,724 transcripts an interval | An exact opening of each refreshed accumulator | Does not fit, and does not cover the light folds |
 | O | The 9 children in a code, opened at the sum-check point | About the same as R | The same rewinding | The same opening | Misses the goal |
 | B | Every Ajtai witness of the interval, 73 vectors of ternary digits | Not specified | Additive | Openings of every commitment. The CCS then follows from the folds by a forking reduction to Module-SIS, with a square-root loss (derived) | Not chosen, for the two reasons below |
-| R | The 65 step assignments as field columns | About 5,900 calls and 885,000 columns (estimate) | Straight-line | Nothing yet. Its theorem would assume the transfer of section 8 | Constant-size proof, no Lean statement, last step cannot be proved |
+| R | The 65 step assignments as field columns | 5,922 calls and 1,053,694 columns (Lean, `rVerifyCalls`, `rAccVerifier_sized`) | Straight-line, for the ideal scheme | The CCS of every step for the ideal scheme, in the random permutation model (Lean, `V1RIdealSound`). No probability for the deployed scheme | A proof whose size does not depend on the run. The step to the deployed scheme is the open transfer of section 8 |
 | L | The same | Nothing. The certificates go to the final verifier | Straight-line | The CCS of every step, in the random permutation model (Lean) | Proved. Proof and verifier linear in the run |
 
 **Variant B.** A field element packs 40 balanced ternary digits, since `3^40 < q`. The 2.45 billion digits of an interval are 61.2 million field elements, and the codeword is 0.91 GiB at rate 1/2 or 7.30 GiB at rate 1/16 (computed). Size does not rule B out. Two things do. Its theorem keeps a forking reduction and that reduction's loss. And nothing here specifies how a certificate would bind the hashed digits to the Ajtai commitment `A z`, which is a linear check against a key of 17 by 2^19 ring elements.
@@ -224,19 +242,43 @@ The final proof carries the certificate log: the public input of every step and 
 
 #### Variant R
 
-The refresh circuit would verify the certificate, and the proof would stay constant-size. Nothing about R is defined or proved in Lean: not its circuit, not its verifier and not a soundness statement. Section 5 estimates its cost. Section 8 says why its theorem would rest on a transfer that cannot be proved.
+The refresh circuit verifies a certificate, and the final proof's size does not depend on the run's length. Lean defines two schemes over one state (`VariantR`, `VariantR.state`).
+
+**The side state.** The running instance carries, for each circuit kind, a pending digest of the public inputs that no certificate holds yet, the digest of the kind's hash accumulator once it has one, and an export digest of the statements that the kind's refresh steps certified (`RState`). The state hash absorbs all of it (`VariantR.stateHash`). A refresh fold certifies the pending steps of one kind and exports the certificate's statement: the pending digest it certified, the old accumulator's digest and the new accumulator's digest (`VariantR.stmt`).
+
+**The deployed scheme.** The refresh circuit holds the verifier of one compiled step and shows that some certificate with the exported statement verifies on Poseidon2 (`VariantR.Certified`). The final verifier (`VariantR.RAccepts`) accepts when four things hold:
+
+1. the two-slot verifier accepts with its final check on both lattice accumulators,
+2. for each kind the compiled verifier accepts the tail certificate, if there is one, and the decider accepts the kind's last accumulator,
+3. the final proof opens the pending and accumulator digests of the last running instance (`Final.Opens`),
+4. the step count is below `q`.
+
+It reads no exported certificate and no opening of an export digest.
+
+**The ideal scheme.** The refresh circuit hashes an opening of the exported statement and checks no certificate. The final verifier (`VariantR.IdealAccepts`) is given each kind's exported certificates in full, checks that their statements open the kind's export digest, and runs the compiled verifier on each of at most `bound` of them. This follows ePrint 2023/1646, Section 6.3 (read). Its work grows with the run.
+
+**Decisions taken in the Lean construction.**
+
+- **One export digest for each kind.** The side state keeps the two kinds' exports apart, and the export hash absorbs the kind (`RState`, `VariantR.expHash`).
+- **A refresh exports digests, not the certificate.** A certificate is 62,360 input columns of the refresh circuit (Lean, `rCert_width`). Hashing it whole at rate 12 would take 5,197 more Poseidon2 calls, 779,550 columns, against the 190,953 that the circuit leaves (computed; no Lean theorem states the hashing count). So the export hash absorbs 18 elements: a flag, the kind, the digest before and the statement's three digests. The deployed and the ideal scheme then have one state and one state hash, and the certificate itself is in the refresh circuit's witness and in no digest.
+- **An empty digest is a hash output.** The digest of the empty list is the hash of the flag 0 and not a free constant (`VariantR.pendHash`, `VariantR.expHash`, `VariantR.init`). The flag keeps the empty input apart from an input of zeros.
+- **One compiled step on the system with no equation.** The verifier block has no enable, so the refresh circuit needs an accepted certificate at the base step too. The block reads a kind's equation system through its dummy claim alone, and both kinds' systems have the dummy claim of the system with no equation (Lean, `acceptsOn_onSystem`, `rSystems_dummy`). So the block is built on that system before either step circuit exists (`rBaseSystem`, `rVerifierStep`), and an accepted certificate on every function comes from the compiled step's completeness on it (Lean, `rDefaultCert_verified`). The default certificate is not circular.
+- **One compiled step and one set of tags serve both kinds.** A consequence of the item above: a certificate that the refresh circuit accepts for one kind it accepts for the other. The theorems do not need the separation, because the chains and the deciders are per kind. This is a design fact to keep in mind if the two kinds' systems ever get different dummy claims.
+- **The ideal circuits differ from the deployed ones in the refresh update alone.** The refresh update takes its trailing block as a parameter (`refreshCoreFC`). The deployed circuit has the verifier block there and the ideal one has nothing (`refreshMidFC`, `idealMidFC`). The light circuits are the same (Lean, `idealSides_light`).
+
+**What "constant size" means here.** The deployed final proof's size and the final verifier's calls do not depend on the run's length. The proof is large. It carries each kind's decider witness, a word on 2^25 points and a message of 2^21 entries over the challenge field: 142,606,336 field elements a kind and 285,212,672 for both, 2.125 GiB at 8 bytes an element (Lean, `rWordElements`; the bytes computed). That count is of the two decider witnesses alone. The proof also holds both lattice slot witnesses, at most one tail certificate a kind and the pending public inputs. The verifier makes at most 129,152,006 permutation calls, of which each decider is 64,570,081 (Lean, `rFinalCalls_deployed`, `rCompiled_decideCalls`).
 
 **The choice, as it stands.**
 
-- L has a Lean theorem in the random permutation model, with a proof and a verifier that are linear in the run and a security level that falls with the number of certificates. It fits today's circuits and key.
-- R gives a constant-size proof. It has no theorem, and the one it could have ends in an unprovable transfer.
-- Neither gives a constant-size proof with a proved statement, and this record knows no variant that does.
+- L has a Lean theorem in the random permutation model, with a proof and a verifier that are linear in the run. It fits today's circuits and key.
+- R's deployed scheme has a proof whose size does not depend on the run, on a key of 2^20 ring elements. Its theorem is for the ideal scheme, which is not succinct. The step to the deployed scheme is an open proposition that cannot be proved in the model.
+- Neither gives a proof of fixed size with a proved probability statement, and this record knows no variant that does.
 
-If the owner accepts a proof that grows with the run, L is ready to implement. If the proof must stay constant-size, R is the only candidate here, and the decision is whether to accept its transfer. The choice is the owner's and is open.
+If the owner accepts a proof that grows with the run, L is ready to implement. If the proof must not grow, R is the only candidate here, and the decision is whether to accept its transfer. The choice is the owner's and is open.
 
 ## Security argument
 
-This section states what Lean proves for variant L, with its hypotheses, and what it does not prove.
+This section states what Lean proves for variant L, with its hypotheses, and what it does not prove. The statements for variant R follow the ones for L.
 
 **The model.** Poseidon2 on the 16-element state is one uniform permutation, fixed for the whole run and queried forwards and backwards. A probability is the share of the permutations on which an event holds. The adversary is any computation that makes at most a stated number of queries. Its running time is not bounded. The Merkle trees and the transcript share that one permutation, each under its own capacity tag. The v1 theorems hold for every choice of the five tags (`V1Tags`). WARP's own theorem samples two independent oracles and gives no theorem for one (read, ePrint 2025/753, Section 10.2, footnote 11). Lean's theorem is for one.
 
@@ -273,21 +315,44 @@ Conclusion: for every `bound`, the share of the permutations on which the final 
 
 **Not proved.**
 
-- **Variant R.** No definition and no statement.
+- **Any probability for the deployed scheme of variant R.** The statements for variant R below say what is proved of it.
 - **An efficiency bound for the extractor.** Section 3.
 - **Anything outside the random permutation model with one fixed permutation.** There is no statement for Poseidon2 itself, and none for a model in which the state hash is also an oracle.
 - **Collision resistance of the state hash.** A `SpongeCollision` is a valid outcome, and the fixed state and digest sponges cost the adversary no queries. So the 2^-54 figure bounds the share of permutations on which the extractor fails. It is not a bound on accepting a false claim. That needs also an efficient extractor and collision resistance of those sponges, the open proposition `OpenSecurity.two_slot_sponge_collision`. Given a bound ε on the share where the extractor returns a collision, the share where the verifier accepts and the extractor returns no valid history is below 2^-54 + ε (`certified_history_trace_firstFail`, `v1_certified_history_firstFail_of`). Lean does not derive that ε from the open proposition.
 
 An earlier revision listed here a long-run bound that does not add over certificates. It is proved: `certified_knowledgeSound_trace_firstFail`, with the error `certFirstError` of section 3.
 
+**The model for variant R's ideal scheme.** There are two permutations. The certificates' transcripts and trees call a uniform permutation σ, which the adversary queries forwards and backwards. The step circuits, the state hash and the pending, accumulator and export digests use the fixed Poseidon2 sponge, which costs the adversary no query. The deployed scheme uses one permutation for both, so this model is not the deployed scheme's.
+
+**The statement for the ideal scheme, in general** (Lean, `VariantR.ideal_knowledgeSound_trace`). Both step circuits are sound for layouts that read depths below `q`, with nothing asked of the statement that a refresh circuit exports. Each kind's compiled step is on that kind's equation system and sound within an error. The cap is below `q` and `q ≤ 2^64`. Against an adversary of at most `Q` queries to σ, the ideal final verifier accepts a claim whose extraction is not valid on at most an `idealError` share of the permutations, at `Q` plus the verifier's own calls. The error has each kind's step error once. A valid extraction is the witnesses of a valid run from `z_0` to `z_n` or a collision of a fixed sponge on two different element lists (`VariantR.IdealValid`): of the state sponge or a lattice accumulator's digest sponge between inputs in range, or of the pending, accumulator or export sponge.
+
+**The statement at R's sizes** (Lean, `V1RIdealSound`, `rIdealError_values`). The step circuits are the ideal ones, and no hypothesis is left on a step circuit or a compiled step. With nine children, for an adversary of at most 2^64 queries and at most 2^49 exported certificates a kind, the verifier accepts while the extractor returns neither a valid run nor a collision on less than a 2^-54 share of the permutations. The bound is above 2^-55 at every export bound and above 2^-54 at 2^50 a kind. The verifier's own calls are inside the error: at 2^49 a kind they are 6,667,579,248,451,171,334, between 2^62 and 2^63. A bound of 2^49 a kind covers the runs of at most 65 · 2^49 steps (Lean, `refreshCount_run`), which is not every run below `q`. Given a bound ε on the share where the extractor returns a collision, the share where the verifier accepts and the extractor returns no valid run is below 2^-54 + ε. Lean derives that ε from nothing.
+
+**Completeness of the ideal scheme** (Lean, `V1RIdealComplete`, `V1RIdealNonVacuous`). On every function on the sponge's states, the ideal final verifier accepts the honest prover's claim with its certificates for every valid run of fewer than `q` steps, at every bound of at least each kind's number of refresh folds. On every permutation it accepts a claim of `n` steps at the bound 2^49 for every `n ≤ 65 · 2^49`, so the event that the soundness statement bounds is not empty.
+
+**What is proved of the deployed scheme.** No probability. Four statements, each at Poseidon2 as a fixed function:
+
+- **Step-circuit soundness** (Lean, `RDeployedSound`). A satisfying assignment of a kind's circuit reads as an input and output that the circuit binds. Past the base step, the statement that a refresh circuit exports has a certificate that the compiled verifier accepts on Poseidon2.
+- **Completeness** (Lean, `RDeployedComplete`, `V1RComplete`, `V1RCompleteNonVacuous`). For a block that fits, the deployed final verifier accepts the honest prover's claim of every valid run of fewer than `q` steps.
+- **The final verifier's calls** (Lean, `rFinalCalls_deployed`, `rClaimCalls`). At most 129,152,006 on every claim, whatever its number of steps.
+- **The certificate-checking verifier over the deployed systems** (Lean, `V1RBridge`). It accepts a deployed claim with certificates exactly when the deployed final verifier accepts the claim and the certificates are within the bound, verify on Poseidon2 and open the export digests.
+
+The certificates of the last statement are given. The deployed final verifier never reads the exports, and no theorem turns an accepted deployed claim into them. A deployed claim that is accepted with no such certificates is outside every theorem here. The last statement's event is also not the event of `V1RIdealSound`: the deployed and the ideal refresh circuit are different circuits with different equation systems, and Poseidon2 is one function and not a sampled σ.
+
+**The honest prover is not an algorithm.** The honest certificates are chosen among the accepted ones that exist (`VariantR.certifier`, from `compiled_complete`), and so is the opening that an ideal refresh circuit holds (`rIdealLayout`). The completeness statements say that an accepted proof exists.
+
+**What the ideal theorem uses from the lattice fold.** Nothing more than L's does. `V1RIdealSound` has no hypothesis on a fold's extractor, on the commitment key or on Module-SIS, and its outcome has no Module-SIS branch. Its security comes from the hash certificates.
+
+**Open for variant R**, and assumed by no theorem: the transfer to the deployed scheme (`OpenSecurity.two_slot_recursion_transfer`, section 8), collision resistance of the fixed sponges on the extractor's collision outcomes (`OpenSecurity.two_slot_ideal_sponge_collision`), and the extractor's running time (`OpenCost.two_slot_ideal_extractor`).
+
 ## 8. The model gap
 
 The step circuits evaluate Poseidon2 as rows. The argument needs the permutation to be an oracle whose queries the extractor sees. No circuit computes an oracle, so no statement about a recursive scheme that verifies its own certificates holds in the ideal model (read, ePrint 2024/728).
 
 - **L has the ordinary gap.** Its certificates are checked outside every circuit. Its theorem is about a scheme whose certificate permutation is ideal and independent of the function the circuits compute for the state hash. Deployment uses Poseidon2 for both, under different tags. This is the random-oracle methodology, with the caveat that the proved statements mention the function that instantiates the oracle.
-- **R has the recursion gap.** What the ideal model can give is the theorem for R's trace-carrying idealization: every permutation call that a refresh circuit makes to check a certificate is exported with the proof, and the final verifier checks each against the oracle (the construction of ePrint 2023/1646, Section 6.3). That scheme is not succinct. The heuristic step is the claim that the deployed R, which exports nothing, is no easier to attack than its idealization. It cannot be proved, and it is the claim every deployed recursive hash-based system makes.
+- **R has the recursion gap.** What the ideal model can give is the theorem for R's trace-carrying idealization: every permutation call that a refresh circuit makes to check a certificate is exported with the proof, and the final verifier checks each against the oracle (the construction of ePrint 2023/1646, Section 6.3). That scheme is not succinct. Lean's ideal scheme exports each certificate's statement through a digest and gives the certificates themselves to the final verifier, and its theorem is `V1RIdealSound`. The heuristic step is the claim that the deployed R, whose final verifier reads no export, is no easier to attack than its idealization. It cannot be proved in the model, because the deployed refresh circuit computes the permutation, and it is the claim every deployed recursive hash-based system makes. Lean states it as the open proposition `OpenSecurity.two_slot_recursion_transfer`: every machine within a profile that outputs a claim has an extractor within a second profile, and the probability, over the machine's tape and the extractor's coins, that the deployed final verifier accepts the claim on Poseidon2 while the extractor returns neither a valid run nor a collision of a fixed sponge is at most ε. The proposition is assumed by no theorem. The ideal and the deployed scheme have different refresh circuits and so different equation systems, and the ideal theorem is about the first.
 
-What the route buys: for L the unproved premise "every fold has an additive extractor" is gone, at the price of a proof that is linear in the run. For R that premise would change to "the ideal-model extractor transfers to Poseidon2".
+What the route buys: for L the unproved premise "every fold has an additive extractor" is gone, at the price of a proof that is linear in the run. For R that premise changes to "the ideal-model extractor transfers to Poseidon2", the open proposition above.
 
 ## What this supersedes
 
@@ -309,11 +374,11 @@ Units, in dependency order, with their state.
 6. **Knowledge soundness of the interactive step.** Done (`step_restore_sound`).
 7. **Compilation in the permutation model.** Done (`compiled_sound`, at the error `soundError`).
 8. **The certificate log**: the final verifier of variant L, its soundness and its completeness. Done (`CertAccepts`, `certified_knowledgeSound_trace_firstFail`, `certified_complete`).
-9. **R's idealization**: exported traces, its theorem, the transfer as a named proposition, and R's conditional theorem. Not started.
-10. **The refresh circuit with the accumulation verifier**: rows, size, soundness and completeness. Not started.
-11. **Claims and status pages.** The claims are in `Claims.TwoAccumulator` (`accumulation_step_sound`, `compiled_step_sound`, `certificate_knowledge_sound`, `certificate_history_sound`, `certificate_log_complete`). The v1 status targets are `V1CertifiedRunFirstFail` and `V1CertifiedKnowledgeSoundFirstFail`, each proved for nine and for ten children, with `V1CertifiedCompleteAt`, `V1CertifiedCompleteRun`, `V1CompiledSound` and `V1StepRestoreSound`. `V1CertifiedRunFirstFailNonVacuous` shows that the joint statement's hypotheses can be met and that some claim is accepted under every permutation.
+9. **R's idealization**: the ideal scheme, its theorem and the transfer as a named proposition. Done (`VariantR.ideal_knowledgeSound_trace`, `V1RIdealSound`, `OpenSecurity.two_slot_recursion_transfer`). No theorem is conditional on the transfer.
+10. **The refresh circuit with the accumulation verifier**: rows, size, soundness and completeness. Done (`rstep_sound`, `rstep_complete`, `rRefresh_sized`, `RDeployedSound`, `RDeployedComplete`), with the deployed scheme's completeness and call count (`V1RComplete`).
+11. **Claims and status pages.** The claims are in `Claims.TwoAccumulator` (`accumulation_step_sound`, `compiled_step_sound`, `certificate_knowledge_sound`, `certificate_history_sound`, `certificate_log_complete`). The v1 status targets are `V1CertifiedRunFirstFail` and `V1CertifiedKnowledgeSoundFirstFail`, each proved for nine and for ten children, with `V1CertifiedCompleteAt`, `V1CertifiedCompleteRun`, `V1CompiledSound` and `V1StepRestoreSound`. `V1CertifiedRunFirstFailNonVacuous` shows that the joint statement's hypotheses can be met and that some claim is accepted under every permutation. Variant R's claims are `variant_r_ideal_knowledge_sound`, `variant_r_ideal_history_sound`, `variant_r_ideal_complete`, `variant_r_complete`, `variant_r_final_calls`, `variant_r_certified_accepts_iff`, `variant_r_step_sound` and `variant_r_ideal_step_sound`. Its status targets are `V1RIdealSound`, `V1RIdealComplete`, `V1RIdealNonVacuous`, `RDeployedSound`, `RDeployedComplete`, `V1RComplete`, `V1RBridge` and `V1RCompleteNonVacuous`, each with nine children.
 
-Units 1 to 8 give L. Units 9 and 10 would give R.
+Units 1 to 8 give L. Units 9 and 10 give R's ideal theorem and the deployed scheme's circuits, completeness and call count. They do not give a probability statement for the deployed scheme.
 
 ## What Lean proves, and what it does not
 
@@ -329,7 +394,10 @@ Each line names a declaration that backs it.
 - **The compiled step.** Proof format, transcript and verifier over one permutation (`CompiledStep`), completeness (`compiled_complete`), a bound on the verifier's calls that holds for every proof (`verify_queryBound`), and knowledge soundness (`compiled_sound`, `v1_compiled_sound`). The proof goes through three lemmas that an earlier version of this record listed as open: a query's blocks name at most one stage of the transcript (`Named.unique`), a failure puts a draw of the accepted proof's own path in its bad set (`hits_stepPos`), and such a draw makes some stage's squeeze bad (`exists_stage_bad_of_stepHits`). Together: a failure with no escape visits one of three squeeze events (`fails_visits`).
 - **The certificate log under variant L.** Soundness with no factor in the number of certificates (`card_exists_failsOn_le`, `certified_knowledgeSound_firstFail`, `certified_knowledgeSound_inRange_firstFail`, `certified_knowledgeSound_trace_firstFail`), completeness from the honest prover (`certified_complete`), and both at v1 (`v1_certified_knowledgeSound_firstFail_of`, `v1_certified_advantage_firstFail_of`, `v1_certified_complete_run`, `v1CertifiedRunFirstFail`).
 
-**Not proved.** The list at the end of "Security argument": variant R, an efficiency bound for the extractor, anything outside the random permutation model with one fixed permutation, and collision resistance of the state hash.
+- **Variant R's ideal scheme.** Knowledge soundness with no factor in the number of certificates (`VariantR.ideal_knowledgeSound_trace`, `VariantR.ideal_history_trace`), over the ideal step circuits (`idealStep_sound`, `idealStep_ranged`), and completeness on every function (`idealScheme_complete`), all at R's sizes (`V1RIdealSound`, `V1RIdealComplete`, `V1RIdealNonVacuous`).
+- **Variant R's deployed scheme.** Soundness and completeness of both step circuits with a certificate verified on Poseidon2 (`rstep_sound`, `rstep_complete`, `RDeployedSound`, `RDeployedComplete`), their sizes and fit (`rRefresh_sized`, `rRefresh_fits`), completeness of the final verifier on Poseidon2 (`r_complete_poseidon`, `V1RComplete`), its call count (`claimCheckM_queryBound`, `rFinalCalls_deployed`), and what the certificate-checking verifier accepts of a deployed claim with given certificates (`idealAccepts_withExports_iff`, `V1RBridge`).
+
+**Not proved.** The list at the end of "Security argument": any probability for the deployed scheme of variant R, an efficiency bound for the extractor, anything outside the random permutation model with one fixed permutation, and collision resistance of the state hash.
 
 ## Defects found and fixed during the proof
 
@@ -361,22 +429,22 @@ Ranked by how much would fall.
 3. **The model.** One uniform permutation stands for Poseidon2, and the state hash is a fixed function beside it. Uninstantiability results for the random-oracle methodology apply.
 4. **Coverage.** That every step of an accepted claim lies in a certificate, including the last step and the partial sets at the end of a run. Lean checks it (`CertLog.Binds`). An implementation that drops one conjunct leaves a step unchecked.
 5. **The collision outcome.** A `SpongeCollision` counts as a valid extraction. If the state hash or the digest hash has cheap collisions between inputs in range, the theorem says nothing.
-6. **The transfer for R.** The circuits would evaluate the very function the proof treats as an oracle.
-7. **The cost table for R.** Every row is an estimate. The arithmetic count is a guess, and R's circuit is not a Lean object.
+6. **The transfer for R.** The deployed circuits evaluate the very function the ideal theorem treats as an oracle, and the ideal theorem is about other circuits. Read `two_slot_recursion_transfer` against section 8: it is the whole of the deployed scheme's security claim and nothing proves it.
+7. **The reading of R's theorems.** `V1RIdealSound` is easy to misread as a statement about the deployed scheme. Read `VariantR.IdealAccepts`, `VariantR.RAccepts`, `VariantR.IdealValid` and `V1RBridge` against the prose here. The estimates in section 5 are superseded by the Lean instance above them.
 8. **Prover time.** Section 6 is an estimate from a micro-benchmark and a guessed encoding model. A real encoder without a fast transform over `F_q` could cost several times more.
 9. **What 132 positions buy.** One certificate's bound is below 2^-56 at 2^64 permutation queries, and the run's is below 2^-54 for chains of up to 2^49 certificates a kind. If the owner needs a small fixed advantage against 2^64 queries or more, 132 positions do not give it.
 10. **The extraction time.** No bound is proved. The paper's is quadratic in the queries for each certificate.
 
 ## Open
 
-- **Choose between L and R.** The owner's decision. L is proved and linear in the run. Its bound loses about one bit against one certificate's, for the two circuit kinds, and nothing more over the run. R is constant-size and unproved.
+- **Choose between L and R.** The owner's decision. L is proved and linear in the run. Its bound loses about one bit against one certificate's, for the two circuit kinds, and nothing more over the run. R's final proof does not grow with the run. Its ideal scheme is proved, and its deployed scheme rests on the open transfer.
 - **Whether to skip the padding when a root is recomputed.** The decider and the prover hash `3^15 = 14,348,907` leaves for a word of `2^23 = 8,388,608` symbols. A root computation that skips the all-zero subtrees would take about 12.6 million calls a chain in place of 21.5 million (estimate, computed by the script, no Lean definition). It would change `decideM` and its call count, and the proofs that read the decider's trace.
 - **Review by the protocol's cryptographers.** This record and the Lean statements it cites have not had it.
 - **Keep the lattice fold or drop it.** With the certificate it carries no part of the long-run theorem. Dropping it would make this a hash-accumulation IVC and is a different project.
 - **The light kind at a smaller exponent.** The light circuit's 118,864 columns would fit `2^17`. Lean commits both kinds at `2^19`. Whether a separate, smaller code for the light chain is worth a second layout is not examined.
 - **The decider's witnesses.** A message of 16 MiB and a word of 256 MiB for each chain. Whether they can go under the existing compression.
 - **Variant B's binding.** A certificate that ties hashed digits to `A z`, and the exact loss of its forking reduction.
-- **Before R.** Define its circuits, measure Poseidon2 calls a second and Reed-Solomon encoding over `F_q`, and check the step's error at a key of 2^20 elements. v1's step stays within 2^-120 up to a key of 2^21 (read, `SPEC.md`, section 3). That is not checked for the two-slot circuits.
+- **Before R.** Its circuits are defined and proved (section 5). Still to do: measure Poseidon2 calls a second and Reed-Solomon encoding over `F_q` on 2^25 points that are not a subgroup, and check the step's error at a key of 2^20 elements. v1's step stays within 2^-120 up to a key of 2^21 (read, `SPEC.md`, section 3). That is not checked for the two-slot circuits.
 - **Johnson-radius parameters.** The row does not fit today's key at the guessed arithmetic. Read ePrint 2025/2110 in full, and count the out-of-domain samples, before relying on it at any key.
 
 ## Revision history
@@ -399,3 +467,10 @@ Ranked by how much would fall.
   2. Completeness is stated at every chain bound: the honest log is accepted at `bound` exactly for runs of at most `66 * bound + floor((bound - 1) / 64)` steps. The joint statement is closed at 2^30 certificates a kind.
   3. The v1 statements of the summed bound are removed from Lean. The library theorem (`certified_knowledgeSound_trace`) and the comparison figure (`v1CertError_run`) stay.
   4. The open item on a bound that does not add over certificates is closed. The row for R at 148 positions and the open item on more positions for long runs are removed: they priced a loss that the proved bound does not have.
+- **Variant R in Lean, 2026-12-24.** The earlier text said that Lean had no statement about R. This revision changes the following.
+  1. R has an ideal scheme with a proved theorem: below 2^-54 at 2^64 queries and at most 2^49 exported certificates a kind (`V1RIdealSound`). The earlier text expected a theorem conditional on the transfer. There is none: the transfer is an open proposition that no theorem assumes (`two_slot_recursion_transfer`).
+  2. For the deployed scheme the record lists what is proved, none of it a probability: step-circuit soundness, completeness on Poseidon2, the final verifier's calls and the bridge at given certificates.
+  3. The sizes are the Lean instance's. The compiled verifier makes 5,922 calls, not 5,901: the instance has 2^26 rows. The verifier block is 1,053,694 columns against the estimate of 885,150 plus a guess of 90,000, and the refresh circuit is 1,366,693 columns against about 1,261,000. The field arithmetic is 93,322 columns against the guess.
+  4. A refresh exports three digests and not the certificate. Hashing a certificate whole would take 5,197 calls (computed).
+  5. "Constant-size" is replaced by what is proved: the proof's size and the verifier's calls do not depend on the run's length, with 285,212,672 field elements of decider witnesses and 129,152,006 calls.
+  6. The decisions taken in the Lean construction are listed under "Variant R" in section 7.

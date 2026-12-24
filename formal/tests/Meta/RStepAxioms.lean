@@ -79,7 +79,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.r_chain
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshSide_gives
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_sound
-#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_sound_ideal
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_ranged
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.digestFC_sized
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.chainFC_sized

@@ -20,9 +20,11 @@ layout in the sense of `VariantR.StepSound`, and its layout reads both depths be
   `VariantR.RefreshChecks`.
 * `lightSide_gives`, `refreshSide_gives`: the light and the refresh update give it, the refresh
   one with `VariantR.Certified` on Poseidon2.
-* `rstep_sound_of`: a kind's circuit over any such update is sound for its layout.
-* `rSides`, `rstep_sound`, `rstep_sound_ideal`, `rstep_ranged`: **both kinds' deployed circuits
-  are sound for their layouts, hence the ideal ones, and their layouts are ranged.**
+* `rstep_sound_of`, `rstep_ranged_of`: a kind's circuit over any such update is sound for its
+  layout, and its layout is ranged.
+* `rSides`, `rstep_sound`, `rstep_ranged`: **both kinds' deployed circuits are sound for their
+  layouts, and their layouts are ranged.** The ideal circuits, which run no compiled verifier,
+  are in `Proofs.FPrime.TwoSlot.RStepIdealSound`.
 
 The refresh circuit runs the compiled verifier of one step `Z` for both kinds of certificate,
 and the variant's step of a kind is `Z` on that kind's equation system. The verifier reads the
@@ -541,7 +543,17 @@ theorem rstep_sound_of (hX : X.sponge = Duplex.v1)
     show zAt z (j.val + 1) = zAt z (j.val + (1 + 4 + 4))
     rw [show j.val + 1 = 1 + j.val by omega, hlink _ (by omega), Nat.add_comm j.val]
 
+/-- A kind's layout over any update of the side state reads both depths below `q`. -/
+theorem rstep_ranged_of (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q)
+    (kind : CircuitKind) :
+    𝐑.StepRanged kind (rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind) := by
+  intro z slot
+  show (arrange (kindOf _) (Fin.val _) (Fin.val _)).get slot < Q
+  generalize kindOf _ = k
+  cases k <;> cases slot <;> exact Fin.isLt _
+
 /-! ## The two kinds' updates -/
+
 
 theorem r_pendSome (hX : X.sponge = Duplex.v1) (d : Fin 4 → Fin Q)
     (x : Pub (rStepIVC X h8 G 𝐓 Ms lays words)) :
@@ -641,25 +653,11 @@ theorem rstep_sound (hX : X.sponge = Duplex.v1) (H : AccFits Z η₀)
     exact rstep_sound_of G 𝐌 lays words Z S hold hX cols .refresh
       (refreshSide_gives G 𝐌 lays words Z S hold hX A H hS) hR
 
-/-- **Each kind's ideal step circuit of variant R is sound for its layout**: the deployed
-circuit, with nothing asked of the exported statement. -/
-theorem rstep_sound_ideal (hX : X.sponge = Duplex.v1) (H : AccFits Z η₀)
-    (hS : ∀ kind, (dummyClaim (S kind) : Claim (Fq4 Q r) (ℓ₀ + ℓ₁) (4 + 4) ν) =
-      dummyClaim Z.step.system)
-    (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐌 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
-    𝐑.StepSound kind (rStepLayout X h8 G 𝐓 𝐌 lays words Z S hold cols kind) fun _ _ => True :=
-  VariantR.stepSound_ideal_of_deployed 𝐑 (rstep_sound X h8 G lays words Z S hold A η₀ hν hX H hS
-    cols kind hR)
-
 /-- **Each kind's layout reads both depths below `q`.** -/
 theorem rstep_ranged (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q)
     (kind : CircuitKind) :
-    𝐑.StepRanged kind (rStepLayout X h8 G 𝐓 𝐌 lays words Z S hold cols kind) := by
-  intro z slot
-  show (arrange (kindOf _) (Fin.val _) (Fin.val _)).get slot < Q
-  generalize kindOf _ = k
-  cases k <;> cases slot <;> exact Fin.isLt _
+    𝐑.StepRanged kind (rStepLayout X h8 G 𝐓 𝐌 lays words Z S hold cols kind) :=
+  rstep_ranged_of G 𝐌 lays words Z S hold cols kind
 
 end Final
 

@@ -10,7 +10,10 @@ The project pins Lean and Mathlib to `v4.36.0`.
 
 The [two-accumulator refresh claims](ProtogaLattice/Claims/README.md#two-accumulator-refresh) cover a
 two-slot schedule, its honest run, a trace reader and a conditional reverse walk. Deployed v1 and
-its fold limit are unchanged, and the extraction obligations are registered as open.
+its fold limit are unchanged, and the extraction obligations are registered as open. The
+[certificate log claims](ProtogaLattice/Claims/README.md#certificate-log-variant-l) prove long runs
+in the random permutation model with a final verifier that checks every certificate and is not
+succinct.
 
 ## Where to start
 
@@ -29,7 +32,7 @@ specialize it to a block and its layout.
 | How is a CCS instance encoded and linearized? | [CCS](ProtogaLattice/Claims/CCS/) | [CCS specification](ProtogaLattice/Spec/CCS/) |
 | How are memory events bound to an execution? | [Nebula](ProtogaLattice/Claims/Nebula/) | [Memory specification](ProtogaLattice/Spec/Nebula/) |
 | How does a replay recover a checkpoint reply? | [History](ProtogaLattice/Claims/History/) | [Lookup programs](ProtogaLattice/Implementation/IVC/History/Checkpoint/Lookup/) · [Lookup proofs](ProtogaLattice/Proofs/History/Checkpoint/Lookup/) |
-| What is proved about a two-slot refresh outside v1? | [TwoAccumulator](ProtogaLattice/Claims/TwoAccumulator/) | [Schedule](ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean) · [Reader](ProtogaLattice/Implementation/Folding/TwoSlot/) · [Proofs](ProtogaLattice/Proofs/Folding/TwoSlot/) |
+| What is proved about a two-slot refresh outside v1? | [TwoAccumulator](ProtogaLattice/Claims/TwoAccumulator/) | [Schedule](ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean) · [Reader](ProtogaLattice/Implementation/Folding/TwoSlot/) · [Proofs](ProtogaLattice/Proofs/Folding/TwoSlot/) · [Certificate log](ProtogaLattice/Spec/IVC/Scheme/TwoSlotCertificate.lean) |
 
 For the deployed verifier, [DEVIATIONS.md](DEVIATIONS.md) traces the reductions and the
 remaining obligations. The [premise inventory](artifacts/claims-premises.tsv) lists the
@@ -494,7 +497,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [IVC.lean](ProtogaLattice/Claims/IVC.lean): IVC for one step function
 * [Nebula.lean](ProtogaLattice/Claims/Nebula.lean): Nebula memory checking
 * [Security.lean](ProtogaLattice/Claims/Security.lean): Deployed security, reductions and open obligations
-* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, step circuits and the earlier reader
+* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, the certificate log, step circuits and the earlier reader
 
 `ProtogaLattice/Claims/CCS/`
 
@@ -608,7 +611,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Claims/Security/Open/`
 
 * [Compiler.lean](ProtogaLattice/Claims/Security/Open/Compiler.lean): Cost propositions for the single-function compiler
-* [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane
+* [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane and for the extractor of variant L
 * [Security.lean](ProtogaLattice/Claims/Security/Open/Security.lean): Open computational security obligations for the v1 fold
 
 `ProtogaLattice/Claims/Security/Reductions/`
@@ -626,6 +629,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/TwoAccumulator/`
 
+* [AccumulationStep.lean](ProtogaLattice/Claims/TwoAccumulator/AccumulationStep.lean): Hash accumulation step: knowledge soundness as a game and compiled over one permutation
+* [Certificate.lean](ProtogaLattice/Claims/TwoAccumulator/Certificate.lean): Two-slot IVC with a hash certificate log, variant L: long runs, the final check's calls and completeness
 * [Chain.lean](ProtogaLattice/Claims/TwoAccumulator/Chain.lean): The two-slot run on the lane cube: extraction over light and refresh folds, and the honest tree
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
 * [FoldKnowledge.lean](ProtogaLattice/Claims/TwoAccumulator/FoldKnowledge.lean): One fold of the two-slot IVC: extraction from trees and the open step to `Assumption1`

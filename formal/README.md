@@ -1680,6 +1680,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PartialFold.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialFold.lean): Partial folds: one challenge at a time
 * [PartialSum.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialSum.lean): Partial sums over the cube and their round functions
 * [PolyFn.lean](ProtogaLattice/Proofs/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree: closure and the root count
+* [Prover.lean](ProtogaLattice/Proofs/Accumulation/Hash/Prover.lean): The honest prover of one accumulation step passes the decision
 * [Relation.lean](ProtogaLattice/Proofs/Accumulation/Hash/Relation.lean): The accumulation relation: its claims and the claims that enter it
 * [RoundSound.lean](ProtogaLattice/Proofs/Accumulation/Hash/RoundSound.lean): One round of each sum-check, without probability
 * [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
@@ -1705,6 +1706,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Parse.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Parse.lean): The absorbed blocks name one stage of the compiled transcript
 * [Path.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Path.lean): The path of the step's game that an accepting transcript follows
 * [Play.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Play.lean): Playing the step's game against challenges that are functions of the messages
+* [Prover.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Prover.lean): The compiled verifier accepts the honest prover's output
 * [QueryBound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean): The compiled verifier's permutation calls
 * [Relaxed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Relaxed.lean): The relaxed decider of the compiled step
 * [Sound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Sound.lean): Knowledge soundness of the compiled step over one permutation
@@ -2181,6 +2183,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Complete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Complete.lean): Completeness of the two-slot step circuits for their layouts
 * [RStepCert.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepCert.lean): The two kinds' updates fill their columns
 * [RStepComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepComplete.lean): Completeness of the step circuits of variant R for their layouts
+* [RStepExplicit.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepExplicit.lean): The step circuits of variant R are complete for layouts that are given the certificate
 * [RStepFill.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepFill.lean): The prover's assignment of a step circuit of variant R
 * [RStepGadgets.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepGadgets.lean): The meaning of the parts of variant R's step circuit
 * [RStepIdealComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealComplete.lean): Completeness of the ideal step circuits of variant R for their layouts
@@ -3182,6 +3185,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the deployed final verifier's calls do not grow with the run
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
+* [TwoSlotRProverExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverExplicit.lean): Completeness of variant R for the honest prover as a function
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3557,10 +3561,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [OnSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/OnSystem.lean): A compiled step on another equation system
 * [PartialFold.lean](ProtogaLattice/Spec/Accumulation/Hash/PartialFold.lean): Partial folds of a family
 * [PolyFn.lean](ProtogaLattice/Spec/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree in one variable
+* [Prover.lean](ProtogaLattice/Spec/Accumulation/Hash/Prover.lean): The honest prover of one accumulation step, as a function
 * [Relation.lean](ProtogaLattice/Spec/Accumulation/Hash/Relation.lean): The accumulation relation of hash-based accumulation
 * [Rounds.lean](ProtogaLattice/Spec/Accumulation/Hash/Rounds.lean): The rounds of the two sum-checks of hash-based accumulation
 * [Step.lean](ProtogaLattice/Spec/Accumulation/Hash/Step.lean): The algebra of one step of hash-based accumulation
 * [Verifier.lean](ProtogaLattice/Spec/Accumulation/Hash/Verifier.lean): The interactive verifier of one step of hash-based accumulation
+
+`ProtogaLattice/Spec/Accumulation/Hash/Compiled/`
+
+* [Prover.lean](ProtogaLattice/Spec/Accumulation/Hash/Compiled/Prover.lean): The honest prover of the compiled step, as a function
 
 `ProtogaLattice/Spec/CCS/Encoding/`
 
@@ -3726,6 +3735,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotIdealAbstract.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotIdealAbstract.lean): The ideal scheme of variant R at the abstract level, with the minimal final verifier
 * [TwoSlotR.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotR.lean): Variant R of the two-slot IVC: the state, the hashes, the transitions and the final verifiers
 * [TwoSlotRProver.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRProver.lean): Variant R: the honest certifier and the number of refresh folds
+* [TwoSlotRProverExplicit.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRProverExplicit.lean): Variant R: the honest prover as a function
 * [TwoSlotV1.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotV1.lean): The two-slot IVC over the light and the refresh step on the lane cube
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
@@ -3905,6 +3915,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
 * [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
+* [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation
 * [HistoryReplayReductionAxioms.lean](tests/Meta/HistoryReplayReductionAxioms.lean): Axiom checks for clear-file history replay and recovery
@@ -3929,6 +3940,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotLongRunAxioms.lean](tests/Meta/TwoSlotLongRunAxioms.lean): Axiom audit for the additive one-fold knowledge assumption of the two-slot scheme and its long runs
 * [TwoSlotRAxioms.lean](tests/Meta/TwoSlotRAxioms.lean): Axiom audit for the specification of variant R
 * [TwoSlotRCompleteAxioms.lean](tests/Meta/TwoSlotRCompleteAxioms.lean): Axiom audit for the completeness of variant R
+* [TwoSlotRProverExplicitAxioms.lean](tests/Meta/TwoSlotRProverExplicitAxioms.lean): Audit of the explicit honest prover of variant R
 * [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
@@ -4050,6 +4062,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRIdealTen.lean](tests/V1R/TwoSlotRIdealTen.lean): The ideal scheme of variant R with 10 children, over the ideal step circuits
 * [TwoSlotRInstance.lean](tests/V1R/TwoSlotRInstance.lean): The instance of variant R at its sizes, and the certificate of its base step
 * [TwoSlotRNonVacuity.lean](tests/V1R/TwoSlotRNonVacuity.lean): Non-vacuity of deployed variant R's completeness at its sizes
+* [TwoSlotRProverExplicit.lean](tests/V1R/TwoSlotRProverExplicit.lean): Variant R at its sizes: completeness for the honest prover as a function
 * [TwoSlotRRun.lean](tests/V1R/TwoSlotRRun.lean): Deployed variant R at its sizes: completeness, the final verifier's calls and the bridge
 * [TwoSlotRSteps.lean](tests/V1R/TwoSlotRSteps.lean): Both deployed step circuits of variant R at its sizes: the fit, soundness and completeness
 * [TwoSlotRTen.lean](tests/V1R/TwoSlotRTen.lean): Deployed variant R with 10 children: the step circuits, completeness and the bridge

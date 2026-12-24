@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 581 targets in 89 test modules.
-- 554 depend on: choice, Quot.sound, propext.
+- 583 targets in 90 test modules.
+- 556 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -1156,6 +1156,13 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1RCompleteNonVacuous` | `v1RCompleteNonVacuous` | choice, Quot.sound, propext |  | `6c5eca0fc014d2d0` | **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final verifier of variant R with 9 children accepts a claim of `n` steps on Poseidon2. |
+
+## `tests.V1R.TwoSlotRProverExplicit`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCompleteExplicit` | `v1RCompleteExplicit` | choice, Quot.sound, propext |  | `5107106e5a730c75` | **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as a function.** The instance is that of `V1RComplete`. |
+| `V1RIdealCompleteExplicit` | `v1RIdealCompleteExplicit` | choice, Quot.sound, propext |  | `e2e7655baa83cd31` | **The ideal final verifier of variant R with 9 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
 
 ## `tests.V1R.TwoSlotRRun`
 

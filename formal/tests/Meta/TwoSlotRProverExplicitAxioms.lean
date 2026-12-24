@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
+import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepExplicit
 import tests.Meta.ExplicitAudit
 
 /-! # Audit of the explicit honest prover of variant R -/
@@ -24,6 +24,10 @@ import tests.Meta.ExplicitAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_explicit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete_explicit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon_explicit
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_complete_with
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.openStmt_certOpening
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealStep_complete_with
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealScheme_complete_explicit
 
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.roundCoeffs
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.honestRounds
@@ -37,3 +41,7 @@ import tests.Meta.ExplicitAudit
 #audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.runWith
 #audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.proveWith
 #audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.proveIdealWith
+#audit_explicit ProtogaLattice.Exec.Circuit.TwoSlotStep.certCols
+#audit_explicit ProtogaLattice.Exec.Circuit.TwoSlotStep.certOpening
+#audit_explicit ProtogaLattice.Exec.Circuit.TwoSlotStep.openCols
+#audit_explicit ProtogaLattice.Exec.Circuit.TwoSlotStep.idealLayoutWith

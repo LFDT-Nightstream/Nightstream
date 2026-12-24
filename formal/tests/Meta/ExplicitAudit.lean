@@ -11,9 +11,10 @@ import tests.Meta.AxiomAudit
 witness of an existence statement and decides no proposition by the excluded middle. It walks
 the constants that the value of `d` reaches outside proofs and propositions, through every
 constant of this package, and fails when one of them names a constant of `chosen` or of
-`decided`. Constants of the toolchain and of the pinned dependencies are not entered: a
-definition can still be marked `noncomputable` for an instance of theirs, such as the
-polynomials of Mathlib, and the command logs whether it is.
+`decided`. Constants of the toolchain and of the pinned dependencies are not entered, so the
+audit says nothing of how they are defined: a definition that passes can still be marked
+`noncomputable`, for the polynomials of Mathlib or for a definition of this package that is
+marked so, and the command logs whether it is.
 -/
 
 namespace ProtogaLattice.Tests.ExplicitAudit
@@ -80,7 +81,7 @@ elab "#audit_explicit " decl:ident : command => do
       s!"{c} names {used}"
     throwError m!"{name} is not explicit: {", ".intercalate lines}"
   let mark := if isNoncomputable (← getEnv) name then
-    "marked noncomputable for an instance outside this package" else "compiled"
+    "marked noncomputable" else "compiled"
   logInfo m!"{name}: explicit, {walked} constants walked, {mark}"
 
 end ProtogaLattice.Tests.ExplicitAudit

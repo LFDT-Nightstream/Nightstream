@@ -4,6 +4,10 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Family
 import ProtogaLattice.Proofs.Accumulation.Hash.Relation
 import ProtogaLattice.Proofs.Accumulation.Hash.Decider
 import ProtogaLattice.Proofs.Accumulation.Hash.Step
+import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Trace
+import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Chain
+import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Bound
+import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Complete
 import ProtogaLattice.Proofs.CCS.Computation.RowIntervals
 import ProtogaLattice.Proofs.Circuits.Assembly.Bridge
 import ProtogaLattice.Proofs.Circuits.Rows.Claims
@@ -152,10 +156,14 @@ import ProtogaLattice.Proofs.History.Recovery.Reporter.Limit
 import ProtogaLattice.Proofs.IVC.Scheme.AdaptiveChoice
 import ProtogaLattice.Proofs.IVC.Scheme.CertifiedChain
 import ProtogaLattice.Proofs.IVC.Scheme.Prefix
+import ProtogaLattice.Proofs.IVC.Scheme.Readings
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlot
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificate
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldCoverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldKnowledge
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotHonestRun
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotKnowledge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Fold.Agreement

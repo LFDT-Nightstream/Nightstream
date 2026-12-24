@@ -4,6 +4,7 @@ import ProtogaLattice.Spec.Accumulation.Hash.Family
 import ProtogaLattice.Spec.Accumulation.Hash.Relation
 import ProtogaLattice.Spec.Accumulation.Hash.Decider
 import ProtogaLattice.Spec.Accumulation.Hash.Step
+import ProtogaLattice.Spec.Accumulation.Hash.CertificateLog
 import ProtogaLattice.Spec.Compression.Accumulator
 import ProtogaLattice.Spec.Compression.Akita.Digits.Game
 import ProtogaLattice.Spec.Compression.Akita.Integer.Game
@@ -32,8 +33,11 @@ import ProtogaLattice.Spec.Folding.V1.Schedule
 import ProtogaLattice.Spec.Folding.V1.Step
 import ProtogaLattice.Spec.IVC.Compiler.CCS
 import ProtogaLattice.Spec.IVC.Scheme.Experiment
+import ProtogaLattice.Spec.IVC.Scheme.Readings
 import ProtogaLattice.Spec.IVC.Scheme.Targets
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlot
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificate
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotHonestLog
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotV1
 import ProtogaLattice.Spec.Nebula.Memory.Setup
 import ProtogaLattice.Spec.Nebula.Memory.MemoryTrace

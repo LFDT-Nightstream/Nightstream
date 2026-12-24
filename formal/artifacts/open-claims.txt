@@ -7,6 +7,7 @@ ProtogaLattice.Claims.OpenCost.bounded_key_preparation
 ProtogaLattice.Claims.OpenCost.fold_prover
 ProtogaLattice.Claims.OpenCost.key_preparation
 ProtogaLattice.Claims.OpenCost.succinct_fold
+ProtogaLattice.Claims.OpenCost.two_slot_certificate_extractor
 ProtogaLattice.Claims.OpenSecurity.adaptive_evidence_reduction
 ProtogaLattice.Claims.OpenSecurity.adaptive_fold
 ProtogaLattice.Claims.OpenSecurity.adaptive_ivc

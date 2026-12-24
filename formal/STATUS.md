@@ -16,15 +16,15 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 542 targets in 77 test modules.
-- 517 depend on: choice, Quot.sound, propext.
+- 551 targets in 79 test modules.
+- 526 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 
 ## Open public claims
 
@@ -39,6 +39,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenCost.fold_prover` (`23f578d29c903a08`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenCost.key_preparation` (`ea2a6f47b1c3b6a3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenCost.succinct_fold` (`79bd4b4978a85066`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenCost.two_slot_certificate_extractor` (`6aa61bd688eabaa9`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_evidence_reduction` (`d73c452589b7728e`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_fold` (`431213fce093ab68`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_ivc` (`bd127a94064e15d5`, axioms propext, choice, Quot.sound)
@@ -98,8 +99,6 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
 - `TwoSlotCertificateComplete.V1CertifiedComplete` (tests.V1.TwoSlotCertificateComplete)
-- `TwoSlotCertificateRun.V1CertifiedCompleteAt` (tests.V1.TwoSlotCertificateRun)
-- `TwoSlotCertificateRun.V1CertifiedCompleteRun` (tests.V1.TwoSlotCertificateRun)
 - `TwoSlotClosed.V1StepFits` (tests.V1.TwoSlotClosed)
 - `TwoSlotClosed.V1TwoSlotRefreshStepSize` (tests.V1.TwoSlotClosed)
 - `TwoSlotClosed.V1TwoSlotStepsComplete` (tests.V1.TwoSlotClosed)
@@ -148,6 +147,8 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotClosed.v1TwoSlotStepsKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIVC.v1TwoSlotKnowledge` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -710,6 +711,13 @@ These theorems state their result directly. The target counts above exclude them
 | `SZRootCount` | `szRootCount` | choice, Quot.sound, propext |  | `8793906d64f13264` | Lemma 1 for one variable: a nonzero polynomial of degree at most `d` has at most `d` roots in a sampling set. |
 | `SZTotalDegree` | `szTotalDegree` | choice, Quot.sound, propext |  | `679e3b526f25a966` | Schwartz–Zippel over a sampling set, total-degree form: a nonzero `k`-variate `f` has at most `totalDegree f · \|S\|^(k−1)` zeros in `S^k`. |
 
+## `tests.V1.AccumulationCompiledSound`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CompiledAdvantage` | `v1CompiledAdvantage` | choice, Quot.sound, propext |  | `1d95b73d7ff12b74` | **The advantage against the compiled accumulation step at v1 at `2^64` queries.** For every challenge field `K` with coordinates of length 4, every system of degree at most `7` and every choice of capacities: an adversary whose `N` queries and the verifier's `⌊(69κ + 467)/12⌋ + 5550` calls number at most `2^64` makes `v1Compiled` fail on less than a `2^-56` share of the permutations. |
+| `V1CompiledSound` | `v1CompiledSound` | choice, Quot.sound, propext |  | `ca0af76b32eb89da` | **Knowledge soundness of the compiled accumulation step at v1, with every side condition discharged.** For every challenge field `K` with coordinates of length 4 over `q = 2^64 − 59`, every system `S` of `2^25` equations of degree at most `7` in `2^19` witness variables and every choice `T` of capacities: `v1Compiled` is sound within `(N + c) · 2^-120` for `v1StepCode` and `v1StepCorrector`, with `c = ⌊(69κ + 467)/12⌋ + 5550` the verifier's calls. |
+
 ## `tests.V1.AccumulationJoin`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -722,6 +730,12 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1FirstRoundNumbers` | `v1FirstRoundNumbers` | Quot.sound, propext |  | `5eec4265bec7693b` | `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, so at v1's `ν = 23`, and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. |
+
+## `tests.V1.AccumulationSound`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1StepRestoreSound` | `v1StepRestoreSound` | choice, Quot.sound, propext |  | `eec2e3b673908548` | **State-restoration knowledge soundness of the v1 accumulation step, with every coding hypothesis discharged.** For every challenge field `K` of `q^4` elements over `q = 2^64 − 59` and every system of `2^25` equations of degree at most `7` in `2^19` witness variables: against every prover that asks for at most `n` challenges and then names a path of the step's game, the probability that the path ends in an outcome without `Extracts` is at most `n · 2^-120`. |
 
 ## `tests.V1.AccumulationStepError`
 
@@ -1032,7 +1046,13 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1CertifiedRun` | `v1CertifiedRun` | choice, Quot.sound, propext |  | `0f34289f3fe09d08` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
+| `V1CertifiedCompleteAt` | `v1CertifiedCompleteAtNine`, at an instance | choice, Quot.sound, propext |  | `501e944f692e1220` | **Completeness of the final verifier of variant L at v1 for `v1Compilers`** with `children` children and `2^19` columns, on the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, with any coordinates `coords` of the challenge field and any capacities `T`. |
+| `V1CertifiedCompleteAt` | `v1CertifiedCompleteAtTen`, at an instance | choice, Quot.sound, propext |  | `501e944f692e1220` | **Completeness of the final verifier of variant L at v1 for `v1Compilers`** with `children` children and `2^19` columns, on the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, with any coordinates `coords` of the challenge field and any capacities `T`. |
+| `V1CertifiedCompleteRun` | `v1CertifiedCompleteRunNine`, at an instance | choice, Quot.sound, propext |  | `16e1bc2309d4dfd2` | **Completeness at the bound 16,132 of `v1_certified_advantage`**, for `v1Compilers` with `children` children on the span layouts, for the runs whose length meets `Short`. |
+| `V1CertifiedCompleteRun` | `v1CertifiedCompleteRunTen`, at an instance | choice, Quot.sound, propext |  | `16e1bc2309d4dfd2` | **Completeness at the bound 16,132 of `v1_certified_advantage`**, for `v1Compilers` with `children` children on the span layouts, for the runs whose length meets `Short`. |
+| `V1CertifiedKnowledgeSoundTrace` | `v1CertifiedKnowledgeSoundTrace` | choice, Quot.sound, propext |  | `e90627ec8e99b102` | **Long-run knowledge soundness of the two-slot IVC at v1 under variant L, for the extractor of the trace alone, at any chain bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, any challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59`, any capacities `T` and any layouts: take an application block whose rows from 286,860 end within `2^25`, an adversary of at most `n` forward and backward queries to the permutation that outputs a claim with a certificate log, and a chain bound `bound`. |
+| `V1CertifiedRun` | `v1CertifiedRun` | choice, Quot.sound, propext |  | `55de6aa6aee32347` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
+| `V1CertifiedRunTrace` | `v1CertifiedRunTrace` | choice, Quot.sound, propext |  | `eba5d473ad5f753f` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound, with the extractor of the trace alone.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
 
 ## `tests.V1.TwoSlotChain`
 

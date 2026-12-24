@@ -3,8 +3,8 @@
 
 A target is a `def X : Prop` in `ProtogaLattice.Tests` that a theorem of the test library states.
 For each one, STATUS.md records the closing theorem, the axioms `#print axioms` reports for it, the
-named assumptions its statement takes as hypotheses (`MSISHardFor`, `Assumption1` and
-`AkitaKnowledge`, found in the statement or in
+named assumptions its statement takes as hypotheses (`MSISHardFor`, `Assumption1`,
+`AkitaKnowledge` and `two_slot_additive_fold_knowledge`, found in the statement or in
 the project definitions it unfolds to), a fingerprint of the project definitions its statement
 reaches, and the first sentence of its docstring. The fingerprint follows definitions in the public project namespaces.
 It replaces theorem references with a placeholder. Lean includes the module path in private
@@ -40,6 +40,7 @@ ASSUMPTIONS = {
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
+    "ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge": "additive fold",
 }
 AXIOMS = {"propext": "propext", "Classical.choice": "choice", "Quot.sound": "Quot.sound"}
 

@@ -27,4 +27,5 @@ ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision
 ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer
 ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced
 ProtogaLattice.Claims.OpenSecurity.two_slot_sponge_collision
+ProtogaLattice.Claims.OpenSecurity.two_slot_tag_separation
 ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage

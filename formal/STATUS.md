@@ -55,10 +55,11 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.state_hash_advantage` (`8f305fe02d8ee15c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`fbcb4975382d1276`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`a87d4f5c1d9b80e0`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision` (`285a4ba81e5e497a`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` (`fada933c6a9ff2ae`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision` (`587b27dd7078ef7d`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` (`8036046f5ff892fa`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced` (`68d42b20975745f9`, axioms none)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_sponge_collision` (`ec6f72cf52dc524d`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_tag_separation` (`a05934ff0086648a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage` (`158fc6b12dae7679`, axioms propext, choice, Quot.sound)
 
 ## Prop definitions without a qualifying test theorem

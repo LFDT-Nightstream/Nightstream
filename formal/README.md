@@ -3486,6 +3486,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Extract.lean](ProtogaLattice/Proofs/Transcript/HashTree/Extract.lean): The reader returns every leaf a verifying path opens
 * [Game.lean](ProtogaLattice/Proofs/Transcript/HashTree/Game.lean): The reader's error over a uniform permutation
 * [Reader.lean](ProtogaLattice/Proofs/Transcript/HashTree/Reader.lean): Reading a hash tree's leaves out of a trace of permutation queries
+* [Root.lean](ProtogaLattice/Proofs/Transcript/HashTree/Root.lean): Recomputing the root of a hash tree: its result, its calls and its trace
 * [Stable.lean](ProtogaLattice/Proofs/Transcript/HashTree/Stable.lean): The word under a root does not change once the root is fixed
 * [StableBound.lean](ProtogaLattice/Proofs/Transcript/HashTree/StableBound.lean): The word under a root is stable over a uniform permutation
 * [Unqueried.lean](ProtogaLattice/Proofs/Transcript/HashTree/Unqueried.lean): The reader on the adversary's queries alone
@@ -3753,6 +3754,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/Transcript/HashTree/`
 
+* [Root.lean](ProtogaLattice/Spec/Transcript/HashTree/Root.lean): The root of a hash tree as a computation on the permutation
 * [Tree.lean](ProtogaLattice/Spec/Transcript/HashTree/Tree.lean): A Merkle tree on DR-008's duplex sponge
 
 `PGLToMathlib/Algebra/MvPolynomial/`

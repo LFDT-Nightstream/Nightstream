@@ -1032,7 +1032,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1CertifiedRun` | `v1CertifiedRun` | choice, Quot.sound, propext |  | `55de6aa6aee32347` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
+| `V1CertifiedRun` | `v1CertifiedRun` | choice, Quot.sound, propext |  | `0f34289f3fe09d08` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
 
 ## `tests.V1.TwoSlotChain`
 

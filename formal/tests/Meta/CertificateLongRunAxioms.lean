@@ -91,6 +91,16 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.challengesOn_congr
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.extractChain_congr
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.Schedule.advance_depths_lt
+#audit_axioms ProtogaLattice.Exec.Circuit.flatMap_ofFn_injective
+#audit_axioms ProtogaLattice.Exec.Circuit.length_flatMap_ofFn
+#audit_axioms ProtogaLattice.Exec.Circuit.rElems_injective
+#audit_axioms ProtogaLattice.Exec.Circuit.eElems_injective
+#audit_axioms ProtogaLattice.Exec.Circuit.laneAccElems_injective
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.digest_eq_hash
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.digestInput_injective
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.digestHash_eq_of_elems_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.stateHash_eq_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.digest_eq_of_hashCollision
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.kindElem_injective
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.ofNat_inj_of_lt
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_digestElems

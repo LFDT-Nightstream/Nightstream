@@ -10,7 +10,8 @@ import ProtogaLattice.Implementation.Circuits.Rows.TranscriptParts
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, "Security argument", the
 statement for variant L. `certified_knowledgeSound` (`Proofs.IVC.Scheme.TwoSlotCertificate`)
 counts as a collision any two different inputs with one state hash, and its extractor takes the
-permutation. Here a collision is between inputs in range, and the extractor takes the trace.
+permutation. Here a collision is between inputs in range and is a collision of one fixed sponge
+hash on different inputs, and the extractor takes the trace.
 
 * `traceAnswer_of_mem`, `CompiledStep.challengesOn_congr`, `CompiledStep.extractChain_congr`:
   the answers of a trace of `σ` are `σ`'s on the trace's forward queries, the challenges of a
@@ -19,11 +20,19 @@ permutation. Here a collision is between inputs in range, and the extractor take
 * `certExtraction_eq_certExtractionOf`: **the extractor reads the permutation through the trace
   alone.** On a trace of `σ` that holds the calls of the accepting check of the claim's log,
   `certExtraction σ` is `certExtractionOf`.
+* `flatMap_ofFn_injective`, `rElems_injective`, `eElems_injective`, `laneAccElems_injective`,
+  `digestInput_injective`: **the digest's input is injective.** For `q ≤ 2^64` different
+  accumulators give the digest's sponge different elements. An accumulator's entries are
+  residues below `q` by their type, so no condition on the accumulator is needed.
+* `digest_eq_hash`, `digestHash_eq_of_elems_eq`, `stateHash_eq_iff`: a digest is the bytes of the
+  digest sponge's 4 elements, which for `q ≤ 2^64` the state hash absorbs unchanged, and two
+  state hashes are equal exactly when the state sponge's outputs are.
 * `kindElem_injective`, `length_digestElems`, `length_stateElems`, `stateElems_inj`,
   `spongeCollision_of_ne`: **the state hash's input is injective in range, up to the slots'
   digests.** Inputs in range with the same absorbed elements have the same key, iteration,
-  states and schedule, and each slot's digest gives the same elements. So two different inputs
-  in range with one state hash are a `SpongeCollision`.
+  states and schedule, and each slot's digest gives the same elements. So for `q ≤ 2^64` two
+  different inputs in range with one state hash are a `SpongeCollision`: a collision of the
+  state sponge or of the digest sponge on different inputs.
 * `Schedule.advance_depths_lt`, `inRange_next`: the output of an augmented transition whose
   input is in range, with `i + 1 < q` and a cap below `q`, is in range.
 * `certExtraction_inRange`: **the extraction of an accepted claim is valid in range.**
@@ -95,6 +104,77 @@ theorem extractChain_congr (C₀ : Code.LinearCode F k (2 ^ ν))
 
 end ProtogaLattice.Protocols.HashAccumulation.CompiledStep
 
+namespace ProtogaLattice.Exec.Circuit
+
+variable {q : ℕ}
+
+/-- A function to lists of one length that is injective stays injective when the lists of the
+entries of a vector are joined in order. -/
+theorem flatMap_ofFn_injective {α β : Type*} {f : α → List β} {w : ℕ}
+    (inj : Function.Injective f) (len : ∀ a, (f a).length = w) :
+    ∀ n, Function.Injective fun v : Fin n → α => (List.ofFn v).flatMap f
+  | 0, _, _, _ => funext fun i => i.elim0
+  | n + 1, u, v, h => by
+    simp only [List.ofFn_succ, List.flatMap_cons] at h
+    obtain ⟨h0, ht⟩ := List.append_inj h ((len _).trans (len _).symm)
+    have tail := flatMap_ofFn_injective inj len n ht
+    funext i
+    exact Fin.cases (inj h0) (fun j => congrFun tail j) i
+
+theorem length_flatMap_ofFn {α β : Type*} {f : α → List β} {w : ℕ}
+    (len : ∀ a, (f a).length = w) :
+    ∀ (n : ℕ) (v : Fin n → α), ((List.ofFn v).flatMap f).length = n * w
+  | 0, _ => by simp
+  | n + 1, v => by
+    rw [List.ofFn_succ, List.flatMap_cons, List.length_append, len,
+      length_flatMap_ofFn len n, Nat.succ_mul, Nat.add_comm]
+
+/-- A ring element is its coefficients. -/
+theorem rElems_injective {N : ℕ} : Function.Injective (rElems (q := q) (N := N)) :=
+  fun x y h => by
+    rw [← RqC.ofFn_coeff x, ← RqC.ofFn_coeff y, List.ofFn_injective h]
+
+/-- An element of `E` is its two coordinates. -/
+theorem eElems_injective {r : ℕ} : Function.Injective (eElems (q := q) (r := r)) := by
+  rintro ⟨a, b⟩ ⟨c, d⟩ h
+  simp only [eElems, List.cons.injEq, and_true] at h
+  rw [h.1, h.2]
+
+variable (r : ℕ) {N κ ℓ₀ ℓ₁ s ℓ₂ t : ℕ}
+
+/-- **An accumulator is its elements**: `laneAccElems` is injective, for every `q` and every
+size. Each part has a length that the sizes fix, so the list splits one way. -/
+theorem laneAccElems_injective :
+    Function.Injective (laneAccElems (q := q) (N := N) (κ := κ) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (s := s)
+      (ℓ₂ := ℓ₂) (t := t) r) := by
+  have ring : ∀ x : RqC q N, (rElems x).length = N := fun _ => List.length_ofFn
+  have ext : ∀ x : Fq2 q r, (eElems x).length = 2 := fun _ => rfl
+  have row : ∀ x : Fin N → Fq2 q r, ((List.ofFn x).flatMap eElems).length = N * 2 :=
+    length_flatMap_ofFn ext N
+  have vec : ∀ (k : ℕ) (v : Fin k → RqC q N), (vecElems v).length = k * N := fun k v =>
+    length_flatMap_ofFn ring k v
+  rintro ⟨cm, rr, lam, μ0, K, Y, β, e, u⟩ ⟨cm', rr', lam', μ0', K', Y', β', e', u'⟩ h
+  simp only [laneAccElems] at h
+  obtain ⟨h, hu⟩ := List.append_inj' h ((ring _).trans (ring _).symm)
+  obtain ⟨h, he⟩ := List.append_inj' h ((ring _).trans (ring _).symm)
+  obtain ⟨h, hβ⟩ := List.append_inj' h ((vec _ _).trans (vec _ _).symm)
+  obtain ⟨h, hY⟩ := List.append_inj' h ((vec _ _).trans (vec _ _).symm)
+  obtain ⟨h, hK⟩ := List.append_inj' h
+    ((length_flatMap_ofFn row s _).trans (length_flatMap_ofFn row s _).symm)
+  obtain ⟨h, hμ⟩ := List.append_inj' h rfl
+  obtain ⟨h, hlam⟩ := List.append_inj' h
+    ((length_flatMap_ofFn ext _ _).trans (length_flatMap_ofFn ext _ _).symm)
+  obtain ⟨hcm, hr⟩ := List.append_inj' h
+    ((length_flatMap_ofFn ext _ _).trans (length_flatMap_ofFn ext _ _).symm)
+  rw [flatMap_ofFn_injective rElems_injective ring _ hcm,
+    flatMap_ofFn_injective eElems_injective ext _ hr,
+    flatMap_ofFn_injective eElems_injective ext _ hlam, eElems_injective hμ,
+    flatMap_ofFn_injective (flatMap_ofFn_injective eElems_injective ext N) row _ hK,
+    flatMap_ofFn_injective rElems_injective ring _ hY,
+    flatMap_ofFn_injective rElems_injective ring _ hβ, rElems_injective he, rElems_injective hu]
+
+end ProtogaLattice.Exec.Circuit
+
 namespace ProtogaLattice.Protocols.TwoSlot
 
 /-- With the cap below `q`, advancing a schedule keeps both depths below `q`. -/
@@ -142,6 +222,45 @@ theorem ofNat_inj_of_lt {a b : ℕ} (ha : a < q) (hb : b < q)
     (h : Fin.ofNat q a = Fin.ofNat q b) : a = b := by
   have hv := congrArg Fin.val h
   rwa [Fin.val_ofNat, Fin.val_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at hv
+
+omit [Fact q.Prime] in
+/-- **The digest is the digest sponge's hash of `digestInput`**: its bytes are the 8-byte words
+of the 4 elements that the sponge squeezes at `digestTag` after absorbing `digestInput`. -/
+theorem digest_eq_hash (a : X.shape.Acc) :
+    X.digest a = Duplex.bytesOfElems (Duplex.hash X.sponge X.digestTag (X.digestInput a) 4) :=
+  rfl
+
+omit [Fact q.Prime] in
+/-- **The digest's input is injective**: for `q ≤ 2^64`, different accumulators give the digest
+sponge different elements. The elements are the accumulator's entries in `laneAccBytes`'s order,
+each a residue below `q` in one 8-byte word. -/
+theorem digestInput_injective (hq : q ≤ 2 ^ 64) : Function.Injective X.digestInput :=
+  fun a b h => by
+    simp only [digestInput, Circuit.laneAccBytes_eq, Circuit.elemsOfBytes_bytesOfElems hq] at h
+    exact Circuit.laneAccElems_injective r h
+
+omit [Fact q.Prime] in
+/-- For `q ≤ 2^64`, two digests that give the state hash the same elements are the bytes of one
+output of the digest sponge. -/
+theorem digestHash_eq_of_elems_eq (hq : q ≤ 2 ^ 64) {a b : X.shape.Acc}
+    (h : Duplex.elemsOfBytes (q := q) (X.digest a) = Duplex.elemsOfBytes (X.digest b)) :
+    Duplex.hash X.sponge X.digestTag (X.digestInput a) 4 =
+      Duplex.hash X.sponge X.digestTag (X.digestInput b) 4 := by
+  rwa [digest_eq_hash, digest_eq_hash, Circuit.elemsOfBytes_bytesOfElems hq,
+    Circuit.elemsOfBytes_bytesOfElems hq] at h
+
+omit [Fact q.Prime] in
+/-- Two state hashes are equal exactly when the state sponge's outputs are. -/
+theorem stateHash_eq_iff (a b : HashInput X.types) :
+    X.stateHash a = X.stateHash b ↔
+      Duplex.hash X.sponge X.stateTag (X.stateElems a) X.w =
+        Duplex.hash X.sponge X.stateTag (X.stateElems b) X.w := by
+  refine ⟨fun h => ?_, fun h => funext fun j => by simp only [stateHash, h]⟩
+  refine List.ext_getElem (by rw [length_hash, length_hash]) fun i hi _ => ?_
+  have hj := congrFun h ⟨i, by rwa [length_hash] at hi⟩
+  simpa only [stateHash, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi,
+    List.getElem?_eq_getElem (show i < (Duplex.hash X.sponge X.stateTag (X.stateElems b)
+      X.w).length by rw [length_hash]; rwa [length_hash] at hi), Option.getD_some] using hj
 
 omit [Fact q.Prime] in
 /-- A slot's digest gives the state hash 4 elements. -/
@@ -203,18 +322,21 @@ theorem stateElems_inj {a b : HashInput X.types} (ha : X.InRange a) (hb : X.InRa
   exacts [hD1, hD2]
 
 omit [Fact (NonSquare q r)] [NeZero N] in
-/-- **Two different inputs in range with one state hash are a collision of a sponge**: the
-state sponge absorbed different elements for them, or one slot holds different accumulators
-whose digests give the same elements. -/
-theorem spongeCollision_of_ne {a b : HashInput X.types} (ha : X.InRange a) (hb : X.InRange b)
-    (hne : a ≠ b) (hh : X.stateHash a = X.stateHash b) : X.SpongeCollision a b := by
+/-- **Two different inputs in range with one state hash are a collision of a fixed sponge hash
+on different inputs**, for `q ≤ 2^64`. Either the state sponge gives one output on the different
+elements absorbed for the two inputs, or for one slot the digest sponge gives one output on the
+different elements absorbed for the slot's two accumulators. -/
+theorem spongeCollision_of_ne (hq : q ≤ 2 ^ 64) {a b : HashInput X.types} (ha : X.InRange a)
+    (hb : X.InRange b) (hne : a ≠ b) (hh : X.stateHash a = X.stateHash b) :
+    X.SpongeCollision a b := by
   refine ⟨ha, hb, hh, ?_⟩
   by_cases he : X.stateElems a = X.stateElems b
   · right
     obtain ⟨hk, hi, hz, hc, hs, hd⟩ := stateElems_inj ha hb he
     by_contra hno
     have hsl : ∀ slot, a.running.slots.get slot = b.running.slots.get slot := fun slot =>
-      by_contra fun h => hno ⟨slot, h, hd slot⟩
+      by_contra fun h => hno ⟨slot, fun hin => h (X.digestInput_injective hq hin),
+        X.digestHash_eq_of_elems_eq hq (hd slot)⟩
     apply hne
     obtain ⟨ka, ia, z0a, ca, ⟨sa, ⟨la, ra⟩⟩⟩ := a
     obtain ⟨kb, ib, z0b, cb, ⟨sb, ⟨lb, rb⟩⟩⟩ := b
@@ -223,13 +345,21 @@ theorem spongeCollision_of_ne {a b : HashInput X.types} (ha : X.InRange a) (hb :
     simp only at hk hi hz hc hs
     subst hk hi hz hc hs h1 h2
     rfl
-  · exact Or.inl he
+  · exact Or.inl ⟨he, (stateHash_eq_iff a b).mp hh⟩
 
 omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
 /-- The two inputs of a collision in range differ. -/
 theorem SpongeCollision.ne {a b : HashInput X.types} (h : X.SpongeCollision a b) : a ≠ b := by
   rintro rfl
-  rcases h.2.2.2 with h | ⟨_, h, -⟩ <;> exact h rfl
+  rcases h.2.2.2 with h | ⟨_, h⟩ <;> exact h.1 rfl
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- **The digests of a digest collision are equal outright**: the two accumulators differ and
+have one digest. -/
+theorem digest_eq_of_hashCollision {a b : X.shape.Acc}
+    (h : Duplex.HashCollision X.sponge X.digestTag 4 (X.digestInput a) (X.digestInput b)) :
+    a ≠ b ∧ X.digest a = X.digest b :=
+  ⟨fun hab => h.1 (congrArg _ hab), by rw [digest_eq_hash, digest_eq_hash, h.2]⟩
 
 /-- **The output of an augmented transition is in range** when the cap is below `q`, the
 input's iteration `i` has `i + 1 < q`, and both depths of the input's running instance are
@@ -264,10 +394,12 @@ variable {K : Type} [Field K] [Algebra (ZMod q) K] [DecidableEq K] {rt cp ν lam
 /-- **The extraction of an accepted claim is valid in range**, on a permutation and a trace
 where the extractor of each chain of the claim's log returns satisfying witnesses for every
 certificate. With sound step circuits whose layouts read depths below `q`, on the systems the
-certificates are for, and a cap below `q`, the extraction of a claim that the final verifier of
-variant L accepts is the witnesses of a valid run from `z_0` to `z_n`, or a `SpongeCollision`:
-two inputs whose iterations and depths are below `q`, with one state hash, for which the state
-sponge absorbed different elements or a slot's digest agrees on different accumulators.
+certificates are for, a cap below `q` and `q ≤ 2^64`, the extraction of a claim that the final
+verifier of variant L accepts is the witnesses of a valid run from `z_0` to `z_n`, or a
+`SpongeCollision`: two inputs whose iterations and depths are below `q`, with one state hash,
+and two different lists of elements on which one fixed sponge hash gives one output: the state
+sponge on the elements of the two inputs, or the digest sponge on the elements of the two
+accumulators of one slot.
 
 The range of the claim's side comes from the verifier: the step count below `q`
 (`CertAccepts`), and both depths within the cap from the final check and the last fold. The
@@ -276,7 +408,7 @@ reads (`StepRanged`), and the cap on the selected depth in the fold it checks. -
 theorem certExtraction_inRange {lay : ∀ kind, X.Layout kind}
     (sound : ∀ kind, X.StepSound kind (lay kind))
     (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
-    {bound : ℕ} {c : Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs)}
+    (hq : q ≤ 2 ^ 64) {bound : ℕ} {c : Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs)}
     (hacc : X.CertAccepts Zs O bound c)
     (hsat : ∀ p, c.proof = some p → ∀ kind, List.Forall₂
       (fun (C : (Zs kind).Certificate) ws => (Zs kind).step.system.FamilySat C.xs ws)
@@ -319,7 +451,7 @@ theorem certExtraction_inRange {lay : ∀ kind, X.Layout kind}
         ((B.link (j - 1) e e' he next).trans (read (j + 1) e' he').2.2.1.symm)
     · obtain ⟨e, he⟩ := entry j one le
       have r := read j e he
-      refine spongeCollision_of_ne ⟨lt_of_le_of_lt le short, hU⟩
+      refine spongeCollision_of_ne hq ⟨lt_of_le_of_lt le short, hU⟩
         (inRange_next hcap r.1 r.2.2.2 (deep j)) hne ?_
       rw [← scheme_hash]
       exact hh
@@ -366,8 +498,8 @@ theorem certExtraction_eq_certExtractionOf {lay : ∀ kind, X.Layout kind}
 
 open Classical in
 /-- **Long-run knowledge soundness of the two-slot IVC under variant L, with collisions in
-range.** Take the hypotheses of `certified_knowledgeSound`, layouts that read depths below `q`
-and a cap below `q`. Against an adversary of at most `Q` permutation queries, the share of the
+range.** Take the hypotheses of `certified_knowledgeSound`, layouts that read depths below `q`,
+a cap below `q` and `q ≤ 2^64`. Against an adversary of at most `Q` permutation queries, the share of the
 permutations on which the final verifier of variant L accepts the adversary's claim and the
 extraction is not valid in range is at most `certError` at `Q + certCalls rt bound` queries, at
 any number of steps. An extraction valid in range is the witnesses of a valid run from `z_0` to
@@ -376,13 +508,15 @@ any number of steps. An extraction valid in range is the witnesses of a valid ru
 Scope: the final verifier checks every certificate of the run, so its work is linear in the
 run's length; the conclusion uses nothing of the lattice fold beyond the hash equation that the
 last fresh instance carries and the range checks (the step count below `q`, both depths within
-the cap, `i + 1 < q` in each step circuit); and a collision is a collision of the fixed sponge
-on different inputs in range: different absorbed elements of one length with one state hash, or
-different accumulators of a slot with one digest. -/
+the cap, `i + 1 < q` in each step circuit); and a collision is two different inputs to one fixed
+sponge hash with one output (`Duplex.HashCollision`), between hash inputs in range: the state
+sponge on the absorbed elements of the two inputs, or the digest sponge on the absorbed elements
+of the two accumulators of one slot. The digest's input is injective for `q ≤ 2^64`
+(`digestInput_injective`), which is where that hypothesis is used. -/
 theorem certified_knowledgeSound_inRange {lay : ∀ kind, X.Layout kind}
     (sound : ∀ kind, X.StepSound kind (lay kind))
     (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
-    (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hq : q ≤ 2 ^ 64) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
     (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
     {roots : Finset (Fin cp → ZMod q)}
     (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
@@ -401,7 +535,7 @@ theorem certified_knowledgeSound_inRange {lay : ∀ kind, X.Layout kind}
       certError Zs rt roots err bound (Q + certCalls Zs rt bound) *
         (Fintype.card (Block (ZMod q) rt cp)).factorial :=
   card_certAccepts_not_le hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
-    fun _ hacc hsat => certExtraction_inRange sound ranged hsys hcap hacc hsat
+    fun _ hacc hsat => certExtraction_inRange sound ranged hsys hcap hq hacc hsat
 
 open Classical in
 /-- **Long-run knowledge soundness of the two-slot IVC under variant L, with collisions in range
@@ -412,13 +546,15 @@ adversary's claim: the extractor is not given the permutation.
 Scope: the final verifier checks every certificate of the run, so its work is linear in the
 run's length; the conclusion uses nothing of the lattice fold beyond the hash equation that the
 last fresh instance carries and the range checks (the step count below `q`, both depths within
-the cap, `i + 1 < q` in each step circuit); and a collision is a collision of the fixed sponge
-on different inputs in range: different absorbed elements of one length with one state hash, or
-different accumulators of a slot with one digest. -/
+the cap, `i + 1 < q` in each step circuit); and a collision is two different inputs to one fixed
+sponge hash with one output (`Duplex.HashCollision`), between hash inputs in range: the state
+sponge on the absorbed elements of the two inputs, or the digest sponge on the absorbed elements
+of the two accumulators of one slot. The digest's input is injective for `q ≤ 2^64`
+(`digestInput_injective`), which is where that hypothesis is used. -/
 theorem certified_knowledgeSound_trace {lay : ∀ kind, X.Layout kind}
     (sound : ∀ kind, X.StepSound kind (lay kind))
     (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
-    (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hq : q ≤ 2 ^ 64) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
     (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
     {roots : Finset (Fin cp → ZMod q)}
     (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
@@ -441,6 +577,6 @@ theorem certified_knowledgeSound_trace {lay : ∀ kind, X.Layout kind}
       rw [← certExtraction_eq_certExtractionOf (σ := σ)
         (fun e he => OracleComp.eq_of_mem_trace he)
         (fun e he => mem_trace_logGame (answer σ) he) hacc.2.1]
-      exact certExtraction_inRange sound ranged hsys hcap hacc hsat
+      exact certExtraction_inRange sound ranged hsys hcap hq hacc hsat
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

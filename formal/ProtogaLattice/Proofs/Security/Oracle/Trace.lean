@@ -13,6 +13,8 @@ paper's `h` oracle.
 
 * `OracleComp.trace A O`: the queries and answers of the run on the table `O`, oldest first.
   `known h tr`: the input-output pairs known after the permutation trace `tr`, newest first.
+* `OracleComp.eq_of_mem_trace`, `OracleComp.run_eq_of_trace`: every entry of a trace is a query
+  with the table's answer, and a run depends on the table through the answers of its trace alone.
 * `TraceEscapes esc h tr`: some entry of `tr` that the pairs before it do not answer has its
   answer in its escape set. On a run it is `PermEscapes` (`permEscapes_iff_traceEscapes`), so
   `capCollision_le` bounds the capacity collisions of the trace, the bad event `E` of section 5.6

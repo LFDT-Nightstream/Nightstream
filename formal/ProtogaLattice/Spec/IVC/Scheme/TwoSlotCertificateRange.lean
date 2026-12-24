@@ -12,9 +12,14 @@ differ by `q` in one of them have one hash without any work, so a collision coun
 inputs whose three numbers are below `q`.
 
 * `InRange`: the iteration and both depths of a hash input are below `q`.
-* `SpongeCollision`: two hash inputs in range with one state hash, where the sponge absorbed
-  different elements, or one slot holds different accumulators whose digests give the state hash
-  the same elements.
+* `Duplex.HashCollision`: two different inputs to the sponge hash at one tag and one output
+  length with one output.
+* `digestTag`, `digestInput`: the tag of the accumulator digest's sponge and the elements it
+  absorbs for an accumulator, so that `digest a` is the bytes of
+  `Duplex.hash sponge digestTag (digestInput a) 4`.
+* `SpongeCollision`: two hash inputs in range with one state hash, and a `Duplex.HashCollision`:
+  of the state sponge on the elements absorbed for the two inputs, or of the digest sponge on the
+  elements absorbed for the two accumulators of one slot.
 * `InRangeValid`: an extraction is the witnesses of a valid run or a `SpongeCollision`.
 * `StepRanged`: a layout reads both depths of the input's running instance below `q`.
 * `traceAnswer`, `certExtractionOf`: the forward answers that a trace holds, and **the extractor
@@ -32,6 +37,17 @@ def traceAnswer (tr : List (PermQuery S × S)) (x : S) : S :=
   ((tr.find? fun e => e.1 = Sum.inl x).map Prod.snd).getD 0
 
 end ProtogaLattice.RoK
+
+namespace ProtogaLattice.Exec.Duplex
+
+variable {q : ℕ} [NeZero q]
+
+/-- **A collision of the sponge hash**: two different lists of elements for which the sponge `S`,
+started at `tag` and squeezing `n` elements, gives one output. -/
+def HashCollision (S : Sponge q) (tag : Fin q × Fin q) (n : ℕ) (x y : List (Fin q)) : Prop :=
+  x ≠ y ∧ hash S tag x n = hash S tag y n
+
+end ProtogaLattice.Exec.Duplex
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
 
@@ -55,15 +71,27 @@ def StepRanged (kind : CircuitKind) (lay : X.Layout kind) : Prop :=
 
 variable [Fact (NonSquare q r)] [NeZero N]
 
-/-- **A collision of the state hash between inputs in range.** Both inputs are in range and
-have one state hash, and either the sponge absorbed different elements for them, or one slot
-holds different accumulators in them whose digests give the state hash the same elements. -/
+/-- The tag of the accumulator digest's sponge: DR-008's accumulator domain with the digest's
+pattern. -/
+def digestTag : Fin q × Fin q :=
+  Duplex.tag (q := q) accDomainLabel X.params (laneAccPattern N κ ℓ₀ ℓ₁ s ℓ₂ t)
+
+/-- The elements that the digest's sponge absorbs for an accumulator: the 8-byte words of
+`laneAccBytes`. -/
+def digestInput (acc : X.shape.Acc) : List (Fin q) :=
+  Duplex.elemsOfBytes (laneAccBytes acc)
+
+/-- **A collision of a fixed sponge hash between inputs in range.** Both inputs are in range and
+have one state hash, and one of two hashes collides on different inputs. Either the state sponge,
+at `stateTag` with `w` output elements, gives one output on the different element lists
+`stateElems a` and `stateElems b`. Or for one slot the digest sponge, at `digestTag` with 4
+output elements, gives one output on the different element lists `digestInput` of the slot's
+accumulator in `a` and in `b`. -/
 def SpongeCollision (a b : HashInput X.types) : Prop :=
   X.InRange a ∧ X.InRange b ∧ X.stateHash a = X.stateHash b ∧
-    (X.stateElems a ≠ X.stateElems b ∨
-      ∃ slot, a.running.slots.get slot ≠ b.running.slots.get slot ∧
-        Duplex.elemsOfBytes (q := q) (X.digest (a.running.slots.get slot)) =
-          Duplex.elemsOfBytes (X.digest (b.running.slots.get slot)))
+    (Duplex.HashCollision X.sponge X.stateTag X.w (X.stateElems a) (X.stateElems b) ∨
+      ∃ slot, Duplex.HashCollision X.sponge X.digestTag 4
+        (X.digestInput (a.running.slots.get slot)) (X.digestInput (b.running.slots.get slot)))
 
 /-- An extraction is valid in range for a claim: the witnesses of a valid run of the claim's
 length from `z_0` to `z_n`, or a `SpongeCollision`. -/

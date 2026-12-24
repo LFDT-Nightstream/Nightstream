@@ -176,37 +176,36 @@ The 256-row circuit packs six columns into four blocks with 41 radix-3 digits pe
 
 ## Compression sum-check refinements
 
-[The emitter](../formal/scripts/sumcheck_refinement_vectors.lean) writes [vectors.json](sumcheck_refinement/vectors.json) with schema `pgl-vectors/sumcheck_refinement/v1`, a list of fully qualified theorem names and the five objects below.
-[The STATUS targets](../formal/tests/Exec/ExecSumcheckRefinement.lean) cover three separate substitutions on honest, regular kind-15 inputs.
+[The emitter](../formal/scripts/sumcheck_refinement_vectors.lean) writes [vectors.json](sumcheck_refinement/vectors.json) with schema `pgl-vectors/sumcheck_refinement/v1`, a list of fully qualified theorem names and the six objects below.
+[The STATUS targets](../formal/tests/Exec/ExecSumcheckRefinement.lean) cover four separate substitutions on honest, regular kind-15 inputs.
 The kind-17 file equality requires the dimension bound and column embedding on each group’s Boolean cube.
-[The Rust test](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) replays `separable_key_product`, `structured_main`, `structured_tiles` and `direct_fresh_phase` through the production fast paths.
-For `multi_slice_deferred`, it compares Lean’s `MainRounds.onlineAll` with dense Rust rounds.
+[The Rust test](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) replays `separable_key_product`, `structured_main`, `structured_tiles` and `direct_fresh_phase` through the production fast paths, replays `structured_deferred` through Rust’s fallback path (plus production 65,536-cell `block_vars = 16` deferred fast-path comparisons against independent generic `prove`), and compares `multi_slice_deferred` against dense Rust rounds.
 
 Base words are canonical unsigned JSON integers below q. Extension elements are pairs `[re, im]` with u² = 2.
 Each case has `n` rounds, a fixed tape of `challenges`, an initial `claim` and a `final_value` equal to the last polynomial evaluated at the last challenge.
 Bind low bits first and read coefficients in ascending powers.
-For the first four cases the third Rust return value is `witness_value`, the multilinear opening of the first column.
+For the first five cases the third Rust return value is `witness_value`, the multilinear opening of the first column.
 
 | Object and target | Inputs and comparison |
 |---|---|
 | `separable_key_product` · `SeparableKeyProductRefinement` | For `l = 6`, `b = 2`, the 256 pairs in `values` are block-major. Compare the 64 weighted `lanes` from four `blocks`, then supply those inputs and the 64-entry `form` to the key product prover. Compare eight triples in `rounds`. |
 | `structured_main` · `StructuredTrackerRefinement` | The 1,024-cell slice at 0 spans two 512-cell blocks. The 512-cell slice at 1,024 spans one block. The last 512 cells contribute W·G. Require nine block variables and compare eleven quadruples. |
 | `structured_tiles` · `StructuredTrackerRefinement` | Two 1,024-cell lookup slices at 0 and 1,024. Require ten block variables and compare eleven quadruples. Round zero has nine local pair bits, giving 256 low and two high equality weights. |
+| `structured_deferred` · `StructuredDeferredRefinement` | At `n = 13` and `block_vars = 7` (128-cell chunks), three lookup slices cover binned dispatch (`vars = 12`, `split = 6 = block_vars - 1`, chunks 24..31 deferred), direct dispatch (`vars = 11`, `split = 5`, chunks 8..15 deferred), and an all-deferred slice (`vars = 10`, all 8 chunks deferred), plus 8 outside chunks (chunks 60..63 deferred). Compare thirteen quadruples and cross-check `trackerBindDeferredDispatch` on slice 0. |
 | `multi_slice_deferred` · `MultiSliceMainSubstitution` | A lookup slice and a fresh slice each skip chunks 2 and 3 of four 16-cell chunks. Lean compares `MainRounds.onlineAll` at split 1 with `MainRounds.dense` and `TExpr.prover`. Compare eight quadruples against dense Rust rounds. |
 | `direct_fresh_phase` · `DirectFreshPhaseRefinement` | Two 16-row instances use `lane = [true, false]`, four `alpha` coordinates and scalar `gamma` and `beta`. Check the zero claim, four nine-entry `full_rounds`, four seven-entry `quotient_tails` and two five-entry `final_values`. |
 
-The two structured cases supply 2,048 base cells in `witness`, one chunk of 2,048 extension pairs in `weights` and ten β coordinates.
+The two non-deferred structured cases supply 2,048 base cells in `witness`, one chunk of 2,048 extension pairs in `weights` and ten β coordinates.
+The `structured_deferred` case supplies 8,192 base cells, 8,192 extension weights, twelve β coordinates, per-slice `split` and `deferred_chunks`, and `outside_deferred_chunks`.
 The emitter supplies G directly and takes the remaining columns from `mainTables`.
-The deferred case supplies 256 cells, 256 weights and six β coordinates.
+The `multi_slice_deferred` case supplies 256 cells, 256 weights and six β coordinates.
 Each slice gives its offset, variable count, lookup flag, ξ and λ.
 Each lookup slice uses the first `vars` coordinates of β and the two seven-entry dictionaries.
 The four base challenges τ avoid [−3, 3]. For a lookup cell w, `codes` indexes the dictionaries by w + 3.
 The code array ends at the last lookup cell. The dictionary entries are A = Σ ψₖ/(τₖ − w) and B = Σ ψₖτₖ/(τₖ − w) in `inverse` and `scaled`.
 The summand is W·G + ξ·eq(β, y)·(B − W·A) + λ·A on a lookup slice and W·G elsewhere.
-The deferred case records the first skipped chunk and count per slice. Its `block_vars` describes Lean’s window width.
-`MultiSliceMainSubstitution` substitutes contributions of disjoint lookup and fresh zero-tail windows in Lean.
-It does not model Rust’s `ScaledTracker.deferred_chunks` fast path.
-[weights.rs](../crates/protogalattice/src/tests/compress_argument/weights.rs) checks the 65,536-cell deferred fast path against dense Rust rounds.
+`multi_slice_deferred` records the first skipped chunk and count per slice, with `block_vars` describing Lean’s window width.
+[sumcheck_refinement_vectors.rs](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs), [structured.rs](../crates/protogalattice/src/compress/sumcheck/structured.rs), and [weights.rs](../crates/protogalattice/src/tests/compress_argument/weights.rs) check the 65,536-cell deferred fast path and production tail restoration against independent generic `prove`.
 
 For the direct batch, `matrices[instance][matrix]` lists sparse triples `[row, col, val]` for four 16-by-16 matrices.
 The assignments have constant 1 and state width 1. Use 16 layout elements, 41 digits and head 3, with all 13 private spans set to lane for instance 0 and field for instance 1.

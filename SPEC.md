@@ -597,15 +597,15 @@ For honest, regular registered inputs, the following substitutions preserve the 
   [`halve`](crates/protogalattice/src/compress/ring.rs) multiplies by the field inverse of 2, which exists under the Lean hypothesis `2 ≠ 0`.
   The first block round starts with the lane value times the lane weight.
 * `StructuredTrackerRefinement` (`16520f081bcadcb4`) covers the non-deferred main prover, including the initial claim justified by `honest_sum`, the scaled-inverse tracker, the cubic derived from the running claim and the join to dense rounds.
-* `MultiSliceMainSubstitution` (`3a03ee45da0f46b9`) substitutes the contributions of disjoint lookup and fresh zero-tail windows in Lean for any duplicate-free selection of claims, chunk width and split. Lookup windows require checked zero witnesses and zero-value codes. Fresh windows require zero witnesses and vanishing inverse support. The theorem does not model Rust’s `ScaledTracker.deferred_chunks` fast path.
+* `StructuredDeferredRefinement` (`aee8334aaaefba9e`) extends the non-deferred structured main prover to deferred zero-chunk execution (`ScaledTracker.deferred_chunks`), including low-table deferred-constant initialization (`trackerInitDeferred`), split-round constant rebuild (`trackerBindDeferred`), runtime `dictLen ≤ 2048 ∧ 64 ≤ 2 ^ split` histogram-binned dispatch (`trackerBindDeferredDispatch`) with zero-extended out-of-range codes (`dictAt`), zero-masked local deferred weights (`deferredEntries`), deferred per-block round skipping, join-round restoration through a callback satisfying the folded-weight contract (`restore_eq`), and registered `LookupTail.Window.select` / `MainLane.codes` instantiation. It preserves exact kind-15 bytes, canonical readback, `x.Passes`, and full `CompressedVerifiedFile.checked` acceptance given opening verification.
+* `MultiSliceMainSubstitution` (`3a03ee45da0f46b9`) substitutes the contributions of disjoint lookup and fresh zero-tail windows in Lean for any duplicate-free selection of claims, chunk width and split. Lookup windows require checked zero witnesses and zero-value codes. Fresh windows require zero witnesses and vanishing inverse support.
 
 For kind 17, `DirectFreshPhaseRefinement` (`2897203a24b8a7ac`) preserves the Lean file including the scalar rounds when the packed witness dimension is below q and the supplied base columns embed to each group’s registered columns on its Boolean cube.
 The sender uses base-field rows for the first round and extension-field rows after the first bind.
-Each of the [four targets](formal/tests/Exec/ExecSumcheckRefinement.lean) proves agreement at every valid challenge prefix and the corresponding file substitution.
+Each of the [five targets](formal/tests/Exec/ExecSumcheckRefinement.lean) proves agreement at every valid challenge prefix and the corresponding file substitution.
 The verifier and wire format are unchanged.
 The fixed challenges in `vectors/sumcheck_refinement/vectors.json` are checked independently by `vectors/sumcheck_refinement_check.py` and replayed by `crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs`.
-The `multi_slice_deferred` case compares Lean’s `MainRounds.onlineAll` with dense Rust rounds.
-Rust’s 65,536-cell deferred fast path is checked separately against dense rounds in `crates/protogalattice/src/tests/compress_argument/weights.rs`.
+`structured_deferred` exercises `deferredMainRefinement` across binned (`split = 6`), direct (`split = 5`), all-deferred, and outside deferred chunks in Lean (`block_vars = 7`) and replays through Rust’s fallback path; `crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs`, `crates/protogalattice/src/compress/sumcheck/structured.rs`, and `crates/protogalattice/src/tests/compress_argument/weights.rs` check Rust’s 65,536-cell (`block_vars = 16`) deferred fast path and production tail restoration differentially against generic `prove`.
 
 ## 7. Differences from the paper
 

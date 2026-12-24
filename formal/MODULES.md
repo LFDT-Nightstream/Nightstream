@@ -1638,6 +1638,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ScheduledOptimization.lean](ProtogaLattice/Proofs/Compression/Verifier/ScheduledOptimization.lean): Replacing all three sum-checks of a scheduled kind-15 file
 * [SeparableProduct.lean](ProtogaLattice/Proofs/Compression/Verifier/SeparableProduct.lean): Lane-first separable key products and registered kind-15 files
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
+* [StructuredDeferred.lean](ProtogaLattice/Proofs/Compression/Verifier/StructuredDeferred.lean): Deferred zero-chunk structured main rounds
+* [StructuredDeferredTracker.lean](ProtogaLattice/Proofs/Compression/Verifier/StructuredDeferredTracker.lean): Deferred zero-chunk tracker and histogram-binned dispatch
 * [StructuredTracker.lean](ProtogaLattice/Proofs/Compression/Verifier/StructuredTracker.lean): Structured main rounds from equality tiles and a running claim
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
 

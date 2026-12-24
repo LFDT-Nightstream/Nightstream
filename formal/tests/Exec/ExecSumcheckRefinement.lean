@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.DirectFreshPhase
 import ProtogaLattice.Proofs.Compression.Verifier.SeparableProduct
 import ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
+import ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
 import tests.Meta.AxiomAudit
 
 /-! # Sum-check refinements at the registered file boundary -/
@@ -73,6 +74,40 @@ theorem structuredTrackerRefinement : StructuredTrackerRefinement :=
   ⟨fun L six claim sum => (structuredMainRefinement L six claim sum).prefix_correct,
    @Registered.Inputs.structuredMain_file⟩
 
+/-- Deferred zero-chunk tracker (init, split-round rebuild, runtime `dictLen ≤ 2048 ∧ 64 ≤ 2 ^ split`
+code-binned dispatch with zero-extended out-of-range codes), zero-masked local deferred weights,
+deferred block-skipping rounds, and join-round restoration agree at every prefix and preserve the
+registered kind-15 scheduled file and opening-verified acceptance. -/
+def StructuredDeferredRefinement : Prop :=
+  (∀ {K : Type} [Field K] {n : ℕ} {T : Fin 6 → ℕ → K} {C : Type} [Fintype C]
+    (D : DeferredLayout C n T) (hBlockN : D.blockVars ≤ n) (six : (6 : K) ≠ 0) (claim : K)
+    (sum : claim = combTruth n T mainComb []) (i : Fin n) (pre : Fin i → K),
+    ((deferredMainRefinement D hBlockN six claim sum).prover i pre).toPoly =
+      combRound n T mainComb (List.ofFn pre)) ∧
+  (∀ {e k : ℕ} (x : Registered.Inputs e k) (wr wf : Fin k → Fin (2 ^ 19) → RqC q 64)
+    (ok : x.Honest wr wf), x.Regular wr wf →
+    let p := x.prover wr wf
+    let data := x.bytes (p.replace { p.unchanged with main := x.structuredDeferred wr wf ok })
+    data = x.bytes p ∧ CompressedVerifiedFile.read x.st x.key x.pp data = some (x.file wr wf) ∧
+      x.Passes (x.file wr wf)) ∧
+  ∀ {e k : ℕ} (x : Registered.Inputs e k) (wr wf : Fin k → Fin (2 ^ 19) → RqC q 64)
+    (ok : x.Honest wr wf), x.Regular wr wf →
+    ∀ (verify : CompressedVerifiedFile.VerifyOpening),
+    (let f := x.file wr wf;
+      verify x.key x.row f.draws.sessionBytes
+        (f.requests x.st x.size ScheduledFile.pinnedSeed x.blocks x.spans x.setup rfl rfl x.key)
+        f.arg.opening.2.val = true) →
+    let p := x.prover wr wf
+    CompressedVerifiedFile.checked x.st x.size ScheduledFile.pinnedSeed x.blocks x.spans x.setup
+      rfl rfl x.key verify
+      (x.bytes (p.replace { p.unchanged with main := x.structuredDeferred wr wf ok })) =
+        some (x.file wr wf)
+
+theorem structuredDeferredRefinement : StructuredDeferredRefinement :=
+  ⟨fun D hBlockN six claim sum => (deferredMainRefinement D hBlockN six claim sum).prefix_correct,
+   @Registered.Inputs.structuredDeferred_file,
+   @Registered.Inputs.structuredDeferred_checked⟩
+
 /-- The base-to-extension sender agrees on every valid prefix and preserves the direct file
 when the base tables embed to the registered columns on each group’s Boolean cube. -/
 def DirectFreshPhaseRefinement : Prop :=
@@ -135,6 +170,79 @@ theorem directFreshPhaseRefinement : DirectFreshPhaseRefinement :=
 #guard (DirectFresh.directFreshPhaseSend (m := 1) (n := 1) (fun _ => false)
   (fun c i => if c.2 == some 3 then (i : Base) else 0) (fun _ => 2) 3 5 [] 6) == 3
 
+#guard Id.run do
+  let zi : E := 9
+  let zs : E := 13
+  let codes : ℕ → ℕ := fun j => if j < 4 then j % 3 else 3
+  let scaledDict : ℕ → E := fun k => if k == 3 then zs else (k : E) + 4
+  let t : Fin 6 → ℕ → E := ![
+    fun j => if j < 4 then (j : E) + 1 else 0,
+    fun j => (j : E) * (j : E) + 3,
+    fun j => if j < 8 then 5 * eqAt [2, 3, 7] j else 0,
+    fun j => if j < 4 then (j : E) + 2 else if j < 8 then zi else 0,
+    fun j => if j < 8 then dictAt 4 scaledDict (codes j) else 0,
+    fun j => if j < 8 then 11 else 0]
+  let dl : DeferredLayout Unit 4 t :=
+    { blockVars := 2, blockPos := by decide, slice := fun _ => ⟨0, 3⟩, beta := fun _ => [2, 3, 7],
+      xi := fun _ => 5, lam := fun _ => 11,
+      fits := fun _ => by unfold Slice.Fits; decide,
+      width := fun _ => by decide, size := fun _ => rfl,
+      apart := fun c d ne => (ne (Subsingleton.elim c d)).elim,
+      check := fun _ j hj => by simp [t, show j < 8 from hj],
+      constant := fun _ j hj => by simp [t, show j < 8 from hj],
+      outside := fun j out => by
+        have h : ¬ j < 8 := not_lt.mpr ((out ()).resolve_left (Nat.not_lt_zero _))
+        simp [t, h],
+      outsideInv := fun j out => by
+        have h : ¬ j < 8 := not_lt.mpr ((out ()).resolve_left (Nat.not_lt_zero _))
+        have h4 : ¬ j < 4 := by omega
+        simp [t, h, h4],
+      dictLen := fun _ => 4,
+      codes := fun _ => codes,
+      scaled := fun _ => scaledDict,
+      dict_eq := fun _ j hj => by simp [t, show j < 8 from hj],
+      deferred := fun _ k => if k == 1 then some (zi, zs) else none,
+      outsideDeferred := fun task => task ≥ 2,
+      deferred_slice := fun _ k hk zi' zs' hd j hj => by
+        have hk1 : k = 1 := by
+          simp only [beq_iff_eq] at hd; split_ifs at hd with h; exact h
+        subst hk1
+        simp only [beq_self_eq_true, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at hd
+        obtain ⟨rfl, rfl⟩ := hd
+        dsimp only [t]
+        have hIdx : 0 + (1 * 2 ^ 2 + j) = 4 + j := by omega
+        rw [hIdx]
+        have hGe : ¬ 4 + j < 4 := by omega
+        have hLt : 4 + j < 8 := by omega
+        simp [hGe, hLt, codes, dictAt, scaledDict],
+      deferred_outside := fun task _ hdef j hj => by
+        have hGe : ¬ task * 4 + j < 4 := by
+          simp only [ge_iff_le, decide_eq_true_eq] at hdef; omega
+        simp [t, hGe],
+      restore := fun p j => Compression.Lib.fold p (t 1) j,
+      restore_eq := fun _ _ _ _ _ => rfl }
+  let claim := cubeSum 4 fun j =>
+    t 0 j * (t 1 j - t 2 j * t 3 j) + t 2 j * t 4 j + t 5 j * t 3 j
+  let machine := deferredMainRefinement dl (by decide) (by decide) claim (by
+    simp [combTruth_nil, mainComb, claim])
+  let messages := machine.run (fun _ => 17)
+  let dense := TExpr.prover (TableRounds.columns 4 t) MainRounds.expression
+  -- Check `trackerBindDeferredBinned` with out-of-range codes (99 ≥ dictLen) and `trackerBindDeferredDispatch`.
+  let binnedOk :=
+    let codesOob : ℕ → ℕ := fun j => if j < 2 then j % 3 else if j < 4 then 99 else 3
+    let defM : ℕ → Option E := fun c => if c == 1 then some (dictAt 4 scaledDict 3) else none
+    let tbl := fun j => dictAt 4 scaledDict (codesOob j)
+    let init0 := trackerInitDeferred 1 2 [2, 3, 7] 5 tbl defM
+    let b0 := trackerBindDeferredBinned 1 2 4 [2, 3, 7] codesOob scaledDict defM [] init0 2 17
+    let bD := trackerBindDeferredDispatch 1 2 4 [2, 3, 7] codesOob scaledDict defM [] init0 2 17
+    let bRef := trackerBind 1 [2, 3, 7] tbl [] init0 2 17
+    b0.factor == bRef.factor && b0.active == bRef.active &&
+      bD.factor == bRef.factor && bD.active == bRef.active
+  return binnedOk && (List.finRange 4).all fun i =>
+    let actual := messages i
+    let expected := dense i (fun _ => 17)
+    (List.range 4).all fun j => actual.coeff j == expected.coeff j
+
 end ProtogaLattice.Tests.ExecSumcheckRefinement
 
 #audit_axioms ProtogaLattice.Tests.ExecSumcheckRefinement.multiSliceMainSubstitution
@@ -183,9 +291,9 @@ end ProtogaLattice.Tests.ExecSumcheckRefinement
 #audit_axioms ProtogaLattice.Compression.Verifier.dot_eq private_in ProtogaLattice.Proofs.Compression.Verifier.SeparableProduct
 #audit_axioms ProtogaLattice.Compression.Verifier.blockStage_eq private_in ProtogaLattice.Proofs.Compression.Verifier.SeparableProduct
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.separableKey_file
-#audit_axioms ProtogaLattice.Compression.Verifier.cache_congr private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.read_cache private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.dot_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
+#audit_axioms ProtogaLattice.Compression.Verifier.cache_congr
+#audit_axioms ProtogaLattice.Compression.Verifier.read_cache
+#audit_axioms ProtogaLattice.Compression.Verifier.dot_eq
 #audit_axioms ProtogaLattice.Compression.Verifier.trackerInit_inv
 #audit_axioms ProtogaLattice.Compression.Verifier.eq_snoc private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.bind_cache private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
@@ -200,16 +308,16 @@ end ProtogaLattice.Tests.ExecSumcheckRefinement
 #audit_axioms ProtogaLattice.Compression.Verifier.WciTileAcc.cubic
 #audit_axioms ProtogaLattice.Compression.Verifier.tile_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.outer_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.wci_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
+#audit_axioms ProtogaLattice.Compression.Verifier.wci_eq
 #audit_axioms ProtogaLattice.Compression.Verifier.blockSum_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.combine_cubic private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.eqTiles_wci_eq
-#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.aligned private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.shifted private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.outside_fold private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.roundBeta private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
+#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.aligned
+#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.shifted
+#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.outside_fold
+#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.roundBeta
 #audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.sample_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
-#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.bounds private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
+#audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.bounds
 #audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.join_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.start_ok private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.step_ok private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
@@ -217,3 +325,34 @@ end ProtogaLattice.Tests.ExecSumcheckRefinement
 #audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.leading_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Compression.Verifier.StructuredLayout.message_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.structuredMain_file
+#audit_axioms ProtogaLattice.Tests.ExecSumcheckRefinement.structuredDeferredRefinement
+#audit_axioms ProtogaLattice.Compression.Verifier.trackerInit_congr
+#audit_axioms ProtogaLattice.Compression.Verifier.trackerBind_congr
+#audit_axioms ProtogaLattice.Compression.Verifier.trackerInitDeferred_eq
+#audit_axioms ProtogaLattice.Compression.Verifier.binnedDot_eq
+#audit_axioms ProtogaLattice.Compression.Verifier.trackerBindDeferred_eq
+#audit_axioms ProtogaLattice.Compression.Verifier.trackerBindDeferredBinned_eq
+#audit_axioms ProtogaLattice.Compression.Verifier.trackerBindDeferredDispatch_eq
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.cut_lt_blockVars private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredScaled_const private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredDict_const private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.fold_deferred_chunk private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.fold_outside_deferred private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.outside_inv_fold private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredCombineRound_eq
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.div_two_mul_step private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.cells_step_iff private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.isDeferredCell_step private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.bindLow_deferredEntries private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.isDeferredCell_false_slice private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.isDeferredCell_false_outside private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredStart_ok private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredJoin_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredSample_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredLeading_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredStep_ok private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredEvaluate_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.DeferredLayout.deferredMessage_eq private_in ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
+#audit_axioms ProtogaLattice.Compression.Verifier.MainLane.Batch.zero_cell_inverses
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.structuredDeferred_file
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.structuredDeferred_checked

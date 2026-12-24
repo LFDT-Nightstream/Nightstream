@@ -89,6 +89,8 @@ import ProtogaLattice.Proofs.Compression.Verifier.Run
 import ProtogaLattice.Proofs.Compression.Verifier.ScheduledOptimization
 import ProtogaLattice.Proofs.Compression.Verifier.SeparableProduct
 import ProtogaLattice.Proofs.Compression.Verifier.StructuredTracker
+import ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferredTracker
+import ProtogaLattice.Proofs.Compression.Verifier.StructuredDeferred
 import ProtogaLattice.Proofs.Compression.Verifier.Sum
 import ProtogaLattice.Proofs.Cost.Update
 import ProtogaLattice.Proofs.Cost.Update.Count

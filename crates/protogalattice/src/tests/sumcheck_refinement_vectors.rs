@@ -1,5 +1,6 @@
 //! Differential conformance against Lean's `vectors/sumcheck_refinement/vectors.json`.
 
+use std::vec;
 use std::vec::Vec;
 
 use pgl_arith::{D, E, Fq};
@@ -11,8 +12,8 @@ use crate::circuit::ccs::shape::Profile;
 use crate::compress::key::{SEED, coordinates};
 use crate::compress::layout::Slice;
 use crate::compress::sumcheck::{
-    LookupSlice, StructuredLookup, fast_path_block_vars, prove_key_product, prove_product,
-    prove_structured, weighted_lanes,
+    First, LookupSlice, StructuredLookup, fast_path_block_vars, prove, prove_key_product,
+    prove_product, prove_structured, weighted_lanes,
 };
 use crate::compress::transcript::Rounds;
 use crate::folding::sumcheck::direct::DirectFresh;
@@ -162,6 +163,297 @@ fn structured_main_and_tiles_vectors_match_lean() {
     let root = load_suite();
     check_main_case(&root.sub("structured_main"), false, true);
     check_main_case(&root.sub("structured_tiles"), false, true);
+}
+
+#[test]
+fn structured_deferred_vectors_match_lean_and_exercise_fast_path() {
+    let root = load_suite();
+    check_main_case(&root.sub("structured_deferred"), true, false);
+
+    const CHUNK_VARS: usize = 16;
+    const CHUNK_LEN: usize = 1 << CHUNK_VARS;
+    let mut state = 0x9e37_79b9_7f4a_7c15u64;
+    let mut next_u64 = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        state
+    };
+    let mut next_e = || E { re: fq(next_u64() % pgl_arith::Q), im: fq(next_u64() % pgl_arith::Q) };
+
+    let fold_chunk = |chunk: &[E], point: &[E]| -> [E; 2] {
+        let mut folded = chunk.to_vec();
+        for &ch in point {
+            folded = folded.as_chunks::<2>().0.iter().map(|p| p[0].fused_lerp(p[1], ch)).collect();
+        }
+        assert_eq!(folded.len(), 2);
+        [folded[0], folded[1]]
+    };
+
+    // Case A: 4 chunks (ROUNDS = 18) with distinct per-cell weights, slice 0 (chunks 0..2, chunk 1
+    // deferred), outside chunks 2..4 (chunk 3 deferred), across dict_len = 7, 2048, 2049 and a
+    // zero deferred_const cancellation case (scaled[3] = 0).
+    let rounds_a = 18usize;
+    let total_a = 1 << rounds_a;
+    let mut witness_a = vec![Fq::ZERO; total_a];
+    let mut codes_a = vec![3u16; 2 * CHUNK_LEN];
+    for j in 0..CHUNK_LEN {
+        let c = (j % 7) as u16;
+        codes_a[j] = c;
+        let v = c as i64 - 3;
+        witness_a[j] = if v >= 0 { Fq::reduce(v as u64) } else { Fq::reduce((pgl_arith::Q as i64 + v) as u64) };
+    }
+    for (j, slot) in witness_a.iter_mut().enumerate().take(3 * CHUNK_LEN).skip(2 * CHUNK_LEN) {
+        *slot = Fq::reduce((j % 5 + 1) as u64);
+    }
+    let dense_weights_a: Vec<Vec<E>> = (0..4)
+        .map(|_| (0..CHUNK_LEN).map(|_| next_e()).collect())
+        .collect();
+    let deferred_weights_a: Vec<Vec<E>> = dense_weights_a
+        .iter()
+        .enumerate()
+        .map(|(chunk, w)| if chunk == 1 || chunk == 3 { Vec::new() } else { w.clone() })
+        .collect();
+    let beta_a: Vec<E> = (0..17).map(|_| next_e()).collect();
+    let challenges_a: Vec<E> = (0..rounds_a).map(|_| next_e()).collect();
+    let xi_a = next_e();
+    let lambda_a = next_e();
+
+    for (dict_len, zero_scaled_const) in [(7usize, false), (7usize, true), (2048usize, false), (2049usize, false)] {
+        let inverse: Vec<E> = (0..dict_len).map(|_| next_e()).collect();
+        let mut scaled: Vec<E> = (0..dict_len).map(|_| next_e()).collect();
+        if zero_scaled_const {
+            scaled[3] = E::ZERO;
+        }
+        let eq = crate::compress::weights::Equality::new(&beta_a).scaled(xi_a);
+        let lookup_fn = |cell: usize| -> [E; 4] {
+            let c = usize::from(codes_a[cell]);
+            [eq.at(cell), lambda_a, inverse[c], scaled[c]]
+        };
+        let claim = (0..total_a).fold(E::ZERO, |acc, j| {
+            let w = E::from_base(witness_a[j]);
+            let g = dense_weights_a[j >> CHUNK_VARS][j & (CHUNK_LEN - 1)];
+            let [c, s, a, b] = if j < 2 * CHUNK_LEN { lookup_fn(j) } else { [E::ZERO; 4] };
+            acc + w * (g - c * a) + c * b + s * a
+        });
+        let generic_ref = prove(
+            &mut Fixed(&challenges_a),
+            First {
+                witness: &witness_a,
+                weights: dense_weights_a.clone(),
+                initial: None,
+                span: 2 * CHUNK_LEN,
+                lookup: lookup_fn,
+                lookup_tails: &[],
+            },
+            claim,
+            rounds_a,
+            false,
+            |_, _| {},
+        );
+        let lookup_def = StructuredLookup {
+            codes: &codes_a,
+            slices: vec![LookupSlice {
+                slice: Slice { offset: 0, vars: 17 },
+                beta: &beta_a,
+                xi: xi_a,
+                lambda: lambda_a,
+                inverse,
+                scaled,
+            }],
+        };
+        assert_eq!(
+            fast_path_block_vars(&witness_a, &deferred_weights_a, &lookup_def, rounds_a, true),
+            Some(CHUNK_VARS),
+        );
+        let mut restored_rounds = None;
+        let opt = prove_structured(
+            &mut Fixed(&challenges_a),
+            &witness_a,
+            deferred_weights_a.clone(),
+            lookup_def,
+            claim,
+            rounds_a,
+            true,
+            |point, entries| {
+                restored_rounds = Some(point.len());
+                for chunk in [1usize, 3usize] {
+                    let [g0, g1] = fold_chunk(&dense_weights_a[chunk], point);
+                    assert_ne!(g0, g1);
+                    entries[2 * chunk][1] = g0;
+                    entries[2 * chunk + 1][1] = g1;
+                }
+            },
+            &[],
+        );
+        assert_eq!(restored_rounds, Some(CHUNK_VARS - 1));
+        assert_eq!(opt, generic_ref, "deferred fast path mismatch for dict_len={dict_len}, zero_const={zero_scaled_const}");
+    }
+
+    // Case B: two slices (active slice 0 + all-deferred slice 1) on 4 chunks against generic prove.
+    let mut witness_b = vec![Fq::ZERO; total_a];
+    let mut codes_b = vec![3u16; 3 * CHUNK_LEN];
+    for j in 0..CHUNK_LEN {
+        let c = (j % 7) as u16;
+        codes_b[j] = c;
+        let v = c as i64 - 3;
+        witness_b[j] = if v >= 0 { Fq::reduce(v as u64) } else { Fq::reduce((pgl_arith::Q as i64 + v) as u64) };
+    }
+    let deferred_weights_b: Vec<Vec<E>> = dense_weights_a
+        .iter()
+        .enumerate()
+        .map(|(chunk, w)| if chunk == 1 || chunk == 2 || chunk == 3 { Vec::new() } else { w.clone() })
+        .collect();
+    let inverse_b: Vec<E> = (0..7).map(|_| next_e()).collect();
+    let scaled_b: Vec<E> = (0..7).map(|_| next_e()).collect();
+    let beta_b0: Vec<E> = (0..17).map(|_| next_e()).collect();
+    let beta_b1: Vec<E> = (0..16).map(|_| next_e()).collect();
+    let xi_b0 = next_e();
+    let xi_b1 = next_e();
+    let lam_b0 = next_e();
+    let lam_b1 = next_e();
+    let eq_b0 = crate::compress::weights::Equality::new(&beta_b0).scaled(xi_b0);
+    let eq_b1 = crate::compress::weights::Equality::new(&beta_b1).scaled(xi_b1);
+    let lookup_fn_b = |cell: usize| -> [E; 4] {
+        let c = usize::from(codes_b[cell]);
+        if cell < 2 * CHUNK_LEN {
+            [eq_b0.at(cell), lam_b0, inverse_b[c], scaled_b[c]]
+        } else {
+            [eq_b1.at(cell - 2 * CHUNK_LEN), lam_b1, inverse_b[c], scaled_b[c]]
+        }
+    };
+    let claim_b = (0..total_a).fold(E::ZERO, |acc, j| {
+        let w = E::from_base(witness_b[j]);
+        let g = dense_weights_a[j >> CHUNK_VARS][j & (CHUNK_LEN - 1)];
+        let [c, s, a, b] = if j < 3 * CHUNK_LEN { lookup_fn_b(j) } else { [E::ZERO; 4] };
+        acc + w * (g - c * a) + c * b + s * a
+    });
+    let generic_ref_b = prove(
+        &mut Fixed(&challenges_a),
+        First {
+            witness: &witness_b,
+            weights: dense_weights_a.clone(),
+            initial: None,
+            span: 3 * CHUNK_LEN,
+            lookup: lookup_fn_b,
+            lookup_tails: &[],
+        },
+        claim_b,
+        rounds_a,
+        false,
+        |_, _| {},
+    );
+    let lookup_def_b = StructuredLookup {
+        codes: &codes_b,
+        slices: vec![
+            LookupSlice {
+                slice: Slice { offset: 0, vars: 17 },
+                beta: &beta_b0,
+                xi: xi_b0,
+                lambda: lam_b0,
+                inverse: inverse_b.clone(),
+                scaled: scaled_b.clone(),
+            },
+            LookupSlice {
+                slice: Slice { offset: 2 * CHUNK_LEN, vars: 16 },
+                beta: &beta_b1,
+                xi: xi_b1,
+                lambda: lam_b1,
+                inverse: inverse_b,
+                scaled: scaled_b,
+            },
+        ],
+    };
+    assert_eq!(
+        fast_path_block_vars(&witness_b, &deferred_weights_b, &lookup_def_b, rounds_a, true),
+        Some(CHUNK_VARS),
+    );
+    let opt_b = prove_structured(
+        &mut Fixed(&challenges_a),
+        &witness_b,
+        deferred_weights_b,
+        lookup_def_b,
+        claim_b,
+        rounds_a,
+        true,
+        |point, entries| {
+            for chunk in [1usize, 2usize, 3usize] {
+                let [g0, g1] = fold_chunk(&dense_weights_a[chunk], point);
+                assert_ne!(g0, g1);
+                entries[2 * chunk][1] = g0;
+                entries[2 * chunk + 1][1] = g1;
+            }
+        },
+        &[],
+    );
+    assert_eq!(opt_b, generic_ref_b, "all-deferred slice fast path mismatch");
+
+    // Case C: no remaining joined rounds (`rounds == CHUNK_VARS == 16`), single deferred chunk.
+    let witness_c = vec![Fq::ZERO; CHUNK_LEN];
+    let codes_c = vec![3u16; CHUNK_LEN];
+    let dense_weights_c = vec![dense_weights_a[0].clone()];
+    let deferred_weights_c = vec![Vec::new()];
+    let beta_c: Vec<E> = (0..CHUNK_VARS).map(|_| next_e()).collect();
+    let challenges_c: Vec<E> = (0..CHUNK_VARS).map(|_| next_e()).collect();
+    let inverse_c: Vec<E> = (0..7).map(|_| next_e()).collect();
+    let scaled_c: Vec<E> = (0..7).map(|_| next_e()).collect();
+    let eq_c = crate::compress::weights::Equality::new(&beta_c).scaled(xi_a);
+    let lookup_fn_c = |cell: usize| -> [E; 4] {
+        let c = usize::from(codes_c[cell]);
+        [eq_c.at(cell), lambda_a, inverse_c[c], scaled_c[c]]
+    };
+    let claim_c = (0..CHUNK_LEN).fold(E::ZERO, |acc, j| {
+        let [c, s, a, b] = lookup_fn_c(j);
+        acc + c * b + s * a
+    });
+    let generic_ref_c = prove(
+        &mut Fixed(&challenges_c),
+        First {
+            witness: &witness_c,
+            weights: dense_weights_c.clone(),
+            initial: None,
+            span: CHUNK_LEN,
+            lookup: lookup_fn_c,
+            lookup_tails: &[],
+        },
+        claim_c,
+        CHUNK_VARS,
+        false,
+        |_, _| {},
+    );
+    let lookup_def_c = StructuredLookup {
+        codes: &codes_c,
+        slices: vec![LookupSlice {
+            slice: Slice { offset: 0, vars: CHUNK_VARS },
+            beta: &beta_c,
+            xi: xi_a,
+            lambda: lambda_a,
+            inverse: inverse_c,
+            scaled: scaled_c,
+        }],
+    };
+    assert_eq!(
+        fast_path_block_vars(&witness_c, &deferred_weights_c, &lookup_def_c, CHUNK_VARS, true),
+        Some(CHUNK_VARS),
+    );
+    let mut restored_c = false;
+    let opt_c = prove_structured(
+        &mut Fixed(&challenges_c),
+        &witness_c,
+        deferred_weights_c,
+        lookup_def_c,
+        claim_c,
+        CHUNK_VARS,
+        true,
+        |point, entries| {
+            restored_c = true;
+            let [g0, g1] = fold_chunk(&dense_weights_c[0], point);
+            assert_ne!(g0, g1);
+            entries[0][1] = g0;
+            entries[1][1] = g1;
+        },
+        &[],
+    );
+    assert!(restored_c);
+    assert_eq!(opt_c, generic_ref_c, "no-remaining-joined-rounds deferred fast path mismatch");
 }
 
 #[test]

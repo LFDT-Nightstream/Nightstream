@@ -16,6 +16,12 @@ THEOREMS = [
     "ProtogaLattice.Exec.Refinement.prefix_correct",
     INPUTS + "separableKey_file",
     INPUTS + "structuredMain_file",
+    "ProtogaLattice.Compression.Verifier.trackerInitDeferred_eq",
+    "ProtogaLattice.Compression.Verifier.trackerBindDeferred_eq",
+    "ProtogaLattice.Compression.Verifier.trackerBindDeferredBinned_eq",
+    "ProtogaLattice.Compression.Verifier.trackerBindDeferredDispatch_eq",
+    INPUTS + "structuredDeferred_file",
+    INPUTS + "structuredDeferred_checked",
     "ProtogaLattice.Compression.Verifier.MainRounds.onlineAll_toSpec",
     INPUTS + "multiSlice_optimized_file",
     DIRECT + "directFreshPhase_agrees",
@@ -197,19 +203,78 @@ def check_direct(v):
     check([pairs(xs, 5) for xs in array(v["final_values"], 2)] == [end[2:7], end[8:13]], "named values")
 
 
+def check_structured_deferred(v):
+    n = 13
+    size = 1 << n
+    block_vars = 7
+    block_len = 1 << block_vars
+    offsets = (0, 4096, 6144)
+    widths = (12, 11, 10)
+    expected_splits = (6, 5, 5)
+    expected_def = (list(range(24, 32)), list(range(8, 16)), list(range(0, 8)))
+    keys(v, COMMON + "rounds witness_value deferred block_vars bound slices "
+         "outside_deferred_chunks beta tau psi inverse scaled codes witness weights")
+    check(v["deferred"] is True, "structured_deferred path")
+    check(words([v["block_vars"], v["bound"]], 2) == [block_vars, 3], "deferred dims")
+    w = words(v["witness"], size)
+    g = pairs(array(v["weights"], 1)[0], size)
+    tau, psi = words(v["tau"], 4), pairs(v["psi"], 4)
+    inverse, scaled = [], []
+    for x in range(-3, 4):
+        terms = [e_scale(pow(t - x, -1, Q), weight) for t, weight in zip(tau, psi, strict=True)]
+        inverse.append(total(terms))
+        scaled.append(total(e_scale(t, term) for t, term in zip(tau, terms, strict=True)))
+    check(inverse == pairs(v["inverse"], 7) and scaled == pairs(v["scaled"], 7), "deferred lookup dicts")
+    codes = words(v["codes"], 7168)
+    check(all(code < 7 and w[i] == (code - 3) % Q for i, code in enumerate(codes)), "deferred codes")
+    beta = pairs(v["beta"], max(widths))
+    checks, constants = [ZERO]*size, [ZERO]*size
+    for j, s in enumerate(array(v["slices"], 3)):
+        keys(s, "offset vars split lookup xi lambda deferred_chunks")
+        start = offsets[j]
+        length = 1 << widths[j]
+        check(words([s["offset"], s["vars"], s["split"]], 3) == [start, widths[j], expected_splits[j]],
+              "deferred slice align/split")
+        check(s["split"] == min(widths[j] // 2, block_vars - 1), "deferred split formula")
+        check(s["lookup"] is True, "deferred slice lookup")
+        def_chunks = words(s["deferred_chunks"], len(expected_def[j]))
+        check(def_chunks == expected_def[j], "deferred chunk list")
+        for ck in def_chunks:
+            c0 = start + ck * block_len
+            check(all(x == 0 for x in w[c0:c0 + block_len]), "deferred slice chunk zero witness")
+            check(all(code == 3 for code in codes[c0:c0 + block_len]), "deferred slice chunk zero code")
+        xi, lam = pair(s["xi"]), pair(s["lambda"])
+        checks[start:start+length] = [e_mul(xi, b) for b in equality(beta[:widths[j]])]
+        constants[start:start+length] = [lam]*length
+    outside_def = words(v["outside_deferred_chunks"], 4)
+    check(outside_def == [60, 61, 62, 63], "outside deferred chunks")
+    for ck in outside_def:
+        check(all(x == 0 for x in w[ck * block_len:(ck + 1) * block_len]), "outside deferred chunk zero")
+    check(any(x != 0 for x in w[56 * block_len:60 * block_len]), "outside active chunks nonzero")
+
+    def gate(x, weight, e, a, b, lam):
+        return e_add(e_mul(x, weight), e_add(e_mul(e, e_sub(b, e_mul(x, a))), e_mul(lam, a)))
+
+    def lookup(table):
+        return [table[c] for c in codes] + [ZERO]*(size - len(codes))
+
+    replay(v, n, 4, [[(x, 0) for x in w], g, checks, lookup(inverse), lookup(scaled), constants], gate)
+
+
 def main():
     raw = (ROOT / PATH).read_bytes()
     data = json.loads(raw)
-    keys(data, "schema theorems separable_key_product structured_main structured_tiles multi_slice_deferred direct_fresh_phase")
+    keys(data, "schema theorems separable_key_product structured_main structured_tiles structured_deferred multi_slice_deferred direct_fresh_phase")
     check(data["schema"] == "pgl-vectors/sumcheck_refinement/v1", "schema")
     check(data["theorems"] == THEOREMS, "Lean theorems")
     check_key(data["separable_key_product"])
     check_main(data["structured_main"], 9, (10, 9))
     check_main(data["structured_tiles"], 10, (10, 10))
+    check_structured_deferred(data["structured_deferred"])
     check_main(data["multi_slice_deferred"], 4, (6, 6))
     check_direct(data["direct_fresh_phase"])
     check(parse(MANIFEST.read_text()).get(PATH) == hashlib.sha256(raw).hexdigest(), "manifest pin")
-    print("sumcheck_refinement: 42 dense rounds, quotient tails, terminal values and manifest match")
+    print("sumcheck_refinement: 55 dense rounds, quotient tails, terminal values and manifest match")
 
 
 if __name__ == "__main__":

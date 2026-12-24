@@ -127,24 +127,26 @@ Rust returns a challenge error before using the point. The power identity in `Al
 
 ## Compression prover refinements
 
-[The four targets](tests/Exec/ExecSumcheckRefinement.lean) prove per-round agreement and file substitution in Lean.
-The three kind-15 file results assume honest and regular registered inputs.
+[The five targets](tests/Exec/ExecSumcheckRefinement.lean) prove per-round agreement and file substitution in Lean.
+The four kind-15 file results assume honest and regular registered inputs.
 `SeparableKeyProductRefinement` recovers the quadratic from its values at 0 and 2 and the incoming claim when 2 is invertible.
 The first block claim is the lane value times its weight.
 `StructuredTrackerRefinement` covers non-deferred main rounds with the initial claim justified by `honest_sum` when lookup challenges avoid the tables.
+`StructuredDeferredRefinement` covers Rust’s `ScaledTracker.deferred_chunks` fast path inside a single proved round machine (`deferredMainRefinement`): low-table deferred-constant initialization (`trackerInitDeferred`), runtime `dictLen ≤ 2048 ∧ 64 ≤ 2 ^ split` dispatch (`trackerBindDeferredDispatch`) between histogram-binned (`trackerBindDeferredBinned`) and direct (`trackerBindDeferred`) split-round rebuilds with zero-extended out-of-range codes (`dictAt`), zero-masked local deferred weights (`deferredEntries`), deferred per-block round skipping, zero-initialized outside lookup inverses (`outsideInv`), and join-round restoration via a callback satisfying the folded-weight contract (`restore_eq`).
+The registered instantiation (`MainLane.Batch.deferredLayout`) wires `LookupTail.Window.select` and `MainLane.codes`, preserves exact kind-15 bytes, canonical readback, `x.Passes`, and full `CompressedVerifiedFile.checked` acceptance given opening verification, and supplies `fold p (T 1)` as the restoration callback.
+Lean does not model Rust’s production key/equality weight-reconstruction function (`weights::restore_tails` in `crates/protogalattice/src/compress/weights.rs`) or Rust’s rayon parallel reduction and thread scheduling; `DeferredLayout` also permits general zero-chunk masks strictly generalizing Rust’s suffix-only eligibility.
 `MultiSliceMainSubstitution` is a Lean-side theorem about the contributions of disjoint lookup and fresh zero-tail windows for duplicate-free selections, arbitrary chunk widths and splits.
-It does not model Rust’s `ScaledTracker.deferred_chunks` fast path.
 `DirectFreshPhaseRefinement` assumes the registered kind-17 dimension bound and equality of embedded base tables and registered extension columns on each group’s Boolean cube.
 It does not construct those tables from the registered setup.
 The Lean DirectFresh model omits Rust’s `seventh_endpoint_samples(moments)` kernel, the range3 and range4 calls to `extend`, and the `ProveError::RoundSum` abort.
 
 [The vectors](../vectors/sumcheck_refinement/vectors.json) use fixed challenge tapes and a small satisfied degree-seven CCS.
-[Python](../vectors/sumcheck_refinement_check.py) checks the algebra independently, and [the Rust replay](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) checks both structured dispatch widths and `ProveError::RoundSum` rejection on a mutated direct-fresh witness.
+[Python](../vectors/sumcheck_refinement_check.py) checks the algebra independently (55 dense rounds), and [the Rust replay](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) checks non-deferred structured dispatch, replays Lean’s `structured_deferred` trace through fallback, compares Rust’s production 65,536-cell (`block_vars = 16`) deferred fast path (`fast_path_block_vars == Some(16)`) against independent generic `prove` across `dict_len ∈ {7, 2048, 2049}`, exact-zero deferred constants, an all-deferred slice, and zero remaining joined rounds with distinct half-chunk restored weights, and checks `ProveError::RoundSum` rejection on a mutated direct-fresh witness.
 `structured_main` exercises a multi-block lookup slice at `block_vars = 9`.
 The current round consumes one bit, so `structured_tiles` uses `block_vars = 10` for two levels of equality weights.
-At `block_vars = 16`, [structured.rs](../crates/protogalattice/src/compress/sumcheck/structured.rs) and [weights.rs](../crates/protogalattice/src/tests/compress_argument/weights.rs) test parallel chunking and binned rebuilds against dense rounds separately.
+`structured_deferred` exercises `deferredMainRefinement` and `trackerBindDeferredDispatch` at `n = 13`, `block_vars = 7` across binned (`split = 6 = block_vars - 1`), direct (`split = 5`), all-deferred, and outside deferred chunks.
+At `block_vars = 16`, [structured.rs](../crates/protogalattice/src/compress/sumcheck/structured.rs), [weights.rs](../crates/protogalattice/src/tests/compress_argument/weights.rs), and [sumcheck_refinement_vectors.rs](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) test parallel chunking, deferred zero-chunk skipping, production `weights::restore_tails`, and both binned and unbinned rebuilds against independent generic `prove`.
 `multi_slice_deferred` compares Lean’s `MainRounds.onlineAll` with dense Rust rounds on 16-cell windows.
-`crates/protogalattice/src/tests/compress_argument/weights.rs` checks Rust’s 65,536-cell deferred fast path differentially against dense rounds.
-The shared dense reference connects the comparisons only on the inputs each test exercises.
+The shared dense reference connects the comparisons only on the inputs each test exercises; Rust’s `weights::restore_tails` key/equality reconstruction and rayon parallel reduction/scheduling remain outside Lean.
 
 [Premise inventory](STATUS.md) · [Project trust boundaries](../TRUST.md) · [Paper errata](../paper/errata.md)

@@ -9,26 +9,26 @@ open Finset hiding fold fold_const
 
 variable {K : Type} [Field K] {n : ℕ}
 
-private def cache (bits : ℕ) (t : ℕ → K) : Array K :=
+def cache (bits : ℕ) (t : ℕ → K) : Array K :=
   Array.ofFn fun i : Fin (2 ^ bits) => t i.val
 
-private def readCell (a : Array K) (i : ℕ) : K := a[i]?.getD 0
+def readCell (a : Array K) (i : ℕ) : K := a[i]?.getD 0
 
 omit [Field K] in
-private theorem cache_congr {bits : ℕ} {t u : ℕ → K} (h : ∀ i < 2 ^ bits, t i = u i) :
+theorem cache_congr {bits : ℕ} {t u : ℕ → K} (h : ∀ i < 2 ^ bits, t i = u i) :
     cache bits t = cache bits u := by
   unfold cache
   exact congrArg Array.ofFn (funext fun i => h i i.isLt)
 
-private theorem read_cache {bits i : ℕ} (t : ℕ → K) (h : i < 2 ^ bits) :
+theorem read_cache {bits i : ℕ} (t : ℕ → K) (h : i < 2 ^ bits) :
     readCell (cache bits t) i = t i := by
   simp [readCell, cache, h]
 
-private def dot (p : List K) : (ℕ → K) → K :=
+def dot (p : List K) : (ℕ → K) → K :=
   let eq := cache p.length (eqAt p)
   fun t => ∑ j ∈ range (2 ^ p.length), readCell eq j * t j
 
-private theorem dot_eq (p : List K) (t : ℕ → K) : dot p t = mle p t := by
+theorem dot_eq (p : List K) (t : ℕ → K) : dot p t = mle p t := by
   rw [dot, mle_eq_cubeSum, cubeSum_eq_sum_range]
   exact sum_congr rfl fun _ h => by rw [read_cache _ (mem_range.mp h)]
 
@@ -252,7 +252,7 @@ def eqTilesForRound (rest : List K) (localBits : ℕ) (w a : ℕ → K) (x : K) 
   outer rest localBits fun block start =>
     outer block (min 8 block.length) fun lo offset => (tile lo (start+offset) w a).finish x
 
-private theorem wci_eq (rest : List K) (l : ℕ) (h : l ≤ rest.length) (w a : ℕ → K) (x : K) :
+theorem wci_eq (rest : List K) (l : ℕ) (h : l ≤ rest.length) (w a : ℕ → K) (x : K) :
     eqTilesForRound rest l w a x =
       ∑ j ∈ range (2 ^ rest.length), eqAt rest j * (bindLow x w j * bindLow x a j) := by
   apply outer_eq _ _ h
@@ -367,18 +367,18 @@ namespace StructuredLayout
 
 variable (L : StructuredLayout C n T)
 
-private def cut (c : C) := min ((L.slice c).vars / 2) (L.blockVars - 1)
+def cut (c : C) := min ((L.slice c).vars / 2) (L.blockVars - 1)
 
-private def base (s : Slice) (i : ℕ) := s.offset / 2 ^ s.vars * 2 ^ (s.vars - i)
+def base (s : Slice) (i : ℕ) := s.offset / 2 ^ s.vars * 2 ^ (s.vars - i)
 
-private def cells (s : Slice) (i : ℕ) := Ico (base s i) (base s i + 2 ^ (s.vars-i))
+def cells (s : Slice) (i : ℕ) := Ico (base s i) (base s i + 2 ^ (s.vars-i))
 
-private theorem aligned (c : C) {i : ℕ} (h : i ≤ L.blockVars) :
+theorem aligned (c : C) {i : ℕ} (h : i ≤ L.blockVars) :
     base (L.slice c) i * 2 ^ i = (L.slice c).offset := by
   rw [base, mul_assoc, ← pow_add, Nat.sub_add_cancel (h.trans (L.width c)),
     Nat.div_mul_cancel (L.fits c).1]
 
-private theorem shifted (c : C) (h : point.length ≤ L.blockVars) (k : Fin 6) :
+theorem shifted (c : C) (h : point.length ≤ L.blockVars) (k : Fin 6) :
     (fun j => fold point (T k) (base (L.slice c) point.length + j)) =
       fold point (Scaled.sliceTables T (L.slice c) k) := by
   funext j
@@ -388,7 +388,7 @@ private theorem shifted (c : C) (h : point.length ≤ L.blockVars) (k : Fin 6) :
   rw [Scaled.sliceTables, ← L.aligned c h]
   ring_nf
 
-private theorem outside_fold {j : ℕ} (h : point.length ≤ L.blockVars)
+theorem outside_fold {j : ℕ} (h : point.length ≤ L.blockVars)
     (out : ∀ c, j ∉ cells (L.slice c) point.length) :
     fold point (T 2) j = 0 ∧ fold point (T 4) j = 0 ∧ fold point (T 5) j = 0 := by
   have zero (u : ℕ) := L.outside (u + 2 ^ point.length * j)
@@ -416,10 +416,10 @@ private theorem outside_fold {j : ℕ} (h : point.length ≤ L.blockVars)
 private def entries (U : Fin 6 → ℕ → K) : Fin 6 → ℕ → K :=
   ![U 0, U 1, fun _ => 0, U 3, fun _ => 0, fun _ => 0]
 
-private def Tracks (p : List K) (ts : C → TrackerState K) : Prop :=
+def Tracks (p : List K) (ts : C → TrackerState K) : Prop :=
   ∀ c, TrackerInv (L.cut c) (L.beta c) (L.xi c) (Scaled.sliceTables T (L.slice c) 4) p (ts c)
 
-private theorem roundBeta (c : C) (h : point.length < L.blockVars) :
+theorem roundBeta (c : C) (h : point.length < L.blockVars) :
     ∃ b rest, L.beta c = (L.beta c).take point.length ++ b :: rest ∧
       (L.beta c).drop point.length = b :: rest ∧
       ((L.beta c).take point.length).length = point.length ∧
@@ -483,7 +483,7 @@ private def join (i : ℕ) (U : Fin 6 → ℕ → K) (ts : C → TrackerState K)
     lookup (fun c => readCell (ts c).active), lookup (fun c _ => L.lam c)]
 
 omit [Fintype C] in
-private theorem bounds {i j : ℕ} (hi : i ≤ L.blockVars) (c : C) (hc : j ∈ cells (L.slice c) i) :
+theorem bounds {i j : ℕ} (hi : i ≤ L.blockVars) (c : C) (hc : j ∈ cells (L.slice c) i) :
     (L.slice c).offset ≤ j * 2 ^ i ∧ j * 2 ^ i < (L.slice c).offset + 2 ^ (L.slice c).vars := by
   obtain ⟨lo, high⟩ := mem_Ico.mp hc
   have top := Nat.mul_lt_mul_of_pos_right high (show 0 < 2 ^ i by positivity)

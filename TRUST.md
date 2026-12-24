@@ -366,23 +366,24 @@ These cases leave transcript binding, key registration and opening verification 
 ### Compression sum-check provers
 
 [The registered substitutions](formal/tests/Exec/ExecSumcheckRefinement.lean) establish per-round agreement and file equality within Lean.
-On honest, regular kind-15 inputs, `SeparableKeyProductRefinement` covers the lane-first key product and `StructuredTrackerRefinement` covers the non-deferred structured main prover.
+On honest, regular kind-15 inputs, `SeparableKeyProductRefinement` covers the lane-first key product, `StructuredTrackerRefinement` covers the non-deferred structured main prover, and `StructuredDeferredRefinement` covers the deferred zero-chunk structured main prover (`ScaledTracker.deferred_chunks` with runtime `dictLen ≤ 2048 ∧ 64 ≤ 2 ^ split` histogram-binned dispatch, zero-extended out-of-range codes, zero-masked local deferred weights, deferred per-block skipping, and join-round restoration via a callback satisfying the folded-weight contract `restore_eq`).
+The registered deferred instantiation wires `LookupTail.Window.select` and `MainLane.codes` and instantiates the restoration callback with the mathematical folded weights `fold p (T 1)`; Lean does not model Rust’s key/equality tail-weight reconstruction routine (`weights::restore_tails` in `crates/protogalattice/src/compress/weights.rs`) or Rust’s rayon parallel reduction.
 The key prover requires a true initial sum and invertible 2.
 For lookup challenges outside the tables, `honest_sum` identifies the structured prover’s initial claim with its table sum.
 The replacement uses the original main prover for other challenges, which `Regular.lookup` excludes on the registered transcript.
 `MultiSliceMainSubstitution` is a Lean-side theorem about the contributions of disjoint lookup and fresh zero-tail windows.
-It does not model Rust’s `ScaledTracker.deferred_chunks` fast path.
 For kind 17, `DirectFreshPhaseRefinement` assumes the packed witness dimension fits the field and the supplied base tables embed to the registered columns on each group’s Boolean cube.
 `DirectBatch.columns` adds known terms and weighted sums over the extension field, so embedding W alone does not establish this equality.
 The Lean DirectFresh model omits Rust’s `seventh_endpoint_samples(moments)` kernel, the range3 and range4 calls to `extend`, and the `ProveError::RoundSum` abort.
 
 The [Lean emitter](formal/scripts/sumcheck_refinement_vectors.lean) compares executable provers with reference rounds on fixed challenges.
 [Python](vectors/sumcheck_refinement_check.py) independently reconstructs every round and terminal evaluation in [vectors.json](vectors/sumcheck_refinement/vectors.json).
-[The Rust replay](crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) checks structured dispatch and rejects an altered direct-fresh assignment with `ProveError::RoundSum`.
-The comparisons with larger Rust runs use dense rounds as a common reference.
+[The Rust replay](crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) checks non-deferred structured dispatch, replays Lean’s `structured_deferred` fixture through fallback, compares Rust’s production 65,536-cell (`block_vars = 16`) deferred fast path against independent generic `prove` across `dict_len ∈ {7, 2048, 2049}`, exact-zero deferred constant, an all-deferred slice, and zero remaining joined rounds, and rejects an altered direct-fresh assignment with `ProveError::RoundSum`.
+The comparisons with larger Rust runs use generic dense rounds as a common reference.
 
-* `structured_main` spans two 512-cell blocks in the first lookup slice. Round zero has eight local pair bits. `structured_tiles` uses 1,024-cell blocks to exercise the two-level tile with 256 low and two high weights. Rust tests in [structured.rs](crates/protogalattice/src/compress/sumcheck/structured.rs) and [weights.rs](crates/protogalattice/src/tests/compress_argument/weights.rs) cover parallel chunking and binned rebuilds at `block_vars = 16`.
-* `multi_slice_deferred` compares Lean’s `MainRounds.onlineAll` on 16-cell windows with dense Rust rounds. The 65,536-cell deferred fast path is checked differentially against dense rounds in `crates/protogalattice/src/tests/compress_argument/weights.rs`.
+* `structured_main` spans two 512-cell blocks in the first lookup slice. Round zero has eight local pair bits. `structured_tiles` uses 1,024-cell blocks to exercise the two-level tile with 256 low and two high weights.
+* `structured_deferred` exercises `deferredMainRefinement` at `block_vars = 7` (`n = 13`) across binned (`split = 6 = block_vars - 1`), direct (`split = 5`), all-deferred, and outside deferred chunks; because Rust’s deferred fast path requires `block_vars = 16`, Rust replays `structured_deferred` through fallback and checks the `block_vars = 16` deferred fast path and production `weights::restore_tails` against independent generic `prove` in [sumcheck_refinement_vectors.rs](crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs), [structured.rs](crates/protogalattice/src/compress/sumcheck/structured.rs), and [weights.rs](crates/protogalattice/src/tests/compress_argument/weights.rs).
+* `multi_slice_deferred` compares Lean’s `MainRounds.onlineAll` on 16-cell windows with dense Rust rounds.
 
 The emitter supplies test inputs and serializes results outside the proofs.
 The fixed challenges leave transcript generation and memory layout outside these comparisons.

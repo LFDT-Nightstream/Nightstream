@@ -142,7 +142,7 @@ roots = [
   "tests.V1R.AccVerifierR",
   "tests.V1R.RStepCount",
   "tests.V1RIdeal.RStepIdealCount",
-  "tests.V1R.RStepCount",
+  "tests.V1R.RStepCount", "tests.V1R.TwoSlotRInstance",
   "tests.V1R.TwoSlotRSteps",
   "tests.V1R.TwoSlotRRun",
   "tests.V1R.TwoSlotRNonVacuity",

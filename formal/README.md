@@ -1077,6 +1077,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CCS.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CCS.lean): The two-slot step circuits' CCS reads through its link rows
 * [Layout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Layout.lean): The two-slot step circuits as CCS data, and their layouts
 * [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
+* [RLayout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RLayout.lean): The step circuits of variant R as CCS data, and their layouts
+* [RStep.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RStep.lean): The step circuit of variant R over a fold verifier of its kind, as a formal circuit
 * [RefreshCheck.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshCheck.lean): The refresh step's checks on the lane cube, as formal circuits
 * [RefreshFold.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshFold.lean): The refresh step's fold of `K + 1` instances, as a formal circuit
 * [RefreshGadget.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshGadget.lean): The refresh fold verifier of the two-slot step circuit
@@ -1697,6 +1699,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Event.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Event.lean): A stage's bad squeeze is a squeeze event of the run
 * [Fixed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Fixed.lean): The bad set of a squeeze is fixed when the squeeze is made
 * [Link.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Link.lean): An accepted proof of the compiled step is a play of the step's game
+* [OnSystem.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/OnSystem.lean): The compiled verifier reads the equation system through the dummy claim alone
 * [Parse.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Parse.lean): The absorbed blocks name one stage of the compiled transcript
 * [Path.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Path.lean): The path of the step's game that an accepting transcript follows
 * [Play.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Play.lean): Playing the step's game against challenges that are functions of the messages
@@ -2174,6 +2177,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccVerifierRead.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierRead.lean): What an assignment names for the compiled verifier's circuit
 * [AccVerifierSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierSound.lean): Soundness of the compiled verifier's circuit
 * [Complete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Complete.lean): Completeness of the two-slot step circuits for their layouts
+* [RStepCert.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepCert.lean): The two kinds' updates fill their columns
+* [RStepComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepComplete.lean): Completeness of the step circuits of variant R for their layouts
+* [RStepFill.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepFill.lean): The prover's assignment of a step circuit of variant R
+* [RStepGadgets.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepGadgets.lean): The meaning of the parts of variant R's step circuit
+* [RStepPre.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepPre.lean): The precondition of variant R's step circuit
+* [RStepSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSize.lean): The size of the step circuits of variant R
+* [RStepSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSound.lean): Soundness of the step circuits of variant R for their layouts
 * [Ranged.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Ranged.lean): The step circuits' layouts read depths below `q`
 * [RefreshSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RefreshSize.lean): The refresh step circuit: its size
 * [Size.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Size.lean): The two-slot step circuit: its size
@@ -3539,6 +3549,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Fields.lean](ProtogaLattice/Spec/Accumulation/Hash/Fields.lean): The base field and the challenge field
 * [Game.lean](ProtogaLattice/Spec/Accumulation/Hash/Game.lean): One step of hash-based accumulation as a public-coin game
 * [Instance.lean](ProtogaLattice/Spec/Accumulation/Hash/Instance.lean): The accumulation relation on a hash tree and a Reed-Solomon code
+* [OnSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/OnSystem.lean): A compiled step on another equation system
 * [PartialFold.lean](ProtogaLattice/Spec/Accumulation/Hash/PartialFold.lean): Partial folds of a family
 * [PolyFn.lean](ProtogaLattice/Spec/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree in one variable
 * [Relation.lean](ProtogaLattice/Spec/Accumulation/Hash/Relation.lean): The accumulation relation of hash-based accumulation
@@ -3901,6 +3912,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PremiseAudit.lean](tests/Meta/PremiseAudit.lean): Claims theorem and premise audit command
 * [PremiseCensus.lean](tests/Meta/PremiseCensus.lean): Explicit claims and their checked premise list
 * [ProfileReductionAxioms.lean](tests/Meta/ProfileReductionAxioms.lean): Axiom checks for security reductions and machine costs
+* [RStepAxioms.lean](tests/Meta/RStepAxioms.lean): Axiom audit for the step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
@@ -4025,6 +4037,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccVerifierR.lean](tests/V1R/AccVerifierR.lean): The verifier's circuit at the compiled step of variant R
 * [AccumulationCompiledR.lean](tests/V1R/AccumulationCompiledR.lean): The compiled accumulation step at variant R's sizes
 * [AccumulationStepR.lean](tests/V1R/AccumulationStepR.lean): One accumulation step at variant R's sizes
+* [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
 <!-- /module-index -->
 
 </details>

@@ -18,7 +18,9 @@ for every encoding.
 `two_slot_ideal_extractor` is the same for the extractor of the ideal scheme of variant R
 (`VariantR.idealExtractionOf`). `two_slot_certificate_extractor` does not state it: the two
 extractors are different functions on different claims. `VariantR.ideal_knowledgeSound_trace`
-bounds no running time. The proposition is unproved for every encoding.
+bounds no running time. The proposition is unproved for every encoding. It has content only for
+encodings that hide nothing: an output encoding that determines the extraction, and an input
+encoding that is short and does not hold the extraction.
 -/
 
 namespace ProtogaLattice.Claims.OpenCost
@@ -54,9 +56,18 @@ variant R from a trace and a claim with its exported certificates, within `time`
 the length of its input. The encodings of the input and of the extraction are parameters and
 nothing is asked of them. The proposition has content only for an output encoding that
 determines the extraction and an input encoding no longer than a polynomial in the trace and the
-certificates. The function to compute is fixed by the parameters `R`, `lay`, `C₀` and `ec`. The
-layouts and the corrector `ec` may be any functions, and nothing here asks that a machine
-computes them. -/
+certificates, and that does not itself hold the extraction: an input encoding that writes the
+extraction makes the machine a copy. The function to compute is fixed by the parameters `R`,
+`lay`, `C₀` and `ec`. The layouts and the corrector `ec` may be any functions, and nothing here
+asks that a machine computes them.
+
+Scope. The instance is fixed and there is no seed, and this needs none: the machine has to
+compute one given function on every input, so a machine that holds one answer in its control
+computes it only if the output encoding does not determine the extraction. The proposition
+bounds the extractor's time and says nothing of how often it returns a collision
+(`OpenSecurity.two_slot_ideal_sponge_collision`). It is about the ideal scheme's extractor, which
+reads a trace of permutation calls. The deployed scheme has no such trace, and
+`OpenSecurity.two_slot_recursion_transfer` asks for an extractor of its own within a profile. -/
 def two_slot_ideal_extractor {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (NonSquare q r)] [NeZero N] {K : Type}
     [Field K] [Algebra (ZMod q) K] [DecidableEq K] {rt cp ν lam l₂ sp tq ρ : ℕ}

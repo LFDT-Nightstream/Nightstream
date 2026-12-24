@@ -70,6 +70,7 @@ roots = [
   "tests.Meta.AccumulationCompiledPathAxioms",
   "tests.Meta.AccumulationCompiledBridgeAxioms",
   "tests.Meta.AccumulationCompiledCountAxioms",
+  "tests.Meta.AccumulationCompiledParseAxioms",
   "tests.Meta.CorrelatedAgreementAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",

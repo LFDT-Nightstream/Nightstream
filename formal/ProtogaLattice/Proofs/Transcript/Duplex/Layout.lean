@@ -3,6 +3,9 @@ import ProtogaLattice.Proofs.Transcript.Duplex.Trace
 /-! # Recovering sponge operations from the clear-rate blocks of a fixed schedule -/
 
 namespace ProtogaLattice.RoK.Duplex.Layout
+
+universe u
+
 variable {F : Type*} [AddLeftCancelMonoid F] {r c : ℕ}
 
 inductive Atom (F : Type*)
@@ -168,7 +171,7 @@ def compileOp : SpongeOp F → List (Atom F)
 
 def compile (ops : List (SpongeOp F)) := ops.flatMap compileOp
 
-theorem bind_assoc_atom.{u} {T V : Type*} {α β γ : Type u} (P : OracleComp T V α) (f : α → OracleComp T V β)
+theorem bind_assoc_atom {T V : Type*} {α β γ : Type u} (P : OracleComp T V α) (f : α → OracleComp T V β)
     (g : β → OracleComp T V γ) : (P >>= f) >>= g = P >>= (fun x => f x >>= g) := by
   induction P with
   | pure => rfl
@@ -186,7 +189,7 @@ theorem exec_write (s : DState F r c) (xs : List F) :
     simp only [List.map_cons,execAtoms,List.foldlM_cons,atomProg]
     exact congrArg (fun f => absorbOne s x >>= f) (funext ih)
 
-theorem map_bind_atom.{u} {T V : Type*} {α β : Type u} (f : α → β) (x : OracleComp T V α) :
+theorem map_bind_atom {T V : Type*} {α β : Type u} (f : α → β) (x : OracleComp T V α) :
     f <$> x = (x >>= fun a => pure (f a)) := rfl
 
 theorem exec_read (s : DState F r c) (n : ℕ) :

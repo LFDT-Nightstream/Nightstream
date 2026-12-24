@@ -12,9 +12,10 @@ decider accepts. Paper: ePrint 2025/753, Definition 10.2.
 
 Everything here is about one permutation `σ` and one trace `tr` of it. No probability.
 
-* `run_verifyAll`, `mem_trace_verifyAll`, `queryBound_verifyAll`, `length_chain`: the verifier of
-  a chain accepts when every certificate is accepted, its calls hold every certificate's, and
-  they number at most `verifyCalls r` a certificate.
+* `run_verifyAll`, `mem_trace_verifyAll`, `exists_of_mem_trace_verifyAll`,
+  `queryBound_verifyAll`, `length_chain`: the verifier of a chain accepts when every certificate
+  is accepted, its calls are the certificates' calls, and they number at most `verifyCalls r` a
+  certificate.
 * `run_decideM`, `trace_decideM`, `decideCalls`, `queryBound_decideM`: the decider accepts when
   the tree has a leaf for every symbol and the accumulator is in the accumulation relation with
   the tree's commitment on `O`; its calls are those of recomputing the commitment, at most
@@ -73,6 +74,19 @@ theorem mem_trace_verifyAll (O : Block F r c → Block F r c) :
     rcases List.mem_cons.mp ho with rfl | ho
     · exact Or.inl hp
     · exact Or.inr (mem_trace_verifyAll O ho hp)
+
+/-- Every call of the verifier of a chain is a call of the compiled verifier on one entry. -/
+theorem exists_of_mem_trace_verifyAll (O : Block F r c → Block F r c) :
+    ∀ {os : List (Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof)}
+      {p : Block F r c × Block F r c}, p ∈ (Z.verifyAll os).trace O →
+        ∃ o ∈ os, p ∈ (Z.verify o.1 o.2.1 o.2.2).trace O
+  | [], p, hp => by simp [verifyAll] at hp
+  | o :: os, p, hp => by
+    simp only [verifyAll, OracleComp.trace_bind, OracleComp.trace_map, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact ⟨o, List.mem_cons_self .., hp⟩
+    · obtain ⟨o', ho', h⟩ := exists_of_mem_trace_verifyAll O hp
+      exact ⟨o', List.mem_cons_of_mem _ ho', h⟩
 
 /-- The verifier of a chain calls the permutation at most `verifyCalls r` times an entry. -/
 theorem queryBound_verifyAll (hr : 0 < r) (hw : 0 < Z.acc.width) (hmid : 0 < Z.midSize) :

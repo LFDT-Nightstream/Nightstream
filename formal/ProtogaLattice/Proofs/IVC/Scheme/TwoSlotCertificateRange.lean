@@ -13,10 +13,10 @@ counts as a collision any two different inputs with one state hash, and its extr
 permutation. Here a collision is between inputs in range and is a collision of one fixed sponge
 hash on different inputs, and the extractor takes the trace.
 
-* `traceAnswer_of_mem`, `CompiledStep.challengesOn_congr`, `CompiledStep.extractChain_congr`:
-  the answers of a trace of `σ` are `σ`'s on the trace's forward queries, the challenges of a
-  transcript depend on the permutation through the answers of the transcript's calls, and so
-  does the extractor of a chain.
+* `traceAnswer_of_mem`, `CompiledStep.extractChain_congr`: the answers of a trace of `σ` are
+  `σ`'s on the trace's forward queries, and the extractor of a chain depends on the permutation
+  through the challenges of the chain's certificates
+  (`CompiledStep.challengesOn_congr`, `Proofs.Accumulation.Hash.CertificateLog.Trace`).
 * `certExtraction_eq_certExtractionOf`: **the extractor reads the permutation through the trace
   alone.** On a trace of `σ` that holds the calls of the accepting check of the claim's log,
   `certExtraction σ` is `certExtractionOf`.
@@ -71,15 +71,6 @@ open ProtogaLattice.RoK ProtogaLattice.RoK.Code ProtogaLattice.RoK.HashTree Prot
 
 variable {F K : Type} [Field F] [Field K] [Algebra F K] {r c m κ k ν lam l₂ s t ρ : ℕ}
   (Z : CompiledStep F K c m κ k ν lam l₂ s t ρ)
-
-/-- **The challenges depend on the permutation through the transcript's calls.** A function that
-gives every call of the transcript on `O` the answer `O` gives yields the same challenges. -/
-theorem challengesOn_congr {O O' : Block F r c → Block F r c} (x : Z.Statement)
-    (new : AccInstance Z.acc.Digest K m κ ν) (π : Z.Proof)
-    (h : ∀ p ∈ (Duplex.run Z.tag (Z.transcriptOps x new π)).trace O, O' p.1 = p.2) :
-    Z.challengesOn O' x new π = Z.challengesOn O x new π := by
-  rw [← challengesOf_squeezesM, ← challengesOf_squeezesM,
-    OracleComp.run_eq_of_trace (by rw [trace_transcript]; exact h)]
 
 variable [DecidableEq F] [DecidableEq K]
 

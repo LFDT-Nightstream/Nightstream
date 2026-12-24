@@ -8,6 +8,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Trace
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Chain
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Bound
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Complete
+import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.FirstFail
 import ProtogaLattice.Proofs.CCS.Computation.RowIntervals
 import ProtogaLattice.Proofs.Circuits.Assembly.Bridge
 import ProtogaLattice.Proofs.Circuits.Rows.Claims

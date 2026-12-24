@@ -15,6 +15,8 @@ certificate's verification again, whose calls `tr` already holds.
 * `SpongeTree.readTree_append_of_mem`, `SpongeTree.readWord_append_of_mem`: on a trace `tr` of a
   permutation with no escape of `treeEsc`, the reader is the same on `tr` and on `tr` followed by
   entries of `tr`.
+* `CompiledStep.challengesOn_congr`: the challenges of a transcript depend on the permutation
+  through the answers of the transcript's calls.
 * `CompiledStep.readAcc_append_of_mem`, `CompiledStep.readFresh_append_of_mem`,
   `CompiledStep.outcome_append_of_mem`, `CompiledStep.relaxedAcc_append_of_mem`: so are the word
   under an accumulator's root, the fresh words, the outcome that a proof names and the relaxed
@@ -110,6 +112,16 @@ variable {F K : Type} [Field F] [Field K] [Algebra F K] [DecidableEq F] [Fintype
   {r c m κ k ν lam l₂ s t ρ : ℕ} (Z : CompiledStep F K c m κ k ν lam l₂ s t ρ)
   {σ : Perm (Block F r c)} {tr more : List (PermQuery (Block F r c) × Block F r c)}
   {roots : Finset (Fin c → F)}
+
+omit [DecidableEq F] [Fintype F] in
+/-- **The challenges depend on the permutation through the transcript's calls.** A function that
+gives every call of the transcript on `O` the answer `O` gives yields the same challenges. -/
+theorem challengesOn_congr {O O' : Block F r c → Block F r c} (x : Z.Statement)
+    (new : AccInstance Z.acc.Digest K m κ ν) (π : Z.Proof)
+    (h : ∀ p ∈ (Duplex.run Z.tag (Z.transcriptOps x new π)).trace O, O' p.1 = p.2) :
+    Z.challengesOn O' x new π = Z.challengesOn O x new π := by
+  rw [← challengesOf_squeezesM, ← challengesOf_squeezesM,
+    OracleComp.run_eq_of_trace (by rw [trace_transcript]; exact h)]
 
 /-- The word under an accumulator's root is the same on a trace of `σ` with no escape of
 `treeEsc` and on that trace followed by entries it holds. -/

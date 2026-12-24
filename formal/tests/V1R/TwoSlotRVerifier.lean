@@ -1,0 +1,295 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
+import tests.V1R.TwoSlotRTen
+
+/-!
+# Deployed variant R at its sizes: the whole final verifier's calls and the final proof's size
+
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R).
+`rClaimCalls` (`tests.V1R.TwoSlotRRun`) bounds the calls of the deployed final verifier to the
+certificates' permutation alone. `RAccepts` also evaluates DR-008's fixed Poseidon2 sponge: the
+state hash with both lattice accumulators' digests, each kind's pending chain, one hash
+accumulator's digest a kind, and the last fold's verifier. Each `def … : Prop` states one
+claim, and the `theorem` after it proves it from the library.
+
+* `rDigestCalls`: the digests of a final proof within the cap take at most 637 calls of the
+  fixed sponge: 335 for the state hash, 130 a kind for a pending chain of 64 public inputs, and
+  21 a kind for a hash accumulator's digest.
+* `rRefreshCalls_ten`, `rVerifierCalls`, `rVerifierCalls_values`: the last fold's transcript is
+  at most 1,093 calls with 9 children and 1,195 with 10, and the total is 129,153,736 and
+  129,153,838.
+* `rFinalElems`, `rProofBound`, `rProofBound_values`: the certificate part of an accepted final
+  proof is at most 285,338,912 elements of `ℤ_q`, and the whole proof at most 419,573,410 with
+  9 children and 419,574,638 with 10.
+* `RVerifierCalls`, `V1RVerifierCalls`, `V1RVerifierCallsTen`: **the calls of one deployed final
+  verification**, independent of the run's length.
+* `RProofSize`, `V1RProofSize`, `V1RProofSizeTen`: **the size of an accepted deployed final
+  proof**, independent of the run's length.
+-/
+
+namespace ProtogaLattice.Tests.TwoSlotRVerifier
+
+open ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
+  ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep ProtogaLattice.RoK
+  ProtogaLattice.Exec ProtogaLattice.Exec.IVC
+  ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
+  ProtogaLattice.Tests.AccVerifierCount
+  ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepCountTen
+  ProtogaLattice.Tests.TwoSlotRInstance
+  ProtogaLattice.Tests.TwoSlotRSteps ProtogaLattice.Tests.TwoSlotRRun
+
+attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
+
+attribute [local instance high] neZero_64
+
+local notation "Q" => Params.v1Modulus
+
+section Counts
+
+variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8)
+  (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4) (T : V1Tags)
+  (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+  (words : Slots (List ℕ))
+
+local notation "𝐒" => rSteps children hK params seed circuits B T Ms lays words
+local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays words
+
+/-- **The digests of the deployed final verifier at variant R's sizes take at most 637 calls of
+the fixed sponge**: 165 for each lattice accumulator's digest of 1,980 elements and 5 for the
+state's 54 elements, 2 for each of the 65 hashes of a kind's pending chain, and 21 for each
+kind's hash accumulator of 248 elements. -/
+theorem rDigestCalls : (𝐑).digestCalls = 637 := by
+  show RoK.Duplex.hashCalls 12 (laneAccLen 64 17 6 20 4 3 1) 4 +
+      (RoK.Duplex.hashCalls 12 (laneAccLen 64 17 6 20 4 3 1) 4 +
+        RoK.Duplex.hashCalls 12 (4 + 4 + 1 + 4 + 4 + 4 + 4 + 3 + 26) 4) +
+    ((64 + 1) * RoK.Duplex.hashCalls 12 (1 + 4 + (4 + 4)) 4 +
+      ((64 + 1) * RoK.Duplex.hashCalls 12 (1 + 4 + (4 + 4)) 4 +
+        (RoK.Duplex.hashCalls 12 (4 + (25 + 1 + (6 + 20) + (4 + 4) + 1) * 4) 4 +
+          (RoK.Duplex.hashCalls 12 (4 + (25 + 1 + (6 + 20) + (4 + 4) + 1) * 4) 4 + 0)))) = 637
+  simp only [hashCalls_twelve, laneAccLen]
+
+/-- **The certificate part of an accepted deployed final proof at variant R's sizes is at most
+285,338,912 elements of `ℤ_q`**: for each kind 512 for 64 pending public inputs, 62,360 for a
+certificate, 248 for an accumulator and 142,606,336 for its witness. -/
+theorem rFinalElems : (𝐑).finalElems = 285338912 := by
+  show (64 * (4 + 4) + (rCompiled (rSystems children hK params seed circuits B T Ms lays words
+      .light) T).certElems + (4 + (25 + 1 + (6 + 20) + (4 + 4) + 1) * 4 +
+        (2 ^ 25 + 2 ^ 21) * 4)) +
+    (64 * (4 + 4) + (rCompiled (rSystems children hK params seed circuits B T Ms lays words
+      .refresh) T).certElems + (4 + (25 + 1 + (6 + 20) + (4 + 4) + 1) * 4 +
+        (2 ^ 25 + 2 ^ 21) * 4)) = 285338912
+  have hc : ∀ S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21), (rCompiled S T).certElems = 62360 :=
+    fun S => by
+      show 65 * (4 + 4) + 4 + 1 * (4 + (25 + 1 + 26 + (4 + 4) + 1) * 4) +
+        (4 + (25 + 1 + 26 + (4 + 4) + 1) * 4) + (65 + 7 * (34 + 1) + 1 + 25 * 3) * 4 +
+        132 * (65 + 16 * (3 * 4)) + 132 * (1 * (4 + 16 * (3 * 4))) = 62360
+      norm_num
+  rw [hc, hc]
+  norm_num
+
+/-- An accepted fold proof at variant R's sizes: 6,080 bytes for a light fold and
+`laneRefreshProofLen` at the number of children for a refresh fold, for either kind of fresh
+instance. -/
+theorem rFoldLen (proof kind : CircuitKind) :
+    (𝐑).foldLen proof kind =
+      match proof with
+      | .light => 6080
+      | .refresh => laneRefreshProofLen 64 17 6 20 8 6 1 children := by
+  have hd := (rSystems_degree children hK params seed circuits B T Ms lays words kind).1
+  cases proof
+  · show stackProofLen 64 6 20 (mergedKh 2 ((𝐒).cs kind).degree)
+      (mergedKh 2 ((𝐒).cs kind).degree) (4 + 2) 1 = 6080
+    rw [hd]
+    rfl
+  · show laneRefreshProofLen 64 17 6 20 (mergedKh 2 ((𝐒).cs kind).degree) (4 + 2) 1 children = _
+    rw [hd]
+    rfl
+
+/-- **The bound on an accepted deployed final proof at variant R's sizes**, in elements of
+`ℤ_q`: 134,222,826 for the lattice part other than the fold proof, the side state's 38
+included, the fold proof's 8-byte words, and 285,338,912 for the certificate part. -/
+theorem rProofBound :
+    (𝐑).proofBound = 134222826 +
+      (max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 children) + 7) / 8 + 285338912 := by
+  have hfold : (𝐑).foldBound = max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 children) := by
+    simp only [VariantR.foldBound, rFoldLen, max_self]
+  rw [VariantR.proofBound, rFinalElems, VariantR.latticeBound, hfold]
+  show laneAccLen 64 17 6 20 4 3 1 + laneAccLen 64 17 6 20 4 3 1 + 3 + (1 + 17 * 64 + (4 + 4)) +
+    (max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 children) + 7) / 8 +
+      (2 ^ 20 * 64 + 2 ^ 20 * 64) + (26 + 12) + 285338912 = _
+  simp only [laneAccLen]
+  omega
+
+end Counts
+
+/-- The refresh step's Poseidon2 calls at `2^20` with 10 children: 1,195. -/
+theorem rRefreshCalls_ten :
+    refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 10 = 1195 := by
+  decide +kernel
+
+/-- **The calls of one deployed final verification**: 129,152,006 of the certificates'
+permutation, 637 of the fixed sponge for the digests, and the last fold's transcript at the
+number of children. -/
+def rVerifierCalls (children : ℕ) : ℕ :=
+  129152006 + 637 + refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children
+
+/-- 129,153,736 calls with 9 children and 129,153,838 with 10. -/
+theorem rVerifierCalls_values :
+    rVerifierCalls 9 = 129153736 ∧ rVerifierCalls 10 = 129153838 := by
+  rw [rVerifierCalls, rVerifierCalls, refreshStepCalls_r, rRefreshCalls_ten]
+  exact ⟨rfl, rfl⟩
+
+/-- The bound on an accepted deployed final proof: 419,573,410 elements of `ℤ_q` with 9
+children and 419,574,638 with 10. -/
+theorem rProofBound_values :
+    134222826 + (max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 9) + 7) / 8 + 285338912 =
+        419573410 ∧
+      134222826 + (max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 10) + 7) / 8 + 285338912 =
+        419574638 := by
+  decide
+
+/-! ## The claims -/
+
+/-- **The calls of one deployed final verification of variant R**, at `children` children with
+`fold` calls for the last fold's transcript. Take any parameter words, seed, circuits, block,
+tags, lane layouts and words.
+
+* On every claim, of any number of steps, the certificate checks call the certificates'
+  permutation at most 129,152,006 times (`claimCheckM`, a counted computation).
+* For every hash input and every final proof whose pending lists are within the cap, which
+  `RAccepts` asks, the computation `digestsM` calls the fixed sponge's permutation at most 637
+  times, on every answer of the permutation: the state hash with both lattice accumulators'
+  digests, both pending chains and one hash accumulator's digest a kind.
+* On every claim with a proof and every function `O`, `RAccepts` is `AcceptsWith` at the result
+  of `digestsM` on the fixed sponge: the verifier reads the fixed sponge through those digests
+  and the last fold's verifier alone.
+* The last fold's transcript is `fold` calls for a refresh fold and 180 for a light fold, and
+  the three counts sum to `total`.
+
+What each count is. The first two are `QueryBound`s of computations whose queries are the
+permutation's calls. The third is the call count of the fold verifier's operation list as the
+step circuits compute it (`refreshStepCalls`, `stackStepCalls`); the fold verifier of the
+specification is a function of the sponge, and no theorem here runs it as a counted
+computation. The statement it absorbs holds the digest of one lattice accumulator, which
+`digestsM` computed. The key `ppElems` is a constant of the parameter set and is not counted.
+The lattice final check and the certificates' deciders make no further call. -/
+def RVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (fold total : ℕ) : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)),
+    let X := rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    let R := rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    (∀ claim : Claim R.types (Slots X.shape.AccWitness × R.Final),
+      (R.claimCheckM (rt := 12) claim).QueryBound 129152006) ∧
+    (∀ (h : HashInput R.types) (f : R.Final), f.Short R → (R.digestsM h f).QueryBound 637) ∧
+    (∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
+      (p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)), claim.proof = some p →
+      (R.RAccepts O claim ↔ R.AcceptsWith O claim p
+        ((R.digestsM ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩
+          p.decider.2).run X.sponge.permute))) ∧
+    refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold ∧
+    stackStepCalls 64 17 6 20 (mergedKh 2 7) (mergedKh 2 7) (4 + 2) 3 1 4 = 180 ∧
+    129152006 + 637 + fold = total
+
+theorem rVerifierCalls_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fold : ℕ}
+    (hfold : refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold) :
+    RVerifierCalls children hK fold (129152006 + 637 + fold) :=
+  fun params seed circuits B T lays words =>
+    ⟨rClaimCalls children hK params seed circuits B T _ lays words,
+      fun h _ hf => rDigestCalls children hK params seed circuits B T _ lays words ▸
+        VariantR.queryBound_digestsM _ h hf,
+      fun O _ _ hp => VariantR.rAccepts_iff_with _ O hp, hfold, laneStepCalls_r, rfl⟩
+
+/-- **One deployed final verification of variant R with 9 children makes at most 129,153,736
+permutation calls**, on every claim of any number of steps: `RVerifierCalls` with 1,093 calls
+for the last fold. -/
+def V1RVerifierCalls : Prop :=
+  RVerifierCalls 9 nine_children 1093 129153736
+
+theorem v1RVerifierCalls : V1RVerifierCalls :=
+  rVerifierCalls_of 9 nine_children refreshStepCalls_r
+
+/-- **One deployed final verification of variant R with 10 children makes at most 129,153,838
+permutation calls**: `RVerifierCalls` with 1,195 calls for the last fold. -/
+def V1RVerifierCallsTen : Prop :=
+  RVerifierCalls 10 ten_children 1195 129153838
+
+theorem v1RVerifierCallsTen : V1RVerifierCallsTen :=
+  rVerifierCalls_of 10 ten_children rRefreshCalls_ten
+
+/-- **The size of an accepted deployed final proof of variant R**, at `children` children. Take
+any parameter words, seed, circuits, block, tags, lane layouts and words. For every function
+`O`, every claim that `RAccepts` accepts on `O`, of any number of steps, and its proof `p`:
+
+* the certificate part holds at most 285,338,912 elements of `ℤ_q` (`Final.elems`): for each
+  kind at most 64 pending public inputs of 8 elements, one tail certificate of 62,360 elements
+  with paths of the trees' heights, and one accumulator of 248 elements with its witness of
+  `2^25 + 2^21` elements of `RField`, 142,606,336 elements;
+* the whole proof holds at most `bound` elements of `ℤ_q` (`proofElems`).
+
+What the counts are. An accumulator and its witness are counted by injective encodings
+(`CompiledStep.encAcc`, `VariantR.encWord`). A certificate is counted field by field of its
+type, a path step as its sibling digests. The lattice part is counted by the two-slot scheme's
+own encodings in 8-byte words: two accumulators of 1,980, two witnesses of `2^20` ring elements
+of 64 coefficients, the fresh instance and the fold proof, whose length the fold verifier
+fixes. No encoding of the whole proof is given. -/
+def RProofSize (children : ℕ) (hK : children + 1 < 2 ^ 32) (bound : ℕ) : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)),
+    let X := rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    let R := rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    ∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
+      (p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)),
+      R.RAccepts O claim → claim.proof = some p →
+      p.decider.2.elems R ≤ 285338912 ∧ R.proofElems p ≤ bound
+
+theorem rProofSize_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {bound : ℕ}
+    (hbound : 134222826 + (max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 children) + 7) / 8 +
+      285338912 = bound) : RProofSize children hK bound :=
+  fun params seed circuits B T lays words _ _ _ h hp =>
+    ⟨rFinalElems children hK params seed circuits B T _ lays words ▸
+        VariantR.elems_le_of_rAccepts _ h hp,
+      hbound ▸ rProofBound children hK params seed circuits B T _ lays words ▸
+        VariantR.proofElems_le_of_rAccepts _ h hp⟩
+
+/-- **An accepted deployed final proof of variant R with 9 children holds at most 419,573,410
+elements of `ℤ_q`**, whatever the number of steps. -/
+def V1RProofSize : Prop :=
+  RProofSize 9 nine_children 419573410
+
+theorem v1RProofSize : V1RProofSize :=
+  rProofSize_of 9 nine_children rProofBound_values.1
+
+/-- **An accepted deployed final proof of variant R with 10 children holds at most 419,574,638
+elements of `ℤ_q`**, whatever the number of steps. -/
+def V1RProofSizeTen : Prop :=
+  RProofSize 10 ten_children 419574638
+
+theorem v1RProofSizeTen : V1RProofSizeTen :=
+  rProofSize_of 10 ten_children rProofBound_values.2
+
+end ProtogaLattice.Tests.TwoSlotRVerifier
+
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rDigestCalls
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rFinalElems
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rFoldLen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofBound
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rRefreshCalls_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rVerifierCalls_values
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofBound_values
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rVerifierCalls_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RVerifierCalls
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RVerifierCallsTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofSize_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RProofSize
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RProofSizeTen

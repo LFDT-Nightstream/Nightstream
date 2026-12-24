@@ -27,8 +27,8 @@ sponge through that computation's result and the fold verifier alone, and bounds
 * `digestsM`, `run_digestsM`, `digestCalls`, `queryBound_digestsM`: **every digest that the
   deployed final verifier reads, in at most `digestCalls` calls of the fixed sponge**, for a
   final proof whose pending lists are within the cap.
-* `rAccepts_iff`: **the deployed final verifier reads the fixed sponge through `digestsM` and
-  the last fold's verifier alone.**
+* `rAccepts_iff`, `AcceptsWith`, `rAccepts_iff_with`: **the deployed final verifier reads the
+  fixed sponge through `digestsM` and the last fold's verifier alone.**
 
 Not counted here. The last fold's verifier `X.scheme.verify` is a function of the sponge with no
 counted computation in this library; its transcript's calls are those of the step circuits'
@@ -411,6 +411,32 @@ theorem rAccepts_iff (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
   · simp only [RAccepts, IVC.Scheme.Accepts, claimCheckM, Option.some.injEq, forall_eq',
       R.run_digestsM, R.scheme_hash, ← R.opens_iff_matches]
     tauto
+
+/-- **The deployed final verifier on a claim with the proof `p`, given the digests `D`.** It
+reads the fixed sponge in the last fold's verifier alone: the claim has a step, the fresh
+instance carries `D.state`, the last fold's verifier accepts into a running instance that passes
+the lattice final check, the certificate calls accept on `O`, the final proof matches `D`, its
+pending lists are within the cap, and the claim has fewer than `q` steps. -/
+def AcceptsWith (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
+    (p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)) (D : R.Digests) : Prop :=
+  0 < claim.steps ∧ R.scheme.out p.fresh = D.state ∧
+    (∃ U, R.scheme.verify R.scheme.key (claim.steps - 1) p.running p.fresh p.proof = some U ∧
+      X.finalCheck claim.steps U.1 p.decider.1) ∧
+    (R.finalCheckM p.decider.2).run O = true ∧ p.decider.2.Matches R p.running p.fresh D ∧
+    p.decider.2.Short R ∧ claim.steps < q
+
+/-- **On a claim with a proof, the deployed final verifier is `AcceptsWith` at the digests that
+`digestsM` returns on the fixed sponge.** -/
+theorem rAccepts_iff_with (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    {claim : Claim R.types (Slots X.shape.AccWitness × R.Final)}
+    {p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)} (hp : claim.proof = some p) :
+    R.RAccepts O claim ↔ R.AcceptsWith O claim p
+      ((R.digestsM ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩
+        p.decider.2).run X.sponge.permute) := by
+  have h := R.rAccepts_iff O claim
+  rw [hp] at h
+  exact h
 
 end VariantR
 

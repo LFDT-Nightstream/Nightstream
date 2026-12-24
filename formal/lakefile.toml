@@ -151,6 +151,7 @@ roots = [
   "tests.V1R.TwoSlotRIdeal",
   "tests.V1R.TwoSlotRIdealRun",
   "tests.V1R.TwoSlotRProverExplicit",
+  "tests.V1R.TwoSlotRVerifier",
   "tests.V1R.RStepCountTen",
   "tests.V1R.TwoSlotRTen",
   "tests.V1R.TwoSlotRIdealTen",

@@ -185,6 +185,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealAbstract
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRBridge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRVerifierCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest

@@ -244,8 +244,8 @@ straight-line extraction is not valid on less than a `2^-41` share of the permut
 extraction is the witnesses of a valid run of the computation, or two different inputs with one
 state hash.
 
-Scope. The final verifier of variant L checks every certificate of both chains and opens the
-last accumulator of each in full, so its work is linear in the run. It is not succinct
+Scope. The final verifier of variant L checks every certificate of both chains and recomputes the
+commitment of the last accumulator of each, so its work is linear in the run. It is not succinct
 verification: the verifier reads the whole log. The hypothesis is the block's fit, of which
 soundness uses the rows only. -/
 def V1CertifiedRun : Prop :=

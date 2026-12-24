@@ -1079,6 +1079,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
 * [RLayout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RLayout.lean): The step circuits of variant R as CCS data, and their layouts
 * [RStep.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RStep.lean): The step circuit of variant R over a fold verifier of its kind, as a formal circuit
+* [RStepIdeal.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RStepIdeal.lean): The refresh kind's update of the ideal step circuit of variant R
 * [RefreshCheck.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshCheck.lean): The refresh step's checks on the lane cube, as formal circuits
 * [RefreshFold.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshFold.lean): The refresh step's fold of `K + 1` instances, as a formal circuit
 * [RefreshGadget.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshGadget.lean): The refresh fold verifier of the two-slot step circuit
@@ -2181,6 +2182,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepComplete.lean): Completeness of the step circuits of variant R for their layouts
 * [RStepFill.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepFill.lean): The prover's assignment of a step circuit of variant R
 * [RStepGadgets.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepGadgets.lean): The meaning of the parts of variant R's step circuit
+* [RStepIdealComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealComplete.lean): Completeness of the ideal step circuits of variant R for their layouts
+* [RStepIdealSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealSize.lean): The size of the ideal refresh update of variant R
+* [RStepIdealSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealSound.lean): Soundness of the ideal step circuits of variant R for their layouts
 * [RStepPre.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepPre.lean): The precondition of variant R's step circuit
 * [RStepSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSize.lean): The size of the step circuits of variant R
 * [RStepSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSound.lean): Soundness of the step circuits of variant R for their layouts
@@ -3913,6 +3917,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PremiseCensus.lean](tests/Meta/PremiseCensus.lean): Explicit claims and their checked premise list
 * [ProfileReductionAxioms.lean](tests/Meta/ProfileReductionAxioms.lean): Axiom checks for security reductions and machine costs
 * [RStepAxioms.lean](tests/Meta/RStepAxioms.lean): Axiom audit for the step circuits of variant R
+* [RStepIdealAxioms.lean](tests/Meta/RStepIdealAxioms.lean): Axiom audit for the ideal step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
@@ -4038,6 +4043,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationCompiledR.lean](tests/V1R/AccumulationCompiledR.lean): The compiled accumulation step at variant R's sizes
 * [AccumulationStepR.lean](tests/V1R/AccumulationStepR.lean): One accumulation step at variant R's sizes
 * [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
+
+`tests/V1RIdeal/`
+
+* [RStepIdealCount.lean](tests/V1RIdeal/RStepIdealCount.lean): The ideal step circuits of variant R at variant R's sizes
 <!-- /module-index -->
 
 </details>

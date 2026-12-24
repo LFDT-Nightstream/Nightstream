@@ -497,7 +497,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [IVC.lean](ProtogaLattice/Claims/IVC.lean): IVC for one step function
 * [Nebula.lean](ProtogaLattice/Claims/Nebula.lean): Nebula memory checking
 * [Security.lean](ProtogaLattice/Claims/Security.lean): Deployed security, reductions and open obligations
-* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, the certificate log, step circuits and the earlier reader
+* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, the certificate log, variant R, step circuits and the earlier reader
 
 `ProtogaLattice/Claims/CCS/`
 
@@ -611,7 +611,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Claims/Security/Open/`
 
 * [Compiler.lean](ProtogaLattice/Claims/Security/Open/Compiler.lean): Cost propositions for the single-function compiler
-* [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane and for the extractor of variant L
+* [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane and for the extractors of variants L and R
 * [Security.lean](ProtogaLattice/Claims/Security/Open/Security.lean): Open computational security obligations for the v1 fold
 
 `ProtogaLattice/Claims/Security/Reductions/`
@@ -644,6 +644,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Schedule.lean](ProtogaLattice/Claims/TwoAccumulator/Schedule.lean): Two-slot schedule: depth bounds and the refresh of the refresh slot
 * [Scheme.lean](ProtogaLattice/Claims/TwoAccumulator/Scheme.lean): The two-slot IVC scheme: what its fold verifier accepts and the schedule it enforces
 * [StepCircuit.lean](ProtogaLattice/Claims/TwoAccumulator/StepCircuit.lean): The two step circuits of the two-slot IVC at v1: soundness, completeness and sizes
+* [VariantR.lean](ProtogaLattice/Claims/TwoAccumulator/VariantR.lean): Two-slot IVC with a certificate at each refresh, variant R: the ideal scheme's knowledge soundness, and what is proved of the deployed scheme
 * [Work.lean](ProtogaLattice/Claims/TwoAccumulator/Work.lean): Two-slot reader and recorder: linear work bounds
 
 `ProtogaLattice/Foundations/Commitments/`
@@ -4046,10 +4047,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotRIdeal.lean](tests/V1R/TwoSlotRIdeal.lean): The ideal scheme of variant R at its sizes: the error in closed form
 * [TwoSlotRIdealRun.lean](tests/V1R/TwoSlotRIdealRun.lean): The ideal scheme of variant R at its sizes, over the ideal step circuits
+* [TwoSlotRIdealTen.lean](tests/V1R/TwoSlotRIdealTen.lean): The ideal scheme of variant R with 10 children, over the ideal step circuits
 * [TwoSlotRInstance.lean](tests/V1R/TwoSlotRInstance.lean): The instance of variant R at its sizes, and the certificate of its base step
 * [TwoSlotRNonVacuity.lean](tests/V1R/TwoSlotRNonVacuity.lean): Non-vacuity of deployed variant R's completeness at its sizes
 * [TwoSlotRRun.lean](tests/V1R/TwoSlotRRun.lean): Deployed variant R at its sizes: completeness, the final verifier's calls and the bridge
 * [TwoSlotRSteps.lean](tests/V1R/TwoSlotRSteps.lean): Both deployed step circuits of variant R at its sizes: the fit, soundness and completeness
+* [TwoSlotRTen.lean](tests/V1R/TwoSlotRTen.lean): Deployed variant R with 10 children: the step circuits, completeness and the bridge
 
 `tests/V1RIdeal/`
 

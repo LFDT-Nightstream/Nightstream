@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 572 targets in 87 test modules.
-- 545 depend on: choice, Quot.sound, propext.
+- 581 targets in 89 test modules.
+- 554 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -40,6 +40,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenCost.key_preparation` (`ea2a6f47b1c3b6a3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenCost.succinct_fold` (`79bd4b4978a85066`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenCost.two_slot_certificate_extractor` (`393973a62669e089`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenCost.two_slot_ideal_extractor` (`00a51337627caee8`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_evidence_reduction` (`d73c452589b7728e`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_fold` (`431213fce093ab68`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_ivc` (`bd127a94064e15d5`, axioms propext, choice, Quot.sound)
@@ -54,6 +55,8 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.state_hash_advantage` (`8f305fe02d8ee15c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`fbcb4975382d1276`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`a87d4f5c1d9b80e0`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision` (`285a4ba81e5e497a`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` (`fada933c6a9ff2ae`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced` (`68d42b20975745f9`, axioms none)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_sponge_collision` (`ec6f72cf52dc524d`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage` (`158fc6b12dae7679`, axioms propext, choice, Quot.sound)
@@ -1140,6 +1143,14 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RIdealNonVacuous` | `v1RIdealNonVacuous` | choice, Quot.sound, propext |  | `055e0e5268cdeb27` | **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.** The reference block fits the ideal circuits on its `field` spans from row 314,309 and column 330,810, and for every parameter words, seed, circuits, words and tags, every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 9 children accepts on `σ` a claim of `n` steps at the bound of `2^49` exported certificates a kind. |
 | `V1RIdealSound` | `v1RIdealSound` | choice, Quot.sound, propext |  | `5c13755625a76179` | **Knowledge soundness of the ideal scheme of variant R with 9 children**, in the random permutation model of the certificates. |
 
+## `tests.V1R.TwoSlotRIdealTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RIdealCompleteTen` | `v1RIdealCompleteTen` | choice, Quot.sound, propext |  | `a6b3f37f5073b3fc` | **The ideal final verifier of variant R with 10 children accepts the honest prover on every function on the sponge's states**, so on every permutation. |
+| `V1RIdealNonVacuousTen` | `v1RIdealNonVacuousTen` | choice, Quot.sound, propext |  | `257e57daaf091af2` | **The hypotheses of `V1RIdealSoundTen` hold together and its acceptance event is not empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and column 350,616, and for every parameter words, seed, circuits, words and tags, every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 10 children accepts on `σ` a claim of `n` steps at the bound of `2^49` exported certificates a kind. |
+| `V1RIdealSoundTen` | `v1RIdealSoundTen` | choice, Quot.sound, propext |  | `f17937841035602b` | **Knowledge soundness of the ideal scheme of variant R with 10 children**, in the random permutation model of the certificates. |
+
 ## `tests.V1R.TwoSlotRNonVacuity`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -1160,3 +1171,14 @@ These theorems state their result directly. The target counts above exclude them
 | `RDeployedComplete` | `rDeployedComplete` | choice, Quot.sound, propext |  | `628e14bd7dd6f702` | **Both deployed step circuits of variant R with 9 children are complete for their layouts**, on the span layouts `rLays`, for every block that fits with its spans from row 1,374,051 and column 1,445,848: every input and output that a kind's circuit binds, whose exported statement past the base step has a certificate that the compiled verifier accepts on Poseidon2, is written as a satisfying assignment that the lane layout encodes. |
 | `RDeployedSound` | `rDeployedSound` | choice, Quot.sound, propext |  | `26857fbc1c9c0eed` | **Both deployed step circuits of variant R with 9 children are sound for their layouts**, under any lane layouts, for every block whose rows from row 1,374,051 end within `2^26`: every assignment that satisfies a kind's CCS reads as an input and output that the circuit binds, and a refresh circuit's exported statement has a certificate that the compiled verifier accepts on Poseidon2. |
 | `RStepFits` | `rIdealFits_chain`, at an instance | choice, Quot.sound, propext |  | `3115da2e755ab5f3` | A block on a state of 4 fits a step circuit of variant R with its spans: its rows from `firstRow` end within `2^26`, its own columns from `firstCol` within `2^21`, it has one span an own column, the span layout from `firstCol` on 41 digits takes at most the key's `2^20` elements, and every own column on a `lane` span holds `−1`, `0` or `1` in every valid witness. |
+| `RStepFits` | `rIdealFits_chain_ten`, at an instance | choice, Quot.sound, propext |  | `3115da2e755ab5f3` | A block on a state of 4 fits a step circuit of variant R with its spans: its rows from `firstRow` end within `2^26`, its own columns from `firstCol` within `2^21`, it has one span an own column, the span layout from `firstCol` on 41 digits takes at most the key's `2^20` elements, and every own column on a `lane` span holds `−1`, `0` or `1` in every valid witness. |
+
+## `tests.V1R.TwoSlotRTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RDeployedCompleteTen` | `rDeployedCompleteTen` | choice, Quot.sound, propext |  | `c564f8ae0c4cf697` | **Both deployed step circuits of variant R with 10 children are complete for their layouts**, on the span layouts `rLaysTen`, for every block that fits with its spans from row 1,392,643 and column 1,465,654: every input and output that a kind's circuit binds, whose exported statement past the base step has a certificate that the compiled verifier accepts on Poseidon2, is written as a satisfying assignment that the lane layout encodes. |
+| `RDeployedSoundTen` | `rDeployedSoundTen` | choice, Quot.sound, propext |  | `cb0e82b42475a987` | **Both deployed step circuits of variant R with 10 children are sound for their layouts**, under any lane layouts, for every block whose rows from row 1,392,643 end within `2^26`: every assignment that satisfies a kind's CCS reads as an input and output that the circuit binds, and a refresh circuit's exported statement has a certificate that the compiled verifier accepts on Poseidon2. |
+| `V1RBridgeTen` | `v1RBridgeTen` | choice, Quot.sound, propext |  | `9c09e044ffe49cfe` | **The certificate-checking final verifier on the deployed scheme with 10 children, at Poseidon2.** The verifier `VariantR.IdealAccepts` reads, beside a deployed final proof, the certificates of the refresh steps in full. |
+| `V1RCompleteNonVacuousTen` | `v1RCompleteNonVacuousTen` | choice, Quot.sound, propext |  | `6154fe317bb4076b` | **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final verifier of variant R with 10 children accepts a claim of `n` steps on Poseidon2. |
+| `V1RCompleteTen` | `v1RCompleteTen` | choice, Quot.sound, propext |  | `1ef4fa832ec07255` | **Completeness of deployed variant R with 10 children on Poseidon2.** The instance is rank 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a certificate on Poseidon2. |

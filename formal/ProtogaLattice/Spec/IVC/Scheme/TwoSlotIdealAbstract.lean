@@ -11,11 +11,13 @@ verifier checks it against the oracle. Specification only.
 In variant R the state carries, for each circuit kind, a digest of the public inputs of that
 kind's steps no certificate holds yet, and a digest of that kind's hash accumulator. A refresh
 step names a certificate over the pending public inputs and the accumulator. In the ideal scheme
-the refresh circuit does not run the certificate's verifier: it puts the certificate into an
-export digest that the state carries, and the final verifier checks every exported certificate
-on the permutation.
+the refresh circuit does not run the certificate's verifier: it puts the certificate into the
+export digest of the certificate's kind, which the state carries, and the final verifier checks
+every exported certificate on the permutation. One export digest for each kind makes the kind
+of an exported certificate known from the digest that holds it, so each kind's certificates are
+counted against that kind's bound alone.
 
-The final verifier here is the minimal one. It opens the export digest and checks each exported
+The final verifier here is the minimal one. It opens the export digests and checks each exported
 certificate by itself. It does not compare two exported certificates: that a certificate folds
 the accumulator the one before it wrote, and that its public inputs are the pending ones, is
 checked by the step circuits alone, through the three digests.
@@ -35,10 +37,11 @@ The first part is generic in the certificates.
   that instance's kind; a refresh step names a certificate whose public inputs hash to that
   appended digest and whose old accumulator has the accumulator digest when there is one,
   clears the pending digest, writes the digest of the certificate's new accumulator and appends
-  the certificate to the export digest.
-* `IdealFinal`, `IdealScheme.tailInputs`, `IdealFinal.Opens`: the part of the final proof for
-  the certificates, and the checks of the final verifier that read no permutation: the exports
-  open the export digest; each kind's pending list opens its pending digest; a kind with pending
+  the certificate to the export digest of its kind.
+* `IdealFinal`, `IdealFinal.checked`, `IdealScheme.tailInputs`, `IdealFinal.Opens`: the part of
+  the final proof for the certificates, the certificates of a kind that the final verifier
+  checks, and the checks of the final verifier that read no permutation: each kind's exports
+  open its export digest; each kind's pending list opens its pending digest; a kind with pending
   public inputs, the last fresh instance's included, has a tail certificate that holds them, on
   an old accumulator with the kind's accumulator digest; and the accumulator that the decider
   reads is the tail certificate's new one, or an opening of the kind's accumulator digest.
@@ -56,10 +59,11 @@ The second part is for the compiled accumulation step.
   a new accumulator and a proof of the compiled step of its kind.
 * `idealExtract`: the extractor of one certificate, `stepExtract` on the outcome the certificate
   names with every call of the permutation answered from the trace.
-* `verifyExports`, `kindCheckM`, `idealCheckM`, `idealFinal`, `idealClaimCheckM`: the calls of
-  the final verifier: the compiled verifier on every exported certificate and each tail
-  certificate, and one decider for each kind.
-* `IdealAccepts`: **the minimal final verifier of the ideal scheme** on a permutation.
+* `kindCheckM`, `idealCheckM`, `idealFinal`, `idealClaimCheckM`: the calls of the final
+  verifier: for each kind the compiled verifier on every exported certificate and the tail
+  certificate, and one decider.
+* `IdealAccepts`: **the minimal final verifier of the ideal scheme** on a permutation, with a
+  bound on each kind's exports and a limit on the step count.
 * `idealExtractionOf`: **the extractor as a function of the trace and the claim alone.**
 -/
 
@@ -107,16 +111,13 @@ structure IdealShape where
   old : ∀ kind, Cert kind → Acc kind
   new : ∀ kind, Cert kind → Acc kind
 
-/-- An exported certificate with the kind of its chain. -/
-abbrev IdealShape.Export (I : IdealShape) : Type :=
-  Σ kind, I.Cert kind
-
 variable {T : Types} {I : IdealShape}
 
 /-- **The ideal scheme of variant R**, over a scheme of Construction 2. `pendHash`, `accHash`
-and `expHash` hash the pending chain, an accumulator and the export chain. A running instance
-holds each kind's pending digest `pend`, each kind's accumulator digest `hacc` when that kind
-has an accumulator, the export digest `exp`, and the kind `previous` of the circuit that made
+and `expHash` hash the pending chain, an accumulator of a kind and the export chain of a kind.
+A running instance holds each kind's pending digest `pend`, each kind's accumulator digest
+`hacc` when that kind has an accumulator, each kind's export digest `exp`, and the kind
+`previous` of the circuit that made
 the fresh instance it is next to fold. A fresh instance gives its public input `pub`, whose
 output state `outOf` is what the instance carries. `read kind x w` reads the public input `x`
 and the witness `w` of the circuit of `kind` as the augmented function's input and output, and
@@ -125,10 +126,10 @@ structure IdealScheme (T : Types) (I : IdealShape) where
   scheme : Scheme T
   pendHash : Option (I.PendDigest × I.Pub) → I.PendDigest
   accHash : ∀ kind, I.Acc kind → I.AccDigest
-  expHash : Option (I.ExpDigest × I.Export) → I.ExpDigest
+  expHash : ∀ kind, Option (I.ExpDigest × I.Cert kind) → I.ExpDigest
   pend : T.Running → CircuitKind → I.PendDigest
   hacc : T.Running → CircuitKind → Option I.AccDigest
-  exp : T.Running → I.ExpDigest
+  exp : T.Running → CircuitKind → I.ExpDigest
   previous : T.Running → CircuitKind
   pub : T.Fresh → I.Pub
   outOf : I.Pub → T.Digest
@@ -153,7 +154,8 @@ names, of which it uses the one for the kind `k` of `u`. The certificate's publi
 the pending digest of `k` with the public input of `u` appended. If `k` has an accumulator
 digest, the certificate's old accumulator has it. In `U'` the pending digest of `k` is the empty
 list's, the accumulator digest of `k` is the certificate's new accumulator's, and the export
-digest takes the certificate. Nothing else changes. -/
+digest of `k` takes the certificate. Nothing else changes: the other kind's export digest is the
+one before. -/
 def Refreshes (U U' : T.Running) (u : T.Fresh) (C : ∀ kind, I.Cert kind) : Prop :=
   chainDigest R.pendHash (I.inputs (R.previous U) (C (R.previous U))) =
       R.pendHash (some (R.pend U (R.previous U), R.pub u)) ∧
@@ -162,7 +164,8 @@ def Refreshes (U U' : T.Running) (u : T.Fresh) (C : ∀ kind, I.Cert kind) : Pro
       R.accHash (R.previous U) (I.old (R.previous U) (C (R.previous U))) = d) ∧
     R.hacc U' = Function.update (R.hacc U) (R.previous U)
       (some (R.accHash (R.previous U) (I.new (R.previous U) (C (R.previous U))))) ∧
-    R.exp U' = R.expHash (some (R.exp U, ⟨R.previous U, C (R.previous U)⟩))
+    R.exp U' = Function.update (R.exp U) (R.previous U)
+      (R.expHash (R.previous U) (some (R.exp U (R.previous U), C (R.previous U))))
 
 /-- **What the step circuit of a kind binds** at a public input `x` and a witness `w`: the
 reading satisfies the augmented transition, the output state of `x` is the reading's output,
@@ -180,14 +183,19 @@ def Binds (kind : CircuitKind) (x : I.Pub) (w : I.Wit) : Prop :=
 
 end IdealScheme
 
-/-- The part of the final proof for the certificates: the exported certificates in order, each
-kind's pending public inputs, each kind's tail certificate if it has one, and the accumulator
-that each kind's decider reads with its witness, if any. -/
+/-- The part of the final proof for the certificates: each kind's exported certificates in
+order, each kind's pending public inputs, each kind's tail certificate if it has one, and the
+accumulator that each kind's decider reads with its witness, if any. -/
 structure IdealFinal (I : IdealShape) where
-  exports : List I.Export
+  exports : ∀ kind, List (I.Cert kind)
   pending : CircuitKind → List I.Pub
   tail : ∀ kind, Option (I.Cert kind)
   last : ∀ kind, Option (I.Acc kind × I.Word kind)
+
+/-- The certificates of a kind that the final verifier checks: the exported ones in order, then
+the tail certificate if there is one. -/
+def IdealFinal.checked (f : IdealFinal I) (kind : CircuitKind) : List (I.Cert kind) :=
+  f.exports kind ++ (f.tail kind).toList
 
 /-- The public inputs of a kind that no exported certificate holds at the end of a run: the
 pending ones, and for the kind of the last fresh instance `u`, its public input. -/
@@ -196,16 +204,16 @@ def IdealScheme.tailInputs [DecidableEq CircuitKind] (R : IdealScheme T I) (U : 
   f.pending kind ++ if kind = R.previous U then [R.pub u] else []
 
 /-- **The checks of the minimal final verifier that read no permutation**, at the last running
-instance `U` and the last fresh instance `u`. The exports open the export digest. Each kind's
-pending list opens its pending digest. A kind with a tail certificate has every public input of
-`tailInputs` among the certificate's, the certificate's old accumulator has the kind's
+instance `U` and the last fresh instance `u`. Each kind's exports open its export digest. Each
+kind's pending list opens its pending digest. A kind with a tail certificate has every public
+input of `tailInputs` among the certificate's, the certificate's old accumulator has the kind's
 accumulator digest when there is one, and the decider reads the certificate's new accumulator.
 A kind with no tail certificate has no public input in `tailInputs`, and when it has an
 accumulator digest the decider reads an accumulator with that digest. No check compares two
 exported certificates. -/
 structure IdealFinal.Opens (R : IdealScheme T I) (U : T.Running) (u : T.Fresh)
     (f : IdealFinal I) : Prop where
-  exports : chainDigest R.expHash f.exports = R.exp U
+  exports : ∀ kind, chainDigest (R.expHash kind) (f.exports kind) = R.exp U kind
   pending : ∀ kind, chainDigest R.pendHash (f.pending kind) = R.pend U kind
   tail : ∀ kind C, f.tail kind = some C →
     (∀ x ∈ R.tailInputs U u f kind, x ∈ I.inputs kind C) ∧
@@ -216,26 +224,26 @@ structure IdealFinal.Opens (R : IdealScheme T I) (U : T.Running) (u : T.Fresh)
 
 /-- Where the extractor is: for each kind the public inputs not yet read with their witnesses,
 the last one being the next step's when the kind is that step's; for each kind an accumulator
-with a witness; and the exported certificates not yet read. -/
+with a witness; and for each kind the exported certificates not yet read. -/
 structure IdealWalk (I : IdealShape) where
   queue : CircuitKind → List (I.Pub × I.Wit)
   acc : ∀ kind, Option (I.Acc kind × I.Word kind)
-  exports : List I.Export
+  exports : ∀ kind, List (I.Cert kind)
 
 /-- The extractor's result: the application's witnesses, two inputs of the state hash, of the
-pending hash, of the accumulator hash of a kind or of the export hash, or nothing. -/
+pending hash, of the accumulator hash of a kind or of the export hash of a kind, or nothing. -/
 inductive IdealExtraction (T : Types) (I : IdealShape)
   | history (ws : List T.Witness)
   | state (a b : HashInput T)
   | pending (a b : Option (I.PendDigest × I.Pub))
   | accumulator (kind : CircuitKind) (a b : I.Acc kind)
-  | exported (a b : Option (I.ExpDigest × I.Export))
+  | exported (kind : CircuitKind) (a b : Option (I.ExpDigest × I.Cert kind))
   | stuck
 
 /-- A result is valid for a claim with the state collisions `Col` when it is the witnesses of a
 valid run of the claim's length from `z_0` to `z_n`, two hash inputs that `Col` relates, or two
 different inputs with one hash for the pending hash, the accumulator hash of a kind or the
-export hash. `stuck` is not valid. -/
+export hash of a kind. `stuck` is not valid. -/
 def IdealExtraction.Valid {P : Type} (R : IdealScheme T I)
     (Col : HashInput T → HashInput T → Prop) (c : Claim T P) : IdealExtraction T I → Prop
   | .history ws =>
@@ -243,7 +251,7 @@ def IdealExtraction.Valid {P : Type} (R : IdealScheme T I)
   | .state a b => Col a b
   | .pending a b => a ≠ b ∧ R.pendHash a = R.pendHash b
   | .accumulator kind a b => a ≠ b ∧ R.accHash kind a = R.accHash kind b
-  | .exported a b => a ≠ b ∧ R.expHash a = R.expHash b
+  | .exported kind a b => a ≠ b ∧ R.expHash kind a = R.expHash kind b
   | .stuck => False
 
 namespace IdealScheme
@@ -257,11 +265,11 @@ variable [DecidableEq I.Pub] [DecidableEq I.PendDigest] [DecidableEq I.ExpDigest
 witness `w` of a step of `kind`, on the extractor's position with that step's entry removed.
 With `k` the kind of the instance the step folded, the pending queue of `k` must end in that
 instance's public input on the pending digest before the step. After a light step the queue
-has to do so as it is. After a refresh step the last unread export must be the certificate the
-step names on the export digest before it, the queue of `k` must be empty and the accumulator
-of `k` must be the certificate's new one; then the certificate's extractor `ext` gives the
-queue of `k` and the witness of the certificate's old accumulator. A hash input that is not the
-expected one ends the extraction with the two inputs. -/
+has to do so as it is. After a refresh step the last unread export of `k` must be the
+certificate the step names on the export digest of `k` before it, the queue of `k` must be
+empty and the accumulator of `k` must be the certificate's new one; then the certificate's
+extractor `ext` gives the queue of `k` and the witness of the certificate's old accumulator. A
+hash input that is not the expected one ends the extraction with the two inputs. -/
 def back (kind : CircuitKind) (x : I.Pub) (w : I.Wit) (s : IdealWalk I) :
     IdealExtraction T I ⊕ IdealWalk I :=
   let U := (R.read kind x w).1.running
@@ -272,7 +280,7 @@ def back (kind : CircuitKind) (x : I.Pub) (w : I.Wit) (s : IdealWalk I) :
     if chainTop R.pendHash ((s.queue k).map Prod.fst) = top then .inr s
     else .inl (.pending (chainTop R.pendHash ((s.queue k).map Prod.fst)) top)
   | .refresh =>
-    if chainTop R.expHash s.exports = some (R.exp U, ⟨k, R.exported x w k⟩) then
+    if chainTop (R.expHash k) (s.exports k) = some (R.exp U k, R.exported x w k) then
       if chainTop R.pendHash ((s.queue k).map Prod.fst) = none then
         match s.acc k with
         | none => .inl .stuck
@@ -284,13 +292,13 @@ def back (kind : CircuitKind) (x : I.Pub) (w : I.Wit) (s : IdealWalk I) :
                   ((I.inputs k (R.exported x w k)).zip (ext k (R.exported x w k) W).1),
                 Function.update s.acc k
                   (some (I.old k (R.exported x w k), (ext k (R.exported x w k) W).2)),
-                s.exports.dropLast⟩
+                Function.update s.exports k (s.exports k).dropLast⟩
             else .inl (.pending (chainTop R.pendHash (((I.inputs k (R.exported x w k)).zip
               (ext k (R.exported x w k) W).1).map Prod.fst)) top)
           else .inl (.accumulator k a (I.new k (R.exported x w k)))
       else .inl (.pending (chainTop R.pendHash ((s.queue k).map Prod.fst)) none)
-    else .inl (.exported (chainTop R.expHash s.exports)
-      (some (R.exp U, ⟨k, R.exported x w k⟩)))
+    else .inl (.exported k (chainTop (R.expHash k) (s.exports k))
+      (some (R.exp U k, R.exported x w k)))
 
 /-- **The extractor's walk** from step `i` down, with `ws` the witnesses `ω_i, …, ω_{n−1}`
 found so far, the claimed state `zi` and the running instance `U` at step `i`. The step's
@@ -408,36 +416,25 @@ def idealExtract (hl : 0 < l₂) (C₀ : Code.LinearCode F k (2 ^ ν))
   | some found => (List.ofFn found.1, found.2 ⟨0, hl⟩)
   | none => ([], W)
 
-variable (Zs) in
-/-- The compiled verifier of its kind on each exported certificate in turn. It accepts when
-every one is accepted, and it runs every one. -/
-noncomputable def verifyExports :
-    List (Σ kind, (Zs kind).Entry) → BlockComp F r c Bool
-  | [] => .pure true
-  | e :: es =>
-    ((Zs e.1).verify e.2.1 e.2.2.1 e.2.2.2).bind fun b =>
-      (fun bs => b && bs) <$> verifyExports es
-
-/-- The calls of the final verifier for one kind: the compiled verifier on the tail certificate
-if there is one, and the decider on the accumulator it reads if there is one. -/
+/-- The calls of the final verifier for one kind: the compiled verifier on each certificate of
+`IdealFinal.checked` in turn, every one of which it runs, and the decider on the accumulator it
+reads if there is one. -/
 noncomputable def kindCheckM (f : IdealFinal (idealShape Zs PD AD ED hl))
     (kind : CircuitKind) : BlockComp F r c Bool :=
-  (match f.tail kind with
-    | some C => (Zs kind).verify C.1 C.2.1 C.2.2
-    | none => .pure true).bind fun b =>
+  ((Zs kind).verifyAll (f.checked kind)).bind fun b =>
     (match f.last kind with
       | some aW => (Zs kind).decideM aW.1 aW.2
       | none => .pure true).bind fun d => .pure (b && d)
 
-/-- **The calls of the minimal final verifier**: at most `bound` exported certificates, each
-checked by the compiled verifier of its kind, then each kind's tail certificate and decider.
-More than `bound` exports are rejected before any call. -/
-noncomputable def idealCheckM (bound : ℕ) (f : IdealFinal (idealShape Zs PD AD ED hl)) :
-    BlockComp F r c Bool :=
-  if f.exports.length ≤ bound then
-    (verifyExports Zs f.exports).bind fun a =>
-      (kindCheckM f .light).bind fun b =>
-        (kindCheckM f .refresh).bind fun b' => .pure (a && b && b')
+/-- **The calls of the minimal final verifier**: for each kind, at most `bound kind` exported
+certificates and the tail certificate, each checked by the compiled verifier of the kind, and
+the decider. More exports of a kind than its bound are rejected before any call. -/
+noncomputable def idealCheckM (bound : CircuitKind → ℕ)
+    (f : IdealFinal (idealShape Zs PD AD ED hl)) : BlockComp F r c Bool :=
+  if (f.exports .light).length ≤ bound .light ∧
+      (f.exports .refresh).length ≤ bound .refresh then
+    (kindCheckM f .light).bind fun b =>
+      (kindCheckM f .refresh).bind fun b' => .pure (b && b')
   else .pure false
 
 end Extractor
@@ -449,7 +446,7 @@ on which the final verifier makes no call. -/
 def idealFinal (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) :
     IdealFinal (idealShape Zs PD AD ED hl) :=
   match claim.proof with
-  | none => ⟨[], fun _ => [], fun _ => none, fun _ => none⟩
+  | none => ⟨fun _ => [], fun _ => [], fun _ => none, fun _ => none⟩
   | some p => p.decider.2
 
 section Verifier
@@ -457,21 +454,26 @@ section Verifier
 variable [DecidableEq F] [DecidableEq K]
 
 /-- The calls of the minimal final verifier on a claim. -/
-noncomputable def idealClaimCheckM (bound : ℕ)
+noncomputable def idealClaimCheckM (bound : CircuitKind → ℕ)
     (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) : BlockComp F r c Bool :=
   idealCheckM bound (idealFinal claim)
 
 /-- **The minimal final verifier of the ideal scheme of variant R**, on the permutation `O`:
 the verifier of Construction 2 with the decider `decide` on the first part of the final proof,
-the compiled verifier on each of at most `bound` exported certificates and on each tail
-certificate, one decider for each kind, and the openings of the digests of the last running
-instance (`IdealFinal.Opens`). It compares no two exported certificates. -/
+for each kind the compiled verifier on each of at most `bound kind` exported certificates and
+on the tail certificate and one decider, the openings of the digests of the last running
+instance (`IdealFinal.Opens`), and a step count below `limit`. It compares no two exported
+certificates. A scheme whose state hash reads the step count as an element of `ℤ_q` takes
+`limit = q`: without the last check a claim of `n + q` steps carries the hash of a claim of
+`n`. -/
 def IdealAccepts (R : IdealScheme T (idealShape Zs PD AD ED hl))
-    (decide : ℕ → T.Running → P → Prop) (O : Block F r c → Block F r c) (bound : ℕ)
+    (decide : ℕ → T.Running → P → Prop) (O : Block F r c → Block F r c)
+    (bound : CircuitKind → ℕ) (limit : ℕ)
     (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) : Prop :=
   R.scheme.Accepts (fun n U p => decide n U p.1) claim ∧
     (idealClaimCheckM bound claim).run O = true ∧
-    ∀ p, claim.proof = some p → p.decider.2.Opens R p.running p.fresh
+    (∀ p, claim.proof = some p → p.decider.2.Opens R p.running p.fresh) ∧
+    claim.steps < limit
 
 variable [DecidableEq PD] [DecidableEq ED] [∀ kind, DecidableEq (Zs kind).Entry]
 

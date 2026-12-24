@@ -23,6 +23,7 @@ mod lane;
 mod lane_ivc;
 mod package;
 mod padding;
+mod reference_apps_vectors;
 mod sampler_v2;
 mod spectral_q15;
 mod state;

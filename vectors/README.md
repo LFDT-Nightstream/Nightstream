@@ -13,7 +13,7 @@ v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
 (`paper/decisions/DR-027-stacked-claims.md`, "Dropping the refresh";
 `paper/decisions/DR-030-hybrid-encoding.md`). An accumulator takes at most 64 light folds, and a
 run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
-has no refresh and no boot. v1's families are `rq/`, `ccs/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
+has no refresh and no boot. v1's families are `rq/`, `ccs/`, `reference_apps/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
 (the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
 `compressed/`, `starstream/` and `params/`.
 DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
@@ -85,6 +85,23 @@ v1 has no boot (DR-002, chosen by the user on 2026-10-21) and no refresh. DR-020
 started an accumulator again at depth 0 after 64 light folds, superseded DR-004's boot, whose
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
+
+## Built-in reference applications
+
+[reference_apps/apps.json](reference_apps/apps.json) uses schema `pgl-vectors/reference_apps/v1`.
+[The compiled emitter](../formal/scripts/reference_apps_vectors.lean) runs the blocks whose rows [ExecReferenceApps](../formal/tests/Exec/ExecReferenceApps.lean) gives the meaning of, and emits each block's setup words from `ccsWords` at the padded size of `StepBuilder`.
+
+| Application | Lean block | Rows | Columns | Padded size | Private inputs |
+|---|---|---|---|---|---|
+| counter | `counterBlock` | 4 | 9 | 16 | 0 |
+| inverse | `inverseBlock` | 7 | 13 | 16 | 2 |
+| chain | the block of `chainApp` | 154 | 159 | 256 | 0 |
+
+Each application stores three chained steps. A step holds its `inputs`, its `private_inputs`, its `outputs` and the full `assignment`, which starts with the constant 1.
+Each rejection records its `assignment` and every row residual. A rejection with a `column` is the first step's assignment with that column incremented modulo q. The counter and the inverse application have one for each used column, and the chain has one for columns 0, 1, 4 to 9 and 158.
+The inverse application's other rejections fill the assignment from the private inputs (0, 0), (0, 1) and (2, 3), whose product is not 1.
+[The checker](reference_apps_check.py) rebuilds each CCS from the rows that `StepBuilder` writes, refills each assignment from its inputs with the Poseidon2 of `poseidon2_params.py`, and verifies the SHA-256 pin.
+[The Rust tests](../crates/protogalattice/src/tests/reference_apps_vectors.rs) compare the shipped circuits' words and executed assignments with Lean's, and check that the inverse application's circuit refuses the rejected private inputs.
 
 ## Wire envelope framing
 
@@ -254,6 +271,11 @@ python3 ../vectors/logup_lookup_check.py
 ```bash
 lake exe pgl-wire-envelope-vectors
 python3 ../vectors/wire_envelope_check.py
+```
+
+```bash
+lake exe pgl-reference-apps-vectors
+python3 ../vectors/reference_apps_check.py
 ```
 
 ```bash

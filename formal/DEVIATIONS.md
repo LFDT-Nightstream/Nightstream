@@ -77,6 +77,12 @@ Two representation boundaries remain explicit.
 First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
 Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
 
+## Built-in reference applications
+
+[ExecReferenceApps](tests/Exec/ExecReferenceApps.lean) proves transition soundness and completeness for `counterBlock`, `inverseBlock` (with two private inputs enforcing `a * b = 1`), and `chainApp`, and links block row satisfaction to compiled CCS satisfaction.
+Because `inverseBlock` takes private advice, it is modeled as a `Block` rather than a deterministic `AppCircuit`.
+[The checker](../vectors/reference_apps_check.py) and [Rust test](../crates/protogalattice/src/tests/reference_apps_vectors.rs) verify exact CCS word parity, three chained transitions, and isolated rejections against the shipped Rust circuits.
+
 ## Wire envelope framing
 
 [ExecWireEnvelope](tests/Exec/ExecWireEnvelope.lean) proves canonical envelope framing, active-kind disjointness, retired-kind rejection (including retired kind 16), and exact canonical parsing for kind-3 commitments and kind-13 lane bundles.

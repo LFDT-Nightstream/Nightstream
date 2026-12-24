@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 569 targets in 88 test modules.
-- 547 depend on: choice, Quot.sound, propext.
+- 571 targets in 89 test modules.
+- 549 depend on: choice, Quot.sound, propext.
 - 11 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -595,6 +595,13 @@ These theorems state the indicated proposition under the listed binders or recor
 | `ToyRejectsOutOfRange` | `toyRejectsOutOfRange` | choice, Quot.sound, propext |  | `2e864f06f6984e2e` | `nc_sound` for the executable pair on the toy. |
 | `V1NonResidue` | `v1NonResidue` | choice, Quot.sound, propext |  | `e64b290828fa5086` | v1's `E`: `q = 2^64 − 59` is `5` modulo `8`, so `2` is not a square modulo `q`. |
 | `VPolySemantics` | `vPolySemantics` | choice, Quot.sound, propext |  | `6489ade2a646d399` | What a `VPoly` denotes. |
+
+## `tests.Exec.ExecReferenceApps`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `BlockCCS` | `blockCCS` | choice, Quot.sound, propext |  | `d99138e01f6e06c5` | For every block of rows, on at least its rows and columns, the local assignment `(1, z, ω)` satisfies the block's compiled CCS exactly when `ω` is a valid witness at `z`. |
+| `ReferenceAppsTransition` | `referenceAppsTransition` | choice, Quot.sound, propext |  | `e7c4ed7348f73280` | The counter's rows hold exactly when `z_{i+1} = z_i + 1`; the inverse application's hold exactly when `a · b = 1`, its product columns hold `a · b` and `z_1 · a`, and `z_{i+1} = (z_0 + a, z_1 · a, z_2 + z_3, z_3 + 1)`, and its witness on given private inputs is valid exactly when `a · b = 1`; the chain's rows imply `z_{i+1} = chainF z_i` and its circuit's own witness is valid; and each of the three blocks has a valid witness with next state `out` exactly when `out` is its step's result, for the inverse application on some `a` with an inverse. |
 
 ## `tests.Exec.ExecRq`
 

@@ -1,10 +1,12 @@
 //! # An application with private inputs: a nonzero `a` and its inverse
+//! (`Proofs/Circuits/Assembly/ReferenceApps.lean`, `inverseF` and `inverseBlock`)
 //!
 //! Two private inputs `a` and `b` with `a · b = 1`, so `a` is nonzero and `b` is its inverse, and
 //! `z_{i+1} = (z_0 + a, z_1 · a, z_2 + z_3, z_3 + 1)`. It is built with `StepBuilder<Row>` and has
 //! one product asserted equal to 1 and one product with the state. A step's private inputs are `a`
 //! and `a⁻¹`, and any other pair is unsatisfied. The tests run it as an application other than the
-//! reference one.
+//! reference one. Lean's block is in `vectors/reference_apps/apps.json`, and its CCS is this
+//! circuit's.
 
 use pgl_arith::Fq;
 

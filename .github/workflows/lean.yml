@@ -199,6 +199,8 @@ jobs:
           python3 ../vectors/logup_lookup_check.py
           lake exe pgl-wire-envelope-vectors
           python3 ../vectors/wire_envelope_check.py
+          lake exe pgl-reference-apps-vectors
+          python3 ../vectors/reference_apps_check.py
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors
           lake exe pgl-lane-run-vectors

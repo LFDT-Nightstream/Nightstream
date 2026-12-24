@@ -304,6 +304,12 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
 
+### Built-in reference applications
+
+[`BlockCCS`](formal/tests/Exec/ExecReferenceApps.lean) and [`ReferenceAppsTransition`](formal/tests/Exec/ExecReferenceApps.lean) prove exact transition soundness and completeness for `counterBlock`, `inverseBlock`, and `chainApp` in Lean (`counterApp_holds_iff`, `inverseApp_holds_iff`, `inverseApp_transition`) and tie block row satisfaction directly to compiled CCS satisfaction (`Block.satC_compileCells_iff`).
+For `chainApp`, the emitter computes witness columns via unproved `fillArr` glue and then checks each resulting assignment against the proved CCS and transition function.
+[vectors/reference_apps/apps.json](vectors/reference_apps/apps.json) pins CCS setup words, three chained steps, column rejections for all three applications, and private-input rejections for `inverse`, checked independently by [vectors/reference_apps_check.py](vectors/reference_apps_check.py) and replayed against Rust's shipped circuits in [crates/protogalattice/src/tests/reference_apps_vectors.rs](crates/protogalattice/src/tests/reference_apps_vectors.rs).
+
 ### Process-boundary wire envelope framing
 
 [`WireEnvelopeCanonical`](formal/tests/Exec/ExecWireEnvelope.lean) proves canonical `PGL || kind || version || body` envelope framing, cross-kind disjointness across all active kinds (3, 11–15, 17), rejection of retired kinds (1, 2, 4–10, 16), and exact canonical round-trip and rejection (`Option`-based) for commitment (kind 3) and lane-bundle (kind 13) bodies in Lean.

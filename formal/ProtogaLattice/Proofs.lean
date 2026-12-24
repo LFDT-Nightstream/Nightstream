@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.CCS.Computation.RowIntervals
 import ProtogaLattice.Proofs.Circuits.Assembly.Bridge
+import ProtogaLattice.Proofs.Circuits.Assembly.ReferenceApps
 import ProtogaLattice.Proofs.Circuits.Rows.Claims
 import ProtogaLattice.Proofs.Circuits.Stack.Claims
 import ProtogaLattice.Proofs.Compiler.Assignment.Segments

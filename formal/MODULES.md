@@ -1178,6 +1178,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Bridge.lean](ProtogaLattice/Proofs/Circuits/Assembly/Bridge.lean): The bridge from a program's rows to v1's CCS
 * [ChainApp.lean](ProtogaLattice/Proofs/Circuits/Assembly/ChainApp.lean): v1's reference application
+* [ReferenceApps.lean](ProtogaLattice/Proofs/Circuits/Assembly/ReferenceApps.lean): The counter and inverse applications
 
 `ProtogaLattice/Proofs/Circuits/Gadgets/`
 
@@ -3268,6 +3269,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecPieceWire.lean](tests/Exec/ExecPieceWire.lean): Checks for the linked create proof envelope
 * [ExecPoseidon2.lean](tests/Exec/ExecPoseidon2.lean): Poseidon2 known-answer tests
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
+* [ExecReferenceApps.lean](tests/Exec/ExecReferenceApps.lean): The built-in applications as blocks: the counter, the inverse application and the Poseidon2 chain
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
 * [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
 * [ExecSamplerV2.lean](tests/Exec/ExecSamplerV2.lean): Bounded-nonce sampler, Q15 constraints and F′ transition audits

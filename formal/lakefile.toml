@@ -105,6 +105,7 @@ roots = [
   "tests.Exec.ExecChallenge",
   "tests.Exec.ExecMerged",
   "tests.Exec.ExecGolden",
+  "tests.Exec.ExecReferenceApps",
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
   "tests.Exec.ExecJointBlock",
@@ -204,6 +205,10 @@ root = "scripts.logup_lookup_vectors"
 [[lean_exe]]
 name = "pgl-wire-envelope-vectors"
 root = "scripts.wire_envelope_vectors"
+
+[[lean_exe]]
+name = "pgl-reference-apps-vectors"
+root = "scripts.reference_apps_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

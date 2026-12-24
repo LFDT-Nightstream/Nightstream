@@ -1,7 +1,9 @@
 //! # A counter: `z_{i+1} = z_i + 1` on each of the state's 4 elements
+//! (`Proofs/Circuits/Assembly/ReferenceApps.lean`, `counterF` and `counterBlock`)
 //!
 //! The smallest application, built with `StepBuilder<Row>` as any application is, with no private
-//! input and no gate. It holds on every state. The tests attach it to small packages.
+//! input and no gate. It holds on every state. The tests attach it to small packages. Lean's block
+//! is in `vectors/reference_apps/apps.json`, and its CCS is this circuit's.
 
 use alloc::vec::Vec;
 

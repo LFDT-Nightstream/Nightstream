@@ -44,7 +44,8 @@ hypothesis is what restricts `O`.
 * `r_complete`: **completeness of deployed variant R.** The honest prover's final proof of
   every valid run of fewer than `q` steps is accepted by `RAccepts` on every `O` at which the
   step circuits are complete (`hlay`).
-* `r_complete_poseidon`: the same on DR-008's Poseidon2 permutation.
+* `r_complete_poseidon`: the same on DR-008's Poseidon2, a function that is a permutation at
+  v1's `q`.
 * `ideal_complete`: **the honest prover with its certificates is accepted by the ideal final
   verifier** at every bound that is at least each kind's number of refresh folds, on every `O`
   at which the step circuits are complete (`hlay`).
@@ -773,9 +774,9 @@ one tail certificate a kind, and no hypothesis reads the run's length but `n < q
 folds are those of `X.prover lat`, whose layouts `lat` no fold reads.
 
 The function `O` on the sponge's states is free in the statement, and `hlay` is what restricts
-it. Circuits whose refresh circuit runs the compiled verifier on a fixed permutation are
-complete only for statements certified on that permutation, so they meet `hlay` at that `O`
-alone: `r_complete_poseidon` is the statement at the deployed circuits' permutation. -/
+it. Circuits whose refresh circuit runs the compiled verifier on a fixed function are
+complete only for statements certified on that function, so they meet `hlay` at that `O`
+alone: `r_complete_poseidon` is the statement at the deployed circuits' function. -/
 theorem r_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
     (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
     (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)
@@ -832,10 +833,11 @@ theorem ideal_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2
     (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat)
     z0 ωs valid short bound hbound
 
-/-- **Completeness of deployed variant R on DR-008's Poseidon2 permutation**: `r_complete` at
-`O := Duplex.poseidonZ q`, the permutation that the deployed refresh circuit computes, for a
-sponge of rate `12` and capacity `4`. The step circuits are asked to be complete when a refresh
-circuit's statement is certified on that permutation. -/
+/-- **Completeness of deployed variant R on DR-008's Poseidon2**: `r_complete` at
+`O := Duplex.poseidonZ q`, the function that the deployed refresh circuit computes, for a
+sponge of rate `12` and capacity `4`. It is stated for any prime `q` and is a permutation at
+v1's `q`. The step circuits are asked to be complete when a refresh circuit's statement is
+certified on that function. -/
 theorem r_complete_poseidon (D : X.VariantR K 4 ν lam l₂ sp tq ρ) (hq : q ≤ 2 ^ 64)
     (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
     (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)

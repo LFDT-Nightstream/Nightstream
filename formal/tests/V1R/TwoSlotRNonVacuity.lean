@@ -13,7 +13,7 @@ its fit or if no run is valid. The conventions are those of `tests.Meta.NonVacui
   prover.
 * `V1RCompleteNonVacuous`: **the reference block fits, and for every number of steps `n < q`
   there is a valid run of `n` steps whose honest claim the deployed final verifier accepts on
-  Poseidon2**, for every parameter words, seed, circuits, words and tags.
+  Poseidon2**, for every parameter list, seed, circuits, lane words and tags.
 * `refreshCount_r`: a run of 66 steps has one refresh fold, and one of 65 steps has none.
 
 The accepted claims are on Poseidon2 as the certificates' permutation. Poseidon2 is a function
@@ -65,11 +65,14 @@ def baseLayout {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact
 
 /-- **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The
 reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for
-every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final
+every parameter list, seed, circuits, lane words and tags, and every `n < q`, the deployed final
 verifier of variant R with 9 children accepts on Poseidon2 the claim of the honest prover of
 `V1RComplete` for a valid run of `n` steps, which the statement names with its lattice layouts,
 initial state and witnesses. The prover's certificates are chosen among those that exist;
-`tests.V1R.TwoSlotRHonest` states the same for the prover as a function. -/
+`tests.V1R.TwoSlotRHonest` states the same for the prover as a function.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RCompleteNonVacuous : Prop :=
   RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))

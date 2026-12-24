@@ -338,10 +338,19 @@ def rLays (spans : List Span) : Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
   rSpanLays 126071 1445848 spans
 
 /-- **Both deployed step circuits of variant R with 9 children are sound for their layouts**,
-under any lane layouts, for every block whose rows from row 1,374,051 end within `2^26`: every
-assignment that satisfies a kind's CCS reads as an input and output that the circuit binds, and
-a refresh circuit's exported statement has a certificate that the compiled verifier accepts on
-Poseidon2. -/
+under any lane layouts, for every block whose rows from row 1,374,051 end within `2^26`
+(`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a
+kind's CCS reads as an input and output that the circuit binds, with an iteration `i` such that
+`i + 1 < q`. Past the base step, `0 < i`, the schedule selects the circuit's kind and a refresh
+circuit's exported statement has a certificate that the compiled verifier accepts on Poseidon2.
+At the base step nothing is said of the exported statement.
+
+The certificate is in the refresh circuit's witness, and the circuit shows that the compiled
+verifier accepts it. That constrains the step instances it certifies only through the decider
+that the final verifier runs on the last accumulator.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def RDeployedSound : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
@@ -358,9 +367,15 @@ theorem rDeployedSound : RDeployedSound := fun params seed circuits B T lays wor
 
 /-- **Both deployed step circuits of variant R with 9 children are complete for their
 layouts**, on the span layouts `rLays`, for every block that fits with its spans from row
-1,374,051 and column 1,445,848: every input and output that a kind's circuit binds, whose
-exported statement past the base step has a certificate that the compiled verifier accepts on
-Poseidon2, is written as a satisfying assignment that the lane layout encodes. -/
+1,374,051 and column 1,445,848: every input and output that a kind's circuit binds, with an
+iteration `i` such that `i + 1 < q`, at the base step or at a step whose fold the schedule
+selects with the circuit's kind, and for a refresh circuit past the base step with an exported
+statement that has a certificate that the compiled verifier accepts on Poseidon2
+(`VariantR.StepComplete`), is written as an assignment with `1` in column `0` that satisfies the
+CCS and that the lane layout encodes.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def RDeployedComplete : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),

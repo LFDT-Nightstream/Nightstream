@@ -13,8 +13,9 @@ the two: the circuit's rows give the specification's sponge run with Poseidon2 a
 * `RoK.Duplex.mapBlock`, `mapState`, `Transports`: a map of field elements that keeps `0` and `+`
   and commutes with two permutations carries every run of the sponge on the first to the run on
   the second (`run_absorb_map`, `run_squeeze_map`, `run_hash_map`, `run_hashVec_map`).
-* `Duplex.poseidonZ q`: DR-008's Poseidon2 permutation as a function on `Block (ZMod q) 12 4`,
-  the oracle `O` at which a circuit's soundness is stated. `Duplex.transports_poseidonZ`.
+* `Duplex.poseidonZ q`: DR-008's Poseidon2 as a function on `Block (ZMod q) 12 4`, a
+  permutation at v1's `q`, the oracle `O` at which a circuit's soundness is stated.
+  `Duplex.transports_poseidonZ`.
 * `Lin.zval`, `zState`, `opZ`: a form, a sponge state of forms and a sponge operation on forms at
   an assignment, in `ZMod q`.
 * `absorbFC_run`, `squeezeFC_run`, `hashFC_run`: the rows of the existing absorb, squeeze and
@@ -166,8 +167,9 @@ namespace Duplex
 
 variable {q : ℕ} [NeZero q]
 
-/-- **DR-008's Poseidon2 permutation on blocks of `ZMod q`**: the block's residues through
-`Duplex.v1`, the oracle at which a circuit's rows give the specification's sponge. -/
+/-- **DR-008's Poseidon2 as a function on blocks of `ZMod q`**: the block's residues through
+`Duplex.v1`, the oracle at which a circuit's rows give the specification's sponge. It is
+defined for any `q`, and is a permutation at v1's `q`. -/
 def poseidonZ (q : ℕ) [NeZero q] : RoK.Block (ZMod q) 12 4 → RoK.Block (ZMod q) 12 4 :=
   fun b => RoK.Duplex.mapBlock toZ (v1.permute (RoK.Duplex.mapBlock ofZ b))
 

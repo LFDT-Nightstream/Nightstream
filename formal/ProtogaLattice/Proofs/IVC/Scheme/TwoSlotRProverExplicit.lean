@@ -455,9 +455,10 @@ theorem ideal_exports_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M)
     hwidth hlay hgood hD (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ωs valid short
     hp kind
 
-/-- **Completeness of deployed variant R on DR-008's Poseidon2 permutation for the honest
-prover as a function**: `r_complete_explicit` at `O := Duplex.poseidonZ q`, the permutation
-that the deployed refresh circuit computes, for a sponge of rate `12` and capacity `4`. -/
+/-- **Completeness of deployed variant R on DR-008's Poseidon2 for the honest prover as a
+function**: `r_complete_explicit` at `O := Duplex.poseidonZ q`, the function that the deployed
+refresh circuit computes, for a sponge of rate `12` and capacity `4`. It is stated for any prime
+`q` and is a permutation at v1's `q`. -/
 theorem r_complete_poseidon_explicit (P : X.VariantR K 4 ν lam l₂ sp tq ρ) (hq : q ≤ 2 ^ 64)
     (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
     (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)

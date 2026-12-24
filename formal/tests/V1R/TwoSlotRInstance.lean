@@ -160,7 +160,7 @@ end Dummy
 
 theorem rColumns : 4 + 4 < 2 ^ 21 := by norm_num
 
-/-- `LaneTwoSlotIVC` at variant R's sizes: DR-008's sponge, the parameter words `params`,
+/-- `LaneTwoSlotIVC` at variant R's sizes: DR-008's sponge, the parameter list `params`,
 `κ = 17` and `2^20` ring elements of `64` coefficients, `2^26` rows and `2^21` columns, the state
 of 4, `b = 2`, a cap of `64` on a slot's depth, a refresh of `children` children, the coefficient
 slots `binEquiv 6` and the readings' points `binBits` in `{0,1}^3`, for any seed, any two step
@@ -317,7 +317,28 @@ end Instance
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.linked_dummyClaim
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.zero_dummyClaim
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.zero_system
+/-- **The instance does not read the binder `circuits`**: `rSteps` is the same at any two values
+of it, since `rStepIVC` puts the step circuits of variant R in their place. -/
+theorem rSteps_circuits (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ)
+    (seed : List UInt8) (c₁ c₂ : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (T : V1Tags) (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)) :
+    rSteps children hK params seed c₁ B T Ms lays words =
+      rSteps children hK params seed c₂ B T Ms lays words :=
+  rfl
+
+/-- The scheme of variant R is the same at any two values of the binder `circuits`. -/
+theorem rScheme_circuits (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ)
+    (seed : List UInt8) (c₁ c₂ : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (T : V1Tags) (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)) :
+    HEq (rScheme children hK params seed c₁ B T Ms lays words)
+      (rScheme children hK params seed c₂ B T Ms lays words) :=
+  HEq.rfl
+
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.rColumns
+#audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.rSteps_circuits
+#audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.rScheme_circuits
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.rScheme_steps
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.rSteps_compiles
 #audit_axioms ProtogaLattice.Tests.TwoSlotRInstance.rSystems_dummy

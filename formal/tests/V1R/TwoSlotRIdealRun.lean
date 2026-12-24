@@ -222,29 +222,45 @@ checks none. The final verifier `IdealAccepts` is given each kind's certificates
 their statements open the kind's export digest, and checks each of at most `bound kind` of them
 and the tail certificate on the permutation `σ`.
 
-Take any parameter words, seed, tags and lane layouts, and a block whose rows from row 314,309
+Take any parameter list, seed, tags and lane layouts, and a block whose rows from row 314,309
 end within `2^26`. For every adversary of at most `n ≤ 2^64` forward and backward queries to
 `σ` and every bound of at most `2^49` exported certificates a kind:
 
 * the permutations `σ` on which the verifier accepts the adversary's claim and the extractor, on
-  the trace of the adversary and the verifier, returns neither the witnesses of a valid run from
-  `z_0` to `z_n` nor a collision of a fixed Poseidon2 sponge on two different lists of elements
-  are at most an `rIdealError` share, at the adversary's and the verifier's queries;
+  the trace of the adversary and the verifier, returns neither the witnesses of a valid run of
+  the claim's length from the claim's first state to its last nor a collision of a fixed
+  Poseidon2 sponge on two different lists of elements are at most an `rIdealError` share, at
+  the adversary's and the verifier's queries;
 * that share is below `2^-54`. It has each kind's step error once and no factor in the number
   of steps or certificates; the verifier's own calls enter it (`rIdealCalls`);
 * for every `ε` that bounds the share on which the verifier accepts and the extractor returns
   such a collision, the share on which the verifier accepts and the extractor does not return
   the witnesses of a valid run is at most `rIdealError + ε`.
 
-Tightness and reach are `rIdealError_values` and `refreshCount_run`: at `2^64` queries the bound
-is above `2^-55` at every export bound and above `2^-54` at `2^50` exported certificates a
-kind, and `2^49` a kind cover every run of at most `65 · 2^49` steps.
+The value of the bound and its reach are `rIdealError_values` and `refreshCount_run`. At `2^64`
+queries the bound is above `2^-55` at every export bound and above `2^-54` at `2^50` exported
+certificates a kind: these are values of the bound, and no attack is shown. `2^49` a kind cover
+every run of at most `65 · 2^49` steps, and so every adversary that exports up to `2^49`
+certificates a kind. An honest prover within `2^64` calls reaches fewer: the two commitments of
+one certificate are 344,373,767 calls when recomputed leaf by leaf, so fewer than `2^36`
+certificates in all (`rCommitCalls` in `tests.V1R.TwoSlotRHonest`). `V1RIdealHonest` there is
+an adversary with 9 children within the query bound that the verifier accepts on every
+permutation.
 
 Scope. `σ` is the certificates' permutation alone; the step circuits and all digests use fixed
 Poseidon2, and its collisions are outcomes of the extractor, never excluded. `ε` is a hypothesis.
 The verifier reads every certificate, so its work grows with the run: this is the scheme of the
 security argument, not the deployed one, whose refresh circuit checks certificates on Poseidon2.
-No hypothesis is left on a step circuit, a compiled step or a system's degree. -/
+No hypothesis is left on a step circuit, a compiled step or a system's degree.
+
+The proof uses no property of the lattice fold: the fold verifier and the lattice final check
+are part of `IdealAccepts`, and soundness of the fold is not used. The extractor is a function
+of the trace, and no bound on its running time is stated. The five tags of `V1Tags` are any
+values: nothing asks that they differ from each other, or from the capacities of the state,
+pending, accumulator and export sponges and of the fold's transcript.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealSound : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
@@ -294,7 +310,7 @@ theorem v1RIdealSound : V1RIdealSound := by
     words L sound ranged A hA hn bound hb hcol⟩
 
 /-- **The ideal final verifier of variant R with 9 children accepts the honest prover on every
-function on the sponge's states**, so on every permutation. Take any parameter words, seed and
+function on the sponge's states**, so on every permutation. Take any parameter list, seed and
 tags, and a block that fits the ideal circuits with its spans from row 314,309 and column
 330,810. For every valid run of fewer than `q` steps and every function `O`, the ideal final
 verifier accepts on `O` the honest prover's claim with its certificates, at every bound that is
@@ -303,7 +319,10 @@ at least each kind's number of refresh folds among the run's `n − 1` folds.
 The honest prover's certificates are those of the compiled step's completeness on `O`, chosen
 among the accepted ones that exist (`VariantR.certifier`), and the opening that a refresh
 circuit holds is chosen among the exported statement's openings; neither is an algorithm. No
-hypothesis is left on a step circuit, a fold, a certificate or a system's degree. -/
+hypothesis is left on a step circuit, a fold, a certificate or a system's degree.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealComplete : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
@@ -331,14 +350,17 @@ theorem v1RIdealComplete : V1RIdealComplete :=
 
 /-- **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.**
 The reference block fits the ideal circuits on its `field` spans from row 314,309 and column
-330,810, and for every parameter words, seed, circuits, words and tags, every permutation `σ` of
+330,810, and for every parameter list, seed, circuits, lane words and tags, every permutation `σ` of
 the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 9
 children accepts on `σ`, at the bound of `2^49` exported certificates a kind, the claim of the
 honest prover of `V1RIdealComplete` for a valid run of `n` steps, which the statement names with
 its lattice layouts, initial state and witnesses. The prover's certificates are chosen among
 those that exist. `tests.V1R.TwoSlotRHonest` states the same for the prover as a function, with
 the number of certificates it exports, and gives an adversary of `V1RIdealSound` within its
-query bound. -/
+query bound.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealNonVacuous : Prop :=
   RStepFits 314309 330810 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))

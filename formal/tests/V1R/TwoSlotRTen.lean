@@ -107,10 +107,19 @@ theorem rStepFits_chain_ten :
 /-! ## The step circuits with 10 children -/
 
 /-- **Both deployed step circuits of variant R with 10 children are sound for their layouts**,
-under any lane layouts, for every block whose rows from row 1,392,643 end within `2^26`: every
-assignment that satisfies a kind's CCS reads as an input and output that the circuit binds, and
-a refresh circuit's exported statement has a certificate that the compiled verifier accepts on
-Poseidon2. -/
+under any lane layouts, for every block whose rows from row 1,392,643 end within `2^26`
+(`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a
+kind's CCS reads as an input and output that the circuit binds, with an iteration `i` such that
+`i + 1 < q`. Past the base step, `0 < i`, the schedule selects the circuit's kind and a refresh
+circuit's exported statement has a certificate that the compiled verifier accepts on Poseidon2.
+At the base step nothing is said of the exported statement.
+
+The certificate is in the refresh circuit's witness, and the circuit shows that the compiled
+verifier accepts it. That constrains the step instances it certifies only through the decider
+that the final verifier runs on the last accumulator.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def RDeployedSoundTen : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
@@ -128,9 +137,15 @@ theorem rDeployedSoundTen : RDeployedSoundTen :=
 
 /-- **Both deployed step circuits of variant R with 10 children are complete for their
 layouts**, on the span layouts `rLaysTen`, for every block that fits with its spans from row
-1,392,643 and column 1,465,654: every input and output that a kind's circuit binds, whose
-exported statement past the base step has a certificate that the compiled verifier accepts on
-Poseidon2, is written as a satisfying assignment that the lane layout encodes. -/
+1,392,643 and column 1,465,654: every input and output that a kind's circuit binds, with an
+iteration `i` such that `i + 1 < q`, at the base step or at a step whose fold the schedule
+selects with the circuit's kind, and for a refresh circuit past the base step with an exported
+statement that has a certificate that the compiled verifier accepts on Poseidon2
+(`VariantR.StepComplete`), is written as an assignment with `1` in column `0` that satisfies the
+CCS and that the lane layout encodes.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def RDeployedCompleteTen : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
@@ -154,7 +169,7 @@ theorem rDeployedCompleteTen : RDeployedCompleteTen :=
 /-- **Completeness of deployed variant R with 10 children on Poseidon2.** The instance is rank
 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
 `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit
-verifies a certificate on Poseidon2. Take any parameter words, seed and tags, and a block that
+verifies a certificate on Poseidon2. Take any parameter list, seed and tags, and a block that
 fits with its spans from row 1,392,643 and column 1,465,654.
 
 * For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
@@ -162,13 +177,18 @@ fits with its spans from row 1,392,643 and column 1,465,654.
   completeness, chosen among the accepted ones that exist (`VariantR.certifier`), and the
   certificate that the refresh circuit holds at the base step is `rDefaultCert`. No hypothesis
   is left on a step circuit, a fold, a certificate or a system's degree.
-* On every claim, of any number of steps, the final verifier calls the permutation at most
-  129,152,006 times, the bound with 9 children: the compiled steps do not read the number of
-  children. The final proof does not grow with the run; its deciders' witnesses alone are
+* On every claim, of any number of steps, the final verifier's certificate checks call the
+  certificates' permutation at most 129,152,006 times, the bound with 9 children: the compiled
+  steps do not read the number of children. This is not the whole verifier: its calls of the
+  fixed sponge and the size of the whole final proof are `V1RVerifierCallsTen` and
+  `V1RProofSizeTen` (`tests.V1R.TwoSlotRVerifier`). The deciders' witnesses alone are
   285,212,672 field elements (`rWordElements`).
 
 The permutation of the certificates is Poseidon2 here, the one of the step circuits: this is
-not a statement on a random permutation. -/
+not a statement on a random permutation.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RCompleteTen : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
@@ -201,7 +221,9 @@ the certificates' permutation:
 * it accepts a deployed claim with certificates `E` exactly when the deployed final verifier
   accepts the claim and, for a claim with a proof, each kind has at most its bound of
   certificates, the compiled verifier of its kind accepts each on Poseidon2, and their
-  statements open the kind's export digest in the last running instance;
+  statements open the kind's export digest in the last running instance. This unfolds the two
+  verifiers' definitions: it holds with any function in the place of Poseidon2 and for any step
+  circuits (`VariantR.idealAccepts_withExports_iff`);
 * for a block that fits from row 1,392,643 and column 1,465,654, it accepts the honest prover's
   claim of every valid run of fewer than `q` steps with the honest certificates, at every bound
   that is at least each kind's number of refresh folds among the run's `n − 1` folds.
@@ -209,7 +231,10 @@ the certificates' permutation:
 Scope. The certificates' permutation is Poseidon2, the one that the deployed refresh circuit
 computes. A deployed refresh circuit shows a certificate that verifies on Poseidon2; with a
 random permutation in its place that certificate is not shown to verify, so this is not the
-event of the ideal scheme's soundness theorem and gives no bound for the deployed scheme. -/
+event of the ideal scheme's soundness theorem and gives no bound for the deployed scheme.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RBridgeTen : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
@@ -247,11 +272,14 @@ theorem v1RBridgeTen : V1RBridgeTen := fun params seed circuits B T spans words 
 
 /-- **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The
 reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for
-every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final
+every parameter list, seed, circuits, lane words and tags, and every `n < q`, the deployed final
 verifier of variant R with 10 children accepts on Poseidon2 the claim of the honest prover of
 `V1RCompleteTen` for a valid run of `n` steps, which the statement names with its lattice
 layouts, initial state and witnesses. A run of 66 steps has one refresh fold
-(`refreshCount_r`). -/
+(`refreshCount_r`).
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RCompleteNonVacuousTen : Prop :=
   RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))

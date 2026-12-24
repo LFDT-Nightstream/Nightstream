@@ -130,7 +130,7 @@ theorem rWordElements :
 /-- **Completeness of deployed variant R with 9 children on Poseidon2.** The instance is rank
 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
 `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit
-verifies a certificate on Poseidon2. Take any parameter words, seed and tags, and a block that
+verifies a certificate on Poseidon2. Take any parameter list, seed and tags, and a block that
 fits with its spans from row 1,374,051 and column 1,445,848.
 
 * For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
@@ -138,12 +138,17 @@ fits with its spans from row 1,374,051 and column 1,445,848.
   completeness, chosen among the accepted ones that exist (`VariantR.certifier`), and the
   certificate that the refresh circuit holds at the base step is `rDefaultCert`. No hypothesis
   is left on a step circuit, a fold, a certificate or a system's degree.
-* On every claim, of any number of steps, the final verifier calls the permutation at most
-  129,152,006 times. The final proof does not grow with the run; its deciders' witnesses alone
-  are 285,212,672 field elements (`rWordElements`).
+* On every claim, of any number of steps, the final verifier's certificate checks call the
+  certificates' permutation at most 129,152,006 times. This is not the whole verifier: its
+  calls of the fixed sponge and the size of the whole final proof are `V1RVerifierCalls` and
+  `V1RProofSize` (`tests.V1R.TwoSlotRVerifier`). The deciders' witnesses alone are 285,212,672
+  field elements (`rWordElements`).
 
 The permutation of the certificates is Poseidon2 here, the one of the step circuits: this is
-not a statement on a random permutation. -/
+not a statement on a random permutation.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RComplete : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
@@ -176,7 +181,9 @@ the certificates' permutation:
 * it accepts a deployed claim with certificates `E` exactly when the deployed final verifier
   accepts the claim and, for a claim with a proof, each kind has at most its bound of
   certificates, the compiled verifier of its kind accepts each on Poseidon2, and their
-  statements open the kind's export digest in the last running instance;
+  statements open the kind's export digest in the last running instance. This unfolds the two
+  verifiers' definitions: it holds with any function in the place of Poseidon2 and for any step
+  circuits (`VariantR.idealAccepts_withExports_iff`);
 * for a block that fits, it accepts the honest prover's claim of every valid run of fewer than
   `q` steps with the honest certificates, at every bound that is at least each kind's number of
   refresh folds among the run's `n − 1` folds.
@@ -184,7 +191,10 @@ the certificates' permutation:
 Scope. The certificates' permutation is Poseidon2, the one that the deployed refresh circuit
 computes. A deployed refresh circuit shows a certificate that verifies on Poseidon2; with a
 random permutation in its place that certificate is not shown to verify, so this is not the
-event of the ideal scheme's soundness theorem and gives no bound for the deployed scheme. -/
+event of the ideal scheme's soundness theorem and gives no bound for the deployed scheme.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RBridge : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),

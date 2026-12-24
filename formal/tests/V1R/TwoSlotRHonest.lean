@@ -190,7 +190,7 @@ end Instance
 
 /-- **The hypotheses of `V1RIdealCompleteExplicit` hold together and its conclusion is not
 empty.** The reference block fits the ideal circuits on its `field` spans from row 314,309 and
-column 330,810. For every parameter words, seed, circuits, words and tags, every function `O`
+column 330,810. For every parameter list, seed, circuits, lane words and tags, every function `O`
 on the sponge's states, so every permutation, and every `n ≤ 65 · 2^49`, there are lattice
 layouts, an initial state and witnesses of a valid run of `n` steps such that
 
@@ -200,7 +200,10 @@ layouts, an initial state and witnesses of a valid run of `n` steps such that
   have refresh folds of the kind (`refreshCount`), each accepted on `O` by the compiled
   verifier, which the ideal final verifier runs on it. A run of 66 steps has one.
 
-The run is of the reference application `chainApp`, from the zero state. -/
+The run is of the reference application `chainApp`, from the zero state.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealExplicitNonVacuous : Prop :=
   RStepFits 314309 330810 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
@@ -246,10 +249,13 @@ theorem v1RIdealExplicitNonVacuous : V1RIdealExplicitNonVacuous := by
 
 /-- **The hypotheses of `V1RCompleteExplicit` hold together and its conclusion is not empty.**
 The reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for
-every parameter words, seed, circuits, words and tags, and every `n < q`, there are lattice
+every parameter list, seed, circuits, lane words and tags, and every `n < q`, there are lattice
 layouts, an initial state and witnesses of a valid run of `n` steps whose claim with the final
 proof `rProve` the deployed final verifier of variant R with 9 children accepts on Poseidon2.
-The run is of the reference application `chainApp`, from the zero state. -/
+The run is of the reference application `chainApp`, from the zero state.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RCompleteExplicitNonVacuous : Prop :=
   RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
     ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
@@ -277,7 +283,7 @@ theorem v1RCompleteExplicitNonVacuous : V1RCompleteExplicitNonVacuous := by
       rStepFits_chain.1 _ _ ωs hrun (hlen ▸ hn)⟩
 
 /-- **An adversary of `V1RIdealSound` within its query bound whose claim the ideal final
-verifier accepts on every permutation.** For every parameter words, seed, circuits, words and
+verifier accepts on every permutation.** For every parameter list, seed, circuits, lane words and
 tags there are lattice layouts, an initial state, witnesses of a valid run of 66 steps of the
 reference application, and a computation `A` of the type that `V1RIdealSound` quantifies over,
 with forward and backward queries to the permutation, such that
@@ -293,7 +299,10 @@ with forward and backward queries to the permutation, such that
 
 `A` is shown to exist: it recomputes a commitment for each challenge and each path that reads
 it, and its bound is not the number of calls of an efficient prover. It makes no backward
-query. -/
+query.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealHonest : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (words : Slots (List ℕ)) (T : V1Tags),
@@ -346,7 +355,7 @@ theorem v1RIdealHonest : V1RIdealHonest := by
 open Classical in
 /-- **`V1RIdealSound` at the honest adversary: the extractor returns a valid outcome on all but a
 `2^-54` share of the permutations, and the verifier accepts on all of them.** For every
-parameter words, seed, circuits, words and tags there is a computation `A` of at most
+parameter list, seed, circuits, lane words and tags there is a computation `A` of at most
 6,548,100,254,164 queries such that
 
 * on every permutation `σ` the ideal final verifier accepts the claim of `A`, of 66 steps, at
@@ -355,7 +364,10 @@ parameter words, seed, circuits, words and tags there is a computation `A` of at
   verifier, returns neither the witnesses of a valid run nor a collision of a fixed sponge are
   at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
 
-`A` is the computation of `V1RIdealHonest`. -/
+`A` is the computation of `V1RIdealHonest`.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealHonestExtracts : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (words : Slots (List ℕ)) (T : V1Tags),

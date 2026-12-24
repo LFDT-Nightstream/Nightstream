@@ -154,8 +154,8 @@ theorem rProofBound_values :
 /-! ## The claims -/
 
 /-- **The calls of one deployed final verification of variant R**, at `children` children with
-`fold` calls for the last fold's transcript. Take any parameter words, seed, circuits, block,
-tags, lane layouts and words.
+`fold` calls for the last fold's transcript. Take any parameter list, seed, circuits, block,
+tags, lane layouts and lane words.
 
 * On every claim, of any number of steps, the certificate checks call the certificates'
   permutation at most 129,152,006 times (`claimCheckM`, a counted computation).
@@ -175,7 +175,10 @@ step circuits compute it (`refreshStepCalls`, `stackStepCalls`); the fold verifi
 specification is a function of the sponge, and no theorem here runs it as a counted
 computation. The statement it absorbs holds the digest of one lattice accumulator, which
 `digestsM` computed. The key `ppElems` is a constant of the parameter set and is not counted.
-The lattice final check and the certificates' deciders make no further call. -/
+The lattice final check and the certificates' deciders make no further call.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def RVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (fold total : ℕ) : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
@@ -224,7 +227,7 @@ theorem v1RVerifierCallsTen : V1RVerifierCallsTen :=
   rVerifierCalls_of 10 ten_children rRefreshCalls_ten
 
 /-- **The size of an accepted deployed final proof of variant R**, at `children` children. Take
-any parameter words, seed, circuits, block, tags, lane layouts and words. For every function
+any parameter list, seed, circuits, block, tags, lane layouts and lane words. For every function
 `O`, every claim that `RAccepts` accepts on `O`, of any number of steps, and its proof `p`:
 
 * the certificate part holds at most 285,338,912 elements of `ℤ_q` (`Final.elems`): for each
@@ -238,7 +241,10 @@ What the counts are. An accumulator and its witness are counted by injective enc
 type, a path step as its sibling digests. The lattice part is counted by the two-slot scheme's
 own encodings in 8-byte words: two accumulators of 1,980, two witnesses of `2^20` ring elements
 of 64 coefficients, the fresh instance and the fold proof, whose length the fold verifier
-fixes. No encoding of the whole proof is given. -/
+fixes. No encoding of the whole proof is given.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def RProofSize (children : ℕ) (hK : children + 1 < 2 ^ 32) (bound : ℕ) : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))

@@ -132,8 +132,9 @@ theorem finalCheckM_queryBound (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).
 variable [Fact (NonSquare q r)] [NeZero N]
 
 omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] in
-/-- **Succinctness of the deployed final verifier as a call count**: on every claim, of any
-number of steps, it calls the permutation at most `finalCalls rt` times. -/
+/-- **The certificate checks of the deployed final verifier call the certificates' permutation
+at most `finalCalls rt` times**, on every claim, of any number of steps. The fixed sponge's
+calls of the same verifier are counted in `Proofs.IVC.Scheme.TwoSlotRVerifierCalls`. -/
 theorem claimCheckM_queryBound (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
     (hmid : ∀ kind, 0 < (R.steps kind).midSize)
     (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :

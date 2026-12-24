@@ -418,7 +418,7 @@ noncomputable def rProveIdeal (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
 end Claims
 
 /-- **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as
-a function.** The instance is that of `V1RComplete`. Take any parameter words, seed and tags,
+a function.** The instance is that of `V1RComplete`. Take any parameter list, seed and tags,
 and a block that fits with its spans from row 1,374,051 and column 1,445,848. For every valid
 run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts the claim with the
 final proof `rProve` of the run.
@@ -431,7 +431,10 @@ layouts `lat` are an argument. No hypothesis is left on a step circuit, a fold, 
 or a system's degree.
 
 The permutation of the certificates is Poseidon2 here, the one of the step circuits: this is
-not a statement on a random permutation. -/
+not a statement on a random permutation.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RCompleteExplicit : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
@@ -459,7 +462,7 @@ theorem v1RCompleteExplicit : V1RCompleteExplicit :=
 
 /-- **The ideal final verifier of variant R with 9 children accepts the honest prover as a
 function, on every function on the sponge's states**, so on every permutation. The instance is
-that of `V1RIdealComplete`. Take any parameter words, seed and tags, and a block that fits the
+that of `V1RIdealComplete`. Take any parameter list, seed and tags, and a block that fits the
 ideal circuits with its spans from row 314,309 and column 330,810. For every valid run of fewer
 than `q` steps and every function `O`, the ideal final verifier accepts on `O` the claim with
 the final proof `rProveIdeal` of the run, at every bound that is at least each kind's number of
@@ -468,7 +471,10 @@ refresh folds among the run's `n − 1` folds.
 `rProveIdeal` picks no certificate and no opening among those that exist: each certificate is
 the output of `CompiledStep.prove` on `O`, and a refresh circuit's opening columns hold what the
 certificate of its fold opens. The lattice prover's layouts `lat` are an argument. No hypothesis
-is left on a step circuit, a fold, a certificate or a system's degree. -/
+is left on a step circuit, a fold, a certificate or a system's degree.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
 def V1RIdealCompleteExplicit : Prop :=
   ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),

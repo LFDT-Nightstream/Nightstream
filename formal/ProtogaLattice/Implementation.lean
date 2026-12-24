@@ -1,6 +1,7 @@
 import ProtogaLattice.Implementation.Circuits.Gadgets.CompactAssembly
 import ProtogaLattice.Implementation.Circuits.Gadgets.RingMul
 import ProtogaLattice.Implementation.Circuits.Gadgets.Tower4
+import ProtogaLattice.Implementation.Circuits.Gadgets.KExpr
 import ProtogaLattice.Implementation.Circuits.Gadgets.Ternary
 import ProtogaLattice.Implementation.Compression.Akita.Digits.Binding
 import ProtogaLattice.Implementation.Compression.Akita.Digits.Range
@@ -51,6 +52,7 @@ import ProtogaLattice.Implementation.Export.Vectors.Vectors
 import ProtogaLattice.Implementation.Export.Vectors.VectorsSpec
 import ProtogaLattice.Implementation.FPrime.CCS
 import ProtogaLattice.Implementation.FPrime.Transition
+import ProtogaLattice.Implementation.FPrime.TwoSlot.AccVerifier
 import ProtogaLattice.Implementation.FPrime.TwoSlot.CCS
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Layout
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Light

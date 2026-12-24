@@ -1,0 +1,33 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Bridge
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the path and the squeeze-event bridge of the compiled accumulation step -/
+
+#audit_axioms ProtogaLattice.Compression.Game.PathTo.pure
+#audit_axioms ProtogaLattice.Compression.Game.PathTo.congr
+#audit_axioms ProtogaLattice.Compression.Game.PathTo.draw
+#audit_axioms ProtogaLattice.Compression.Game.PathTo.recv
+#audit_axioms ProtogaLattice.Compression.Game.PathTo.bind
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pathTo_drawPoint
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pathTo_drawPoints
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pathTo_sumcheck
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pathTo_firstRounds
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_pathTo
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.outcome_stepPos
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.hits_stepPos
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sumcheckHits_iff_exists
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sumcheckHitAt_congr
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstHits_iff_exists
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstHitAt_congr
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.stepAccepts_readInput
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.fails_stepHits
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.firstOps_take_prefix_transcript
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.secondOps_take_prefix_transcript
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.secondOps_nil
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.Stage.bad_first
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.Stage.bad_second
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.getD_take_ofFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.exists_stage_bad_of_stepHits
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.treeEsc_fresh_subset_compiledEsc
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.treeEsc_acc_subset_compiledEsc
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.fails_visits

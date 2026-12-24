@@ -3968,6 +3968,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
 * [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
 * [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
+* [TwoSlotCertificateNonVacuity.lean](tests/V1/TwoSlotCertificateNonVacuity.lean): Non-vacuity of the joint statement of variant L at v1
 * [TwoSlotCertificateRange.lean](tests/V1/TwoSlotCertificateRange.lean): The long-run theorem of variant L at v1 with collisions of a fixed hash and the trace's extractor
 * [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness and soundness of the certificate log at v1, for one compiled step
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity

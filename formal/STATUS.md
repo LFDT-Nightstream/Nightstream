@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 551 targets in 79 test modules.
-- 526 depend on: choice, Quot.sound, propext.
+- 555 targets in 80 test modules.
+- 530 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -55,6 +55,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`fbcb4975382d1276`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`a87d4f5c1d9b80e0`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced` (`68d42b20975745f9`, axioms none)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_sponge_collision` (`ec6f72cf52dc524d`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage` (`158fc6b12dae7679`, axioms propext, choice, Quot.sound)
 
 ## Prop definitions without a qualifying test theorem
@@ -1042,6 +1043,13 @@ These theorems state their result directly. The target counts above exclude them
 | `StepHonestRun` | `stepHonestRun` | choice, Quot.sound, propext |  | `49e9aa5e2769f058` | For every range proof that is complete in the sense of `RPComplete`, with `deg f_RP,i ≤ d`, `deg f_i ≤ d` and `S ⊆ C`: for every valid accumulator `((t_0, x_0, u, β, e); w_0)` of bound `γ` and every fresh input `(t_j; w_j) ∈ Ξ_{f,n,B}`, the honest prover of `StepCompleteFor` (range proof messages `honest t_j w_j`, `F(δ)`, `G(ρ, δ, α)` and `w* = w_0 + ∑_j c_j w_j`) satisfies `StepSoundFor`'s hypothesis on the transcripts with output bound `γ + kTB`, at every path tuple and every `δ, α ∈ S`, `c ∈ S^k`. |
 | `StepSoundNonVacuous` | `stepSoundNonVacuous` | choice, Quot.sound, propext |  | `9e95b17cea95a522` | `StepSound`'s hypotheses on the toy instance with `sendRP`: some prover passes every check at every challenge of the grid. |
 
+## `tests.V1.TwoSlotCertificateNonVacuity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CertifiedRunTraceNonVacuous` | `v1CertifiedRunTraceNonVacuousNine`, at an instance | choice, Quot.sound, propext |  | `d069f7b8734c99ac` | **The hypotheses of `V1CertifiedRunTrace` hold together and its acceptance event is not empty**, with `children` children. |
+| `V1CertifiedRunTraceNonVacuous` | `v1CertifiedRunTraceNonVacuousTen`, at an instance | choice, Quot.sound, propext |  | `d069f7b8734c99ac` | **The hypotheses of `V1CertifiedRunTrace` hold together and its acceptance event is not empty**, with `children` children. |
+
 ## `tests.V1.TwoSlotCertificateRun`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -1050,9 +1058,11 @@ These theorems state their result directly. The target counts above exclude them
 | `V1CertifiedCompleteAt` | `v1CertifiedCompleteAtTen`, at an instance | choice, Quot.sound, propext |  | `083257b48293f399` | **Completeness of the final verifier of variant L at v1 for `v1Compilers`** with `children` children and `2^19` columns, on the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, with any coordinates `coords` of the challenge field and any capacities `T`. |
 | `V1CertifiedCompleteRun` | `v1CertifiedCompleteRunNine`, at an instance | choice, Quot.sound, propext |  | `63ffc742b8dfba70` | **Completeness at the bound 16,132 of `v1_certified_advantage`**, for `v1Compilers` with `children` children on the span layouts, for the runs whose length meets `Short`. |
 | `V1CertifiedCompleteRun` | `v1CertifiedCompleteRunTen`, at an instance | choice, Quot.sound, propext |  | `63ffc742b8dfba70` | **Completeness at the bound 16,132 of `v1_certified_advantage`**, for `v1Compilers` with `children` children on the span layouts, for the runs whose length meets `Short`. |
-| `V1CertifiedKnowledgeSoundTrace` | `v1CertifiedKnowledgeSoundTrace` | choice, Quot.sound, propext |  | `a3079982fc868916` | **Long-run knowledge soundness of the two-slot IVC at v1 under variant L, for the extractor of the trace alone, at any chain bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, any challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59`, any capacities `T` and any layouts: take an application block whose rows from 286,860 end within `2^25`, an adversary of at most `n` forward and backward queries to the permutation that outputs a claim with a certificate log, and a chain bound `bound`. |
+| `V1CertifiedKnowledgeSoundTrace` | `v1CertifiedKnowledgeSoundTrace`, at an instance | choice, Quot.sound, propext |  | `c12571ef31ee10b7` | **A bound on the share of permutations on which the extractor of variant L fails at v1, at any chain bound, which is not a bound on accepting a false claim.** The state hash and the digest use a fixed sponge, which costs the adversary no query, and a `SpongeCollision` of it counts as a valid extraction, so a bound on forgeries needs also an efficient extractor and collision resistance of that sponge, and neither is proved. |
+| `V1CertifiedKnowledgeSoundTrace` | `v1CertifiedKnowledgeSoundTraceTen`, at an instance | choice, Quot.sound, propext |  | `c12571ef31ee10b7` | **A bound on the share of permutations on which the extractor of variant L fails at v1, at any chain bound, which is not a bound on accepting a false claim.** The state hash and the digest use a fixed sponge, which costs the adversary no query, and a `SpongeCollision` of it counts as a valid extraction, so a bound on forgeries needs also an efficient extractor and collision resistance of that sponge, and neither is proved. |
 | `V1CertifiedRun` | `v1CertifiedRun` | choice, Quot.sound, propext |  | `3c051da2bd34cd82` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
-| `V1CertifiedRunTrace` | `v1CertifiedRunTrace` | choice, Quot.sound, propext |  | `dd7aea447a368bc7` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound, with the extractor of the trace alone.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
+| `V1CertifiedRunTrace` | `v1CertifiedRunTrace`, at an instance | choice, Quot.sound, propext |  | `318c9cf29bb7247b` | **Completeness of the two-slot IVC at v1 under variant L, and a bound below `2^-41` on the share of permutations on which its extractor fails, which is not a bound on accepting a false claim: that needs also an efficient extractor and collision resistance of the fixed state and digest sponges, which are unproved.** With `children` children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans from row `firstRow`, the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
+| `V1CertifiedRunTrace` | `v1CertifiedRunTraceTen`, at an instance | choice, Quot.sound, propext |  | `318c9cf29bb7247b` | **Completeness of the two-slot IVC at v1 under variant L, and a bound below `2^-41` on the share of permutations on which its extractor fails, which is not a bound on accepting a false claim: that needs also an efficient extractor and collision resistance of the fixed state and digest sponges, which are unproved.** With `children` children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans from row `firstRow`, the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
 
 ## `tests.V1.TwoSlotChain`
 

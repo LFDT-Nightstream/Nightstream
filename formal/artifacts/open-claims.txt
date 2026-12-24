@@ -23,4 +23,5 @@ ProtogaLattice.Claims.OpenSecurity.state_hash_advantage
 ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge
 ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage
 ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced
+ProtogaLattice.Claims.OpenSecurity.two_slot_sponge_collision
 ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage

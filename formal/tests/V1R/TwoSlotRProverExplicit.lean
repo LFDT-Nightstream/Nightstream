@@ -30,10 +30,10 @@ and the `theorem` after it proves it from the library.
 * `rProveIdeal`, `V1RIdealCompleteExplicit`: **the ideal final verifier with 9 children accepts
   the prover `rProveIdeal` on every function on the sponge's states.**
 
-What is left chosen. `LinearCode.extend` holds a decoder that is the inverse of its encoder
-(`Function.invFun`). The step's code is that extension read on the cube, which keeps the encoder
-alone (`rProver_encoder`), and the audits below name that one constant as their exception. They
-also pin that the provers of `V1RComplete` and `V1RIdealComplete` are refused.
+Nothing is left chosen. The step's code is `LinearCode.extendOnCube`, the extension encoder read
+on the cube with no decoder (`rProver_encoder`), so the audits below pass with no exception. They
+also pin that the provers of `V1RComplete` and `V1RIdealComplete` are refused, and that
+`LinearCode.extend`, which the step no longer holds, is refused for its decoder.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRProverExplicit
@@ -637,13 +637,13 @@ end ProtogaLattice.Tests.TwoSlotRProverExplicit
 
 #audit_explicit ProtogaLattice.RoK.Code.extendEnc
 #audit_explicit ProtogaLattice.Tests.AccumulationStepR.rStepCode
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rBaseCert apart_from ProtogaLattice.RoK.Code.LinearCode.extend
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rDeployedLayoutWith apart_from ProtogaLattice.RoK.Code.LinearCode.extend
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealLayoutWith apart_from ProtogaLattice.RoK.Code.LinearCode.extend
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveAt apart_from ProtogaLattice.RoK.Code.LinearCode.extend
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdealAt apart_from ProtogaLattice.RoK.Code.LinearCode.extend
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProve apart_from ProtogaLattice.RoK.Code.LinearCode.extend
-#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdeal apart_from ProtogaLattice.RoK.Code.LinearCode.extend
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rBaseCert
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rDeployedLayoutWith
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealLayoutWith
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveAt
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdealAt
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProve
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdeal
 
 /-! The provers of `V1RComplete` and `V1RIdealComplete` are refused: the audit names what each
 chooses. -/
@@ -652,13 +652,14 @@ chooses. -/
 #guard_msgs in #audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.certifier
 
 /-- error: ProtogaLattice.Tests.TwoSlotRSteps.rDeployedLayout is not explicit: ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert names Classical.choose, ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert names Classical.propDecidable, ProtogaLattice.Tests.TwoSlotRInstance.rDefaultCert names Exists.choose -/
-#guard_msgs in #audit_explicit ProtogaLattice.Tests.TwoSlotRSteps.rDeployedLayout apart_from ProtogaLattice.RoK.Code.LinearCode.extend
+#guard_msgs in #audit_explicit ProtogaLattice.Tests.TwoSlotRSteps.rDeployedLayout
 
 /-- error: ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealLayout is not explicit: ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening names Classical.choose, ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening names Classical.propDecidable -/
-#guard_msgs in #audit_explicit ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealLayout apart_from ProtogaLattice.RoK.Code.LinearCode.extend
+#guard_msgs in #audit_explicit ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealLayout
 
 /-- error: ProtogaLattice.Protocols.HashAccumulation.fnPoly is not explicit: ProtogaLattice.Protocols.HashAccumulation.fnPoly names Classical.propDecidable, ProtogaLattice.Protocols.HashAccumulation.fnPoly names Exists.choose -/
 #guard_msgs in #audit_explicit ProtogaLattice.Protocols.HashAccumulation.fnPoly
 
-/-- error: ProtogaLattice.Protocols.HashAccumulation.roundCoeffs does not reach a chosen constant through ProtogaLattice.RoK.Code.LinearCode.extend -/
-#guard_msgs in #audit_explicit ProtogaLattice.Protocols.HashAccumulation.roundCoeffs apart_from ProtogaLattice.RoK.Code.LinearCode.extend
+/-- error: ProtogaLattice.RoK.Code.LinearCode.extend is not explicit: ProtogaLattice.RoK.Code.LinearCode.extend names Function.invFun -/
+#guard_msgs in #audit_explicit ProtogaLattice.RoK.Code.LinearCode.extend
+#audit_explicit ProtogaLattice.RoK.Code.LinearCode.extendOnCube

@@ -20,6 +20,9 @@ lifted witness. With that code the extension of a code `C` over `F`:
   codeword of the base code, `T.width` words of `C` over `F`. `encode_extend_rows_iff` is the
   equivalence for any word. This is the code that the commitment's extractor corrects
   (`Proofs.Transcript.Code.Extract`, with `correctRows`).
+* `Code.LinearCode.extendOnCube`, `Code.LinearCode.extendOnCube_eq`: the relation's code of the
+  extension, built from the extension encoder alone. It is `(C.extend K).onCube` and holds no
+  decoder, so its value picks no inverse.
 * `minDist_extend_onCube`: the relation's code has the minimum distance of `C`.
 * `fieldsAccRelation_reedSolomon_iff`: at the Reed-Solomon code on the points `x` over `F`, the
   two-field relation is `rsAccRelation` on the same points viewed in `K`.
@@ -30,6 +33,20 @@ namespace ProtogaLattice.Protocols.HashAccumulation
 open ProtogaLattice.RoK ProtogaLattice.RoK.Code ProtogaLattice.RoK.HashTree
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] {r c m κ k ν : ℕ}
+
+/-- The extension code of `C` over `K` read on the cube, from the extension encoder alone: the
+value holds no decoder. It is `(C.extend K).onCube` (`Code.LinearCode.extendOnCube_eq`). -/
+def _root_.ProtogaLattice.RoK.Code.LinearCode.extendOnCube (K : Type*) [Field K] [Algebra F K]
+    (C : Code.LinearCode F k (2 ^ ν)) : LinearCode K k ν where
+  encode := (LinearEquiv.funCongrLeft K K (ProtogaLattice.Exec.binEquiv ν)).toLinearMap ∘ₗ
+    extendEnc K C.enc
+  injective := fun _ _ h => extendEnc_injective (Function.LeftInverse.injective C.dec_enc)
+    ((LinearEquiv.funCongrLeft K K (ProtogaLattice.Exec.binEquiv ν)).injective h)
+
+/-- The code built from the extension encoder alone is the extension code read on the cube. -/
+theorem _root_.ProtogaLattice.RoK.Code.LinearCode.extendOnCube_eq
+    (C : Code.LinearCode F k (2 ^ ν)) : C.extendOnCube K = (C.extend K).onCube :=
+  rfl
 
 /-- **The fresh word is the lifted base codeword**: the code over `K` on the lifted witness is
 the base code's word of the witness, embedded in `K` (ePrint 2025/753, Appendix D.2). -/

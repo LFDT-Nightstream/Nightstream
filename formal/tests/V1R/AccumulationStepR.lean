@@ -155,7 +155,7 @@ variables: the extension code on the cube `{0,1}^25`, the declared degree `7`, t
 decoding radius, `65 + 1` claims among `2^7`, and `1 + 123 + 132 = 2^8` evaluation claims. -/
 noncomputable def rStepParams (S : EquationSystem (ZMod Q) 26 κ (2 ^ 21)) :
     StepParams (ZMod Q) K 26 κ (2 ^ 21) 25 7 65 1 123 132 8 where
-  code := (rStepCode.extend K).onCube
+  code := rStepCode.extendOnCube K
   system := S
   degree := 7
   radius := 15728640

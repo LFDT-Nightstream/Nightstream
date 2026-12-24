@@ -28,3 +28,4 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_spongeM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_verifierM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_verifierM
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.extendOnCube_eq

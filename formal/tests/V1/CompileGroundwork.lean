@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
+import ProtogaLattice.Proofs.Transcript.Duplex.IndexDraw
 import tests.Meta.AxiomAudit
 import tests.V1.HashTree
 

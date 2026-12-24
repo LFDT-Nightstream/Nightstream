@@ -66,5 +66,3 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.queryBound_pathDigestM
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.queryBound_opensM
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.verify_queryBound
-#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_trace_pathDigestM
-#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.not_verify_queryBound

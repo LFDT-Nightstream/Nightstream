@@ -1,4 +1,5 @@
-import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Relaxed
+import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
 
 /-!
 # Counting the squeezed lists that decode to a bad draw
@@ -30,9 +31,9 @@ draws of the same squeeze. Each count is a bound `β` on `#(bad h x)` in the for
 * `headBound`, `roundBound`, `midBound`, and `2` for the second sum-check: the numbers `β` at
   the bad sets of `stepGame`. `card_headBad_le_headBound`, `card_firstRoundBad_le`,
   `card_midBad_le_midBound`, `card_secondRoundBad_le`.
-* `treeError_le_mul`, `spongeError_le_mul`, `walkError_le_mul`, `mul_div_le_walkError`: each
-  term of `Duplex.compileError` at `N ≤ B` queries is `N` times a rate at `B`, and the bad
-  tuples of a draw of `b` blocks enter through their density.
+* `treeError_le_mul`, `spongeError_le_mul`, `walkError_le_mul`, `mul_div_le_walkError`: each of
+  `Duplex.treeError`, `Duplex.spongeError` and `Duplex.walkError` at `N ≤ B` queries is `N`
+  times a rate at `B`, and the bad tuples of a draw of `b` blocks enter through their density.
 
 The shift queries are the only draw whose decoding is not a bijection: an element of `F` names
 the position `val x mod 2^ν`, and a set of `t` positions of density `ε` is named by a set of

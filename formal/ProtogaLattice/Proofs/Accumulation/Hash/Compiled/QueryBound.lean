@@ -1,5 +1,4 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Verifier
-import ProtogaLattice.Proofs.Transcript.HashTree.Extract
 
 /-!
 # The compiled verifier's permutation calls
@@ -22,11 +21,11 @@ and in the paths it checks. This module counts those calls in closed form.
 * `queryBound_squeezesM`, `queryBound_hashVec`, `SpongeTree.pathCalls`,
   `queryBound_pathDigestM`, `queryBound_opensM`: the transcript, a hash, a path of `h` steps, and
   a list of openings.
-* `Proof.Shaped`, `verifyCalls`, `verify_queryBound`: on a proof whose paths have the trees'
-  heights the verifier makes at most `verifyCalls r` calls: the transcript's, `t` paths of the
-  fresh tree and `t ℓ₂` paths of the accumulators' tree.
-* `length_trace_pathDigestM`, `not_verify_queryBound`: the verifier hashes every path of the
-  proof before it compares a path with a position, so no number bounds its calls on every proof.
+* `verifyCalls`, `verify_queryBound`: on every proof the verifier makes at most `verifyCalls r`
+  calls: the transcript's, `t` paths of the fresh tree and `t ℓ₂` paths of the accumulators'
+  tree. The verifier compares the lengths of the proof's paths with the trees' heights
+  (`Proof.Shaped`) before it hashes one, so a proof with a path of another length costs the
+  transcript's calls alone and the bound needs no hypothesis on the proof.
 
 The commitment `treeCommit` and the decider `treeDecider` are functions of the oracle's answers
 (`Spec.Accumulation.Hash.Instance`), not computations, so they have no `QueryBound`.
@@ -335,91 +334,48 @@ namespace CompiledStep
 variable {F K : Type} [Field F] [Field K] [Algebra F K] [DecidableEq F]
   {r c m κ k ν lam l₂ s t ρ : ℕ} (Z : CompiledStep F K c m κ k ν lam l₂ s t ρ)
 
-/-- The proof's paths have the trees' heights, as every path the decision accepts does. -/
-def Proof.Shaped (π : Z.Proof) : Prop :=
-  (∀ j, (π.freshOpen j).2.length = Z.freshHeight) ∧
-    ∀ j i, (π.oldOpen j i).2.length = Z.accHeight
-
 /-- **The compiled verifier's calls at rate `r`**: the transcript's, `t` paths of the fresh tree
 and `t ℓ₂` paths of the accumulators' tree. -/
 def verifyCalls (r : ℕ) : ℕ :=
   Z.transcriptCalls r + t * Z.fresh.pathCalls r Z.freshHeight +
     t * l₂ * Z.acc.pathCalls r Z.accHeight
 
-/-- **The compiled verifier calls the permutation at most `verifyCalls r` times** on a proof
-whose paths have the trees' heights, at a positive rate, extension degree and mid squeeze. -/
+/-- **The compiled verifier calls the permutation at most `verifyCalls r` times on every
+proof**, at a positive rate, extension degree and mid squeeze. A proof whose paths have the
+trees' heights costs the transcript and the paths. Any other proof is rejected before a path is
+hashed and costs the transcript alone. -/
 theorem verify_queryBound (hr : 0 < r) (hw : 0 < Z.acc.width) (hmid : 0 < Z.midSize)
-    (x : Z.Statement) (new : AccInstance Z.acc.Digest K m κ ν) (π : Z.Proof)
-    (hπ : Proof.Shaped Z π) : (Z.verify (r := r) x new π).QueryBound (Z.verifyCalls r) := by
+    (x : Z.Statement) (new : AccInstance Z.acc.Digest K m κ ν) (π : Z.Proof) :
+    (Z.verify (r := r) x new π).QueryBound (Z.verifyCalls r) := by
   have htr := queryBound_squeezesM (r := r) Z.tag (Z.transcriptOps x new π)
   rw [Z.calls_transcriptOps hr hw hmid] at htr
-  have hfresh := queryBound_opensM (r := r) Z.fresh Z.freshHeight (Z.freshOpenings x π)
-    fun o ho => by
-      obtain ⟨j, rfl⟩ := (List.mem_ofFn' _ _).mp ho
-      exact hπ.1 j
-  have hold := queryBound_opensM (r := r) Z.acc Z.accHeight (Z.oldOpenings x π) fun o ho => by
-    simp only [oldOpenings, List.mem_flatMap, List.mem_finRange, true_and] at ho
-    obtain ⟨j, ho⟩ := ho
-    obtain ⟨i, rfl⟩ := (List.mem_ofFn' _ _).mp ho
-    exact hπ.2 j i
-  have hfl : (Z.freshOpenings x π).length = t := by simp [freshOpenings]
-  have hol : (Z.oldOpenings x π).length = t * l₂ := by
-    simp [oldOpenings, List.length_flatMap]
-  rw [hfl] at hfresh
-  rw [hol] at hold
-  unfold verify verifyCalls
-  refine (htr.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun outs (_ : True) =>
-    hfresh.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun fb (_ : True) =>
-      (hold.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun ob (_ : True) =>
-        OracleComp.QueryBound.pure _ 0)).mono ?_
-  omega
-
-/-! ## No bound on every proof -/
-
-omit [DecidableEq F] in
-/-- A path's digest calls the permutation more often than the path has steps, for a digest of at
-least one element that fits the rate. -/
-theorem length_trace_pathDigestM (T : SpongeTree F c) (hd : 0 < T.digest) (hdr : T.digest ≤ r)
-    (O : Block F r c → Block F r c) (leaf : T.Leaf) :
-    ∀ path : List (Step T.Digest T.arity),
-      path.length < ((T.pathDigestM leaf path : BlockComp F r c _).trace O).length
-  | [] => by
-    obtain ⟨tr₁, q, B, htr, -⟩ := hashVec_anatomy O T.leafRoot leaf hd hdr
-    rw [SpongeTree.pathDigestM, SpongeTree.leafHash, htr]
-    simp
-  | (i, kids) :: path => by
-    have ih := length_trace_pathDigestM T hd hdr O leaf path
-    obtain ⟨tr₁, q, B, htr, -⟩ := hashVec_anatomy O T.nodeRoot
-      (Duplex.flat (Function.update kids i ((T.pathDigestM leaf path).run O))) hd hdr
-    rw [SpongeTree.pathDigestM, OracleComp.bind_eq, OracleComp.trace_bind, SpongeTree.nodeHash,
-      htr]
-    simp only [List.length_append, List.length_cons, List.length_nil]
+  by_cases hπ : Proof.Shaped Z π
+  · have hfresh := queryBound_opensM (r := r) Z.fresh Z.freshHeight (Z.freshOpenings x π)
+      fun o ho => by
+        obtain ⟨j, rfl⟩ := (List.mem_ofFn' _ _).mp ho
+        exact hπ.1 j
+    have hold := queryBound_opensM (r := r) Z.acc Z.accHeight (Z.oldOpenings x π) fun o ho => by
+      simp only [oldOpenings, List.mem_flatMap, List.mem_finRange, true_and] at ho
+      obtain ⟨j, ho⟩ := ho
+      obtain ⟨i, rfl⟩ := (List.mem_ofFn' _ _).mp ho
+      exact hπ.2 j i
+    have hfl : (Z.freshOpenings x π).length = t := by simp [freshOpenings]
+    have hol : (Z.oldOpenings x π).length = t * l₂ := by
+      simp [oldOpenings, List.length_flatMap]
+    rw [hfl] at hfresh
+    rw [hol] at hold
+    simp only [verify, hπ, ↓reduceIte]
+    unfold verifyCalls
+    refine (htr.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun outs (_ : True) =>
+      hfresh.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun fb (_ : True) =>
+        (hold.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun ob (_ : True) =>
+          OracleComp.QueryBound.pure _ 0)).mono ?_
     omega
-
-/-- **No number bounds the verifier's calls on every proof.** The verifier hashes each opened
-path before it compares the path with a position, and a proof may carry paths of any length. So
-the hypothesis `∀ x new π, (verify x new π).QueryBound QV` of `CompiledTarget` holds for no
-`QV` when there is a shift query, and a bound has to assume `Proof.Shaped`. -/
-theorem not_verify_queryBound (ht : 0 < t) (ha : 0 < Z.fresh.arity) (hd : 0 < Z.fresh.digest)
-    (hdr : Z.fresh.digest ≤ r) (QV : ℕ) :
-    ¬ ∀ (x : Z.Statement) (new : AccInstance Z.acc.Digest K m κ ν) (π : Z.Proof),
-      (Z.verify (r := r) x new π).QueryBound QV := by
-  intro h
-  let cl : Claim K m κ ν := ⟨fun _ => 0, 0, fun _ => 0, fun _ => 0, 0⟩
-  let x : Z.Statement := ⟨fun _ _ => 0, fun _ => 0, fun _ => ⟨fun _ => 0, cl⟩⟩
-  let new : AccInstance Z.acc.Digest K m κ ν := ⟨fun _ => 0, cl⟩
-  let π : Z.Proof := ⟨fun _ => 0, fun _ _ => 0, 0, fun _ _ => 0,
-    fun _ => (fun _ => 0, List.replicate QV (⟨0, ha⟩, fun _ _ => 0)), fun _ _ => (fun _ => 0, [])⟩
-  have hlen := OracleComp.length_trace_le (h x new π) id
-  have hpath := length_trace_pathDigestM (r := r) Z.fresh hd hdr id (π.freshOpen ⟨0, ht⟩).1
-    (π.freshOpen ⟨0, ht⟩).2
-  have hQV : (π.freshOpen ⟨0, ht⟩).2.length = QV := List.length_replicate
-  have hmem : (x.freshRoot, π.freshOpen ⟨0, ht⟩) ∈ Z.freshOpenings x π :=
-    (List.mem_ofFn' _ _).mpr ⟨⟨0, ht⟩, rfl⟩
-  obtain ⟨l₁, l₂', hsplit⟩ := List.append_of_mem hmem
-  rw [trace_verify, hsplit] at hlen
-  simp only [List.flatMap_append, List.flatMap_cons, List.length_append] at hlen
-  omega
+  · simp only [verify, hπ, ↓reduceIte]
+    unfold verifyCalls
+    refine (htr.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun outs (_ : True) =>
+      OracleComp.QueryBound.pure _ 0).mono ?_
+    omega
 
 end CompiledStep
 

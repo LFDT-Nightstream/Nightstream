@@ -17,6 +17,8 @@ function: completeness uses nothing about it.
   `shift`: the messages, and for each shift query the row of the fresh words and the row of each
   old accumulator's word at that position, with the honest authentication paths.
 * `opened_honestProof`: the symbols that proof opens are the symbols of the step's words.
+* `shaped_honestProof`: its paths have the trees' heights (`Proof.Shaped`), for trees of at least
+  `2^ν` leaves.
 * `compiled_complete`: for fresh pairs in the relation, with the fresh root the commitment to
   their base codewords, and old accumulators in the accumulation relation of the trees, there are
   a new accumulator, a proof and a witness such that the compiled verifier accepts on `O` and the
@@ -81,6 +83,26 @@ theorem opened_honestProof (C₀ : Code.LinearCode F k (2 ^ ν))
       simp [honestProof, cubeWord]
   · rfl
 
+/-- **The honest proof's paths have the trees' heights**, when both trees have at least `2^ν`
+leaves. -/
+theorem shaped_honestProof (hnF : 2 ^ ν ≤ Z.fresh.arity ^ Z.freshHeight)
+    (hnA : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight) (C₀ : Code.LinearCode F k (2 ^ ν))
+    (ws : Fin Z.fresh.width → Fin k → F) (oldWs : Fin l₂ → AccWitness K k ν)
+    (μs : Fin Z.fresh.width → K) (M : StepMessages K Z.step.roundDegree lam ν)
+    (shift : Fin t → Fin ν → Bool) :
+    Proof.Shaped Z (Z.honestProof O C₀ ws oldWs μs M shift) := by
+  refine ⟨fun j => ?_, fun j i => ?_⟩
+  · have h := congrArg List.length
+      (Z.fresh.map_fst_openAt O hnF (C₀.encodeRows ws) (binEquiv ν (shift j)))
+    rw [List.length_map,
+      length_digits _ _ (lt_of_lt_of_le (binEquiv ν (shift j)).isLt hnF)] at h
+    exact h
+  · have h := congrArg List.length (Z.acc.map_fst_openAt O hnA
+      (fun q => Z.coords ((cubeWord ν).symm (oldWs i).word q)) (binEquiv ν (shift j)))
+    rw [List.length_map,
+      length_digits _ _ (lt_of_lt_of_le (binEquiv ν (shift j)).isLt hnA)] at h
+    exact h
+
 variable [Fintype K] [DecidableEq K]
 
 /-- **Completeness of the compiled step.** Let the step's code be the extension to `K` of a code
@@ -138,7 +160,8 @@ theorem compiled_complete (C₀ : Code.LinearCode F k (2 ^ ν))
         (fun j => (olds j).claim) oldWs μs M ch.2.shift j i
     rw [hopened] at hstep
     subst hch
-    refine ⟨fun j => ?_, fun j i => ?_, fun j => ?_, fun j i => ?_, rfl, hstep⟩
+    refine ⟨Z.shaped_honestProof O hnF hnA C₀ ws oldWs μs M _, fun j => ?_, fun j i => ?_,
+      fun j => ?_, fun j i => ?_, rfl, hstep⟩
     · exact Z.fresh.verifiesOn_openAt O hnF _ _
     · exact verifiesOn_openAt_of_treeAccRelation Z.acc O Z.accHeight Z.coords Z.step.system
         (olds i) (oldWs i) (hold i) hnA _

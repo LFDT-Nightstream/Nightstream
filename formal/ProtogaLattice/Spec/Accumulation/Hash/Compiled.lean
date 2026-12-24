@@ -63,6 +63,11 @@ position (`freshCommit`). `acc` holds one accumulator's word, a leaf the coordin
 symbol (`accCommit`). The verifier opens the fresh tree and each old accumulator's tree at the
 shift queries. It does not open the new accumulator's tree: `StepAccepts` reads no symbol of the
 new word.
+
+A proof carries its authentication paths as lists, so their lengths are the prover's choice. The
+verifier accepts only a proof whose paths have the trees' heights (`Proof.Shaped`), and it
+compares the lengths before it hashes any path: a proof of another shape is rejected after the
+transcript's calls and costs no call for a tree.
 -/
 
 namespace ProtogaLattice.Protocols.HashAccumulation
@@ -258,6 +263,13 @@ def oldOpenings (x : Z.Statement) (π : Z.Proof) :
     List (Z.acc.Digest × Z.acc.Leaf × List (Step Z.acc.Digest Z.acc.arity)) :=
   (List.finRange t).flatMap fun j => List.ofFn fun i => ((x.olds i).root, π.oldOpen j i)
 
+/-- **The proof's paths have the trees' heights**: every opened path of the fresh tree has
+`freshHeight` steps, and every opened path of an old accumulator's tree has `accHeight`. The
+verifier rejects any other proof before it hashes a path. -/
+def Proof.Shaped (π : Z.Proof) : Prop :=
+  (∀ j, (π.freshOpen j).2.length = Z.freshHeight) ∧
+    ∀ j i, (π.oldOpen j i).2.length = Z.accHeight
+
 /-- **The verifier's decision after the openings**, at the `τ_i` and the challenges `ch`: every
 opened path is a path to its shift query, the new claim is the step's output claim, and the
 decision `StepAccepts` of the interactive verifier holds on the opened symbols. -/
@@ -271,11 +283,12 @@ def Decides (x : Z.Statement) (new : AccInstance Z.acc.Digest K m κ ν) (π : Z
     StepAccepts Z.step (Z.claims x π.μs ch.1)
       ⟨π.first, 0, π.ν₀, new.claim.η, π.second, new.claim.μ⟩ ch.2 (Z.opened π)
 
-/-- **The compiled verifier accepts on `O`**: every opening verifies against its root, and the
-decision holds at the challenges that `O` gives the transcript. -/
+/-- **The compiled verifier accepts on `O`**: the proof's paths have the trees' heights, every
+opening verifies against its root, and the decision holds at the challenges that `O` gives the
+transcript. -/
 def AcceptsOn (O : Block F r c → Block F r c) (x : Z.Statement)
     (new : AccInstance Z.acc.Digest K m κ ν) (π : Z.Proof) : Prop :=
-  (∀ j, Z.fresh.VerifiesOn O x.freshRoot (π.freshOpen j).1 (π.freshOpen j).2) ∧
+  Proof.Shaped Z π ∧ (∀ j, Z.fresh.VerifiesOn O x.freshRoot (π.freshOpen j).1 (π.freshOpen j).2) ∧
     (∀ j i, Z.acc.VerifiesOn O (x.olds i).root (π.oldOpen j i).1 (π.oldOpen j i).2) ∧
     Z.Decides x new π (Z.challengesOn O x new π)
 
@@ -292,15 +305,21 @@ def opensM (T : SpongeTree F c) :
 
 open Classical in
 /-- **The compiled verifier**, a computation whose queries are the permutation's calls: run the
-transcript and keep its squeezes, check the openings of the fresh tree and of the old
-accumulators' trees, and decide. It accepts on `O` exactly when `AcceptsOn O` holds
-(`Proofs.Accumulation.Hash.Compiled.Verifier`, `verify_run`). -/
+transcript and keep its squeezes, reject a proof whose paths do not have the trees' heights,
+check the openings of the fresh tree and of the old accumulators' trees, and decide. The lengths
+are compared before any path is hashed, so the calls for the trees are those of `t` paths of
+`freshHeight` steps and `t ℓ₂` paths of `accHeight` steps, or none. It accepts on `O` exactly
+when `AcceptsOn O` holds (`Proofs.Accumulation.Hash.Compiled.Verifier`, `verify_run`), and its
+calls are at most `verifyCalls` on every proof
+(`Proofs.Accumulation.Hash.Compiled.QueryBound`, `verify_queryBound`). -/
 noncomputable def verify (x : Z.Statement) (new : AccInstance Z.acc.Digest K m κ ν)
     (π : Z.Proof) : BlockComp F r c Bool :=
   (squeezesM Z.tag (Z.transcriptOps x new π)).bind fun outs =>
-    (opensM Z.fresh (Z.freshOpenings x π)).bind fun fb =>
-      (opensM Z.acc (Z.oldOpenings x π)).bind fun ob =>
-        .pure (fb && ob && decide (Z.Decides x new π (Z.challengesOf outs)))
+    if Proof.Shaped Z π then
+      (opensM Z.fresh (Z.freshOpenings x π)).bind fun fb =>
+        (opensM Z.acc (Z.oldOpenings x π)).bind fun ob =>
+          .pure (fb && ob && decide (Z.Decides x new π (Z.challengesOf outs)))
+    else .pure false
 
 /-! ## The words of a trace -/
 

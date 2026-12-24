@@ -49,7 +49,7 @@ theorem words_readInput_eq_opened (hfl : Z.fresh.leafRoot ∈ roots)
     (hin : ∀ p ∈ (Z.verify x new π).trace σ, p ∈ known [] tr)
     (hacc : Z.AcceptsOn σ x new π) (j : Fin t) (i : Fin lam → Bool) :
     (Z.readInput tr x).words i ((Z.challengesOn σ x new π).2.shift j) = Z.opened π j i := by
-  obtain ⟨hf, ho, hpf, hpo, -, -⟩ := hacc
+  obtain ⟨hs, hf, ho, hpf, hpo, -, -⟩ := hacc
   unfold StepInput.words opened padCube
   split_ifs with hlt
   · generalize (⟨(binEquiv lam i).val, hlt⟩ : Fin (Z.fresh.width + l₂)) = q
@@ -58,13 +58,13 @@ theorem words_readInput_eq_opened (hfl : Z.fresh.leafRoot ∈ roots)
       have hread := Z.fresh.readWord_eq_of_opensOn (n := 2 ^ ν) hfl hfn hfd hfr htr hEf
         (j := binEquiv ν ((Z.challengesOn σ x new π).2.shift j))
         ⟨(π.freshOpen j).2, hpf j,
-          fun p hp => hin p (Z.mem_trace_verify_fresh σ x new π j hp), hf j⟩
+          fun p hp => hin p (Z.mem_trace_verify_fresh σ x new π hs j hp), hf j⟩
       simp only [readInput, readFresh, liftWord, hread, Option.getD_some]
     · rw [Fin.append_right, Fin.append_right]
       have hread := Z.acc.readWord_eq_of_opensOn (n := 2 ^ ν) hal han had har htr hEa
         (j := binEquiv ν ((Z.challengesOn σ x new π).2.shift j))
         ⟨(π.oldOpen j b).2, hpo j b,
-          fun p hp => hin p (Z.mem_trace_verify_old σ x new π j b hp), ho j b⟩
+          fun p hp => hin p (Z.mem_trace_verify_old σ x new π hs j b hp), ho j b⟩
       simp only [readInput, readAcc, hread, Option.getD_some]
   · rfl
 
@@ -92,7 +92,7 @@ theorem compiled_reaches (hfl : Z.fresh.leafRoot ∈ roots) (hfn : Z.fresh.nodeR
       Z.opened π :=
     funext fun j => funext fun i =>
       Z.words_readInput_eq_opened hfl hfn hal han hfd hfr had har htr hEf hEa hin hA j i
-  obtain ⟨-, -, -, -, hclaim, hstep⟩ := hA
+  obtain ⟨-, -, -, -, -, hclaim, hstep⟩ := hA
   refine ⟨?_, hclaim.symm⟩
   refine stepGame_reaches Z.step (Z.readInput tr x) π.μs (Z.challengesOn σ x new π).1
     ⟨π.first, Z.readAcc tr new.root, π.ν₀, new.claim.η, π.second, new.claim.μ⟩

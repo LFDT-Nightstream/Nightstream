@@ -1,5 +1,4 @@
-import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Count
-import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.QueryBound
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import tests.V1.AccumulationSound
 import tests.Meta.AxiomAudit
 
@@ -23,15 +22,17 @@ evaluated in exact rational arithmetic.
   (`v1Compiled_midBound_eq`), 2 of a second round's.
 * Densities: head below `2^-245`, round below `2^-224`, mid between `2^-121` and
   `3/4 · 2^-120`, second round below `2^-254`. The head's 1,633 draws share one squeeze at a
-  union cost of `1633/q^4`. `CompiledTarget` charges `drawsPerSqueeze · stepError`, which is
-  `1633 · 2^-120 > 2^-110` (`v1TargetDensity`).
-* The verifier calls the permutation at most `⌊(69κ + 475)/12⌋ + 5816` times on a proof whose
-  paths have height 16 (`v1Compiled_verify_queryBound`), 5953 at `κ = 17`.
+  union cost of `1633/q^4`.
+* The verifier calls the permutation at most `⌊(69κ + 475)/12⌋ + 5816` times on every proof
+  (`v1Compiled_verify_queryBound`), 5953 at `κ = 17`: it rejects a proof with a path that does
+  not have height 16 before it hashes a path.
 * `v1CountError N`, at most `N · v1CountRate B` for `N ≤ B ≤ 2^128` (`v1CountError_le`). At
   `2^64` queries: the trees below `2^-125`, the capacity collisions below `2^-127`, the head's
   collisions below `2^-117` and its bad lists below `2^-181`, a round's below `2^-126` and
   `2^-160`, the mid's below `2^-123` and between `2^-57` and `3/4 · 2^-56`, a second round's
   bad lists below `2^-190`.
+* `v1Compiled_countError`: `v1CountError` is the error `CompiledStep.countError` of
+  `CompiledTarget` at v1, with five capacities and the pair error `2^25/|K|`.
 * `v1CountError_le_work`: at most `N · 2^-120` up to `2^80` queries.
   `v1CountError_tolerates`, `v1CountError_exceeds`: below `2^-64`, `2^-56`, `2^-40` at `2^56`,
   `2^64`, `2^80` queries and above at `2^57`, `2^65`, `2^81`.
@@ -126,10 +127,6 @@ theorem v1Compiled_val :
     Function.Injective (v1Compiled K S coords T).val ∧
       ∀ x, (v1Compiled K S coords T).val x < Fintype.card (ZMod Q) :=
   ⟨ZMod.val_injective Q, fun x => by rw [ZMod.card]; exact ZMod.val_lt x⟩
-
-theorem v1Compiled_drawsPerSqueeze : (v1Compiled K S coords T).drawsPerSqueeze = 1633 := by
-  change max (65 * 25 + 7 + 1) (8 + 1) = 1633
-  norm_num
 
 theorem card_v1Field : Fintype.card (ZMod Q) = Q := ZMod.card Q
 
@@ -232,12 +229,12 @@ theorem v1Compiled_verifyCalls :
 
 theorem v1Compiled_verify_queryBound [DecidableEq K] (x : (v1Compiled K S coords T).Statement)
     (new : AccInstance (v1Compiled K S coords T).acc.Digest K 25 κ 25)
-    (π : (v1Compiled K S coords T).Proof) (hπ : CompiledStep.Proof.Shaped _ π) :
+    (π : (v1Compiled K S coords T).Proof) :
     ((v1Compiled K S coords T).verify (r := 12) x new π).QueryBound
       ((69 * κ + 475) / 12 + 5816) := by
   rw [← v1Compiled_verifyCalls K S coords T]
   exact CompiledStep.verify_queryBound _ (by norm_num) (v1Compiled_acc K S coords T).2.2.2
-    (by rw [v1Compiled_midSize]; norm_num) x new π hπ
+    (by rw [v1Compiled_midSize]; norm_num) x new π
 
 /-- At the commitment rank `κ = 17` the verifier calls the permutation at most 5953 times. -/
 theorem v1VerifyCalls_rank : (69 * 17 + 475) / 12 + 5816 = 5953 := by norm_num
@@ -275,12 +272,6 @@ theorem v1FinalDensity : (2 : ℚ) / (Q ^ 4 : ℕ) < 1 / 2 ^ 254 := by
   rw [Params.v1Modulus_eq]
   norm_num
 
-/-- `CompiledTarget` charges every squeeze `drawsPerSqueeze · stepError`. At `stepError = 2^-120`
-that is `1633 · 2^-120`, between `2^-110` and `2^-109`. -/
-theorem v1TargetDensity :
-    (1 : ℚ) / 2 ^ 110 < 1633 * (1 / 2 ^ 120) ∧ (1633 : ℚ) * (1 / 2 ^ 120) < 1 / 2 ^ 109 := by
-  constructor <;> norm_num
-
 /-! ## The error at `N` queries -/
 
 /-- The terms the counting side supplies at `N` queries: `treeError` and the capacity collisions
@@ -292,6 +283,21 @@ noncomputable def v1CountError (N : ℕ) : ℚ :=
     walkError (Q ^ 12) (Q ^ 4) N 1 ((33 + 2 ^ 31) * Q ^ 8) +
     walkError (Q ^ 12) (Q ^ 4) N 14 (v1MidBound * Q ^ 4) +
     walkError (Q ^ 12) (Q ^ 4) N 1 (2 * Q ^ 8)
+
+/-- **The target's error at v1 is `v1CountError`**: `CompiledStep.countError` at rate 12, five
+capacities and the pair error `2^25/|K|`. -/
+theorem v1Compiled_countError [Fintype K] (N : ℕ) :
+    (v1Compiled K S coords T).countError 12 ((2 : ℚ) ^ 25 / Fintype.card K) 5 N =
+      v1CountError N := by
+  have harity : max (v1Compiled K S coords T).fresh.arity (v1Compiled K S coords T).acc.arity =
+      3 := rfl
+  have hdigest : min (v1Compiled K S coords T).fresh.digest
+      (v1Compiled K S coords T).acc.digest = 4 := rfl
+  rw [CompiledStep.countError, harity, hdigest, v1Compiled_headBound, v1Compiled_roundBound,
+    v1Compiled_midBound_eq, v1Compiled_headSize, v1Compiled_midSize, v1Compiled_width,
+    card_v1Field, v1CountError]
+  simp only [squeezeError, squeezeBlocks, Nat.reduceAdd, Nat.reduceSub, Nat.reduceDiv,
+    Nat.reduceMul]
 
 /-- `treeError`'s rate per query at `B` queries. -/
 def v1TreeRate (B : ℕ) : ℚ :=
@@ -473,7 +479,6 @@ theorem v1CountError_exceeds :
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_width
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_blocks
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_val
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_drawsPerSqueeze
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Field
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Rate
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Capacity
@@ -492,7 +497,7 @@ theorem v1CountError_exceeds :
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1RoundDensity
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1MidDensity_bounds
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1FinalDensity
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1TargetDensity
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_countError
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Modulus_pos
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1WalkError_le
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountError_le

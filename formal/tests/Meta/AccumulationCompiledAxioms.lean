@@ -39,6 +39,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.trace_opensM
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.verify_run
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.trace_verify
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.trace_verify_of_not_shaped
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.mem_trace_verify_transcript
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.mem_trace_verify_fresh
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.mem_trace_verify_old
@@ -54,9 +55,11 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRounds_play
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_play
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.opened_honestProof
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.shaped_honestProof
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.compiled_complete
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.verify_complete
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.exists_pos_of_reaches
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.game_queryBound
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.game_reaches
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.fails_hits
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.relaxed_of_not_fails

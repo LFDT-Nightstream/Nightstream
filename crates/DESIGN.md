@@ -791,7 +791,7 @@ Each ported file names its source file and revision in its module docstring, and
 
 [`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
 
-`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits with the same `ProverOptions` share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements.
+`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. `push` and `push_steps` check the layout and the memory operations of every step they receive before they fold the first. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits with the same `ProverOptions` share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements.
 
 ## Secrets and constant time
 

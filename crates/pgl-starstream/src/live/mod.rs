@@ -398,6 +398,9 @@ fn operation(g: MemoryGeometry, slot: &OpSlot) -> Result<MemoryOperation, LiveEr
         local
     };
     if slot.is_write {
+        if !slot.is_ram {
+            return Err(LiveError::Input("store to ROM"));
+        }
         let value =
             u32::try_from(slot.vw).map_err(|_| LiveError::Input("store exceeds 32 bits"))?;
         Ok(MemoryOperation::Store { address, value })

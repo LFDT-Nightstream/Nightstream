@@ -186,10 +186,7 @@ fn opening(run: &Run, state: Boundaries<'_>) -> Result<RunClaim, LiveError> {
     let mut ram = run.ram.clone();
     for slot in &run.ops[0] {
         if let MemoryOperation::Store { address, value } = operation(run.geometry, slot)? {
-            let index = address
-                .checked_sub(run.rom.len())
-                .ok_or(LiveError::Input("store to ROM"))?;
-            ram[index] = value;
+            ram[address - run.rom.len()] = value;
         }
     }
     Ok(RunClaim {

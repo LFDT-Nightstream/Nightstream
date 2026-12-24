@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use pgl_starstream::{
     Coroutine, EntryCall, Fq, Run, TransactionReject, TransactionStatement,
-    live::{CreateContext, CreateVerifier, LiveError, RunStart},
+    live::{CreateContext, CreateVerifier, LiveError, ProverOptions, RunProver, RunStart},
     transaction_commitment,
 };
 use synthetic::{INTERLEAVING_STATE, run};
@@ -89,6 +89,12 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
     let joint = context.prove_public(&wasm, &interleaving, false).unwrap();
     assert_eq!(proof.joint, joint.joint);
     assert!(joint.standalone.is_empty());
+    let mut rom_store = interleaving.clone();
+    rom_store.ops[1][0].is_ram = false;
+    assert!(matches!(
+        context.prove_public(&wasm, &rom_store, false),
+        Err(LiveError::Input("store to ROM"))
+    ));
     assert!(
         context
             .verify(&statement, &starts, &il_start, &joint)
@@ -156,4 +162,30 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
         altered.runs[index].final_ram[0] ^= 1;
         refused(&starts, &altered);
     }
+}
+
+#[test]
+#[ignore = "proves a run against the v1 lane package"]
+fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
+    let (_, _, good) = create();
+    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let prover = RunProver::load(&fprime, &good, ProverOptions::default(), None).unwrap();
+    let cpu = protogalattice::Cpu::default();
+    let start = start(&good);
+    let mut fold = prover.start(&cpu, &start).unwrap();
+
+    let mut narrow = good.clone();
+    narrow.steps[1].pop();
+    assert!(matches!(
+        fold.push(&narrow),
+        Err(LiveError::Input("a step has a different witness width"))
+    ));
+    let mut rom_store = good.clone();
+    rom_store.ops[1][0].is_ram = false;
+    assert!(matches!(fold.push(&rom_store), Err(LiveError::Input("store to ROM"))));
+
+    fold.push(&good).unwrap();
+    let last = &good.steps[1][good.app_out.start as usize..good.app_out.end as usize];
+    let proof = fold.compress(last).unwrap();
+    prover.verifier().verify(&start, &proof).unwrap();
 }

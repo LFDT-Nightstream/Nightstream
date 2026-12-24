@@ -155,39 +155,47 @@ impl RunProver {
 }
 
 impl RunFold<'_> {
-    /// Append steps and operations in order. Memory continues from the previous step.
-    /// Discard the fold on error because earlier steps may have succeeded.
+    /// Append steps and operations in order. Memory continues from the previous step. Returns an
+    /// error before folding if a step's layout or memory operation is invalid. Discard the fold on
+    /// error because earlier steps may have succeeded.
     pub fn push(&mut self, part: &Run) -> Result<(), LiveError> {
         let circuit = &self.prover.circuit;
         let verifier = &self.prover.verifier.circuit;
         circuit.check_export_layout(verifier, part)?;
-        for (row, ops) in part.steps.iter().zip(&part.ops) {
-            self.step(circuit.prepare_exported_step(verifier.geometry, row, ops)?)?;
-        }
-        Ok(())
+        let steps = part.steps.iter().zip(&part.ops);
+        self.fold(
+            steps.map(|(row, ops)| circuit.prepare_exported_step(verifier.geometry, row, ops)),
+        )
     }
 
     /// Append the next steps that [`pgl_application::nebula::Run::steps`] returned for this
-    /// circuit's application and program, in order. Returns an error if a step has another layout
-    /// or breaks the relation. Discard the fold on error because earlier steps may have succeeded.
+    /// circuit's application and program, in order. Returns an error before folding if a step's
+    /// layout or memory operation is invalid, and an error if a step breaks the relation. Discard
+    /// the fold on error because earlier steps may have succeeded.
     pub fn push_steps(&mut self, steps: &[Step]) -> Result<(), LiveError> {
         let circuit = &self.prover.circuit;
         let geometry = self.prover.verifier.circuit.geometry;
-        for step in steps {
-            self.step(circuit.prepare_application_step(geometry, step)?)?;
-        }
-        Ok(())
+        self.fold(
+            steps
+                .iter()
+                .map(|step| circuit.prepare_application_step(geometry, step)),
+        )
     }
 
-    fn step(&mut self, step: PreparedStep<'_>) -> Result<(), LiveError> {
+    fn fold<'s>(
+        &mut self,
+        steps: impl Iterator<Item = Result<PreparedStep<'s>, LiveError>>,
+    ) -> Result<(), LiveError> {
         let RunProver {
             verifier, circuit, ..
         } = self.prover;
-        let witness = circuit.witness(&verifier.circuit, &self.ram, &step)?;
-        self.ivc
-            .step(&witness.private_inputs)
-            .map_err(LiveError::Ivc)?;
-        self.ram = witness.ram;
+        for step in steps.collect::<Result<Vec<_>, _>>()? {
+            let witness = circuit.witness(&verifier.circuit, &self.ram, &step)?;
+            self.ivc
+                .step(&witness.private_inputs)
+                .map_err(LiveError::Ivc)?;
+            self.ram = witness.ram;
+        }
         Ok(())
     }
 

@@ -29,6 +29,7 @@ import ProtogaLattice.Spec.Folding.Lane.Step
 import ProtogaLattice.Spec.Folding.Merged.Acc
 import ProtogaLattice.Spec.Folding.TwoSlot.ReverseStages
 import ProtogaLattice.Spec.Folding.TwoSlot.Schedule
+import ProtogaLattice.Spec.Folding.TwoSlot.SchedulePending
 import ProtogaLattice.Spec.Folding.V1.Schedule
 import ProtogaLattice.Spec.Folding.V1.Step
 import ProtogaLattice.Spec.IVC.Compiler.CCS
@@ -39,6 +40,7 @@ import ProtogaLattice.Spec.IVC.Scheme.TwoSlot
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificate
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotIdealAbstract
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotHonestLog
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotV1
 import ProtogaLattice.Spec.Nebula.Memory.Setup

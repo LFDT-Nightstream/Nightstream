@@ -111,6 +111,7 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.Products
 import ProtogaLattice.Proofs.Folding.TwoSlot.Reference
 import ProtogaLattice.Proofs.Folding.TwoSlot.Restore
 import ProtogaLattice.Proofs.Folding.TwoSlot.ScheduleEnforced
+import ProtogaLattice.Proofs.Folding.TwoSlot.SchedulePending
 import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain
@@ -165,6 +166,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificate
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealAbstract
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldCoverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldKnowledge

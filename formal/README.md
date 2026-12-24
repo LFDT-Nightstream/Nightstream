@@ -1665,6 +1665,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
 * [Step.lean](ProtogaLattice/Proofs/Accumulation/Hash/Step.lean): Completeness of the algebra of one accumulation step
 
+`ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/`
+
+* [Bound.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Bound.lean): A chain of certificates is sound within the step's bound a certificate
+* [Chain.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Chain.lean): The chain of certificates: the calls of its check, and extraction along it
+* [Complete.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Complete.lean): Completeness of the chain of certificates
+* [Trace.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Trace.lean): Repeating known queries changes neither the escapes nor the words read
+
 `ProtogaLattice/Proofs/Accumulation/Hash/Compiled/`
 
 * [Bridge.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Bridge.lean): A failure of the compiled step is a squeeze event of the run
@@ -3115,8 +3122,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
+* [Readings.lean](ProtogaLattice/Proofs/IVC/Scheme/Readings.lean): The walk through sound readings is a valid extraction
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [TwoSlot.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlot.lean): The two-slot IVC: schedule, knowledge soundness and completeness
+* [TwoSlotCertificate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificate.lean): Long runs of the two-slot IVC from the soundness of the compiled accumulation step
+* [TwoSlotCertificateComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateComplete.lean): Completeness of the final verifier of variant L
 * [TwoSlotComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotComplete.lean): Completeness of the two-slot IVC over the steps on the lane cube
 * [TwoSlotFoldCoverage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldCoverage.lean): From trees of the two-slot fold to its knowledge soundness: the open step and its limit
 * [TwoSlotFoldKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldKnowledge.lean): Special soundness of the two-slot fold against the scheme's own relations
@@ -3480,6 +3490,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Agreement.lean](ProtogaLattice/Spec/Accumulation/Hash/Agreement.lean): The generator of the accumulation step's fold
 * [CCS.lean](ProtogaLattice/Spec/Accumulation/Hash/CCS.lean): A CCS over `ℤ_q` as a system of polynomial equations
+* [CertificateLog.lean](ProtogaLattice/Spec/Accumulation/Hash/CertificateLog.lean): A chain of certificates of the compiled accumulation step
 * [ClaimGap.lean](ProtogaLattice/Spec/Accumulation/Hash/ClaimGap.lean): How far a claim is from true
 * [Code.lean](ProtogaLattice/Spec/Accumulation/Hash/Code.lean): One code for the commitment and for the accumulation relation
 * [Compiled.lean](ProtogaLattice/Spec/Accumulation/Hash/Compiled.lean): The accumulation step compiled to a non-interactive argument over one permutation
@@ -3651,9 +3662,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Construction2.lean](ProtogaLattice/Spec/IVC/Scheme/Construction2.lean): HyperNova's Construction 2 for one function, and DR-018's knowledge statement
 * [Experiment.lean](ProtogaLattice/Spec/IVC/Scheme/Experiment.lean): A game's draws as an adversary's uniform tape
+* [Readings.lean](ProtogaLattice/Spec/IVC/Scheme/Readings.lean): Extraction from a reading of every step
 * [StackV1.lean](ProtogaLattice/Spec/IVC/Scheme/StackV1.lean): The IVC's state hash pattern and its reasons to reject
 * [Targets.lean](ProtogaLattice/Spec/IVC/Scheme/Targets.lean): DR-018's targets over the step on the lane cube in one slot
 * [TwoSlot.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlot.lean): The two-slot IVC as an instance of Construction 2
+* [TwoSlotCertificate.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotCertificate.lean): The two-slot IVC with a certificate log: the final verifier of variant L
 * [TwoSlotV1.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotV1.lean): The two-slot IVC over the light and the refresh step on the lane cube
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
@@ -3823,6 +3836,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
+* [CertificateLongRunAxioms.lean](tests/Meta/CertificateLongRunAxioms.lean): Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L
 * [CodeCommitmentAxioms.lean](tests/Meta/CodeCommitmentAxioms.lean): Axiom audit for linear codes, the interleaved code commitment and its extractor
 * [CompileGroundworkAxioms.lean](tests/Meta/CompileGroundworkAxioms.lean): Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
@@ -3937,6 +3951,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+* [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
 * [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`

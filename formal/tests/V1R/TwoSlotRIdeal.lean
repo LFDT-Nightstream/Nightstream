@@ -202,7 +202,8 @@ theorem rIdeal_sound (L : ∀ kind, (𝐑).Layout kind)
     (hn : n ≤ 2 ^ 64) (bound : CircuitKind → ℕ) (hb : ∀ kind, bound kind ≤ 2 ^ 49) :
     (#{σ : Perm (Block (ZMod Q) 12 4) | (𝐑).IdealAccepts σ bound (A.run (answer σ)) ∧
         ¬ (𝐑).IdealValid (A.run (answer σ)) ((𝐑).idealExtractionOf L rStepCode
-          (rStepCorrector RField) ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+          (rStepCorrector RField)
+          ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
           (A.run (answer σ)))} : ℝ) ≤
       ((rIdealError (bound .light) (bound .refresh)
         (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) *
@@ -255,7 +256,8 @@ theorem rIdeal_history (L : ∀ kind, (𝐑).Layout kind)
           (A.run (answer σ)))} : ℝ) ≤ ε * (Fintype.card (Block (ZMod Q) 12 4)).factorial) :
     (#{σ : Perm (Block (ZMod Q) 12 4) | (𝐑).IdealAccepts σ bound (A.run (answer σ)) ∧
         ¬ (𝐑).IsHistory (A.run (answer σ)) ((𝐑).idealExtractionOf L rStepCode
-          (rStepCorrector RField) ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+          (rStepCorrector RField)
+          ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
           (A.run (answer σ)))} : ℝ) ≤
       (((rIdealError (bound .light) (bound .refresh)
         (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) + ε) *

@@ -1,0 +1,19 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Prover
+import tests.Meta.ExplicitAudit
+
+/-! # Audit of the explicit honest prover of variant R -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.roundCoeffs_eval
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.challenges_cons
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.honestRounds_accepts
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.honestFirst_accepts
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.honestMessages_accepts
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.prove_accepts
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.prove_verifies
+
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.roundCoeffs
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.honestRounds
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.honestFirst
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.honestMessages
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.CompiledStep.honestRun
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.CompiledStep.prove

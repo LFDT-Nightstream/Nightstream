@@ -32,6 +32,7 @@ name = "ProtogaLatticeTests"
 roots = [
   "tests.Meta.AxiomAudit",
   "tests.Meta.AuditNegative",
+  "tests.Meta.ExplicitAudit",
   "tests.Meta.PremiseAudit",
   "tests.Meta.PremiseCensus",
   "tests.Meta.KeyAndFoldCostAxioms",
@@ -76,6 +77,7 @@ roots = [
   "tests.Meta.TwoSlotIdealNonVacuity",
   "tests.Meta.TwoSlotRAxioms",
   "tests.Meta.TwoSlotRCompleteAxioms",
+  "tests.Meta.TwoSlotRProverExplicitAxioms",
   "tests.Meta.RStepAxioms",
   "tests.Meta.RStepIdealAxioms",
   "tests.Meta.AccumulationCompiledSoundAxioms",

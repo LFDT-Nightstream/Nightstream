@@ -5,6 +5,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Relation
 import ProtogaLattice.Proofs.Accumulation.Hash.Decider
 import ProtogaLattice.Proofs.Accumulation.Hash.Step
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.OnSystem
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Prover
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Trace
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Chain
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Bound

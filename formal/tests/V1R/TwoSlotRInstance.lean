@@ -35,6 +35,8 @@ accepted certificate at the base step is not circular.
 * `rFolds`, `rTags`, `rSideGadgets`, `rSteps`, `rSystems`, `rScheme`: both fold verifiers, the
   circuits' constants, both updates of the side state, the IVC over the two step circuits, their
   equation systems, and variant R over them.
+  The updates of the side state are a parameter `Ms` of the last three, and every statement
+  below holds for any `Ms`; the deployed circuits are those at `rSideGadgets`.
 * `rScheme_steps`, `rSteps_compiles`, `rSystems_dummy`: each kind's compiled step is `rCompiled`
   on that kind's system, and each system has the dummy claim of `rBaseSystem`.
 * `rSystems_degree`: each kind's CCS has degree `7` and its system at most `7`.
@@ -195,7 +197,8 @@ section Instance
 
 variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8)
   (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4) (T : V1Tags)
-  (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+  (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+  (words : Slots (List ℕ))
 
 /-- Both fold verifiers on the shape of `rTwoSlot`: the light one with the guard `depth < 2^6`
 and the refresh one with the guard `depth = 2^6` and `children` children. -/
@@ -215,34 +218,36 @@ noncomputable def rSideGadgets : CircuitKind → SideGadget :=
     (rCompiled_arities rBaseSystem T) (rEta rBaseSystem) Nat.one_pos (by norm_num)
 
 /-- **The two-slot IVC of variant R over its two step circuits**: each kind's circuit is the
-link rows, that kind's rows of variant R and the block `B`, under the lane layouts `lays` with
-the words `words`. -/
+link rows, that kind's rows of variant R with the update `Ms` of the side state and the block
+`B`, under the lane layouts `lays` with the words `words`. The deployed circuits have
+`Ms = rSideGadgets`. -/
 noncomputable def rSteps : LaneTwoSlotIVC Q 2 64 64 17 6 20 21 4 3 1 :=
   rStepIVC (rTwoSlot children params seed circuits B) rColumns
     (rFolds children hK params seed circuits B) (rTags children params seed circuits B T)
-    (rSideGadgets children params seed circuits B T) lays words
+    Ms lays words
 
 /-- Each kind's equation system: its step circuit's CCS as a system. -/
 noncomputable def rSystems (kind : CircuitKind) :
     EquationSystem (ZMod Q) (6 + 20) (4 + 4) (2 ^ 21) :=
-  ((rSteps children hK params seed circuits B T lays words).cs kind).toSystem
+  ((rSteps children hK params seed circuits B T Ms lays words).cs kind).toSystem
 
 /-- **Variant R at its sizes**: each kind's compiled step is `rVerifierStep` on that kind's
 equation system, with one old accumulator. -/
 noncomputable def rScheme :
-    (rSteps children hK params seed circuits B T lays words).VariantR RField 4 25 7 1 123 132
+    (rSteps children hK params seed circuits B T Ms lays words).VariantR RField 4 25 7 1 123 132
       8 :=
   rVariant (rTwoSlot children params seed circuits B) rColumns
     (rFolds children hK params seed circuits B) (rTags children params seed circuits B T)
-    (rSideGadgets children params seed circuits B T) lays words (rVerifierStep T)
-    (rSystems children hK params seed circuits B T lays words) Nat.one_pos
+    Ms lays words (rVerifierStep T)
+    (rSystems children hK params seed circuits B T Ms lays words) Nat.one_pos
 
-local notation "𝐒" => rSteps children hK params seed circuits B T lays words
-local notation "𝐑" => rScheme children hK params seed circuits B T lays words
+local notation "𝐒" => rSteps children hK params seed circuits B T Ms lays words
+local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays words
 
 /-- Each kind's compiled step is `rCompiled` on that kind's system. -/
 theorem rScheme_steps (kind : CircuitKind) :
-    (𝐑).steps kind = rCompiled (rSystems children hK params seed circuits B T lays words kind) T :=
+    (𝐑).steps kind =
+      rCompiled (rSystems children hK params seed circuits B T Ms lays words kind) T :=
   rfl
 
 /-- **The compiled steps accumulate the step circuits**: each kind's compiled step has the
@@ -253,7 +258,7 @@ theorem rSteps_compiles (kind : CircuitKind) :
 
 /-- **Each kind's system has the dummy claim of the system with no equation.** -/
 theorem rSystems_dummy (kind : CircuitKind) :
-    (dummyClaim (rSystems children hK params seed circuits B T lays words kind) :
+    (dummyClaim (rSystems children hK params seed circuits B T Ms lays words kind) :
       Claim RField (6 + 20) (4 + 4) 25) = dummyClaim (rVerifierStep T).step.system := by
   have hbase : (dummyClaim (rVerifierStep T).step.system : Claim RField (6 + 20) (4 + 4) 25) =
       ⟨0, 0, 0, 0, 0⟩ := zero_dummyClaim RField
@@ -265,7 +270,7 @@ theorem rSystems_dummy (kind : CircuitKind) :
 /-- **Each kind's CCS has degree 7, and its system at most 7.** -/
 theorem rSystems_degree (kind : CircuitKind) :
     ((𝐒).cs kind).degree = 7 ∧
-      (rSystems children hK params seed circuits B T lays words kind).degree ≤ 7 := by
+      (rSystems children hK params seed circuits B T Ms lays words kind).degree ≤ 7 := by
   have h : ((𝐒).cs kind).degree = 7 := by cases kind <;> rfl
   exact ⟨h, h ▸ FqCCS.toSystem_degree_le _⟩
 
@@ -301,8 +306,9 @@ on the sponge's states: the verifier reads its system through the dummy claim al
 kind's system has the dummy claim of the system with no equation. -/
 theorem rDefaultCert_verified (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (kind : CircuitKind) :
-    (𝐑).Verified O kind (rDefaultCert children hK params seed circuits B T lays words O kind) :=
-  (acceptsOn_onSystem _ (rSystems_dummy children hK params seed circuits B T lays words kind) O
+    (𝐑).Verified O kind
+      (rDefaultCert children hK params seed circuits B T Ms lays words O kind) :=
+  (acceptsOn_onSystem _ (rSystems_dummy children hK params seed circuits B T Ms lays words kind) O
     _ _ _).mpr (rBase_accepted T O).choose_spec.choose_spec.choose_spec
 
 end Instance

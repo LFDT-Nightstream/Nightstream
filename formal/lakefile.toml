@@ -143,6 +143,8 @@ roots = [
   "tests.V1R.RStepCount",
   "tests.V1RIdeal.RStepIdealCount",
   "tests.V1R.RStepCount", "tests.V1R.TwoSlotRInstance",
+  "tests.V1R.TwoSlotRInstance",
+  "tests.V1R.TwoSlotRSteps",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

@@ -24,9 +24,15 @@ the Module-SIS model of msis_cost.py and ePrint 2025/753: the query rule of Theo
 equation (13), t >= lambda / -log2(1 - delta), and the verifier's operation count of
 Theorem 10.3.
 
-The rows for variant R evaluate the formula of CompiledStep.verifyCalls
-(formal/ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean) at sizes that Lean has
-no instance for. They are estimates.
+Variant R has two blocks of rows. The block marked ESTIMATES evaluates the formula of
+CompiledStep.verifyCalls (formal/ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean)
+with one guessed input, and was written before Lean had an instance of R. The block after it is
+the Lean instance of R: message length 2^21, code length 2^25, trees of height 16, 2^26 equations,
+a key of 2^20 ring elements. Its files are formal/tests/V1R/AccumulationStepR.lean,
+AccumulationCompiledR.lean, AccVerifierCount.lean, RStepCount.lean, RStepCountTen.lean,
+TwoSlotRRun.lean and TwoSlotRIdeal.lean, and formal/tests/V1RIdeal/RStepIdealCount.lean.
+r_ideal_calls and r_ideal_error are the Lean definitions rIdealCalls and rIdealError in exact
+rationals.
 
 Two timings are inputs and not results: PERMUTATION_SECONDS and NTT_2_22_SECONDS. They come from a
 single-thread C micro-benchmark that is not in this repository (three runs on an Apple M5 Max,
@@ -264,6 +270,20 @@ def cert_error(bound, n, per_certificate):
             + 4 * (Fraction(n**2 + 8 * n, Q**4 - 1) + Fraction(n * (n - 1), Q**4)))
 
 
+def r_ideal_calls(light, refresh, per_certificate, decider):
+    """rIdealCalls: for each kind, the compiled verifier on each exported certificate and on the
+    tail certificate, and one decider."""
+    return ((light + 1) * per_certificate + decider) + ((refresh + 1) * per_certificate + decider)
+
+
+def r_ideal_error(light, refresh, n, per_certificate):
+    """rIdealError: the error of the ideal scheme of variant R at n queries in all, with each
+    kind's step error once."""
+    return (Fraction(n + (light + 1) * per_certificate + per_certificate, 2**120)
+            + Fraction(n + (refresh + 1) * per_certificate + per_certificate, 2**120)
+            + 4 * (Fraction(n**2 + 8 * n, Q**4 - 1) + Fraction(n * (n - 1), Q**4)))
+
+
 def log2_fraction(x):
     return math.log2(x.numerator) - math.log2(x.denominator)
 
@@ -298,6 +318,103 @@ def proof_bytes(t, code):
 
 def ntt_seconds(size_log2):
     return NTT_2_22_SECONDS * 2**(size_log2 - 22) * size_log2 / 22
+
+
+def r_instance(room_at_2_19):
+    """The Lean instance of variant R. Every asserted number is this script's arithmetic and the
+    named theorem's. A size with no arithmetic here is quoted from its theorem."""
+    print("\nR. the Lean instance: key 2^20, 2^26 equations, message 2^21, code 2^25, t = 132")
+    n, k = 2**25, 2**21
+    distance = n - k + 1
+    radius = (distance - 1) // 2
+    assert (distance, radius) == (31_457_281, 15_728_640)
+    assert 2 * radius < distance <= 2 * (radius + 1)
+    miss = Fraction(n - radius - 1, n)
+    assert miss**132 <= Fraction(1, 2**120) < miss**131
+    assert (Q - 1) % 8 == 4 and (Q - 1) % n != 0
+    print(f"  distance {distance:,}, unique decoding radius {radius:,}, t = 132 the least"
+          + lean("rStepRadii", "rShiftHalf")
+          + "; q - 1 = 4 mod 8, so the 2^25 points are the powers of 2 and not a subgroup"
+          + lean("rModulus_twoAdicity"))
+    height = levels(n)
+    assert height == 16 and 3**16 >= n > 3**15
+    per_certificate = verifier_calls(QUERIES, 25, 26)
+    assert per_certificate == (69 * 8 + 479) // 12 + 5_837 == 5_922
+    assert first_degree(25, 26) == 34 and head_elements(26) == 6_792
+    assert squeeze_blocks(6_792) == 566
+    decider = root_calls(height, DIGEST)
+    assert decider == 3**16 + (3**16 - 1) // 2 == 64_570_081 and 2**25 < decider < 2**26
+    final = 2 * (per_certificate + decider)
+    assert final == 129_152_006
+    print(f"  compiled verifier {per_certificate:,} calls" + lean("rVerifyCalls_state")
+          + f", decider {decider:,}" + lean("rCompiled_decideCalls")
+          + f"; deployed final verifier at most {final:,} calls on every claim"
+          + lean("rFinalCalls_deployed", "V1RComplete"))
+    print("  one certificate fails on at most (N + 5,922) * 2^-120 of the permutations at N "
+          "queries" + lean("rCompiled_sound") + ", linear up to 2^123 queries"
+          + lean("rSoundError_le_work", "rSoundError_exceeds"))
+
+    capacity = 2**20 * LANES_PER_ELEMENT // DIGITS
+    assert capacity == 1_636_801 and room_at_2_19 < 1_445_848
+    verifier_columns, verifier_rows = 1_053_694, 1_059_742
+    ideal_columns, ideal_rows, ideal_end = 312_999, 314_301, 330_801
+    columns, rows, end = 1_366_693, 1_374_043, 1_445_839
+    assert ideal_columns + verifier_columns == columns and ideal_rows + verifier_rows == rows
+    assert end + 9 == 1_445_848 and capacity - (end + 9) == 190_953 and end + 9 <= 2**21
+    assert rows + 8 == 1_374_051 and 2**26 - (rows + 8) == 65_734_813
+    assert ideal_end + 9 == 330_810 and capacity - (ideal_end + 9) == 1_305_991
+    assert ideal_rows + 8 == 314_309 and 2**26 - (ideal_rows + 8) == 66_794_555
+    print(f"  deployed refresh circuit, 9 children: {columns:,} columns and {rows:,} rows"
+          + lean("rRefresh_sized") + f", last column {end:,}" + lean("rRefresh_end")
+          + f"; with the 9 constant and public columns {end + 9:,}, {capacity - end - 9:,} "
+          f"below the lane capacity {capacity:,}" + lean("rRefresh_fits", "laneCapacity_r"))
+    print(f"  of which the verifier block {verifier_columns:,} columns and {verifier_rows:,} rows"
+          + lean("rAccVerifier_sized", "idealRefresh_saves"))
+    print(f"  ideal refresh circuit, 9 children: {ideal_columns:,} columns and {ideal_rows:,} "
+          f"rows, last column {ideal_end:,}" + lean("idealRefresh_sized", "idealRefresh_end")
+          + f"; {capacity - ideal_end - 9:,} below the capacity" + lean("idealRefresh_fits"))
+    print("  light circuit, deployed and ideal: 120,188 columns and 120,270 rows, last column "
+          "126,062" + lean("rLight_sized", "rLight_end", "idealSides_light"))
+    assert 1_465_645 + 9 == 1_465_654 and capacity - 1_465_654 == 171_147
+    assert 1_392_635 + 8 == 1_392_643 and 2**26 - 1_392_643 == 65_716_221
+    print("  10 children, sizes and fit only: deployed last column 1,465,645 and 1,392,635 rows, "
+          "171,147 below the capacity; ideal 350,607 and 332,893"
+          + lean("rRefresh_end_ten", "idealRefresh_end_ten", "rRefresh_fits_ten"))
+
+    certificate = 62_360
+    whole = sponge_calls(certificate)
+    assert whole == 5_197 and whole * PER_CALL == 779_550 > capacity - end - 9
+    print(f"  a certificate is {certificate:,} input columns" + lean("rCert_width")
+          + f"; hashing it whole at rate {RATE} would take {whole:,} calls, "
+          f"{whole * PER_CALL:,} columns, against a room of {capacity - end - 9:,} "
+          "(this script's arithmetic, no Lean theorem), so a refresh exports three digests")
+
+    word = (2**25 + 2**21) * EXTENSION_DEGREE
+    assert word == 142_606_336 and 2 * word == 285_212_672
+    print(f"  the two deciders' witnesses: {2 * word:,} field elements" + lean("rWordElements")
+          + f", {2 * word * 8 / 2**30:.3f} GiB at 8 bytes; the final proof also holds both "
+          "lattice witnesses, at most one tail certificate a kind and the pending public inputs")
+
+    bound = LARGEST_BOUND
+    calls = r_ideal_calls(bound, bound, per_certificate, decider)
+    assert calls == 6_667_579_248_451_171_334 and 2**62 < calls < 2**63
+    error = r_ideal_error(bound, bound, 2**64 + calls, per_certificate)
+    over = r_ideal_error(2 * bound, 2 * bound,
+                         2**64 + r_ideal_calls(2 * bound, 2 * bound, per_certificate, decider),
+                         per_certificate)
+    floor = r_ideal_error(0, 0, 2**64, per_certificate)
+    assert Fraction(1, 2**55) < floor and error < Fraction(1, 2**54) < over
+    print(f"  ideal scheme at 2^64 adversary queries and 2^49 exported certificates a kind: the "
+          f"ideal final verifier calls the permutation {calls:,} times, between 2^62 and 2^63, "
+          f"and the extractor fails on at most 2^{log2_fraction(error):.3f} of the "
+          f"permutations, below 2^-54; above 2^-55 at every bound; above 2^-54 at 2^50"
+          + lean("rIdealError_values", "V1RIdealSound"))
+    assert CAP + 1 == INTERVAL
+    print(f"  2^49 exported certificates a kind cover the runs of at most {INTERVAL} * 2^49 = "
+          f"{INTERVAL * bound:,} steps, about 2^{math.log2(INTERVAL * bound):.2f}, not every "
+          "run below q" + lean("refreshCount_run", "V1RIdealNonVacuous"))
+    print("  no probability is proved for the deployed scheme; the transfer is the open "
+          "proposition" + lean("two_slot_recursion_transfer"))
 
 
 def main():
@@ -551,7 +668,8 @@ def main():
           f"F_q^4, {2**COLUMN_EXPONENT * EXTENSION_BYTES / 2**20:.0f} MiB, and its word of "
           f"2^{CODE_LOG2}, {2**CODE_LOG2 * EXTENSION_BYTES / 2**20:.0f} MiB")
 
-    print("\nR. ESTIMATES, no Lean theorem: verify the accumulation in the refresh circuit")
+    print("\nR. ESTIMATES made before the Lean instance, no Lean theorem: verify the accumulation "
+          "in the refresh circuit")
     rows = [("unique decoding, rate 1/16", 120, UNIQUE, 4),
             ("unique decoding, rate 1/16", 100, UNIQUE, 4),
             ("unique decoding, rate 1/4", 120, (1 - 1 / 4) / 2, 2),
@@ -592,6 +710,8 @@ def main():
     assert columns_log2(proved) == 21 and columns_log2(johnson) == 20
     print(f"  at 2^26 equations instead of 2^25, first row: "
           f"{verifier_calls(QUERIES, 25, 26):,} calls, rounds of degree {first_degree(25, 26)}")
+
+    r_instance(column_room)
 
     print("\nCommitted codewords and accumulated witnesses")
     slots = [("L, either kind, the Lean instance", 2**COLUMN_EXPONENT),

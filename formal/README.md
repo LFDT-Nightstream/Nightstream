@@ -746,6 +746,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Ext.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Ext.lean): Arithmetic in `E = F_q[u]/(u² − r)` as a formal circuit
 * [Field.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Field.lean): Field gadgets: a bit, an equality, a zero test, a nonzero test and a selection
 * [Gadgets.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Gadgets.lean): One circuit per index, and scaling by a bit
+* [KExpr.lean](ProtogaLattice/Implementation/Circuits/Gadgets/KExpr.lean): Formulas over `K` as formal circuits
 * [KaratsubaBasis.lean](ProtogaLattice/Implementation/Circuits/Gadgets/KaratsubaBasis.lean): Change of basis for Karatsuba witness coordinates
 * [KaratsubaFill.lean](ProtogaLattice/Implementation/Circuits/Gadgets/KaratsubaFill.lean): Witness construction in Karatsuba coordinates
 * [LaneBaseDot.lean](ProtogaLattice/Implementation/Circuits/Gadgets/LaneBaseDot.lean): Inner products of extension-field and base-field coordinates
@@ -1072,6 +1073,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Implementation/FPrime/TwoSlot/`
 
+* [AccVerifier.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/AccVerifier.lean): The compiled accumulation verifier as a formal circuit
 * [CCS.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CCS.lean): The two-slot step circuits' CCS reads through its link rows
 * [Layout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Layout.lean): The two-slot step circuits as CCS data, and their layouts
 * [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
@@ -1734,6 +1736,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Circuits/Gadgets/`
 
 * [GadgetSize.lean](ProtogaLattice/Proofs/Circuits/Gadgets/GadgetSize.lean): The gadgets' sizes
+* [KExpr.lean](ProtogaLattice/Proofs/Circuits/Gadgets/KExpr.lean): Formulas over `K` as circuits: values, assumptions and preconditions
 * [Tower4.lean](ProtogaLattice/Proofs/Circuits/Gadgets/Tower4.lean): The gadgets of `K = F_{q^4}`: sizes and products in the field
 
 `ProtogaLattice/Proofs/Circuits/Lane/`
@@ -2166,6 +2169,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/FPrime/TwoSlot/`
 
+* [AccVerifierComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierComplete.lean): Completeness of the compiled verifier's circuit
+* [AccVerifierMath.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierMath.lean): The decision's formulas are the specification's decision
+* [AccVerifierRead.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierRead.lean): What an assignment names for the compiled verifier's circuit
+* [AccVerifierSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierSound.lean): Soundness of the compiled verifier's circuit
 * [Complete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Complete.lean): Completeness of the two-slot step circuits for their layouts
 * [Ranged.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Ranged.lean): The step circuits' layouts read depths below `q`
 * [RefreshSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RefreshSize.lean): The refresh step circuit: its size
@@ -3853,6 +3860,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/Meta/`
 
+* [AccVerifierCompleteAxioms.lean](tests/Meta/AccVerifierCompleteAxioms.lean): Axiom audit for the completeness of the compiled accumulation verifier's circuit
+* [AccVerifierSoundAxioms.lean](tests/Meta/AccVerifierSoundAxioms.lean): Axiom audit for the soundness of the compiled accumulation verifier's circuit
 * [AccumulationAgreementAxioms.lean](tests/Meta/AccumulationAgreementAxioms.lean): Axiom audit for the agreement lemmas of the accumulation step's knowledge soundness
 * [AccumulationCompiledAxioms.lean](tests/Meta/AccumulationCompiledAxioms.lean): Axiom audit for the compiled accumulation step
 * [AccumulationCompiledBridgeAxioms.lean](tests/Meta/AccumulationCompiledBridgeAxioms.lean): Axiom audit for the path and the squeeze-event bridge of the compiled accumulation step
@@ -4004,6 +4013,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
 * [TwoSlotStep.lean](tests/V1/TwoSlotStep.lean): The light step circuit of the two-slot IVC at v1's sizes
 * [TwoSlotStepCount.lean](tests/V1/TwoSlotStepCount.lean): The steps of each kind at v1's cap of 64, in closed form
+
+`tests/V1R/`
+
+* [AccVerifierCount.lean](tests/V1R/AccVerifierCount.lean): The compiled accumulation verifier's circuit at variant R's sizes
 <!-- /module-index -->
 
 </details>

@@ -205,6 +205,8 @@ jobs:
           python3 ../vectors/ivc_compiler_check.py
           lake exe pgl-lane-ivc-lifecycle-vectors
           python3 ../vectors/lane_ivc_lifecycle_check.py
+          lake exe pgl-compressed-lifecycle-gate-vectors
+          python3 ../vectors/compressed_lifecycle_gate_check.py
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors
           lake exe pgl-lane-run-vectors

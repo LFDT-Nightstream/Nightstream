@@ -16,9 +16,9 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 573 targets in 91 test modules.
+- 574 targets in 92 test modules.
 - 551 depend on: choice, Quot.sound, propext.
-- 11 depend on: Quot.sound, propext.
+- 12 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
@@ -220,6 +220,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `CompilerCompatibilityBridge` | `compilerCompatibilityBridge` | choice, Quot.sound, propext |  | `d83d6f72a47ef5c0` | Canonical four-word programs and their compiled blocks have identical transitions, with exact CCS readback and ordered cells that assemble into v1's F' when the rows, columns and spans fit. |
+
+## `tests.Exec.ExecCompressedLifecycleGate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CompressedLifecycleProfileGates` | `compressedLifecycleProfileGates` | Quot.sound, propext |  | `bbb6ebfa08e6009f` | `lifecycleGate` is the head of `verify_lane_ivc_compressed` (`EntryPoint.defaultV1`) and of `verify_lane_ivc_compressed_key28` (`EntryPoint.optInKey28`): the runs' statements, the wire's kind and mode, then the entry point's key and profile checks. |
 
 ## `tests.Exec.ExecCompressionBinding`
 

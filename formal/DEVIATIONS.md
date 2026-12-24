@@ -77,6 +77,11 @@ Two representation boundaries remain explicit.
 First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
 Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
 
+## Compressed lifecycle profile gates
+
+[ExecCompressedLifecycleGate](tests/Exec/ExecCompressedLifecycleGate.lean) proves the necessary front-door admission and refusal gates for default v1 (`protogalattice::verify_lane_ivc_compressed`) and opt-in recursive key28 (`protogalattice::verify_lane_ivc_compressed_key28`) compressed proof verification, including unconditional rejection of retired kind 16, wrong kinds, zero-step runs, mismatched per-run ranks, and direct-mode kind-17 runs under key28.
+Downstream checks (empty-run refusal, run-count mismatch, 64-run cap, state-hash/transcript `pp` binding, and full argument/opening verification) are outside the front-door gate model; true end-to-end acceptance is exercised in [compressed_lifecycle_gate_vectors.rs](../crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs) on the two committed kind-15 proofs (v1 and key28), while kind-17 v1 admission in this suite is checked up to downstream argument refusal on a synthetic zero body (separate real kind-17 coverage lives in `vectors/starstream/create.bin`), and a ternary non-direct layout key is covered by Lean guards only.
+
 ## Lane IVC lifecycle boundaries
 
 [ExecLaneIvcLifecycle](tests/Exec/ExecLaneIvcLifecycle.lean) proves zero-step accept/reject rules, unconditional rejection past the `L = 64` fold cap for v1, and exact equivalence of `LaneIVC.stateHashOfDigest` with `LaneIVC.stateHash` at v1 and key28.

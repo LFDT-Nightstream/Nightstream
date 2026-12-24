@@ -177,6 +177,7 @@ import ProtogaLattice.Proofs.IVC.Verifier.Key.BoundedPreparation
 import ProtogaLattice.Proofs.IVC.Verifier.Key.CCS.Words
 import ProtogaLattice.Proofs.IVC.WireEnvelope
 import ProtogaLattice.Proofs.IVC.LifecycleBoundary
+import ProtogaLattice.Proofs.IVC.CompressedLifecycleGate
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Columns.PlacedCoefficient
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Digest.Output
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Input.Matrix

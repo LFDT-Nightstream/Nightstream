@@ -304,6 +304,12 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
 
+### Compressed final proof lifecycle and profile gates
+
+[`CompressedLifecycleProfileGates`](formal/tests/Exec/ExecCompressedLifecycleGate.lean) proves the front-door lifecycle admission and refusal gates for compressed final proofs in Lean (`defaultV1_refuses_key28`, `optInKey28_only_recursive_key28`, `retired_kind16_always_rejected`, `gate_decision_iff`, and `gate_admits_registered`), reusing `WireEnvelope.lean` framing, `CompressionKey.checkKappa`, and `Key28File.Key.record`.
+Gate admission is necessary, not sufficient: body decoding, empty-run refusal, run-count mismatch, 64-run capping, parameter-digest binding through state hashing and transcript absorption, and the argument/opening verifier execute downstream outside this gate model.
+[vectors/compressed_lifecycle_gate/gates.json](vectors/compressed_lifecycle_gate/gates.json) pins 133 envelope-dispatch, profile-gate matrix (including same-block wrong-rank cases isolating rank checks from block-count checks), and statement-gate cases, checked independently by [vectors/compressed_lifecycle_gate_check.py](vectors/compressed_lifecycle_gate_check.py) and replayed against production Rust `protogalattice::verify_lane_ivc_compressed` and `protogalattice::verify_lane_ivc_compressed_key28` in [crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs](crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs) (showing full end-to-end acceptance on the committed kind-15 v1 and key28 proofs, and synthetic kind-17 admission followed by downstream zero-body verifier refusal; real kind-17 v1 acceptance is checked separately in `vectors/starstream/create.bin`).
+
 ### One-slot lane IVC lifecycle boundaries
 
 [`LaneIvcLifecycleBoundary`](formal/tests/Exec/ExecLaneIvcLifecycle.lean) proves zero-step acceptance and rejection rules (`n = 0` accepts iff proof is absent and `z0 = zn`), unconditional step-cap rejection past `L = 64` folds, and equivalence between `LaneIVC.stateHashOfDigest` and `LaneIVC.stateHash` at both v1 and key28 in Lean.

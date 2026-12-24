@@ -15,6 +15,8 @@ mod compress;
 mod compress_argument;
 #[cfg(feature = "compress")]
 mod compress_final;
+#[cfg(feature = "compress")]
+mod compressed_lifecycle_gate_vectors;
 mod ct_timing;
 mod encoding;
 mod golden;

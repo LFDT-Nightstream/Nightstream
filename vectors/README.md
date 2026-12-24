@@ -86,6 +86,12 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## Compressed lifecycle profile gates
+
+[compressed_lifecycle_gate/gates.json](compressed_lifecycle_gate/gates.json) uses schema `pgl-vectors/compressed_lifecycle_gate/v1`.
+[The compiled emitter](../formal/scripts/compressed_lifecycle_gate_vectors.lean) runs the proved front-door envelope dispatch, profile-gate matrix, and statement-gate functions across 133 cases covering kinds 15, retired 16, and 17, default v1 versus opt-in key28 entry points, same-block wrong-rank mismatches isolating rank enforcement from block-count checks, zero-step runs, step-cap exceedance, and version mismatches.
+[The checker](compressed_lifecycle_gate_check.py) independently recomputes every verdict and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs) replays all 133 cases against `protogalattice::verify_lane_ivc_compressed` and `protogalattice::verify_lane_ivc_compressed_key28` (substituting genuine endpoints for committed kind-15 proofs and decodable zero bodies for assembled proofs while preserving the modeled front-door gate).
+
 ## Lane IVC lifecycle boundaries
 
 [lane_ivc_lifecycle/lifecycle.json](lane_ivc_lifecycle/lifecycle.json) uses schema `pgl-vectors/lane_ivc_lifecycle/v1`.
@@ -298,6 +304,11 @@ python3 ../vectors/ivc_compiler_check.py
 ```bash
 lake exe pgl-lane-ivc-lifecycle-vectors
 python3 ../vectors/lane_ivc_lifecycle_check.py
+```
+
+```bash
+lake exe pgl-compressed-lifecycle-gate-vectors
+python3 ../vectors/compressed_lifecycle_gate_check.py
 ```
 
 ```bash

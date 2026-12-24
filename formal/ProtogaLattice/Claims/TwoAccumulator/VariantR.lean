@@ -92,7 +92,7 @@ permutations. Then the ideal final verifier accepts a claim for which `idealExtr
 the witnesses of a valid run from `z_0` to `z_n` on at most an `idealError + ε` share of the
 permutations. The hypothesis is on this adversary followed by this extractor. No theorem derives
 it from `OpenSecurity.two_slot_ideal_sponge_collision`, which is about a machine with a random
-tape and no permutation, and no claim bounds the extractor's running time. -/
+tape on a sampled seed and no permutation, and no claim bounds the extractor's running time. -/
 theorem variant_r_ideal_history_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
     [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
     [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -140,9 +140,9 @@ refresh folds among the run's `n − 1` folds (`refreshCount`).
 
 The function `O` is free in the statement and `hlay` restricts it. The ideal circuits, which run
 no compiled verifier, meet `hlay` on every function, so the ideal scheme is complete on every
-permutation. The deployed circuits meet it at Poseidon2 alone. The honest certificates are
-chosen among the accepted ones that exist (`certifier`): the statement names no prover
-algorithm. -/
+permutation. The deployed circuits are proved to meet it at Poseidon2 only. The honest
+certificates are chosen among the accepted ones that exist (`certifier`): the statement names no
+prover algorithm. -/
 theorem variant_r_ideal_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -168,15 +168,20 @@ theorem variant_r_ideal_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ
     hsys C₀ hcode hdeg hnF hnA hwidth z0 ωs valid short bound hbound
 
 /-- DR-041, section 7, variant R. Completeness of the deployed final verifier on DR-008's
-Poseidon2 permutation. It takes the hypotheses of `variant_r_ideal_complete` with the step
-circuits complete when a refresh circuit's statement is certified on Poseidon2, for a sponge of
-rate 12 and capacity 4. For every valid run of fewer than `q` steps, `RAccepts` holds on
-Poseidon2 of the honest prover's claim. The final proof holds no exported certificate and at
-most one tail certificate a kind.
+Poseidon2, the function `Duplex.poseidonZ q` on the sponge's states, which is a permutation at
+v1's `q`. It takes the hypotheses of `variant_r_ideal_complete` with the step circuits complete
+when a refresh circuit's statement is certified on Poseidon2, for a sponge of rate 12 and
+capacity 4. For every valid run of fewer than `q` steps, `RAccepts` holds on Poseidon2 of the
+honest prover's claim.
 
-Poseidon2 is a function on the sponge's states here. This is not a statement on a random
-permutation and it gives no probability. The honest certificates are chosen among the accepted
-ones that exist (`certifier`): an accepted proof exists, and no prover algorithm is named. -/
+By its type the final proof holds no exported certificate and at most one tail certificate a
+kind. No claim states the final proof's size: its list of pending public inputs has no bound by
+type.
+
+This is not a statement on a random permutation and it gives no probability. The honest
+certificates are chosen among the accepted ones that exist (`certifier`): an accepted proof
+exists, and no prover algorithm is named. The statement names no bound on the prover's calls of
+the permutation. -/
 theorem variant_r_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {ν lam l₂ sp tq ρ : ℕ} [Fact (NonSquare q r)] [NeZero N] [Fintype K] [DecidableEq K]
@@ -200,11 +205,17 @@ theorem variant_r_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZ
   Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon D hq h5 hM hb Ch hC hT hcap fits lat lay
     hlay hsys C₀ hcode hdeg hnF hnA hwidth z0 ωs valid short
 
-/-- The deployed final verifier of variant R calls the permutation at most `finalCalls rt`
-times, on every claim of any number of steps, at a positive rate, accumulator width and mid
-squeeze. `finalCalls` is one compiled verifier and one decider a kind, a term of the compiled
-steps' sizes alone. This is an upper bound on the calls. No claim bounds the verifier's other
-work, and the final proof still carries each kind's decider witness. -/
+/-- The compiled verifiers and the deciders of the deployed final verifier of variant R
+(`claimCheckM`) call the permutation at most `finalCalls rt` times, on every claim of any number
+of steps, at a positive rate, accumulator width and mid squeeze. `finalCalls` is one compiled
+verifier and one decider a kind, a term of the compiled steps' sizes alone. This is an upper
+bound on those calls and not on all the calls of `RAccepts`.
+
+The final verifier also hashes on the instance's fixed sponge: the state hash, the last fold's
+verifier, and the openings of the pending and accumulator digests. In the deployed scheme these
+are calls of the same Poseidon2. They are not in this count and no claim bounds them: the
+pending list that the verifier hashes has no bound by type. No claim bounds the verifier's
+other work, and the final proof still carries each kind's decider witness. -/
 theorem variant_r_final_calls {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ) (hr : 0 < rt)

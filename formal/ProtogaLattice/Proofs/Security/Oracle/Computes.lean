@@ -13,6 +13,8 @@ oracle `O`. The computation is shown to exist; it is not written out.
   and its first facts.
 * `Computes.bind`, `Computes.map`, `Computes.pair`, `Computes.pi`: a value and then a function
   of it and of the oracle, a function of a value, two values, and finitely many values.
+* `Computes.reads`: a function computed within `n` queries is determined by at most `n` points
+  of each oracle.
 * `Computes.forward`: **a function of a permutation that is computed within `n` calls is the
   run of a computation of at most `n` forward queries to the permutation.**
 -/
@@ -77,6 +79,27 @@ theorem forward {S : Type} {n : ℕ} {f : (S → S) → α} (h : Computes n f) :
   exact ⟨A.mapQuery Sum.inl, hA.mapQuery Sum.inl, fun σ => by
     rw [run_mapQuery, ← e]
     rfl⟩
+
+/-- **A function computed within `n` queries reads at most `n` points of each oracle**: for
+every oracle `O` there are at most `n` points such that the function has the same value on
+every oracle that agrees with `O` there. A function that no `n` points of some oracle determine
+is therefore not computed within `n` queries. -/
+theorem reads {n : ℕ} {f : (T → F) → α} (h : Computes n f) (O : T → F) :
+    ∃ S : List T, S.length ≤ n ∧ ∀ O' : T → F, (∀ t ∈ S, O' t = O t) → f O' = f O := by
+  obtain ⟨A, hA, e⟩ := h
+  suffices hS : ∃ S : List T, S.length ≤ n ∧ ∀ O' : T → F, (∀ t ∈ S, O' t = O t) →
+      A.run O' = A.run O by
+    obtain ⟨S, hlen, hrun⟩ := hS
+    exact ⟨S, hlen, fun O' hO' => by rw [← e, ← e, hrun O' hO']⟩
+  clear e
+  induction hA with
+  | pure a Q => exact ⟨[], Nat.zero_le _, fun _ _ => rfl⟩
+  | @query t k Q _ ih =>
+    obtain ⟨S, hlen, hrun⟩ := ih (O t)
+    refine ⟨t :: S, Nat.succ_le_succ hlen, fun O' hO' => ?_⟩
+    show (k (O' t)).run O' = (k (O t)).run O
+    rw [hO' t (List.mem_cons_self ..)]
+    exact hrun O' fun u hu => hO' u (List.mem_cons_of_mem _ hu)
 
 end Computes
 

@@ -9,6 +9,7 @@ path = "../../formal"
 
 [[lean_lib]]
 name = "PGLApplication"
+roots = ["PGLApplication", "PGLApplication.CoreBridge"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
 [[lean_lib]]

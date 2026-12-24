@@ -116,7 +116,7 @@ In Lean the extractor is built from three functions, with no search and no rewin
 - **The step's extractor** is Construction 9.5 (`stepExtract`). It corrects erasures in every row on the positions where the new accumulator's codeword has the symbol of the fold, then decodes. At v1 the corrector is interpolation through the first `k` kept symbols (`v1StepCorrector`, `ReedSolomon.correct`).
 - **The run's extractor** applies the step's extractor to each certificate of a chain from the last to the first (`extractChain`), reads each step's input and output from its assignment, and walks the run backwards from the claimed final state (`certExtraction`). `certExtractionOf` is the same function with every permutation answer taken from the trace. It is given the trace and the claim and nothing else, and the two agree on an accepted claim (`certExtraction_eq_certExtractionOf`).
 
-**No efficiency bound is proved.** Lean marks these functions `noncomputable`, because they are built from library definitions such as `basePart`, a linear map from `K` to `F_q` taken by choice from an existence proof. So Lean proves that the extractor is a fixed function of the trace and the claim, and proves nothing about its running time. The paper bounds the extraction time of one accumulation by an expression that is quadratic in the adversary's queries (read, ePrint 2025/753, equation (18)). This record takes no figure from that bound.
+**No efficiency bound is proved.** The extractor is a definition that Lean compiles: `stepExtract`, `extractChain`, `certExtraction` and `certExtractionOf` use no classical choice, and `basePart` is a fixed coordinate of the challenge field's coordinates. Only its parameters may be non-constructive: the erasure corrector, the base code's decoder, the compiled steps and the field operations of `K`. At v1 the compiled steps are still marked noncomputable, so the v1 instance is not compiler-checked end to end. Lean proves that the extractor is a fixed function of the trace and the claim, and proves nothing about its running time. The cost bound is the open proposition `OpenCost.two_slot_certificate_extractor`. The paper bounds the extraction time of one accumulation by an expression that is quadratic in the adversary's queries (read, ePrint 2025/753, equation (18)). This record takes no figure from that bound.
 
 **What "120 bits" means.** It is a ratio of work to advantage. No statement here gives an advantage of 2^-120.
 
@@ -268,7 +268,7 @@ Conclusion: for every `bound`, the share of the permutations on which the final 
 - **Variant R.** No definition and no statement.
 - **An efficiency bound for the extractor.** Section 3.
 - **Anything outside the random permutation model with one fixed permutation.** There is no statement for Poseidon2 itself, and none for a model in which the state hash is also an oracle.
-- **Collision resistance of the state hash.** A `SpongeCollision` is a valid outcome.
+- **Collision resistance of the state hash.** A `SpongeCollision` is a valid outcome, and the fixed state and digest sponges cost the adversary no queries. So the 2^-41 figure bounds the share of permutations on which the extractor fails. It is not a bound on accepting a false claim. That needs also an efficient extractor and collision resistance of those sponges, the open proposition `OpenSecurity.two_slot_sponge_collision`. Given a bound ε on the share where the extractor returns a collision, the share where the verifier accepts and the extractor returns no valid history is below 2^-41 + ε (`certified_history_trace`, `v1_certified_history_trace`). Lean does not derive that ε from the open proposition.
 - **A long-run bound that does not add over certificates.** The 2^-41 figure is the proved bound for the stated run. A direct count over the whole run might give less. None is proved.
 
 ## 8. The model gap
@@ -302,7 +302,7 @@ Units, in dependency order, with their state.
 8. **The certificate log**: the final verifier of variant L, its soundness and its completeness. Done (`CertAccepts`, `certified_knowledgeSound_trace`, `certified_complete`).
 9. **R's idealization**: exported traces, its theorem, the transfer as a named proposition, and R's conditional theorem. Not started.
 10. **The refresh circuit with the accumulation verifier**: rows, size, soundness and completeness. Not started.
-11. **Claims and status pages.** Written on the draft branch after the commit this record was checked against. This record does not cite them.
+11. **Claims and status pages.** The claims are in `Claims.TwoAccumulator` (`accumulation_step_sound`, `compiled_step_sound`, `certificate_knowledge_sound`, `certificate_history_sound`, `certificate_log_complete`). The v1 status targets are `V1CertifiedRunTrace` and `V1CertifiedKnowledgeSoundTrace`, each proved for nine and for ten children, with `V1CertifiedCompleteAt`, `V1CertifiedCompleteRun`, `V1CompiledSound` and `V1StepRestoreSound`. `V1CertifiedRunTraceNonVacuous` shows that the joint statement's hypotheses can be met and that some claim is accepted under every permutation.
 
 Units 1 to 8 give L. Units 9 and 10 would give R.
 

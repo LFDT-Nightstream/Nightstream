@@ -9,11 +9,18 @@ Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (var
 
 The final verifier `IdealAccepts` compares no two exported certificates. The extraction still
 goes through, because every dependence points from a later step to an earlier one: the witness
-of step `i` comes from the tail certificate or from the certificate that a refresh step
-`j > i` names, that certificate is identified by the witness of step `j` through the export
-digest of the running instance after step `j`, which the walk already holds, and the witness of
-the certificate's new accumulator comes from the decider or from a certificate of a refresh
-step after `j`.
+of step `i` comes from the tail certificate or from the certificate of a refresh step `j > i`.
+That certificate is the one of the final proof whose statement the witness of step `j` exports:
+it is found through the export digest of the running instance after step `j`, which the walk
+already holds. The witness of the certificate's new accumulator comes from the decider or from
+a certificate of a refresh step after `j`.
+
+A step binds a certificate's statement alone: the pending digest, the old accumulator's digest
+and the new accumulator's digest. That is enough. The walk uses of a supplied certificate its
+statement, that the final verifier accepted it, and its public inputs and two accumulators. It
+never reads the certificate's proof or fresh root through the state, and two certificates with
+one statement do no harm: the final proof lists one, and `IdealScheme.extraction_valid` holds
+for whichever it lists.
 
 The bound has each kind's step error once, not once a certificate. One adversary against a
 kind's compiled step runs the claim's adversary, the final verifier and the compiled verifier on
@@ -28,7 +35,8 @@ on every one of them, and failure on the adversary's longer trace is failure on 
 * `IdealWalk.Inv`: what the walk knows before it reads a step: every queued public input has a
   satisfying witness, each queue opens its pending digest, the next step's public input is the
   last of its kind's queue, each kind with an accumulator digest has an accumulator with that
-  digest and a witness, and each kind's unread exports open its export digest and are good.
+  digest and a witness, and the statements of each kind's unread exports open its export digest,
+  and those exports are good.
 * `IdealScheme.back_inv`: one step of `back` keeps `IdealWalk.Inv` or ends in two different
   inputs with one hash.
 * `IdealScheme.walk_valid`, `IdealScheme.start_inv`, `IdealScheme.extraction_valid`: **the
@@ -122,8 +130,8 @@ whose public input is `y`, for witnesses `Sat`, accumulator witnesses `Rel` and 
 `Good`: every queued public input has a satisfying witness; each queue of another kind than
 the step's opens that kind's pending digest; the queue of the step's kind ends in `y` after a
 list that opens its pending digest; each kind with an accumulator digest has an accumulator
-with that digest and a witness; and each kind's unread exports open its export digest and are
-good. -/
+with that digest and a witness; and the statements of each kind's unread exports open its
+export digest, and those exports are good. -/
 structure IdealWalk.Inv (R : IdealScheme T I) (Sat : CircuitKind → I.Pub → I.Wit → Prop)
     (Rel : ∀ kind, I.Acc kind → I.Word kind → Prop) (Good : ∀ kind, I.Cert kind → Prop)
     (U : T.Running) (y : I.Pub) (s : IdealWalk I) : Prop where
@@ -135,14 +143,14 @@ structure IdealWalk.Inv (R : IdealScheme T I) (Sat : CircuitKind → I.Pub → I
       R.pend U (R.previous U)
   acc : ∀ kind d, R.hacc U kind = some d →
     ∃ a W, s.acc kind = some (a, W) ∧ R.accHash kind a = d ∧ Rel kind a W
-  exports : ∀ kind, chainDigest (R.expHash kind) (s.exports kind) = R.exp U kind
+  exports : ∀ kind,
+    chainDigest (R.expHash kind) ((s.exports kind).map (R.stmt kind)) = R.exp U kind
   good : ∀ kind, ∀ C ∈ s.exports kind, Good kind C
 
 namespace IdealScheme
 
-variable [DecidableEq I.Pub] [DecidableEq I.PendDigest] [DecidableEq I.ExpDigest]
-  [∀ kind, DecidableEq (I.Acc kind)] [∀ kind, DecidableEq (I.Cert kind)]
-  (R : IdealScheme T I)
+variable [DecidableEq I.Pub] [DecidableEq I.PendDigest] [DecidableEq I.AccDigest]
+  [DecidableEq I.ExpDigest] [∀ kind, DecidableEq (I.Acc kind)] (R : IdealScheme T I)
   {ext : ∀ kind, I.Cert kind → I.Word kind → List I.Wit × I.Word kind}
   {Sat : CircuitKind → I.Pub → I.Wit → Prop}
   {Rel : ∀ kind, I.Acc kind → I.Word kind → Prop} {Good : ∀ kind, I.Cert kind → Prop}
@@ -162,7 +170,7 @@ theorem back_inv
     (hpend : ∀ j, chainDigest R.pendHash ((s.queue j).map Prod.fst) = R.pend U j)
     (hacc : ∀ j d, R.hacc U j = some d →
       ∃ a W, s.acc j = some (a, W) ∧ R.accHash j a = d ∧ Rel j a W)
-    (hexp : ∀ j, chainDigest (R.expHash j) (s.exports j) = R.exp U j)
+    (hexp : ∀ j, chainDigest (R.expHash j) ((s.exports j).map (R.stmt j)) = R.exp U j)
     (hgood : ∀ j, ∀ C ∈ s.exports j, Good j C)
     (hb : match kind with
       | .light => R.Appends (R.read kind x w).1.running U (R.read kind x w).1.fresh
@@ -170,7 +178,7 @@ theorem back_inv
           (R.exported x w)) :
     match R.back ext kind x w s with
     | .inl e => ∀ {P : Type} (Col : HashInput T → HashInput T → Prop) (c : Claim T P),
-        e.Valid R Col c
+        e.Valid R.toIdealState Col c
     | .inr s' => IdealWalk.Inv R Sat Rel Good (R.read kind x w).1.running
         (R.pub (R.read kind x w).1.fresh) s' := by
   cases kind with
@@ -190,23 +198,19 @@ theorem back_inv
     obtain ⟨hin, hp, hold, hh, he⟩ := hb
     simp only [back]
     split_ifs with hexport hempty
-    · obtain ⟨e, hlast, he', hdropE⟩ :=
-        chainTop_map_eq_some (f := id) (R.expHash _) (by simpa using hexport)
-      have hC := hgood _ e (List.mem_of_getLast? hlast)
-      simp only [id] at he'
-      subst he'
+    · obtain ⟨C, hlast, hS, hdropE⟩ := chainTop_map_eq_some (R.expHash _) hexport
+      have hC := hgood _ C (List.mem_of_getLast? hlast)
       obtain ⟨a, W, hs, ha, hrel⟩ := hacc _ _ (by rw [hh, Function.update_self])
-      rw [hs]
+      rw [hlast, hs]
       simp only
       split_ifs with hnew htop
       · subst hnew
         obtain ⟨hws, hrelOld⟩ := hext _ _ W hC hrel
-        have hfst : ((I.inputs _ (R.exported x w _)).zip (ext _ (R.exported x w _) W).1).map
-            Prod.fst = I.inputs _ (R.exported x w _) :=
+        have hfst : ((I.inputs _ C).zip (ext _ C W).1).map Prod.fst = I.inputs _ C :=
           List.map_fst_zip (le_of_eq hws.length_eq)
         obtain ⟨e, hlast', hfst', hdrop⟩ := chainTop_map_eq_some R.pendHash htop
         refine ⟨fun j e he => ?_, fun j hj => ?_, ⟨e.2, ?_, ?_⟩, fun j d hd => ?_,
-          fun j => ?_, fun j C hC' => ?_⟩
+          fun j => ?_, fun j C' hC' => ?_⟩
         · by_cases hj : j = R.previous (R.read .refresh x w).1.running
           · subst hj
             simp only [Function.update_self] at he
@@ -220,30 +224,31 @@ theorem back_inv
         · simpa only [Function.update_self] using hdrop
         · by_cases hj : j = R.previous (R.read .refresh x w).1.running
           · subst hj
-            exact ⟨_, _, by simp only [Function.update_self], hold d hd, hrelOld⟩
+            exact ⟨_, _, by simp only [Function.update_self],
+              (congrArg ExportStmt.old hS).trans (hold d hd), hrelOld⟩
           · obtain ⟨a', W', hs', ha', hrel'⟩ :=
               hacc j d (by rw [hh, Function.update_of_ne hj]; exact hd)
             exact ⟨a', W', by simp only [Function.update_of_ne hj, hs'], ha', hrel'⟩
         · by_cases hj : j = R.previous (R.read .refresh x w).1.running
           · subst hj
-            simpa only [Function.update_self, List.map_id] using hdropE
+            simpa only [Function.update_self] using hdropE
           · simp only [Function.update_of_ne hj]
             rw [hexp j, he, Function.update_of_ne hj]
         · by_cases hj : j = R.previous (R.read .refresh x w).1.running
           · subst hj
             simp only [Function.update_self] at hC'
-            exact hgood _ C (List.mem_of_mem_dropLast hC')
+            exact hgood _ C' (List.mem_of_mem_dropLast hC')
           · simp only [Function.update_of_ne hj] at hC'
-            exact hgood j C hC'
+            exact hgood j C' hC'
       · subst hnew
         obtain ⟨hws, -⟩ := hext _ _ W hC hrel
-        have hfst : ((I.inputs _ (R.exported x w _)).zip (ext _ (R.exported x w _) W).1).map
-            Prod.fst = I.inputs _ (R.exported x w _) :=
+        have hfst : ((I.inputs _ C).zip (ext _ C W).1).map Prod.fst = I.inputs _ C :=
           List.map_fst_zip (le_of_eq hws.length_eq)
         intro P Col c
-        exact chainTop_collides R.pendHash (by rw [hfst, hin]) htop
+        exact chainTop_collides R.pendHash
+          (by rw [hfst]; exact (congrArg ExportStmt.pend hS).trans hin) htop
       · intro P Col c
-        exact ⟨hnew, ha⟩
+        exact ⟨hnew, ha.trans (congrArg ExportStmt.new hS).symm⟩
     · intro P Col c
       exact chainTop_collides R.pendHash (by rw [hpend, hp, Function.update_self]) hempty
     · intro P Col c
@@ -274,7 +279,8 @@ theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T
       (0 < i → ∃ y, IdealWalk.Inv R Sat Rel Good U y s ∧
         R.outOf y = R.scheme.hash ⟨R.scheme.key, i, c.z0, zi, U⟩) →
       (i = 0 → zi = c.z0) → ws.length + i = c.steps → R.scheme.ValidRun zi ws →
-      ws.foldl R.scheme.step zi = c.zn → (R.walk ext i c.z0 zi U s ws).Valid R Col c
+      ws.foldl R.scheme.step zi = c.zn →
+      (R.walk ext i c.z0 zi U s ws).Valid R.toIdealState Col c
   | 0, zi, U, s, ws, _, _, _, base, count, run, ends => by
     rw [base rfl] at run ends
     exact ⟨by simpa using count, run, ends⟩
@@ -341,8 +347,8 @@ theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T
     · exact col (i + 1) zi U _ y w (by omega) le hG hsat (fun h => same h.symm)
         (hout.symm.trans (hox.trans hashed))
 
-omit [DecidableEq I.PendDigest] [DecidableEq I.ExpDigest] [∀ kind, DecidableEq (I.Acc kind)]
-  [∀ kind, DecidableEq (I.Cert kind)] in
+omit [DecidableEq I.PendDigest] [DecidableEq I.AccDigest] [DecidableEq I.ExpDigest]
+  [∀ kind, DecidableEq (I.Acc kind)] in
 /-- **The walk starts with what it has to know.** At a final proof whose digests open at the
 last running instance `U` and fresh instance `u`, whose checked certificates are good and whose
 deciders' accumulators have witnesses, the position `start` has `IdealWalk.Inv` at `U` and the
@@ -351,7 +357,7 @@ theorem start_inv
     (hext : ∀ kind C W, Good kind C → Rel kind (I.new kind C) W →
       List.Forall₂ (Sat kind) (I.inputs kind C) (ext kind C W).1 ∧
         Rel kind (I.old kind C) (ext kind C W).2)
-    {U : T.Running} {u : T.Fresh} {f : IdealFinal I} (hopen : f.Opens R U u)
+    {U : T.Running} {u : T.Fresh} {f : IdealFinal I} (hopen : f.Opens R.toIdealState U u)
     (hC : ∀ kind, ∀ C ∈ f.checked kind, Good kind C)
     (hL : ∀ kind a W, f.last kind = some (a, W) → Rel kind a W) :
     IdealWalk.Inv R Sat Rel Good U (R.pub u) (R.start ext U u f) := by
@@ -394,7 +400,7 @@ theorem start_inv
       obtain ⟨x, -, hx⟩ := List.mem_filterMap.mp he
       exact (List.forall₂_iff_zip.mp hws).2 (List.mem_of_find?_eq_some hx)
   · have hin : R.tailInputs U u f kind = f.pending kind := by
-      simp only [tailInputs, hk, ↓reduceIte, List.append_nil]
+      simp only [IdealState.tailInputs, hk, ↓reduceIte, List.append_nil]
     cases ht : f.tail kind with
     | none =>
       rw [(bare kind ht).1, ← hopen.pending kind, ← hin, (hopen.bare kind ht).1]
@@ -403,7 +409,7 @@ theorem start_inv
       obtain ⟨W, -, -, -, -, -, hfst⟩ := tailed kind C ht
       rw [hfst, hin, hopen.pending kind]
   · have hin : R.tailInputs U u f (R.previous U) = f.pending (R.previous U) ++ [R.pub u] := by
-      simp only [tailInputs, ↓reduceIte]
+      simp only [IdealState.tailInputs, ↓reduceIte]
     cases ht : f.tail (R.previous U) with
     | none =>
       have := (hopen.bare _ ht).1
@@ -428,7 +434,8 @@ any decider, and a final proof whose last running instance satisfies `G`, whose 
 deciders' accumulators have witnesses. Then the extraction is the witnesses of a valid run from
 `z_0` to `z_n`, two hash inputs that `Col` relates, or two different inputs with one hash for
 the pending hash, the accumulator hash of a kind or the export hash of a kind. No hypothesis
-relates two exported certificates. -/
+relates two exported certificates, and none relates a certificate to the state but through its
+statement. -/
 theorem extraction_valid {P : Type} {decide : ℕ → T.Running → P × IdealFinal I → Prop}
     (c : Claim T (P × IdealFinal I)) (Col : HashInput T → HashInput T → Prop)
     (G : T.Running → Prop) (hbind : ∀ kind x w, Sat kind x w → R.Binds kind x w)
@@ -443,10 +450,11 @@ theorem extraction_valid {P : Type} {decide : ℕ → T.Running → P × IdealFi
         R.scheme.hash ((R.read kind x w).1.next (R.read kind x w).2) →
       Col ⟨R.scheme.key, j, c.z0, zi, U⟩ ((R.read kind x w).1.next (R.read kind x w).2))
     (accepted : R.scheme.Accepts decide c)
-    (final : ∀ p, c.proof = some p → G p.running ∧ p.decider.2.Opens R p.running p.fresh ∧
+    (final : ∀ p, c.proof = some p → G p.running ∧
+      p.decider.2.Opens R.toIdealState p.running p.fresh ∧
       (∀ kind, ∀ C ∈ p.decider.2.checked kind, Good kind C) ∧
       ∀ kind a W, p.decider.2.last kind = some (a, W) → Rel kind a W) :
-    (R.extraction ext c).Valid R Col c := by
+    (R.extraction ext c).Valid R.toIdealState Col c := by
   unfold extraction
   cases proof : c.proof with
   | none =>
@@ -730,7 +738,7 @@ def idealPicks (kind : CircuitKind)
 
 section Sound
 
-variable [DecidableEq PD] [DecidableEq ED] [∀ kind, DecidableEq (Zs kind).Entry]
+variable [DecidableEq PD] [DecidableEq AD] [DecidableEq ED]
   (R : IdealScheme T (idealShape Zs PD AD ED hl)) {decide : ℕ → T.Running → P → Prop}
   {C₀ : Code.LinearCode F k (2 ^ ν)}
   {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
@@ -774,11 +782,11 @@ theorem idealExtractionOf_valid (Col : HashInput T → HashInput T → Prop) (G 
     (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
     (had : ∀ kind, 0 < (Zs kind).acc.digest) (har : ∀ kind, (Zs kind).acc.digest ≤ r)
     {bound : CircuitKind → ℕ} {σ : Perm (Block F r c)}
-    (hacc : IdealAccepts R decide σ bound limit (A.run (answer σ)))
+    (hacc : IdealAccepts R.toIdealState decide σ bound limit (A.run (answer σ)))
     (hgood : ∀ kind, ¬ (Zs kind).PicksFirstBad C₀ ec roots A (idealClaimCheckM bound)
       (idealPicks kind) (bound kind + 1) σ) :
     (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
-      (A.run (answer σ))).Valid R Col (A.run (answer σ)) := by
+      (A.run (answer σ))).Valid R.toIdealState Col (A.run (answer σ)) := by
   obtain ⟨accepted, hrun, hopens, hshort⟩ := hacc
   have htr : ∀ e ∈ (logGame A (idealClaimCheckM bound)).trace (answer σ),
       e.2 = answer σ e.1 := fun e he => OracleComp.eq_of_mem_trace he
@@ -835,7 +843,7 @@ noncomputable def idealError (r : ℕ) (roots : Finset (Fin c → F)) (err : Cir
   (Zs .light).chainFirstError r roots (err .light) (bound .light + 1) n +
     (Zs .refresh).chainFirstError r roots (err .refresh) (bound .refresh + 1) n
 
-omit [DecidableEq F] [Fintype K] [DecidableEq K] [∀ kind, DecidableEq (Zs kind).Entry] in
+omit [DecidableEq F] [Fintype K] [DecidableEq K] in
 /-- The closed form of `idealError`: each kind's step error once and its two tree escapes. -/
 theorem idealError_eq (r : ℕ) (roots : Finset (Fin c → F)) (err : CircuitKind → ℕ → ℝ)
     (bound : CircuitKind → ℕ) (n : ℕ) :
@@ -858,8 +866,8 @@ Hypotheses, each with the unit of the roadmap that discharges it.
   instance (unit U10).
 * `hbind`: every satisfying assignment of a step circuit reads as `IdealScheme.Binds` says: the
   augmented transition, and the pending, accumulator and export digests of the output running
-  instance as `Appends` or `Refreshes`. It is the soundness of the step circuits of variant R
-  (unit U6, on the gadgets of unit U3).
+  instance as `Appends` or `Refreshes` with the exported statement. No certificate is bound. It
+  is the soundness of the step circuits of variant R (unit U6, on the gadgets of unit U3).
 * `good`, `top`, `col`: every reading's input running instance and every accepted claim's last
   running instance satisfy `G`, and `Col` holds of every mismatch of the state hash between a
   reading's output and an input at a step from `1` to below `limit` on a running instance with
@@ -909,9 +917,9 @@ theorem ideal_knowledgeSound_trace (Col : HashInput T → HashInput T → Prop)
     (har : ∀ kind, (Zs kind).acc.digest ≤ r) (hr : 0 < r)
     (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
     {Q : ℕ} (hA : A.QueryBound Q) (bound : CircuitKind → ℕ) :
-    (#{σ : Perm (Block F r c) | IdealAccepts R decide σ bound limit (A.run (answer σ)) ∧
+    (#{σ : Perm (Block F r c) | IdealAccepts R.toIdealState decide σ bound limit (A.run (answer σ)) ∧
         ¬ (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
-          (A.run (answer σ))).Valid R Col (A.run (answer σ))} : ℝ) ≤
+          (A.run (answer σ))).Valid R.toIdealState Col (A.run (answer σ))} : ℝ) ≤
       idealError Zs r roots err bound (Q + idealCalls Zs r bound) *
         (Fintype.card (Block F r c)).factorial := by
   have hG : ∀ o, (idealClaimCheckM (Zs := Zs) (PD := PD) (AD := AD) (ED := ED) (hl := hl)
@@ -922,9 +930,9 @@ theorem ideal_knowledgeSound_trace (Col : HashInput T → HashInput T → Prop)
   have hrefresh := card_picksFirstBad_le (hstep .refresh) roots (hfr .refresh) (har .refresh)
     hr (hw .refresh) (hmid .refresh) hA hG (idealPicks .refresh) (bound .refresh + 1)
   have hsub : (univ.filter fun σ : Perm (Block F r c) =>
-      IdealAccepts R decide σ bound limit (A.run (answer σ)) ∧
+      IdealAccepts R.toIdealState decide σ bound limit (A.run (answer σ)) ∧
         ¬ (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
-          (A.run (answer σ))).Valid R Col (A.run (answer σ))) ⊆
+          (A.run (answer σ))).Valid R.toIdealState Col (A.run (answer σ))) ⊆
       (univ.filter fun σ : Perm (Block F r c) =>
         (Zs .light).PicksFirstBad C₀ ec roots A (idealClaimCheckM bound) (idealPicks .light)
           (bound .light + 1) σ) ∪
@@ -966,9 +974,9 @@ theorem ideal_knowledgeSound_plain
     (har : ∀ kind, (Zs kind).acc.digest ≤ r) (hr : 0 < r)
     (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
     {Q : ℕ} (hA : A.QueryBound Q) (bound : CircuitKind → ℕ) (limit : ℕ) :
-    (#{σ : Perm (Block F r c) | IdealAccepts R decide σ bound limit (A.run (answer σ)) ∧
+    (#{σ : Perm (Block F r c) | IdealAccepts R.toIdealState decide σ bound limit (A.run (answer σ)) ∧
         ¬ (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
-          (A.run (answer σ))).Valid R (fun a b => a ≠ b ∧ R.scheme.hash a = R.scheme.hash b)
+          (A.run (answer σ))).Valid R.toIdealState (fun a b => a ≠ b ∧ R.scheme.hash a = R.scheme.hash b)
             (A.run (answer σ))} : ℝ) ≤
       idealError Zs r roots err bound (Q + idealCalls Zs r bound) *
         (Fintype.card (Block F r c)).factorial :=

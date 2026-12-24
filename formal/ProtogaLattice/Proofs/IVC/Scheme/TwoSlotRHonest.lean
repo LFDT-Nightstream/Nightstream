@@ -18,8 +18,9 @@ correctness and no completeness statement.
   along every run.**
 * `length_refresh_set`: **at a refresh fold the honest prover certifies exactly `cap + 1` step
   instances**, so at a certificate width of `cap + 1` no member is repeated.
-* `refreshChecks_of_tracks`: at a refresh fold, a certificate on the family of the pending
-  instances with the folded one, and on the book's accumulator, passes `RefreshChecks`.
+* `refreshChecks_of_tracks`: at a refresh fold, the statement of a certificate on the family of
+  the pending instances with the folded one, and on the book's accumulator, passes
+  `RefreshChecks`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
@@ -46,8 +47,8 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 circuit that ran last and the public input of its assignment. Both depths are within the cap.
 Each kind's book has as many pending instances as that kind's slot has depth; their public
 inputs open the kind's pending digest; the kind's accumulator digest is the digest of the
-book's accumulator, and there is none when the book has none; and when the scheme exports, the
-book's certificates open the kind's export digest. -/
+book's accumulator, and there is none when the book has none; and the statements of the book's
+certificates open the kind's export digest. -/
 structure ProverState.Tracks (ps : R.ProverState) : Prop where
   kind : ps.fresh.kind = ps.running.1.schedule.previous
   fresh : pub ps.fresh = (R.entryOf ps.fresh.kind ps.z).1
@@ -57,8 +58,8 @@ structure ProverState.Tracks (ps : R.ProverState) : Prop where
     ps.running.2.pend.get kind
   acc : ∀ kind, ps.running.2.hacc.get kind =
     (ps.book kind).acc.map fun aW => R.accHash kind aW.1
-  exports : R.exporting = true → ∀ kind,
-    chainDigest (R.expHash kind) (ps.book kind).exports = ps.running.2.exp.get kind
+  exports : ∀ kind, chainDigest (R.expHash kind) ((ps.book kind).exports.map R.stmt) =
+    ps.running.2.exp.get kind
 
 variable (H : TwoSlot.Prover X.shape) (G : R.Certifier) (lay : ∀ kind, R.Layout kind)
   (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
@@ -70,10 +71,10 @@ theorem latticeFold_schedule (ps : R.ProverState) :
   split <;> rfl
 
 omit [Fact (NonSquare q r)] [NeZero N] in
-/-- The honest fold at a light step: the blank certificates, and the folded instance joins the
+/-- The honest fold at a light step: the blank statement, and the folded instance joins the
 book of its kind. -/
 theorem fold_light {ps : R.ProverState} (h : ps.running.1.schedule.kind X.cap = .light) :
-    R.fold G O ps = (R.blankCerts,
+    R.fold G O ps = (R.blankStmt,
       Function.update ps.book ps.running.1.schedule.previous
         ⟨(ps.book ps.running.1.schedule.previous).pending ++
             [R.entryOf ps.running.1.schedule.previous ps.z],
@@ -82,12 +83,11 @@ theorem fold_light {ps : R.ProverState} (h : ps.running.1.schedule.kind X.cap = 
   simp only [fold, h]
 
 omit [Fact (NonSquare q r)] [NeZero N] in
-/-- The honest fold at a refresh step: the certificate over the pending instances of the
-refreshed kind with the folded one, and that kind's book after it. -/
+/-- The honest fold at a refresh step: the statement of the certificate over the pending
+instances of the refreshed kind with the folded one, and that kind's book after it. -/
 theorem fold_refresh {ps : R.ProverState} (h : ps.running.1.schedule.kind X.cap = .refresh) :
     R.fold G O ps =
-      (Function.update R.blankCerts ps.running.1.schedule.previous
-        ((ps.book ps.running.1.schedule.previous).certify G O
+      (R.stmt ((ps.book ps.running.1.schedule.previous).certify G O
           ((ps.book ps.running.1.schedule.previous).pending ++
             [R.entryOf ps.running.1.schedule.previous ps.z])).1,
       Function.update ps.book ps.running.1.schedule.previous
@@ -105,7 +105,9 @@ theorem first_tracks (z0 : X.shape.State) (ω : X.shape.Witness) :
   count := fun kind => by cases kind <;> rfl
   pending := fun kind => by cases kind <;> rfl
   acc := fun kind => by cases kind <;> rfl
-  exports := fun _ kind => by cases kind <;> rfl
+  exports := fun kind => by
+    show chainDigest (R.expHash kind) [] = R.init.exp.get kind
+    cases kind <;> simp only [chainDigest, List.foldl_nil, init, Slots.get]
 
 /-- **A step of the honest prover keeps the books following the state.** -/
 theorem advance_tracks (z0 : X.shape.State) (i : ℕ) {ps : R.ProverState} (h : ps.Tracks R)
@@ -116,7 +118,7 @@ theorem advance_tracks (z0 : X.shape.State) (i : ℕ) {ps : R.ProverState} (h : 
     exact h.fresh
   cases hkind : ps.running.1.schedule.kind X.cap with
   | light =>
-    refine ⟨?_, rfl, ?_, fun kind => ?_, fun kind => ?_, fun kind => ?_, fun hex kind => ?_⟩
+    refine ⟨?_, rfl, ?_, fun kind => ?_, fun kind => ?_, fun kind => ?_, fun kind => ?_⟩
     · show ps.running.1.schedule.kind X.cap = (R.latticeFold H ps).2.1.schedule.previous
       rw [hsched]
       rfl
@@ -149,16 +151,16 @@ theorem advance_tracks (z0 : X.shape.State) (i : ℕ) {ps : R.ProverState} (h : 
       · subst hk
         rw [Function.update_self, h.acc]
       · rw [Function.update_of_ne hk, h.acc]
-    · show chainDigest (R.expHash kind) ((R.fold G O ps).2 kind).exports =
+    · show chainDigest (R.expHash kind) (((R.fold G O ps).2 kind).exports.map R.stmt) =
         (R.next ps.running.1 ps.running.2 ps.fresh (R.fold G O ps).1).exp.get kind
       rw [R.next_light hkind, R.fold_light G O hkind]
       dsimp only
       by_cases hk : kind = ps.running.1.schedule.previous
       · subst hk
-        rw [Function.update_self, h.exports hex]
-      · rw [Function.update_of_ne hk, h.exports hex]
+        rw [Function.update_self, h.exports]
+      · rw [Function.update_of_ne hk, h.exports]
   | refresh =>
-    refine ⟨?_, rfl, ?_, fun kind => ?_, fun kind => ?_, fun kind => ?_, fun hex kind => ?_⟩
+    refine ⟨?_, rfl, ?_, fun kind => ?_, fun kind => ?_, fun kind => ?_, fun kind => ?_⟩
     · show ps.running.1.schedule.kind X.cap = (R.latticeFold H ps).2.1.schedule.previous
       rw [hsched]
       rfl
@@ -189,20 +191,20 @@ theorem advance_tracks (z0 : X.shape.State) (i : ℕ) {ps : R.ProverState} (h : 
       dsimp only
       by_cases hk : kind = ps.running.1.schedule.previous
       · subst hk
-        rw [Function.update_self, Function.update_self, Slots.selected]
+        rw [Function.update_self, Slots.selected]
         rfl
       · rw [Function.update_of_ne hk, Slots.inactive _ _ _ _ hk, h.acc]
-    · show chainDigest (R.expHash kind) ((R.fold G O ps).2 kind).exports =
+    · show chainDigest (R.expHash kind) (((R.fold G O ps).2 kind).exports.map R.stmt) =
         (R.next ps.running.1 ps.running.2 ps.fresh (R.fold G O ps).1).exp.get kind
       rw [R.next_refresh hkind, R.fold_refresh G O hkind]
-      simp only [hex, ↓reduceIte]
+      dsimp only
       by_cases hk : kind = ps.running.1.schedule.previous
       · subst hk
-        rw [Function.update_self, Function.update_self, Slots.selected]
-        show chainDigest _ (_ ++ [_]) = _
-        rw [chainDigest_concat, h.exports hex]
+        rw [Function.update_self, Slots.selected]
+        show chainDigest _ ((_ ++ [_]).map _) = _
+        rw [List.map_append, List.map_singleton, chainDigest_concat, h.exports]
         rfl
-      · rw [Function.update_of_ne hk, Slots.inactive _ _ _ _ hk, h.exports hex]
+      · rw [Function.update_of_ne hk, Slots.inactive _ _ _ _ hk, h.exports]
 
 /-- **The honest prover's books follow the state along every run.** -/
 theorem run_tracks (z0 : X.shape.State) :
@@ -225,25 +227,28 @@ theorem length_refresh_set {ps : R.ProverState} (h : ps.Tracks R)
   omega
 
 omit [Fact (NonSquare q r)] [NeZero N] in
-/-- **The honest certificate of a refresh fold passes the refresh circuit's checks**, at a
-certificate width of `cap + 1`: a certificate whose statement holds the family of the pending
-instances of the refreshed kind with the folded one, and the book's accumulator in its first
-old place when the book has one, has public inputs that hash to the pending digest with the
-folded instance's appended, and an old accumulator with the kind's accumulator digest. -/
+/-- **The statement of the honest certificate of a refresh fold passes the refresh circuit's
+checks**, at a certificate width of `cap + 1`: for a certificate that holds the family of the
+pending instances of the refreshed kind with the folded one, and the book's accumulator in its
+first old place when the book has one, the statement's pending digest is the pending digest
+with the folded instance's public input appended, and its old digest is the kind's accumulator
+digest. -/
 theorem refreshChecks_of_tracks {ps : R.ProverState} (h : ps.Tracks R)
     (hkind : ps.running.1.schedule.kind X.cap = .refresh)
-    (hwidth : (R.steps ps.running.1.schedule.previous).fresh.width = X.cap + 1) {C : R.Certs}
-    (hxs : (C ps.running.1.schedule.previous).1.xs =
+    (hwidth : (R.steps ps.running.1.schedule.previous).fresh.width = X.cap + 1)
+    {C : R.Cert ps.running.1.schedule.previous}
+    (hxs : C.1.xs =
       family _ (((ps.book ps.running.1.schedule.previous).pending ++
         [R.entryOf ps.running.1.schedule.previous ps.z]).map Prod.fst) 0)
     (hold : ∀ aW, (ps.book ps.running.1.schedule.previous).acc = some aW →
-      R.certOld (C ps.running.1.schedule.previous) = aW.1) :
-    R.RefreshChecks ps.running ps.fresh C := by
+      R.certOld C = aW.1) :
+    R.RefreshChecks ps.running ps.fresh (R.stmt C) := by
   have hpub : pub ps.fresh = (R.entryOf ps.running.1.schedule.previous ps.z).1 := by
     rw [← h.kind]
     exact h.fresh
   refine ⟨?_, fun d hd => ?_⟩
-  · rw [certInputs, hxs, ofFn_family (by
+  · show chainDigest R.pendHash (R.certInputs C) = _
+    rw [certInputs, hxs, ofFn_family (by
       rw [List.length_map, R.length_refresh_set h hkind, hwidth]), List.map_append,
       List.map_singleton, chainDigest_concat, h.pending, hpub]
   · rw [h.acc] at hd
@@ -251,6 +256,7 @@ theorem refreshChecks_of_tracks {ps : R.ProverState} (h : ps.Tracks R)
     | none => rw [hacc] at hd; simp at hd
     | some aW =>
       rw [hacc, Option.map_some, Option.some.injEq] at hd
+      show R.accHash _ (R.certOld C) = d
       rw [hold aW hacc, hd]
 
 end VariantR

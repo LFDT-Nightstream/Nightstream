@@ -2,7 +2,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Chain
 
 /-!
-# Variant R: the final verifiers' calls do not grow with the run
+# Variant R: the deployed final verifier's calls do not grow with the run
 
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R).
 
@@ -15,12 +15,9 @@ names neither the claim nor its number of steps.
 * `finalCalls`, `run_finalCheckM`, `mem_trace_finalCheckM`, `finalCheckM_queryBound`,
   `claimCheckM_queryBound`: **the deployed final verifier calls the permutation at most
   `finalCalls` times on every claim.**
-* `idealCalls`, `run_idealCheckM`, `idealCheckM_queryBound`, `idealClaimCheckM_queryBound`: the
-  ideal final verifier's calls, `verifyCalls` an exported certificate more.
-* `withExports_proof`, `idealAccepts_withExports_iff`, `rAccepts_of_idealAccepts`: **a deployed
-  claim with exported certificates is accepted by the ideal final verifier exactly when the
-  deployed final verifier accepts the claim and the exports are few, accepted and open the
-  export digests.**
+
+The ideal final verifier's calls are `Protocols.IVC.idealCalls`, with
+`Protocols.IVC.queryBound_idealCheckM`: `verifyCalls` more for each supplied certificate.
 -/
 
 namespace ProtogaLattice.Protocols.HashAccumulation.CompiledStep
@@ -101,13 +98,6 @@ def finalCalls (rt : ℕ) : ℕ :=
   ((R.steps .light).verifyCalls rt + (R.steps .light).decideCalls rt) +
     ((R.steps .refresh).verifyCalls rt + (R.steps .refresh).decideCalls rt)
 
-/-- The calls of the ideal final verifier at rate `rt` with at most `bound` exported
-certificates a kind: each kind's `verifyCalls` an exported certificate, and the deployed final
-verifier's. -/
-def idealCalls (rt bound : ℕ) : ℕ :=
-  bound * (R.steps .light).verifyCalls rt + bound * (R.steps .refresh).verifyCalls rt +
-    R.finalCalls rt
-
 omit [NeZero q] in
 /-- The calls of the deployed final verifier accept exactly when the check of each kind
 accepts. -/
@@ -139,49 +129,6 @@ theorem finalCheckM_queryBound (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).
         (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun _ (_ : True) =>
           OracleComp.QueryBound.pure _ 0).mono (Nat.le_refl _)
 
-omit [NeZero q] in
-/-- The calls of the ideal final verifier accept exactly when each kind has at most `bound`
-exported certificates, the compiled verifier of its kind accepts each, and the deployed final
-verifier's calls accept. -/
-theorem run_idealCheckM (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (bound : ℕ)
-    (f : R.IdealFinal) :
-    (R.idealCheckM bound f).run O = true ↔
-      (∀ kind, (f.exports kind).length ≤ bound) ∧
-        (∀ kind, ∀ C ∈ f.exports kind, ((R.steps kind).verify C.1 C.2.1 C.2.2).run O = true) ∧
-        (R.finalCheckM f.toFinal).run O = true := by
-  by_cases hL : (f.exports .light).length ≤ bound ∧ (f.exports .refresh).length ≤ bound
-  · simp only [idealCheckM, hL, and_self, ↓reduceIte, OracleComp.run_bind, OracleComp.run_pure',
-      Bool.and_eq_true, run_verifyAll]
-    constructor
-    · rintro ⟨⟨hl, hr⟩, hf⟩
-      exact ⟨fun kind => by cases kind <;> [exact hL.1; exact hL.2],
-        fun kind => by cases kind <;> [exact hl; exact hr], hf⟩
-    · rintro ⟨-, hv, hf⟩
-      exact ⟨⟨hv .light, hv .refresh⟩, hf⟩
-  · simp only [idealCheckM, hL, ↓reduceIte, OracleComp.run_pure', Bool.false_eq_true, false_iff]
-    exact fun h => hL ⟨h.1 .light, h.1 .refresh⟩
-
-omit [NeZero q] in
-/-- **The ideal final verifier calls the permutation at most `idealCalls rt bound` times**, on
-every final proof: more than `bound` exports of a kind cost no call. -/
-theorem idealCheckM_queryBound (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
-    (hmid : ∀ kind, 0 < (R.steps kind).midSize) (bound : ℕ) (f : R.IdealFinal) :
-    (R.idealCheckM (rt := rt) bound f).QueryBound (R.idealCalls rt bound) := by
-  by_cases hL : (f.exports .light).length ≤ bound ∧ (f.exports .refresh).length ≤ bound
-  · simp only [idealCheckM, hL, and_self, ↓reduceIte]
-    refine ((((R.steps .light).queryBound_verifyAll hr (hw .light) (hmid .light) _).mono
-      (Nat.mul_le_mul_right _ hL.1)).bind (OracleComp.Ensures.of_forall (fun _ => trivial) _)
-      fun a (_ : True) =>
-        (((R.steps .refresh).queryBound_verifyAll hr (hw .refresh) (hmid .refresh) _).mono
-          (Nat.mul_le_mul_right _ hL.2)).bind (OracleComp.Ensures.of_forall (fun _ => trivial) _)
-          fun b (_ : True) => (R.finalCheckM_queryBound hr hw hmid f.toFinal).bind
-            (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun d (_ : True) =>
-              OracleComp.QueryBound.pure _ 0).mono ?_
-    unfold idealCalls
-    omega
-  · simp only [idealCheckM, hL, ↓reduceIte]
-    exact .pure _ _
-
 variable [Fact (NonSquare q r)] [NeZero N]
 
 omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] in
@@ -195,59 +142,5 @@ theorem claimCheckM_queryBound (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).
   cases claim.proof with
   | none => exact .pure _ _
   | some p => exact R.finalCheckM_queryBound hr hw hmid _
-
-omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] in
-/-- The ideal final verifier calls the permutation at most `idealCalls rt bound` times on every
-claim. -/
-theorem idealClaimCheckM_queryBound (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
-    (hmid : ∀ kind, 0 < (R.steps kind).midSize) (bound : ℕ)
-    (claim : Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)) :
-    (R.idealClaimCheckM (rt := rt) bound claim).QueryBound (R.idealCalls rt bound) := by
-  unfold idealClaimCheckM
-  cases claim.proof with
-  | none => exact .pure _ _
-  | some p => exact R.idealCheckM_queryBound hr hw hmid bound _
-
-omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] in
-/-- The final proof of a deployed claim with exports: none, or the same instances and fold
-proof with the exports beside the deployed certificate part. -/
-theorem withExports_proof (E : ∀ kind, List (R.Cert kind))
-    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
-    (R.withExports E claim).proof = claim.proof.map fun p =>
-      ⟨p.running, p.fresh, p.proof, (p.decider.1, p.decider.2.withExports R E)⟩ :=
-  rfl
-
-/-- **A deployed final proof with the exported certificates is an accepted ideal final proof
-exactly when** the deployed final verifier accepts the claim and, for a claim with a proof,
-each kind has at most `bound` exports, the compiled verifier of its kind accepts each on `O`,
-and each kind's exports open its export digest in the last running instance. -/
-theorem idealAccepts_withExports_iff (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
-    (bound : ℕ) (E : ∀ kind, List (R.Cert kind))
-    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
-    R.IdealAccepts O bound (R.withExports E claim) ↔
-      R.RAccepts O claim ∧ ∀ p, claim.proof = some p →
-        (∀ kind, (E kind).length ≤ bound) ∧
-          (∀ kind, ∀ C ∈ E kind, ((R.steps kind).verify C.1 C.2.1 C.2.2).run O = true) ∧
-          ∀ kind, chainDigest (R.expHash kind) (E kind) = p.running.2.exp.get kind := by
-  obtain ⟨n, z0, zn, proof⟩ := claim
-  rcases proof with _ | p
-  · simp [IdealAccepts, RAccepts, withExports, IVC.Scheme.Accepts, idealClaimCheckM, claimCheckM,
-      OracleComp.run_pure']
-  · simp only [IdealAccepts, RAccepts, withExports, IVC.Scheme.Accepts, idealClaimCheckM,
-      claimCheckM, Option.map_some, Option.some.injEq, forall_eq', run_idealCheckM,
-      Final.withExports]
-    constructor
-    · rintro ⟨hacc, ⟨hlen, hver, hfin⟩, ⟨hopen, hexp⟩, hq⟩
-      exact ⟨⟨hacc, hfin, hopen, hq⟩, hlen, hver, hexp⟩
-    · rintro ⟨⟨hacc, hfin, hopen, hq⟩, hlen, hver, hexp⟩
-      exact ⟨hacc, ⟨hlen, hver, hfin⟩, ⟨hopen, hexp⟩, hq⟩
-
-/-- The ideal final verifier accepts no claim whose deployed part the deployed final verifier
-rejects. -/
-theorem rAccepts_of_idealAccepts {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} {bound : ℕ}
-    {E : ∀ kind, List (R.Cert kind)}
-    {claim : Claim R.types (Slots X.shape.AccWitness × R.Final)}
-    (h : R.IdealAccepts O bound (R.withExports E claim)) : R.RAccepts O claim :=
-  ((R.idealAccepts_withExports_iff O bound E claim).mp h).1
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

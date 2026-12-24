@@ -10,38 +10,53 @@ verifier checks it against the oracle. Specification only.
 
 In variant R the state carries, for each circuit kind, a digest of the public inputs of that
 kind's steps no certificate holds yet, and a digest of that kind's hash accumulator. A refresh
-step names a certificate over the pending public inputs and the accumulator. In the ideal scheme
-the refresh circuit does not run the certificate's verifier: it puts the certificate into the
-export digest of the certificate's kind, which the state carries, and the final verifier checks
-every exported certificate on the permutation. One export digest for each kind makes the kind
-of an exported certificate known from the digest that holds it, so each kind's certificates are
-counted against that kind's bound alone.
+step certifies the pending public inputs on the accumulator. It exports the certificate's
+statement and nothing else of it: the pending digest it certifies, the digest of the accumulator
+it folds and the digest of the accumulator it writes (`ExportStmt`). The export digest of the
+certificate's kind, which the state carries, takes that statement. The export digests move in
+the same way whether or not the refresh circuit runs the certificate's verifier, so a scheme
+whose circuit does and the ideal scheme, whose circuit does not, have one state. In the ideal
+scheme the final proof supplies each kind's certificates in full, the final verifier checks that
+their statements open the kind's export digest, and it checks every one of them on the
+permutation. One export digest for each kind makes the kind of an exported certificate known
+from the digest that holds its statement, so each kind's certificates are counted against that
+kind's bound alone.
 
-The final verifier here is the minimal one. It opens the export digests and checks each exported
-certificate by itself. It does not compare two exported certificates: that a certificate folds
-the accumulator the one before it wrote, and that its public inputs are the pending ones, is
-checked by the step circuits alone, through the three digests.
+No digest of the state holds a certificate's proof, its fresh root or an old accumulator past
+the first. None has to: the extractor reads the certificate that the final proof supplies, which
+the final verifier has checked, and uses of it only its statement, its public inputs and its two
+accumulators. Two different certificates with one statement do no harm, since the final proof
+lists one of them and the other is never read.
+
+The final verifier here is the minimal one. It opens the export digests and checks each supplied
+certificate by itself. It does not compare two certificates: that a certificate folds the
+accumulator the one before it wrote, and that its public inputs are the pending ones, is checked
+by the step circuits alone, through the three digests.
 
 The first part is generic in the certificates.
 
 * `chainDigest`, `chainTop`: the digest of a list by a chain of hashes, the empty list hashing
   `none`, and the hash input that gives the digest of a list.
-* `IdealShape`: the types of public inputs, step witnesses, digests, accumulators, their
-  witnesses and certificates, with a certificate's public inputs, old and new accumulator.
-* `IdealScheme`: a scheme of Construction 2 with the three hashes, where a running instance
-  holds the digests and the kind of the last circuit, how a fresh instance gives its public
-  input, and how a public input and a witness of a step circuit read as the augmented function's
-  input and output and as the certificate a refresh step names.
-* `IdealScheme.Appends`, `IdealScheme.Refreshes`, `IdealScheme.Binds`: **what a step circuit
-  binds**: a light step appends the folded instance's public input to the pending digest of
-  that instance's kind; a refresh step names a certificate whose public inputs hash to that
-  appended digest and whose old accumulator has the accumulator digest when there is one,
-  clears the pending digest, writes the digest of the certificate's new accumulator and appends
-  the certificate to the export digest of its kind.
-* `IdealFinal`, `IdealFinal.checked`, `IdealScheme.tailInputs`, `IdealFinal.Opens`: the part of
+* `ExportStmt`, `IdealShape`, `IdealShape.Stmt`: the statement a refresh step exports, and the
+  types of public inputs, step witnesses, digests, accumulators, their witnesses and
+  certificates, with a certificate's public inputs, old and new accumulator.
+* `IdealState`, `IdealState.stmt`: **the state that the deployed and the ideal scheme share**: a
+  scheme of Construction 2 with the three hashes, where a running instance holds the digests
+  and the kind of the last circuit, and how a fresh instance gives its public input; and the
+  statement of a certificate.
+* `IdealState.Appends`, `IdealState.Refreshes`: **what a step binds**: a light step appends the
+  folded instance's public input to the pending digest of that instance's kind; a refresh step
+  exports a statement whose pending digest is that appended digest and whose old digest is the
+  accumulator digest when there is one, clears the pending digest, writes the statement's new
+  digest as the accumulator digest and appends the statement to the export digest of its kind.
+* `IdealScheme`, `IdealScheme.Binds`: the state with how a public input and a witness of a step
+  circuit read as the augmented function's input and output and as the statement a refresh step
+  exports, and what the step circuit of a kind binds.
+* `IdealFinal`, `IdealFinal.checked`, `IdealState.tailInputs`, `IdealFinal.Opens`: the part of
   the final proof for the certificates, the certificates of a kind that the final verifier
-  checks, and the checks of the final verifier that read no permutation: each kind's exports
-  open its export digest; each kind's pending list opens its pending digest; a kind with pending
+  checks, and the checks of the final verifier that read no permutation: the statements of each
+  kind's exports open its export digest; each kind's pending list opens its pending digest; a
+  kind with pending
   public inputs, the last fresh instance's included, has a tail certificate that holds them, on
   an old accumulator with the kind's accumulator digest; and the accumulator that the decider
   reads is the tail certificate's new one, or an opening of the kind's accumulator digest.
@@ -50,12 +65,13 @@ The first part is generic in the certificates.
   hash or one of the three digests.
 * `IdealScheme.back`, `IdealScheme.walk`, `IdealScheme.start`, `IdealScheme.extraction`: **the
   extractor**, from the last step down. It reads the witness of step `i` from the pending
-  queue of that step's kind. A refresh step's witness names a certificate, whose extractor fills
-  the queue of the kind it certifies and gives the witness of that kind's accumulator before it.
+  queue of that step's kind. A refresh step's witness exports a statement; the last unread
+  certificate of the kind has that statement, and its extractor fills the queue of the kind it
+  certifies and gives the witness of that kind's accumulator before it.
 
 The second part is for the compiled accumulation step.
 
-* `CompiledStep.Entry`, `CompiledStep.blankEntry`, `idealShape`: a certificate is a statement,
+* `CompiledStep.Entry`, `idealShape`: a certificate is a statement,
   a new accumulator and a proof of the compiled step of its kind.
 * `idealExtract`: the extractor of one certificate, `stepExtract` on the outcome the certificate
   names with every call of the permutation answered from the trace.
@@ -94,6 +110,15 @@ def chainTop (h : Option (D × α) → D) (l : List α) : Option (D × α) :=
 
 end Chain
 
+/-- **What a refresh step exports of the certificate it certifies**: the pending digest that the
+certificate's public inputs open, the digest of the accumulator it folds and the digest of the
+accumulator it writes. -/
+structure ExportStmt (PD AD : Type) where
+  pend : PD
+  old : AD
+  new : AD
+  deriving DecidableEq
+
 /-- The types of the ideal scheme's certificates: public inputs and witnesses of a step circuit,
 the three digests, and for each circuit kind the accumulators, their witnesses and the
 certificates, with the public inputs a certificate accumulates, the accumulator it folds and
@@ -111,22 +136,24 @@ structure IdealShape where
   old : ∀ kind, Cert kind → Acc kind
   new : ∀ kind, Cert kind → Acc kind
 
+/-- The statements that the refresh steps export, on the shape's digests. -/
+abbrev IdealShape.Stmt (I : IdealShape) : Type :=
+  ExportStmt I.PendDigest I.AccDigest
+
 variable {T : Types} {I : IdealShape}
 
-/-- **The ideal scheme of variant R**, over a scheme of Construction 2. `pendHash`, `accHash`
-and `expHash` hash the pending chain, an accumulator of a kind and the export chain of a kind.
-A running instance holds each kind's pending digest `pend`, each kind's accumulator digest
-`hacc` when that kind has an accumulator, each kind's export digest `exp`, and the kind
-`previous` of the circuit that made
-the fresh instance it is next to fold. A fresh instance gives its public input `pub`, whose
-output state `outOf` is what the instance carries. `read kind x w` reads the public input `x`
-and the witness `w` of the circuit of `kind` as the augmented function's input and output, and
-`exported x w` reads the certificate that a refresh circuit names, for each kind of chain. -/
-structure IdealScheme (T : Types) (I : IdealShape) where
+/-- **The state of variant R**, over a scheme of Construction 2, which the deployed and the
+ideal scheme share. `pendHash`, `accHash` and `expHash` hash the pending chain, an accumulator
+of a kind and the chain of a kind's exported statements. A running instance holds each kind's
+pending digest `pend`, each kind's accumulator digest `hacc` when that kind has an accumulator,
+each kind's export digest `exp`, and the kind `previous` of the circuit that made the fresh
+instance it is next to fold. A fresh instance gives its public input `pub`, whose output state
+`outOf` is what the instance carries. -/
+structure IdealState (T : Types) (I : IdealShape) where
   scheme : Scheme T
   pendHash : Option (I.PendDigest × I.Pub) → I.PendDigest
   accHash : ∀ kind, I.Acc kind → I.AccDigest
-  expHash : ∀ kind, Option (I.ExpDigest × I.Cert kind) → I.ExpDigest
+  expHash : CircuitKind → Option (I.ExpDigest × I.Stmt) → I.ExpDigest
   pend : T.Running → CircuitKind → I.PendDigest
   hacc : T.Running → CircuitKind → Option I.AccDigest
   exp : T.Running → CircuitKind → I.ExpDigest
@@ -134,12 +161,17 @@ structure IdealScheme (T : Types) (I : IdealShape) where
   pub : T.Fresh → I.Pub
   outOf : I.Pub → T.Digest
   out_pub : ∀ u, scheme.out u = outOf (pub u)
-  read : CircuitKind → I.Pub → I.Wit → Input T × Output T
-  exported : I.Pub → I.Wit → ∀ kind, I.Cert kind
 
-namespace IdealScheme
+namespace IdealState
 
-variable (R : IdealScheme T I)
+variable (R : IdealState T I)
+
+/-- **The statement of a certificate**: the digest of its public inputs' chain, the digest of
+the accumulator it folds and the digest of the accumulator it writes. It reads neither the
+certificate's proof, nor its fresh root, nor an old accumulator past the first. -/
+def stmt (kind : CircuitKind) (C : I.Cert kind) : I.Stmt :=
+  ⟨chainDigest R.pendHash (I.inputs kind C), R.accHash kind (I.old kind C),
+    R.accHash kind (I.new kind C)⟩
 
 /-- **What a light step binds**, from the running instance `U` and the fresh instance `u` it
 folds to the running instance `U'`: the pending digest of the kind of `u` takes the public
@@ -149,28 +181,40 @@ def Appends (U U' : T.Running) (u : T.Fresh) : Prop :=
       (R.pendHash (some (R.pend U (R.previous U), R.pub u))) ∧
     R.hacc U' = R.hacc U ∧ R.exp U' = R.exp U
 
-/-- **What a refresh step binds**, from `U` and `u` to `U'`, with the certificates `C` it
-names, of which it uses the one for the kind `k` of `u`. The certificate's public inputs hash to
-the pending digest of `k` with the public input of `u` appended. If `k` has an accumulator
-digest, the certificate's old accumulator has it. In `U'` the pending digest of `k` is the empty
-list's, the accumulator digest of `k` is the certificate's new accumulator's, and the export
-digest of `k` takes the certificate. Nothing else changes: the other kind's export digest is the
-one before. -/
-def Refreshes (U U' : T.Running) (u : T.Fresh) (C : ∀ kind, I.Cert kind) : Prop :=
-  chainDigest R.pendHash (I.inputs (R.previous U) (C (R.previous U))) =
-      R.pendHash (some (R.pend U (R.previous U), R.pub u)) ∧
+/-- **What a refresh step binds**, from `U` and `u` to `U'`, with the statement `S` it exports
+for the kind `k` of `u`. The statement's pending digest is the pending digest of `k` with the
+public input of `u` appended. If `k` has an accumulator digest, it is the statement's old
+digest; with none the old digest is free. In `U'` the pending digest of `k` is the empty list's,
+the accumulator digest of `k` is the statement's new digest, and the export digest of `k` takes
+the statement. Nothing else changes: the other kind's export digest is the one before. The step
+binds no certificate: whether the circuit has checked one with this statement is not part of
+the state's move. -/
+def Refreshes (U U' : T.Running) (u : T.Fresh) (S : I.Stmt) : Prop :=
+  S.pend = R.pendHash (some (R.pend U (R.previous U), R.pub u)) ∧
     R.pend U' = Function.update (R.pend U) (R.previous U) (R.pendHash none) ∧
-    (∀ d, R.hacc U (R.previous U) = some d →
-      R.accHash (R.previous U) (I.old (R.previous U) (C (R.previous U))) = d) ∧
-    R.hacc U' = Function.update (R.hacc U) (R.previous U)
-      (some (R.accHash (R.previous U) (I.new (R.previous U) (C (R.previous U))))) ∧
+    (∀ d, R.hacc U (R.previous U) = some d → S.old = d) ∧
+    R.hacc U' = Function.update (R.hacc U) (R.previous U) (some S.new) ∧
     R.exp U' = Function.update (R.exp U) (R.previous U)
-      (R.expHash (R.previous U) (some (R.exp U (R.previous U), C (R.previous U))))
+      (R.expHash (R.previous U) (some (R.exp U (R.previous U), S)))
+
+end IdealState
+
+/-- **The ideal scheme of variant R**: the state with the reading of a step circuit. `read kind
+x w` reads the public input `x` and the witness `w` of the circuit of `kind` as the augmented
+function's input and output, and `exported x w` reads the statement that a refresh circuit
+exports. The witness holds no certificate. -/
+structure IdealScheme (T : Types) (I : IdealShape) extends IdealState T I where
+  read : CircuitKind → I.Pub → I.Wit → Input T × Output T
+  exported : I.Pub → I.Wit → I.Stmt
+
+namespace IdealScheme
+
+variable (R : IdealScheme T I)
 
 /-- **What the step circuit of a kind binds** at a public input `x` and a witness `w`: the
 reading satisfies the augmented transition, the output state of `x` is the reading's output,
 and past the base step the running instances are related by `Appends` for the light circuit and
-by `Refreshes` with the exported certificates for the refresh circuit. -/
+by `Refreshes` with the exported statement for the refresh circuit. -/
 def Binds (kind : CircuitKind) (x : I.Pub) (w : I.Wit) : Prop :=
   R.scheme.Transition (R.read kind x w).1 (R.read kind x w).2 ∧
     R.outOf x = (R.read kind x w).2.x ∧
@@ -199,21 +243,22 @@ def IdealFinal.checked (f : IdealFinal I) (kind : CircuitKind) : List (I.Cert ki
 
 /-- The public inputs of a kind that no exported certificate holds at the end of a run: the
 pending ones, and for the kind of the last fresh instance `u`, its public input. -/
-def IdealScheme.tailInputs [DecidableEq CircuitKind] (R : IdealScheme T I) (U : T.Running)
+def IdealState.tailInputs [DecidableEq CircuitKind] (R : IdealState T I) (U : T.Running)
     (u : T.Fresh) (f : IdealFinal I) (kind : CircuitKind) : List I.Pub :=
   f.pending kind ++ if kind = R.previous U then [R.pub u] else []
 
 /-- **The checks of the minimal final verifier that read no permutation**, at the last running
-instance `U` and the last fresh instance `u`. Each kind's exports open its export digest. Each
-kind's pending list opens its pending digest. A kind with a tail certificate has every public
+instance `U` and the last fresh instance `u`. The statements of each kind's exports open its
+export digest. Each kind's pending list opens its pending digest. A kind with a tail certificate has every public
 input of `tailInputs` among the certificate's, the certificate's old accumulator has the kind's
 accumulator digest when there is one, and the decider reads the certificate's new accumulator.
 A kind with no tail certificate has no public input in `tailInputs`, and when it has an
 accumulator digest the decider reads an accumulator with that digest. No check compares two
 exported certificates. -/
-structure IdealFinal.Opens (R : IdealScheme T I) (U : T.Running) (u : T.Fresh)
+structure IdealFinal.Opens (R : IdealState T I) (U : T.Running) (u : T.Fresh)
     (f : IdealFinal I) : Prop where
-  exports : ∀ kind, chainDigest (R.expHash kind) (f.exports kind) = R.exp U kind
+  exports : ∀ kind,
+    chainDigest (R.expHash kind) ((f.exports kind).map (R.stmt kind)) = R.exp U kind
   pending : ∀ kind, chainDigest R.pendHash (f.pending kind) = R.pend U kind
   tail : ∀ kind C, f.tail kind = some C →
     (∀ x ∈ R.tailInputs U u f kind, x ∈ I.inputs kind C) ∧
@@ -237,14 +282,14 @@ inductive IdealExtraction (T : Types) (I : IdealShape)
   | state (a b : HashInput T)
   | pending (a b : Option (I.PendDigest × I.Pub))
   | accumulator (kind : CircuitKind) (a b : I.Acc kind)
-  | exported (kind : CircuitKind) (a b : Option (I.ExpDigest × I.Cert kind))
+  | exported (kind : CircuitKind) (a b : Option (I.ExpDigest × I.Stmt))
   | stuck
 
 /-- A result is valid for a claim with the state collisions `Col` when it is the witnesses of a
 valid run of the claim's length from `z_0` to `z_n`, two hash inputs that `Col` relates, or two
 different inputs with one hash for the pending hash, the accumulator hash of a kind or the
 export hash of a kind. `stuck` is not valid. -/
-def IdealExtraction.Valid {P : Type} (R : IdealScheme T I)
+def IdealExtraction.Valid {P : Type} (R : IdealState T I)
     (Col : HashInput T → HashInput T → Prop) (c : Claim T P) : IdealExtraction T I → Prop
   | .history ws =>
     ws.length = c.steps ∧ R.scheme.ValidRun c.z0 ws ∧ ws.foldl R.scheme.step c.z0 = c.zn
@@ -256,19 +301,18 @@ def IdealExtraction.Valid {P : Type} (R : IdealScheme T I)
 
 namespace IdealScheme
 
-variable [DecidableEq I.Pub] [DecidableEq I.PendDigest] [DecidableEq I.ExpDigest]
-  [∀ kind, DecidableEq (I.Acc kind)] [∀ kind, DecidableEq (I.Cert kind)]
-  (R : IdealScheme T I)
+variable [DecidableEq I.Pub] [DecidableEq I.PendDigest] [DecidableEq I.AccDigest]
+  [DecidableEq I.ExpDigest] [∀ kind, DecidableEq (I.Acc kind)] (R : IdealScheme T I)
   (ext : ∀ kind, I.Cert kind → I.Word kind → List I.Wit × I.Word kind)
 
 /-- **One step of the extractor below a step past the base**, at the public input `x` and the
 witness `w` of a step of `kind`, on the extractor's position with that step's entry removed.
 With `k` the kind of the instance the step folded, the pending queue of `k` must end in that
 instance's public input on the pending digest before the step. After a light step the queue
-has to do so as it is. After a refresh step the last unread export of `k` must be the
-certificate the step names on the export digest of `k` before it, the queue of `k` must be
-empty and the accumulator of `k` must be the certificate's new one; then the certificate's
-extractor `ext` gives the queue of `k` and the witness of the certificate's old accumulator. A
+has to do so as it is. After a refresh step the statements of the unread exports of `k` must end
+in the statement the step exports, on the export digest of `k` before it; the queue of `k` must
+be empty and the accumulator of `k` must be the new one of the last unread export `C`; then the
+extractor `ext` of `C` gives the queue of `k` and the witness of the old accumulator of `C`. A
 hash input that is not the expected one ends the extraction with the two inputs. -/
 def back (kind : CircuitKind) (x : I.Pub) (w : I.Wit) (s : IdealWalk I) :
     IdealExtraction T I ⊕ IdealWalk I :=
@@ -280,25 +324,23 @@ def back (kind : CircuitKind) (x : I.Pub) (w : I.Wit) (s : IdealWalk I) :
     if chainTop R.pendHash ((s.queue k).map Prod.fst) = top then .inr s
     else .inl (.pending (chainTop R.pendHash ((s.queue k).map Prod.fst)) top)
   | .refresh =>
-    if chainTop (R.expHash k) (s.exports k) = some (R.exp U k, R.exported x w k) then
+    if chainTop (R.expHash k) ((s.exports k).map (R.stmt k)) =
+        some (R.exp U k, R.exported x w) then
       if chainTop R.pendHash ((s.queue k).map Prod.fst) = none then
-        match s.acc k with
-        | none => .inl .stuck
-        | some (a, W) =>
-          if a = I.new k (R.exported x w k) then
-            if chainTop R.pendHash (((I.inputs k (R.exported x w k)).zip
-                (ext k (R.exported x w k) W).1).map Prod.fst) = top then
-              .inr ⟨Function.update s.queue k
-                  ((I.inputs k (R.exported x w k)).zip (ext k (R.exported x w k) W).1),
-                Function.update s.acc k
-                  (some (I.old k (R.exported x w k), (ext k (R.exported x w k) W).2)),
+        match (s.exports k).getLast?, s.acc k with
+        | some C, some (a, W) =>
+          if a = I.new k C then
+            if chainTop R.pendHash (((I.inputs k C).zip (ext k C W).1).map Prod.fst) = top then
+              .inr ⟨Function.update s.queue k ((I.inputs k C).zip (ext k C W).1),
+                Function.update s.acc k (some (I.old k C, (ext k C W).2)),
                 Function.update s.exports k (s.exports k).dropLast⟩
-            else .inl (.pending (chainTop R.pendHash (((I.inputs k (R.exported x w k)).zip
-              (ext k (R.exported x w k) W).1).map Prod.fst)) top)
-          else .inl (.accumulator k a (I.new k (R.exported x w k)))
+            else .inl (.pending
+              (chainTop R.pendHash (((I.inputs k C).zip (ext k C W).1).map Prod.fst)) top)
+          else .inl (.accumulator k a (I.new k C))
+        | _, _ => .inl .stuck
       else .inl (.pending (chainTop R.pendHash ((s.queue k).map Prod.fst)) none)
-    else .inl (.exported k (chainTop (R.expHash k) (s.exports k))
-      (some (R.exp U k, R.exported x w k)))
+    else .inl (.exported k (chainTop (R.expHash k) ((s.exports k).map (R.stmt k)))
+      (some (R.exp U k, R.exported x w)))
 
 /-- **The extractor's walk** from step `i` down, with `ws` the witnesses `ω_i, …, ω_{n−1}`
 found so far, the claimed state `zi` and the running instance `U` at step `i`. The step's
@@ -369,13 +411,6 @@ accumulator and the proof. -/
 abbrev _root_.ProtogaLattice.Protocols.HashAccumulation.CompiledStep.Entry
     (Z : CompiledStep F K c m κ k ν lam l₂ s t ρ) : Type :=
   Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof
-
-/-- The zero statement on the zero accumulator with the zero proof. It stands where a claim
-names no certificate, and no theorem reads it. -/
-def _root_.ProtogaLattice.Protocols.HashAccumulation.CompiledStep.blankEntry
-    (Z : CompiledStep F K c m κ k ν lam l₂ s t ρ) : Z.Entry :=
-  (⟨0, 0, fun _ => ⟨0, ⟨0, 0, 0, 0, 0⟩⟩⟩, ⟨0, ⟨0, 0, 0, 0, 0⟩⟩,
-    ⟨0, 0, 0, 0, fun _ => (0, []), fun _ _ => (0, [])⟩)
 
 variable (Zs : CircuitKind → CompiledStep F K c m κ k ν lam l₂ s t ρ)
 
@@ -466,7 +501,7 @@ instance (`IdealFinal.Opens`), and a step count below `limit`. It compares no tw
 certificates. A scheme whose state hash reads the step count as an element of `ℤ_q` takes
 `limit = q`: without the last check a claim of `n + q` steps carries the hash of a claim of
 `n`. -/
-def IdealAccepts (R : IdealScheme T (idealShape Zs PD AD ED hl))
+def IdealAccepts (R : IdealState T (idealShape Zs PD AD ED hl))
     (decide : ℕ → T.Running → P → Prop) (O : Block F r c → Block F r c)
     (bound : CircuitKind → ℕ) (limit : ℕ)
     (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) : Prop :=
@@ -475,7 +510,7 @@ def IdealAccepts (R : IdealScheme T (idealShape Zs PD AD ED hl))
     (∀ p, claim.proof = some p → p.decider.2.Opens R p.running p.fresh) ∧
     claim.steps < limit
 
-variable [DecidableEq PD] [DecidableEq ED] [∀ kind, DecidableEq (Zs kind).Entry]
+variable [DecidableEq PD] [DecidableEq AD] [DecidableEq ED]
 
 /-- **The extractor of the ideal scheme as a function of the trace and the claim alone**: the
 walk of `IdealScheme.extraction` with `idealExtract` on the trace for each certificate. It

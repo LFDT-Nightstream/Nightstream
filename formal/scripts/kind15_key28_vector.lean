@@ -1,4 +1,5 @@
 import ProtogaLattice.Implementation.Folding.Lane.Computation.Key28Checks
+import ProtogaLattice.Proofs.IVC.Key28EndToEnd
 import Lean.Data.Json.Parser
 
 /-!
@@ -197,6 +198,28 @@ def main : IO Unit := do
   unless passingExec rf pp do
     throw <| IO.userError "Key28Checks.passingExec rejected the real Rust key28 proof"
 
+  let acceptOpening : VerifyOpening := fun _ _ _ _ _ => true
+  let some rfExec := ProtogaLattice.Exec.IVC.Key28EndToEnd.verifyTwoStepChainExec
+      ProtogaLattice.Exec.CompressedLifecycleGate.EntryPoint.optInKey28
+      z0 zn key vkBytes ranks pp acceptOpening original
+    | throw <| IO.userError "Key28EndToEnd.verifyTwoStepChainExec (optInKey28) rejected the real Rust key28 proof"
+  unless Key28File.encode rfExec.file == original && rfExec.row == (26, 27) do
+    throw <| IO.userError "Key28EndToEnd.verifyTwoStepChainExec decoded a different file or row"
+  unless (ProtogaLattice.Exec.IVC.Key28EndToEnd.verifyTwoStepChainExec
+      ProtogaLattice.Exec.CompressedLifecycleGate.EntryPoint.defaultV1
+      z0 zn key vkBytes ranks pp acceptOpening original).isNone do
+    throw <| IO.userError "Key28EndToEnd.verifyTwoStepChainExec (defaultV1) accepted a key28 proof"
+  let retiredKind16 := original.take 3 ++ [16] ++ original.drop 4
+  unless (ProtogaLattice.Exec.IVC.Key28EndToEnd.verifyTwoStepChainExec
+      ProtogaLattice.Exec.CompressedLifecycleGate.EntryPoint.optInKey28
+      z0 zn key vkBytes ranks pp acceptOpening retiredKind16).isNone do
+    throw <| IO.userError "Key28EndToEnd.verifyTwoStepChainExec accepted retired kind 16"
+  let rejectOpening : VerifyOpening := fun _ _ _ _ _ => false
+  unless (ProtogaLattice.Exec.IVC.Key28EndToEnd.verifyTwoStepChainExec
+      ProtogaLattice.Exec.CompressedLifecycleGate.EntryPoint.optInKey28
+      z0 zn key vkBytes ranks pp rejectOpening original).isNone do
+    throw <| IO.userError "Key28EndToEnd.verifyTwoStepChainExec ignored a failing opening callback"
+
   let blockPoint : Fin 18 → E := fun i => if i = 0 then 2 else if i = 1 then 1 else 0
   let form : ℕ → E := fun h => if h = 0 ∨ h = 8 then 1 else 0
   let digits := digitWeights blockPoint form
@@ -317,4 +340,4 @@ def main : IO Unit := do
 
   IO.println "kind15 key28 real vector: key28.vk, 116532-byte Rust proof, Poseidon2 replay, session, \
     24 fresh + 26 main + 24 key sum-check rounds, ClaimCheck, FreshCheck, key_weight, closed_part, \
-    matrix_part, passingExec, 3 opening requests, and 14 rejections passed"
+    matrix_part, passingExec, verifyTwoStepChainExec, 3 opening requests, and 17 rejections passed"

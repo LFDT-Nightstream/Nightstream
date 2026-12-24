@@ -16,14 +16,14 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 576 targets in 92 test modules.
-- 553 depend on: choice, Quot.sound, propext.
+- 577 targets in 92 test modules.
+- 554 depend on: choice, Quot.sound, propext.
 - 12 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
-- 1 take `ProtogaLattice.Exec.IVC.Key28.AdmittedOpeningKnowledge` as a hypothesis.
-- 15 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
+- 2 take `ProtogaLattice.Exec.IVC.Key28.AdmittedOpeningKnowledge` as a hypothesis.
+- 16 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita (admitted)` = `ProtogaLattice.Exec.IVC.Key28.AdmittedOpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
 
@@ -226,6 +226,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `CompressedLifecycleProfileGates` | `compressedLifecycleProfileGates` | Quot.sound, propext |  | `bbb6ebfa08e6009f` | `lifecycleGate` is the head of `verify_lane_ivc_compressed` (`EntryPoint.defaultV1`) and of `verify_lane_ivc_compressed_key28` (`EntryPoint.optInKey28`): the runs' statements, the wire's kind and mode, then the entry point's key and profile checks. |
+| `Key28PublicEntrypointEndToEnd` | `key28PublicEntrypointEndToEnd` | choice, Quot.sound, propext | A1, Akita (admitted) | `58e234ba7b643711` | End-to-end public entrypoint composition for `verify_lane_ivc_compressed_key28` (`EntryPoint.optInKey28`) and `verify_lane_ivc_compressed` (`EntryPoint.defaultV1`) on the pinned two-step `chainApp` stock setup: connects the lifecycle gate (`F3`), wire framing (`C7`), VK2/`checkKappa` binding (`G14`), `Key28File.checked` and `verifyStockRegisteredBits` (`G12`), `passingExec` → `Gate`/`Bound`/`S.Clear`/`AcceptsSplit` on `seedBits wire` (`G15`/`G2`), `RunProof.Pre` and `stateHash_key28_eq` (`F1`), `twoStep_validRun_iff_chainF` (`D2`), and the false-history event into conditional compressed knowledge soundness (`I3`, with `V2Key28LaneFits` and `Key28.ReadyLayout` discharged, explicitly parameterized over `Assumption1`, `Closed`, and `AdmittedOpeningKnowledge`). |
 
 ## `tests.Exec.ExecCompressionBinding`
 

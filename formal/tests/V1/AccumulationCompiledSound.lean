@@ -28,6 +28,8 @@ because it has coordinates of length 4, and the five capacities need not differ.
   `2^-64`, `2^-56`, `2^-40` at `2^56`, `2^64`, `2^80` queries.
 * `v1_compiled_sound`: `SoundWithin` at `(N + c) · 2^-120`, `c = ⌊(69κ + 467)/12⌋ + 5550` the
   verifier's calls. `v1_compiled_advantage`: below `2^-56` at `2^64` queries in all.
+* `V1CompiledSound`, `V1CompiledAdvantage`: the two statements as targets, for every challenge
+  field with coordinates of length 4, every system of degree at most `7` and every capacities.
 -/
 
 namespace ProtogaLattice.Tests.AccumulationCompiledSound
@@ -330,6 +332,46 @@ theorem v1_compiled_advantage (hS : S.degree ≤ 7) {N : ℕ}
     rw [Params.v1Modulus_eq]
     norm_num
 
+/-- **Knowledge soundness of the compiled accumulation step at v1, with every side condition
+discharged.** For every challenge field `K` with coordinates of length 4 over `q = 2^64 − 59`,
+every system `S` of `2^25` equations of degree at most `7` in `2^19` witness variables and every
+choice `T` of capacities: `v1Compiled` is sound within `(N + c) · 2^-120` for `v1StepCode` and
+`v1StepCorrector`, with `c = ⌊(69κ + 467)/12⌋ + 5550` the verifier's calls. The share is of the
+permutations of DR-008's sponge of rate 12 and capacity 4, against an adversary of at most `N`
+forward and backward queries. The hypothesis is the system's degree. The bound is at least `1`
+once `N + c ≥ 2^120`. -/
+def V1CompiledSound : Prop :=
+  ∀ (K : Type) [Field K] [Fintype K] [DecidableEq K] [Algebra (ZMod Q) K] {κ : ℕ}
+    (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19)) (coords : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q))
+    (T : V1Tags), S.degree ≤ 7 →
+    (v1Compiled K S coords T).SoundWithin v1StepCode (v1StepCorrector K) 12 fun N =>
+      ((N + ((69 * κ + 467) / 12 + 5550) : ℕ) : ℝ) * (1 / 2 ^ 120)
+
+theorem v1CompiledSound : V1CompiledSound :=
+  fun K _ _ _ _ _ S coords T hS => v1_compiled_sound K S coords T hS
+
+open Classical in
+/-- **The advantage against the compiled accumulation step at v1 at `2^64` queries.** For every
+challenge field `K` with coordinates of length 4, every system of degree at most `7` and every
+choice of capacities: an adversary whose `N` queries and the verifier's `⌊(69κ + 467)/12⌋ + 5550`
+calls number at most `2^64` makes `v1Compiled` fail on less than a `2^-56` share of the
+permutations. The bound is `2^-56` and not `2^-120`: the error grows with the queries. -/
+def V1CompiledAdvantage : Prop :=
+  ∀ (K : Type) [Field K] [Fintype K] [DecidableEq K] [Algebra (ZMod Q) K] {κ : ℕ}
+    (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19)) (coords : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q))
+    (T : V1Tags), S.degree ≤ 7 →
+    ∀ {N : ℕ} {A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        ((v1Compiled K S coords T).Statement ×
+          AccInstance (v1Compiled K S coords T).acc.Digest K 25 κ 23 ×
+          (v1Compiled K S coords T).Proof)},
+      A.QueryBound N → N + ((69 * κ + 467) / 12 + 5550) ≤ 2 ^ 64 →
+      (#{σ : Perm (Block (ZMod Q) 12 4) |
+          (v1Compiled K S coords T).Fails v1StepCode (v1StepCorrector K) A σ} : ℝ) /
+          (Fintype.card (Block (ZMod Q) 12 4)).factorial < 1 / 2 ^ 56
+
+theorem v1CompiledAdvantage : V1CompiledAdvantage :=
+  fun K _ _ _ _ _ S coords T hS _ _ hA hN => v1_compiled_advantage K S coords T hS hA hN
+
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1Compiled_sizes
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1Blocks
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1Compiled_stageBound
@@ -346,5 +388,7 @@ theorem v1_compiled_advantage (hS : S.degree ≤ 7) {N : ℕ}
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1SoundError_exceeds
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1_compiled_sound
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1_compiled_advantage
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1CompiledSound
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledSound.v1CompiledAdvantage
 
 end ProtogaLattice.Tests.AccumulationCompiledSound

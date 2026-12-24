@@ -1,4 +1,5 @@
 import tests.V1.TwoSlotCertificate
+import tests.V1.TwoSlotCertificateRange
 import tests.V1.TwoSlotCertificateComplete
 import tests.V1.TwoSlotStepCount
 import tests.Meta.AxiomAudit
@@ -25,6 +26,14 @@ the library.
   the runs of at most 1,064,959 steps.
 * `V1CertifiedRun`: with nine children, completeness at the bound 16,132 and the soundness bound
   of `v1_certified_advantage`, for the same compiled steps, layouts and bound.
+* `v1CertifiedCompleteAtNine`, `v1CertifiedCompleteAtTen`, `v1CertifiedCompleteRunNine`,
+  `v1CertifiedCompleteRunTen`: each half of `v1_certified_complete_at` and of
+  `v1_certified_complete_run`, stated of its one target.
+* `V1CertifiedKnowledgeSoundTrace`: `v1_certified_knowledgeSound_trace` as a target, for every
+  challenge field, layouts and chain bound.
+* `V1CertifiedRunTrace`: with nine children, completeness at the bound 16,132 and the soundness
+  bound of `v1_certified_advantage_trace`: the extractor reads the trace alone and a collision
+  outcome is a `SpongeCollision`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotCertificateRun
@@ -37,8 +46,8 @@ open Finset Equiv ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Pr
   ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotIVC
   ProtogaLattice.Tests.TwoSlotClosed ProtogaLattice.Tests.AccumulationCompiledV1
   ProtogaLattice.Tests.AccumulationSound ProtogaLattice.Tests.AccumulationJoin
-  ProtogaLattice.Tests.TwoSlotCertificateV1 ProtogaLattice.Tests.TwoSlotCertificateComplete
-  ProtogaLattice.Tests.TwoSlotStepCount
+  ProtogaLattice.Tests.TwoSlotCertificateV1 ProtogaLattice.Tests.TwoSlotCertificateRangeV1
+  ProtogaLattice.Tests.TwoSlotCertificateComplete ProtogaLattice.Tests.TwoSlotStepCount
 
 attribute [local instance] fact_nonSquare_v1
 
@@ -275,6 +284,128 @@ theorem v1CertifiedRun : V1CertifiedRun :=
         v1_certified_advantage K v1Columns seed circuits B (stepSpanLays 19 302317 spans) words
           coords T fits.1 R hA hn⟩
 
+theorem v1CertifiedCompleteAtNine : V1CertifiedCompleteAt 9 nine_children 286860 302317 :=
+  v1_certified_complete_at.1
+
+theorem v1CertifiedCompleteAtTen : V1CertifiedCompleteAt 10 ten_children 305452 322123 :=
+  v1_certified_complete_at.2
+
+theorem v1CertifiedCompleteRunNine :
+    V1CertifiedCompleteRun 9 nine_children 286860 302317 (· ≤ 1064964) :=
+  v1_certified_complete_run.1
+
+theorem v1CertifiedCompleteRunTen :
+    V1CertifiedCompleteRun 10 ten_children 305452 322123 (· ≤ 1064964) :=
+  v1_certified_complete_run.2
+
+open Classical in
+/-- **Long-run knowledge soundness of the two-slot IVC at v1 under variant L, for the extractor
+of the trace alone, at any chain bound.** With nine children, `2^19` columns, the code of length
+`2^23`, DR-008's sponge of rate 12 and capacity 4, any challenge field `K` with coordinates
+`coords` of length 4 over `q = 2^64 − 59`, any capacities `T` and any layouts: take an
+application block whose rows from 286,860 end within `2^25`, an adversary of at most `n` forward
+and backward queries to the permutation that outputs a claim with a certificate log, and a chain
+bound `bound`. The final verifier of variant L accepts a claim for which `certExtractionOf` on
+the trace of the adversary followed by the final check is not valid in range on at most a
+`v1CertError bound (n + v1CertCalls bound)` share of the permutations. An extraction valid in
+range is the witnesses of a valid run from `z_0` to `z_n`, or a `SpongeCollision`.
+
+Scope. The error is a sum over the certificates: `v1CertError` has `2 · bound` times the step's
+error. The final verifier checks every certificate of both chains. The share is of the
+permutations of the certificates' sponge, and the collision is of the fixed state sponge or
+digest sponge. The hypotheses are the block's row budget and the adversary's query bound. -/
+def V1CertifiedKnowledgeSoundTrace : Prop :=
+  ∀ (K : Type) [Field K] [Algebra (ZMod Q) K] [Fintype K] [DecidableEq K] (seed : List UInt8)
+    (circuits : Slots (LaneStepCircuit Q 64 6 19 19 4)) (B : Block Q 4)
+    (lays : Slots (LaneLayoutC 19 (2 ^ 19) 64)) (words : Slots (List ℕ))
+    (coords : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q)) (T : CircuitKind → V1Tags),
+    286860 + B.rows.length ≤ 2 ^ 25 →
+    let X := v1Steps v1Columns 9 nine_children seed circuits B lays words
+    let Zs := v1Compilers K v1Columns 9 nine_children seed circuits B lays words coords T
+    ∀ (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))) (n : ℕ),
+      A.QueryBound n → ∀ bound : ℕ,
+        (#{σ : Perm (Block (ZMod Q) 12 4) |
+            X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+            ¬ X.InRangeValid (A.run (answer σ))
+              (X.certExtractionOf
+                (v1StepLayout v1Columns 9 nine_children seed circuits B lays words) v1StepCode
+                (v1StepCorrector K) ((logGame A (claimCheckM bound)).trace (answer σ))
+                (A.run (answer σ)))} : ℝ) ≤
+          ((v1CertError bound (n + v1CertCalls bound) : ℚ) : ℝ) *
+            (Fintype.card (Block (ZMod Q) 12 4)).factorial
+
+theorem v1CertifiedKnowledgeSoundTrace : V1CertifiedKnowledgeSoundTrace :=
+  fun K _ _ _ _ seed circuits B lays words coords T hrows _ _ hA bound =>
+    v1_certified_knowledgeSound_trace K v1Columns seed circuits B lays words coords T hrows hA
+      bound
+
+open Classical in
+/-- **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L,
+for one compiled step and one bound, with the extractor of the trace alone.** With nine children,
+`2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge
+field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities
+`T`: take a block that fits with its spans, the span layouts from column 124,701 for the light
+kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at
+most 16,132 certificates.
+
+Completeness. For every valid run of at most 1,064,964 steps and every function `O` on the
+sponge's states there is a log that is the honest prover's for the run on the base code
+`v1StepCode`, each kind's chain has `⌈n_kind / 65⌉` certificates, and the final verifier accepts
+the honest prover's claim with it.
+
+Soundness. An adversary of at most `2^64` forward and backward queries to the permutation that
+outputs a claim with a certificate log makes the final verifier accept a claim for which
+`certExtractionOf` on the trace of its queries and the final check's is not valid in range on
+less than a `2^-41` share of the permutations. An extraction valid in range is the witnesses of a
+valid run of the computation from `z_0` to `z_n`, or a `SpongeCollision`: two hash inputs with
+iterations and depths below `q` and one state hash, on which the fixed state sponge or the fixed
+digest sponge gives one output for two different element lists.
+
+Scope. The final verifier of variant L checks every certificate of both chains and runs the
+decider on the last accumulator of each, so its work is linear in the run. It is not succinct
+verification: the verifier reads the whole log. The share is of the permutations of the
+certificates' sponge, which the adversary queries forward and backward. The bound `2^-41` is for
+`2^64` queries and 16,132 certificates a kind: the error adds over the certificates and grows
+with the queries. The statement does not bound the chance of a `SpongeCollision`. The extractor
+is a function of the trace and the claim. It is noncomputable, and nothing here bounds its
+running time. No hypothesis is on the lattice fold or on Module-SIS. The hypothesis is the
+block's fit, of which soundness uses the rows only. -/
+def V1CertifiedRunTrace : Prop :=
+  ∀ (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 19 19 4)) (B : Block Q 4)
+    (spans : List Span) (words : Slots (List ℕ)), V1StepFits 286860 302317 19 B spans →
+    let lays := stepSpanLays 19 302317 spans
+    let X := v1Steps v1Columns 9 nine_children seed circuits B lays words
+    let lay := v1StepLayout v1Columns 9 nine_children seed circuits B lays words
+    ∀ {K : Type} [Field K] [Algebra (ZMod Q) K] [DecidableEq K] [Fintype K]
+      (coords : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q)) (T : CircuitKind → V1Tags),
+      let Zs := v1Compilers K v1Columns 9 nine_children seed circuits B lays words coords T
+      (∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (z0 : Fin 4 → Fin Q)
+        (ωs : List (Fin X.ww → Fin Q)), X.scheme.ValidRun z0 ωs → ωs.length ≤ 1064964 →
+        ∃ log : X.CertLog Zs, log.Honest O v1StepCode (X.honestRun lay z0 ωs) ∧
+          (∀ kind, (log.chains kind).certs.length =
+            certCount 65 (kindCount 64 kind ωs.length)) ∧
+          X.CertAccepts Zs O 16132 ⟨ωs.length, z0, ωs.foldl X.scheme.step z0,
+            ((X.prover lay).prove X.config z0 ωs).map fun p =>
+              ⟨p.running, p.fresh, p.proof, p.decider, log⟩⟩) ∧
+      ∀ (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+          (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))) (n : ℕ),
+        A.QueryBound n → n ≤ 2 ^ 64 →
+        (#{σ : Perm (Block (ZMod Q) 12 4) |
+            X.CertAccepts Zs σ 16132 (A.run (answer σ)) ∧
+            ¬ X.InRangeValid (A.run (answer σ))
+              (X.certExtractionOf lay v1StepCode (v1StepCorrector K)
+                ((logGame A (claimCheckM 16132)).trace (answer σ)) (A.run (answer σ)))} : ℝ) /
+          (Fintype.card (Block (ZMod Q) 12 4)).factorial < 1 / 2 ^ 41
+
+theorem v1CertifiedRunTrace : V1CertifiedRunTrace :=
+  fun seed circuits B spans words fits K _ _ _ _ coords T =>
+    ⟨fun O z0 ωs valid short =>
+        v1_certified_complete_run.1 seed circuits B spans words fits coords T O z0 ωs valid short,
+      fun _ _ hA hn =>
+        v1_certified_advantage_trace K v1Columns seed circuits B (stepSpanLays 19 302317 spans)
+          words coords T fits.1 hA hn⟩
+
 end ProtogaLattice.Tests.TwoSlotCertificateRun
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1Columns
@@ -290,3 +421,9 @@ end ProtogaLattice.Tests.TwoSlotCertificateRun
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.V1CertifiedCompleteRun.mono
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1_certified_complete_kinds
 #audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedRun
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedCompleteAtNine
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedCompleteAtTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedCompleteRunNine
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedCompleteRunTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedKnowledgeSoundTrace
+#audit_axioms ProtogaLattice.Tests.TwoSlotCertificateRun.v1CertifiedRunTrace

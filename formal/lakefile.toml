@@ -79,6 +79,7 @@ roots = [
   "tests.Meta.TwoSlotRCompleteAxioms",
   "tests.Meta.TwoSlotRProverExplicitAxioms",
   "tests.Meta.TwoSlotRStatementAxioms",
+  "tests.Meta.TwoSlotRGapsAxioms",
   "tests.Meta.RStepAxioms",
   "tests.Meta.RStepIdealAxioms",
   "tests.Meta.AccumulationCompiledSoundAxioms",

@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
 import tests.V1R.TwoSlotRTen
 
 /-!
@@ -123,6 +124,22 @@ theorem rProofBound :
   simp only [laneAccLen]
   omega
 
+/-- **The last fold's verifier at variant R's sizes takes at most the larger of the light
+step's 180 calls and the refresh step's at the number of children.** -/
+theorem rFoldCalls :
+    (𝐒).foldCalls =
+      max 180 (refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children) := by
+  have hl := (rSystems_degree children hK params seed circuits B T Ms lays words .light).1
+  have hr := (rSystems_degree children hK params seed circuits B T Ms lays words .refresh).1
+  show max (max (stackStepCalls 64 17 6 20 (mergedKh 2 ((𝐒).cs .light).degree)
+        (mergedKh 2 ((𝐒).cs .light).degree) (4 + 2) 3 1 4)
+      (stackStepCalls 64 17 6 20 (mergedKh 2 ((𝐒).cs .refresh).degree)
+        (mergedKh 2 ((𝐒).cs .refresh).degree) (4 + 2) 3 1 4))
+    (max (refreshStepCalls 64 17 6 20 (mergedKh 2 ((𝐒).cs .light).degree) (4 + 2) 3 1 4 children)
+      (refreshStepCalls 64 17 6 20 (mergedKh 2 ((𝐒).cs .refresh).degree) (4 + 2) 3 1 4
+        children)) = _
+  rw [hl, hr, laneStepCalls_r, max_self, max_self]
+
 end Counts
 
 /-- The refresh step's Poseidon2 calls at `2^20` with 10 children: 1,195. -/
@@ -157,25 +174,27 @@ theorem rProofBound_values :
 `fold` calls for the last fold's transcript. Take any parameter list, seed, circuits, block,
 tags, lane layouts and lane words.
 
-* On every claim, of any number of steps, the certificate checks call the certificates'
-  permutation at most 129,152,006 times (`claimCheckM`, a counted computation).
-* For every hash input and every final proof whose pending lists are within the cap, which
-  `RAccepts` asks, the computation `digestsM` calls the fixed sponge's permutation at most 637
-  times, on every answer of the permutation: the state hash with both lattice accumulators'
-  digests, both pending chains and one hash accumulator's digest a kind.
-* On every claim with a proof and every function `O`, `RAccepts` is `AcceptsWith` at the result
-  of `digestsM` on the fixed sponge: the verifier reads the fixed sponge through those digests
-  and the last fold's verifier alone.
-* The last fold's transcript is `fold` calls for a refresh fold and 180 for a light fold, and
+* **The whole verifier is one counted computation.** `verifierM` makes at most `total` queries
+  on every claim, of any number of steps, and on every answer to a query. Its queries are the
+  calls of the fixed sponge's permutation and of the certificates' permutation.
+* **It is the deployed final verifier.** On every function `O` and every claim, `RAccepts`
+  holds exactly when the proposition that `verifierM` returns holds, with the fixed sponge's
+  permutation answering its calls of the fixed sponge and `O` its calls of the certificates'
+  permutation.
+* The parts. The certificate checks `claimCheckM` call the certificates' permutation at most
+  129,152,006 times. For a final proof whose pending lists are within the cap, the digests
+  `digestsM` take at most 637 calls of the fixed sponge: the state hash with both lattice
+  accumulators' digests, both pending chains and one hash accumulator's digest a kind. The last
+  fold's verifier `foldM` takes at most `fold` calls on every proof and every two digests of 4
+  elements, and reads the digest of its accumulator from the state hash's computation.
+* `fold` is the refresh step's transcript at `children` children, the light step's is 180, and
   the three counts sum to `total`.
 
-What each count is. The first two are `QueryBound`s of computations whose queries are the
-permutation's calls. The third is the call count of the fold verifier's operation list as the
-step circuits compute it (`refreshStepCalls`, `stackStepCalls`); the fold verifier of the
-specification is a function of the sponge, and no theorem here runs it as a counted
-computation. The statement it absorbs holds the digest of one lattice accumulator, which
-`digestsM` computed. The key `ppElems` is a constant of the parameter set and is not counted.
-The lattice final check and the certificates' deciders make no further call.
+What the counted verifier does with a proof it cannot bound. A final proof with a pending list
+above the cap is rejected with no call, as `RAccepts` rejects it. A fold proof of another length
+than its kind's, or one that does not decode, is rejected with no call of the fold's transcript.
+The key `ppElems` is a constant of the parameter set and is not counted. The lattice final check
+and the result's other checks read neither permutation.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -188,26 +207,40 @@ def RVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (fold total : �
     let R := rScheme children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T) lays words
     (∀ claim : Claim R.types (Slots X.shape.AccWitness × R.Final),
+      (R.verifierM (rt := 12) claim).QueryBound total) ∧
+    (∀ (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
+      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)),
+      R.RAccepts O claim ↔ (R.verifierM claim).run (Sum.map X.sponge.permute O)) ∧
+    (∀ claim : Claim R.types (Slots X.shape.AccWitness × R.Final),
       (R.claimCheckM (rt := 12) claim).QueryBound 129152006) ∧
     (∀ (h : HashInput R.types) (f : R.Final), f.Short R → (R.digestsM h f).QueryBound 637) ∧
-    (∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
-      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
-      (p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)), claim.proof = some p →
-      (R.RAccepts O claim ↔ R.AcceptsWith O claim p
-        ((R.digestsM ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩
-          p.decider.2).run X.sponge.permute))) ∧
+    (∀ (key : X.shape.Key) (U : Running X.shape.Acc) (u : Fresh X.shape.Inst)
+      (π : X.shape.LightProof ⊕ X.shape.RefreshProof) (ds : Slots (List (Fin Q))),
+      ds.light.length = 4 → ds.refresh.length = 4 → (X.foldM key U u π ds).QueryBound fold) ∧
     refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold ∧
     stackStepCalls 64 17 6 20 (mergedKh 2 7) (mergedKh 2 7) (4 + 2) 3 1 4 = 180 ∧
     129152006 + 637 + fold = total
 
 theorem rVerifierCalls_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fold : ℕ}
-    (hfold : refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold) :
-    RVerifierCalls children hK fold (129152006 + 637 + fold) :=
-  fun params seed circuits B T lays words =>
-    ⟨rClaimCalls children hK params seed circuits B T _ lays words,
-      fun h _ hf => rDigestCalls children hK params seed circuits B T _ lays words ▸
-        VariantR.queryBound_digestsM _ h hf,
-      fun O _ _ hp => VariantR.rAccepts_iff_with _ O hp, hfold, laneStepCalls_r, rfl⟩
+    (hfold : refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold)
+    (hlight : 180 ≤ fold) : RVerifierCalls children hK fold (129152006 + 637 + fold) := by
+  intro params seed circuits B T lays words X R
+  have hcalls : X.foldCalls = fold :=
+    (rFoldCalls children hK params seed circuits B T _ lays words).trans
+      (hfold ▸ max_eq_right (hfold ▸ hlight))
+  have hsponge : R.spongeCalls + R.finalCalls 12 = 129152006 + 637 + fold := by
+    rw [VariantR.spongeCalls, rDigestCalls, hcalls,
+      rFinalCalls_deployed children hK params seed circuits B T _ lays words]
+    omega
+  exact ⟨fun claim => hsponge ▸ R.queryBound_verifierM (by norm_num)
+      (fun _ => by show 0 < 4; norm_num) (fun _ => by show 0 < 164; norm_num) claim,
+    fun O claim => R.rAccepts_iff_verifierM rfl modulus_le_pow64 (by norm_num) (by norm_num) hK
+      O claim,
+    rClaimCalls children hK params seed circuits B T _ lays words,
+    fun h _ hf => rDigestCalls children hK params seed circuits B T _ lays words ▸
+      VariantR.queryBound_digestsM _ h hf,
+    fun key U u π _ hl hr => hcalls ▸ X.queryBound_foldM key U u π hl hr, hfold,
+    laneStepCalls_r, rfl⟩
 
 /-- **One deployed final verification of variant R with 9 children makes at most 129,153,736
 permutation calls**, on every claim of any number of steps: `RVerifierCalls` with 1,093 calls
@@ -216,7 +249,7 @@ def V1RVerifierCalls : Prop :=
   RVerifierCalls 9 nine_children 1093 129153736
 
 theorem v1RVerifierCalls : V1RVerifierCalls :=
-  rVerifierCalls_of 9 nine_children refreshStepCalls_r
+  rVerifierCalls_of 9 nine_children refreshStepCalls_r (by norm_num)
 
 /-- **One deployed final verification of variant R with 10 children makes at most 129,153,838
 permutation calls**: `RVerifierCalls` with 1,195 calls for the last fold. -/
@@ -224,7 +257,7 @@ def V1RVerifierCallsTen : Prop :=
   RVerifierCalls 10 ten_children 1195 129153838
 
 theorem v1RVerifierCallsTen : V1RVerifierCallsTen :=
-  rVerifierCalls_of 10 ten_children rRefreshCalls_ten
+  rVerifierCalls_of 10 ten_children rRefreshCalls_ten (by norm_num)
 
 /-- **The size of an accepted deployed final proof of variant R**, at `children` children. Take
 any parameter list, seed, circuits, block, tags, lane layouts and lane words. For every function
@@ -290,6 +323,7 @@ end ProtogaLattice.Tests.TwoSlotRVerifier
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rFinalElems
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rFoldLen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofBound
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rFoldCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rRefreshCalls_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rVerifierCalls_values
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofBound_values

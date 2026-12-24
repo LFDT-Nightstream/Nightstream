@@ -26,7 +26,8 @@ accumulator `start`.
   two accept the same witnesses off a digest collision, and this one puts the calls of every
   honest opening in the trace, which the reader of `RelaxedAcc` needs. It costs `2^ν` paths
   where a tree costs about `2^ν · arity / (arity − 1)` hashes.
-* `CertChain`, `CertChain.checkM`: a slot's chain with its decider part, and the check of the
+* `CertChain`, `CertChain.entry`, `CertChain.checkM`: a slot's chain with its decider part, its
+  `i`-th certificate as the compiled verifier reads it, and the check of the
   final verifier of variant L on it: at most `bound` certificates, every one verified, and the
   decider on the last accumulator. A longer chain is rejected before any call.
 * `extractChain`, `CertChain.extract`: the chain's extractor, `stepExtract` at each certificate
@@ -136,6 +137,13 @@ variable {Z}
 /-- The last accumulator of the chain. -/
 def CertChain.last (L : Z.CertChain) : AccInstance Z.acc.Digest K m κ ν :=
   Z.lastAcc L.start L.certs
+
+/-- The `i`-th certificate of the chain as a statement, a new accumulator and a proof. Past the
+chain's end it is the zero statement on `start` with the zero proof, which no theorem reads. -/
+def CertChain.entry (L : Z.CertChain) (i : ℕ) :
+    Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof :=
+  (Z.chain L.start L.certs).getD i
+    (⟨0, 0, fun _ => L.start⟩, L.start, ⟨0, 0, 0, 0, fun _ => (0, []), fun _ _ => (0, [])⟩)
 
 /-- **The check of a slot's chain by the final verifier of variant L**: at most `bound`
 certificates, every certificate accepted by the compiled verifier on the accumulator before it,

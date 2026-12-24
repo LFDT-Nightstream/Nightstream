@@ -25,8 +25,8 @@ with no hypothesis on the step.
   columns.
 * `rAccVerifier_columns`: `150 ⌊(69κ + 479)/12⌋ + 267κ + 1038808` columns at `κ` public
   inputs. `rAccVerifier_sized`, `rAccVerifier_complete_state`, `rAccVerifier_fits`: at 8 public
-  inputs, 1,053,694 columns and 1,059,742 rows, 297,539 columns below the key's capacity with
-  the refresh step circuit.
+  inputs, 1,053,694 columns, 1,059,742 rows and 5,922 permutation calls. The whole refresh
+  circuit's fit is `RStepCount.rRefresh_fits`.
 -/
 
 namespace ProtogaLattice.Tests.AccVerifierR
@@ -169,16 +169,13 @@ theorem rAccVerifier_complete_state {x : (rCompiled S₈ T).Statement}
   have h := rAccVerifier_complete S₈ T hacc n env
   rwa [rAccVerifierColumns (rCompiled_rSizes S₈ T)] at h
 
-/-- **The refresh circuit of variant R fits its key at `rCompiled`.** The verifier's 1,053,694
-columns and 1,059,742 rows, 5,922 permutation calls, with the 285,568 columns of the refresh step
-circuit with 9 children are 1,339,262 columns, below the capacity 1,636,801 by 297,539. -/
+/-- **The verifier's circuit at `rCompiled`**: 1,053,694 columns, 1,059,742 rows and 5,922
+permutation calls. -/
 theorem rAccVerifier_fits :
     accVerifierColumns (rCompiled S₈ T) = 1053694 ∧ accVerifierRows (rCompiled S₈ T) = 1059742 ∧
-      (rCompiled S₈ T).verifyCalls 12 = 5922 ∧
-      285568 + accVerifierColumns (rCompiled S₈ T) = 1339262 ∧
-      285568 + accVerifierColumns (rCompiled S₈ T) + 297539 = 1636801 :=
+      (rCompiled S₈ T).verifyCalls 12 = 5922 :=
   ⟨rAccVerifierColumns (rCompiled_rSizes S₈ T), rAccVerifierRows (rCompiled_rSizes S₈ T),
-    rVerifyCalls (rCompiled_rSizes S₈ T), rRefresh_fits (rCompiled_rSizes S₈ T)⟩
+    rVerifyCalls (rCompiled_rSizes S₈ T)⟩
 
 end ProtogaLattice.Tests.AccVerifierR
 

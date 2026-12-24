@@ -19,9 +19,6 @@ unfolded.
 * `rArith`: the tables and the decision's formulas are 93,322 columns.
 * `rAccVerifierColumns`, `rAccVerifierRows`, `rAccVerifier_sized`: the verifier is 1,053,694
   columns and 1,059,742 rows.
-* `rRefresh_fits`: with the 285,568 columns of the refresh step circuit of
-  `Claims.TwoAccumulator.refresh_step_size_nine` the total is 1,339,262, below the capacity
-  1,636,801 by 297,539.
 -/
 
 namespace ProtogaLattice.Tests.AccVerifierCount
@@ -108,15 +105,6 @@ theorem rAccVerifier_sized (h : RSizes Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z
   (accVerifierFC_sized (rArities h) η₀ I h.accWidth rMid_pos).congr (rAccVerifierColumns h)
     (rAccVerifierRows h)
 
-/-- **The refresh circuit of variant R fits its key.** The verifier's 1,053,694 columns with the
-285,568 of the refresh step circuit with 9 children are 1,339,262, below the capacity 1,636,801
-by 297,539. -/
-theorem rRefresh_fits (h : RSizes Z) :
-    285568 + accVerifierColumns Z = 1339262 ∧
-      285568 + accVerifierColumns Z + 297539 = 1636801 := by
-  rw [rAccVerifierColumns h]
-  norm_num
-
 end ProtogaLattice.Tests.AccVerifierCount
 
 #audit_axioms ProtogaLattice.Exec.Circuit.FormalCircuit.Sized.atStart
@@ -157,4 +145,3 @@ end ProtogaLattice.Tests.AccVerifierCount
 #audit_axioms ProtogaLattice.Tests.AccVerifierCount.rAccVerifierRows
 #audit_axioms ProtogaLattice.Tests.AccVerifierCount.rArities
 #audit_axioms ProtogaLattice.Tests.AccVerifierCount.rAccVerifier_sized
-#audit_axioms ProtogaLattice.Tests.AccVerifierCount.rRefresh_fits

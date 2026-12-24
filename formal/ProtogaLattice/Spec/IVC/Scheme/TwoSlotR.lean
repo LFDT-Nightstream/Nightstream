@@ -40,8 +40,8 @@ input of zeros would have one hash.
 * `Types.extend`, `HashInput.base`, `Scheme.Extension`, `Scheme.extend`: a scheme of
   Construction 2 with a side state in the running instance and a side part in the fold proof.
 * `RState`, `VariantR`: the side state, and the parameters of variant R over a two-slot IVC.
-* `CompiledStep.encIndex`, `encStep`, `encPath`, `encOpen`, `encAcc`, `encProof`, `encEntry`, `accLen`,
-  `openLen`, `proofLen`, `entryLen`: a certificate as field elements, with the lengths.
+* `CompiledStep.encIndex`, `encStep`, `encPath`, `encOpen`, `encAcc`, `encProof`, `encEntry`,
+  `accLen`, `openLen`, `certProofLen`, `entryLen`: a certificate as field elements, with the lengths.
 * `flagElem`, `digestOf`, `pendInput`, `pendTag`, `pendHash`, `accInput`, `accTag`, `accHash`,
   `expInput`, `expTag`, `expHash`: the three hashes.
 * `haccElems`, `stateElems`, `stateTag`, `stateHash`: the state hash of variant R.
@@ -59,8 +59,8 @@ input of zeros would have one hash.
   `IdealFinal.Opens`, `IdealAccepts`: **the ideal final verifier**, and a deployed final proof
   with the exported certificates as an ideal one.
 * `Certifier`, `startAcc`, `Certifier.Correct`, `Book`, `family`, `entryOf`, `Book.certify`,
-  `ProverState`, `commit`, `first`, `fold`, `latticeFold`, `advance`, `run`, `tailSet`, `final`, `prove`, `proveIdeal`: **the honest
-  prover**, with what it carries between steps.
+  `ProverState`, `commit`, `first`, `fold`, `latticeFold`, `advance`, `run`, `tailSet`, `final`,
+  `prove`, `proveIdeal`: **the honest prover**, with what it carries between steps.
 -/
 
 namespace ProtogaLattice.Protocols.IVC
@@ -159,14 +159,14 @@ def openLen (T : SpongeTree F c) (h : ℕ) : ℕ :=
   T.width + h * (T.arity + T.arity * T.digest)
 
 /-- The number of elements of a proof whose paths have the trees' heights. -/
-def proofLen : ℕ :=
+def certProofLen : ℕ :=
   Z.fresh.width * Z.acc.width + lam * ((Z.step.roundDegree + 1) * Z.acc.width) + Z.acc.width +
     ν * (3 * Z.acc.width) + t * openLen Z.fresh Z.freshHeight +
     t * (l₂ * openLen Z.acc Z.accHeight)
 
 /-- The number of elements of a certificate whose proof's paths have the trees' heights. -/
 def entryLen : ℕ :=
-  Z.fresh.width * κ + Z.fresh.digest + l₂ * Z.accLen + Z.accLen + Z.proofLen
+  Z.fresh.width * κ + Z.fresh.digest + l₂ * Z.accLen + Z.accLen + Z.certProofLen
 
 section Check
 

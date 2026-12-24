@@ -165,9 +165,9 @@ theorem length_encOldRow {row : Fin l₂ → Z.acc.Leaf × List (HashTree.Step Z
       o.2.length = Z.accHeight)
     (fun _ ho => length_encOpen Z.acc ho) l₂ row h
 
-/-- **A proof whose paths have the trees' heights has `proofLen` elements.** -/
+/-- **A proof whose paths have the trees' heights has `certProofLen` elements.** -/
 theorem length_encProof {π : Z.Proof} (hπ : Proof.Shaped Z π) :
-    (Z.encProof π).length = Z.proofLen := by
+    (Z.encProof π).length = Z.certProofLen := by
   have hfirst : ((List.ofFn π.first).flatMap Z.encVec).length =
       lam * ((Z.step.roundDegree + 1) * Z.acc.width) :=
     length_flatMap_ofFn (fun _ => Z.length_encVec _) lam π.first
@@ -175,16 +175,18 @@ theorem length_encProof {π : Z.Proof} (hπ : Proof.Shaped Z π) :
     length_flatMap_ofFn (fun _ => Z.length_encVec _) ν π.second
   have hfresh : ((List.ofFn π.freshOpen).flatMap (encOpen Z.fresh)).length =
       t * openLen Z.fresh Z.freshHeight :=
-    length_flatMap_ofFn_of (P := fun o : Z.fresh.Leaf × List (HashTree.Step Z.fresh.Digest Z.fresh.arity) =>
+    length_flatMap_ofFn_of (P := fun
+        o : Z.fresh.Leaf × List (HashTree.Step Z.fresh.Digest Z.fresh.arity) =>
       o.2.length = Z.freshHeight)
       (fun _ ho => length_encOpen Z.fresh ho) t π.freshOpen hπ.1
   have hold : ((List.ofFn π.oldOpen).flatMap fun row =>
       (List.ofFn row).flatMap (encOpen Z.acc)).length = t * (l₂ * openLen Z.acc Z.accHeight) :=
-    length_flatMap_ofFn_of (P := fun row : Fin l₂ → Z.acc.Leaf × List (HashTree.Step Z.acc.Digest Z.acc.arity) =>
+    length_flatMap_ofFn_of (P := fun
+        row : Fin l₂ → Z.acc.Leaf × List (HashTree.Step Z.acc.Digest Z.acc.arity) =>
       ∀ i, (row i).2.length = Z.accHeight)
       (fun _ h => Z.length_encOldRow h) t π.oldOpen hπ.2
   simp only [encProof, List.length_append, length_encVec, length_encK, hfirst, hsecond, hfresh,
-    hold, proofLen]
+    hold, certProofLen]
 
 /-- **A proof whose paths have the trees' heights is read from its elements**: two such proofs
 with the same elements are equal. -/
@@ -207,7 +209,8 @@ theorem encProof_inj {π π' : Z.Proof} (hπ : Proof.Shaped Z π) (hπ' : Proof.
   have lfresh : ∀ v : Fin t → Z.fresh.Leaf × List (HashTree.Step Z.fresh.Digest Z.fresh.arity),
       (∀ j, (v j).2.length = Z.freshHeight) →
       ((List.ofFn v).flatMap (encOpen Z.fresh)).length = t * openLen Z.fresh Z.freshHeight :=
-    length_flatMap_ofFn_of (P := fun o : Z.fresh.Leaf × List (HashTree.Step Z.fresh.Digest Z.fresh.arity) =>
+    length_flatMap_ofFn_of (P := fun
+        o : Z.fresh.Leaf × List (HashTree.Step Z.fresh.Digest Z.fresh.arity) =>
       o.2.length = Z.freshHeight)
       (fun _ ho => length_encOpen Z.fresh ho) t
   obtain ⟨μs, first, ν₀, second, freshOpen, oldOpen⟩ := π
@@ -237,7 +240,8 @@ theorem encProof_inj {π π' : Z.Proof} (hπ : Proof.Shaped Z π) (hπ' : Proof.
       freshOpen freshOpen' hπ.1 hπ'.1 hfresh
   have e6 : oldOpen = oldOpen' :=
     flatMap_ofFn_inj_of
-      (P := fun row : Fin l₂ → Z.acc.Leaf × List (HashTree.Step Z.acc.Digest Z.acc.arity) =>
+      (P := fun
+        row : Fin l₂ → Z.acc.Leaf × List (HashTree.Step Z.acc.Digest Z.acc.arity) =>
         ∀ i, (row i).2.length = Z.accHeight)
       (fun _ _ h h' => hrow _ _ h h') (fun _ h => Z.length_encOldRow h) t
       oldOpen oldOpen' hπ.2 hπ'.2 hold

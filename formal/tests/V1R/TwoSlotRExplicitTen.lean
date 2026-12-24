@@ -1,0 +1,315 @@
+import tests.V1R.TwoSlotRHonest
+import tests.V1R.TwoSlotRTen
+import tests.V1R.TwoSlotRIdealTen
+
+/-!
+# Variant R with 10 children: the honest prover as a function and as an adversary
+
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R) and
+"Security argument". The claims of `tests.V1R.TwoSlotRProverExplicit` and
+`tests.V1R.TwoSlotRHonest` at 10 children a refresh, the other supported count
+(`Params.TwoSlot.fits_ten`). Each `def … : Prop` states one claim, and the `theorem` after it
+proves it from the theorems of those files at any number of children.
+
+What the tenth child changes is the first block row and column: 1,392,643 and 1,465,654 for the
+deployed circuits and 332,901 and 350,616 for the ideal ones. The certificates are those of
+`rCompiled`, whose sizes do not read the number of children, so the honest adversary's
+6,548,100,254,164 queries, its one exported certificate over 66 steps and the bound below
+`2^-54` are those with 9 children.
+
+* `V1RCompleteExplicitTen`: **completeness of deployed variant R with 10 children on Poseidon2
+  for the prover `rProveAt`.**
+* `V1RIdealCompleteExplicitTen`: **the ideal final verifier with 10 children accepts the prover
+  `rProveIdealAt` on every function on the sponge's states.**
+* `V1RIdealExplicitNonVacuousTen`, `V1RCompleteExplicitNonVacuousTen`: both hold on the
+  reference block for a run of every length in range.
+* `V1RIdealHonestTen`: **an adversary of `V1RIdealSoundTen` within its query bound whose claim
+  is accepted on every permutation.**
+* `V1RIdealHonestExtractsTen`: `V1RIdealSoundTen` at that adversary.
+-/
+
+namespace ProtogaLattice.Tests.TwoSlotRExplicitTen
+
+open Finset Equiv ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
+  ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep ProtogaLattice.RoK
+  ProtogaLattice.RoK.OracleComp ProtogaLattice.RoK.HashTree ProtogaLattice.Exec
+  ProtogaLattice.Exec.IVC ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
+  ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepIdealCount
+  ProtogaLattice.Tests.RStepCountTen
+  ProtogaLattice.Tests.TwoSlotRInstance ProtogaLattice.Tests.TwoSlotRSteps
+  ProtogaLattice.Tests.TwoSlotRRun ProtogaLattice.Tests.TwoSlotRIdeal
+  ProtogaLattice.Tests.TwoSlotRNonVacuity ProtogaLattice.Tests.TwoSlotRIdealRun
+  ProtogaLattice.Tests.TwoSlotRTen ProtogaLattice.Tests.TwoSlotRIdealTen
+  ProtogaLattice.Tests.TwoSlotRProverExplicit ProtogaLattice.Tests.TwoSlotRHonest
+open ProtogaLattice.Params.TwoSlot (limit digitRange)
+open ProtogaLattice.RoK.PermQuery
+
+attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
+
+attribute [local instance high] neZero_64
+
+local notation "Q" => Params.v1Modulus
+
+/-- **Completeness of deployed variant R with 10 children on Poseidon2, for the honest prover as
+a function.** The instance is that of `V1RCompleteTen`. Take any parameter list, seed and tags,
+and a block that fits with its spans from row 1,392,643 and column 1,465,654. For every valid
+run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts the claim with the
+final proof `rProveAt` of the run.
+
+`rProveAt` picks no certificate and no witness column among those that exist: each certificate
+is the output of `CompiledStep.prove`, and the refresh circuit's certificate columns are those
+of the certificate of its fold. The lattice prover's layouts `lat` are an argument. No
+hypothesis is left on a step circuit, a fold, a certificate or a system's degree.
+
+The permutation of the certificates is Poseidon2 here, the one of the step circuits: this is
+not a statement on a random permutation.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RCompleteExplicitTen : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
+    RStepFits 1392643 1465654 B spans →
+    let X := rSteps 10 ten_children params seed circuits B T
+      (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
+    let R := rScheme 10 ten_children params seed circuits B T
+      (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
+    ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+        rProveAt 10 ten_children params seed circuits B T (rLaysTen spans) words lat z0 ωs⟩
+
+theorem v1RCompleteExplicitTen : V1RCompleteExplicitTen :=
+  fun params seed circuits B T spans words fits lat z0 ωs valid short =>
+    rCompleteExplicit_at 10 ten_children params seed circuits B T words Params.TwoSlot.fits_ten
+      (rDeployed_refresh_ten params seed circuits B T).2
+      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits
+      lat z0 ωs valid short
+
+/-- **The ideal final verifier of variant R with 10 children accepts the honest prover as a
+function, on every function on the sponge's states**, so on every permutation. The instance is
+that of `V1RIdealCompleteTen`. Take any parameter list, seed and tags, and a block that fits the
+ideal circuits with its spans from row 332,901 and column 350,616. For every valid run of fewer
+than `q` steps and every function `O`, the ideal final verifier accepts on `O` the claim with
+the final proof `rProveIdealAt` of the run, at every bound that is at least each kind's number
+of refresh folds among the run's `n − 1` folds.
+
+`rProveIdealAt` picks no certificate and no opening among those that exist. The lattice
+prover's layouts `lat` are an argument. No hypothesis is left on a step circuit, a fold, a
+certificate or a system's degree.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealCompleteExplicitTen : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
+    RStepFits 332901 350616 B spans →
+    let X := rSteps 10 ten_children params seed circuits B T
+      (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
+    let R := rScheme 10 ten_children params seed circuits B T
+      (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
+    ∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (lat : ∀ kind, X.Layout kind)
+      (z0 : X.shape.State) (ωs : List X.shape.Witness),
+      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      ∀ bound : CircuitKind → ℕ,
+        (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
+        R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+          rProveIdealAt 10 ten_children params seed circuits B T (rIdealLaysTen spans) words O
+            lat z0 ωs⟩
+
+theorem v1RIdealCompleteExplicitTen : V1RIdealCompleteExplicitTen :=
+  fun params seed circuits B T spans words fits O lat z0 ωs valid short bound hbound =>
+    rIdealCompleteExplicit_at 10 ten_children params seed circuits B T words
+      Params.TwoSlot.fits_ten (rIdeal_refresh_ten params seed circuits B T).2
+      (rIdeal_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits O
+      lat z0 ωs valid short bound hbound
+
+/-- **The hypotheses of `V1RIdealCompleteExplicitTen` hold together and its conclusion is not
+empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
+column 350,616. For every parameter list, seed, circuits, lane words and tags, every function
+`O` on the sponge's states, so every permutation, and every `n ≤ 65 · 2^49`, there are lattice
+layouts, an initial state and witnesses of a valid run of `n` steps such that
+
+* the ideal final verifier of variant R with 10 children accepts on `O`, at the bound of `2^49`
+  exported certificates a kind, the claim with the final proof `rProveIdealAt` of the run;
+* that proof holds, for each kind, as many exported certificates as the run's `n − 1` folds
+  have refresh folds of the kind (`refreshCount`). A run of 66 steps has one.
+
+The run is of the reference application `chainApp`, from the zero state.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealExplicitNonVacuousTen : Prop :=
+  RStepFits 332901 350616 chainApp.block chainApp.block.fields ∧
+    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (T : V1Tags) (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+      (n : ℕ), n ≤ 65 * 2 ^ 49 →
+      let X := rSteps 10 ten_children params seed circuits chainApp.block T
+        (rIdealSides 10 params seed circuits chainApp.block T)
+        (rIdealLaysTen chainApp.block.fields) words
+      let R := rScheme 10 ten_children params seed circuits chainApp.block T
+        (rIdealSides 10 params seed circuits chainApp.block T)
+        (rIdealLaysTen chainApp.block.fields) words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.IdealAccepts O (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProveIdealAt 10 ten_children params seed circuits chainApp.block T
+              (rIdealLaysTen chainApp.block.fields) words O lat z0 ωs⟩ ∧
+          ∀ p, rProveIdealAt 10 ten_children params seed circuits chainApp.block T
+              (rIdealLaysTen chainApp.block.fields) words O lat z0 ωs = some p →
+            ∀ kind, (p.decider.2.exports kind).length = refreshCount 64 kind (n - 1)
+
+theorem v1RIdealExplicitNonVacuousTen : V1RIdealExplicitNonVacuousTen :=
+  ⟨rIdealFits_chain_ten, fun params seed circuits words T O _ hn =>
+    rIdealExplicitNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
+      words T rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rIdealFits_chain_ten O hn⟩
+
+/-- **The hypotheses of `V1RCompleteExplicitTen` hold together and its conclusion is not
+empty.** The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654,
+and for every parameter list, seed, circuits, lane words and tags, and every `n < q`, there are
+lattice layouts, an initial state and witnesses of a valid run of `n` steps whose claim with the
+final proof `rProveAt` the deployed final verifier of variant R with 10 children accepts on
+Poseidon2. The run is of the reference application `chainApp`, from the zero state.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RCompleteExplicitNonVacuousTen : Prop :=
+  RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
+    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (T : V1Tags) (n : ℕ), n < Q →
+      let X := rSteps 10 ten_children params seed circuits chainApp.block T
+        (rSideGadgets 10 params seed circuits chainApp.block T)
+        (rLaysTen chainApp.block.fields) words
+      let R := rScheme 10 ten_children params seed circuits chainApp.block T
+        (rSideGadgets 10 params seed circuits chainApp.block T)
+        (rLaysTen chainApp.block.fields) words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProveAt 10 ten_children params seed circuits chainApp.block T
+              (rLaysTen chainApp.block.fields) words lat z0 ωs⟩
+
+theorem v1RCompleteExplicitNonVacuousTen : V1RCompleteExplicitNonVacuousTen :=
+  ⟨rStepFits_chain_ten.1, fun params seed circuits words T _ hn =>
+    rCompleteExplicitNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
+      words T rfl rfl (rDeployed_refresh_ten params seed circuits chainApp.block T).2
+      (rDeployed_refresh_ten params seed circuits chainApp.block T).1 (by norm_num)
+      (by norm_num) rStepFits_chain_ten.1 hn⟩
+
+/-- **An adversary of `V1RIdealSoundTen` within its query bound whose claim the ideal final
+verifier accepts on every permutation.** For every parameter list, seed, circuits, lane words
+and tags there are lattice layouts, an initial state, witnesses of a valid run of 66 steps of
+the reference application, and a computation `A` of the type that `V1RIdealSoundTen` quantifies
+over, with forward and backward queries to the permutation, such that
+
+* `A` makes at most 6,548,100,254,164 queries, which is below `2^43` and so within `2^64`;
+* on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as
+  a function, `rProveIdealAt` on `σ`, for that run;
+* on every `σ` the ideal final verifier of variant R with 10 children accepts that claim at the
+  bound of `2^49` exported certificates a kind;
+* on every `σ` the claim's proof holds one exported certificate of the light kind, over the 65
+  step instances of the first 65 steps, and none of the refresh kind.
+
+`A` is shown to exist: it recomputes a commitment for each challenge and each path that reads
+it, and its bound is not the number of calls of an efficient prover. It makes no backward
+query.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealHonestTen : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (words : Slots (List ℕ)) (T : V1Tags),
+    let X := rSteps 10 ten_children params seed circuits chainApp.block T
+      (rIdealSides 10 params seed circuits chainApp.block T)
+      (rIdealLaysTen chainApp.block.fields) words
+    let R := rScheme 10 ten_children params seed circuits chainApp.block T
+      (rIdealSides 10 params seed circuits chainApp.block T)
+      (rIdealLaysTen chainApp.block.fields) words
+    ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness)
+      (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal))),
+      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ A.QueryBound 6548100254164 ∧
+        6548100254164 < 2 ^ 43 ∧
+        ∀ σ : Perm (Block (ZMod Q) 12 4),
+          A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProveIdealAt 10 ten_children params seed circuits chainApp.block T
+              (rIdealLaysTen chainApp.block.fields) words σ lat z0 ωs⟩ ∧
+          R.IdealAccepts σ (fun _ => 2 ^ 49) (A.run (answer σ)) ∧
+          ∀ p, (A.run (answer σ)).proof = some p →
+            (p.decider.2.exports .light).length = 1 ∧
+              (p.decider.2.exports .refresh).length = 0
+
+theorem v1RIdealHonestTen : V1RIdealHonestTen :=
+  fun params seed circuits words T =>
+    rIdealHonest_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
+      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rIdealFits_chain_ten
+
+open Classical in
+/-- **`V1RIdealSoundTen` at the honest adversary: the extractor returns a valid outcome on all
+but a `2^-54` share of the permutations, and the verifier accepts on all of them.** For every
+parameter list, seed, circuits, lane words and tags there is a computation `A` of at most
+6,548,100,254,164 queries such that
+
+* on every permutation `σ` the ideal final verifier accepts the claim of `A`, of 66 steps, at
+  the bound of `2^49` exported certificates a kind;
+* the permutations on which the extractor of `V1RIdealSoundTen`, on the trace of `A` and the
+  verifier, returns neither the witnesses of a valid run nor a collision of a fixed sponge are
+  at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
+
+`A` is the computation of `V1RIdealHonestTen`.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealHonestExtractsTen : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (words : Slots (List ℕ)) (T : V1Tags),
+    let X := rSteps 10 ten_children params seed circuits chainApp.block T
+      (rIdealSides 10 params seed circuits chainApp.block T)
+      (rIdealLaysTen chainApp.block.fields) words
+    let R := rScheme 10 ten_children params seed circuits chainApp.block T
+      (rIdealSides 10 params seed circuits chainApp.block T)
+      (rIdealLaysTen chainApp.block.fields) words
+    let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
+      (rIdealLaysTen chainApp.block.fields) words
+    ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
+      A.QueryBound 6548100254164 ∧
+        (∀ σ : Perm (Block (ZMod Q) 12 4),
+          R.IdealAccepts σ (fun _ => 2 ^ 49) (A.run (answer σ)) ∧
+            (A.run (answer σ)).steps = 66) ∧
+        (#{σ : Perm (Block (ZMod Q) 12 4) |
+            ¬ R.IdealValid (A.run (answer σ)) (R.idealExtractionOf L rStepCode
+              (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField)
+                fun _ => 2 ^ 49)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+          ((rIdealError (2 ^ 49) (2 ^ 49)
+            (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
+            (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
+        rIdealError (2 ^ 49) (2 ^ 49) (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
+          1 / 2 ^ 54
+
+open Classical in
+theorem v1RIdealHonestExtractsTen : V1RIdealHonestExtractsTen :=
+  fun params seed circuits words T =>
+    rIdealHonestExtracts_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
+      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rIdealFits_chain_ten
+
+end ProtogaLattice.Tests.TwoSlotRExplicitTen
+
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RCompleteExplicitTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealCompleteExplicitTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealExplicitNonVacuousTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RCompleteExplicitNonVacuousTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestExtractsTen

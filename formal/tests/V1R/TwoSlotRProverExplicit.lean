@@ -22,6 +22,9 @@ and the `theorem` after it proves it from the library.
   `rIdealStep_complete_with`: each kind's layout from given certificates, and its completeness.
 * `rScheme_runWith`, `rScheme_idealRunWith`: both final verifiers accept the prover as a
   function, at any number of children whose honest bound fits its digits.
+* `rProveAt`, `rProveIdealAt`, `rCompleteExplicit_at`, `rIdealCompleteExplicit_at`: the prover
+  as a function and both final verifiers' acceptance of it, at any number of children with the
+  sizes of its refresh circuit.
 * `rProve`, `V1RCompleteExplicit`: **completeness of deployed variant R with 9 children on
   Poseidon2 for the prover `rProve`.**
 * `rProveIdeal`, `V1RIdealCompleteExplicit`: **the ideal final verifier with 9 children accepts
@@ -352,6 +355,159 @@ theorem rIdealStep_complete_with {rows fin : ℕ}
 
 end Layouts
 
+/-! ## The prover as a function, at any number of children -/
+
+section Provers
+
+variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8)
+  (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4) (T : V1Tags)
+  (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+
+/-- **The honest prover of deployed variant R on Poseidon2, as a function of the run**, at
+`children` children and the lane layouts `lays`: the final proof `VariantR.proveWith` of the
+lattice prover `X.prover lat`, with
+
+* each fold's certificate the output of `CompiledStep.prove` on Poseidon2 with the base code
+  `rStepCode` (`VariantR.honestCertifier`);
+* each refresh circuit's certificate columns those of the certificate of its fold
+  (`rDeployedLayoutWith`), and at the base step those of `rBaseCert`.
+
+It is `none` for the run of no step. -/
+noncomputable def rProveAt
+    (lat : ∀ kind, (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).Layout kind)
+    (z0 : (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).shape.State)
+    (ωs : List (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).shape.Witness) :=
+  (rScheme children hK params seed circuits B T (rSideGadgets children params seed circuits B T)
+      lays words).proveWith
+    ((rSteps children hK params seed circuits B T (rSideGadgets children params seed circuits B T)
+      lays words).prover lat)
+    ((rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).honestCertifier
+        (Duplex.poseidonZ Q) rStepCode)
+    (rDeployedLayoutWith children hK params seed circuits B T lays words)
+    (rBaseCert children hK params seed circuits B T _ lays words (Duplex.poseidonZ Q))
+    (Duplex.poseidonZ Q) z0 ωs
+
+/-- **The honest prover of the ideal scheme of variant R on `O`, as a function of the run**, at
+`children` children and the lane layouts `lays`: the final proof `VariantR.proveIdealWith` of
+the lattice prover `X.prover lat`, with
+
+* each fold's certificate the output of `CompiledStep.prove` on `O` with the base code
+  `rStepCode` (`VariantR.honestCertifier`);
+* each refresh circuit's opening columns holding what the certificate of its fold opens
+  (`rIdealLayoutWith`), and at the base step what `rBaseCert` opens;
+* the certificates of the refresh folds, in the order of the run.
+
+It is `none` for the run of no step. -/
+noncomputable def rProveIdealAt (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+    (lat : ∀ kind, (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T) lays words).Layout kind)
+    (z0 : (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T) lays words).shape.State)
+    (ωs : List (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T) lays words).shape.Witness) :=
+  (rScheme children hK params seed circuits B T (rIdealSides children params seed circuits B T)
+      lays words).proveIdealWith
+    ((rSteps children hK params seed circuits B T (rIdealSides children params seed circuits B T)
+      lays words).prover lat)
+    ((rScheme children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T) lays words).honestCertifier O rStepCode)
+    (rIdealLayoutWith children hK params seed circuits B T lays words)
+    (rBaseCert children hK params seed circuits B T _ lays words O)
+    O z0 ωs
+
+/-- **The deployed final verifier on Poseidon2 accepts `rProveAt`**, at any number of children
+whose honest bound fits its digits, on the span layouts after the refresh circuit's `rows` rows
+and `fin` columns, for every block that fits there with its spans and every valid run of fewer
+than `q` steps. -/
+theorem rCompleteExplicit_at (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
+    {rows fin : ℕ}
+    (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T)
+      (rSideGadgets children params seed circuits B T .refresh)).length = rows)
+    (hend : rEnd (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T)
+      (rSideGadgets children params seed circuits B T .refresh) = fin)
+    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans)
+    (lat : ∀ kind, (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Layout kind)
+    (z0 : (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.State)
+    (ωs : List (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
+    (valid : (rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.ValidRun z0 ωs)
+    (short : ωs.length < Q) :
+    (rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).RAccepts (Duplex.poseidonZ Q)
+      ⟨ωs.length, z0, ωs.foldl (rScheme children hK params seed circuits B T
+          (rSideGadgets children params seed circuits B T)
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.step z0,
+        rProveAt children hK params seed circuits B T
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words lat z0 ωs⟩ :=
+  rScheme_runWith children hK params seed circuits B T _
+    (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words fitsK (Duplex.poseidonZ Q) lat _ _
+    (rDeployed_complete_with children hK params seed circuits B T hrows hend hle hfin spans words
+      fits)
+    (rBaseCert_verified children hK params seed circuits B T _
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (Duplex.poseidonZ Q))
+    z0 ωs valid short
+
+/-- **The ideal final verifier accepts `rProveIdealAt` on every function `O`**, at any number of
+children whose honest bound fits its digits, on the span layouts after the ideal refresh
+circuit's `rows` rows and `fin` columns, for every block that fits there with its spans, every
+valid run of fewer than `q` steps and every bound that is at least each kind's number of refresh
+folds. -/
+theorem rIdealCompleteExplicit_at
+    (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children) {rows fin : ℕ}
+    (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T)
+      (rIdealSides children params seed circuits B T .refresh)).length = rows)
+    (hend : rEnd (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T)
+      (rIdealSides children params seed circuits B T .refresh) = fin)
+    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans)
+    (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+    (lat : ∀ kind, (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Layout kind)
+    (z0 : (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.State)
+    (ωs : List (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
+    (valid : (rScheme children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.ValidRun z0 ωs)
+    (short : ωs.length < Q) (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) :
+    (rScheme children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).IdealAccepts O bound
+      ⟨ωs.length, z0, ωs.foldl (rScheme children hK params seed circuits B T
+          (rIdealSides children params seed circuits B T)
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.step z0,
+        rProveIdealAt children hK params seed circuits B T
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words O lat z0 ωs⟩ :=
+  rScheme_idealRunWith children hK params seed circuits B T _
+    (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words fitsK O lat _ _
+    (rIdealStep_complete_with children hK params seed circuits B T hrows hend hle hfin spans
+      words fits)
+    z0 ωs valid short bound hbound
+
+end Provers
+
 /-! ## The claims with 9 children -/
 
 section Claims
@@ -361,14 +517,8 @@ variable (params : List ℕ) (seed : List UInt8)
   (spans : List Span) (words : Slots (List ℕ))
 
 /-- **The honest prover of deployed variant R with 9 children on Poseidon2, as a function of the
-run**: the final proof `VariantR.proveWith` of the lattice prover `X.prover lat`, with
-
-* each fold's certificate the output of `CompiledStep.prove` on Poseidon2 with the base code
-  `rStepCode` (`VariantR.honestCertifier`);
-* each refresh circuit's certificate columns those of the certificate of its fold
-  (`rDeployedLayoutWith`), and at the base step those of `rBaseCert`.
-
-It is `none` for the run of no step. -/
+run**: `rProveAt` at 9 children and the span layouts `rLays`. It is `none` for the run of no
+step. -/
 noncomputable def rProve
     (lat : ∀ kind, (rSteps 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words).Layout kind)
@@ -376,28 +526,11 @@ noncomputable def rProve
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words).shape.State)
     (ωs : List (rSteps 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words).shape.Witness) :=
-  (rScheme 9 nine_children params seed circuits B T (rSideGadgets 9 params seed circuits B T)
-      (rLays spans) words).proveWith
-    ((rSteps 9 nine_children params seed circuits B T (rSideGadgets 9 params seed circuits B T)
-      (rLays spans) words).prover lat)
-    ((rScheme 9 nine_children params seed circuits B T (rSideGadgets 9 params seed circuits B T)
-      (rLays spans) words).honestCertifier (Duplex.poseidonZ Q) rStepCode)
-    (rDeployedLayoutWith 9 nine_children params seed circuits B T (rLays spans) words)
-    (rBaseCert 9 nine_children params seed circuits B T _ (rLays spans) words
-      (Duplex.poseidonZ Q))
-    (Duplex.poseidonZ Q) z0 ωs
+  rProveAt 9 nine_children params seed circuits B T (rLays spans) words lat z0 ωs
 
 /-- **The honest prover of the ideal scheme of variant R with 9 children on `O`, as a function
-of the run**: the final proof `VariantR.proveIdealWith` of the lattice prover `X.prover lat`,
-with
-
-* each fold's certificate the output of `CompiledStep.prove` on `O` with the base code
-  `rStepCode` (`VariantR.honestCertifier`);
-* each refresh circuit's opening columns holding what the certificate of its fold opens
-  (`rIdealLayoutWith`), and at the base step what `rBaseCert` opens;
-* the certificates of the refresh folds, in the order of the run.
-
-It is `none` for the run of no step. -/
+of the run**: `rProveIdealAt` at 9 children and the span layouts `rIdealLays`. It is `none` for
+the run of no step. -/
 noncomputable def rProveIdeal (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (lat : ∀ kind, (rSteps 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words).Layout kind)
@@ -405,15 +538,7 @@ noncomputable def rProveIdeal (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words).shape.State)
     (ωs : List (rSteps 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words).shape.Witness) :=
-  (rScheme 9 nine_children params seed circuits B T (rIdealSides 9 params seed circuits B T)
-      (rIdealLays spans) words).proveIdealWith
-    ((rSteps 9 nine_children params seed circuits B T (rIdealSides 9 params seed circuits B T)
-      (rIdealLays spans) words).prover lat)
-    ((rScheme 9 nine_children params seed circuits B T (rIdealSides 9 params seed circuits B T)
-      (rIdealLays spans) words).honestCertifier O rStepCode)
-    (rIdealLayoutWith 9 nine_children params seed circuits B T (rIdealLays spans) words)
-    (rBaseCert 9 nine_children params seed circuits B T _ (rIdealLays spans) words O)
-    O z0 ωs
+  rProveIdealAt 9 nine_children params seed circuits B T (rIdealLays spans) words O lat z0 ωs
 
 end Claims
 
@@ -450,14 +575,9 @@ def V1RCompleteExplicit : Prop :=
 
 theorem v1RCompleteExplicit : V1RCompleteExplicit :=
   fun params seed circuits B T spans words fits lat z0 ωs valid short =>
-    rScheme_runWith 9 nine_children params seed circuits B T _ (rLays spans) words
-      Params.TwoSlot.fits_nine (Duplex.poseidonZ Q) lat _ _
-      (rDeployed_complete_with 9 nine_children params seed circuits B T
-        (rDeployed_refresh params seed circuits B T).2
-        (rDeployed_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans words
-        fits)
-      (rBaseCert_verified 9 nine_children params seed circuits B T _ (rLays spans) words
-        (Duplex.poseidonZ Q))
+    rCompleteExplicit_at 9 nine_children params seed circuits B T words Params.TwoSlot.fits_nine
+      (rDeployed_refresh params seed circuits B T).2
+      (rDeployed_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits lat
       z0 ωs valid short
 
 /-- **The ideal final verifier of variant R with 9 children accepts the honest prover as a
@@ -493,11 +613,9 @@ def V1RIdealCompleteExplicit : Prop :=
 
 theorem v1RIdealCompleteExplicit : V1RIdealCompleteExplicit :=
   fun params seed circuits B T spans words fits O lat z0 ωs valid short bound hbound =>
-    rScheme_idealRunWith 9 nine_children params seed circuits B T _ (rIdealLays spans) words
-      Params.TwoSlot.fits_nine O lat _ _
-      (rIdealStep_complete_with 9 nine_children params seed circuits B T
-        (rIdeal_refresh params seed circuits B T).2 (rIdeal_refresh params seed circuits B T).1
-        (by norm_num) (by norm_num) spans words fits)
+    rIdealCompleteExplicit_at 9 nine_children params seed circuits B T words
+      Params.TwoSlot.fits_nine (rIdeal_refresh params seed circuits B T).2
+      (rIdeal_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits O lat
       z0 ωs valid short bound hbound
 
 end ProtogaLattice.Tests.TwoSlotRProverExplicit
@@ -512,6 +630,8 @@ end ProtogaLattice.Tests.TwoSlotRProverExplicit
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rScheme_idealRunWith
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rDeployed_complete_with
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealStep_complete_with
+#audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rCompleteExplicit_at
+#audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealCompleteExplicit_at
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.v1RCompleteExplicit
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.v1RIdealCompleteExplicit
 
@@ -520,6 +640,8 @@ end ProtogaLattice.Tests.TwoSlotRProverExplicit
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rBaseCert apart_from ProtogaLattice.RoK.Code.LinearCode.extend
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rDeployedLayoutWith apart_from ProtogaLattice.RoK.Code.LinearCode.extend
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealLayoutWith apart_from ProtogaLattice.RoK.Code.LinearCode.extend
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveAt apart_from ProtogaLattice.RoK.Code.LinearCode.extend
+#audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdealAt apart_from ProtogaLattice.RoK.Code.LinearCode.extend
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProve apart_from ProtogaLattice.RoK.Code.LinearCode.extend
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdeal apart_from ProtogaLattice.RoK.Code.LinearCode.extend
 

@@ -28,6 +28,23 @@ step after `j`.
   extraction of a claim with an accepted final proof is valid**, for any certificates with an
   extractor `ext` that turns a witness of a good certificate's new accumulator into satisfying
   witnesses of its public inputs and a witness of its old accumulator.
+* `CompiledStep.EntryGood`, `CompiledStep.AccNear`, `idealExtract_sat`: on the compiled step, a
+  good certificate is one the compiled verifier accepts with its calls in the trace and whose
+  outcome has `Extracts`, and `idealExtract` is such an extractor for it.
+* `CompiledStep.PicksBad`, `chainBad_iff_picksBad`, `card_picksBad_le`,
+  `entryGood_of_not_picksBad`, `accNear_of_decideM`: the bad event of any family of
+  certificates named by position, of which `ChainBad` is the case of a chain, its share, and
+  off it the picked certificates are good and the decider's witness is near its accumulator.
+* `run_verifyExports`, `run_kindCheckM`, `run_idealCheckM`, `idealCalls`,
+  `queryBound_idealCheckM` and the `mem_trace` lemmas: the result and the calls of the minimal
+  final verifier.
+* `pickExport`, `idealPick`: the certificates of a kind that the final verifier checks, by
+  position.
+* `idealExtractionOf_valid`: off both kinds' bad events the extraction of an accepted claim is
+  valid.
+* `idealError`, `ideal_knowledgeSound_trace`, `ideal_knowledgeSound_plain`: **knowledge
+  soundness of the ideal scheme with the minimal final verifier**, from the soundness of each
+  kind's compiled step and what the step circuits bind.
 -/
 
 namespace ProtogaLattice.Protocols.IVC
@@ -425,5 +442,632 @@ theorem extraction_valid {P : Type} {decide : ℕ → T.Running → P × IdealFi
       (fun zero => absurd zero (by omega)) (by simp) trivial rfl
 
 end IdealScheme
+
+end ProtogaLattice.Protocols.IVC
+
+/-! ## The ideal scheme on the compiled accumulation step -/
+
+namespace ProtogaLattice.Protocols.HashAccumulation.CompiledStep
+
+open Finset Equiv ProtogaLattice.RoK ProtogaLattice.RoK.Code ProtogaLattice.RoK.HashTree
+  ProtogaLattice.Exec
+
+open ProtogaLattice.RoK.PermQuery
+
+variable {F K : Type} [Field F] [Field K] [Algebra F K] [DecidableEq F] [Fintype F]
+  [Fintype K] [DecidableEq K] {r c m κ k ν lam l₂ s t ρ : ℕ}
+  (Z : CompiledStep F K c m κ k ν lam l₂ s t ρ) {α : Type}
+  {A : OracleComp (PermQuery (Block F r c)) (Block F r c) α} {G : α → BlockComp F r c Bool}
+  {σ : Perm (Block F r c)} {roots : Finset (Fin c → F)}
+
+/-- **A certificate is good** on `σ` and the trace `tr`: the compiled verifier accepts it on
+`σ`, the trace holds the verifier's calls, and the outcome it names on `σ` and `tr` has
+`Extracts`. -/
+def EntryGood (C₀ : Code.LinearCode F k (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)) (σ : Perm (Block F r c))
+    (tr : List (PermQuery (Block F r c) × Block F r c)) (C : Z.Entry) : Prop :=
+  (Z.verify C.1 C.2.1 C.2.2).run σ = true ∧
+    (∀ p ∈ (Z.verify C.1 C.2.1 C.2.2).trace σ,
+      ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈ tr) ∧
+    Extracts Z.step C₀ Z.coords ec (Z.outcome σ tr C.1 C.2.1 C.2.2)
+
+/-- **A witness is near an accumulator** on the trace `tr`: the accumulator's claim holds of
+the witness's word, which is within the radius of the word that `tr` gives the accumulator's
+root. It is the hypothesis on the new accumulator and the conclusion on each old one in
+`Extracts`. -/
+def AccNear (tr : List (PermQuery (Block F r c) × Block F r c))
+    (a : AccInstance Z.acc.Digest K m κ ν) (W : AccWitness K k ν) : Prop :=
+  a.claim.Holds Z.step.code Z.step.system W.word ∧
+    hammingDist (Z.readAcc tr a.root) W.word ≤ Z.step.radius
+
+/-- **The bad event of a family of certificates inside a final check**: the step fails against
+the adversary restricted to one of the first `L` certificates that `pick` names, or the trace
+of the adversary followed by the final check has an escape of `treeEsc` at the digest of
+either tree. `ChainBad` is the case of a chain's entries. -/
+def PicksBad (C₀ : Code.LinearCode F k (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (roots : Finset (Fin c → F)) (A : OracleComp (PermQuery (Block F r c)) (Block F r c) α)
+    (G : α → BlockComp F r c Bool) (pick : ℕ → α → Z.Entry) (L : ℕ)
+    (σ : Perm (Block F r c)) : Prop :=
+  (∃ i < L, Z.Fails C₀ ec (stepAdversary A G (pick i)) σ) ∨
+    TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
+      ((logGame A G).trace (answer σ)) ∨
+    TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
+      ((logGame A G).trace (answer σ))
+
+variable {Z}
+
+omit [Fintype K] in
+/-- The bad event of a chain is the bad event of its entries. -/
+theorem chainBad_iff_picksBad {C₀ : Code.LinearCode F k (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)} (log : α → Z.CertChain)
+    (bound : ℕ) :
+    Z.ChainBad C₀ ec roots A G log bound σ ↔
+      Z.PicksBad C₀ ec roots A G (fun i o => (log o).entry i) bound σ :=
+  Iff.rfl
+
+omit [Fintype K] in
+open Classical in
+/-- **The bad event of a family of certificates is rare.** If the compiled step is sound
+within `err`, then against a log adversary of at most `Q` queries whose final check asks at
+most `g`, the bad event of the first `L` picked certificates has at most a `chainError` share
+of the permutations at `Q + g` queries: `L · err` plus the tree escapes. -/
+theorem card_picksBad_le {C₀ : Code.LinearCode F k (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)} {err : ℕ → ℝ}
+    (hsound : Z.SoundWithin C₀ ec r err) (roots : Finset (Fin c → F))
+    (hfr : Z.fresh.digest ≤ r) (har : Z.acc.digest ≤ r) {Q g : ℕ} (hA : A.QueryBound Q)
+    (hG : ∀ o, (G o).QueryBound g) (pick : ℕ → α → Z.Entry) (L : ℕ) :
+    (#{σ : Perm (Block F r c) | Z.PicksBad C₀ ec roots A G pick L σ} : ℝ) ≤
+      Z.chainError r roots err L (Q + g) * (Fintype.card (Block F r c)).factorial := by
+  have hgame := logGame_queryBound hA hG
+  have hfails := card_exists_fails_le hsound hA hG pick L
+  have hescF := card_treeEscapes_digestOf_le roots hfr hgame
+  have hescA := card_treeEscapes_digestOf_le roots har hgame
+  have hsub : (univ.filter fun σ : Perm (Block F r c) => Z.PicksBad C₀ ec roots A G pick L σ) ⊆
+      ((univ.filter fun σ : Perm (Block F r c) => ∃ i < L,
+          Z.Fails C₀ ec (stepAdversary A G (pick i)) σ) ∪
+        univ.filter fun σ : Perm (Block F r c) =>
+          TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
+            ((logGame A G).trace (answer σ))) ∪
+        univ.filter fun σ : Perm (Block F r c) =>
+          TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
+            ((logGame A G).trace (answer σ)) := by
+    intro σ hσ
+    simp only [mem_union, mem_filter, mem_univ, true_and]
+    rcases (mem_filter.mp hσ).2 with h | h | h
+    · exact Or.inl (Or.inl h)
+    · exact Or.inl (Or.inr h)
+    · exact Or.inr h
+  have hcard := (card_le_card hsub).trans
+    ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
+  have hcast := (Nat.cast_le (α := ℝ)).mpr hcard
+  push_cast at hcast
+  rw [chainError, add_mul, add_mul]
+  linarith
+
+omit [Fintype K] in
+/-- **Off the bad event a picked certificate is good** on the trace of the log adversary
+followed by the final check, when the compiled verifier accepts it and that trace holds the
+verifier's calls. -/
+theorem entryGood_of_not_picksBad {C₀ : Code.LinearCode F k (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (hfl : Z.fresh.leafRoot ∈ roots) (hfn : Z.fresh.nodeRoot ∈ roots)
+    (hal : Z.acc.leafRoot ∈ roots) (han : Z.acc.nodeRoot ∈ roots) {pick : ℕ → α → Z.Entry}
+    {L : ℕ} (hgood : ¬ Z.PicksBad C₀ ec roots A G pick L σ) {i : ℕ} (hi : i < L)
+    (hacc : (Z.verify (pick i (A.run (answer σ))).1 (pick i (A.run (answer σ))).2.1
+      (pick i (A.run (answer σ))).2.2).run σ = true)
+    (hin : ∀ p ∈ (Z.verify (pick i (A.run (answer σ))).1 (pick i (A.run (answer σ))).2.1
+        (pick i (A.run (answer σ))).2.2).trace σ,
+      ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈
+        (logGame A G).trace (answer σ)) :
+    Z.EntryGood C₀ ec σ ((logGame A G).trace (answer σ)) (pick i (A.run (answer σ))) := by
+  simp only [PicksBad, not_or, not_exists, not_and] at hgood
+  exact ⟨hacc, hin, extracts_of_not_fails C₀ ec hfl hfn hal han hgood.2.1 hgood.2.2 hacc hin
+    (hgood.1 i hi)⟩
+
+omit [Fintype K] in
+/-- **The decider's witness is near its accumulator**, at distance `0`, on a trace of `σ` with
+no escape of `treeEsc` that holds the decider's calls. -/
+theorem accNear_of_decideM (hal : Z.acc.leafRoot ∈ roots) (han : Z.acc.nodeRoot ∈ roots)
+    (had : 0 < Z.acc.digest) (har : Z.acc.digest ≤ r)
+    {tr : List (PermQuery (Block F r c) × Block F r c)} (htr : ∀ e ∈ tr, e.2 = answer σ e.1)
+    (hEa : ¬ TraceEscapes (treeEsc roots (digestOf Z.acc.digest)) [] tr)
+    {a : AccInstance Z.acc.Digest K m κ ν} {W : AccWitness K k ν}
+    (hrun : (Z.decideM a W).run σ = true)
+    (hin : ∀ p ∈ (Z.decideM a W).trace σ,
+      ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈ tr) :
+    Z.AccNear tr a W := by
+  obtain ⟨-, -, -, hholds⟩ := (run_decideM σ a W).mp hrun
+  refine ⟨hholds, ?_⟩
+  rw [readAcc_eq_of_decideM hal han had har htr hEa hrun fun p hp =>
+    mem_known.mpr (Or.inr ⟨_, hin p hp, rfl⟩), hammingDist_self]
+  exact Nat.zero_le _
+
+end ProtogaLattice.Protocols.HashAccumulation.CompiledStep
+
+namespace ProtogaLattice.Protocols.IVC
+
+open Finset Equiv ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep ProtogaLattice.RoK
+  ProtogaLattice.RoK.Code ProtogaLattice.RoK.HashTree ProtogaLattice.Exec
+
+open ProtogaLattice.RoK.PermQuery
+
+variable {T : Types} {F K : Type} [Field F] [Field K] [Algebra F K] [DecidableEq F]
+  [Fintype F] [Fintype K] [DecidableEq K] {r c m κ k ν lam l₂ s t ρ : ℕ}
+  {Zs : CircuitKind → CompiledStep F K c m κ k ν lam l₂ s t ρ} {PD AD ED : Type}
+  {hl : 0 < l₂} {P : Type}
+
+/-- Two lists of the values of two functions on `Fin n` are related entry by entry when the
+values are. -/
+theorem forall₂_ofFn {α β : Type} {R : α → β → Prop} {n : ℕ} {f : Fin n → α} {g : Fin n → β}
+    (h : ∀ i, R (f i) (g i)) : List.Forall₂ R (List.ofFn f) (List.ofFn g) := by
+  refine List.forall₂_iff_get.mpr ⟨by simp, fun i h₁ h₂ => ?_⟩
+  simpa using h ⟨i, by simpa using h₁⟩
+
+omit [Fintype F] [Fintype K] in
+/-- **The extractor of one certificate, on a good certificate.** On a trace of `σ`, from a
+witness near the new accumulator of a good certificate, `idealExtract` returns witnesses that
+satisfy the system with the certificate's public inputs, in order, and a witness near the
+certificate's first old accumulator. -/
+theorem idealExtract_sat {C₀ : Code.LinearCode F k (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    {σ : Perm (Block F r c)} {tr : List (PermQuery (Block F r c) × Block F r c)}
+    (htr : ∀ e ∈ tr, e.2 = answer σ e.1) {kind : CircuitKind} {C : (Zs kind).Entry}
+    {W : AccWitness K k ν} (hC : (Zs kind).EntryGood C₀ ec σ tr C)
+    (hW : (Zs kind).AccNear tr C.2.1 W) :
+    List.Forall₂ (fun x w => (Zs kind).step.system.Sat x w) (List.ofFn C.1.xs)
+        (idealExtract hl C₀ ec tr kind C W).1 ∧
+      (Zs kind).AccNear tr (C.1.olds ⟨0, hl⟩) (idealExtract hl C₀ ec tr kind C W).2 := by
+  obtain ⟨hacc, hin, hext⟩ := hC
+  have hch : (Zs kind).challengesOn (traceAnswer tr) C.1 C.2.1 C.2.2 =
+      (Zs kind).challengesOn σ C.1 C.2.1 C.2.2 :=
+    challengesOn_congr (Zs kind) C.1 C.2.1 C.2.2 fun e he => by
+      rw [traceAnswer_of_mem htr
+        (hin e (mem_trace_verify_transcript (Zs kind) _ C.1 C.2.1 C.2.2 he))]
+      exact (OracleComp.eq_of_mem_trace he).symm
+  have hout : (Zs kind).outcome (traceAnswer tr) tr C.1 C.2.1 C.2.2 =
+      (Zs kind).outcome σ tr C.1 C.2.1 C.2.2 := by
+    simp only [outcome, hch]
+  obtain ⟨-, -, -, -, -, hclaim, -⟩ := ((Zs kind).verify_run σ _ _ _).mp hacc
+  have hc : ((Zs kind).outcome σ tr C.1 C.2.1 C.2.2).newClaim (Zs kind).step = C.2.1.claim :=
+    hclaim.symm
+  obtain ⟨ws, oldWs, hfound, hsat, -, hold⟩ := hext W.word (by rw [hc]; exact hW.1) hW.2
+  obtain ⟨hh, -, hd⟩ := hold ⟨0, hl⟩
+  simp only [idealExtract, hout, hfound]
+  exact ⟨forall₂_ofFn hsat, hh, hd⟩
+
+/-! ### The calls of the minimal final verifier -/
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The verifier of the exports accepts exactly when the compiled verifier of its kind accepts
+every exported certificate. -/
+theorem run_verifyExports (O : Block F r c → Block F r c) :
+    ∀ es : List (Σ kind, (Zs kind).Entry), (verifyExports Zs es).run O = true ↔
+      ∀ e ∈ es, ((Zs e.1).verify e.2.1 e.2.2.1 e.2.2.2).run O = true
+  | [] => by simp [verifyExports]
+  | e :: es => by
+    simp only [verifyExports, OracleComp.run_bind, OracleComp.run_map, Bool.and_eq_true,
+      List.mem_cons, forall_eq_or_imp, run_verifyExports O es]
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The calls of the verifier of the exports hold the calls of the compiled verifier on each
+exported certificate. -/
+theorem mem_trace_verifyExports (O : Block F r c → Block F r c) :
+    ∀ {es : List (Σ kind, (Zs kind).Entry)} {e : Σ kind, (Zs kind).Entry}, e ∈ es →
+      ∀ {p : Block F r c × Block F r c},
+        p ∈ ((Zs e.1).verify e.2.1 e.2.2.1 e.2.2.2).trace O → p ∈ (verifyExports Zs es).trace O
+  | e' :: es, e, he, p, hp => by
+    simp only [verifyExports, OracleComp.trace_bind, OracleComp.trace_map, List.mem_append]
+    rcases List.mem_cons.mp he with rfl | he
+    · exact Or.inl hp
+    · exact Or.inr (mem_trace_verifyExports O he hp)
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The verifier of the exports calls the permutation at most the two kinds' `verifyCalls` an
+exported certificate. -/
+theorem queryBound_verifyExports (hr : 0 < r) (hw : ∀ kind, 0 < (Zs kind).acc.width)
+    (hmid : ∀ kind, 0 < (Zs kind).midSize) :
+    ∀ es : List (Σ kind, (Zs kind).Entry), (verifyExports (r := r) Zs es).QueryBound
+      (es.length * ((Zs .light).verifyCalls r + (Zs .refresh).verifyCalls r))
+  | [] => .pure _ _
+  | e :: es => by
+    have hone : ((Zs e.1).verify (r := r) e.2.1 e.2.2.1 e.2.2.2).QueryBound
+        ((Zs .light).verifyCalls r + (Zs .refresh).verifyCalls r) :=
+      ((Zs e.1).verify_queryBound hr (hw e.1) (hmid e.1) e.2.1 e.2.2.1 e.2.2.2).mono (by
+        cases e.1 <;> omega)
+    have hb := hone.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _)
+      fun b (_ : True) => (queryBound_verifyExports hr hw hmid es).map (f := fun bs => b && bs)
+    rw [List.length_cons, Nat.succ_mul, Nat.add_comm]
+    exact hb
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The check of one kind accepts exactly when the compiled verifier accepts the tail
+certificate, if there is one, and the decider accepts the accumulator it reads, if there is
+one. -/
+theorem run_kindCheckM (O : Block F r c → Block F r c)
+    (f : IdealFinal (idealShape Zs PD AD ED hl)) (kind : CircuitKind) :
+    (kindCheckM f kind).run O = true ↔
+      (∀ C, f.tail kind = some C → ((Zs kind).verify C.1 C.2.1 C.2.2).run O = true) ∧
+        ∀ a W, f.last kind = some (a, W) → ((Zs kind).decideM a W).run O = true := by
+  unfold kindCheckM
+  rcases f.tail kind with _ | C <;> rcases f.last kind with _ | ⟨a, W⟩ <;>
+    simp [OracleComp.run_bind, OracleComp.run_pure']
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The calls of the check of one kind hold the calls of the compiled verifier on its tail
+certificate. -/
+theorem mem_trace_kindCheckM_tail (O : Block F r c → Block F r c)
+    {f : IdealFinal (idealShape Zs PD AD ED hl)} {kind : CircuitKind} {C : (Zs kind).Entry}
+    (h : f.tail kind = some C) {p : Block F r c × Block F r c}
+    (hp : p ∈ ((Zs kind).verify C.1 C.2.1 C.2.2).trace O) : p ∈ (kindCheckM f kind).trace O := by
+  simp only [kindCheckM, h, OracleComp.trace_bind, List.mem_append]
+  exact Or.inl hp
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The calls of the check of one kind hold the calls of its decider. -/
+theorem mem_trace_kindCheckM_last (O : Block F r c → Block F r c)
+    {f : IdealFinal (idealShape Zs PD AD ED hl)} {kind : CircuitKind}
+    {a : AccInstance (Zs kind).acc.Digest K m κ ν} {W : AccWitness K k ν}
+    (h : f.last kind = some (a, W)) {p : Block F r c × Block F r c}
+    (hp : p ∈ ((Zs kind).decideM a W).trace O) : p ∈ (kindCheckM f kind).trace O := by
+  simp only [kindCheckM, h, OracleComp.trace_bind, List.mem_append]
+  exact Or.inr (Or.inl hp)
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The check of one kind calls the permutation at most that kind's `verifyCalls` and
+`decideCalls` times. -/
+theorem queryBound_kindCheckM (hr : 0 < r) (hw : ∀ kind, 0 < (Zs kind).acc.width)
+    (hmid : ∀ kind, 0 < (Zs kind).midSize) (f : IdealFinal (idealShape Zs PD AD ED hl))
+    (kind : CircuitKind) :
+    (kindCheckM (r := r) f kind).QueryBound
+      ((Zs kind).verifyCalls r + (Zs kind).decideCalls r) := by
+  unfold kindCheckM
+  have htail : (match f.tail kind with
+      | some C => (Zs kind).verify (r := r) C.1 C.2.1 C.2.2
+      | none => .pure true).QueryBound ((Zs kind).verifyCalls r) := by
+    cases f.tail kind with
+    | none => exact .pure _ _
+    | some C => exact (Zs kind).verify_queryBound hr (hw kind) (hmid kind) _ _ _
+  have hlast : (match f.last kind with
+      | some aW => (Zs kind).decideM (r := r) aW.1 aW.2
+      | none => .pure true).QueryBound ((Zs kind).decideCalls r) := by
+    cases f.last kind with
+    | none => exact .pure _ _
+    | some aW => exact queryBound_decideM _ _
+  exact htail.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun b (_ : True) =>
+    (hlast.bind (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun d (_ : True) =>
+      OracleComp.QueryBound.pure _ 0).mono (Nat.le_refl _)
+
+variable (Zs) in
+/-- The calls of the minimal final verifier at rate `r` with at most `bound` exported
+certificates: the two kinds' `verifyCalls` an exported certificate, and for each kind one
+tail certificate and one decider. It does not depend on the number of steps. -/
+def idealCalls (r bound : ℕ) : ℕ :=
+  bound * ((Zs .light).verifyCalls r + (Zs .refresh).verifyCalls r) +
+    (((Zs .light).verifyCalls r + (Zs .light).decideCalls r) +
+      ((Zs .refresh).verifyCalls r + (Zs .refresh).decideCalls r))
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- **The calls of the minimal final verifier accept exactly when** there are at most `bound`
+exported certificates, the compiled verifier of its kind accepts each, and the check of each
+kind accepts. -/
+theorem run_idealCheckM (O : Block F r c → Block F r c) (bound : ℕ)
+    (f : IdealFinal (idealShape Zs PD AD ED hl)) :
+    (idealCheckM bound f).run O = true ↔
+      f.exports.length ≤ bound ∧
+        (∀ e ∈ f.exports, ((Zs e.1).verify e.2.1 e.2.2.1 e.2.2.2).run O = true) ∧
+        ∀ kind, (kindCheckM f kind).run O = true := by
+  by_cases hL : f.exports.length ≤ bound
+  · simp only [idealCheckM, hL, ↓reduceIte, OracleComp.run_bind, OracleComp.run_pure',
+      Bool.and_eq_true, run_verifyExports, true_and]
+    constructor
+    · rintro ⟨⟨h, hlight⟩, hrefresh⟩
+      exact ⟨h, fun kind => by cases kind <;> assumption⟩
+    · rintro ⟨h, hkind⟩
+      exact ⟨⟨h, hkind .light⟩, hkind .refresh⟩
+  · simp [idealCheckM, hL]
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The calls of the minimal final verifier on at most `bound` exports hold the calls of the
+compiled verifier on each exported certificate. -/
+theorem mem_trace_idealCheckM_export (O : Block F r c → Block F r c) {bound : ℕ}
+    {f : IdealFinal (idealShape Zs PD AD ED hl)} (hL : f.exports.length ≤ bound)
+    {e : Σ kind, (Zs kind).Entry} (he : e ∈ f.exports) {p : Block F r c × Block F r c}
+    (hp : p ∈ ((Zs e.1).verify e.2.1 e.2.2.1 e.2.2.2).trace O) :
+    p ∈ (idealCheckM bound f).trace O := by
+  simp only [idealCheckM, hL, ↓reduceIte, OracleComp.trace_bind, List.mem_append]
+  exact Or.inl (mem_trace_verifyExports O he hp)
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The calls of the minimal final verifier on at most `bound` exports hold the calls of the
+check of each kind. -/
+theorem mem_trace_idealCheckM_kind (O : Block F r c → Block F r c) {bound : ℕ}
+    {f : IdealFinal (idealShape Zs PD AD ED hl)} (hL : f.exports.length ≤ bound)
+    (kind : CircuitKind) {p : Block F r c × Block F r c}
+    (hp : p ∈ (kindCheckM f kind).trace O) : p ∈ (idealCheckM bound f).trace O := by
+  simp only [idealCheckM, hL, ↓reduceIte, OracleComp.trace_bind, List.mem_append]
+  cases kind
+  exacts [Or.inr (Or.inl hp), Or.inr (Or.inr (Or.inl hp))]
+
+omit [Fintype F] [Fintype K] [DecidableEq K] in
+/-- **The minimal final verifier calls the permutation at most `idealCalls r bound` times**,
+on every final proof: more than `bound` exports cost no call. -/
+theorem queryBound_idealCheckM (hr : 0 < r) (hw : ∀ kind, 0 < (Zs kind).acc.width)
+    (hmid : ∀ kind, 0 < (Zs kind).midSize) (bound : ℕ)
+    (f : IdealFinal (idealShape Zs PD AD ED hl)) :
+    (idealCheckM (r := r) bound f).QueryBound (idealCalls Zs r bound) := by
+  by_cases hL : f.exports.length ≤ bound
+  · simp only [idealCheckM, hL, ↓reduceIte]
+    refine (((queryBound_verifyExports hr hw hmid f.exports).mono
+      (Nat.mul_le_mul_right _ hL)).bind (OracleComp.Ensures.of_forall (fun _ => trivial) _)
+      fun a (_ : True) => (queryBound_kindCheckM hr hw hmid f .light).bind
+        (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun b (_ : True) =>
+          (queryBound_kindCheckM hr hw hmid f .refresh).bind
+            (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun b' (_ : True) =>
+              OracleComp.QueryBound.pure _ 0).mono ?_
+    unfold idealCalls
+    omega
+  · simp only [idealCheckM, hL, ↓reduceIte]
+    exact .pure _ _
+
+/-! ### The certificates the union ranges over -/
+
+/-- The exported certificate at position `i` of a claim's final proof when it is of `kind`,
+and the blank certificate otherwise. -/
+def pickExport (kind : CircuitKind) (i : ℕ)
+    (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) : (Zs kind).Entry :=
+  match (idealFinal claim).exports[i]? with
+  | some e => if h : e.1 = kind then h ▸ e.2 else (Zs kind).blankEntry
+  | none => (Zs kind).blankEntry
+
+/-- The certificates of `kind` that the final verifier checks, by position: the exported
+certificate at a position below `bound`, and the tail certificate at any other. -/
+def idealPick (bound : ℕ) (kind : CircuitKind) (i : ℕ)
+    (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) : (Zs kind).Entry :=
+  if i < bound then pickExport kind i claim
+  else ((idealFinal claim).tail kind).getD (Zs kind).blankEntry
+
+omit [DecidableEq F] [Fintype F] [Fintype K] [DecidableEq K] in
+theorem idealPick_export {bound i : ℕ}
+    {claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))}
+    {e : Σ kind, (Zs kind).Entry} (hi : i < bound)
+    (he : (idealFinal claim).exports[i]? = some e) : idealPick bound e.1 i claim = e.2 := by
+  simp [idealPick, hi, pickExport, he]
+
+omit [DecidableEq F] [Fintype F] [Fintype K] [DecidableEq K] in
+theorem idealPick_tail {bound : ℕ} {kind : CircuitKind}
+    {claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))} {C : (Zs kind).Entry}
+    (h : (idealFinal claim).tail kind = some C) : idealPick bound kind bound claim = C := by
+  simp [idealPick, h]
+
+/-! ### Knowledge soundness -/
+
+section Sound
+
+variable [DecidableEq PD] [DecidableEq ED] [∀ kind, DecidableEq (Zs kind).Entry]
+  (R : IdealScheme T (idealShape Zs PD AD ED hl)) {decide : ℕ → T.Running → P → Prop}
+  {C₀ : Code.LinearCode F k (2 ^ ν)}
+  {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+  {roots : Finset (Fin c → F)}
+  {A : OracleComp (PermQuery (Block F r c)) (Block F r c)
+    (Claim T (P × IdealFinal (idealShape Zs PD AD ED hl)))}
+
+omit [Fintype K] in
+/-- **Off both kinds' bad events the extraction of an accepted claim is valid.** Let every
+satisfying assignment of a step circuit read as `IdealScheme.Binds` says. On a permutation
+where the minimal final verifier accepts the adversary's claim and neither kind has the bad
+event of its checked certificates, the extractor on the trace of the adversary followed by the
+final verifier's calls returns the witnesses of a valid run, two hash inputs that `Col`
+relates, or two different inputs with one hash for one of the three digests. -/
+theorem idealExtractionOf_valid (Col : HashInput T → HashInput T → Prop) (G : T.Running → Prop)
+    (hbind : ∀ kind (x : Fin κ → F) (w : Fin k → F),
+      (Zs kind).step.system.Sat x w → R.Binds kind x w)
+    (good : ∀ kind (x : Fin κ → F) (w : Fin k → F),
+      (Zs kind).step.system.Sat x w → G (R.read kind x w).1.running)
+    (top : ∀ (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) p,
+      R.scheme.Accepts (fun n U p => decide n U p.1) claim → claim.proof = some p →
+      G p.running)
+    (col : ∀ claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl)),
+      R.scheme.Accepts (fun n U p => decide n U p.1) claim →
+      ∀ j zi U kind (x : Fin κ → F) (w : Fin k → F), 1 ≤ j → j ≤ claim.steps → G U →
+        (Zs kind).step.system.Sat x w →
+        (⟨R.scheme.key, j, claim.z0, zi, U⟩ : HashInput T) ≠
+          (R.read kind x w).1.next (R.read kind x w).2 →
+        R.scheme.hash ⟨R.scheme.key, j, claim.z0, zi, U⟩ =
+          R.scheme.hash ((R.read kind x w).1.next (R.read kind x w).2) →
+        Col ⟨R.scheme.key, j, claim.z0, zi, U⟩ ((R.read kind x w).1.next (R.read kind x w).2))
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (had : ∀ kind, 0 < (Zs kind).acc.digest) (har : ∀ kind, (Zs kind).acc.digest ≤ r)
+    {bound : ℕ} {σ : Perm (Block F r c)}
+    (hacc : IdealAccepts R decide σ bound (A.run (answer σ)))
+    (hgood : ∀ kind, ¬ (Zs kind).PicksBad C₀ ec roots A (idealClaimCheckM bound)
+      (idealPick bound kind) (bound + 1) σ) :
+    (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
+      (A.run (answer σ))).Valid R Col (A.run (answer σ)) := by
+  obtain ⟨accepted, hrun, hopens⟩ := hacc
+  have htr : ∀ e ∈ (logGame A (idealClaimCheckM bound)).trace (answer σ),
+      e.2 = answer σ e.1 := fun e he => OracleComp.eq_of_mem_trace he
+  have hEa : ∀ kind, ¬ TraceEscapes (treeEsc roots (digestOf (r := r) (Zs kind).acc.digest)) []
+      ((logGame A (idealClaimCheckM bound)).trace (answer σ)) := fun kind h =>
+    hgood kind (Or.inr (Or.inr h))
+  refine R.extraction_valid
+    (Sat := fun kind (x : Fin κ → F) (w : Fin k → F) => (Zs kind).step.system.Sat x w)
+    (Rel := fun kind => (Zs kind).AccNear ((logGame A (idealClaimCheckM bound)).trace (answer σ)))
+    (Good := fun kind => (Zs kind).EntryGood C₀ ec σ
+      ((logGame A (idealClaimCheckM bound)).trace (answer σ)))
+    _ Col G hbind (fun kind C W hC hW => idealExtract_sat htr hC hW) good
+    (col _ accepted) accepted fun p proof => ?_
+  have hfin : idealFinal (A.run (answer σ)) = p.decider.2 := by
+    simp only [idealFinal, proof]
+  have hrun' : (idealCheckM bound p.decider.2).run σ = true := by
+    rw [← hfin]
+    exact hrun
+  obtain ⟨hlen, hver, hkind⟩ := (run_idealCheckM σ bound _).mp hrun'
+  have hin : ∀ q ∈ (idealCheckM bound p.decider.2).trace σ,
+      ((Sum.inl q.1, q.2) : PermQuery (Block F r c) × Block F r c) ∈
+        (logGame A (idealClaimCheckM bound)).trace (answer σ) := fun q hq =>
+    mem_trace_logGame (answer σ) (by
+      rw [idealClaimCheckM, hfin]
+      exact hq)
+  refine ⟨top _ p accepted proof, hopens p proof, fun e he => ?_, fun kind C hC => ?_,
+    fun kind a W hW => ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp he
+    have hpick := idealPick_export (bound := bound) (claim := A.run (answer σ))
+      (lt_of_lt_of_le hi hlen) (by rw [hfin]; exact List.getElem?_eq_getElem hi)
+    have key := entryGood_of_not_picksBad (hfl _) (hfn _) (hal _) (han _) (hgood _)
+      (i := i) (by omega) (by rw [hpick]; exact hver _ he)
+      (by rw [hpick]; exact fun q hq => hin q (mem_trace_idealCheckM_export σ hlen he hq))
+    rwa [hpick] at key
+  · have hpick := idealPick_tail (bound := bound) (claim := A.run (answer σ))
+      (by rw [hfin]; exact hC)
+    have key := entryGood_of_not_picksBad (hfl kind) (hfn kind) (hal kind) (han kind)
+      (hgood kind) (i := bound) (Nat.lt_succ_self _)
+      (by rw [hpick]; exact ((run_kindCheckM σ _ kind).mp (hkind kind)).1 C hC)
+      (by
+        rw [hpick]
+        exact fun q hq => hin q (mem_trace_idealCheckM_kind σ hlen kind
+          (mem_trace_kindCheckM_tail σ hC hq)))
+    rwa [hpick] at key
+  · exact accNear_of_decideM (hal kind) (han kind) (had kind) (har kind) htr (hEa kind)
+      (((run_kindCheckM σ _ kind).mp (hkind kind)).2 a W hW) fun q hq =>
+        hin q (mem_trace_idealCheckM_kind σ hlen kind (mem_trace_kindCheckM_last σ hW hq))
+
+variable (Zs) in
+/-- **The error of the minimal final verifier at `n` queries**: for each kind, the step's error
+once for each of at most `bound` exported certificates and once for the tail certificate, and
+the tree escapes at each digest. -/
+noncomputable def idealError (r : ℕ) (roots : Finset (Fin c → F)) (err : CircuitKind → ℕ → ℝ)
+    (bound n : ℕ) : ℝ :=
+  (Zs .light).chainError r roots (err .light) (bound + 1) n +
+    (Zs .refresh).chainError r roots (err .refresh) (bound + 1) n
+
+omit [Fintype K] in
+open Classical in
+/-- **Knowledge soundness of the ideal scheme of variant R with the minimal final verifier, at
+the abstract level, with the extractor of the trace alone.**
+
+Hypotheses, each with the unit of the roadmap that discharges it.
+* `hstep`: each kind's compiled step is sound within `err kind`. It is `compiled_sound` at the
+  instance (unit U10).
+* `hbind`: every satisfying assignment of a step circuit reads as `IdealScheme.Binds` says: the
+  augmented transition, and the pending, accumulator and export digests of the output running
+  instance as `Appends` or `Refreshes`. It is the soundness of the step circuits of variant R
+  (unit U6, on the gadgets of unit U3).
+* `good`, `top`, `col`: every reading's input running instance and every accepted claim's last
+  running instance satisfy `G`, and `Col` holds of every mismatch of the state hash at a
+  running instance with `G`. With `G` true and `Col` any two different inputs with one hash
+  they hold with no assumption (`ideal_knowledgeSound_plain`). Unit U7 takes the depths below
+  `q` for `G` and the collisions in range for `Col`, from the ranged layouts of unit U6.
+* Collisions are outcomes, never excluded: of the state hash through `Col`, and of the pending
+  hash, the accumulator hash and the export hash in `IdealExtraction.Valid`.
+
+Against an adversary of at most `Q` permutation queries, the share of the permutations on
+which the minimal final verifier accepts the adversary's claim and the extraction from the
+trace of the adversary followed by the verifier's calls is not valid is at most `idealError`
+at `Q + idealCalls r bound` queries, at any number of steps.
+
+Scope. The final verifier compares no two exported certificates and reads every one of them,
+so its work grows with the run. The scheme is the device of the proof, not the deployed one. The
+bound has the step's error once a checked certificate. The conclusion uses nothing of the
+decider `decide` beyond the hash equation that the last fresh instance carries. -/
+theorem ideal_knowledgeSound_trace (Col : HashInput T → HashInput T → Prop)
+    (G : T.Running → Prop)
+    (hbind : ∀ kind (x : Fin κ → F) (w : Fin k → F),
+      (Zs kind).step.system.Sat x w → R.Binds kind x w)
+    (good : ∀ kind (x : Fin κ → F) (w : Fin k → F),
+      (Zs kind).step.system.Sat x w → G (R.read kind x w).1.running)
+    (top : ∀ (claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl))) p,
+      R.scheme.Accepts (fun n U p => decide n U p.1) claim → claim.proof = some p →
+      G p.running)
+    (col : ∀ claim : Claim T (P × IdealFinal (idealShape Zs PD AD ED hl)),
+      R.scheme.Accepts (fun n U p => decide n U p.1) claim →
+      ∀ j zi U kind (x : Fin κ → F) (w : Fin k → F), 1 ≤ j → j ≤ claim.steps → G U →
+        (Zs kind).step.system.Sat x w →
+        (⟨R.scheme.key, j, claim.z0, zi, U⟩ : HashInput T) ≠
+          (R.read kind x w).1.next (R.read kind x w).2 →
+        R.scheme.hash ⟨R.scheme.key, j, claim.z0, zi, U⟩ =
+          R.scheme.hash ((R.read kind x w).1.next (R.read kind x w).2) →
+        Col ⟨R.scheme.key, j, claim.z0, zi, U⟩ ((R.read kind x w).1.next (R.read kind x w).2))
+    {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec r (err kind))
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ r) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ r) (hr : 0 < r)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) :
+    (#{σ : Perm (Block F r c) | IdealAccepts R decide σ bound (A.run (answer σ)) ∧
+        ¬ (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
+          (A.run (answer σ))).Valid R Col (A.run (answer σ))} : ℝ) ≤
+      idealError Zs r roots err bound (Q + idealCalls Zs r bound) *
+        (Fintype.card (Block F r c)).factorial := by
+  have hG : ∀ o, (idealClaimCheckM (Zs := Zs) (PD := PD) (AD := AD) (ED := ED) (hl := hl)
+      (T := T) (P := P) (r := r) bound o).QueryBound (idealCalls Zs r bound) := fun o =>
+    queryBound_idealCheckM hr hw hmid bound _
+  have hlight := card_picksBad_le (hstep .light) roots (hfr .light) (har .light) hA hG
+    (idealPick bound .light) (bound + 1)
+  have hrefresh := card_picksBad_le (hstep .refresh) roots (hfr .refresh) (har .refresh) hA hG
+    (idealPick bound .refresh) (bound + 1)
+  have hsub : (univ.filter fun σ : Perm (Block F r c) =>
+      IdealAccepts R decide σ bound (A.run (answer σ)) ∧
+        ¬ (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
+          (A.run (answer σ))).Valid R Col (A.run (answer σ))) ⊆
+      (univ.filter fun σ : Perm (Block F r c) =>
+        (Zs .light).PicksBad C₀ ec roots A (idealClaimCheckM bound) (idealPick bound .light)
+          (bound + 1) σ) ∪
+      univ.filter fun σ : Perm (Block F r c) =>
+        (Zs .refresh).PicksBad C₀ ec roots A (idealClaimCheckM bound)
+          (idealPick bound .refresh) (bound + 1) σ := by
+    intro σ hσ
+    obtain ⟨hacc, hbad⟩ := (mem_filter.mp hσ).2
+    by_contra hnot
+    simp only [mem_union, mem_filter, mem_univ, true_and, not_or] at hnot
+    refine hbad (idealExtractionOf_valid R Col G hbind good top col hfl hfn hal han had har
+      hacc fun kind => ?_)
+    cases kind
+    exacts [hnot.1, hnot.2]
+  have hcast := (Nat.cast_le (α := ℝ)).mpr ((card_le_card hsub).trans (card_union_le _ _))
+  push_cast at hcast
+  rw [idealError, add_mul]
+  linarith
+
+omit [Fintype K] in
+open Classical in
+/-- **Knowledge soundness of the ideal scheme of variant R with the minimal final verifier,
+with any collision of the state hash.** It is `ideal_knowledgeSound_trace` with no condition
+on running instances: a valid extraction is the witnesses of a valid run from `z_0` to `z_n`,
+or two different inputs with one hash, for the state hash, the pending hash, the accumulator
+hash of a kind or the export hash. Its hypotheses are the soundness of each kind's compiled
+step (`hstep`) and what the step circuits bind (`hbind`). -/
+theorem ideal_knowledgeSound_plain
+    (hbind : ∀ kind (x : Fin κ → F) (w : Fin k → F),
+      (Zs kind).step.system.Sat x w → R.Binds kind x w)
+    {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec r (err kind))
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ r) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ r) (hr : 0 < r)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) :
+    (#{σ : Perm (Block F r c) | IdealAccepts R decide σ bound (A.run (answer σ)) ∧
+        ¬ (idealExtractionOf R C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
+          (A.run (answer σ))).Valid R (fun a b => a ≠ b ∧ R.scheme.hash a = R.scheme.hash b)
+            (A.run (answer σ))} : ℝ) ≤
+      idealError Zs r roots err bound (Q + idealCalls Zs r bound) *
+        (Fintype.card (Block F r c)).factorial :=
+  ideal_knowledgeSound_trace R _ (fun _ => True) hbind (fun _ _ _ _ => trivial)
+    (fun _ _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ _ _ _ _ hne heq => ⟨hne, heq⟩) hstep hfl hfn
+    hal han hfr had har hr hw hmid hA bound
+
+end Sound
 
 end ProtogaLattice.Protocols.IVC

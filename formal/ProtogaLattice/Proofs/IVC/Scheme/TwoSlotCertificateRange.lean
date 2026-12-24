@@ -40,6 +40,9 @@ hash on different inputs, and the extractor takes the trace.
 * `certified_knowledgeSound_inRange`, `certified_knowledgeSound_trace`: **the long-run theorem
   for variant L with collisions in range**, for `certExtraction` and for `certExtractionOf` on
   the trace of the adversary followed by the final check.
+* `certified_knowledgeSound_inRange_firstFail`, `certified_knowledgeSound_trace_firstFail`,
+  `certified_history_trace_firstFail`: the same three with `certFirstError`, each kind's step
+  error once and not once a certificate.
 -/
 
 namespace ProtogaLattice.RoK
@@ -638,6 +641,105 @@ theorem certified_history_trace {lay : ∀ kind, X.Layout kind}
         (Fintype.card (Block (ZMod q) rt cp)).factorial := by
   have h := certified_knowledgeSound_trace sound ranged hsys hcap hq hl hstep hfl hfn hal han hfr
     had har hr hw hmid hA bound
+  rw [add_mul]
+  refine le_trans ?_ (add_le_add h hcol)
+  exact_mod_cast card_not_history_le _ _ _
+
+/-! ## The long-run theorems with one step error a chain -/
+
+open Classical in
+/-- **Long-run knowledge soundness with collisions in range and one step error a chain.** It is
+`certified_knowledgeSound_inRange` with `certFirstError` in place of `certError`: each kind's
+step error is paid once, at `bound · verifyCalls rt` more queries, and not `bound` times. -/
+theorem certified_knowledgeSound_inRange_firstFail {lay : ∀ kind, X.Layout kind}
+    (sound : ∀ kind, X.StepSound kind (lay kind))
+    (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
+    (hq : q ≤ 2 ^ 64) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ X.InRangeValid (A.run (answer σ)) (X.certExtraction lay C₀ ec σ
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  card_certAccepts_not_le_firstFail hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
+    fun _ hacc hsat => certExtraction_inRange sound ranged hsys hcap hq hacc hsat
+
+open Classical in
+/-- **Long-run knowledge soundness with collisions in range, the extractor of the trace alone
+and one step error a chain.** It is `certified_knowledgeSound_trace`, with its scope, and
+`certFirstError` in place of `certError`: each kind's step error is paid once, at
+`bound · verifyCalls rt` more queries, and not `bound` times. The extractor and the trace it
+reads are those of `certified_knowledgeSound_trace`. -/
+theorem certified_knowledgeSound_trace_firstFail {lay : ∀ kind, X.Layout kind}
+    (sound : ∀ kind, X.StepSound kind (lay kind))
+    (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
+    (hq : q ≤ 2 ^ 64) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ X.InRangeValid (A.run (answer σ)) (X.certExtractionOf lay C₀ ec
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  card_certAccepts_not_le_firstFail hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
+    fun σ hacc hsat => by
+      rw [← certExtraction_eq_certExtractionOf (σ := σ)
+        (fun e he => OracleComp.eq_of_mem_trace he)
+        (fun e he => mem_trace_logGame (answer σ) he) hacc.2.1]
+      exact certExtraction_inRange sound ranged hsys hcap hq hacc hsat
+
+open Classical in
+/-- **Under a bound on the collisions that the extractor returns, an accepted claim has a valid
+history, with one step error a chain.** It is `certified_history_trace`, with its scope, and
+`certFirstError` in place of `certError`. -/
+theorem certified_history_trace_firstFail {lay : ∀ kind, X.Layout kind}
+    (sound : ∀ kind, X.StepSound kind (lay kind))
+    (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
+    (hq : q ≤ 2 ^ 64) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) {ε : ℝ}
+    (hcol : (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        X.IsCollision (X.certExtractionOf lay C₀ ec
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      ε * (Fintype.card (Block (ZMod q) rt cp)).factorial) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ X.IsHistory (A.run (answer σ)) (X.certExtractionOf lay C₀ ec
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      (certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) + ε) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial := by
+  have h := certified_knowledgeSound_trace_firstFail sound ranged hsys hcap hq hl hstep hfl hfn
+    hal han hfr had har hr hw hmid hA bound
   rw [add_mul]
   refine le_trans ?_ (add_le_add h hcol)
   exact_mod_cast card_not_history_le _ _ _

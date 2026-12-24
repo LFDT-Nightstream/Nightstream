@@ -1,6 +1,6 @@
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificate
 import ProtogaLattice.Proofs.IVC.Scheme.Readings
-import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Bound
+import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.FirstFail
 import ProtogaLattice.Proofs.Accumulation.Hash.CCS
 
 /-!
@@ -34,6 +34,11 @@ that the last fresh instance carries.
   verifier accepts a claim whose extraction is not valid is at most the sum over the two kinds
   of `chainError`: `bound` times the step's error and the tree escapes, at `Q` plus the final
   verifier's calls.
+* `certFirstError`, `chains_sat_of_not_chainFirstBad`, `card_certAccepts_not_le_firstFail`,
+  `certified_knowledgeSound_firstFail`: the same with one adversary a chain that outputs the
+  first failing certificate (`Proofs.Accumulation.Hash.CertificateLog.FirstFail`). The bound is
+  the sum over the two kinds of `chainFirstError`: the step's error once, at `verifyCalls` more
+  queries a certificate, and the tree escapes.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
@@ -360,6 +365,138 @@ theorem certified_knowledgeSound {lay : ∀ kind, X.Layout kind}
       certError Zs rt roots err bound (Q + certCalls Zs rt bound) *
         (Fintype.card (Block (ZMod q) rt cp)).factorial :=
   card_certAccepts_not_le hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
+    fun _ hacc hsat => certExtraction_valid sound hsys R hacc hsat
+
+/-! ## The long-run theorem with one step error a chain -/
+
+variable (Zs) in
+/-- **The error of the final verifier of variant L at `n` queries, with one step error a
+chain**: `chainFirstError` of the chain of each kind, each of at most `bound` certificates, with
+that kind's step error. The step error is not multiplied by `bound`. -/
+noncomputable def certFirstError (rt : ℕ) (roots : Finset (Fin cp → ZMod q))
+    (err : CircuitKind → ℕ → ℝ) (bound n : ℕ) : ℝ :=
+  (Zs .light).chainFirstError rt roots (err .light) bound n +
+    (Zs .refresh).chainFirstError rt roots (err .refresh) bound n
+
+omit [Fact (NonSquare q r)] [NeZero N] in
+/-- `chains_sat_of_not_chainBad` off the bad events with one adversary a chain
+(`CompiledStep.ChainFirstBad`). -/
+theorem chains_sat_of_not_chainFirstBad (hl : 0 < l₂) {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (had : ∀ kind, 0 < (Zs kind).acc.digest) (har : ∀ kind, (Zs kind).acc.digest ≤ rt)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {bound : ℕ} {σ : Perm (Block (ZMod q) rt cp)}
+    (hrun : (claimCheckM bound (A.run (answer σ))).run σ = true)
+    (hgood : ∀ kind, ¬ (Zs kind).ChainFirstBad C₀ ec roots A (claimCheckM bound)
+      (claimChain kind) bound σ) {p} (proof : (A.run (answer σ)).proof = some p)
+    (kind : CircuitKind) :
+    List.Forall₂
+      (fun (C : (Zs kind).Certificate) ws => (Zs kind).step.system.FamilySat C.xs ws)
+      (p.decider.2.chains kind).certs
+      ((p.decider.2.chains kind).extract C₀ ec σ
+        ((logGame A (claimCheckM bound)).trace (answer σ))) := by
+  have hchain : claimChain kind (A.run (answer σ)) = p.decider.2.chains kind := by
+    simp only [claimChain, proof]
+  have hsat := CertChain.extract_sat_of_not_chainFirstBad hl (hfl kind) (hfn kind) (hal kind)
+    (han kind) (had kind) (har kind) (claimChain kind) (A := A) (G := claimCheckM bound)
+    (σ := σ) (bound := bound)
+    (by rw [hchain]; exact run_checkM_of_claimCheckM proof hrun kind)
+    (fun e he => by
+      rw [hchain] at he
+      exact mem_trace_logGame (answer σ) (mem_trace_claimCheckM proof kind he))
+    (hgood kind)
+  rwa [hchain] at hsat
+
+open Classical in
+/-- **The share of the permutations with an accepted claim and a bad chain, with one step error
+a chain.** It is `card_certAccepts_not_le` with `certFirstError` in place of `certError`: each
+kind's step error is paid once, at `bound · verifyCalls rt` more queries, and not `bound`
+times. -/
+theorem card_certAccepts_not_le_firstFail (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) (Good : Perm (Block (ZMod q) rt cp) → Prop)
+    (hGood : ∀ σ : Perm (Block (ZMod q) rt cp), X.CertAccepts Zs σ bound (A.run (answer σ)) →
+      (∀ p, (A.run (answer σ)).proof = some p → ∀ kind, List.Forall₂
+        (fun (C : (Zs kind).Certificate) ws => (Zs kind).step.system.FamilySat C.xs ws)
+        (p.decider.2.chains kind).certs
+        ((p.decider.2.chains kind).extract C₀ ec σ
+          ((logGame A (claimCheckM bound)).trace (answer σ)))) → Good σ) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ Good σ} : ℝ) ≤
+      certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial := by
+  have hG : ∀ o, (claimCheckM (X := X) (Zs := Zs) (rt := rt) bound o).QueryBound
+      (certCalls Zs rt bound) := fun o => queryBound_claimCheckM hr hw hmid bound o
+  have hlight := card_chainFirstBad_le (hstep .light) roots (hfr .light) (har .light) hr
+    (hw .light) (hmid .light) hA hG (claimChain .light) bound
+  have hrefresh := card_chainFirstBad_le (hstep .refresh) roots (hfr .refresh) (har .refresh) hr
+    (hw .refresh) (hmid .refresh) hA hG (claimChain .refresh) bound
+  have hsub : (univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
+      X.CertAccepts Zs σ bound (A.run (answer σ)) ∧ ¬ Good σ) ⊆
+      (univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
+        (Zs .light).ChainFirstBad C₀ ec roots A (claimCheckM bound) (claimChain .light)
+          bound σ) ∪
+      univ.filter fun σ : Perm (Block (ZMod q) rt cp) =>
+        (Zs .refresh).ChainFirstBad C₀ ec roots A (claimCheckM bound) (claimChain .refresh)
+          bound σ := by
+    intro σ hσ
+    obtain ⟨hacc, hbad⟩ := (mem_filter.mp hσ).2
+    by_contra hnot
+    simp only [mem_union, mem_filter, mem_univ, true_and, not_or] at hnot
+    refine hbad (hGood σ hacc fun p proof kind =>
+      chains_sat_of_not_chainFirstBad hl hfl hfn hal han had har hacc.2.1 (fun kind => ?_)
+        proof kind)
+    cases kind
+    exacts [hnot.1, hnot.2]
+  have hcast := (Nat.cast_le (α := ℝ)).mpr ((card_le_card hsub).trans (card_union_le _ _))
+  push_cast at hcast
+  rw [certFirstError, add_mul]
+  linarith
+
+open Classical in
+/-- **Long-run knowledge soundness of the two-slot IVC under variant L, with one step error a
+chain.** It is `certified_knowledgeSound` with `certFirstError` in place of `certError`: the
+share of the permutations on which the final verifier accepts the adversary's claim and the
+extraction is not valid is at most each kind's step error once, at
+`Q + certCalls rt bound + bound · verifyCalls rt` queries, and the tree escapes at each digest.
+No term grows with the number of certificates but the query count
+(`CompiledStep.card_exists_failsOn_le`, after ePrint 2023/1646, Theorem 1). -/
+theorem certified_knowledgeSound_firstFail {lay : ∀ kind, X.Layout kind}
+    (sound : ∀ kind, X.StepSound kind (lay kind)) (hsys : X.Compiles Zs)
+    (R : Relations X.types) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ (X.certExtraction lay C₀ ec σ
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ))).Valid
+            X.scheme R (A.run (answer σ))} : ℝ) ≤
+      certFirstError Zs rt roots err bound (Q + certCalls Zs rt bound) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  card_certAccepts_not_le_firstFail hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
     fun _ hacc hsat => certExtraction_valid sound hsys R hacc hsat
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

@@ -11,6 +11,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Complete
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.FirstFail
 import ProtogaLattice.Proofs.CCS.Computation.RowIntervals
 import ProtogaLattice.Proofs.Circuits.Assembly.Bridge
+import ProtogaLattice.Proofs.Circuits.Gadgets.KExpr
 import ProtogaLattice.Proofs.Circuits.Gadgets.Tower4
 import ProtogaLattice.Proofs.Circuits.Rows.Claims
 import ProtogaLattice.Proofs.Circuits.Stack.Claims
@@ -115,6 +116,9 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.SchedulePending
 import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierMath
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierRead
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierSound
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Ranged
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Size

@@ -77,6 +77,7 @@ roots = [
   "tests.Meta.TwoSlotRAxioms",
   "tests.Meta.AccumulationCompiledSoundAxioms",
   "tests.Meta.CorrelatedAgreementAxioms",
+  "tests.Meta.AccVerifierSoundAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",

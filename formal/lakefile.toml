@@ -158,6 +158,7 @@ roots = [
   "tests.V1R.TwoSlotRHonest",
   "tests.V1R.TwoSlotRExplicitTen",
   "tests.V1R.TwoSlotRCommitLower",
+  "tests.V1R.TwoSlotRTransferPremises",
   "tests.V1R.RStepCountTen",
   "tests.V1R.TwoSlotRTen",
   "tests.V1R.TwoSlotRIdealTen",

@@ -134,23 +134,32 @@ def two_slot_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [
 /-- Collision resistance of the fixed sponges of variant R, for machines within `attackCost`,
 over a family of instances that a sampled seed keys.
 
-`X` and `R` give a two-slot instance and variant R's parameters for each seed. The first
-hypothesis asks that each instance's parameter words are `base` and then the seed's bytes. Every
-tag below is DR-008's `Duplex.tag` of a label, these words and a pattern, so the seed is in the
-input of all of them. The experiment samples a uniform 32-byte seed, as `adaptive_ivc` does, and
-runs the machine on the seed with a uniform tape. The machine wins when its output is the bits
-of the 8-byte words of `a ++ b`, for two different lists `a` and `b` of field elements of one
-length on which one of the scheme's sponges gives one output: the state sponge at `stateTag`
-with `w` output elements, or the lattice accumulator's digest sponge, the pending sponge, a
-kind's accumulator sponge or the export sponge with 4. Every admitted machine wins with
-probability at most `δ`.
+`X` and `R` give a two-slot instance and variant R's parameters for each seed. There are three
+hypotheses. Each instance's parameter words are `base` and then the seed's bytes. Every tag
+below is DR-008's `Duplex.tag` of a label, these words and a pattern, so the seed is in the
+input of all of them. Each instance's state hash has at least one output element, `0 < w`. And
+`q ≤ 2^64`, so an element fits one 8-byte word. The experiment samples a uniform 32-byte seed,
+as `adaptive_ivc` does, and runs the machine on the seed with a uniform tape. The machine wins
+when its output is the bits of the 8-byte words of `a ++ b`, for two different lists `a` and `b`
+of field elements of one length that one of the scheme's sponges absorbs and on which it gives
+one output: the state sponge at `stateTag` with `w` output elements on the `stateElems` of two
+hash inputs, the lattice accumulator's digest sponge on two `digestInput`s, the pending sponge
+on two `pendInput`s, a kind's accumulator sponge on two `accInput`s of that kind, or the export
+sponge on two `expInput`s, each of the last four with 4 output elements. Every admitted machine
+wins with probability at most `δ`.
+
+Why the last two hypotheses. With `w = 0` the state hash has no output, every two different
+lists have one hash, and the proposition would be false for every `δ` below one. With
+`q > 2^64` two elements can have one 8-byte word, so the code would not determine the lists.
 
 The output is read by this one fixed code and not by an encoding that is a parameter, because a
 decoder that is chosen with the seed can return a collision on every string. The two lists have
 one length because the sponge does not pad: a list and the same list with zeros after it can
-have one hash. Each hash of variant R absorbs a fixed number of elements, so each collision of
-`VariantR.IsCollision` is two lists of one length for one of these sponges. That is read from
-the definitions, and no theorem here states it.
+have one hash. The lists are inputs that the sponge absorbs in the scheme and not any two lists
+of field elements, so the proposition does not ask for collision resistance on inputs that no
+hash of variant R is computed on. It still asks more than the extraction needs: a state
+collision of `VariantR.SpongeCollision` is also between hash inputs in range with one state
+hash, and neither is asked here.
 
 Scope. A machine that prints a constant wins only on the seeds whose tag is the one of the
 collision it holds, so a collision in the control does not give `δ = 1`. That rests on the
@@ -169,16 +178,22 @@ def two_slot_ideal_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : 
     (X : List UInt8 → Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
     (R : ∀ seed, (X seed).VariantR K cp ν lam l₂ sp tq ρ) (base : List ℕ)
     (attackCost : MachineProfile) (δ : ℚ) : Prop :=
-  (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) →
+  (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) → (∀ seed, 0 < (X seed).w) →
+    q ≤ 2 ^ 64 →
     ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
       evidenceChance 32 A (fun seed output =>
         ∃ a b : List (Fin q), output = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
           a.length = b.length ∧
-          (Exec.Duplex.HashCollision (X seed).sponge (R seed).stateTag (X seed).w a b ∨
-            Exec.Duplex.HashCollision (X seed).sponge (X seed).digestTag 4 a b ∨
-            Exec.Duplex.HashCollision (X seed).sponge (R seed).pendTag 4 a b ∨
-            (∃ kind, Exec.Duplex.HashCollision (X seed).sponge ((R seed).accTag kind) 4 a b) ∨
-            Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b)) ≤ δ
+          ((Exec.Duplex.HashCollision (X seed).sponge (R seed).stateTag (X seed).w a b ∧
+              ∃ x y, a = (R seed).stateElems x ∧ b = (R seed).stateElems y) ∨
+            (Exec.Duplex.HashCollision (X seed).sponge (X seed).digestTag 4 a b ∧
+              ∃ x y, a = (X seed).digestInput x ∧ b = (X seed).digestInput y) ∨
+            (Exec.Duplex.HashCollision (X seed).sponge (R seed).pendTag 4 a b ∧
+              ∃ x y, a = (R seed).pendInput x ∧ b = (R seed).pendInput y) ∨
+            (∃ kind, Exec.Duplex.HashCollision (X seed).sponge ((R seed).accTag kind) 4 a b ∧
+              ∃ x y, a = (R seed).accInput kind x ∧ b = (R seed).accInput kind y) ∨
+            (Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b ∧
+              ∃ kind x y, a = (R seed).expInput kind x ∧ b = (R seed).expInput kind y))) ≤ δ
 
 /-- Knowledge soundness of the deployed scheme of variant R up to collisions of its fixed
 sponges, for machines within `attackCost` and extractors within `extractCost`, over a family of
@@ -188,9 +203,11 @@ transfers nothing: it states the deployed scheme's knowledge soundness outright 
 `VariantR.ideal_knowledgeSound_trace` is evidence for it and not a premise.
 
 `X` and `R` give a two-slot instance and variant R's parameters for each seed, and each `R seed`
-is the deployed scheme. The five hypotheses, for every seed: the instance's parameter words are
-`base` and then the seed's bytes, so the seed is in the input of every tag of a fixed sponge;
-each kind's step circuit is sound for its layout with `VariantR.Certified` on Poseidon2, so a
+is the deployed scheme. The seven hypotheses, the first two and the last four for every seed:
+the instance's parameter words are `base` and then the seed's bytes, so the seed is in the input
+of every tag of a fixed sponge; the state hash has at least one output element, `0 < w`;
+`q ≤ 2^64`, so an element fits one 8-byte word and the fixed code below determines the lists it
+writes; each kind's step circuit is sound for its layout with `VariantR.Certified` on Poseidon2, so a
 satisfying assignment of the refresh circuit holds a certificate that the compiled verifier
 accepts on DR-008's Poseidon2 `Duplex.poseidonZ q`, a function on the sponge's states that is a
 permutation at v1's `q`; the layouts read depths below `q`; each kind's compiled step is on the
@@ -207,8 +224,16 @@ decodes under `claim seed` to a claim of at most `depth` steps that the deployed
 `VariantR.RAccepts` accepts on Poseidon2, and the output of `E` is neither of two strings. The
 first is the bits of the 8-byte words of the witnesses of a valid run of the claim's length
 from `z_0` to `z_n`. The second is the bits of the 8-byte words of `a ++ b` for a collision of
-a fixed sponge as in `two_slot_ideal_sponge_collision`: two different lists of one length with
-one output of the state, digest, pending, accumulator or export sponge at the seed's tags.
+a fixed sponge as in `two_slot_ideal_sponge_collision`: two different lists of one length that
+the state, digest, pending, accumulator or export sponge absorbs in the scheme, with one output
+at the seed's tags.
+
+Without the second hypothesis the proposition would hold for a reason that is no extraction:
+with `w = 0` every two different inputs of the state hash collide, and an extractor that
+prints two of them is right on every seed. `V1RTransferPremises`
+(`tests/V1R/TwoSlotRTransferPremises.lean`) proves that the seven hypotheses hold together at
+the seed-keyed v1 instance with one `err` for all seeds, so the proposition is not empty there.
+That is a fact about the hypotheses. It does not prove the proposition and nothing assumes it.
 
 This is the standard heuristic step of recursive proof composition. It cannot be proved in the
 random permutation model: the deployed refresh circuit computes the permutation, so its
@@ -257,7 +282,8 @@ def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
     (claim : ∀ seed, Encoding
       (Claim (R seed).types (Protocols.TwoSlot.Slots (X seed).shape.AccWitness × (R seed).Final)))
     (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
-  (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) →
+  (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) → (∀ seed, 0 < (X seed).w) →
+    q ≤ 2 ^ 64 →
     (∀ seed kind,
       (R seed).StepSound kind (lay seed kind) ((R seed).Certified (Exec.Duplex.poseidonZ q))) →
     (∀ seed kind, (R seed).StepRanged kind (lay seed kind)) →
@@ -274,12 +300,18 @@ def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
                   ws.foldl (R seed).scheme.step c.z0 = c.zn) ∨
               ∃ a b : List (Fin q), extracted = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
                 a.length = b.length ∧
-                (Exec.Duplex.HashCollision (X seed).sponge (R seed).stateTag (X seed).w a b ∨
-                  Exec.Duplex.HashCollision (X seed).sponge (X seed).digestTag 4 a b ∨
-                  Exec.Duplex.HashCollision (X seed).sponge (R seed).pendTag 4 a b ∨
+                ((Exec.Duplex.HashCollision (X seed).sponge (R seed).stateTag (X seed).w a b ∧
+                    ∃ x y, a = (R seed).stateElems x ∧ b = (R seed).stateElems y) ∨
+                  (Exec.Duplex.HashCollision (X seed).sponge (X seed).digestTag 4 a b ∧
+                    ∃ x y, a = (X seed).digestInput x ∧ b = (X seed).digestInput y) ∨
+                  (Exec.Duplex.HashCollision (X seed).sponge (R seed).pendTag 4 a b ∧
+                    ∃ x y, a = (R seed).pendInput x ∧ b = (R seed).pendInput y) ∨
                   (∃ kind,
-                    Exec.Duplex.HashCollision (X seed).sponge ((R seed).accTag kind) 4 a b) ∨
-                  Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b))) A E ≤ ε
+                    Exec.Duplex.HashCollision (X seed).sponge ((R seed).accTag kind) 4 a b ∧
+                      ∃ x y, a = (R seed).accInput kind x ∧ b = (R seed).accInput kind y) ∨
+                  (Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b ∧
+                    ∃ kind x y,
+                      a = (R seed).expInput kind x ∧ b = (R seed).expInput kind y)))) A E ≤ ε
 
 /-- Separation of the certificates' tags from each other and from the scheme's other hashes in
 variant R. For each kind the five roots of the compiled step are pairwise different: the

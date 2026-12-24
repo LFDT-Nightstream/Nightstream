@@ -41,6 +41,7 @@ import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificate
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotIdealAbstract
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotRProver
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotHonestLog
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotV1
 import ProtogaLattice.Spec.Nebula.Memory.Setup

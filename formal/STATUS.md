@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 539 targets in 76 test modules.
-- 514 depend on: choice, Quot.sound, propext.
+- 541 targets in 76 test modules.
+- 516 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -718,18 +718,20 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1FirstRoundNumbers` | `v1FirstRoundNumbers` | Quot.sound, propext |  | `ab7ded1b03cb7e8a` | `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. |
+| `V1FirstRoundNumbers` | `v1FirstRoundNumbers` | Quot.sound, propext |  | `5eec4265bec7693b` | `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, so at v1's `ν = 23`, and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. |
 
 ## `tests.V1.AccumulationStepError`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1AgreementTerms` | `v1AgreementTerms` | choice, Quot.sound, propext |  | `55c70abee264cf38` | The agreement terms. |
-| `V1FirstRoundTerm` | `v1FirstRoundTerm` | choice, Quot.sound, propext |  | `6e79460c5dcece07` | The first round of the first sum-check at the third-distance radius: the round's bad set and the agreement failures of its `2^6` pairs have density at most `2^-226` together. |
-| `V1ShiftHalf` | `v1ShiftHalf` | choice, Quot.sound, propext |  | `3d55ee03fa2d5939` | The shift term at the unique decoding radius: at most `2^-120` at `t = 132` and above it at `t = 131`. |
-| `V1ShiftThird` | `v1ShiftThird` | choice, Quot.sound, propext |  | `e70dd04a52a91dee` | The shift term at the third-distance radius: at most `2^-120` at `t = 222` and above it at `t = 221`. |
-| `V1StepRadii` | `v1StepRadii` | choice, Quot.sound, propext |  | `307f794d5620b940` | At `n = 2^25` and dimension `2^21` the distance is `31457281`. |
-| `V1SumCheckTerms` | `v1SumCheckTerms` | choice, Quot.sound, propext |  | `aba897584e2d4b00` | The sum-check terms: the first sum-check's round degree is `33`, and a round has a bad set of density at most `33 / \|K\|`; a round of the second has `2 / \|K\|`. |
+| `V1AgreementTerms` | `v1AgreementTerms` | choice, Quot.sound, propext |  | `0a414ca4816e8c79` | The agreement terms. |
+| `V1FirstRoundTerm` | `v1FirstRoundTerm` | choice, Quot.sound, propext |  | `765c87559ec8c2d8` | The first round of the first sum-check at the third-distance radius: the round's bad set and the agreement failures of its `2^6` pairs have density at most `2^-228` together. |
+| `V1ShiftBiased` | `v1ShiftBiased` | choice, Quot.sound, propext |  | `da6cfc6d0858eebf` | The shift term at the unique decoding radius with the bias `(1 + 2^23/q)^t` of positions drawn as field elements: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `V1ShiftHalf` | `v1ShiftHalf` | choice, Quot.sound, propext |  | `c61c86e129eb86b5` | The shift term at the unique decoding radius: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `V1ShiftPadding` | `v1ShiftPadding` | choice, Quot.sound, propext |  | `8cd83caabc1ab84d` | The evaluation claims of the second sum-check: one for the fold, `123` padding and `132` shift queries are `2^8`, and `2^7` does not hold the fold's claim and the `132` shift queries. |
+| `V1ShiftThird` | `v1ShiftThird` | choice, Quot.sound, propext |  | `56bf280e00a883a5` | The shift term at the third-distance radius: at most `2^-120` at `t = 222` and above it at `t = 221`. |
+| `V1StepRadii` | `v1StepRadii` | choice, Quot.sound, propext |  | `b4657d0f29c92307` | At `n = 2^23` and dimension `2^19` the distance is `7864321`. |
+| `V1SumCheckTerms` | `v1SumCheckTerms` | choice, Quot.sound, propext |  | `7d05766c5f6764b9` | The sum-check terms: the first sum-check's round degree is `33`, and a round has a bad set of density at most `33 / \|K\|`; a round of the second has `2 / \|K\|`. |
 | `V1ZeroCheckTerms` | `v1ZeroCheckTerms` | choice, Quot.sound, propext |  | `a8d28d7af9d3a225` | The zero-check terms over a field of `q^4` elements: `25 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
 
 ## `tests.V1.Binding`
@@ -788,7 +790,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1PositionDraw` | `v1PositionDraw` | choice, Quot.sound, propext |  | `ad93417e494f13d3` | `IndexDraw.density_position_le_linear` at v1's field, for 132 positions among `2^25`, each the value of a field element modulo `2^25`. |
+| `V1PositionDraw` | `v1PositionDraw` | choice, Quot.sound, propext |  | `f27eb20364599117` | `IndexDraw.density_position_le_linear` at v1's field, for 132 positions among `2^23`, each the value of a field element modulo `2^23`. |
 | `V1SpongeEscapes` | `v1SpongeEscapes` | choice, Quot.sound, propext |  | `49186873fe322388` | `spongeEscapes_le` at v1's sponge. |
 | `V1SqueezeDraw` | `v1SqueezeDraw` | choice, Quot.sound, propext |  | `9e6711e19cb41c2c` | `Duplex.card_squeezeEvent_le` at v1's sponge. |
 | `V1TreeStable` | `v1TreeStable` | choice, Quot.sound, propext |  | `179118b87eddb4f8` | `HashTree.SpongeTree.readWord_append_ne_le` at v1's sponge, for a tree of three children a node and digests of four elements, of any leaf width. |

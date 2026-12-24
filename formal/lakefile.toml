@@ -33,6 +33,7 @@ roots = [
   "tests.Meta.AxiomAudit",
   "tests.Meta.AuditNegative",
   "tests.Meta.ExplicitAudit",
+  "tests.Meta.ExplicitAuditNegative",
   "tests.Meta.PremiseAudit",
   "tests.Meta.PremiseCensus",
   "tests.Meta.KeyAndFoldCostAxioms",

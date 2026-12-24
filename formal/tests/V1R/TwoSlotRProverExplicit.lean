@@ -645,6 +645,14 @@ end ProtogaLattice.Tests.TwoSlotRProverExplicit
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProve
 #audit_explicit ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdeal
 
+/-! The provers decide by the excluded middle only where Mathlib builds a finitely supported
+function: whether two exponents are equal and whether a coefficient is zero. -/
+
+/-- info: classical decisions reached: Finsupp.onFinsetSupport names Classical.decEq, Finsupp.single names Classical.decEq, Finsupp.zipWith names Classical.decEq -/
+#guard_msgs in #audit_classical_arithmetic
+  ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveAt
+  ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdealAt
+
 /-! The provers of `V1RComplete` and `V1RIdealComplete` are refused: the audit names what each
 chooses. -/
 

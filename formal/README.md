@@ -2306,6 +2306,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Reference.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
 * [Restore.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Restore.lean): Restoring the selected slot during a reverse walk and its read budget
 * [ScheduleEnforced.lean](ProtogaLattice/Proofs/Folding/TwoSlot/ScheduleEnforced.lean): The two-slot scheme's verifier on frames enforces the deterministic schedule
+* [SchedulePending.lean](ProtogaLattice/Proofs/Folding/TwoSlot/SchedulePending.lean): A refresh fold certifies exactly `cap + 1` pending instances
 * [Uniform.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Uniform.lean): Uniform laws on finite tapes and their marginals
 * [Walk.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Walk.lean): History reconstruction with a fixed view and local reader costs
 * [Work.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Work.lean): Structural work of the concrete reader at fixed key dimensions
@@ -3153,6 +3154,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotIdealAbstract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdealAbstract.lean): Knowledge soundness of the ideal scheme of variant R with the minimal final verifier
 * [TwoSlotKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotKnowledge.lean): Knowledge soundness of the two-slot IVC over the steps on the lane cube
 * [TwoSlotLongRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotLongRun.lean): Long runs of the two-slot IVC from one additive knowledge assumption on a fold
+* [TwoSlotR.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotR.lean): Variant R: the encodings are injective and the transitions are the fold verifier's
+* [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the final verifiers' calls do not grow with the run
+* [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3669,6 +3673,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [ReverseStages.lean](ProtogaLattice/Spec/Folding/TwoSlot/ReverseStages.lean): Reverse-walk visits and stage failure events
 * [Schedule.lean](ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean): SuperNeo's two-slot schedule and refresh of the refresh slot
+* [SchedulePending.lean](ProtogaLattice/Spec/Folding/TwoSlot/SchedulePending.lean): The pending fresh instances of each kind under the two-slot schedule
 
 `ProtogaLattice/Spec/Folding/V1/`
 
@@ -3693,6 +3698,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotCertificateRange.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotCertificateRange.lean): In-range collisions and the extractor of variant L as a function of the trace
 * [TwoSlotHonestLog.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotHonestLog.lean): The honest prover's certificate log
 * [TwoSlotIdealAbstract.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotIdealAbstract.lean): The ideal scheme of variant R at the abstract level, with the minimal final verifier
+* [TwoSlotR.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotR.lean): Variant R of the two-slot IVC: the state, the hashes, the transitions and the final verifiers
 * [TwoSlotV1.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotV1.lean): The two-slot IVC over the light and the refresh step on the lane cube
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
@@ -3890,6 +3896,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotIdealNonVacuity.lean](tests/Meta/TwoSlotIdealNonVacuity.lean): Non-vacuity of the ideal scheme of variant R at the abstract level
 * [TwoSlotInstanceAxioms.lean](tests/Meta/TwoSlotInstanceAxioms.lean): Axiom audit for the two-slot IVC on the lane cube and its checked-witness verifier
 * [TwoSlotLongRunAxioms.lean](tests/Meta/TwoSlotLongRunAxioms.lean): Axiom audit for the additive one-fold knowledge assumption of the two-slot scheme and its long runs
+* [TwoSlotRAxioms.lean](tests/Meta/TwoSlotRAxioms.lean): Axiom audit for the specification of variant R
 * [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts

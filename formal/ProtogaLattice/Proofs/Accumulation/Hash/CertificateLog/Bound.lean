@@ -30,6 +30,9 @@ trace everything is read from is the trace of `A` followed by `G` (`logGame`).
 * `CertChain.extract_sat_of_not_fails`: on a permutation where a chain's check accepts inside
   the final check, no step adversary of its first `bound` certificates fails and the trace has no
   tree escape, the chain's extractor returns satisfying witnesses for every certificate.
+* `chainError`, `ChainBad`, `card_chainBad_le`, `CertChain.extract_sat_of_not_chainBad`: the bad event of a
+  chain inside any final check, a failure of one of its first `bound` restricted adversaries or
+  a tree escape, its share, and extraction off it.
 * `certChain_sound`: **a chain is sound.** Against an adversary of at most `Q` queries, the
   share of the permutations on which the check of a chain of at most `bound` certificates
   accepts and the extractor's witnesses for some certificate do not satisfy the system is at
@@ -251,15 +254,99 @@ theorem CertChain.extract_sat_of_not_fails (hl : 0 < l₂) (C₀ : Code.LinearCo
       (by simpa only [hpick] using hp))) (hnf i hib)
   simpa only [hpick] using key
 
+variable (Z) in
+/-- **The error of a chain of at most `bound` certificates at `N` queries**, at rate `r`: the
+step's error `err N` a certificate, and the share of the permutations with a tree escape at the
+digest of each tree. -/
+noncomputable def chainError (r : ℕ) (roots : Finset (Fin c → F)) (err : ℕ → ℝ)
+    (bound N : ℕ) : ℝ :=
+  bound * err N + (treeEscapeShare F r c roots Z.fresh.digest N : ℝ) +
+    (treeEscapeShare F r c roots Z.acc.digest N : ℝ)
+
+variable (Z) in
+/-- **The bad event of a chain inside a final check**: the step fails against the adversary
+restricted to one of the chain's first `bound` certificates, or the trace of the adversary
+followed by the final check has an escape of `treeEsc` at the digest of either tree. -/
+def ChainBad (C₀ : Code.LinearCode F k (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (roots : Finset (Fin c → F)) (A : OracleComp (PermQuery (Block F r c)) (Block F r c) α)
+    (G : α → BlockComp F r c Bool) (log : α → Z.CertChain) (bound : ℕ)
+    (σ : Perm (Block F r c)) : Prop :=
+  (∃ i < bound, Z.Fails C₀ ec (stepAdversary A G fun o => (log o).entry i) σ) ∨
+    TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
+      ((logGame A G).trace (answer σ)) ∨
+    TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
+      ((logGame A G).trace (answer σ))
+
+omit [Fintype K] in
+open Classical in
+/-- **The bad event of a chain is rare.** If the compiled step is sound within `err`, then
+against a log adversary of at most `Q` queries whose final check asks at most `g`, the bad event
+of a chain has at most a `chainError` share of the permutations at `Q + g` queries. -/
+theorem card_chainBad_le {C₀ : Code.LinearCode F k (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)} {err : ℕ → ℝ}
+    (hsound : Z.SoundWithin C₀ ec r err) (roots : Finset (Fin c → F))
+    (hfr : Z.fresh.digest ≤ r) (har : Z.acc.digest ≤ r) {Q g : ℕ} (hA : A.QueryBound Q)
+    (hG : ∀ o, (G o).QueryBound g) (log : α → Z.CertChain) (bound : ℕ) :
+    (#{σ : Perm (Block F r c) | Z.ChainBad C₀ ec roots A G log bound σ} : ℝ) ≤
+      Z.chainError r roots err bound (Q + g) * (Fintype.card (Block F r c)).factorial := by
+  have hgame := logGame_queryBound hA hG
+  have hfails := card_exists_fails_le hsound hA hG (fun i o => (log o).entry i) bound
+  have hescF := card_treeEscapes_digestOf_le roots hfr hgame
+  have hescA := card_treeEscapes_digestOf_le roots har hgame
+  have hsub : (univ.filter fun σ : Perm (Block F r c) => Z.ChainBad C₀ ec roots A G log bound σ) ⊆
+      ((univ.filter fun σ : Perm (Block F r c) => ∃ i < bound,
+          Z.Fails C₀ ec (stepAdversary A G ((fun i o => (log o).entry i) i)) σ) ∪
+        univ.filter fun σ : Perm (Block F r c) =>
+          TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
+            ((logGame A G).trace (answer σ))) ∪
+        univ.filter fun σ : Perm (Block F r c) =>
+          TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
+            ((logGame A G).trace (answer σ)) := by
+    intro σ hσ
+    simp only [mem_union, mem_filter, mem_univ, true_and]
+    rcases (mem_filter.mp hσ).2 with h | h | h
+    · exact Or.inl (Or.inl h)
+    · exact Or.inl (Or.inr h)
+    · exact Or.inr h
+  have hcard := (card_le_card hsub).trans
+    ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
+  have hcast := (Nat.cast_le (α := ℝ)).mpr hcard
+  push_cast at hcast
+  rw [chainError, add_mul, add_mul]
+  linarith
+
+omit [Fintype K] in
+/-- **Extraction off the bad event.** On a permutation where a chain's check accepts, the trace
+of the adversary followed by the final check holds that check's calls, and the chain's bad event
+does not occur, the chain's extractor returns fresh witnesses that satisfy the system with the
+public inputs of every certificate. -/
+theorem CertChain.extract_sat_of_not_chainBad (hl : 0 < l₂) (C₀ : Code.LinearCode F k (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (hfl : Z.fresh.leafRoot ∈ roots) (hfn : Z.fresh.nodeRoot ∈ roots)
+    (hal : Z.acc.leafRoot ∈ roots) (han : Z.acc.nodeRoot ∈ roots) (had : 0 < Z.acc.digest)
+    (har : Z.acc.digest ≤ r) (log : α → Z.CertChain) {bound : ℕ}
+    (hrun : ((log (A.run (answer σ))).checkM bound).run σ = true)
+    (hin : ∀ p ∈ ((log (A.run (answer σ))).checkM bound).trace σ,
+      ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈
+        (logGame A G).trace (answer σ))
+    (hgood : ¬ Z.ChainBad C₀ ec roots A G log bound σ) :
+    List.Forall₂ (fun (C : Z.Certificate) ws => Z.step.system.FamilySat C.xs ws)
+      (log (A.run (answer σ))).certs
+      ((log (A.run (answer σ))).extract C₀ ec σ ((logGame A G).trace (answer σ))) := by
+  simp only [ChainBad, not_or, not_exists, not_and] at hgood
+  exact CertChain.extract_sat_of_not_fails hl C₀ ec hfl hfn hal han had har hgood.2.1 hgood.2.2
+    log hrun hin hgood.1
+
 omit [Fintype K] in
 open Classical in
 /-- **A chain of certificates is sound within the step's bound a certificate.** Let the compiled
 step be sound within `err`, with at least one old place. Against a log adversary of at most `Q`
 queries, the share of the permutations on which the check of its chain accepts, with at most
 `bound` certificates, and the extractor's witnesses for some certificate do not satisfy the
-system with that certificate's public inputs is at most `bound · err (Q + chainCalls r bound)`
-plus the share with a tree escape at each tree's digest. The extractor reads the trace of the
-adversary followed by the check. -/
+system with that certificate's public inputs is at most `chainError` at
+`Q + chainCalls r bound` queries: `bound · err` plus the share with a tree escape at each tree's
+digest. The extractor reads the trace of the adversary followed by the check. -/
 theorem certChain_sound (hl : 0 < l₂) {C₀ : Code.LinearCode F k (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)} {err : ℕ → ℝ}
     (hsound : Z.SoundWithin C₀ ec r err) (hfl : Z.fresh.leafRoot ∈ roots)
@@ -272,42 +359,16 @@ theorem certChain_sound (hl : 0 < l₂) {C₀ : Code.LinearCode F k (2 ^ ν)}
           (log (A.run (answer σ))).certs
           ((log (A.run (answer σ))).extract C₀ ec σ
             ((logGame A fun o => (log o).checkM bound).trace (answer σ)))} : ℝ) ≤
-      (bound * err (Q + Z.chainCalls r bound) +
-        (treeEscapeShare F r c roots Z.fresh.digest (Q + Z.chainCalls r bound) : ℝ) +
-        (treeEscapeShare F r c roots Z.acc.digest (Q + Z.chainCalls r bound) : ℝ)) *
+      Z.chainError r roots err bound (Q + Z.chainCalls r bound) *
         (Fintype.card (Block F r c)).factorial := by
   have hG : ∀ o, ((log o).checkM (r := r) bound).QueryBound (Z.chainCalls r bound) := fun o =>
     CertChain.queryBound_checkM hr hw hmid bound (log o)
-  have hgame := logGame_queryBound hA hG
-  have hfails := card_exists_fails_le hsound hA hG (fun i o => (log o).entry i) bound
-  have hescF := card_treeEscapes_digestOf_le roots hfr hgame
-  have hescA := card_treeEscapes_digestOf_le roots har hgame
-  have hsub : (univ.filter fun σ : Perm (Block F r c) =>
-      ((log (A.run (answer σ))).checkM bound).run σ = true ∧
-        ¬ List.Forall₂ (fun (C : Z.Certificate) ws => Z.step.system.FamilySat C.xs ws)
-          (log (A.run (answer σ))).certs
-          ((log (A.run (answer σ))).extract C₀ ec σ
-            ((logGame A fun o => (log o).checkM bound).trace (answer σ)))) ⊆
-      ((univ.filter fun σ : Perm (Block F r c) => ∃ i < bound,
-          Z.Fails C₀ ec (stepAdversary A (fun o => (log o).checkM bound)
-            ((fun i o => (log o).entry i) i)) σ) ∪
-        univ.filter fun σ : Perm (Block F r c) =>
-          TraceEscapes (treeEsc roots (digestOf (r := r) Z.fresh.digest)) []
-            ((logGame A fun o => (log o).checkM bound).trace (answer σ))) ∪
-        univ.filter fun σ : Perm (Block F r c) =>
-          TraceEscapes (treeEsc roots (digestOf (r := r) Z.acc.digest)) []
-            ((logGame A fun o => (log o).checkM bound).trace (answer σ)) := by
-    intro σ hσ
-    obtain ⟨hrun, hbad⟩ := (mem_filter.mp hσ).2
-    by_contra hout
-    simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_exists, not_and] at hout
-    exact hbad (CertChain.extract_sat_of_not_fails hl C₀ ec hfl hfn hal han had har hout.1.2
-      hout.2 log hrun (fun p hp => mem_trace_logGame (answer σ) hp) hout.1.1)
-  have hcard := (card_le_card hsub).trans
-    ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
-  have hcast := (Nat.cast_le (α := ℝ)).mpr hcard
-  push_cast at hcast
-  rw [add_mul, add_mul]
-  linarith
+  refine le_trans ?_ (card_chainBad_le hsound roots hfr har hA hG log bound)
+  refine Nat.cast_le.mpr (card_le_card fun σ hσ => ?_)
+  obtain ⟨hrun, hbad⟩ := (mem_filter.mp hσ).2
+  refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+  by_contra hgood
+  exact hbad (CertChain.extract_sat_of_not_chainBad hl C₀ ec hfl hfn hal han had har log hrun
+    (fun p hp => mem_trace_logGame (answer σ) hp) hgood)
 
 end ProtogaLattice.Protocols.HashAccumulation.CompiledStep

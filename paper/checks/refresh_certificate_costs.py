@@ -360,6 +360,7 @@ def r_instance(room_at_2_19):
     fold_nine, fold_ten, fold_light = 1_093, 1_195, 180
     assert final + digests + fold_nine == 129_153_736
     assert final + digests + fold_ten == 129_153_838
+    assert fold_light <= fold_nine <= fold_ten
     print(f"  the digests of the deployed final verifier on the fixed sponge at most {digests} "
           f"calls: {state_calls} for the state hash with both lattice accumulators' digests, "
           f"{pending_calls} a kind for a pending chain within the cap, {sponge_calls(hash_acc)} "
@@ -369,12 +370,14 @@ def r_instance(room_at_2_19):
     print(f"  one deployed final verification at most {final + digests + fold_nine:,} calls "
           f"with 9 children and {final + digests + fold_ten:,} with 10"
           + lean("V1RVerifierCalls", "V1RVerifierCallsTen", "rVerifierCalls_values")
-          + f"; the last fold's transcript, {fold_nine:,} or {fold_ten:,} calls for a refresh "
-          f"fold and {fold_light} for a light fold, is quoted from the call count of the step "
-          "circuits' operation list" + lean("refreshStepCalls_r", "rRefreshCalls_ten",
-                                           "laneStepCalls_r")
-          + ", which is not yet a bound on the sponge calls of the specification's fold "
-          "verifier")
+          + ", a query bound of the whole verifier as one computation that agrees with the "
+          "final verifier on every claim" + lean("rAccepts_iff_verifierM",
+                                                 "queryBound_verifierM")
+          + f"; the last fold's verifier at most {fold_nine:,} or {fold_ten:,} calls on every "
+          f"fold proof, the refresh fold's transcript, against {fold_light} for a light fold"
+          + lean("queryBound_foldM", "rFoldCalls", "refreshStepCalls_r", "rRefreshCalls_ten",
+                 "laneStepCalls_r")
+          + "; the bound counts calls and not the work between them")
     print("  one certificate fails on at most (N + 5,922) * 2^-120 of the permutations at N "
           "queries" + lean("rCompiled_sound") + ", linear up to 2^123 queries"
           + lean("rSoundError_le_work", "rSoundError_exceeds"))
@@ -405,7 +408,7 @@ def r_instance(room_at_2_19):
     print("  10 children: deployed last column 1,465,645 and 1,392,635 rows, 171,147 below the "
           "capacity; ideal 350,607 and 332,893"
           + lean("rRefresh_end_ten", "idealRefresh_end_ten", "rRefresh_fits_ten")
-          + "; the scheme targets are stated with ten children too"
+          + "; the scheme targets are stated with 10 children too"
           + lean("V1RIdealSoundTen", "V1RCompleteTen", "V1RBridgeTen", "RDeployedSoundTen"))
 
     certificate, ideal_opening = 62_360, 1_016
@@ -457,11 +460,30 @@ def r_instance(room_at_2_19):
     assert (fresh, honest) == (279_803_686, 344_373_767)
     assert 2**35 * honest <= 2**64 < 2**36 * honest
     assert 2**37 * (2 * decider) <= 2**64 < 2**38 * (2 * decider)
-    print(f"  the two commitments of one certificate, recomputed leaf by leaf: {fresh:,} and "
-          f"{decider:,} calls, {honest:,} together, so 2^64 calls hold 2^35 such certificates "
-          "and not 2^36, far fewer than the 2^49 a kind of the ideal bound"
-          + lean("rCommitCalls")
-          + "; arithmetic on this prover's own count, not a bound over all provers")
+    print(f"  the two commitments of one certificate, every leaf and every node hashed once: "
+          f"{fresh:,} and {decider:,} calls, {honest:,} together" + lean("rCommitCalls")
+          + "; at that count 2^64 calls hold 2^35 such pairs and not 2^36 (this script's "
+          "arithmetic); the figure counts this prover's commitM alone and is no lower bound")
+    leaf_hash_fresh, leaf_hash_acc, node_hash = (sponge_calls(INTERVAL), sponge_calls(DIGEST),
+                                                 sponge_calls(ARITY * DIGEST))
+    zero_fresh = leaf_hash_fresh + height * node_hash
+    zero_acc = leaf_hash_acc + height * node_hash
+    assert (leaf_hash_fresh, leaf_hash_acc, node_hash) == (6, 1, 1)
+    assert (zero_fresh, zero_acc) == (22, 17)
+    word_rows = 2**25
+    assert word_rows <= ARITY**height and word_rows == 33_554_432
+    reach = 2**64 // word_rows
+    assert reach == 2**39 and (reach + 1) * word_rows > 2**64
+    assert word_rows < decider < honest
+    print(f"  the commitment to the zero word of any length within {zero_fresh} calls in the "
+          f"fresh tree and {zero_acc} in an accumulator's tree" + lean("V1RCommitZero")
+          + "; a computation of the commitments to k words of n rows that all differ in their "
+          f"first {RATE} elements makes at least k * n calls when the tree's leaf and node tags "
+          "differ" + lean("V1RCommitLower", "le_of_computes_commits")
+          + ", so 2^64 calls return at most 2^39 such commitments of 2^25 rows"
+          + lean("rCommitReach")
+          + "; no theorem bounds the certificates of an accepted claim, and the 2^49 a kind of "
+          "the ideal bound is a bound on adversaries")
     transcript = 774
     messages = (2 * CLAIMS_LOG2 + 1) * transcript + (2 * 25 + 1) * (decider + transcript)
     challenges = (CLAIMS_LOG2 + 1) * transcript + (25 + 1) * (decider + transcript)
@@ -479,11 +501,17 @@ def r_instance(room_at_2_19):
           "none of the refresh kind" + lean("V1RIdealHonest", "V1RIdealHonestExtracts")
           + "; an upper bound for one computation that is shown to exist, not an efficient "
           "prover's cost")
-    print("  with 9 children the honest prover is a function that picks no certificate among "
-          "those that exist" + lean("V1RCompleteExplicit", "V1RIdealCompleteExplicit")
+    print("  with 9 and with 10 children the honest prover is a function that picks no "
+          "certificate among those that exist"
+          + lean("V1RCompleteExplicit", "V1RIdealCompleteExplicit", "V1RCompleteExplicitTen",
+                 "V1RIdealCompleteExplicitTen")
+          + ", the audit of its data has no exception" + lean("extendOnCube")
+          + ", the honest adversary's count is the same with 10 children"
+          + lean("V1RIdealHonestTen", "V1RIdealHonestExtractsTen")
           + ", and the non-vacuity targets name the run and the honest claim"
           + lean("V1RIdealNonVacuous", "V1RCompleteNonVacuous", "V1RIdealExplicitNonVacuous",
-                 "V1RCompleteExplicitNonVacuous"))
+                 "V1RCompleteExplicitNonVacuous", "V1RIdealExplicitNonVacuousTen",
+                 "V1RCompleteExplicitNonVacuousTen"))
 
     bound = LARGEST_BOUND
     calls = r_ideal_calls(bound, bound, per_certificate, decider)

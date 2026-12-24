@@ -72,6 +72,7 @@ roots = [
   "tests.Meta.AccumulationCompiledCountAxioms",
   "tests.Meta.AccumulationCompiledParseAxioms",
   "tests.Meta.CertificateLongRunAxioms",
+  "tests.Meta.AccumulationCompiledSoundAxioms",
   "tests.Meta.CorrelatedAgreementAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",

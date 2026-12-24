@@ -9,8 +9,8 @@ import ProtogaLattice.Spec.Compression.Game.Restoration
 Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1.
 
 The terms of the error of a non-interactive scheme over the duplex sponge's permutation, each the
-bound of one lemma, and the paths of a game that a failure names. The target statement that uses
-them is `CompiledStep.CompiledTarget` (`Proofs.Accumulation.Hash.Compiled.Target`), for the
+bound of one lemma, and the paths of a game that a failure names. The theorem that uses
+`walkError` is `CompiledStep.compiled_sound` (`Proofs.Accumulation.Hash.Compiled.Sound`), for the
 concrete accumulation step.
 
 The shape follows the straight-line case of Chiesa and Orrù, "A Fiat-Shamir Transformation From

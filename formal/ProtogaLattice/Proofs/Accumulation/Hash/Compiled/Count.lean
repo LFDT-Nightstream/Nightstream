@@ -34,6 +34,7 @@ draws of the same squeeze. Each count is a bound `β` on `#(bad h x)` in the for
 * `treeError_le_mul`, `spongeError_le_mul`, `walkError_le_mul`, `mul_div_le_walkError`: each of
   `Duplex.treeError`, `Duplex.spongeError` and `Duplex.walkError` at `N ≤ B` queries is `N`
   times a rate at `B`, and the bad tuples of a draw of `b` blocks enter through their density.
+  `Duplex.walkError` is at least `N` times its collisions' rate at `N` plus that density.
 
 The shift queries are the only draw whose decoding is not a bijection: an element of `F` names
 the position `val x mod 2^ν`, and a set of `t` positions of density `ε` is named by a set of
@@ -752,9 +753,11 @@ theorem walkError_le_mul (Rr Cc b βb : ℕ) {N B : ℕ} (hN : N ≤ B) (hR : 0 
       _ ≤ δ / (1 - ((b * (B + b) : ℕ) : ℚ) / (Rr * Cc : ℕ)) :=
           div_le_div_of_nonneg_left hδ0 hpos hratio
 
-/-- `Duplex.walkError` is at least `N` times the density of the bad tuples of rates. -/
+/-- `Duplex.walkError` is at least `N` times its collisions' rate at `N` plus the density of the
+bad tuples of rates. -/
 theorem mul_div_le_walkError (Rr Cc N b βb : ℕ) (hb : 0 < b) (hR : 0 < Rr) (hC : 0 < Cc) :
-    (N : ℚ) * ((βb : ℚ) / (Rr : ℚ) ^ b) ≤ Duplex.walkError Rr Cc N b βb := by
+    (N : ℚ) * (((b * ((2 * (N + b) + 1) * Rr) : ℕ) : ℚ) / (Rr * Cc - N - b + 1 : ℕ) +
+        (βb : ℚ) / (Rr : ℚ) ^ b) ≤ Duplex.walkError Rr Cc N b βb := by
   have hRq : (0 : ℚ) < Rr := by exact_mod_cast hR
   have hCq : (0 : ℚ) < Cc := by exact_mod_cast hC
   have hD : (0 : ℚ) < (Rr * Cc - N - b + 1 : ℕ) := by exact_mod_cast Nat.succ_pos _
@@ -765,8 +768,8 @@ theorem mul_div_le_walkError (Rr Cc N b βb : ℕ) (hb : 0 < b) (hR : 0 < Rr) (h
     exact_mod_cast h
   rw [Duplex.walkError, MultiBlock.walkRate]
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-  refine le_trans ?_ (le_add_of_nonneg_left (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)))
-  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
+  refine add_le_add le_rfl ?_
+  rw [Nat.cast_mul βb, Nat.cast_pow, Nat.cast_pow,
     div_le_div_iff₀ (pow_pos hRq b) (pow_pos hD b)]
   calc (βb : ℚ) * ((Rr * Cc - N - b + 1 : ℕ) : ℚ) ^ b ≤ βb * ((Rr : ℚ) * Cc) ^ b := by
         gcongr

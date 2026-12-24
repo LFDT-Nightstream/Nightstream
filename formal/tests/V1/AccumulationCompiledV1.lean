@@ -9,8 +9,9 @@ Paper: ePrint 2025/753, Construction 10.4 and Theorem 10.3. Decision record:
 `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1. The instance of
 `CompiledStep` at DR-008's sponge of rate 12 and capacity 4 over `q = 2^64 − 59`, with the size
 hypotheses of `compiled_complete`, `compiled_reaches`, `readWord_append_ne_le`,
-`spongeEscapes_le` and `card_squeezeEvent_le` discharged, and the counting side's bound
-evaluated in exact rational arithmetic.
+`spongeEscapes_le` and `card_squeezeEvent_le` discharged, and the densities of the bad lists
+evaluated in exact rational arithmetic. `tests.V1.AccumulationCompiledSound` evaluates the error
+of `compiled_sound`.
 
 * `v1Compiled`: two trees of arity 3, digests of 4 elements and height 16 (`3^16 ≥ 2^25`), 65
   fresh words a leaf, one old accumulator, `v1StepParams`, positions named by `ZMod.val`.
@@ -26,16 +27,6 @@ evaluated in exact rational arithmetic.
 * The verifier calls the permutation at most `⌊(69κ + 475)/12⌋ + 5816` times on every proof
   (`v1Compiled_verify_queryBound`), 5953 at `κ = 17`: it rejects a proof with a path that does
   not have height 16 before it hashes a path.
-* `v1CountError N`, at most `N · v1CountRate B` for `N ≤ B ≤ 2^128` (`v1CountError_le`). At
-  `2^64` queries: the trees below `2^-125`, the capacity collisions below `2^-127`, the head's
-  collisions below `2^-117` and its bad lists below `2^-181`, a round's below `2^-126` and
-  `2^-160`, the mid's below `2^-123` and between `2^-57` and `3/4 · 2^-56`, a second round's
-  bad lists below `2^-190`.
-* `v1Compiled_countError`: `v1CountError` is the error `CompiledStep.countError` of
-  `CompiledTarget` at v1, with five capacities and the pair error `2^25/|K|`.
-* `v1CountError_le_work`: at most `N · 2^-120` up to `2^80` queries.
-  `v1CountError_tolerates`, `v1CountError_exceeds`: below `2^-64`, `2^-56`, `2^-40` at `2^56`,
-  `2^64`, `2^80` queries and above at `2^57`, `2^65`, `2^81`.
 -/
 
 namespace ProtogaLattice.Tests.AccumulationCompiledV1
@@ -272,203 +263,6 @@ theorem v1FinalDensity : (2 : ℚ) / (Q ^ 4 : ℕ) < 1 / 2 ^ 254 := by
   rw [Params.v1Modulus_eq]
   norm_num
 
-/-! ## The error at `N` queries -/
-
-/-- The terms the counting side supplies at `N` queries: `treeError` and the capacity collisions
-of `spongeError` at five roots, and `walkError` for the head squeeze of 545 blocks, a round of
-the first sum-check, the mid squeeze of 14 blocks, and a round of the second sum-check. -/
-noncomputable def v1CountError (N : ℕ) : ℚ :=
-  treeError 5 3 3 (Q ^ 4) (Q ^ 4) N + spongeError 5 0 (Q ^ 12) (Q ^ 4) N +
-    walkError (Q ^ 12) (Q ^ 4) N 545 (1633 * Q ^ 6528 * Q ^ 8) +
-    walkError (Q ^ 12) (Q ^ 4) N 1 ((33 + 2 ^ 31) * Q ^ 8) +
-    walkError (Q ^ 12) (Q ^ 4) N 14 (v1MidBound * Q ^ 4) +
-    walkError (Q ^ 12) (Q ^ 4) N 1 (2 * Q ^ 8)
-
-/-- **The target's error at v1 is `v1CountError`**: `CompiledStep.countError` at rate 12, five
-capacities and the pair error `2^25/|K|`. -/
-theorem v1Compiled_countError [Fintype K] (N : ℕ) :
-    (v1Compiled K S coords T).countError 12 ((2 : ℚ) ^ 25 / Fintype.card K) 5 N =
-      v1CountError N := by
-  have harity : max (v1Compiled K S coords T).fresh.arity (v1Compiled K S coords T).acc.arity =
-      3 := rfl
-  have hdigest : min (v1Compiled K S coords T).fresh.digest
-      (v1Compiled K S coords T).acc.digest = 4 := rfl
-  rw [CompiledStep.countError, harity, hdigest, v1Compiled_headBound, v1Compiled_roundBound,
-    v1Compiled_midBound_eq, v1Compiled_headSize, v1Compiled_midSize, v1Compiled_width,
-    card_v1Field, v1CountError]
-  simp only [squeezeError, squeezeBlocks, Nat.reduceAdd, Nat.reduceSub, Nat.reduceDiv,
-    Nat.reduceMul]
-
-/-- `treeError`'s rate per query at `B` queries. -/
-def v1TreeRate (B : ℕ) : ℚ :=
-  ((B + 5 : ℕ) : ℚ) / (Q ^ 4 - 1 : ℕ) + (((3 + 1) * B + 2 * (3 + 3) : ℕ) : ℚ) / (Q ^ 4 : ℕ)
-
-/-- The capacity collisions' rate per query at `B` queries. -/
-def v1SpongeRate (B : ℕ) : ℚ :=
-  ((B + 5 : ℕ) : ℚ) / (Q ^ 4 - 1 : ℕ) + ((0 * Q ^ 4 : ℕ) : ℚ) / (Q ^ 12 * (Q ^ 4 - 1) : ℕ)
-
-/-- The rate per query of the collisions of a draw of `b` blocks at `B` queries. -/
-def v1Collide (b B : ℕ) : ℚ :=
-  ((b * ((2 * (B + b) + 1) * Q ^ 12) : ℕ) : ℚ) / (Q ^ 12 * Q ^ 4 - B - b + 1 : ℕ)
-
-/-- The rate per query of a bad set of density `δ` in a draw of `b` blocks at `B` queries. -/
-def v1Bad (b : ℕ) (δ : ℚ) (B : ℕ) : ℚ :=
-  δ / (1 - ((b * (B + b) : ℕ) : ℚ) / (Q ^ 12 * Q ^ 4 : ℕ))
-
-/-- The rate per query of `v1CountError` at `B` queries. -/
-def v1CountRate (B : ℕ) : ℚ :=
-  v1TreeRate B + v1SpongeRate B + (v1Collide 545 B + v1Bad 545 (1633 / (Q ^ 4 : ℕ)) B) +
-    (v1Collide 1 B + v1Bad 1 (((33 + 2 ^ 31 : ℕ) : ℚ) / (Q ^ 4 : ℕ)) B) +
-    (v1Collide 14 B + v1Bad 14 v1MidDensity B) +
-    (v1Collide 1 B + v1Bad 1 (2 / (Q ^ 4 : ℕ)) B)
-
-theorem v1Modulus_pos : (0 : ℚ) < (Q : ℕ) := by
-  exact_mod_cast (Fact.out : Nat.Prime Q).pos
-
-theorem v1WalkError_le (b βb : ℕ) {N B : ℕ} (hN : N ≤ B) (hB : B ≤ 2 ^ 128) (hb : b ≤ 545)
-    {δ : ℚ} (hδ : (βb : ℚ) ≤ δ * ((Q ^ 12 : ℕ) : ℚ) ^ b) :
-    walkError (Q ^ 12) (Q ^ 4) N b βb ≤ N * (v1Collide b B + v1Bad b δ B) := by
-  have hq := (Fact.out : Nat.Prime Q).pos
-  refine walkError_le_mul _ _ b βb hN (Nat.pow_pos hq) (Nat.pow_pos hq) hδ ?_
-  have h16 : 545 * (2 ^ 128 + 545) < Q ^ 12 * Q ^ 4 := by rw [Params.v1Modulus_eq]; norm_num
-  calc b * (B + b) ≤ 545 * (2 ^ 128 + 545) := Nat.mul_le_mul hb (Nat.add_le_add hB hb)
-    _ < Q ^ 12 * Q ^ 4 := h16
-
-/-- **The counting side's error is linear in the queries.** At `N ≤ B ≤ 2^128` queries,
-`v1CountError N ≤ N · v1CountRate B`. -/
-theorem v1CountError_le {N B : ℕ} (hN : N ≤ B) (hB : B ≤ 2 ^ 128) :
-    v1CountError N ≤ N * v1CountRate B := by
-  have hq := v1Modulus_pos
-  have hhead : ((1633 * Q ^ 6528 * Q ^ 8 : ℕ) : ℚ) ≤
-      1633 / (Q ^ 4 : ℕ) * ((Q ^ 12 : ℕ) : ℚ) ^ 545 := by
-    push_cast
-    rw [div_mul_eq_mul_div, le_div_iff₀ (pow_pos hq 4)]
-    apply le_of_eq
-    ring
-  have hround : (((33 + 2 ^ 31) * Q ^ 8 : ℕ) : ℚ) ≤
-      ((33 + 2 ^ 31 : ℕ) : ℚ) / (Q ^ 4 : ℕ) * ((Q ^ 12 : ℕ) : ℚ) ^ 1 := by
-    push_cast
-    rw [div_mul_eq_mul_div, le_div_iff₀ (pow_pos hq 4)]
-    apply le_of_eq
-    ring
-  have hmid : ((v1MidBound * Q ^ 4 : ℕ) : ℚ) ≤ v1MidDensity * ((Q ^ 12 : ℕ) : ℚ) ^ 14 := by
-    have h := Nat.floor_le (mul_nonneg v1MidDensity_nonneg (pow_nonneg hq.le 164))
-    push_cast
-    calc (v1MidBound : ℚ) * (Q : ℚ) ^ 4 ≤ v1MidDensity * (Q : ℚ) ^ 164 * (Q : ℚ) ^ 4 :=
-          mul_le_mul_of_nonneg_right h (pow_nonneg hq.le 4)
-      _ = v1MidDensity * ((Q : ℚ) ^ 12) ^ 14 := by ring
-  have hfinal : ((2 * Q ^ 8 : ℕ) : ℚ) ≤ 2 / (Q ^ 4 : ℕ) * ((Q ^ 12 : ℕ) : ℚ) ^ 1 := by
-    push_cast
-    rw [div_mul_eq_mul_div, le_div_iff₀ (pow_pos hq 4)]
-    apply le_of_eq
-    ring
-  have h := add_le_add (add_le_add (add_le_add (add_le_add (add_le_add
-    (treeError_le_mul 5 3 3 (Q ^ 4) (Q ^ 4) hN) (spongeError_le_mul 5 0 (Q ^ 12) (Q ^ 4) hN))
-    (v1WalkError_le 545 _ hN hB le_rfl hhead)) (v1WalkError_le 1 _ hN hB (by norm_num) hround))
-    (v1WalkError_le 14 _ hN hB (by norm_num) hmid)) (v1WalkError_le 1 _ hN hB (by norm_num) hfinal)
-  rw [v1CountError, v1CountRate, v1TreeRate, v1SpongeRate]
-  refine h.trans (le_of_eq ?_)
-  ring
-
-/-! ## The terms at `2^64` queries -/
-
-theorem v1TreeTerm : (2 : ℚ) ^ 64 * v1TreeRate (2 ^ 64) < 1 / 2 ^ 125 := by
-  rw [v1TreeRate, Params.v1Modulus_eq]
-  norm_num
-
-theorem v1SpongeTerm : (2 : ℚ) ^ 64 * v1SpongeRate (2 ^ 64) < 1 / 2 ^ 127 := by
-  rw [v1SpongeRate, Params.v1Modulus_eq]
-  norm_num
-
-theorem v1HeadTerms :
-    (2 : ℚ) ^ 64 * v1Collide 545 (2 ^ 64) < 1 / 2 ^ 117 ∧
-      (2 : ℚ) ^ 64 * v1Bad 545 (1633 / (Q ^ 4 : ℕ)) (2 ^ 64) < 1 / 2 ^ 181 := by
-  rw [v1Collide, v1Bad, Params.v1Modulus_eq]
-  constructor <;> norm_num
-
-theorem v1RoundTerms :
-    (2 : ℚ) ^ 64 * v1Collide 1 (2 ^ 64) < 1 / 2 ^ 126 ∧
-      (2 : ℚ) ^ 64 * v1Bad 1 (((33 + 2 ^ 31 : ℕ) : ℚ) / (Q ^ 4 : ℕ)) (2 ^ 64) < 1 / 2 ^ 160 := by
-  rw [v1Collide, v1Bad, Params.v1Modulus_eq]
-  constructor <;> norm_num
-
-theorem v1MidTerms :
-    (2 : ℚ) ^ 64 * v1Collide 14 (2 ^ 64) < 1 / 2 ^ 123 ∧
-      (2 : ℚ) ^ 64 * v1Bad 14 v1MidDensity (2 ^ 64) < 3 / 4 * (1 / 2 ^ 56) ∧
-      1 / 2 ^ 57 < (2 : ℚ) ^ 64 * v1Bad 14 v1MidDensity (2 ^ 64) := by
-  rw [v1Collide, v1Bad, v1MidDensity, Params.v1Modulus_eq]
-  refine ⟨?_, ?_, ?_⟩ <;> norm_num
-
-theorem v1FinalTerm :
-    (2 : ℚ) ^ 64 * v1Bad 1 (2 / (Q ^ 4 : ℕ)) (2 ^ 64) < 1 / 2 ^ 190 := by
-  rw [v1Bad, Params.v1Modulus_eq]
-  norm_num
-
-/-! ## The queries the bound tolerates -/
-
-theorem v1CountRate_lt : v1CountRate (2 ^ 80) < 1 / 2 ^ 120 := by
-  simp only [v1CountRate, v1TreeRate, v1SpongeRate, v1Collide, v1Bad, v1MidDensity]
-  rw [Params.v1Modulus_eq]
-  norm_num
-
-/-- **120 bits of work over advantage.** Up to `2^80` queries the counting side's error is at
-most `N · 2^-120`. -/
-theorem v1CountError_le_work {N : ℕ} (hN : N ≤ 2 ^ 80) : v1CountError N ≤ N * (1 / 2 ^ 120) :=
-  (v1CountError_le hN (by norm_num)).trans
-    (mul_le_mul_of_nonneg_left v1CountRate_lt.le (Nat.cast_nonneg _))
-
-theorem v1CountError_tolerates :
-    v1CountError (2 ^ 56) < 1 / 2 ^ 64 ∧ v1CountError (2 ^ 64) < 1 / 2 ^ 56 ∧
-      v1CountError (2 ^ 80) < 1 / 2 ^ 40 := by
-  refine ⟨(v1CountError_le le_rfl (by norm_num)).trans_lt ?_,
-    (v1CountError_le le_rfl (by norm_num)).trans_lt ?_,
-    (v1CountError_le le_rfl (by norm_num)).trans_lt ?_⟩ <;>
-  · simp only [v1CountRate, v1TreeRate, v1SpongeRate, v1Collide, v1Bad, v1MidDensity]
-    rw [Params.v1Modulus_eq]
-    norm_num
-
-/-- The mid squeeze alone is `N` times its density, less one list. -/
-theorem v1CountError_ge (N : ℕ) : N * (v1MidDensity - 1 / (Q : ℚ) ^ 164) ≤ v1CountError N := by
-  have hq := v1Modulus_pos
-  have hqn := (Fact.out : Nat.Prime Q).pos
-  have hmid := mul_div_le_walkError (Q ^ 12) (Q ^ 4) N 14 (v1MidBound * Q ^ 4) (by norm_num)
-    (Nat.pow_pos hqn) (Nat.pow_pos hqn)
-  have hfloor : v1MidDensity * (Q : ℚ) ^ 164 < v1MidBound + 1 := Nat.lt_floor_add_one _
-  have hshare : v1MidDensity - 1 / (Q : ℚ) ^ 164 ≤
-      ((v1MidBound * Q ^ 4 : ℕ) : ℚ) / ((Q ^ 12 : ℕ) : ℚ) ^ 14 := by
-    have h164 : (0 : ℚ) < (Q : ℚ) ^ 164 := pow_pos hq 164
-    have heq : ((v1MidBound * Q ^ 4 : ℕ) : ℚ) / ((Q ^ 12 : ℕ) : ℚ) ^ 14 =
-        (v1MidBound : ℚ) / (Q : ℚ) ^ 164 := by
-      push_cast
-      rw [div_eq_div_iff (by positivity) (by positivity)]
-      ring
-    rw [heq, le_div_iff₀ h164, sub_mul, one_div, inv_mul_cancel₀ h164.ne']
-    linarith
-  have htree : 0 ≤ treeError 5 3 3 (Q ^ 4) (Q ^ 4) N := by
-    unfold treeError
-    positivity
-  have hsponge : 0 ≤ spongeError 5 0 (Q ^ 12) (Q ^ 4) N := by
-    unfold spongeError
-    positivity
-  have hwalk : ∀ b βb, 0 ≤ walkError (Q ^ 12) (Q ^ 4) N b βb := fun b βb =>
-    mul_nonneg (Nat.cast_nonneg _) (MultiBlock.walkRate_nonneg _ _ _ _ _ _)
-  have hN := mul_le_mul_of_nonneg_left hshare (Nat.cast_nonneg N)
-  have key : ∀ a b c d e f : ℚ, 0 ≤ a → 0 ≤ b → 0 ≤ c → 0 ≤ d → 0 ≤ f →
-      e ≤ a + b + c + d + e + f := by
-    intros
-    linarith
-  exact (hN.trans hmid).trans
-    (key _ _ _ _ _ _ htree hsponge (hwalk _ _) (hwalk _ _) (hwalk _ _))
-
-/-- One more doubling of the queries passes each threshold of `v1CountError_tolerates`. -/
-theorem v1CountError_exceeds :
-    1 / 2 ^ 64 < v1CountError (2 ^ 57) ∧ 1 / 2 ^ 56 < v1CountError (2 ^ 65) ∧
-      1 / 2 ^ 40 < v1CountError (2 ^ 81) := by
-  refine ⟨lt_of_lt_of_le ?_ (v1CountError_ge _), lt_of_lt_of_le ?_ (v1CountError_ge _),
-    lt_of_lt_of_le ?_ (v1CountError_ge _)⟩ <;>
-  · rw [v1MidDensity, Params.v1Modulus_eq]
-    norm_num
-
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_code
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_freshLeaves
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_accLeaves
@@ -497,20 +291,5 @@ theorem v1CountError_exceeds :
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1RoundDensity
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1MidDensity_bounds
 #audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1FinalDensity
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_countError
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Modulus_pos
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1WalkError_le
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountError_le
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1TreeTerm
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1SpongeTerm
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1HeadTerms
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1RoundTerms
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1MidTerms
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1FinalTerm
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountRate_lt
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountError_le_work
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountError_tolerates
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountError_ge
-#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1CountError_exceeds
 
 end ProtogaLattice.Tests.AccumulationCompiledV1

@@ -1,0 +1,21 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Sound
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the knowledge soundness of the compiled accumulation step -/
+
+#audit_axioms ProtogaLattice.RoK.permEscapeSum_mono
+#audit_axioms ProtogaLattice.RoK.permEscapeSum_add
+#audit_axioms ProtogaLattice.RoK.permEscapeSum_fiber_le
+#audit_axioms ProtogaLattice.RoK.quad_div_le_mul
+#audit_axioms ProtogaLattice.RoK.Duplex.walkError_bounds_of_pos
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.le_squeezeBlocks_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.squeezeBlocks_pos
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.squeezeError_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_roots_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.compiledEscBound_mono
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.compiledEscSum_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.compiledEscSum_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.soundError_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_visits_stageBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_fails_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.compiled_sound

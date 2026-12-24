@@ -17,8 +17,7 @@ degree 4 over `F_q`, and never divides. In a circuit `K` is `Exec.Fq4`.
   `v⁴ = r`. Columns `n, …, n + 3` hold the product's coordinates and `n + 4, n + 5, n + 6` the
   coefficients `c₄, c₅, c₆` of `C`. Row `t`, for `t = 0, …, 5`, is `X(t) · Y(t) = C(t)`, and the
   last row is `x₃ · y₃ = c₆`. Seven values determine `C`, since `0, …, 5` are distinct modulo a
-  prime `q > 5` (`cubic_solve`). The product has bilinear rank 7 over `F_q`, so no gadget of
-  one product a row takes fewer rows.
+  prime `q > 5` (`cubic_solve`).
 * `kScaleFC e x`: `e · x` for a form `e` of `F_q`, 4 columns and 4 rows.
 * `kEScaleFC r e x`: `e · x` for `e` in `E`, two products in `E`, 6 columns and 6 rows.
 * `kEqFC x y`: `x = y`, 4 rows and no column.

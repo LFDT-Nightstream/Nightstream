@@ -8,8 +8,9 @@ light update has no column, and the refresh update fills its columns from a cert
 the specification's compiled verifier accepts on Poseidon2 (`SideGadget.Fills`).
 
 * `lightSide_fills`: the light update fills its columns.
-* `refreshMidFC_pre`: the precondition of the refresh update, from its two checks on values and
-  an accepted certificate that the input names.
+* `refreshCoreFC_pre`, `refreshMidFC_pre`: the precondition of the refresh update without a
+  check, from its two checks on values and the precondition of the rows that come last, and of
+  the deployed one, from an accepted certificate that the input names.
 * `kVals`, `claimVals`, `instVals`, `certVals`: a certificate's values on its columns.
 * `certOf_names`: columns that hold `certVals` name the certificate.
 * `certStmt`, `refreshMv`: the statement of a certificate on values, and the side state that the
@@ -50,76 +51,73 @@ variable {r : ℕ} [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)]
   {m' κ' k' ν lam l₂ sp tq ρ : ℕ}
   {Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 m' κ' k' ν lam l₂ sp tq ρ}
 
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
 set_option maxHeartbeats 1600000 in
 set_option maxRecDepth 20000 in
-/-- **The precondition of the refresh update**: when `e ≠ 0` the chain digest of the
-certificate's public inputs is `pa`, when `e` and the selected flag are not `0` the digest of
-the certificate's old accumulator is the selected accumulator digest, and the compiled verifier
-accepts the certificate that the input names. -/
-theorem refreshMidFC_pre (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    (hold : 0 < l₂) {I : AccVerifierIn Z} {p e : Lin Q} {sel : Fin 13 → Lin Q}
-    {pa : Fin 4 → Lin Q} {m : ℕ} {env : Env Q} (hI : I.DependsBelow m) (hp : p.DependsBelow m)
+/-- **The precondition of the refresh update without a check**: when `e ≠ 0` the chain digest of
+the public inputs is `pa`, when `e` and the selected flag are not `0` the digest of the old
+accumulator's elements is the selected accumulator digest, and `V` has its assumptions and its
+precondition from every later start at every assignment that agrees below `m`. -/
+theorem refreshCoreFC_pre {w κ' d m' ν : ℕ} (T : RConsts) {xs : Fin w → Fin κ' → Lin Q}
+    {old new : AccInstForms d m' κ' ν} {V : FormalCircuit Q Unit} {p e : Lin Q}
+    {sel : Fin 13 → Lin Q} {pa : Fin 4 → Lin Q} {m : ℕ} {env : Env Q}
+    (hxs : ∀ j c, (xs j c).DependsBelow m) (hold : old.DependsBelow m)
+    (hnew : new.DependsBelow m) (hVA : ∀ k, m ≤ k → V.Assumptions k) (hp : p.DependsBelow m)
     (he : e.DependsBelow m) (hsel : ∀ j, (sel j).DependsBelow m)
     (hpa : ∀ j, (pa j).DependsBelow m)
     (h1 : e.eval env = 0 ∨ chainVal T.pend T.pnone
-      (List.ofFn fun j => List.ofFn fun c => (I.xs j c).eval env) = fun j => (pa j).eval env)
+      (List.ofFn fun j => List.ofFn fun c => (xs j c).eval env) = fun j => (pa j).eval env)
     (h2 : e.eval env * (sideFlag sel).eval env = 0 ∨
       Duplex.digestOf (Duplex.hash Duplex.v1 T.acc
-        ((Z.encAcc ((I.olds ⟨0, hold⟩).read env)).map ofZ) 4) =
+        ((List.ofFn old.root ++ old.claim.enc).map (·.eval env)) 4) =
         fun j => (sideHacc sel j).eval env)
-    (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
-    (refreshMidFC T A η₀ hold I p e sel pa).Pre m env := by
-  have hA := (refreshMidFC_assume T A η₀ hold H.bits hI hp he hsel hpa).1
+    (hV : ∀ k E, m ≤ k → (∀ i < m, E i = env i) → V.Pre k E) :
+    (refreshCoreFC T xs old new V p e sel pa).Pre m env := by
+  have hA := (refreshCoreFC_assume T hxs hold hnew hVA hp he hsel hpa).1
   have hfl : (sideFlag sel).DependsBelow m := hsel _
   have hha : ∀ j, (sideHacc sel j).DependsBelow m := fun j => hsel _
-  unfold refreshMidFC at hA ⊢
-  have a1 := (chainFC_assume T.pend ((List.ofFn I.xs).map List.ofFn) (constForms T.pnone) m
+  unfold refreshCoreFC at hA ⊢
+  have a1 := (chainFC_assume T.pend ((List.ofFn xs).map List.ofFn) (constForms T.pnone) m
     (fun j => Lin.dependsBelow_ofConst _ _) fun x hx f hf => by
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hy
       obtain ⟨c, rfl⟩ := List.mem_ofFn.mp hf
-      exact hI.xs j c).2
+      exact hxs j c).2
   refine FormalCircuit.andThen_pre_of hA.1 (chainFC_noPre _ _ _ _ _) fun E₁ hs₁ hag₁ => ?_
   have e1 := chainFC_sound _ _ _ hs₁
   have hA₁ := hA.2
-  have hm₁ := (chainFC T.pend (constForms T.pnone) ((List.ofFn I.xs).map List.ofFn)).le_next m
+  have hm₁ := (chainFC T.pend (constForms T.pnone) ((List.ofFn xs).map List.ofFn)).le_next m
   clear hA hs₁
   generalize (chainFC T.pend (constForms T.pnone)
-    ((List.ofFn I.xs).map List.ofFn)).main.output m = cd at *
+    ((List.ofFn xs).map List.ofFn)).main.output m = cd at *
   generalize (chainFC T.pend (constForms T.pnone)
-    ((List.ofFn I.xs).map List.ofFn)).main.next m = m₁ at *
+    ((List.ofFn xs).map List.ofFn)).main.next m = m₁ at *
   have hcd₁ : (fun j => (cd j).eval E₁) = chainVal T.pend T.pnone
-      (List.ofFn fun j => List.ofFn fun c => (I.xs j c).eval env) := by
-    rw [e1, show (fun j => List.ofFn fun c => (I.xs j c).eval env) =
-      fun j => List.ofFn fun c => (I.xs j c).eval E₁ from
-        funext fun j => congrArg List.ofFn (funext fun c => (hI.xs j c _ _ hag₁).symm)]
+      (List.ofFn fun j => List.ofFn fun c => (xs j c).eval env) := by
+    rw [e1, show (fun j => List.ofFn fun c => (xs j c).eval env) =
+      fun j => List.ofFn fun c => (xs j c).eval E₁ from
+        funext fun j => congrArg List.ofFn (funext fun c => (hxs j c _ _ hag₁).symm)]
     simp only [constForms, Lin.eval_ofConst, List.map_ofFn, Function.comp_def]
   have a2 := (digestFC_assume (tag := T.acc)
-    (xs := List.ofFn (I.olds ⟨0, hold⟩).root ++ (I.olds ⟨0, hold⟩).claim.enc) (n := m₁)
-    (accInst_depends ((hI.mono hm₁).olds ⟨0, hold⟩))).2
+    (xs := List.ofFn old.root ++ old.claim.enc) (n := m₁)
+    (accInst_depends (AccInstForms.DependsBelow.mono hold hm₁))).2
   refine FormalCircuit.andThen_pre_of hA₁.1 (digestFC_noPre _ _ _ _) fun E₂ hs₂ hag₂ => ?_
   have e2 := digestFC_sound _ _ hs₂
   have hA₂ := hA₁.2
-  have hm₂ := (digestFC T.acc (List.ofFn (I.olds ⟨0, hold⟩).root ++
-    (I.olds ⟨0, hold⟩).claim.enc)).le_next m₁
+  have hm₂ := (digestFC T.acc (List.ofFn old.root ++ old.claim.enc)).le_next m₁
   have hE₂ : ∀ i < m, E₂ i = env i := agree_trans (agree_le hag₂ hm₁) hag₁
   clear hA₁ hs₂
-  generalize (digestFC T.acc (List.ofFn (I.olds ⟨0, hold⟩).root ++
-    (I.olds ⟨0, hold⟩).claim.enc)).main.output m₁ = ho at *
-  generalize (digestFC T.acc (List.ofFn (I.olds ⟨0, hold⟩).root ++
-    (I.olds ⟨0, hold⟩).claim.enc)).main.next m₁ = m₂ at *
-  have hrd : (I.olds ⟨0, hold⟩).read E₂ = ((I.olds ⟨0, hold⟩).read env :
-      AccInstance (Fin Z.acc.digest → ZMod Q) (Fq4 Q r) m' κ' ν) :=
-    congrArg (fun x : Z.Statement => x.olds ⟨0, hold⟩) (hI.reads hE₂).1
+  generalize (digestFC T.acc (List.ofFn old.root ++ old.claim.enc)).main.output m₁ = ho at *
+  generalize (digestFC T.acc (List.ofFn old.root ++ old.claim.enc)).main.next m₁ = m₂ at *
   have hho₂ : (fun j => (ho j).eval E₂) = Duplex.digestOf (Duplex.hash Duplex.v1 T.acc
-      ((Z.encAcc ((I.olds ⟨0, hold⟩).read env)).map ofZ) 4) := by
-    rw [e2, accInst_map_eval H.coords, hrd]
+      ((List.ofFn old.root ++ old.claim.enc).map (·.eval env)) 4) := by
+    rw [e2, List.map_congr_left fun f hf => accInst_depends hold f hf _ _ hE₂]
   refine FormalCircuit.andThen_pre_of hA₂.1 (digestFC_noPre _ _ _ _) fun E₃ _ hag₃ => ?_
   have hA₃ := hA₂.2
-  have hm₃ := (digestFC T.acc (List.ofFn I.new.root ++ I.new.claim.enc)).le_next m₂
+  have hm₃ := (digestFC T.acc (List.ofFn new.root ++ new.claim.enc)).le_next m₂
   clear hA₂
-  generalize (digestFC T.acc (List.ofFn I.new.root ++ I.new.claim.enc)).main.output m₂ = hn at *
-  generalize (digestFC T.acc (List.ofFn I.new.root ++ I.new.claim.enc)).main.next m₂ = m₃ at *
+  generalize (digestFC T.acc (List.ofFn new.root ++ new.claim.enc)).main.output m₂ = hn at *
+  generalize (digestFC T.acc (List.ofFn new.root ++ new.claim.enc)).main.next m₂ = m₃ at *
   refine FormalCircuit.andThen_pre_of hA₃.1 (digestFC_noPre _ _ _ _) fun E₄ _ hag₄ => ?_
   have hA₄ := hA₃.2
   have hm₄ := (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
@@ -172,7 +170,29 @@ theorem refreshMidFC_pre (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H :
   have h₀₇ := le_trans h₀₅ (le_trans hm₆ hm₇)
   have hE₇ : ∀ i < m, E₇ i = env i :=
     agree_trans (agree_le hag₇ (le_trans h₀₅ hm₆)) hE₆
-  exact accVerifierFC_pre A H (hI.mono h₀₇) (hI.accepts hE₇ hacc)
+  exact hV _ _ h₀₇ hE₇
+
+/-- **The precondition of the refresh update**: when `e ≠ 0` the chain digest of the
+certificate's public inputs is `pa`, when `e` and the selected flag are not `0` the digest of
+the certificate's old accumulator is the selected accumulator digest, and the compiled verifier
+accepts the certificate that the input names. -/
+theorem refreshMidFC_pre (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
+    (hold : 0 < l₂) {I : AccVerifierIn Z} {p e : Lin Q} {sel : Fin 13 → Lin Q}
+    {pa : Fin 4 → Lin Q} {m : ℕ} {env : Env Q} (hI : I.DependsBelow m) (hp : p.DependsBelow m)
+    (he : e.DependsBelow m) (hsel : ∀ j, (sel j).DependsBelow m)
+    (hpa : ∀ j, (pa j).DependsBelow m)
+    (h1 : e.eval env = 0 ∨ chainVal T.pend T.pnone
+      (List.ofFn fun j => List.ofFn fun c => (I.xs j c).eval env) = fun j => (pa j).eval env)
+    (h2 : e.eval env * (sideFlag sel).eval env = 0 ∨
+      Duplex.digestOf (Duplex.hash Duplex.v1 T.acc
+        ((Z.encAcc ((I.olds ⟨0, hold⟩).read env)).map ofZ) 4) =
+        fun j => (sideHacc sel j).eval env)
+    (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
+    (refreshMidFC T A η₀ hold I p e sel pa).Pre m env :=
+  refreshCoreFC_pre T hI.xs (hI.olds ⟨0, hold⟩) hI.new
+    (fun _ hk => accVerifierFC_assume A η₀ H.bits (hI.mono hk)) hp he hsel hpa h1
+    (by rw [accInst_map_eval H.coords]; exact h2)
+    fun _ _ hk hE => accVerifierFC_pre A H (hI.mono hk) (hI.accepts hE hacc)
 
 /-! ## A certificate's values on its columns -/
 

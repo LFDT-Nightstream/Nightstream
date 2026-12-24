@@ -831,80 +831,52 @@ variable [Fact (TowerNonSquare Q r)] {m' κ' k' ν lam l₂ sp tq ρ : ℕ}
   {Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 m' κ' k' ν lam l₂ sp tq ρ}
 
 omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
-theorem kOfVec_depends {f : Fin 4 → Lin Q} {k : ℕ} (h : ∀ i, (f i).DependsBelow k) :
-    (kOfVec f).DependsBelow k :=
-  ⟨⟨h 0, h 1⟩, ⟨h 2, h 3⟩⟩
+theorem AccInstForms.DependsBelow.mono {d m' κ' ν : ℕ} {a : AccInstForms d m' κ' ν} {n n' : ℕ}
+    (h : a.DependsBelow n) (hn : n ≤ n') : a.DependsBelow n' :=
+  ⟨fun j => (h.1 j).mono hn, h.2.mono hn⟩
 
 omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
-theorem claimOf_depends {m κ ν : ℕ}
-    {c : (Fin ν → Fin 4 → Lin Q) × (Fin 4 → Lin Q) × (Fin m → Fin 4 → Lin Q) ×
-      (Fin κ → Fin 4 → Lin Q) × (Fin 4 → Lin Q)} {k : ℕ}
-    (h : (claimRaw m κ ν).Depends c k) : (claimOf c).DependsBelow k :=
-  ⟨fun i => kOfVec_depends (h.1 i), kOfVec_depends h.2.1, fun i => kOfVec_depends (h.2.2.1 i),
-    fun i => kOfVec_depends (h.2.2.2.1 i), kOfVec_depends h.2.2.2.2⟩
-
-omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
-theorem instOf_depends {d m κ ν : ℕ}
-    {a : (Fin d → Lin Q) × (Fin ν → Fin 4 → Lin Q) × (Fin 4 → Lin Q) × (Fin m → Fin 4 → Lin Q) ×
-      (Fin κ → Fin 4 → Lin Q) × (Fin 4 → Lin Q)} {k : ℕ}
-    (h : (instRaw d m κ ν).Depends a k) : (instOf a).DependsBelow k :=
-  ⟨h.1, claimOf_depends h.2⟩
-
-variable (Z) in
-/-- The compiled verifier's input from a certificate's columns depends only on those columns. -/
-theorem certOf_depends (c : ℕ) : (certOf Z c).DependsBelow (c + (certRaw Z).width) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := (certRaw Z).depends c
-  exact
-    { xs := h1
-      freshRoot := h2
-      olds := fun i => instOf_depends (h3 i)
-      new := instOf_depends h4
-      μs := fun j => kOfVec_depends (h5 j)
-      first := fun j d => kOfVec_depends (h6 j d)
-      ν₀ := kOfVec_depends h7
-      second := fun j d => kOfVec_depends (h8 j d)
-      freshLeaf := h9
-      freshKids := h10
-      oldLeaf := h11
-      oldKids := h12 }
-
-theorem accInst_depends {a : AccInstForms Z.acc.digest m' κ' ν} {k : ℕ} (h : a.DependsBelow k) :
-    ∀ f ∈ List.ofFn a.root ++ a.claim.enc, f.DependsBelow k := by
+theorem accInst_depends {d m' κ' ν : ℕ} {a : AccInstForms d m' κ' ν} {k : ℕ}
+    (h : a.DependsBelow k) : ∀ f ∈ List.ofFn a.root ++ a.claim.enc, f.DependsBelow k := by
   intro f hf
   rcases List.mem_append.mp hf with hf | hf
   · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hf
     exact h.1 j
   · exact h.2.mem_enc hf
 
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
 set_option maxRecDepth 20000 in
-theorem refreshMidFC_assume (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
-    (hν : ν ≤ 64) {I : AccVerifierIn Z} {p e : Lin Q} {sel : Fin 13 → Lin Q}
-    {pa : Fin 4 → Lin Q} {m : ℕ} (hI : I.DependsBelow m) (hp : p.DependsBelow m)
+/-- The assumptions of the refresh update without a check hold for inputs that depend only on
+the columns below its start, when those of `V` hold from every later start. -/
+theorem refreshCoreFC_assume {w κ' d m' ν : ℕ} (T : RConsts) {xs : Fin w → Fin κ' → Lin Q}
+    {old new : AccInstForms d m' κ' ν} {V : FormalCircuit Q Unit} {p e : Lin Q}
+    {sel : Fin 13 → Lin Q} {pa : Fin 4 → Lin Q} {m : ℕ} (hxs : ∀ j c, (xs j c).DependsBelow m)
+    (hold : old.DependsBelow m) (hnew : new.DependsBelow m)
+    (hV : ∀ k, m ≤ k → V.Assumptions k) (hp : p.DependsBelow m)
     (he : e.DependsBelow m) (hsel : ∀ j, (sel j).DependsBelow m)
     (hpa : ∀ j, (pa j).DependsBelow m) :
-    (refreshMidFC T A η₀ hold I p e sel pa).Assumptions m ∧
-      MidOutDepends ((refreshMidFC T A η₀ hold I p e sel pa).main.output m)
-        ((refreshMidFC T A η₀ hold I p e sel pa).main.next m) := by
-  unfold refreshMidFC
-  have a1 := chainFC_assume T.pend ((List.ofFn I.xs).map List.ofFn) (constForms T.pnone) m
+    (refreshCoreFC T xs old new V p e sel pa).Assumptions m ∧
+      MidOutDepends ((refreshCoreFC T xs old new V p e sel pa).main.output m)
+        ((refreshCoreFC T xs old new V p e sel pa).main.next m) := by
+  unfold refreshCoreFC
+  have a1 := chainFC_assume T.pend ((List.ofFn xs).map List.ofFn) (constForms T.pnone) m
     (fun j => Lin.dependsBelow_ofConst _ _) fun x hx f hf => by
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hy
       obtain ⟨c, rfl⟩ := List.mem_ofFn.mp hf
-      exact hI.xs j c
+      exact hxs j c
   refine FormalCircuit.andThen_assume
     (D₁ := fun (g : Fin 4 → Lin Q) k => ∀ j, (g j).DependsBelow k) (D₂ := MidOutDepends) a1
     fun cd m₁ h₁ hcd => ?_
   have a2 := digestFC_assume (tag := T.acc)
-    (xs := List.ofFn (I.olds ⟨0, hold⟩).root ++ (I.olds ⟨0, hold⟩).claim.enc) (n := m₁)
-    (accInst_depends ((hI.mono h₁).olds ⟨0, hold⟩))
+    (xs := List.ofFn old.root ++ old.claim.enc) (n := m₁) (accInst_depends (AccInstForms.DependsBelow.mono hold h₁))
   refine FormalCircuit.andThen_assume
     (D₁ := fun (g : Fin 4 → Lin Q) k => (∀ j, (g j).DependsBelow k) ∧ m₁ ≤ k)
     (D₂ := MidOutDepends) ⟨a2.1, a2.2, FormalCircuit.le_next _ _⟩ fun ho m₂ _ hho => ?_
   obtain ⟨hho, h₂'⟩ := hho
   have h₂ := le_trans h₁ h₂'
-  have a3 := digestFC_assume (tag := T.acc) (xs := List.ofFn I.new.root ++ I.new.claim.enc)
-    (n := m₂) (accInst_depends (hI.mono h₂).new)
+  have a3 := digestFC_assume (tag := T.acc) (xs := List.ofFn new.root ++ new.claim.enc)
+    (n := m₂) (accInst_depends (AccInstForms.DependsBelow.mono hnew h₂))
   refine FormalCircuit.andThen_assume
     (D₁ := fun (g : Fin 4 → Lin Q) k => (∀ j, (g j).DependsBelow k) ∧ m₂ ≤ k)
     (D₂ := MidOutDepends) ⟨a3.1, a3.2, FormalCircuit.le_next _ _⟩ fun hn m₃ _ hhn => ?_
@@ -944,14 +916,153 @@ theorem refreshMidFC_assume (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (
   refine FormalCircuit.andThen_assume (D₁ := fun _ k => m₆ ≤ k) (D₂ := MidOutDepends)
     ⟨a7, FormalCircuit.le_next _ _⟩ fun _ m₇ _ h₇' => ?_
   have h₇ := le_trans h₆ h₇'
-  have hn := (accVerifierFC A η₀ I).le_next m₇
-  have c₇ : m₄ ≤ (accVerifierFC A η₀ I).main.next m₇ :=
-    le_trans h₅' (le_trans h₆' (le_trans h₇' hn))
-  exact ⟨accVerifierFC_assume A η₀ hν (hI.mono h₇),
+  have hn := V.le_next m₇
+  have c₇ : m₄ ≤ V.main.next m₇ := le_trans h₅' (le_trans h₆' (le_trans h₇' hn))
+  exact ⟨hV m₇ h₇,
     sideOf_depends (fun _ => Lin.dependsBelow_ofConst _ _) (Lin.dependsBelow_ofConst _ _)
       (fun j => (hhn j).mono (le_trans h₄' c₇)) fun j => (hex j).mono c₇,
     fun j => (hcd j).mono (le_trans c₄ c₇), fun j => (hho j).mono (le_trans h₃' (le_trans h₄' c₇)),
     fun j => (hhn j).mono (le_trans h₄' c₇)⟩
+
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+/-- **The rows of the refresh update without a check**: the statement's digests are the chain
+digest of the public inputs and the accumulator hashes of the old and the new accumulator's
+elements; the side state after the fold has the empty pending digest, the flag `1` with the new
+digest, and the export hash of the statement after the selected export digest; with `e = 1` the
+statement's pending digest is `pa` and, with the selected flag `1`, its old digest is the
+selected accumulator digest; and the rows of `V` hold from some start. -/
+theorem refreshCoreFC_sound {w κ' d m' ν : ℕ} (T : RConsts) (xs : Fin w → Fin κ' → Lin Q)
+    (old new : AccInstForms d m' κ' ν) (V : FormalCircuit Q Unit) (p e : Lin Q)
+    (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) {m : ℕ} {env : Env Q}
+    (h : (refreshCoreFC T xs old new V p e sel pa).Spec m env) :
+    (fun j => (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.pend j).eval env) =
+        chainVal T.pend T.pnone (List.ofFn fun j => List.ofFn fun c => (xs j c).eval env) ∧
+      (fun j => (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.old j).eval env) =
+        Duplex.digestOf (Duplex.hash Duplex.v1 T.acc
+          ((List.ofFn old.root ++ old.claim.enc).map (·.eval env)) 4) ∧
+      (fun j => (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.new j).eval env) =
+        Duplex.digestOf (Duplex.hash Duplex.v1 T.acc
+          ((List.ofFn new.root ++ new.claim.enc).map (·.eval env)) 4) ∧
+      (∃ ex : Fin 4 → Lin Q,
+        ((refreshCoreFC T xs old new V p e sel pa).main.output m).1 =
+          sideOf (constForms T.pnone) (Lin.ofConst 1)
+            ((refreshCoreFC T xs old new V p e sel pa).main.output m).2.new ex ∧
+        (fun j => (ex j).eval env) = Duplex.digestOf (Duplex.hash Duplex.v1 T.exp
+          (1 :: p.eval env :: (List.ofFn (fun j => (sideExp sel j).eval env) ++
+            (List.ofFn (fun j =>
+                (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.pend j).eval env) ++
+              (List.ofFn (fun j =>
+                (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.old j).eval env) ++
+              List.ofFn fun j =>
+                (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.new j).eval
+                  env)))) 4)) ∧
+      (e.eval env = 1 → ∀ j,
+        (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.pend j).eval env =
+          (pa j).eval env) ∧
+      (e.eval env = 1 → (sideFlag sel).eval env = 1 → ∀ j,
+        (((refreshCoreFC T xs old new V p e sel pa).main.output m).2.old j).eval env =
+          (sideHacc sel j).eval env) ∧
+      ∃ k, V.Spec k env := by
+  unfold refreshCoreFC at h ⊢
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
+  simp only [FormalCircuit.andThen_output, FormalCircuit.mapOut_output]
+  have e1 := chainFC_sound _ _ _ h1
+  clear h1
+  generalize (chainFC T.pend (constForms T.pnone)
+    ((List.ofFn xs).map List.ofFn)).main.output m = cd at *
+  generalize (chainFC T.pend (constForms T.pnone)
+    ((List.ofFn xs).map List.ofFn)).main.next m = m₁ at *
+  have e2 := digestFC_sound _ _ h2
+  clear h2
+  generalize (digestFC T.acc (List.ofFn old.root ++ old.claim.enc)).main.output m₁ = ho at *
+  generalize (digestFC T.acc (List.ofFn old.root ++ old.claim.enc)).main.next m₁ = m₂ at *
+  have e3 := digestFC_sound _ _ h3
+  clear h3
+  generalize (digestFC T.acc (List.ofFn new.root ++ new.claim.enc)).main.output m₂ = hn at *
+  generalize (digestFC T.acc (List.ofFn new.root ++ new.claim.enc)).main.next m₂ = m₃ at *
+  have e4 := digestFC_sound _ _ h4
+  clear h4
+  generalize (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
+    (List.ofFn cd ++ (List.ofFn ho ++ List.ofFn hn))))).main.output m₃ = ex at *
+  generalize (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
+    (List.ofFn cd ++ (List.ofFn ho ++ List.ofFn hn))))).main.next m₃ = m₄ at *
+  have c5 := forFC_spec () (fun j : Fin 4 => condEqCircuit e (cd j) (pa j)) h5
+  clear h5
+  generalize (forFC () fun j : Fin 4 => condEqCircuit e (cd j) (pa j)).main.next m₄ = m₅ at *
+  have e6 : ((selectCircuit e (sideFlag sel) 0).main.output m₅).eval env =
+      (0 : Lin Q).eval env + e.eval env * ((sideFlag sel).eval env - (0 : Lin Q).eval env) := h6
+  clear h6
+  generalize (selectCircuit e (sideFlag sel) 0).main.output m₅ = ef at *
+  generalize (selectCircuit e (sideFlag sel) 0).main.next m₅ = m₆ at *
+  have c7 := forFC_spec () (fun j : Fin 4 => condEqCircuit ef (ho j) (sideHacc sel j)) h7
+  clear h7
+  generalize (forFC () fun j : Fin 4 =>
+    condEqCircuit ef (ho j) (sideHacc sel j)).main.next m₆ = m₇ at *
+  refine ⟨?_, e2, e3, ⟨ex, rfl, ?_⟩, fun he j => ?_, fun he hf j => ?_, m₇, h8⟩
+  · rw [e1]
+    simp only [constForms, Lin.eval_ofConst, List.map_ofFn, Function.comp_def]
+  · rw [e4]
+    simp only [List.map_cons, List.map_append, List.map_ofFn, Lin.eval_ofConst]
+    rfl
+  · obtain ⟨_, hj⟩ := c5 j
+    rcases hj with h0 | h0
+    · exact absurd (he.symm.trans h0) one_ne_zero_Q
+    · exact h0
+  · obtain ⟨_, hj⟩ := c7 j
+    rcases hj with h0 | h0
+    · rw [e6, he, hf, Lin.eval_zero, sub_zero, one_mul, zero_add] at h0
+      exact absurd h0 one_ne_zero_Q
+    · exact h0
+
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+theorem kOfVec_depends {f : Fin 4 → Lin Q} {k : ℕ} (h : ∀ i, (f i).DependsBelow k) :
+    (kOfVec f).DependsBelow k :=
+  ⟨⟨h 0, h 1⟩, ⟨h 2, h 3⟩⟩
+
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+theorem claimOf_depends {m κ ν : ℕ}
+    {c : (Fin ν → Fin 4 → Lin Q) × (Fin 4 → Lin Q) × (Fin m → Fin 4 → Lin Q) ×
+      (Fin κ → Fin 4 → Lin Q) × (Fin 4 → Lin Q)} {k : ℕ}
+    (h : (claimRaw m κ ν).Depends c k) : (claimOf c).DependsBelow k :=
+  ⟨fun i => kOfVec_depends (h.1 i), kOfVec_depends h.2.1, fun i => kOfVec_depends (h.2.2.1 i),
+    fun i => kOfVec_depends (h.2.2.2.1 i), kOfVec_depends h.2.2.2.2⟩
+
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+theorem instOf_depends {d m κ ν : ℕ}
+    {a : (Fin d → Lin Q) × (Fin ν → Fin 4 → Lin Q) × (Fin 4 → Lin Q) × (Fin m → Fin 4 → Lin Q) ×
+      (Fin κ → Fin 4 → Lin Q) × (Fin 4 → Lin Q)} {k : ℕ}
+    (h : (instRaw d m κ ν).Depends a k) : (instOf a).DependsBelow k :=
+  ⟨h.1, claimOf_depends h.2⟩
+
+variable (Z) in
+/-- The compiled verifier's input from a certificate's columns depends only on those columns. -/
+theorem certOf_depends (c : ℕ) : (certOf Z c).DependsBelow (c + (certRaw Z).width) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := (certRaw Z).depends c
+  exact
+    { xs := h1
+      freshRoot := h2
+      olds := fun i => instOf_depends (h3 i)
+      new := instOf_depends h4
+      μs := fun j => kOfVec_depends (h5 j)
+      first := fun j d => kOfVec_depends (h6 j d)
+      ν₀ := kOfVec_depends h7
+      second := fun j d => kOfVec_depends (h8 j d)
+      freshLeaf := h9
+      freshKids := h10
+      oldLeaf := h11
+      oldKids := h12 }
+
+set_option maxRecDepth 20000 in
+theorem refreshMidFC_assume (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
+    (hν : ν ≤ 64) {I : AccVerifierIn Z} {p e : Lin Q} {sel : Fin 13 → Lin Q}
+    {pa : Fin 4 → Lin Q} {m : ℕ} (hI : I.DependsBelow m) (hp : p.DependsBelow m)
+    (he : e.DependsBelow m) (hsel : ∀ j, (sel j).DependsBelow m)
+    (hpa : ∀ j, (pa j).DependsBelow m) :
+    (refreshMidFC T A η₀ hold I p e sel pa).Assumptions m ∧
+      MidOutDepends ((refreshMidFC T A η₀ hold I p e sel pa).main.output m)
+        ((refreshMidFC T A η₀ hold I p e sel pa).main.next m) :=
+  refreshCoreFC_assume T hI.xs (hI.olds ⟨0, hold⟩) hI.new
+    (fun _ hk => accVerifierFC_assume A η₀ hν (hI.mono hk)) hp he hsel hpa
 
 /-- **The refresh kind's update of the side state** on a certificate of the compiled step `Z`,
 whose columns are its input. -/
@@ -1014,61 +1125,10 @@ theorem refreshMidFC_sound (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H
         (((refreshMidFC T A η₀ hold I p e sel pa).main.output m).2.old j).eval env =
           (sideHacc sel j).eval env) ∧
       Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env) := by
-  unfold refreshMidFC at h ⊢
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  simp only [FormalCircuit.andThen_output, FormalCircuit.mapOut_output]
-  have e1 := chainFC_sound _ _ _ h1
-  clear h1
-  generalize (chainFC T.pend (constForms T.pnone)
-    ((List.ofFn I.xs).map List.ofFn)).main.output m = cd at *
-  generalize (chainFC T.pend (constForms T.pnone)
-    ((List.ofFn I.xs).map List.ofFn)).main.next m = m₁ at *
-  have e2 := digestFC_sound _ _ h2
-  clear h2
-  generalize (digestFC T.acc (List.ofFn (I.olds ⟨0, hold⟩).root ++
-    (I.olds ⟨0, hold⟩).claim.enc)).main.output m₁ = ho at *
-  generalize (digestFC T.acc (List.ofFn (I.olds ⟨0, hold⟩).root ++
-    (I.olds ⟨0, hold⟩).claim.enc)).main.next m₁ = m₂ at *
-  have e3 := digestFC_sound _ _ h3
-  clear h3
-  generalize (digestFC T.acc (List.ofFn I.new.root ++ I.new.claim.enc)).main.output m₂ = hn at *
-  generalize (digestFC T.acc (List.ofFn I.new.root ++ I.new.claim.enc)).main.next m₂ = m₃ at *
-  have e4 := digestFC_sound _ _ h4
-  clear h4
-  generalize (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
-    (List.ofFn cd ++ (List.ofFn ho ++ List.ofFn hn))))).main.output m₃ = ex at *
-  generalize (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
-    (List.ofFn cd ++ (List.ofFn ho ++ List.ofFn hn))))).main.next m₃ = m₄ at *
-  have c5 := forFC_spec () (fun j : Fin 4 => condEqCircuit e (cd j) (pa j)) h5
-  clear h5
-  generalize (forFC () fun j : Fin 4 => condEqCircuit e (cd j) (pa j)).main.next m₄ = m₅ at *
-  have e6 : ((selectCircuit e (sideFlag sel) 0).main.output m₅).eval env =
-      (0 : Lin Q).eval env + e.eval env * ((sideFlag sel).eval env - (0 : Lin Q).eval env) := h6
-  clear h6
-  generalize (selectCircuit e (sideFlag sel) 0).main.output m₅ = ef at *
-  generalize (selectCircuit e (sideFlag sel) 0).main.next m₅ = m₆ at *
-  have c7 := forFC_spec () (fun j : Fin 4 => condEqCircuit ef (ho j) (sideHacc sel j)) h7
-  clear h7
-  generalize (forFC () fun j : Fin 4 =>
-    condEqCircuit ef (ho j) (sideHacc sel j)).main.next m₆ = m₇ at *
-  have hacc := accVerifierFC_sound A H I (n := m₇) (env := env) h8
-  refine ⟨?_, ?_, ?_, ⟨ex, rfl, ?_⟩, fun he j => ?_, fun he hf j => ?_, hacc⟩
-  · rw [e1]
-    simp only [constForms, Lin.eval_ofConst, List.map_ofFn, Function.comp_def]
-  · rw [e2, accInst_map_eval H.coords]
-  · rw [e3, accInst_map_eval H.coords]
-  · rw [e4]
-    simp only [List.map_cons, List.map_append, List.map_ofFn, Lin.eval_ofConst]
-    rfl
-  · obtain ⟨_, hj⟩ := c5 j
-    rcases hj with h0 | h0
-    · exact absurd (he.symm.trans h0) one_ne_zero_Q
-    · exact h0
-  · obtain ⟨_, hj⟩ := c7 j
-    rcases hj with h0 | h0
-    · rw [e6, he, hf, Lin.eval_zero, sub_zero, one_mul, zero_add] at h0
-      exact absurd h0 one_ne_zero_Q
-    · exact h0
+  obtain ⟨e1, e2, e3, hex, hc1, hc2, k, hV⟩ :=
+    refreshCoreFC_sound T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC A η₀ I) p e sel pa h
+  rw [accInst_map_eval H.coords] at e2 e3
+  exact ⟨e1, e2, e3, hex, hc1, hc2, accVerifierFC_sound A H I hV⟩
 
 end Refresh
 

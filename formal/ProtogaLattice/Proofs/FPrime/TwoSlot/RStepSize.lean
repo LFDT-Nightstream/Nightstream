@@ -13,6 +13,8 @@ side state of given sizes, and the counts of the light and the refresh update.
 * `digestFC_sized`, `chainFC_sized`, `rStateHashFC_sized`, `rHashCoreFC_sized`, `wfFC_sized`,
   `rSideFC_sized`, `rStepFC_sized`: the circuits have them.
 * `lightMidFC_sized`: the light update has no column and no row.
+* `refreshCoreFC_sized`: the size of the refresh update without a check, over the rows that
+  come last.
 * `refreshMidWidth`, `refreshMidHeight`, `refreshMidFC_sized`: **the refresh update's size**: the
   chain digest of the certificate's public inputs, three more digests, nine checks and the
   compiled verifier.
@@ -254,25 +256,33 @@ def refreshMidHeight : ℕ :=
 
 variable {Z}
 
-theorem accInst_length (a : AccInstForms Z.acc.digest m' κ' ν) :
-    (List.ofFn a.root ++ a.claim.enc).length = Z.acc.digest + (ν + 1 + m' + κ' + 1) * 4 := by
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+theorem accInst_length {d m' κ' ν : ℕ} (a : AccInstForms d m' κ' ν) :
+    (List.ofFn a.root ++ a.claim.enc).length = d + (ν + 1 + m' + κ' + 1) * 4 := by
   rw [List.length_append, List.length_ofFn, AccClaimForms.length_enc]
 
-/-- **The refresh update's size.** -/
-theorem refreshMidFC_sized (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
-    (hwd : Z.acc.width = 4) (hmid : 0 < Z.midSize) (I : AccVerifierIn Z) (p e : Lin Q)
-    (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
-    (refreshMidFC T A η₀ hold I p e sel pa).Sized (refreshMidWidth Z) (refreshMidHeight Z) := by
-  have h : (refreshMidFC T A η₀ hold I p e sel pa).Sized
-      (((List.ofFn I.xs).map List.ofFn).length * digestSize (1 + 4 + κ') +
-        (digestSize (Z.acc.digest + (ν + 1 + m' + κ' + 1) * 4) +
-        (digestSize (Z.acc.digest + (ν + 1 + m' + κ' + 1) * 4) + (digestSize 18 +
-        (4 * 0 + (1 + (4 * 0 + accVerifierColumns Z)))))))
-      (((List.ofFn I.xs).map List.ofFn).length * digestSize (1 + 4 + κ') +
-        (digestSize (Z.acc.digest + (ν + 1 + m' + κ' + 1) * 4) +
-        (digestSize (Z.acc.digest + (ν + 1 + m' + κ' + 1) * 4) + (digestSize 18 +
-        (4 * 1 + (1 + (4 * 1 + accVerifierRows Z))))))) := by
-    unfold refreshMidFC
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+/-- **The size of the refresh update without a check**, over rows `V` of `vw` columns and `vk`
+rows: the chain digest of `w` public inputs, the digests of two accumulators, the export digest
+and one selection, with 8 more rows for its two checks. -/
+theorem refreshCoreFC_sized {w κ' d m' ν vw vk : ℕ} (T : RConsts) (xs : Fin w → Fin κ' → Lin Q)
+    (old new : AccInstForms d m' κ' ν) {V : FormalCircuit Q Unit} (hV : V.Sized vw vk)
+    (p e : Lin Q) (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
+    (refreshCoreFC T xs old new V p e sel pa).Sized
+      (w * digestSize (1 + 4 + κ') + 2 * digestSize (d + (ν + 1 + m' + κ' + 1) * 4) +
+        digestSize 18 + 1 + vw)
+      (w * digestSize (1 + 4 + κ') + 2 * digestSize (d + (ν + 1 + m' + κ' + 1) * 4) +
+        digestSize 18 + 9 + vk) := by
+  have h : (refreshCoreFC T xs old new V p e sel pa).Sized
+      (((List.ofFn xs).map List.ofFn).length * digestSize (1 + 4 + κ') +
+        (digestSize (d + (ν + 1 + m' + κ' + 1) * 4) +
+        (digestSize (d + (ν + 1 + m' + κ' + 1) * 4) + (digestSize 18 +
+        (4 * 0 + (1 + (4 * 0 + vw)))))))
+      (((List.ofFn xs).map List.ofFn).length * digestSize (1 + 4 + κ') +
+        (digestSize (d + (ν + 1 + m' + κ' + 1) * 4) +
+        (digestSize (d + (ν + 1 + m' + κ' + 1) * 4) + (digestSize 18 +
+        (4 * 1 + (1 + (4 * 1 + vk))))))) := by
+    unfold refreshCoreFC
     refine (chainFC_sized _ _ _ fun x hx => by
       obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
       exact List.length_ofFn).andThen fun _ => ?_
@@ -283,12 +293,20 @@ theorem refreshMidFC_sized (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (h
     refine (forFC_sized _ _ fun _ => condEqCircuit_sized _ _ _).andThen fun _ => ?_
     refine (selectCircuit_sized _ _ _).andThen fun _ => ?_
     refine (forFC_sized _ _ fun _ => condEqCircuit_sized _ _ _).andThen fun _ => ?_
-    exact (accVerifierFC_sized A η₀ I hwd hmid).mapOut _
+    exact hV.mapOut _
   refine h.congr ?_ ?_
-  · rw [List.length_map, List.length_ofFn, refreshMidWidth]
+  · rw [List.length_map, List.length_ofFn]
     ring
-  · rw [List.length_map, List.length_ofFn, refreshMidHeight]
+  · rw [List.length_map, List.length_ofFn]
     ring
+
+/-- **The refresh update's size.** -/
+theorem refreshMidFC_sized (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
+    (hwd : Z.acc.width = 4) (hmid : 0 < Z.midSize) (I : AccVerifierIn Z) (p e : Lin Q)
+    (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
+    (refreshMidFC T A η₀ hold I p e sel pa).Sized (refreshMidWidth Z) (refreshMidHeight Z) :=
+  refreshCoreFC_sized T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC_sized A η₀ I hwd hmid) p e
+    sel pa
 
 variable (Z) in
 /-- **The certificate's input columns**: the statement, the new accumulator and the proof, which

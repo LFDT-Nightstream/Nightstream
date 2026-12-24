@@ -30,9 +30,11 @@ state of the kind of the fresh instance. Definitions only;
   appended, the kind's update, and both kinds' side state after the step.
 * `rStepFC`: **the step circuit of variant R**.
 * `lightMidFC`: the light kind's update, with no rows.
-* `refreshMidFC`: **the refresh kind's update**: the chain digest of the certificate's public
-  inputs, the digests of its old and new accumulators, the export digest, the two checks of
-  `VariantR.RefreshChecks`, and the compiled verifier on the certificate.
+* `refreshCoreFC`: **the refresh kind's update without a check of a certificate**: the chain
+  digest of public inputs, the digests of an old and a new accumulator, the export digest, the
+  two checks of `VariantR.RefreshChecks`, and then the rows of a circuit `V`.
+* `refreshMidFC`: **the deployed refresh kind's update**: `refreshCoreFC` on a certificate's
+  parts, with the compiled verifier on the certificate as `V`.
 * `certRaw`, `certOf`: a certificate on columns as the compiled verifier's input.
 -/
 
@@ -238,6 +240,28 @@ def lightMidFC (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
 
 /-! ## The refresh kind's update -/
 
+/-- **The refresh kind's update of the selected side state without a check of a certificate**,
+on public inputs `xs`, an old accumulator `old` and a new one `new`: the chain digest `cd` of the
+public inputs, the digests `ho` and `hn` of the two accumulators, and the export digest with the
+statement `(cd, ho, hn)` appended. When `e ≠ 0`, `cd` is the pending digest `pa`, and `ho` is the
+selected accumulator digest if its flag is set. The rows of `V` come last. Its results are the
+side state with the empty pending digest, the accumulator digest `hn` and the new export digest,
+and the statement. -/
+def refreshCoreFC {w κ' d m' ν : ℕ} (T : RConsts) (xs : Fin w → Fin κ' → Lin Q)
+    (old new : AccInstForms d m' κ' ν) (V : FormalCircuit Q Unit) (p e : Lin Q)
+    (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
+    FormalCircuit Q ((Fin 13 → Lin Q) × StmtForms) :=
+  (chainFC T.pend (constForms T.pnone) ((List.ofFn xs).map List.ofFn)).andThen fun cd =>
+  (digestFC T.acc (List.ofFn old.root ++ old.claim.enc)).andThen fun ho =>
+  (digestFC T.acc (List.ofFn new.root ++ new.claim.enc)).andThen fun hn =>
+  (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
+    (List.ofFn cd ++ (List.ofFn ho ++ List.ofFn hn))))).andThen fun ex =>
+  (forFC () fun j : Fin 4 => condEqCircuit e (cd j) (pa j)).andThen fun _ =>
+  (selectCircuit e (sideFlag sel) 0).andThen fun ef =>
+  (forFC () fun j : Fin 4 => condEqCircuit ef (ho j) (sideHacc sel j)).andThen fun _ =>
+  V.mapOut fun _ =>
+    (sideOf (constForms T.pnone) (Lin.ofConst 1) hn ex, ⟨cd, ho, hn⟩)
+
 section Refresh
 
 attribute [local instance] fact_five_lt_v1
@@ -245,27 +269,14 @@ attribute [local instance] fact_five_lt_v1
 variable [Fact (TowerNonSquare Q r)] {m' κ' k' ν lam l₂ sp tq ρ : ℕ}
   {Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 m' κ' k' ν lam l₂ sp tq ρ}
 
-/-- **The refresh kind's update of the selected side state**, on a certificate `I`: the chain
-digest `cd` of the certificate's public inputs, the digests `ho` and `hn` of its first old and
-its new accumulator, and the export digest with the statement `(cd, ho, hn)` appended. When
-`e ≠ 0`, `cd` is the pending digest `pa`, and `ho` is the selected accumulator digest if its flag
-is set. The compiled verifier accepts the certificate. Its results are the side state with the
-empty pending digest, the accumulator digest `hn` and the new export digest, and the
-statement. -/
+/-- **The refresh kind's update of the selected side state**, on a certificate `I`:
+`refreshCoreFC` on the certificate's public inputs, its first old and its new accumulator, with
+the compiled verifier's rows on the certificate last. So the compiled verifier accepts the
+certificate whose statement the update exports. -/
 def refreshMidFC (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
     (I : AccVerifierIn Z) (p e : Lin Q) (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
     FormalCircuit Q ((Fin 13 → Lin Q) × StmtForms) :=
-  (chainFC T.pend (constForms T.pnone) ((List.ofFn I.xs).map List.ofFn)).andThen fun cd =>
-  (digestFC T.acc (List.ofFn (I.olds ⟨0, hold⟩).root ++
-    (I.olds ⟨0, hold⟩).claim.enc)).andThen fun ho =>
-  (digestFC T.acc (List.ofFn I.new.root ++ I.new.claim.enc)).andThen fun hn =>
-  (digestFC T.exp (Lin.ofConst 1 :: p :: (List.ofFn (sideExp sel) ++
-    (List.ofFn cd ++ (List.ofFn ho ++ List.ofFn hn))))).andThen fun ex =>
-  (forFC () fun j : Fin 4 => condEqCircuit e (cd j) (pa j)).andThen fun _ =>
-  (selectCircuit e (sideFlag sel) 0).andThen fun ef =>
-  (forFC () fun j : Fin 4 => condEqCircuit ef (ho j) (sideHacc sel j)).andThen fun _ =>
-  (accVerifierFC A η₀ I).mapOut fun _ =>
-    (sideOf (constForms T.pnone) (Lin.ofConst 1) hn ex, ⟨cd, ho, hn⟩)
+  refreshCoreFC T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC A η₀ I) p e sel pa
 
 /-- An element of `K` on its four coordinates' columns. -/
 def kRaw : Slot (Fin 4 → Fin Q) (Fin 4 → Lin Q) :=

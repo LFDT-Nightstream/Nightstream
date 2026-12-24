@@ -1685,8 +1685,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Play.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Play.lean): Playing the step's game against challenges that are functions of the messages
 * [QueryBound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean): The compiled verifier's permutation calls
 * [Relaxed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Relaxed.lean): The relaxed decider of the compiled step
+* [Sound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Sound.lean): Knowledge soundness of the compiled step over one permutation
 * [Stage.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Stage.lean): Stages of the compiled transcript: their operations
-* [Target.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Target.lean): Target statement: knowledge soundness of the compiled step
+* [Target.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Target.lean): The game and the failure event of the compiled step
 * [Transcript.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Transcript.lean): The compiled step's transcript: its calls and its squeezes
 * [Verifier.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Verifier.lean): The compiled verifier's run and its calls
 
@@ -3826,6 +3827,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationCompiledCountAxioms.lean](tests/Meta/AccumulationCompiledCountAxioms.lean): Axiom audit for the counting side of the compiled accumulation step
 * [AccumulationCompiledParseAxioms.lean](tests/Meta/AccumulationCompiledParseAxioms.lean): Axiom audit for the parsing of the compiled accumulation step's transcript
 * [AccumulationCompiledPathAxioms.lean](tests/Meta/AccumulationCompiledPathAxioms.lean): Axiom audit for the squeeze events of the compiled accumulation step
+* [AccumulationCompiledSoundAxioms.lean](tests/Meta/AccumulationCompiledSoundAxioms.lean): Axiom audit for the knowledge soundness of the compiled accumulation step
 * [AccumulationDensitiesAxioms.lean](tests/Meta/AccumulationDensitiesAxioms.lean): Axiom audit for the stand-alone density lemmas of the hash accumulation step
 * [AccumulationGameAxioms.lean](tests/Meta/AccumulationGameAxioms.lean): Axiom audit for the game of one step of hash-based accumulation
 * [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
@@ -3922,6 +3924,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `tests/V1/`
 
 * [AccumulationCompiled.lean](tests/V1/AccumulationCompiled.lean): A small instance of the compiled accumulation step
+* [AccumulationCompiledSound.lean](tests/V1/AccumulationCompiledSound.lean): Knowledge soundness of the compiled accumulation step at v1
 * [AccumulationCompiledV1.lean](tests/V1/AccumulationCompiledV1.lean): The compiled accumulation step at v1, counted
 * [AccumulationJoin.lean](tests/V1/AccumulationJoin.lean): The accumulation relation at v1
 * [AccumulationRelation.lean](tests/V1/AccumulationRelation.lean): The two-slot step circuits at v1 as systems of polynomial equations

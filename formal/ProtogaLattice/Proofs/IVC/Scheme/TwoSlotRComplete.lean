@@ -11,8 +11,11 @@ import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R). The
 honest prover of `Spec.IVC.Scheme.TwoSlotR` folds on the lattice, keeps a book of pending step
 instances for each kind, certifies a kind's pending instances at each refresh fold and once
-more at the end. The statements here hold for every function `O` on the sponge's states, with
-no model and no probability, and none depends on the run's length beyond `n < q`.
+more at the end. Each statement here names a function `O` on the sponge's states, with no
+model and no probability, and none depends on the run's length beyond `n < q`. The certifier
+and the final verifiers are correct on every `O`. The theorems on a run take `hlay`, that the
+step circuits are complete when a refresh circuit's statement is certified on `O`, and that
+hypothesis is what restricts `O`.
 
 * `family_map`, `family_mem`, `mem_ofFn_family`: the family of a list.
 * `refreshCount_succ`: the count of refresh folds of a kind, one fold on.
@@ -32,19 +35,27 @@ no model and no probability, and none depends on the run's length beyond `n < q`
   `prove_honest`: **every step of the honest run satisfies its step circuit.**
 * `tailSet_sat`, `length_tailSet_le`, `tailInputs_final`, `final_opens`, `final_checks`,
   `honest_accepts`: the final proof of an honest state is accepted.
+* `StepComplete.mono`, `stepComplete_of_unchecked`: a step circuit that is complete under a
+  check of the exported statement is complete under any check that implies it.
 * `complete_of_correct`, `ideal_complete_of_correct`: completeness of the deployed and of the
   ideal final verifier for any correct certifier and any lattice prover with complete folds.
 * `folds_correct`: the folds of the two-slot lattice prover are complete.
 * `r_complete`: **completeness of deployed variant R.** The honest prover's final proof of
-  every valid run of fewer than `q` steps is accepted by `RAccepts` on every `O`.
+  every valid run of fewer than `q` steps is accepted by `RAccepts` on every `O` at which the
+  step circuits are complete (`hlay`).
 * `r_complete_poseidon`: the same on DR-008's Poseidon2 permutation.
 * `ideal_complete`: **the honest prover with its certificates is accepted by the ideal final
-  verifier** at every bound that is at least each kind's number of refresh folds.
+  verifier** at every bound that is at least each kind's number of refresh folds, on every `O`
+  at which the step circuits are complete (`hlay`).
 
 What these do not give. `certifier` is a choice among accepted certificates and not an
 algorithm. The step circuits are hypotheses: `hlay` asks each circuit to be complete for the
-deployed step relation, in which a refresh circuit is given a statement that some accepted
-certificate has, and the layout's `write` is not given that certificate.
+deployed step relation, in which a refresh circuit is given a statement that some certificate
+accepted on `O` has, and the layout's `write` is not given that certificate. So no statement
+here holds on every `O` for given circuits. The deployed circuits run the compiled verifier on
+Poseidon2 and meet `hlay` at `O = Duplex.poseidonZ q` alone
+(`Proofs.FPrime.TwoSlot.RStepComplete`). The ideal circuits run no compiled verifier and meet
+it on every `O` (`Proofs.FPrime.TwoSlot.RStepIdealComplete`, with `idealScheme_complete`).
 -/
 
 namespace ProtogaLattice.Protocols.TwoSlot
@@ -746,11 +757,15 @@ both step circuits of variant R complete for their layouts when a refresh circui
 is certified on `O`. Take compiled steps on the kinds' systems whose codes extend one base code
 `C₀`, whose systems have at most their steps' degrees, with trees of at least `2^ν` leaves and
 certificates of `cap + 1` step instances. For every valid run of fewer than `q` steps from
-`z_0` on the witnesses `ωs` and every function `O` on the sponge's states, the deployed final
-verifier accepts on `O` the honest prover's claim that the steps reach `F^n(z_0)`. The final
-proof holds no exported certificate and at most one tail certificate a kind, and no hypothesis
-reads the run's length but `n < q`. The lattice folds are those of `X.prover lat`, whose
-layouts `lat` no fold reads. -/
+`z_0` on the witnesses `ωs`, the deployed final verifier accepts on `O` the honest prover's
+claim that the steps reach `F^n(z_0)`. The final proof holds no exported certificate and at most
+one tail certificate a kind, and no hypothesis reads the run's length but `n < q`. The lattice
+folds are those of `X.prover lat`, whose layouts `lat` no fold reads.
+
+The function `O` on the sponge's states is free in the statement, and `hlay` is what restricts
+it. Circuits whose refresh circuit runs the compiled verifier on a fixed permutation are
+complete only for statements certified on that permutation, so they meet `hlay` at that `O`
+alone: `r_complete_poseidon` is the statement at the deployed circuits' permutation. -/
 theorem r_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
     (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
     (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)
@@ -774,10 +789,16 @@ theorem r_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤
     z0 ωs valid short
 
 /-- **The honest prover of variant R with its certificates is accepted by the ideal final
-verifier**: under the hypotheses of `r_complete`, on every function `O`, at every bound that is
-at least each kind's number of refresh folds among the run's `n − 1` folds
-(`refreshCount`). So the acceptance event of the ideal scheme's knowledge soundness holds of
-the honest prover. -/
+verifier**: under the hypotheses of `r_complete`, at every bound that is at least each kind's
+number of refresh folds among the run's `n − 1` folds (`refreshCount`).
+
+The function `O` is free in the statement, and `hlay` is what restricts it: it asks the step
+circuits to be complete when a refresh circuit's statement is certified on `O`. Circuits that
+run the compiled verifier on a fixed permutation meet it at that permutation alone, so over the
+deployed circuits this is a statement at Poseidon2 and not on a random permutation. Circuits
+that run no compiled verifier can meet it on every `O`; the ideal circuits of
+`Proofs.FPrime.TwoSlot.RStepIdealComplete` do, and `idealScheme_complete` there is this theorem
+over them with no `hlay`. -/
 theorem ideal_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
     (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
     (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)

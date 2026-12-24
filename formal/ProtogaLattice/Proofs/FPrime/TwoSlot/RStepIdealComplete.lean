@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepComplete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepIdealSound
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
+import ProtogaLattice.Proofs.Accumulation.Hash.Degree
 
 /-!
 # Completeness of the ideal step circuits of variant R for their layouts
@@ -255,6 +256,126 @@ theorem idealStep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : 
         exact absurd hf.symm one_ne_zero_Q
       | some d => rw [(hchecks hp).2 d hh, sideHacc_sideVals_some hh]
 
+/-- **Each kind's ideal step circuit is complete for its layout when the exported statement is
+certified on `O`, for every function `O` on the sponge's states** (`VariantR.StepComplete` with
+`VariantR.Certified O`): a certified statement is a certificate's, which has an opening. This is
+the layout hypothesis of `VariantR.ideal_complete`, and no hypothesis here names `O`. -/
+theorem idealStep_complete_certified (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
+    (hc : TowerCoords Z) {rt : ℕ} (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4)
+    (kind : CircuitKind)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
+      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
+      (𝐗).LaneEncodes kind
+        ((rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold)
+          kind).write inp out)) :
+    𝐑.StepComplete kind
+      (rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold) kind)
+      (𝐑.Certified O) :=
+  VariantR.StepComplete.mono 𝐑
+    (fun k _ ⟨C, hC', _⟩ => hC' ▸ stmtOpened_stmt X h8 G lays words Z S hold hX k C)
+    (idealStep_complete X h8 G lays words Z S hold hX hcap hc kind hR hC hE)
+
+/-! ## The systems' degree -/
+
+omit [Fact (TowerNonSquare Q r)] in
+/-- Each kind's step circuit of variant R has degree 7, whatever the updates of the side
+state. -/
+theorem rStepIVC_degree (T : RConsts) (Ms : CircuitKind → SideGadget) (kind : CircuitKind) :
+    ((rStepIVC X h8 G T Ms lays words).cs kind).degree = 7 := by
+  cases kind <;> rfl
+
+omit [Fact (TowerNonSquare Q r)] in
+/-- **Each kind's equation system of variant R has degree at most 7**, whatever the updates of
+the side state: the deployed circuits' systems and the ideal ones'. -/
+theorem rStep_toSystem_degree_le (T : RConsts) (Ms : CircuitKind → SideGadget)
+    (kind : CircuitKind) :
+    ((rStepIVC X h8 G T Ms lays words).cs kind).toSystem.degree ≤ 7 :=
+  (rStepIVC_degree X h8 G lays words T Ms kind) ▸ FqCCS.toSystem_degree_le _
+
+/-! ## The ideal scheme over the ideal circuits is complete on every function -/
+
+/-- The equation systems of the ideal step circuits. -/
+noncomputable def idealSystems (kind : CircuitKind) :
+    EquationSystem (ZMod Q) (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz) :=
+  ((𝐗).cs kind).toSystem
+
 end Final
+
+section Scheme
+
+variable {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)]
+  (X : LaneTwoSlotIVC Q r 64 M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t) (h8 : 4 + 4 < 2 ^ ℓz)
+  {ν lam l₂ sp tq ρ : ℕ}
+  (G : ∀ kind, FoldGadget (stepShape X h8) kind)
+  (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64)) (words : Slots (List ℕ))
+  (Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz) ν lam l₂ sp tq ρ)
+  (hold : 0 < l₂)
+
+local notation "𝐓" => rConsts X (CompiledStep.accLen Z)
+local notation "𝐈" =>
+  idealSides (rConsts X (CompiledStep.accLen Z)) Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁) (4 + 4) ν
+local notation "𝐗" =>
+  rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z))
+    (idealSides (rConsts X (CompiledStep.accLen Z)) Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁)
+      (4 + 4) ν) lays words
+local notation "𝐒" => idealSystems X h8 G lays words Z
+local notation "𝐑" =>
+  rVariant X h8 G (rConsts X (CompiledStep.accLen Z))
+    (idealSides (rConsts X (CompiledStep.accLen Z)) Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁)
+      (4 + 4) ν) lays words Z (idealSystems X h8 G lays words Z) hold
+local notation "𝐋" =>
+  rStepLayout X h8 G (rConsts X (CompiledStep.accLen Z))
+    (idealSides (rConsts X (CompiledStep.accLen Z)) Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁)
+      (4 + 4) ν) lays words Z (idealSystems X h8 G lays words Z) hold
+    (idealCols X h8 G lays words Z (idealSystems X h8 G lays words Z) hold)
+
+/-- **The honest prover of the ideal scheme of variant R over the ideal step circuits is
+accepted by the ideal final verifier on every function `O` on the sponge's states.**
+
+The scheme is variant R over the IVC of the ideal step circuits, whose refresh circuit runs no
+compiled verifier, with each kind's compiled step `Z` on that kind's own equation system. Take
+the hypotheses of the two-slot IVC's completeness on the lattice, DR-008's sponge, a compiled
+step with the tower's coordinates whose code extends a base code `C₀`, of degree at least 7,
+with trees of at least `2^ν` leaves and certificates of `cap + 1` step instances, rows and
+columns that fit with the block's, and lane layouts that encode the prover's assignments. For
+every valid run of fewer than `q` steps and every `O`, the ideal final verifier accepts on `O`
+the honest prover's claim with its certificates, at every bound that is at least each kind's
+number of refresh folds.
+
+No hypothesis asks a step circuit to be complete, names a certificate that a circuit accepts,
+or restricts `O`. -/
+theorem idealScheme_complete (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
+    (hR : ∀ kind, 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤
+      2 ^ (ℓ₀ + ℓ₁))
+    (hC : ∀ kind, 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hE : ∀ kind inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
+      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
+      (𝐗).LaneEncodes kind ((𝐋 kind).write inp out))
+    (hM : 64 ≤ M) (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm Q 64))
+    (hCh : ∀ x ∈ negaChallenges Q 64 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)
+    (hcap : X.cap ≤ Params.TwoSlot.cap)
+    (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K) (lat : ∀ kind, (𝐗).Layout kind)
+    (C₀ : RoK.Code.LinearCode (ZMod Q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : Z.step.code = (C₀.extend (Fq4 Q r)).onCube) (hdeg : 7 ≤ Z.step.degree)
+    (hnF : 2 ^ ν ≤ Z.fresh.arity ^ Z.freshHeight) (hnA : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hwidth : Z.fresh.width = X.cap + 1) {rt : ℕ}
+    (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4) (z0 : (𝐗).shape.State)
+    (ωs : List (𝐗).shape.Witness) (valid : 𝐑.scheme.ValidRun z0 ωs) (short : ωs.length < Q)
+    (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
+    𝐑.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl 𝐑.scheme.step z0,
+      𝐑.proveIdeal ((𝐗).prover lat) (𝐑.certifier O C₀) (fun kind => 𝐋 kind) O z0 ωs⟩ :=
+  VariantR.ideal_complete 𝐑 (by norm_num [Params.v1Modulus]) (by norm_num [Params.v1Modulus])
+    hM hb Ch hCh hT hcap fits lat (fun kind => 𝐋 kind)
+    (fun kind => idealStep_complete_certified X h8 G lays words Z 𝐒 hold hX
+      (lt_of_le_of_lt hcap (by norm_num [Params.TwoSlot.cap, Params.v1Modulus])) hc O kind
+      (hR kind) (hC kind) (hE kind))
+    (fun _ => rfl) C₀ (fun _ => hcode)
+    (fun kind => (rStep_toSystem_degree_le X h8 G lays words 𝐓 𝐈 kind).trans hdeg)
+    (fun _ => hnF) (fun _ => hnA) (fun _ => hwidth) z0 ωs valid short bound hbound
+
+end Scheme
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

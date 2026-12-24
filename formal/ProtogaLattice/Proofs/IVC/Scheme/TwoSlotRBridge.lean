@@ -17,9 +17,10 @@ verifiers differ in the certificates alone, and the two step relations in one co
   deployed claim with certificates is accepted by the ideal final verifier exactly when the
   deployed final verifier accepts the claim and the certificates are few, accepted by the
   compiled verifier and have statements that open the export digests.**
-* `StepSound.mono`, `stepSound_ideal_of_deployed`: **a step circuit that is sound for the
-  deployed step relation is sound for the ideal one**: the deployed relation is the ideal one
-  and `Certified` of the exported statement.
+* `StepSound.mono`, `stepSound_ideal_of_deployed`: a step circuit that is sound for the
+  deployed step relation meets the soundness hypothesis of the ideal theorem: the deployed
+  relation is the ideal one and `Certified` of the exported statement. This does not make the
+  deployed circuit an ideal circuit.
 
 What this does not give. The certificates `E` are a hypothesis of `idealAccepts_of_rAccepts`: a
 deployed final proof does not hold them, and nothing here derives them from an accepted deployed
@@ -164,14 +165,17 @@ theorem StepSound.mono {kind : CircuitKind} {lay : R.Layout kind}
   have ⟨hbinds, hout, hin, hit, hpast⟩ := h z hone hsat
   ⟨hbinds, hout, hin, hit, fun hi => ⟨(hpast hi).1, fun hk => himp _ _ ((hpast hi).2 hk)⟩⟩
 
-/-- **A satisfying assignment of the deployed step relation is one of the ideal step
-relation.** The deployed refresh circuit shows `Binds` and that the exported statement is
-`Certified` on the fixed permutation `O`; the ideal one shows `Binds` alone. So a layout for
-which the deployed circuit is sound is one for which the same circuit is sound as an ideal
-circuit, and the ideal theorem's hypothesis on step circuits holds of the deployed circuits.
+/-- **A step circuit that is sound with `Certified O` is sound with nothing asked of the
+exported statement**: `StepSound` weakened in its last conjunct. So the deployed circuits meet
+the hypothesis `sound` of `ideal_knowledgeSound_trace`.
 
-This is the step-level half only. It forgets the certificate that the deployed circuit checked,
-and it says nothing about a random permutation: `O` is fixed in the hypothesis. -/
+This is not the ideal step circuit. The circuit of the hypothesis still runs the compiled
+verifier on the fixed permutation `O`: every satisfying assignment of its refresh circuit holds
+a certificate accepted on `O`, while the ideal final verifier asks for one accepted on its own
+permutation. So over these circuits the ideal scheme is not known to accept an honest run on any
+permutation but `O`, and the ideal theorem over them says nothing about a random permutation.
+The ideal circuits, which run no compiled verifier, are those of
+`Proofs.FPrime.TwoSlot.RStepIdealSound`. -/
 theorem stepSound_ideal_of_deployed {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
     {kind : CircuitKind} {lay : R.Layout kind} (h : R.StepSound kind lay (R.Certified O)) :
     R.StepSound kind lay fun _ _ => True :=

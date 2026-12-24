@@ -11,9 +11,10 @@ from what its step circuits bind. Here it is instantiated with variant R
 (`Spec.IVC.Scheme.TwoSlotR`): the scheme `VariantR.ideal lay`, whose state the deployed scheme
 shares, with the layouts `lay` of the ideal step circuits. The abstract hypotheses on what a
 step binds, on the range of running instances and on collisions of the state hash are derived
-from the spec's obligations on a step circuit, `StepSound` with no check of a certificate and
-`StepRanged`, and every collision outcome is a collision of one fixed sponge on two different
-lists of elements.
+from the spec's obligations on a step circuit, `StepSound` with nothing asked of the exported
+statement and `StepRanged`, and every collision outcome is a collision of one fixed sponge on
+two different lists of elements. The circuits that meet them and run no compiled verifier are
+those of `Proofs.FPrime.TwoSlot.RStepIdealSound`.
 
 * `Slots.get_replace`: reading a replaced pair of slots is updating the reading.
 * `appends_state`, `refreshes_state`: what a step of variant R binds is what the abstract state
@@ -231,10 +232,20 @@ open Classical in
 /-- **Knowledge soundness of the ideal scheme of variant R, with the extractor of the trace
 alone.**
 
-The scheme is variant R with the state that the deployed scheme has. Its refresh circuit exports
-the statement of a certificate and does not check one. Its final verifier `IdealAccepts` is
-given each kind's certificates, checks that their statements open the kind's export digest,
-and checks each of at most `bound kind` of them and the tail certificate on the permutation.
+The scheme is variant R with the state that the deployed scheme has, over step circuits with
+the layouts `lay`. Its final verifier `IdealAccepts` is given each kind's certificates, checks
+that their statements open the kind's export digest, and checks each of at most `bound kind` of
+them and the tail certificate on the permutation.
+
+Of the step circuits the theorem assumes `sound` and `ranged` and nothing else. `sound` asks
+that a refresh circuit binds the statement it exports to the state. It does not ask that the
+circuit checks no certificate, so the theorem does not by itself fix the ideal scheme of
+ePrint 2023/1646: it holds over every circuit family that meets `sound`. The ideal circuits of
+`Proofs.FPrime.TwoSlot.RStepIdealSound`, whose refresh circuit runs no compiled verifier, meet
+it, and over them the scheme is complete on every permutation (`idealScheme_complete`). The
+deployed circuits meet it too, and over them the scheme is not known to accept an honest run on
+any permutation but Poseidon2, so the theorem over the deployed circuits is not about the ideal
+scheme.
 
 Against an adversary of at most `Q` permutation queries, the number of permutations on which
 the ideal final verifier accepts the adversary's claim and the extractor, on the trace of the
@@ -247,10 +258,10 @@ factor in the number of certificates or steps.
 Hypotheses, each with what discharges it.
 * `hstep`: each kind's compiled step is sound within `err kind`. It is `compiled_sound` at the
   instance (the instance unit of variant R).
-* `sound`, `ranged`: each kind's ideal step circuit is sound for its layout, with no check of a
-  certificate, and the layout reads depths below `q`. They are `StepSound` and `StepRanged` of
-  `Spec.IVC.Scheme.TwoSlotR`, which the circuit unit of variant R discharges. A deployed circuit
-  that is sound with `Certified` has `sound` by `stepSound_ideal_of_deployed`.
+* `sound`, `ranged`: each kind's step circuit is sound for its layout, with nothing asked of
+  the exported statement, and the layout reads depths below `q`. They are `StepSound` and
+  `StepRanged` of `Spec.IVC.Scheme.TwoSlotR`. The ideal circuits have them by `idealStep_sound`
+  and `idealStep_ranged` of `Proofs.FPrime.TwoSlot.RStepIdealSound`.
 * `hsys`: each kind's compiled step is on the equation system of that kind's circuit. It holds
   by construction at the instance.
 * `hcap`, `hq`: the cap is below `q` and `q ≤ 2^64`. They are numbers of the instance.

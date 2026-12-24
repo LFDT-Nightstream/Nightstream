@@ -831,7 +831,7 @@ variable [Fact (TowerNonSquare Q r)] {m' κ' k' ν lam l₂ sp tq ρ : ℕ}
   {Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 m' κ' k' ν lam l₂ sp tq ρ}
 
 omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
-theorem AccInstForms.DependsBelow.mono {d m' κ' ν : ℕ} {a : AccInstForms d m' κ' ν} {n n' : ℕ}
+theorem accInst_depends_mono {d m' κ' ν : ℕ} {a : AccInstForms d m' κ' ν} {n n' : ℕ}
     (h : a.DependsBelow n) (hn : n ≤ n') : a.DependsBelow n' :=
   ⟨fun j => (h.1 j).mono hn, h.2.mono hn⟩
 
@@ -869,14 +869,14 @@ theorem refreshCoreFC_assume {w κ' d m' ν : ℕ} (T : RConsts) {xs : Fin w →
     (D₁ := fun (g : Fin 4 → Lin Q) k => ∀ j, (g j).DependsBelow k) (D₂ := MidOutDepends) a1
     fun cd m₁ h₁ hcd => ?_
   have a2 := digestFC_assume (tag := T.acc)
-    (xs := List.ofFn old.root ++ old.claim.enc) (n := m₁) (accInst_depends (AccInstForms.DependsBelow.mono hold h₁))
+    (xs := List.ofFn old.root ++ old.claim.enc) (n := m₁) (accInst_depends (accInst_depends_mono hold h₁))
   refine FormalCircuit.andThen_assume
     (D₁ := fun (g : Fin 4 → Lin Q) k => (∀ j, (g j).DependsBelow k) ∧ m₁ ≤ k)
     (D₂ := MidOutDepends) ⟨a2.1, a2.2, FormalCircuit.le_next _ _⟩ fun ho m₂ _ hho => ?_
   obtain ⟨hho, h₂'⟩ := hho
   have h₂ := le_trans h₁ h₂'
   have a3 := digestFC_assume (tag := T.acc) (xs := List.ofFn new.root ++ new.claim.enc)
-    (n := m₂) (accInst_depends (AccInstForms.DependsBelow.mono hnew h₂))
+    (n := m₂) (accInst_depends (accInst_depends_mono hnew h₂))
   refine FormalCircuit.andThen_assume
     (D₁ := fun (g : Fin 4 → Lin Q) k => (∀ j, (g j).DependsBelow k) ∧ m₂ ≤ k)
     (D₂ := MidOutDepends) ⟨a3.1, a3.2, FormalCircuit.le_next _ _⟩ fun hn m₃ _ hhn => ?_

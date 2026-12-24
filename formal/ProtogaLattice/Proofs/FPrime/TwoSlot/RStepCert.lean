@@ -100,7 +100,7 @@ theorem refreshCoreFC_pre {w κ' d m' ν : ℕ} (T : RConsts) {xs : Fin w → Fi
     simp only [constForms, Lin.eval_ofConst, List.map_ofFn, Function.comp_def]
   have a2 := (digestFC_assume (tag := T.acc)
     (xs := List.ofFn old.root ++ old.claim.enc) (n := m₁)
-    (accInst_depends (AccInstForms.DependsBelow.mono hold hm₁))).2
+    (accInst_depends (accInst_depends_mono hold hm₁))).2
   refine FormalCircuit.andThen_pre_of hA₁.1 (digestFC_noPre _ _ _ _) fun E₂ hs₂ hag₂ => ?_
   have e2 := digestFC_sound _ _ hs₂
   have hA₂ := hA₁.2

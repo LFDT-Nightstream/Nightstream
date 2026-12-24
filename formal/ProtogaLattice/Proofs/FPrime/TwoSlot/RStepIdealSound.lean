@@ -48,8 +48,8 @@ def OpenForms.DependsBelow (F : OpenForms w d m κ ν) (n : ℕ) : Prop :=
 
 theorem OpenForms.DependsBelow.mono {F : OpenForms w d m κ ν} {n n' : ℕ}
     (h : F.DependsBelow n) (hn : n ≤ n') : F.DependsBelow n' :=
-  ⟨fun j c => (h.1 j c).mono hn, AccInstForms.DependsBelow.mono h.2.1 hn,
-    AccInstForms.DependsBelow.mono h.2.2 hn⟩
+  ⟨fun j c => (h.1 j c).mono hn, accInst_depends_mono h.2.1 hn,
+    accInst_depends_mono h.2.2 hn⟩
 
 /-- The forms of what a statement opens depend only on its columns. -/
 theorem openOf_depends (w d m κ ν c : ℕ) :

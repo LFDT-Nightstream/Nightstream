@@ -3185,6 +3185,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRBridge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRBridge.lean): Variant R: an accepted deployed claim with its certificates is an accepted ideal claim
 * [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the deployed final verifier's calls do not grow with the run
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
+* [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
 * [TwoSlotRProverExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverExplicit.lean): Completeness of variant R for the honest prover as a function
 * [TwoSlotRProverQueries.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverQueries.lean): Variant R: the honest prover as a function, within a number of calls
@@ -3543,6 +3544,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Game.lean](ProtogaLattice/Proofs/Transcript/HashTree/Game.lean): The reader's error over a uniform permutation
 * [Reader.lean](ProtogaLattice/Proofs/Transcript/HashTree/Reader.lean): Reading a hash tree's leaves out of a trace of permutation queries
 * [Root.lean](ProtogaLattice/Proofs/Transcript/HashTree/Root.lean): Recomputing the root of a hash tree: its result, its calls and its trace
+* [RootLower.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootLower.lean): How few calls compute a tree's root
 * [Stable.lean](ProtogaLattice/Proofs/Transcript/HashTree/Stable.lean): The word under a root does not change once the root is fixed
 * [StableBound.lean](ProtogaLattice/Proofs/Transcript/HashTree/StableBound.lean): The word under a root is stable over a uniform permutation
 * [Unqueried.lean](ProtogaLattice/Proofs/Transcript/HashTree/Unqueried.lean): The reader on the adversary's queries alone
@@ -3945,6 +3947,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotLongRunAxioms.lean](tests/Meta/TwoSlotLongRunAxioms.lean): Axiom audit for the additive one-fold knowledge assumption of the two-slot scheme and its long runs
 * [TwoSlotRAxioms.lean](tests/Meta/TwoSlotRAxioms.lean): Axiom audit for the specification of variant R
 * [TwoSlotRCompleteAxioms.lean](tests/Meta/TwoSlotRCompleteAxioms.lean): Axiom audit for the completeness of variant R
+* [TwoSlotRGapsAxioms.lean](tests/Meta/TwoSlotRGapsAxioms.lean): Audit of variant R's counted final verifier, encoder-only code and commitment bounds
 * [TwoSlotRProverExplicitAxioms.lean](tests/Meta/TwoSlotRProverExplicitAxioms.lean): Audit of the explicit honest prover of variant R
 * [TwoSlotRStatementAxioms.lean](tests/Meta/TwoSlotRStatementAxioms.lean): Audit of variant R's whole-verifier calls, proof size and honest prover's calls
 * [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
@@ -4063,6 +4066,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationStepR.lean](tests/V1R/AccumulationStepR.lean): One accumulation step at variant R's sizes
 * [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
+* [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
+* [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme
 * [TwoSlotRIdeal.lean](tests/V1R/TwoSlotRIdeal.lean): The ideal scheme of variant R at its sizes: the error in closed form
 * [TwoSlotRIdealRun.lean](tests/V1R/TwoSlotRIdealRun.lean): The ideal scheme of variant R at its sizes, over the ideal step circuits

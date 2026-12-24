@@ -1,0 +1,355 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverQueries
+import tests.V1R.TwoSlotRProverExplicit
+
+/-!
+# Variant R at its sizes: the honest prover as an adversary of the ideal scheme
+
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R) and
+"Security argument". `V1RIdealSound` (`tests.V1R.TwoSlotRIdealRun`) is a statement about every
+computation of at most `2^64` queries. This file shows that its hypotheses are met by a
+computation whose claim the ideal final verifier accepts on every permutation: one that returns
+the claim of the honest prover as a function, `rProveIdeal`, for a run of 66 steps, which has
+one refresh fold. Each `def … : Prop` states one claim, and the `theorem` after it proves it
+from the library.
+
+* `rProveCalls`, `rCommitCalls`: at variant R's sizes the output of `CompiledStep.prove` is
+  computed within 96,231,021,892 calls, and the two commitments of one certificate are
+  279,803,686 and 64,570,081 calls when recomputed leaf by leaf.
+* `rComputes_startAcc`, `rComputes_certifier`, `rComputes_baseCert`, `rComputes_proveIdeal`:
+  the honest ideal claim of a run of `n` steps is computed within `(n + 2) · 96,295,591,973`
+  calls.
+* `rScheme_idealExports`: the honest ideal final proof holds one certificate a refresh fold.
+* `V1RIdealExplicitNonVacuous`: for every `n ≤ 65 · 2^49` and every function `O` there is a
+  valid run of `n` steps whose claim with `rProveIdeal` the ideal final verifier accepts on
+  `O`, with as many exported certificates as refresh folds.
+* `V1RCompleteExplicitNonVacuous`: for every `n < q` there is a valid run of `n` steps whose
+  claim with `rProve` the deployed final verifier accepts on Poseidon2.
+* `V1RIdealHonest`: **an adversary of `V1RIdealSound` within its query bound whose claim is
+  accepted on every permutation**: the honest claim of a run of 66 steps with one exported
+  certificate.
+
+What the call counts are. `rProveCalls` and the bound of `V1RIdealHonest` are those of a
+computation that recomputes a commitment for each challenge and each authentication path. They
+are upper bounds for one way to compute the honest prover's output. The computation is shown to
+exist and is not written out. `rCommitCalls` counts the hashes of `SpongeTree.commitM`, one a
+leaf and one a node; no theorem here says that every computation of a commitment makes as many.
+-/
+
+namespace ProtogaLattice.Tests.TwoSlotRHonest
+
+open Finset Equiv ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
+  ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep ProtogaLattice.RoK
+  ProtogaLattice.RoK.OracleComp ProtogaLattice.RoK.HashTree ProtogaLattice.Exec
+  ProtogaLattice.Exec.IVC ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
+  ProtogaLattice.Tests.AccVerifierCount
+  ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepIdealCount
+  ProtogaLattice.Tests.TwoSlotRInstance ProtogaLattice.Tests.TwoSlotRSteps
+  ProtogaLattice.Tests.TwoSlotRRun ProtogaLattice.Tests.TwoSlotRIdeal
+  ProtogaLattice.Tests.TwoSlotRNonVacuity ProtogaLattice.Tests.TwoSlotRIdealRun
+  ProtogaLattice.Tests.TwoSlotRProverExplicit
+open ProtogaLattice.Params.TwoSlot (limit digitRange)
+open ProtogaLattice.RoK.PermQuery
+
+attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
+
+attribute [local instance high] neZero_64
+
+local notation "Q" => Params.v1Modulus
+
+/-! ## The calls -/
+
+/-- **The two commitments of one certificate at variant R's sizes, recomputed leaf by leaf.**
+`SpongeTree.commitM` hashes each of the `3^16` leaves and each node above them: 279,803,686
+calls for the fresh tree, whose leaves hold 65 elements, and 64,570,081 for an accumulator's
+tree. At 344,373,767 calls a certificate, `2^64` calls hold `2^35` certificates and not `2^36`.
+Two commitments of 64,570,081 calls each, which is less than one certificate takes, would hold
+`2^37` and not `2^38`. -/
+theorem rCommitCalls (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (T : V1Tags) :
+    (rCompiled S T).fresh.rootCalls 12 (rCompiled S T).freshHeight = 279803686 ∧
+      (rCompiled S T).acc.rootCalls 12 (rCompiled S T).accHeight = 64570081 ∧
+      2 ^ 35 * (279803686 + 64570081) ≤ 2 ^ 64 ∧ 2 ^ 64 < 2 ^ 36 * (279803686 + 64570081) ∧
+      2 ^ 37 * (2 * 64570081) ≤ 2 ^ 64 ∧ 2 ^ 64 < 2 ^ 38 * (2 * 64570081) := by
+  refine ⟨?_, (rCompiled_decideCalls S T).1, by norm_num, by norm_num, by norm_num,
+    by norm_num⟩
+  rw [SpongeTree.rootCalls_eq (rCompiled S T).fresh (show 2 ≤ 3 by norm_num)]
+  simp only [hashCalls_twelve]
+  change 3 ^ 16 * ((65 - 1) / 12 + (4 + 11) / 12) +
+    (3 ^ 16 - 1) / (3 - 1) * ((3 * 4 - 1) / 12 + (4 + 11) / 12) = 279803686
+  norm_num
+
+/-- **The output of `CompiledStep.prove` at variant R's sizes is computed within 96,231,021,892
+calls**: 279,803,686 for the fresh commitment, 3,293,125,215 for the messages, 1,678,848,422 for
+the challenges, 64,570,081 for the commitment to the new word and 90,914,674,488 for the paths
+of the 132 shift queries. -/
+theorem rProveCalls (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (T : V1Tags) :
+    (rCompiled S T).proveCalls 12 = 96231021892 := by
+  have hT := rTranscriptCalls (rCompiled_rSizes S T)
+  have hF := (rCommitCalls S T).1
+  have hA := (rCommitCalls S T).2.1
+  rw [CompiledStep.proveCalls, CompiledStep.messageCalls, CompiledStep.challengeCalls, hT, hF,
+    hA]
+
+section Instance
+
+variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8)
+  (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4) (T : V1Tags)
+  (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+  (words : Slots (List ℕ))
+
+local notation "𝐒" => rSteps children hK params seed circuits B T Ms lays words
+local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays words
+
+theorem rComputes_startAcc (kind : CircuitKind) :
+    Computes 64570081 fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
+      (𝐑).startAcc O kind :=
+  ((𝐑).computes_startAcc kind).mono (le_of_eq (rCompiled_decideCalls _ T).1)
+
+theorem rComputes_certifier (kind : CircuitKind)
+    (xs : Fin ((𝐑).steps kind).fresh.width → (𝐒).Pub)
+    (ws : Fin ((𝐑).steps kind).fresh.width → Fin (2 ^ 21) → ZMod Q) (a : (𝐑).Acc kind)
+    (W : (𝐑).Word) :
+    Computes 96231021892 fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
+      ((𝐑).honestCertifier O rStepCode).certify kind xs ws a W :=
+  ((𝐑).computes_honestCertifier (by norm_num) (fun _ => by show 0 < 4; norm_num)
+    (fun _ => by show 0 < 164; norm_num) (fun _ => by show 2 ≤ 3; norm_num)
+    (fun _ => by show 2 ≤ 3; norm_num) rStepCode kind xs ws a W).mono
+    (le_of_eq (rProveCalls _ T))
+
+/-- The base step's certificates `rBaseCert` are computed within 96,295,591,973 calls. -/
+theorem rComputes_baseCert :
+    Computes (64570081 + 96231021892) fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
+      rBaseCert children hK params seed circuits B T Ms lays words O :=
+  (((computes_treeCommit (rVerifierStep T).acc (rVerifierStep T).accHeight
+      (rVerifierStep T).coords (0 : (Fin 25 → Bool) → RField)).bind fun root =>
+    ((rVerifierStep T).computes_prove (by norm_num) (by show 0 < 4; norm_num)
+      (by show 0 < 164; norm_num) (by show 2 ≤ 3; norm_num) (by show 2 ≤ 3; norm_num) rStepCode
+      0 0 (fun _ => ⟨root, dummyClaim rBaseSystem⟩) fun _ => dummyWitness).map fun p =>
+        fun kind => ((⟨p.1.onSystem _, p.2.1, p.2.2.1.onSystem _⟩ : (𝐑).Cert kind))).mono
+    (Nat.add_le_add (le_of_eq (rCompiled_decideCalls rBaseSystem T).1)
+      (le_of_eq (rProveCalls rBaseSystem T)))).congr fun _ => rfl
+
+/-- **The honest ideal claim of a run of `n` steps is computed within `(n + 2) · 96,295,591,973`
+calls**, for any layouts that are given certificates: the claim with the final proof
+`proveIdealWith` of the certifier `honestCertifier` and the default certificates `rBaseCert`. -/
+theorem rComputes_proveIdeal (lat : ∀ kind, (𝐒).Layout kind)
+    (lay : (∀ k, (𝐑).Cert k) → ∀ kind, (𝐑).Layout kind) (z0 : (𝐒).shape.State)
+    (ωs : List (𝐒).shape.Witness) :
+    Computes (64570081 + 96231021892 + (ωs.length + 1) * (64570081 + 96231021892))
+      fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
+        (⟨ωs.length, z0, ωs.foldl (𝐑).scheme.step z0,
+          (𝐑).proveIdealWith ((𝐒).prover lat) ((𝐑).honestCertifier O rStepCode) lay
+            (rBaseCert children hK params seed circuits B T Ms lays words O) O z0 ωs⟩ :
+          Claim (𝐑).types (Slots (𝐒).shape.AccWitness × (𝐑).IdealFinal)) :=
+  (rComputes_baseCert children hK params seed circuits B T Ms lays words).bind fun D =>
+    ((𝐑).computes_proveIdealWith (fun O => (𝐑).honestCertifier O rStepCode)
+      (rComputes_startAcc children hK params seed circuits B T Ms lays words)
+      (rComputes_certifier children hK params seed circuits B T Ms lays words)
+      ((𝐒).prover lat) lay D z0 ωs).map fun π =>
+        (⟨ωs.length, z0, ωs.foldl (𝐑).scheme.step z0, π⟩ :
+          Claim (𝐑).types (Slots (𝐒).shape.AccWitness × (𝐑).IdealFinal))
+
+set_option maxRecDepth 100000 in
+/-- The ideal final proof of the prover as a function holds one certificate for each refresh
+fold, at variant R's sizes: each kind's exported certificates are as many as the refresh folds
+of that kind among the run's `n − 1` folds. -/
+theorem rScheme_idealExports (fits : limit children Params.TwoSlot.cap ≤ digitRange children)
+    (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (lat : ∀ kind, (𝐒).Layout kind)
+    (lay : (∀ k, (𝐑).Cert k) → ∀ kind, (𝐑).Layout kind) (D : ∀ k, (𝐑).Cert k)
+    (hlay : ∀ kind, (𝐑).StepCompleteWith kind (fun C => lay C kind) fun _ _ => True)
+    (z0 : (𝐒).shape.State) (ωs : List (𝐒).shape.Witness)
+    (valid : (𝐑).scheme.ValidRun z0 ωs) (short : ωs.length < Q)
+    {p : FinalProof (𝐑).types (Slots (𝐒).shape.AccWitness × (𝐑).IdealFinal)}
+    (hp : (𝐑).proveIdealWith ((𝐒).prover lat) ((𝐑).honestCertifier O rStepCode) lay D O z0 ωs =
+      some p) (kind : CircuitKind) :
+    (p.decider.2.exports kind).length = refreshCount (𝐒).cap kind (ωs.length - 1) := by
+  have hq : Q ≤ 2 ^ 64 := by norm_num [Params.v1Modulus]
+  have h5 : 5 ≤ Q := by norm_num [Params.v1Modulus]
+  have hC : ∀ x ∈ negaChallenges Q 64 2, x ∈ Params.nega64ChallengeSet.C := fun x hx => by
+    rw [Params.nega64ChallengeSet_C]
+    exact hx
+  have hT : Params.nega64ChallengeSet.T * ((𝐒).b - 1) ≤ Params.TwoSlot.expansion := by
+    rw [Params.nega64ChallengeSet_T]
+    exact le_refl 128
+  exact (𝐑).ideal_exports_explicit hq h5 le_rfl (le_refl 2) Params.nega64ChallengeSet hC hT
+    le_rfl fits lat lay D (fun _ _ => True) hlay (fun _ _ _ => trivial) (fun _ => trivial)
+    (rSteps_compiles children hK params seed circuits B T Ms lays words) rStepCode
+    (fun _ => rfl)
+    (fun kind => (rSystems_degree children hK params seed circuits B T Ms lays words kind).2)
+    (fun _ => rNodes_injective _ T) (fun _ => rCompiled_freshLeaves _ T)
+    (fun _ => rCompiled_accLeaves _ T) (fun _ => rfl) z0 ωs valid short hp kind
+
+end Instance
+
+/-! ## The claims with 9 children -/
+
+/-- **The hypotheses of `V1RIdealCompleteExplicit` hold together and its conclusion is not
+empty.** The reference block fits the ideal circuits on its `field` spans from row 314,309 and
+column 330,810. For every parameter words, seed, circuits, words and tags, every function `O`
+on the sponge's states, so every permutation, and every `n ≤ 65 · 2^49`, there are lattice
+layouts, an initial state and witnesses of a valid run of `n` steps such that
+
+* the ideal final verifier of variant R with 9 children accepts on `O`, at the bound of `2^49`
+  exported certificates a kind, the claim with the final proof `rProveIdeal` of the run;
+* that proof holds, for each kind, as many exported certificates as the run's `n − 1` folds
+  have refresh folds of the kind (`refreshCount`), each accepted on `O` by the compiled
+  verifier, which the ideal final verifier runs on it. A run of 66 steps has one.
+
+The run is of the reference application `chainApp`, from the zero state. -/
+def V1RIdealExplicitNonVacuous : Prop :=
+  RStepFits 314309 330810 chainApp.block chainApp.block.fields ∧
+    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (T : V1Tags) (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+      (n : ℕ), n ≤ 65 * 2 ^ 49 →
+      let X := rSteps 9 nine_children params seed circuits chainApp.block T
+        (rIdealSides 9 params seed circuits chainApp.block T)
+        (rIdealLays chainApp.block.fields) words
+      let R := rScheme 9 nine_children params seed circuits chainApp.block T
+        (rIdealSides 9 params seed circuits chainApp.block T)
+        (rIdealLays chainApp.block.fields) words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.IdealAccepts O (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProveIdeal params seed circuits chainApp.block T chainApp.block.fields words O lat
+              z0 ωs⟩ ∧
+          ∀ p, rProveIdeal params seed circuits chainApp.block T chainApp.block.fields words O
+              lat z0 ωs = some p →
+            ∀ kind, (p.decider.2.exports kind).length = refreshCount 64 kind (n - 1)
+
+theorem v1RIdealExplicitNonVacuous : V1RIdealExplicitNonVacuous := by
+  refine ⟨rIdealFits_chain, fun params seed circuits words T O n hn => ?_⟩
+  obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
+    (rScheme 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T) (rIdealLays chainApp.block.fields)
+      words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
+  have hq : ωs.length < Q :=
+    hlen ▸ lt_of_le_of_lt hn (by rw [Params.v1Modulus_eq]; norm_num)
+  refine ⟨fun kind => baseLayout _ (rIdealLayout 9 nine_children params seed circuits
+      chainApp.block T (rIdealLays chainApp.block.fields) words kind), fun _ => 0, ωs, hlen,
+    hrun,
+    v1RIdealCompleteExplicit params seed circuits chainApp.block T chainApp.block.fields words
+      rIdealFits_chain O _ _ ωs hrun hq (fun _ => 2 ^ 49)
+      fun kind => refreshCount_run kind (hlen ▸ hn),
+    fun p hp kind => ?_⟩
+  rw [← hlen]
+  exact rScheme_idealExports 9 nine_children params seed circuits chainApp.block T _
+    (rIdealLays chainApp.block.fields) words Params.TwoSlot.fits_nine O _ _ _
+    (rIdealStep_complete_with 9 nine_children params seed circuits chainApp.block T
+      (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      chainApp.block.fields words rIdealFits_chain) _ ωs hrun hq hp kind
+
+/-- **The hypotheses of `V1RCompleteExplicit` hold together and its conclusion is not empty.**
+The reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for
+every parameter words, seed, circuits, words and tags, and every `n < q`, there are lattice
+layouts, an initial state and witnesses of a valid run of `n` steps whose claim with the final
+proof `rProve` the deployed final verifier of variant R with 9 children accepts on Poseidon2.
+The run is of the reference application `chainApp`, from the zero state. -/
+def V1RCompleteExplicitNonVacuous : Prop :=
+  RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
+    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (T : V1Tags) (n : ℕ), n < Q →
+      let X := rSteps 9 nine_children params seed circuits chainApp.block T
+        (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
+        words
+      let R := rScheme 9 nine_children params seed circuits chainApp.block T
+        (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
+        words
+      ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+          R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProve params seed circuits chainApp.block T chainApp.block.fields words lat z0 ωs⟩
+
+theorem v1RCompleteExplicitNonVacuous : V1RCompleteExplicitNonVacuous := by
+  refine ⟨rStepFits_chain.1, fun params seed circuits words T n hn => ?_⟩
+  obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
+    (rScheme 9 nine_children params seed circuits chainApp.block T
+      (rSideGadgets 9 params seed circuits chainApp.block T) (rLays chainApp.block.fields)
+      words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
+  exact ⟨fun kind => baseLayout _ (rDeployedLayout 9 nine_children params seed circuits
+      chainApp.block T (rLays chainApp.block.fields) words kind), fun _ => 0, ωs, hlen, hrun,
+    v1RCompleteExplicit params seed circuits chainApp.block T chainApp.block.fields words
+      rStepFits_chain.1 _ _ ωs hrun (hlen ▸ hn)⟩
+
+/-- **An adversary of `V1RIdealSound` within its query bound whose claim the ideal final
+verifier accepts on every permutation.** For every parameter words, seed, circuits, words and
+tags there are lattice layouts, an initial state, witnesses of a valid run of 66 steps of the
+reference application, and a computation `A` of the type that `V1RIdealSound` quantifies over,
+with forward and backward queries to the permutation, such that
+
+* `A` makes at most 6,548,100,254,164 queries, which is below `2^43` and so within `2^64`;
+* on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as
+  a function, `rProveIdeal` on `σ`, for that run;
+* on every `σ` the ideal final verifier of variant R with 9 children accepts that claim at the
+  bound of `2^49` exported certificates a kind, so the acceptance event of `V1RIdealSound` for
+  `A` is every permutation;
+* on every `σ` the claim's proof holds one exported certificate of the light kind, over the 65
+  step instances of the first 65 steps, and none of the refresh kind.
+
+`A` is shown to exist: it recomputes a commitment for each challenge and each path that reads
+it, and its bound is not the number of calls of an efficient prover. It makes no backward
+query. -/
+def V1RIdealHonest : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (words : Slots (List ℕ)) (T : V1Tags),
+    let X := rSteps 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T)
+      (rIdealLays chainApp.block.fields) words
+    let R := rScheme 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T)
+      (rIdealLays chainApp.block.fields) words
+    ∃ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness)
+      (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal))),
+      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ A.QueryBound 6548100254164 ∧
+        6548100254164 < 2 ^ 43 ∧
+        ∀ σ : Perm (Block (ZMod Q) 12 4),
+          A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProveIdeal params seed circuits chainApp.block T chainApp.block.fields words σ lat
+              z0 ωs⟩ ∧
+          R.IdealAccepts σ (fun _ => 2 ^ 49) (A.run (answer σ)) ∧
+          ∀ p, (A.run (answer σ)).proof = some p →
+            (p.decider.2.exports .light).length = 1 ∧
+              (p.decider.2.exports .refresh).length = 0
+
+theorem v1RIdealHonest : V1RIdealHonest := by
+  intro params seed circuits words T
+  obtain ⟨lat, z0, ωs, hlen, hrun, -⟩ :=
+    v1RIdealExplicitNonVacuous.2 params seed circuits words T id 66 (by norm_num)
+  obtain ⟨A, hA, hrunA⟩ := (rComputes_proveIdeal 9 nine_children params seed circuits
+    chainApp.block T _ (rIdealLays chainApp.block.fields) words lat
+    (rIdealLayoutWith 9 nine_children params seed circuits chainApp.block T
+      (rIdealLays chainApp.block.fields) words) z0 ωs).forward
+  have hq : ωs.length < Q := by rw [hlen, Params.v1Modulus_eq]; norm_num
+  refine ⟨lat, z0, ωs, A, hlen, hrun, hA.mono (by rw [hlen]), by norm_num, fun σ => ?_⟩
+  rw [hrunA σ]
+  refine ⟨rfl,
+    v1RIdealCompleteExplicit params seed circuits chainApp.block T chainApp.block.fields words
+      rIdealFits_chain σ lat z0 ωs hrun hq (fun _ => 2 ^ 49)
+      fun kind => refreshCount_run kind (by rw [hlen]; norm_num),
+    fun p hp => ?_⟩
+  have hcount := fun kind => rScheme_idealExports 9 nine_children params seed circuits
+    chainApp.block T _ (rIdealLays chainApp.block.fields) words Params.TwoSlot.fits_nine σ lat _
+    _
+    (rIdealStep_complete_with 9 nine_children params seed circuits chainApp.block T
+      (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      chainApp.block.fields words rIdealFits_chain) z0 ωs hrun hq hp kind
+  rw [hlen] at hcount
+  exact ⟨(hcount .light).trans refreshCount_r.1, (hcount .refresh).trans refreshCount_r.2.1⟩
+
+end ProtogaLattice.Tests.TwoSlotRHonest
+
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rProveCalls
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rCommitCalls
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_startAcc
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_certifier
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_baseCert
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_proveIdeal
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rScheme_idealExports
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealExplicitNonVacuous
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RCompleteExplicitNonVacuous
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealHonest

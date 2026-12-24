@@ -4019,6 +4019,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `tests/V1R/`
 
 * [AccVerifierCount.lean](tests/V1R/AccVerifierCount.lean): The compiled accumulation verifier's circuit at variant R's sizes
+* [AccVerifierR.lean](tests/V1R/AccVerifierR.lean): The verifier's circuit at the compiled step of variant R
+* [AccumulationCompiledR.lean](tests/V1R/AccumulationCompiledR.lean): The compiled accumulation step at variant R's sizes
+* [AccumulationStepR.lean](tests/V1R/AccumulationStepR.lean): One accumulation step at variant R's sizes
 <!-- /module-index -->
 
 </details>

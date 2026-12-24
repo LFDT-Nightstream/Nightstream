@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 555 targets in 82 test modules.
-- 529 depend on: choice, Quot.sound, propext.
+- 563 targets in 83 test modules.
+- 536 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
-- 12 depend on: Quot.sound, propext.
+- 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -117,6 +117,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotLongRun.V1TwoSlotStepsAdditiveAssumption1` (tests.V1.TwoSlotLongRun)
 - `TwoSlotLongRun.V1TwoSlotStepsAdditiveKernel` (tests.V1.TwoSlotLongRun)
 - `TwoSlotLongRun.V1TwoSlotStepsAdditiveLongRun` (tests.V1.TwoSlotLongRun)
+- `AccumulationCompiledR.RTerms` (tests.V1R.AccumulationCompiledR)
 
 ## Test theorems with premise binders
 
@@ -1116,3 +1117,16 @@ These theorems state their result directly. The target counts above exclude them
 | `V1TwoSlotLightStepComplete` | `v1TwoSlotLightStepComplete`, for its parameters | choice, Quot.sound, propext |  | `86b5d7cd5b08a38f` | At v1 with `K` children, with the light fold verifier for the light kind and any fold verifier for the refresh kind, on the span layout from column 124,701 on 41 digits a field value for the light kind: the light step circuit is complete for its layout (`StepComplete`) for every block whose rows from 118,944 end within `2^25` and whose own columns from 124,701 end within `2^{ℓz}`, with one span an own column, within the key's `2^19` elements, and that fits its spans. |
 | `V1TwoSlotLightStepSize` | `v1TwoSlotLightStepSize`, for its parameters | choice, Quot.sound, propext |  | `0a681cf2d63bad03` | At v1 with `K` children, for any seed, circuits and application: the light step circuit takes 118,864 columns and 118,936 rows from any start; its inputs take 5,828 columns; and in its assembly, after the 8 link rows and the constant and 8 public columns, a block's rows start at 118,944 and its own columns at 124,701. |
 | `V1TwoSlotLightStepSound` | `v1TwoSlotLightStepSound`, for its parameters | choice, Quot.sound, propext |  | `ac6af65af2a2ecbb` | At v1 with `K` children, with the light fold verifier for the light kind and any fold verifier for the refresh kind, under any lane layouts: the light step circuit is sound for its layout (`StepSound`) for every block whose rows from 118,944 end within `2^25`. |
+
+## `tests.V1R.AccumulationStepR`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RAgreementTerms` | `rAgreementTerms` | choice, Quot.sound, propext |  | `7586e56a63ada22e` | The agreement terms at the unique decoding radius with the pair error `2^25 / \|K\|` of `Params.v1ReedSolomonAgreement`: `2^6` pairs in the first round, and `2^7 − 1` pairs over the seven rounds. |
+| `RFirstRoundNumbers` | `rFirstRoundNumbers` | Quot.sound, propext |  | `14a26319ee93751b` | `1 + max (ν + 1) (m + 7)` at `m = 26` is `34` for every `ν ≤ 31`, so at variant R's `ν = 25`. |
+| `RShiftBiased` | `rShiftBiased` | choice, Quot.sound, propext |  | `78033f6bc869de29` | The shift term at the unique decoding radius with the bias `(1 + 2^25/q)^t` of positions drawn as field elements: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `RShiftHalf` | `rShiftHalf` | choice, Quot.sound, propext |  | `3d55ee03fa2d5939` | The shift term at the unique decoding radius: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `RShiftPadding` | `rShiftPadding` | choice, Quot.sound, propext |  | `8cd83caabc1ab84d` | The evaluation claims of the second sum-check: one for the fold, `123` padding and `132` shift queries are `2^8`, and `2^7` does not hold the fold's claim and the `132` shift queries. |
+| `RStepRadii` | `rStepRadii` | choice, Quot.sound, propext |  | `0ebb30d157293843` | At `n = 2^25` and dimension `2^21` the distance is `31457281`. |
+| `RSumCheckTerms` | `rSumCheckTerms` | choice, Quot.sound, propext |  | `984ae4d2c9314ee8` | The sum-check terms: a round of the first sum-check has a bad set of density at most `34 / \|K\|`, and a round of the second `2 / \|K\|`. |
+| `RZeroCheckTerms` | `rZeroCheckTerms` | choice, Quot.sound, propext |  | `9f399177099ba039` | The zero-check terms over a field of `q^4` elements: `26 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |

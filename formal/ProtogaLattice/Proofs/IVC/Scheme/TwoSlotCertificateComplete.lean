@@ -23,7 +23,7 @@ dummy accumulator, and names in the log each step's certificate and place
   public inputs.
 * `exists_honest_log`: steps that satisfy their circuits have an honest log whose chains the
   final verifier's check accepts at every bound that is at least each kind's certificate count.
-* `honestRun_getElem?`, `length_honestRun`, `length_kindSteps_honestRun`, `honestRun_complete`,
+* `honestRun_getElem?`, `honestRun_length`, `length_kindSteps_honestRun`, `honestRun_complete`,
   `honestRun_linked`, `honestRun_last`: the honest run has one assignment a step, a kind's steps
   number `kindCount`, each assignment satisfies its kind's CCS with `1` in column `0`, each
   step's output state is the next step's input state, and the last step's output state is what
@@ -210,7 +210,7 @@ theorem honestRun_getElem? {j : ℕ} {e : CircuitKind × (Fin (2 ^ ℓz) → Fin
   obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp he
   exact ⟨w, hw, rfl⟩
 
-theorem length_honestRun : (X.honestRun lay z0 ωs).length = ωs.length := by
+theorem honestRun_length : (X.honestRun lay z0 ωs).length = ωs.length := by
   rw [honestRun, List.length_map, length_written]
 
 /-- **Each step's output state is the next step's input state**, for circuits that are complete
@@ -247,7 +247,7 @@ theorem honestRun_complete (hlay : ∀ kind, X.StepComplete kind (lay kind)) {β
   intro e he
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp he
   obtain ⟨w, hw, heq⟩ := honestRun_getElem? (List.getElem?_eq_getElem hj)
-  rw [length_honestRun] at hj
+  rw [honestRun_length] at hj
   obtain ⟨ht, hi, hserve, -⟩ := written_served X.config (X.prover lay) correct ωs valid (Nat.le_refl _) j w hw
   obtain ⟨h0, hsat, -⟩ := hlay w.kind w.inp w.out ht (by omega) hserve
   rw [heq]
@@ -340,7 +340,7 @@ theorem certified_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb
           obtain ⟨h, rfl⟩ := List.getElem?_eq_some_iff.mp he
           rw [honestEntries, List.length_ofFn] at h
           exact ⟨_, List.getElem?_eq_getElem h, by simp [honestEntries]⟩
-      refine ⟨by rw [honest.steps, honestEntries, List.length_ofFn, length_honestRun],
+      refine ⟨by rw [honest.steps, honestEntries, List.length_ofFn, honestRun_length],
         fun e he => ?_, fun j e e' he he' => ?_, hcov⟩
       · obtain ⟨e₀, he₀, hpub⟩ := hentry _ e he
         rw [hpub]

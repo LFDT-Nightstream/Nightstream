@@ -73,7 +73,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.honestEntries_covers
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.exists_honest_log
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.honestRun_getElem?
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_honestRun
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.honestRun_length
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.honestRun_linked
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.honestRun_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_kindSteps_honestRun

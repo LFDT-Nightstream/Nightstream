@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 575 targets in 92 test modules.
-- 552 depend on: choice, Quot.sound, propext.
+- 576 targets in 92 test modules.
+- 553 depend on: choice, Quot.sound, propext.
 - 12 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -504,6 +504,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `LogUpBatchInverses` | `logUpBatchInverses` | choice, Quot.sound, propext |  | `ed37ea4ec08a7a7a` | For a table below the modulus, a lookup code is the index of the cell's table value, the batch inverse inverts every nonzero value, the table inverses exist exactly when no challenge is a pole, and each stored and combined entry is the inverse or weighted inverse sum of the lookup argument. |
+| `LogUpLookupCompletenessBridge` | `logUpLookupCompletenessBridge` | choice, Quot.sound, propext |  | `2c91a650f2436a86` | Populating the committed inverse table `V` via `LookupTable.tableInverses`, `lookupCode`, and `inverseAt` maps `0` to `bound` (matching `LookupTail.Window.zeroChunk`), satisfies `HonestInverses` and `LookupTail.Candidate`, and makes the deferred main cubic sum-check prover (`MainRounds.prover`) pass `MainRounds.replay` at `claimedSum` with `combTruth`. |
 
 ## `tests.Exec.ExecMemory`
 

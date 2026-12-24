@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Verifier.LookupTable
+import ProtogaLattice.Proofs.Compression.Verifier.LookupCompleteness
 import tests.Meta.AxiomAudit
 
 /-!
@@ -66,7 +66,52 @@ def refusesEachPole (bound : ℕ) : Bool :=
 #guard (tableInverses 3 taus).any fun inv =>
   (List.finRange 4).all fun k => inverseAt inv k 7 == 0 && inverseAt inv k 65535 == 0
 
+/-- Populating the committed inverse table `V` via `LookupTable.tableInverses`, `lookupCode`, and
+`inverseAt` maps `0` to `bound` (matching `LookupTail.Window.zeroChunk`), satisfies
+`HonestInverses` and `LookupTail.Candidate`, and makes the deferred main cubic sum-check prover
+(`MainRounds.prover`) pass `MainRounds.replay` at `claimedSum` with `combTruth`. -/
+def LogUpLookupCompletenessBridge : Prop :=
+  (∀ bound : ℕ, 2 * bound < q → codeOf bound 0 = bound) ∧
+  ∀ {P : Compression.Verifier.Params Base E}, WellFormed P → (h4 : P.lookups = 4) →
+    (∀ c, (P.shape c).lookup = true → 2 * (P.shape c).bound < q) →
+    (∀ c, (P.shape c).lookup = true → LookupTail.Isolated P c) →
+    ∀ (st : Statement P) (W : ℕ → Base) (ch : Challenges P)
+      (τ : Fin P.lookups → Base) (inv : Fin P.claims → Fin 4 → List Base),
+      (∀ c, (P.shape c).lookup = true →
+        tableInverses (P.shape c).bound (fun k => τ (Fin.cast h4.symm k)) = some (inv c)) →
+      Relation P st W → HonestCounts P W →
+      ∀ {c : Fin P.claims}, (P.shape c).lookup = true →
+      ∀ (w : LookupTail.Window),
+        w.bits ≤ (P.shape c).witness.vars →
+        (w.first + w.count) * 2 ^ w.bits ≤ 2 ^ (P.shape c).witness.vars →
+        ∀ (split : ℕ) (draws : Fin P.witnessVars → E),
+          let codes := fun d row => codeOf (P.shape d).bound (W row)
+          let V := codedInverses P h4 inv codes
+          HonestInverses P W V τ ∧
+            LookupTail.Candidate P c w V τ (codes c) ∧
+            MainRounds.replay P st W V τ ch c w (codes c) split draws =
+              some (Compression.Lib.combTruth P.witnessVars (mainTables P st W V τ ch) mainComb
+                (List.ofFn draws))
+
+theorem logUpLookupCompletenessBridge : LogUpLookupCompletenessBridge := by
+  refine ⟨fun _ small => codeOf_zero small, ?_⟩
+  intro P wf h4 small isolated st W ch τ inv built relation counts c tab w width fits split draws
+  exact ⟨codedInverses_honestInverses wf h4 small isolated st W relation τ inv built,
+    codedInverses_candidate wf h4 small τ inv built _ tab (isolated c tab) w width fits,
+    codedInverses_prover_honest wf h4 small isolated st W ch τ inv built relation counts
+      tab w width fits split draws⟩
+
 end ProtogaLattice.Tests.ExecLogUpLookup
+
+#audit_axioms ProtogaLattice.Tests.ExecLogUpLookup.logUpLookupCompletenessBridge
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codeOf_of_tableValue
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codeOf_zero
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.inverseOf_codedInverses
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codedInverses_fromCode
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codedInverses_honestInverses
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codedInverses_candidate
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codedInverses_noPoles
+#audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.codedInverses_prover_honest
 
 #audit_axioms ProtogaLattice.Tests.ExecLogUpLookup.logUpBatchInverses
 #audit_axioms ProtogaLattice.Compression.Verifier.LookupTable.montgomery_eq

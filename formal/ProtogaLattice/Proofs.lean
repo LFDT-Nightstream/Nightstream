@@ -82,6 +82,7 @@ import ProtogaLattice.Proofs.Compression.Verifier.AggregateRounds
 import ProtogaLattice.Proofs.Compression.Verifier.CachedAggregate
 import ProtogaLattice.Proofs.Compression.Verifier.Complete
 import ProtogaLattice.Proofs.Compression.Verifier.LookupTable
+import ProtogaLattice.Proofs.Compression.Verifier.LookupCompleteness
 import ProtogaLattice.Proofs.Compression.Verifier.MultiSlice
 import ProtogaLattice.Proofs.Compression.Verifier.RefinementAdapters
 import ProtogaLattice.Proofs.Compression.Verifier.Run

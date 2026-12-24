@@ -1625,6 +1625,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
 * [CachedAggregate.lean](ProtogaLattice/Proofs/Compression/Verifier/CachedAggregate.lean): Substituting cached lookup rounds in the kind-15 aggregate argument
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [LookupCompleteness.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupCompleteness.lean): From lookup-table batched inverses to main sum-check completeness
 * [LookupTable.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupTable.lean): The lookup table's codes and batched inverses
 * [LookupTail.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupTail.lean): Deferring zero chunks of a lookup slice in the main sum-check
 * [MainLane.lean](ProtogaLattice/Proofs/Compression/Verifier/MainLane.lean): From lane witnesses to the main verifier equation

@@ -348,8 +348,11 @@ def r_instance(room_at_2_19):
     assert final == 129_152_006
     print(f"  compiled verifier {per_certificate:,} calls" + lean("rVerifyCalls_state")
           + f", decider {decider:,}" + lean("rCompiled_decideCalls")
-          + f"; deployed final verifier at most {final:,} calls on every claim"
-          + lean("rFinalCalls_deployed", "V1RComplete"))
+          + f"; the compiled verifiers and the deciders of the deployed final verifier at most "
+          f"{final:,} calls on every claim" + lean("rFinalCalls_deployed", "rClaimCalls")
+          + "; the verifier's sponge hashes for the state hash, the last fold's verifier and the "
+          "openings of the pending and accumulator digests are not in this count, and no Lean "
+          "theorem bounds them")
     print("  one certificate fails on at most (N + 5,922) * 2^-120 of the permutations at N "
           "queries" + lean("rCompiled_sound") + ", linear up to 2^123 queries"
           + lean("rSoundError_le_work", "rSoundError_exceeds"))
@@ -377,11 +380,19 @@ def r_instance(room_at_2_19):
           "126,062" + lean("rLight_sized", "rLight_end", "idealSides_light"))
     assert 1_465_645 + 9 == 1_465_654 and capacity - 1_465_654 == 171_147
     assert 1_392_635 + 8 == 1_392_643 and 2**26 - 1_392_643 == 65_716_221
-    print("  10 children, sizes and fit only: deployed last column 1,465,645 and 1,392,635 rows, "
-          "171,147 below the capacity; ideal 350,607 and 332,893"
-          + lean("rRefresh_end_ten", "idealRefresh_end_ten", "rRefresh_fits_ten"))
+    print("  10 children: deployed last column 1,465,645 and 1,392,635 rows, 171,147 below the "
+          "capacity; ideal 350,607 and 332,893"
+          + lean("rRefresh_end_ten", "idealRefresh_end_ten", "rRefresh_fits_ten")
+          + "; the scheme targets are stated with ten children too"
+          + lean("V1RIdealSoundTen", "V1RCompleteTen", "V1RBridgeTen", "RDeployedSoundTen"))
 
-    certificate = 62_360
+    certificate, ideal_opening = 62_360, 1_016
+    deployed_inputs, ideal_inputs = 79_146, 17_802
+    assert deployed_inputs - ideal_inputs == certificate - ideal_opening == 61_344
+    print(f"  the ideal refresh circuit has {deployed_inputs - ideal_inputs:,} fewer input columns: "
+          f"the certificate's {certificate:,} less the {ideal_opening:,} of the exported "
+          "statement's opening"
+          + lean("rCert_width", "idealOpen_width", "rRefresh_inputs", "idealRefresh_inputs"))
     whole = sponge_calls(certificate)
     assert whole == 5_197 and whole * PER_CALL == 779_550 > capacity - end - 9
     print(f"  a certificate is {certificate:,} input columns" + lean("rCert_width")
@@ -391,9 +402,18 @@ def r_instance(room_at_2_19):
 
     word = (2**25 + 2**21) * EXTENSION_DEGREE
     assert word == 142_606_336 and 2 * word == 285_212_672
-    print(f"  the two deciders' witnesses: {2 * word:,} field elements" + lean("rWordElements")
-          + f", {2 * word * 8 / 2**30:.3f} GiB at 8 bytes; the final proof also holds both "
-          "lattice witnesses, at most one tail certificate a kind and the pending public inputs")
+    print(f"  the two deciders' witnesses: {2 * word:,} field elements, arithmetic on the sizes"
+          + lean("rWordElements") + f", {2 * word * 8 / 2**30:.3f} GiB at 8 bytes, which the "
+          "final verifier reads; no Lean theorem states the final proof's size: by its type it "
+          "holds no exported certificate and at most one tail certificate a kind, and its pending "
+          "list has no bound by type")
+    honest = root_calls(height, INTERVAL) + decider
+    assert honest == 344_373_767 and 2**35 < 2**64 // honest < 2**36
+    print(f"  estimate, no Lean theorem: an honest prover hashes the fresh tree and the "
+          f"accumulator's tree of each certificate, {honest:,} calls, so 2^64 calls pay for "
+          f"about 2^{math.log2(2**64 / honest):.2f} certificates, far fewer than the 2^49 a kind "
+          "of the ideal bound; the non-vacuity targets exhibit accepted claims and no prover "
+          "within a query bound" + lean("V1RIdealNonVacuous", "V1RCompleteNonVacuous"))
 
     bound = LARGEST_BOUND
     calls = r_ideal_calls(bound, bound, per_certificate, decider)
@@ -413,8 +433,10 @@ def r_instance(room_at_2_19):
     print(f"  2^49 exported certificates a kind cover the runs of at most {INTERVAL} * 2^49 = "
           f"{INTERVAL * bound:,} steps, about 2^{math.log2(INTERVAL * bound):.2f}, not every "
           "run below q" + lean("refreshCount_run", "V1RIdealNonVacuous"))
-    print("  no probability is proved for the deployed scheme; the transfer is the open "
-          "proposition" + lean("two_slot_recursion_transfer"))
+    print("  no probability is proved for the deployed scheme; its knowledge soundness up to "
+          "sponge collisions is the open proposition" + lean("two_slot_recursion_transfer")
+          + ", which states it outright over a sampled seed and inherits nothing from the ideal "
+          "bound")
 
 
 def main():

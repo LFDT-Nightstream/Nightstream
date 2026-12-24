@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 555 targets in 80 test modules.
-- 530 depend on: choice, Quot.sound, propext.
+- 559 targets in 81 test modules.
+- 534 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -1042,6 +1042,15 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `StepHonestRun` | `stepHonestRun` | choice, Quot.sound, propext |  | `49e9aa5e2769f058` | For every range proof that is complete in the sense of `RPComplete`, with `deg f_RP,i ≤ d`, `deg f_i ≤ d` and `S ⊆ C`: for every valid accumulator `((t_0, x_0, u, β, e); w_0)` of bound `γ` and every fresh input `(t_j; w_j) ∈ Ξ_{f,n,B}`, the honest prover of `StepCompleteFor` (range proof messages `honest t_j w_j`, `F(δ)`, `G(ρ, δ, α)` and `w* = w_0 + ∑_j c_j w_j`) satisfies `StepSoundFor`'s hypothesis on the transcripts with output bound `γ + kTB`, at every path tuple and every `δ, α ∈ S`, `c ∈ S^k`. |
 | `StepSoundNonVacuous` | `stepSoundNonVacuous` | choice, Quot.sound, propext |  | `9e95b17cea95a522` | `StepSound`'s hypotheses on the toy instance with `sendRP`: some prover passes every check at every challenge of the grid. |
+
+## `tests.V1.TwoSlotCertificateFirstFail`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CertifiedKnowledgeSoundFirstFail` | `v1CertifiedKnowledgeSoundFirstFail`, at an instance | choice, Quot.sound, propext |  | `1a787aeb9e597547` | **A bound on the share of permutations on which the extractor of variant L fails at v1, at any chain bound, with one step error a chain. |
+| `V1CertifiedKnowledgeSoundFirstFail` | `v1CertifiedKnowledgeSoundFirstFailTen`, at an instance | choice, Quot.sound, propext |  | `1a787aeb9e597547` | **A bound on the share of permutations on which the extractor of variant L fails at v1, at any chain bound, with one step error a chain. |
+| `V1CertifiedRunFirstFail` | `v1CertifiedRunFirstFail`, at an instance | choice, Quot.sound, propext |  | `d4a8a09d5a812cb5` | **Completeness of the two-slot IVC at v1 under variant L, and a bound below `2^-54` on the share of permutations on which its extractor fails, which is not a bound on accepting a false claim: that needs also an efficient extractor and collision resistance of the fixed state and digest sponges, which are unproved.** It is `V1CertifiedRunTrace`, with its setting and scope, with `2^-54` in place of `2^-41` and the two bounds at any chain bound up to `2^49`. |
+| `V1CertifiedRunFirstFail` | `v1CertifiedRunFirstFailTen`, at an instance | choice, Quot.sound, propext |  | `d4a8a09d5a812cb5` | **Completeness of the two-slot IVC at v1 under variant L, and a bound below `2^-54` on the share of permutations on which its extractor fails, which is not a bound on accepting a false claim: that needs also an efficient extractor and collision resistance of the fixed state and digest sponges, which are unproved.** It is `V1CertifiedRunTrace`, with its setting and scope, with `2^-54` in place of `2^-41` and the two bounds at any chain bound up to `2^49`. |
 
 ## `tests.V1.TwoSlotCertificateNonVacuity`
 

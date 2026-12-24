@@ -1675,6 +1675,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Bound.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Bound.lean): A chain of certificates is sound within the step's bound a certificate
 * [Chain.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Chain.lean): The chain of certificates: the calls of its check, and extraction along it
 * [Complete.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Complete.lean): Completeness of the chain of certificates
+* [FirstFail.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/FirstFail.lean): One adversary for the first failing certificate: no factor in the number of certificates
 * [Trace.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Trace.lean): Repeating known queries changes neither the escapes nor the words read
 
 `ProtogaLattice/Proofs/Accumulation/Hash/Compiled/`
@@ -3403,6 +3404,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SelectedCheckpoint.lean](ProtogaLattice/Proofs/Security/Oracle/SelectedCheckpoint.lean): Replaying a two-way permutation run to the first query of a selected input
 * [SequentialProbe.lean](ProtogaLattice/Proofs/Security/Oracle/SequentialProbe.lean): Early-exit scans with explicit query counts
 * [Trace.lean](ProtogaLattice/Proofs/Security/Oracle/Trace.lean): Traces of a permutation's queries, and the backtracking and lookahead of a sponge's calls
+* [Traced.lean](ProtogaLattice/Proofs/Security/Oracle/Traced.lean): A computation that returns its own trace, and a value read back from it
 * [Tree.lean](ProtogaLattice/Proofs/Security/Oracle/Tree.lean): Trees of transcripts and the knowledge error of special-sound protocols
 
 `ProtogaLattice/Proofs/Security/Oracle/Keys/`
@@ -3968,6 +3970,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
 * [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
 * [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
+* [TwoSlotCertificateFirstFail.lean](tests/V1/TwoSlotCertificateFirstFail.lean): The long-run theorem of variant L at v1 with one step error a chain
 * [TwoSlotCertificateNonVacuity.lean](tests/V1/TwoSlotCertificateNonVacuity.lean): Non-vacuity of the joint statement of variant L at v1
 * [TwoSlotCertificateRange.lean](tests/V1/TwoSlotCertificateRange.lean): The long-run theorem of variant L at v1 with collisions of a fixed hash and the trace's extractor
 * [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness and soundness of the certificate log at v1, for one compiled step

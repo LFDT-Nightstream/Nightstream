@@ -149,6 +149,7 @@ roots = [
   "tests.V1R.TwoSlotRNonVacuity",
   "tests.V1R.TwoSlotRIdeal",
   "tests.V1R.TwoSlotRIdealRun",
+  "tests.V1R.RStepCountTen",
   "tests.V1RIdeal.RStepIdealCount",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",

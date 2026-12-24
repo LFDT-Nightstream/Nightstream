@@ -1,5 +1,7 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Complete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateRange
+import ProtogaLattice.Proofs.FPrime.TwoSlot.Ranged
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L -/
@@ -46,11 +48,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.IVC.Scheme.walk_valid
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CertLog.assignment_sat
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheme_hash
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CertLog.reading_sound_lt
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CertLog.reading_sound
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtraction_valid
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.queryBound_claimCheckM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.run_checkM_of_claimCheckM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.mem_trace_claimCheckM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.chains_sat_of_not_chainBad
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.card_certAccepts_not_le
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.getElem?_filter_take
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.length_writtenFrom
@@ -79,3 +84,24 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_kindSteps_honestRun
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.honestRun_last
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_complete
+#audit_axioms ProtogaLattice.RoK.OracleComp.run_eq_of_trace
+#audit_axioms ProtogaLattice.Protocols.IVC.Extraction.ValidWith.valid
+#audit_axioms ProtogaLattice.Protocols.IVC.Scheme.walk_validWith
+#audit_axioms ProtogaLattice.RoK.traceAnswer_of_mem
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.challengesOn_congr
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.extractChain_congr
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.Schedule.advance_depths_lt
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.kindElem_injective
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.ofNat_inj_of_lt
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_digestElems
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_stateElems
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.stateElems_inj
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.spongeCollision_of_ne
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.SpongeCollision.ne
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.inRange_next
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.InRangeValid.valid
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtraction_inRange
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtraction_eq_certExtractionOf
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_inRange
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_trace
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.step_ranged

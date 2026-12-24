@@ -113,6 +113,7 @@ import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
+import ProtogaLattice.Proofs.FPrime.TwoSlot.Ranged
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Size
 import ProtogaLattice.Proofs.FPrime.TwoSlot.V1
 import ProtogaLattice.Proofs.History.Checkpoint.Addresses.Prefixes
@@ -160,6 +161,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.Readings
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlot
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificate
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldCoverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldKnowledge

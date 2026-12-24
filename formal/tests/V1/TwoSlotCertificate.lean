@@ -33,9 +33,9 @@ on the step.
   `4 ((N² + 8N)/(q^4 − 1) + N (N − 1)/q^4)` for the escapes of the four trees.
 * `v1Roots`, `v1_certified_knowledgeSound`: `certified_knowledgeSound` at v1 with nine children.
   Its hypotheses are the block's row budget and the adversary's query bound.
-* `v1RunCertificates`, `v1_certified_advantage`: with 16,132 certificates a kind, which hold
-  `2^20` steps of that kind at 65 a certificate, and at most `2^64` queries, the failure share is
-  below `2^-41`.
+* `v1RunCertificates`, `v1_certified_advantage`: 16,132 certificates of 65 steps hold `2^20`
+  steps, and with chains of at most 16,132 certificates and at most `2^64` queries the failure
+  share is below `2^-41`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotCertificateV1
@@ -308,8 +308,8 @@ theorem v1CertError_run :
     norm_num
 
 open Classical in
-/-- **The long-run advantage at v1 for runs of `2^20` steps of each kind.** With chains of at
-most 16,132 certificates, which hold `2^20` steps of each kind (`v1RunCertificates`), an
+/-- **The long-run advantage at v1 for chains of at most 16,132 certificates.** The honest log
+fits such chains exactly for runs of at most 1,064,964 steps (`v1_certCounts_le_iff`). An
 adversary of at most `2^64` queries makes the final verifier of variant L accept a claim whose
 extraction is not valid on less than a `2^-41` share of the permutations. The verifier's own
 224,822,096 calls, the two deciders' 43,046,720 among them, are counted in the error. -/

@@ -27,6 +27,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.IVC.run_idealCheckM
 #audit_axioms ProtogaLattice.Protocols.IVC.mem_trace_idealCheckM_kind
 #audit_axioms ProtogaLattice.Protocols.IVC.queryBound_idealCheckM
+#audit_axioms ProtogaLattice.Protocols.IVC.idealCalls_eq
 #audit_axioms ProtogaLattice.Protocols.IVC.idealExtractionOf_valid
+#audit_axioms ProtogaLattice.Protocols.IVC.idealError_eq
 #audit_axioms ProtogaLattice.Protocols.IVC.ideal_knowledgeSound_trace
 #audit_axioms ProtogaLattice.Protocols.IVC.ideal_knowledgeSound_plain

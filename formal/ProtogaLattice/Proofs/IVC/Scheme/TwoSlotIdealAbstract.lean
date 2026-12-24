@@ -41,12 +41,12 @@ on every one of them, and failure on the adversary's longer trace is failure on 
 * `CompiledStep.entryGood_of_not_picksFirstBad`, `accNear_of_decideM`: off the bad event of a
   list of certificates with one adversary (`CompiledStep.PicksFirstBad`), the checked
   certificates are good and the decider's witness is near its accumulator.
-* `run_kindCheckM`, `run_idealCheckM`, `kindCalls`, `idealCalls`, `queryBound_idealCheckM` and
-  the `mem_trace` lemmas: the result and the calls of the minimal final verifier.
+* `run_kindCheckM`, `run_idealCheckM`, `kindCalls`, `idealCalls`, `idealCalls_eq`,
+  `queryBound_idealCheckM` and the `mem_trace` lemmas: the result and the calls of the minimal final verifier.
 * `idealPicks`: the certificates of a kind that the final verifier checks.
 * `idealExtractionOf_valid`: off both kinds' bad events the extraction of an accepted claim is
   valid.
-* `idealError`, `ideal_knowledgeSound_trace`, `ideal_knowledgeSound_plain`: **knowledge
+* `idealError`, `idealError_eq`, `ideal_knowledgeSound_trace`, `ideal_knowledgeSound_plain`: **knowledge
   soundness of the ideal scheme with the minimal final verifier**, from the soundness of each
   kind's compiled step and what the step circuits bind, with each kind's step error once.
 -/
@@ -663,6 +663,14 @@ the tail certificate, and one decider. It does not depend on the number of steps
 def idealCalls (r : ℕ) (bound : CircuitKind → ℕ) : ℕ :=
   kindCalls Zs r (bound .light) .light + kindCalls Zs r (bound .refresh) .refresh
 
+omit [DecidableEq F] [Fintype F] [Fintype K] [DecidableEq K] in
+/-- The closed form of `idealCalls`. -/
+theorem idealCalls_eq (r : ℕ) (bound : CircuitKind → ℕ) :
+    idealCalls Zs r bound =
+      ((bound .light + 1) * (Zs .light).verifyCalls r + (Zs .light).decideCalls r) +
+        ((bound .refresh + 1) * (Zs .refresh).verifyCalls r + (Zs .refresh).decideCalls r) :=
+  rfl
+
 omit [Fintype F] [Fintype K] [DecidableEq K] in
 /-- **The calls of the minimal final verifier accept exactly when** each kind has at most its
 bound of exported certificates and the check of each kind accepts. -/
@@ -826,6 +834,19 @@ noncomputable def idealError (r : ℕ) (roots : Finset (Fin c → F)) (err : Cir
     (bound : CircuitKind → ℕ) (n : ℕ) : ℝ :=
   (Zs .light).chainFirstError r roots (err .light) (bound .light + 1) n +
     (Zs .refresh).chainFirstError r roots (err .refresh) (bound .refresh + 1) n
+
+omit [DecidableEq F] [Fintype K] [DecidableEq K] [∀ kind, DecidableEq (Zs kind).Entry] in
+/-- The closed form of `idealError`: each kind's step error once and its two tree escapes. -/
+theorem idealError_eq (r : ℕ) (roots : Finset (Fin c → F)) (err : CircuitKind → ℕ → ℝ)
+    (bound : CircuitKind → ℕ) (n : ℕ) :
+    idealError Zs r roots err bound n =
+      (err .light (n + (bound .light + 1) * (Zs .light).verifyCalls r) +
+          (treeEscapeShare F r c roots (Zs .light).fresh.digest n : ℝ) +
+          (treeEscapeShare F r c roots (Zs .light).acc.digest n : ℝ)) +
+        (err .refresh (n + (bound .refresh + 1) * (Zs .refresh).verifyCalls r) +
+          (treeEscapeShare F r c roots (Zs .refresh).fresh.digest n : ℝ) +
+          (treeEscapeShare F r c roots (Zs .refresh).acc.digest n : ℝ)) :=
+  rfl
 
 omit [Fintype K] in
 open Classical in

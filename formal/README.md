@@ -659,6 +659,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Field.lean](ProtogaLattice/Foundations/Field/Fq2/Field.lean): The executable field computes `F_{q^2}`
 * [Wide.lean](ProtogaLattice/Foundations/Field/Fq2/Wide.lean): Wide reduction and carries for extension-field products
 
+`ProtogaLattice/Foundations/Field/Fq4/`
+
+* [Basic.lean](ProtogaLattice/Foundations/Field/Fq4/Basic.lean): The executable field `F_{q^4} = F_{q^2}[v]/(v^2 − u)`
+* [Field.lean](ProtogaLattice/Foundations/Field/Fq4/Field.lean): The executable field computes `F_{q^4}`
+
 `ProtogaLattice/Foundations/Norms/`
 
 * [BasisDigits.lean](ProtogaLattice/Foundations/Norms/BasisDigits.lean): Signed and balanced digits in a ring with a coefficient basis
@@ -751,6 +756,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Sampler.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sampler.lean): The sampler of `C`: SuperNeo's wide reduction
 * [Sponge.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sponge.lean): DR-008's duplex sponge as a formal circuit
 * [SumCheck.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SumCheck.lean): The sum-check verifier over `E` as formal circuits
+* [Tower4.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Tower4.lean): Arithmetic in `K = F_{q^2}[v]/(v² − u)` as formal circuits
 
 `ProtogaLattice/Implementation/Circuits/Lane/`
 
@@ -1725,6 +1731,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Circuits/Gadgets/`
 
 * [GadgetSize.lean](ProtogaLattice/Proofs/Circuits/Gadgets/GadgetSize.lean): The gadgets' sizes
+* [Tower4.lean](ProtogaLattice/Proofs/Circuits/Gadgets/Tower4.lean): The gadgets of `K = F_{q^4}`: sizes and products in the field
 
 `ProtogaLattice/Proofs/Circuits/Lane/`
 
@@ -3968,6 +3975,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+* [Tower4.lean](tests/V1/Tower4.lean): The concrete challenge field of v1: `F_q[v]/(v^4 − 2)`
 * [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
 * [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
 * [TwoSlotCertificateFirstFail.lean](tests/V1/TwoSlotCertificateFirstFail.lean): The long-run theorem of variant L at v1 with one step error a chain

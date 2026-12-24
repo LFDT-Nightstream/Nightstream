@@ -614,7 +614,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `IdealExtractionNonVacuous` | `idealExtractionNonVacuous` | Quot.sound, propext |  | `48c1d1d36c75c0a9` | **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new accumulator into satisfying witnesses of its public inputs and a witness of its old accumulator; the verifier of Construction 2 accepts `toyClaim`; the final proof's digests open at the last running and fresh instances; each decider's accumulator has a witness; `Binds` holds at the light step and at the refresh step, both past the base; the final proof has one export and a tail certificate; and the extraction is the three witnesses of the run. |
+| `IdealExtractionNonVacuous` | `idealExtractionNonVacuous` | Quot.sound, propext |  | `f66187091e450f65` | **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new accumulator into satisfying witnesses of its public inputs and a witness of its old accumulator; the verifier of Construction 2 accepts `toyClaim`; the final proof's digests open at the last running and fresh instances; each decider's accumulator has a witness; `Binds` holds at the light step and at the refresh step, both past the base; the final proof has one export and a tail certificate; and the extraction is the three witnesses of the run. |
 
 ## `tests.Paper.AuthorPoints`
 

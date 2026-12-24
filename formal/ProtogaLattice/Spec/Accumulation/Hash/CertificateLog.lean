@@ -136,9 +136,9 @@ noncomputable def CertChain.checkM [DecidableEq F] (bound : ℕ) (L : Z.CertChai
 
 variable (Z)
 
-/-- **The extractor of a chain**, with no search and no second run: from a codeword `u` for the
-last accumulator, walk the certificates from the last to the first. At each, `stepExtract` on the
-outcome that the certificate names on the permutation `O` and the trace `tr` returns the
+/-- **The extractor of a chain**, which makes no query and reruns no prover: from a codeword `u`
+for the last accumulator, walk the certificates from the last to the first. At each,
+`stepExtract` on the outcome that the certificate names on the permutation `O` and the trace `tr` returns the
 certificate's fresh witnesses and a codeword for its old accumulator, which is the codeword the
 certificate before it is read with. The result is the fresh witnesses of every certificate, in
 the chain's order, and the codeword it ends with for `start`. Where `stepExtract` returns none

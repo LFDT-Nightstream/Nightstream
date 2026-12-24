@@ -384,6 +384,28 @@ theorem InRangeValid.valid (R : Relations X.types) {P : Type} {c : Claim X.types
 
 /-! ## The extraction of an accepted claim -/
 
+/-- Validity in range has two cases: the witnesses of a valid run, or a `SpongeCollision`. -/
+theorem inRangeValid_iff {P : Type} (c : Claim X.types P) (e : Extraction X.types) :
+    X.InRangeValid c e ↔ X.IsHistory c e ∨ X.IsCollision e := by
+  cases e with
+  | history ws => simp [InRangeValid, Extraction.ValidWith, IsHistory, IsCollision]
+  | collision a b => simp [InRangeValid, Extraction.ValidWith, IsHistory, IsCollision]
+  | broken b => simp [InRangeValid, Extraction.ValidWith, IsHistory, IsCollision]
+
+open Classical in
+/-- Among any finite family of accepted claims with extractions, those whose extraction is not a
+valid history are at most those whose extraction is not valid in range plus those whose
+extraction is a `SpongeCollision`. -/
+theorem card_not_history_le {ι P : Type} [Fintype ι] (acc : ι → Prop)
+    (c : ι → Claim X.types P) (e : ι → Extraction X.types) :
+    #{i | acc i ∧ ¬ X.IsHistory (c i) (e i)} ≤
+      #{i | acc i ∧ ¬ X.InRangeValid (c i) (e i)} + #{i | acc i ∧ X.IsCollision (e i)} := by
+  refine le_trans (card_le_card fun i hi => ?_) (card_union_le _ _)
+  simp only [mem_filter, mem_univ, true_and, mem_union] at hi ⊢
+  by_cases hc : X.IsCollision (e i)
+  · exact Or.inr ⟨hi.1, hc⟩
+  · exact Or.inl ⟨hi.1, fun hv => ((inRangeValid_iff _ _).mp hv).elim hi.2 hc⟩
+
 variable {K : Type} [Field K] [Algebra (ZMod q) K] [DecidableEq K] {rt cp ν lam l₂ sp tq ρ : ℕ}
   {Zs : X.StepCompilers K cp ν lam l₂ sp tq ρ}
   {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
@@ -541,7 +563,12 @@ open Classical in
 /-- **Long-run knowledge soundness of the two-slot IVC under variant L, with collisions in range
 and the extractor of the trace alone.** It is `certified_knowledgeSound_inRange` with the
 extraction `certExtractionOf` on the trace of the adversary followed by the final check and the
-adversary's claim: the extractor is not given the permutation.
+adversary's claim: the extractor is not given the permutation. It bounds the share of the
+permutations on which the final verifier accepts and that extractor fails. It is not a bound on
+the chance of accepting a false claim: the state hash and the digest use a fixed sponge, which
+costs the adversary no query, and a `SpongeCollision` of it counts as a valid extraction, so a
+bound on forgeries needs also an efficient extractor and collision resistance of that sponge,
+and neither is proved.
 
 Scope: the final verifier checks every certificate of the run, so its work is linear in the
 run's length; the conclusion uses nothing of the lattice fold beyond the hash equation that the
@@ -578,5 +605,50 @@ theorem certified_knowledgeSound_trace {lay : ∀ kind, X.Layout kind}
         (fun e he => OracleComp.eq_of_mem_trace he)
         (fun e he => mem_trace_logGame (answer σ) he) hacc.2.1]
       exact certExtraction_inRange sound ranged hsys hcap hq hacc hsat
+
+open Classical in
+/-- **Under a bound on the collisions that the extractor returns, an accepted claim has a valid
+history.** Take the hypotheses of `certified_knowledgeSound_trace` and an adversary for which the
+final verifier accepts and `certExtractionOf` on the trace returns a `SpongeCollision` on at most
+an `ε` share of the permutations. Then the final verifier accepts a claim for which
+`certExtractionOf` on the trace is not the witnesses of a valid run on at most a
+`certError + ε` share of the permutations.
+
+Scope. The hypothesis is on this adversary and this extractor, over the permutations of the
+certificates' sponge. It is not derived from `OpenSecurity.two_slot_sponge_collision`, which
+bounds a machine with a random tape and no permutation: the derivation needs a machine that
+computes the adversary followed by the extractor on a permutation it samples, which no definition
+here states. The conclusion is that the extractor returns a valid history, and no claim bounds
+the extractor's running time. -/
+theorem certified_history_trace {lay : ∀ kind, X.Layout kind}
+    (sound : ∀ kind, X.StepSound kind (lay kind))
+    (ranged : ∀ kind, X.StepRanged kind (lay kind)) (hsys : X.Compiles Zs) (hcap : X.cap < q)
+    (hq : q ≤ 2 ^ 64) (hl : 0 < l₂) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec rt (err kind))
+    {roots : Finset (Fin cp → ZMod q)}
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (Zs kind).fresh.digest ≤ rt) (had : ∀ kind, 0 < (Zs kind).acc.digest)
+    (har : ∀ kind, (Zs kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (Zs kind).acc.width) (hmid : ∀ kind, 0 < (Zs kind).midSize)
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim X.types (Slots X.shape.AccWitness × X.CertLog Zs))}
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : ℕ) {ε : ℝ}
+    (hcol : (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        X.IsCollision (X.certExtractionOf lay C₀ ec
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      ε * (Fintype.card (Block (ZMod q) rt cp)).factorial) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | X.CertAccepts Zs σ bound (A.run (answer σ)) ∧
+        ¬ X.IsHistory (A.run (answer σ)) (X.certExtractionOf lay C₀ ec
+          ((logGame A (claimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      (certError Zs rt roots err bound (Q + certCalls Zs rt bound) + ε) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial := by
+  have h := certified_knowledgeSound_trace sound ranged hsys hcap hq hl hstep hfl hfn hal han hfr
+    had har hr hw hmid hA bound
+  rw [add_mul]
+  refine le_trans ?_ (add_le_add h hcol)
+  exact_mod_cast card_not_history_le _ _ _
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

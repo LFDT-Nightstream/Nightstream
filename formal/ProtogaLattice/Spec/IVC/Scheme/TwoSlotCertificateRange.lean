@@ -21,6 +21,7 @@ inputs whose three numbers are below `q`.
   of the state sponge on the elements absorbed for the two inputs, or of the digest sponge on the
   elements absorbed for the two accumulators of one slot.
 * `InRangeValid`: an extraction is the witnesses of a valid run or a `SpongeCollision`.
+* `IsHistory`, `IsCollision`: the two cases of `InRangeValid`, each as a predicate.
 * `StepRanged`: a layout reads both depths of the input's running instance below `q`.
 * `traceAnswer`, `certExtractionOf`: the forward answers that a trace holds, and **the extractor
   of variant L as a function of the trace and the claim alone**: `certExtraction` on those
@@ -97,6 +98,15 @@ def SpongeCollision (a b : HashInput X.types) : Prop :=
 length from `z_0` to `z_n`, or a `SpongeCollision`. -/
 def InRangeValid {P : Type} (c : Claim X.types P) (e : Extraction X.types) : Prop :=
   e.ValidWith X.scheme X.SpongeCollision c
+
+/-- An extraction is the witnesses of a valid run of the claim's length from `z_0` to `z_n`. -/
+def IsHistory {P : Type} (c : Claim X.types P) (e : Extraction X.types) : Prop :=
+  ∃ ws, e = .history ws ∧ ws.length = c.steps ∧ X.scheme.ValidRun c.z0 ws ∧
+    ws.foldl X.scheme.step c.z0 = c.zn
+
+/-- An extraction is two hash inputs that are a `SpongeCollision`. -/
+def IsCollision (e : Extraction X.types) : Prop :=
+  ∃ a b, e = .collision a b ∧ X.SpongeCollision a b
 
 variable {X} {K : Type} [Field K] [Algebra (ZMod q) K] [DecidableEq K]
   {rt cp ν lam l₂ sp tq ρ : ℕ} {Zs : X.StepCompilers K cp ν lam l₂ sp tq ρ}

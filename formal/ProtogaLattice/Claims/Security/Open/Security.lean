@@ -6,6 +6,7 @@ import ProtogaLattice.Proofs.Folding.Lane.Extraction.Machine.Cost
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.FoldEvidence
 import ProtogaLattice.Proofs.Folding.TwoSlot.Coverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -51,8 +52,12 @@ extractor that has to find its output. `TwoAccumulator.tree_coverage_of_kernel` 
 budget pays for one hardwired kernel vector of the key.
 
 `TwoAccumulator.certificate_knowledge_sound` takes neither of the two. Its open cost obligation
-is `OpenCost.two_slot_certificate_extractor`. No proposition here bounds the chance of its
-collision outcome, `LaneTwoSlotIVC.SpongeCollision`, and none states a succinct final verifier.
+is `OpenCost.two_slot_certificate_extractor`. `two_slot_sponge_collision` bounds the chance that
+a machine within a profile outputs its collision outcome, `LaneTwoSlotIVC.SpongeCollision`, for a
+fixed instance. It is unproved for every profile and every bound below one.
+`TwoAccumulator.certificate_history_sound` is conditional on a bound of that kind for the
+adversary followed by the extractor, and no theorem derives that bound from
+`two_slot_sponge_collision`. No proposition here states a succinct final verifier.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -83,6 +88,22 @@ def state_hash_advantage (wire : Wire) (attackCost : MachineProfile)
     (δ : ℚ) : Prop :=
   ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
     evidenceChance 32 A (collisionWins wire) ≤ δ
+
+/-- Collision resistance of the fixed state sponge and digest sponge of a two-slot instance, for
+machines within `attackCost`. The machine runs on the empty input with a uniform tape and wins
+when its output decodes under `pair` to two hash inputs that are a
+`LaneTwoSlotIVC.SpongeCollision`: both in range, with one state hash, and with one output of the
+state sponge or of the digest sponge on two different element lists. Every admitted machine wins
+with probability at most `δ`. The instance is fixed and there is no seed. A machine that holds a
+collision in its control would win on every tape, and no theorem here says which profiles allow
+such a machine. The proposition is unproved. -/
+def two_slot_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    (X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) [Fact (Exec.NonSquare q r)] [NeZero N]
+    (pair : Encoding (HashInput X.types × HashInput X.types)) (attackCost : MachineProfile)
+    (δ : ℚ) : Prop :=
+  ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
+    evidenceChance 0 A (fun _ output =>
+      ∃ a b, pair.decode output = some (a, b) ∧ X.SpongeCollision a b) ≤ δ
 
 /-- A3 at the chain's Module-SIS bound. A solver that sees the seed may choose its application.
 [Paper 2, Theorem 10.2](https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/PaperDefs/P02.lean#L437-L447)

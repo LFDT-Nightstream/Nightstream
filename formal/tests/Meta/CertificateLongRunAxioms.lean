@@ -122,6 +122,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.InRangeValid.valid
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtraction_inRange
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtraction_eq_certExtractionOf
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.inRangeValid_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.card_not_history_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_history_trace
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_inRange
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_trace
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.step_ranged

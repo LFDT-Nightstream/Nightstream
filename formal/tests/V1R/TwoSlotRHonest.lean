@@ -27,6 +27,8 @@ from the library.
 * `V1RIdealHonest`: **an adversary of `V1RIdealSound` within its query bound whose claim is
   accepted on every permutation**: the honest claim of a run of 66 steps with one exported
   certificate.
+* `V1RIdealHonestExtracts`: `V1RIdealSound` at that adversary: acceptance on every permutation
+  and a valid outcome of the extractor on all but a `2^-54` share.
 
 What the call counts are. `rProveCalls` and the bound of `V1RIdealHonest` are those of a
 computation that recomputes a commitment for each challenge and each authentication path. They
@@ -341,6 +343,59 @@ theorem v1RIdealHonest : V1RIdealHonest := by
   rw [hlen] at hcount
   exact ⟨(hcount .light).trans refreshCount_r.1, (hcount .refresh).trans refreshCount_r.2.1⟩
 
+open Classical in
+/-- **`V1RIdealSound` at the honest adversary: the extractor returns a valid outcome on all but a
+`2^-54` share of the permutations, and the verifier accepts on all of them.** For every
+parameter words, seed, circuits, words and tags there is a computation `A` of at most
+6,548,100,254,164 queries such that
+
+* on every permutation `σ` the ideal final verifier accepts the claim of `A`, of 66 steps, at
+  the bound of `2^49` exported certificates a kind;
+* the permutations on which the extractor of `V1RIdealSound`, on the trace of `A` and the
+  verifier, returns neither the witnesses of a valid run nor a collision of a fixed sponge are
+  at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
+
+`A` is the computation of `V1RIdealHonest`. -/
+def V1RIdealHonestExtracts : Prop :=
+  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (words : Slots (List ℕ)) (T : V1Tags),
+    let X := rSteps 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T)
+      (rIdealLays chainApp.block.fields) words
+    let R := rScheme 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T)
+      (rIdealLays chainApp.block.fields) words
+    let L := rIdealLayout 9 nine_children params seed circuits chainApp.block T
+      (rIdealLays chainApp.block.fields) words
+    ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
+      A.QueryBound 6548100254164 ∧
+        (∀ σ : Perm (Block (ZMod Q) 12 4),
+          R.IdealAccepts σ (fun _ => 2 ^ 49) (A.run (answer σ)) ∧
+            (A.run (answer σ)).steps = 66) ∧
+        (#{σ : Perm (Block (ZMod Q) 12 4) |
+            ¬ R.IdealValid (A.run (answer σ)) (R.idealExtractionOf L rStepCode
+              (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField)
+                fun _ => 2 ^ 49)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+          ((rIdealError (2 ^ 49) (2 ^ 49)
+            (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
+            (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
+        rIdealError (2 ^ 49) (2 ^ 49) (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
+          1 / 2 ^ 54
+
+open Classical in
+theorem v1RIdealHonestExtracts : V1RIdealHonestExtracts := by
+  intro params seed circuits words T
+  obtain ⟨lat, z0, ωs, A, hlen, -, hA, -, hσ⟩ := v1RIdealHonest params seed circuits words T
+  have h := v1RIdealSound params seed circuits chainApp.block T
+    (rIdealLays chainApp.block.fields) words rIdealFits_chain.1 A _ hA (by norm_num)
+    (fun _ => 2 ^ 49) fun _ => le_rfl
+  refine ⟨A, hA, fun σ => ⟨(hσ σ).2.1, by rw [(hσ σ).1]; exact hlen⟩, ?_, h.2.1⟩
+  refine le_of_eq_of_le (congrArg (fun s : Finset (Perm (Block (ZMod Q) 12 4)) => (s.card : ℝ))
+    (Finset.filter_congr fun σ _ => (and_iff_right (hσ σ).2.1).symm)) h.1
+
 end ProtogaLattice.Tests.TwoSlotRHonest
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rProveCalls
@@ -353,3 +408,4 @@ end ProtogaLattice.Tests.TwoSlotRHonest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealExplicitNonVacuous
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RCompleteExplicitNonVacuous
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealHonest
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealHonestExtracts

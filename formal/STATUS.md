@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 563 targets in 83 test modules.
-- 536 depend on: choice, Quot.sound, propext.
+- 572 targets in 87 test modules.
+- 545 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -140,6 +140,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
 - `TwoSlotClosed.v1TwoSlotStepsShape` states `TwoSlotClosed.V1TwoSlotStepsShape` given `hK (LT.lt)`.
 - `TwoSlotIdealNonVacuity.toyLast` states `TwoSlotIdealNonVacuity.toyRel` given `h (Eq)`.
+- `TwoSlotRSteps.RStepFits.mono` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), hr (LE.le), hc (LE.le)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
 
 ## Other test theorems with named assumptions
@@ -1130,3 +1131,32 @@ These theorems state their result directly. The target counts above exclude them
 | `RStepRadii` | `rStepRadii` | choice, Quot.sound, propext |  | `0ebb30d157293843` | At `n = 2^25` and dimension `2^21` the distance is `31457281`. |
 | `RSumCheckTerms` | `rSumCheckTerms` | choice, Quot.sound, propext |  | `984ae4d2c9314ee8` | The sum-check terms: a round of the first sum-check has a bad set of density at most `34 / \|K\|`, and a round of the second `2 / \|K\|`. |
 | `RZeroCheckTerms` | `rZeroCheckTerms` | choice, Quot.sound, propext |  | `9f399177099ba039` | The zero-check terms over a field of `q^4` elements: `26 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
+
+## `tests.V1R.TwoSlotRIdealRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RIdealComplete` | `v1RIdealComplete` | choice, Quot.sound, propext |  | `8d5712e2ed812a6f` | **The ideal final verifier of variant R with 9 children accepts the honest prover on every function on the sponge's states**, so on every permutation. |
+| `V1RIdealNonVacuous` | `v1RIdealNonVacuous` | choice, Quot.sound, propext |  | `055e0e5268cdeb27` | **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.** The reference block fits the ideal circuits on its `field` spans from row 314,309 and column 330,810, and for every parameter words, seed, circuits, words and tags, every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 9 children accepts on `σ` a claim of `n` steps at the bound of `2^49` exported certificates a kind. |
+| `V1RIdealSound` | `v1RIdealSound` | choice, Quot.sound, propext |  | `5c13755625a76179` | **Knowledge soundness of the ideal scheme of variant R with 9 children**, in the random permutation model of the certificates. |
+
+## `tests.V1R.TwoSlotRNonVacuity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCompleteNonVacuous` | `v1RCompleteNonVacuous` | choice, Quot.sound, propext |  | `6c5eca0fc014d2d0` | **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every parameter words, seed, circuits, words and tags, and every `n < q`, the deployed final verifier of variant R with 9 children accepts a claim of `n` steps on Poseidon2. |
+
+## `tests.V1R.TwoSlotRRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RBridge` | `v1RBridge` | choice, Quot.sound, propext |  | `3850a7aabf24e178` | **The certificate-checking final verifier on the deployed scheme with 9 children, at Poseidon2.** The verifier `VariantR.IdealAccepts` reads, beside a deployed final proof, the certificates of the refresh steps in full. |
+| `V1RComplete` | `v1RComplete` | choice, Quot.sound, propext |  | `affcd02b50dd4e91` | **Completeness of deployed variant R with 9 children on Poseidon2.** The instance is rank 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a certificate on Poseidon2. |
+
+## `tests.V1R.TwoSlotRSteps`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RDeployedComplete` | `rDeployedComplete` | choice, Quot.sound, propext |  | `628e14bd7dd6f702` | **Both deployed step circuits of variant R with 9 children are complete for their layouts**, on the span layouts `rLays`, for every block that fits with its spans from row 1,374,051 and column 1,445,848: every input and output that a kind's circuit binds, whose exported statement past the base step has a certificate that the compiled verifier accepts on Poseidon2, is written as a satisfying assignment that the lane layout encodes. |
+| `RDeployedSound` | `rDeployedSound` | choice, Quot.sound, propext |  | `26857fbc1c9c0eed` | **Both deployed step circuits of variant R with 9 children are sound for their layouts**, under any lane layouts, for every block whose rows from row 1,374,051 end within `2^26`: every assignment that satisfies a kind's CCS reads as an input and output that the circuit binds, and a refresh circuit's exported statement has a certificate that the compiled verifier accepts on Poseidon2. |
+| `RStepFits` | `rIdealFits_chain`, at an instance | choice, Quot.sound, propext |  | `3115da2e755ab5f3` | A block on a state of 4 fits a step circuit of variant R with its spans: its rows from `firstRow` end within `2^26`, its own columns from `firstCol` within `2^21`, it has one span an own column, the span layout from `firstCol` on 41 digits takes at most the key's `2^20` elements, and every own column on a `lane` span holds `−1`, `0` or `1` in every valid witness. |

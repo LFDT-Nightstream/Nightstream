@@ -3961,6 +3961,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
 * [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
 * [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
+* [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness and soundness of the certificate log at v1, for one compiled step
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
 * [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`
@@ -3968,6 +3969,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotNumbers.lean](tests/V1/TwoSlotNumbers.lean): Two-slot norm bounds at nine and ten digits, and the fold verifier on a toy scheme
 * [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
 * [TwoSlotStep.lean](tests/V1/TwoSlotStep.lean): The light step circuit of the two-slot IVC at v1's sizes
+* [TwoSlotStepCount.lean](tests/V1/TwoSlotStepCount.lean): The steps of each kind at v1's cap of 64, in closed form
 <!-- /module-index -->
 
 </details>

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 541 targets in 76 test modules.
-- 516 depend on: choice, Quot.sound, propext.
+- 542 targets in 77 test modules.
+- 517 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -98,6 +98,8 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
 - `TwoSlotCertificateComplete.V1CertifiedComplete` (tests.V1.TwoSlotCertificateComplete)
+- `TwoSlotCertificateRun.V1CertifiedCompleteAt` (tests.V1.TwoSlotCertificateRun)
+- `TwoSlotCertificateRun.V1CertifiedCompleteRun` (tests.V1.TwoSlotCertificateRun)
 - `TwoSlotClosed.V1StepFits` (tests.V1.TwoSlotClosed)
 - `TwoSlotClosed.V1TwoSlotRefreshStepSize` (tests.V1.TwoSlotClosed)
 - `TwoSlotClosed.V1TwoSlotStepsComplete` (tests.V1.TwoSlotClosed)
@@ -134,6 +136,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Repaired.rpCompleteFor_of` states `Repaired.RPCompleteFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.CompleteFor)`.
 - `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)`.
 - `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
+- `TwoSlotCertificateRun.V1CertifiedCompleteRun.mono` states `TwoSlotCertificateRun.V1CertifiedCompleteRun` given `hK (LT.lt), h, complete (ProtogaLattice.Tests.TwoSlotCertificateRun.V1CertifiedCompleteRun)`.
 - `TwoSlotClosed.v1TwoSlotStepsShape` states `TwoSlotClosed.V1TwoSlotStepsShape` given `hK (LT.lt)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
 
@@ -1024,6 +1027,12 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `StepHonestRun` | `stepHonestRun` | choice, Quot.sound, propext |  | `49e9aa5e2769f058` | For every range proof that is complete in the sense of `RPComplete`, with `deg f_RP,i ≤ d`, `deg f_i ≤ d` and `S ⊆ C`: for every valid accumulator `((t_0, x_0, u, β, e); w_0)` of bound `γ` and every fresh input `(t_j; w_j) ∈ Ξ_{f,n,B}`, the honest prover of `StepCompleteFor` (range proof messages `honest t_j w_j`, `F(δ)`, `G(ρ, δ, α)` and `w* = w_0 + ∑_j c_j w_j`) satisfies `StepSoundFor`'s hypothesis on the transcripts with output bound `γ + kTB`, at every path tuple and every `δ, α ∈ S`, `c ∈ S^k`. |
 | `StepSoundNonVacuous` | `stepSoundNonVacuous` | choice, Quot.sound, propext |  | `9e95b17cea95a522` | `StepSound`'s hypotheses on the toy instance with `sendRP`: some prover passes every check at every challenge of the grid. |
+
+## `tests.V1.TwoSlotCertificateRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CertifiedRun` | `v1CertifiedRun` | choice, Quot.sound, propext |  | `55de6aa6aee32347` | **Completeness and long-run knowledge soundness of the two-slot IVC at v1 under variant L, for one compiled step and one bound.** With nine children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans, the span layouts from column 124,701 for the light kind and 302,317 for the refresh kind, the compiled steps `v1Compilers` on them, and chains of at most 16,132 certificates. |
 
 ## `tests.V1.TwoSlotChain`
 

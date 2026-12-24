@@ -79,7 +79,9 @@ more digests. It is unproved, and no theorem derives from it the hypothesis of
 every tag, as `adaptive_ivc` samples its seed, and both read a machine's output by one fixed
 code: for a fixed instance a machine that holds one collision in its control would meet the
 first with no error and break the second with certainty, and so would a decoder that returns a
-collision on every string. `two_slot_sponge_collision` of variant L is still stated for a fixed
+collision on every string. Both take that the state hash has an output element and that
+`q ≤ 2^64`, and both name collisions between inputs that the scheme's sponges absorb.
+`two_slot_sponge_collision` of variant L is still stated for a fixed
 instance and has that defect. No theorem composes the two into a bound with no collision
 outcome. `two_slot_tag_separation` states that the five tags of a certificate are different
 from each other and from the tags of the scheme's other hashes. The cost of the ideal scheme's

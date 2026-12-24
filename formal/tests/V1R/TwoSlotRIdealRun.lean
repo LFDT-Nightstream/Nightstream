@@ -245,11 +245,14 @@ certificates a kind. The reference computation of the honest
 prover reaches fewer: `SpongeTree.commitM` recomputes the two
 commitments of one certificate leaf by leaf within 344,373,767 calls, so `2^64` calls hold fewer
 than `2^36` certificates at that count (`rCommitCalls` in `tests.V1R.TwoSlotRHonest`). That is
-the count of one computation and no bound on every prover. Commitments to words whose rows all
-differ in their first 12 elements take at least one call a row, so `2^64` calls return at most
-`2^39` of them at `2^25` rows, and the commitment to the zero word takes 22 calls
-(`V1RCommitLower`, `rCommitReach`, `V1RCommitZero` in `tests.V1R.TwoSlotRCommitLower`). No
-theorem bounds the certificates of an accepted claim within `2^64` calls below `2^49` a kind.
+the count of one computation and no bound on every prover. For a computation that is right on
+every function on the sponge's states and asks forward queries only, commitments to words whose
+rows all differ in their first 12 elements take at least one call a row, so `2^64` calls return
+at most `2^39` of them at `2^25` rows, and the commitment to the zero word takes 22 calls
+(`V1RCommitLower`, `rCommitReach`, `V1RCommitZero` in `tests.V1R.TwoSlotRCommitLower`). That
+lower bound is not on the adversaries of this statement, which query a permutation in both
+directions and need a share of the permutations only. No theorem bounds the certificates of an
+accepted claim within `2^64` calls below `2^49` a kind.
 `V1RIdealHonest` in `tests.V1R.TwoSlotRHonest` is an adversary with 9 children within the query
 bound that the verifier accepts on every permutation.
 

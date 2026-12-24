@@ -22,7 +22,8 @@ claim, and the `theorem` after it proves it from the library.
   proof is at most 285,338,912 elements of `ℤ_q`, and the whole proof at most 419,573,410 with
   9 children and 419,574,638 with 10.
 * `RVerifierCalls`, `V1RVerifierCalls`, `V1RVerifierCallsTen`: **the calls of one deployed final
-  verification**, independent of the run's length.
+  verification**, independent of the run's length. `RVerifierCalls` lists what a verifier does
+  beyond those calls.
 * `RProofSize`, `V1RProofSize`, `V1RProofSizeTen`: **the size of an accepted deployed final
   proof**, independent of the run's length.
 -/
@@ -193,8 +194,27 @@ tags, lane layouts and lane words.
 What the counted verifier does with a proof it cannot bound. A final proof with a pending list
 above the cap is rejected with no call, as `RAccepts` rejects it. A fold proof of another length
 than its kind's, or one that does not decode, is rejected with no call of the fold's transcript.
-The key `ppElems` is a constant of the parameter set and is not counted. The lattice final check
-and the result's other checks read neither permutation.
+
+What a verifier does beyond the counted calls. `total` bounds the queries of `verifierM` and
+nothing else, and the computation returns a proposition. A program that runs the check also
+does the following, and none of it is a counted query.
+
+* It derives the commitment key from the seed with SHAKE128, 17 × 2^20 ring elements
+  (`deriveKey`, which the lattice final check `finalCheck` reads).
+* It runs the lattice decider `laneDecide` on each of the two slot witnesses in full: the
+  commitment equation `A w = cm`, the claim rows and the norm bound.
+* It computes each kind's parameter digest, a Poseidon2 hash of the seed, the kind's whole
+  constraint system and its layout words (`ppDigest`, read as the key `ppElems`). These are
+  calls of the fixed sponge's permutation outside the count. The digest is a constant of the
+  parameter set, so a verifier can compute it once and keep it. No theorem bounds its calls,
+  which grow with the constraint system and so with the application's block.
+* It derives the sponges' tags with SHAKE256 (`Duplex.tag`).
+* It runs the fold verifier's sum-check and recombination checks (`laneHolds`,
+  `laneRefreshHolds`).
+* It does the algebra of the compiled verifier and of the two hash deciders between their
+  calls.
+* It compares the fresh instance's output with the state hash and checks that the step count
+  is below `q`.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -244,7 +264,10 @@ theorem rVerifierCalls_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fold : 
 
 /-- **One deployed final verification of variant R with 9 children makes at most 129,153,736
 permutation calls**, on every claim of any number of steps: `RVerifierCalls` with 1,093 calls
-for the last fold. -/
+for the last fold. The number counts the queries of `verifierM`. It leaves out the key's
+derivation, the lattice deciders on both witnesses, the parameter digest, the tags, the fold
+verifier's checks, the algebra between calls and the final comparisons, which `RVerifierCalls`
+lists. -/
 def V1RVerifierCalls : Prop :=
   RVerifierCalls 9 nine_children 1093 129153736
 
@@ -252,7 +275,8 @@ theorem v1RVerifierCalls : V1RVerifierCalls :=
   rVerifierCalls_of 9 nine_children refreshStepCalls_r (by norm_num)
 
 /-- **One deployed final verification of variant R with 10 children makes at most 129,153,838
-permutation calls**: `RVerifierCalls` with 1,195 calls for the last fold. -/
+permutation calls**: `RVerifierCalls` with 1,195 calls for the last fold. What the number
+leaves out is listed at `RVerifierCalls`. -/
 def V1RVerifierCallsTen : Prop :=
   RVerifierCalls 10 ten_children 1195 129153838
 

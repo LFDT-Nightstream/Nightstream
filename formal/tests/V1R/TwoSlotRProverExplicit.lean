@@ -31,9 +31,13 @@ and the `theorem` after it proves it from the library.
   the prover `rProveIdeal` on every function on the sponge's states.**
 
 Nothing is left chosen. The step's code is `LinearCode.extendOnCube`, the extension encoder read
-on the cube with no decoder (`rProver_encoder`), so the audits below pass with no exception. They
-also pin that the provers of `V1RComplete` and `V1RIdealComplete` are refused, and that
-`LinearCode.extend`, which the step no longer holds, is refused for its decoder.
+on the cube with no decoder (`rProver_encoder`), so the audits below pass with no definition of
+this package exempted. The audits walk through Mathlib and the toolchain. They find that the
+provers decide by the excluded middle inside Mathlib's `Finsupp.single`, `Finsupp.zipWith` and
+`Finsupp.onFinsetSupport` alone, which decide whether two exponents are equal and whether a
+coefficient is zero, and that list is pinned below. They also pin that the provers of
+`V1RComplete` and `V1RIdealComplete` are refused, and that `LinearCode.extend`, which the step
+no longer holds, is refused for its decoder.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRProverExplicit

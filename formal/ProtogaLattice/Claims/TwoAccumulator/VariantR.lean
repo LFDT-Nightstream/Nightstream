@@ -224,15 +224,30 @@ The statement picks no certificate among those that exist. The layouts `lay` and
 `D` are arguments, and the instance supplies them with 9 children and with 10
 (`V1RCompleteExplicit`, `V1RCompleteExplicitTen`).
 
-At the instance the audit `#audit_explicit` checks that the provers `rProveAt` and
-`rProveIdealAt`, at any number of children, reach through this package no constant that picks a
-witness of an existence statement or decides a proposition by the excluded middle. The audit
-has no exception. The instance's code is `LinearCode.extendOnCube`, which is built from the
+At the instance the audit `#audit_explicit` (`tests/Meta/ExplicitAudit.lean`) checks the
+provers `rProveAt` and `rProveIdealAt`, at any number of children. Its scope is this. It walks
+every constant that a prover's value names outside proofs and propositions, through this
+package, Mathlib, the other pinned dependencies and the toolchain, down to constructors and
+recursors. Types and proofs are not walked. It checks that none of those constants returns a
+witness of an existence statement or an element of a type known only to be nonempty. That is
+what it means that the prover's data holds no chosen witness: each value in the final proof is
+built from the prover's arguments by constructors, recursors and arithmetic, and none is taken
+from a proof that one exists. It does not mean that the prover runs. The provers do decide
+propositions by the excluded middle, in one place: the polynomial arithmetic of Mathlib builds
+finitely supported functions through `Finsupp.single`, `Finsupp.zipWith` and
+`Finsupp.onFinsetSupport`, which decide classically whether two exponents are equal and whether
+a coefficient is zero. The audit allows a classical decision inside those three definitions and
+nowhere else, and the list is pinned for both provers. No definition of this package is
+exempted. `tests/Meta/ExplicitAuditNegative.lean` pins that the audit refuses a witness taken
+through `Set.Nonempty.some`, `Function.extend`, `LinearEquiv.ofBijective` or `Finite.equivFin`,
+and the least element that `sInf` finds in a set of naturals.
+
+The instance's code is `LinearCode.extendOnCube`, which is built from the
 extension encoder alone and is the code `(C₀.extend K).onCube` of `hcode`
 (`LinearCode.extendOnCube_eq`). The audit refuses `LinearCode.extend` itself, whose value holds
-an inverse of the encoder that is not computed. The audit does not enter Mathlib or the
-toolchain. The prover is a function and not a program: the definitions are not marked
-computable, and no claim gives an executable prover or its running time.
+an inverse of the encoder that is not computed. The prover is a function and not a program: the
+definitions are not marked computable, and no claim gives an executable prover or its running
+time.
 
 This is not a statement on a random permutation and it gives no probability. -/
 theorem variant_r_complete_explicit {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
@@ -313,7 +328,9 @@ scheme's permutation. Take a certifier `G O` that is a function of the function 
 sponge's states, such that each kind's starting accumulator is computed within `e` calls and
 each certificate of `G` within `b` calls (`Computes`: a computation of at most that many queries
 returns the value on every `O`). Then the honest ideal final proof `proveIdealWith` of a run of
-`n` steps is computed within `(n + 1) · (e + b)` calls.
+`n` steps is computed within `(n + 1) · (e + b)` calls: the bound charges one starting
+accumulator and one certificate to each of the `n` steps, whether or not it is a refresh, and
+once more to the final proof.
 
 `Computes` says that such a computation exists. It is not written out. By `Computes.forward`
 a function of a permutation that is computed within `n` calls is the run of a computation of at
@@ -328,11 +345,17 @@ commitments to `k` words of `n` rows whose rows all differ in their first `r` el
 least `k · n` calls, for a tree whose leaf and node tags differ
 (`SpongeTree.le_of_computes_commits`). The hypothesis on the rows is needed: the commitment to
 the zero word is computed within one leaf hash and one node hash a level
-(`SpongeTree.computes_commit_zero`).
+(`SpongeTree.computes_commit_zero`). That lower bound is for a computation that is right on
+every function and asks it forwards only. It is not a bound on the adversaries of
+`variant_r_ideal_knowledge_sound`, which query a permutation in both directions and whose claim
+has to be accepted on a share of the permutations only.
 
 The certifier `honestCertifier` meets the hypothesis at `b = proveCalls`
 (`computes_honestCertifier`). At the instance one certificate is within 96,231,021,892 calls
-(`rProveCalls`), and with 9 children and with 10 the honest claim of a run of 66 steps is the
+(`rProveCalls`). The instance's default certificates `rBaseCert` cost one more starting
+accumulator and certificate, so a run of 66 steps is within (66 + 2) · (64,570,081 +
+96,231,021,892) = 68 · 96,295,591,973 calls (`rComputes_proveIdeal`): with 9 children and with
+10 the honest claim of a run of 66 steps is the
 output of an adversary of at most 6,548,100,254,164 queries that the ideal final verifier
 accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
 `V1RIdealHonestExtractsTen`). -/
@@ -431,8 +454,21 @@ list above the cap is rejected with no call. At the instance the bound is 129,15
 
 What it does not say. The bound counts calls and not the work between them, so it is not a
 running time, and it does not state that the verifier is succinct. `verifierM` is not marked
-computable. The key's elements are a constant of the parameter set and are not counted. The two
-kinds of query are separate oracles here. In the deployed scheme one Poseidon2 answers both. -/
+computable. The two kinds of query are separate oracles here. In the deployed scheme one
+Poseidon2 answers both.
+
+What a verifier does beyond the counted calls, read from the definitions. It derives the
+commitment key from the seed with SHAKE128, `κ · 2^ℓ₁` ring elements, 17 · 2^20 at the instance
+(`deriveKey`). It runs the lattice decider `laneDecide` on each of the two slot witnesses in
+full: the commitment equation `A w = cm`, the claim rows and the norm bound. It computes each
+kind's parameter digest, a Poseidon2 hash of the seed, the kind's whole constraint system and
+its layout words (`ppDigest`, read as the key `ppElems`): these are calls of the fixed sponge's
+permutation outside the count, the digest is a constant of the parameter set that a verifier
+can compute once and keep, and no theorem bounds its calls. It derives the sponges' tags with
+SHAKE256 (`Duplex.tag`). It runs the fold verifier's sum-check and recombination checks
+(`laneHolds`, `laneRefreshHolds`). It does the algebra of the compiled verifier and of the two
+hash deciders between their calls. And it compares the fresh instance's output with the state
+hash and checks that the step count is below `q`. -/
 theorem variant_r_verifier_calls {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)

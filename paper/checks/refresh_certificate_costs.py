@@ -377,7 +377,11 @@ def r_instance(room_at_2_19):
           f"fold proof, the refresh fold's transcript, against {fold_light} for a light fold"
           + lean("queryBound_foldM", "rFoldCalls", "refreshStepCalls_r", "rRefreshCalls_ten",
                  "laneStepCalls_r")
-          + "; the bound counts calls and not the work between them")
+          + "; the bound counts calls and not the work between them: it leaves out the key's "
+          "derivation with SHAKE128, the lattice deciders on both slot witnesses, the parameter "
+          "digest inside the key, a Poseidon2 hash of each kind's whole constraint system with "
+          "no proved bound, the tags' derivation with SHAKE256, the fold verifier's sum-check "
+          "and recombination checks, the algebra between calls and the final comparisons")
     print("  one certificate fails on at most (N + 5,922) * 2^-120 of the permutations at N "
           "queries" + lean("rCompiled_sound") + ", linear up to 2^123 queries"
           + lean("rSoundError_le_work", "rSoundError_exceeds"))
@@ -427,6 +431,11 @@ def r_instance(room_at_2_19):
 
     word = (2**25 + 2**21) * EXTENSION_DEGREE
     assert word == 142_606_336 and 2 * word == 285_212_672
+    assert (2**21 * EXTENSION_BYTES, 2**25 * EXTENSION_BYTES) == (64 * 2**20, 2**30)
+    assert 2**25 == 33_554_432 <= ARITY**16 == 43_046_721
+    print("  variant R's decider witness for each chain: a message of 2^21 entries over F_q^4, "
+          f"{2**21 * EXTENSION_BYTES // 2**20} MiB, and a word of 2^25, "
+          f"{2**25 * EXTENSION_BYTES // 2**30} GiB, in a tree of 3^16 = {ARITY**16:,} leaves")
     paths = QUERIES * ((INTERVAL + height * ARITY * DIGEST)
                        + OLD_ACCUMULATORS * (EXTENSION_DEGREE + height * ARITY * DIGEST))
     assert certificate == (INTERVAL * 8 + DIGEST + OLD_ACCUMULATORS * hash_acc + hash_acc
@@ -477,12 +486,15 @@ def r_instance(room_at_2_19):
     assert word_rows < decider < honest
     print(f"  the commitment to the zero word of any length within {zero_fresh} calls in the "
           f"fresh tree and {zero_acc} in an accumulator's tree" + lean("V1RCommitZero")
-          + "; a computation of the commitments to k words of n rows that all differ in their "
+          + "; a computation that returns, on every function and with forward queries only, "
+          "the commitments to k words of n rows that all differ in their "
           f"first {RATE} elements makes at least k * n calls when the tree's leaf and node tags "
           "differ" + lean("V1RCommitLower", "le_of_computes_commits")
-          + ", so 2^64 calls return at most 2^39 such commitments of 2^25 rows"
-          + lean("rCommitReach")
-          + "; no theorem bounds the certificates of an accepted claim, and the 2^49 a kind of "
+          + ", so 2^64 calls of such a computation return at most 2^39 such commitments of "
+          "2^25 rows" + lean("rCommitReach")
+          + "; this is not a bound on the adversaries of the ideal bound, which query a "
+          "permutation in both directions and need a share of the permutations only; no "
+          "theorem bounds the certificates of an accepted claim, and the 2^49 a kind of "
           "the ideal bound is a bound on adversaries")
     transcript = 774
     messages = (2 * CLAIMS_LOG2 + 1) * transcript + (2 * 25 + 1) * (decider + transcript)
@@ -492,11 +504,14 @@ def r_instance(room_at_2_19):
     assert (messages, challenges) == (3_293_125_215, 1_678_848_422)
     assert prove == 96_231_021_892
     adversary = (66 + 2) * (decider + prove)
-    assert adversary == 6_548_100_254_164 < 2**43
+    assert adversary == 6_548_100_254_164 < 2**43 and decider + prove == 96_295_591_973
     print(f"  the output of the honest prover of one certificate is computed within {prove:,} "
           "calls, recomputing a commitment for each challenge and each path"
           + lean("rProveCalls") + f"; the honest ideal claim of a run of 66 steps within "
-          f"{adversary:,} queries, below 2^43, by an adversary that the ideal final verifier "
+          f"{adversary:,} queries, {66 + 2} * {decider + prove:,}, one starting accumulator and "
+          "one certificate charged to each step, to the final proof and to the default "
+          "certificates" + lean("rComputes_proveIdeal")
+          + ", below 2^43, by an adversary that the ideal final verifier "
           "accepts on every permutation, with one exported certificate of the light kind and "
           "none of the refresh kind" + lean("V1RIdealHonest", "V1RIdealHonestExtracts")
           + "; an upper bound for one computation that is shown to exist, not an efficient "
@@ -505,7 +520,9 @@ def r_instance(room_at_2_19):
           "certificate among those that exist"
           + lean("V1RCompleteExplicit", "V1RIdealCompleteExplicit", "V1RCompleteExplicitTen",
                  "V1RIdealCompleteExplicitTen")
-          + ", the audit of its data has no exception" + lean("extendOnCube")
+          + ", the audit of its data walks Mathlib and the toolchain, exempts no definition of "
+          "this package, and finds classical decisions inside three Mathlib definitions of "
+          "finitely supported functions alone" + lean("extendOnCube")
           + ", the honest adversary's count is the same with 10 children"
           + lean("V1RIdealHonestTen", "V1RIdealHonestExtractsTen")
           + ", and the non-vacuity targets name the run and the honest claim"
@@ -534,7 +551,8 @@ def r_instance(room_at_2_19):
     print("  no probability is proved for the deployed scheme; its knowledge soundness up to "
           "sponge collisions is the open proposition" + lean("two_slot_recursion_transfer")
           + ", which states it outright over a sampled seed and inherits nothing from the ideal "
-          "bound")
+          "bound; its hypotheses hold together at the seed-keyed instance, which is "
+          "non-vacuity and no proof of it" + lean("V1RTransferPremises"))
 
 
 def main():

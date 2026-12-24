@@ -7,15 +7,22 @@ import tests.V1R.AccVerifierCount
 
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R).
 `rCommitCalls` (`tests.V1R.TwoSlotRHonest`) bounds the calls of `SpongeTree.commitM`, which
-hashes every leaf and every node of a tree once. This file states what every computation of a
-commitment of variant R needs. Each `def … : Prop` states one claim, and the `theorem` after it
-proves it from the library.
+hashes every leaf and every node of a tree once. This file states what a computation needs
+that returns a commitment of variant R on every function on the sponge's states and asks the
+function forwards only. Each `def … : Prop` states one claim, and the `theorem` after it proves
+it from the library.
+
+Scope. The lower bound is not a bound on the adversaries of `V1RIdealSound`. Those are computations
+that query a permutation forwards and backwards and whose claim has to be accepted on a share
+of the permutations only. The bound here is for a computation with forward queries that is
+right on every function, permutation or not. A computation that is right on the permutations
+alone, or on a share of them, or that asks the inverse, is outside it.
 
 * `V1RCommitLower`: **a computation of the commitments to `k` words of `n ≤ 3^16` rows, all of
   which differ in their first 12 elements, makes at least `k n` calls**, in the fresh tree and
   in an accumulator's tree, when the tree's leaf and node tags differ. One word of `2^25` such
-  rows is at least 33,554,432 calls, and `2^64` calls return at most `2^39` such commitments
-  (`rCommitReach`).
+  rows is at least 33,554,432 calls, and `2^64` calls of a computation of that kind return at
+  most `2^39` such commitments (`rCommitReach`).
 * `V1RCommitZero`: the commitment to the zero word of any length is computed within 22 calls in
   the fresh tree and 17 in an accumulator's tree, against the 279,803,686 and 64,570,081 of
   `rCommitCalls`.
@@ -48,7 +55,10 @@ theorem card_capacity : 3 < Fintype.card (Fin 4 → ZMod Q) := by
 /-- **A computation of `k` commitments of variant R makes at least `k n` calls** when the words
 have `n` rows each and all the rows differ in their first 12 elements, in the fresh tree and in
 an accumulator's tree, when the tree's leaf and node tags differ. The words have at most `3^16`
-rows, the leaves of a tree. -/
+rows, the leaves of a tree. The computation returns the commitments on every function on the
+sponge's states and asks it forwards only (`Computes`). It is not one of the adversaries of
+`V1RIdealSound`, which query a permutation in both directions and need a share of the
+permutations only, and the bound says nothing of them. -/
 def V1RCommitLower : Prop :=
   ∀ (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (T : V1Tags) (k n m : ℕ), n ≤ 3 ^ 16 →
     (T.freshLeaf ≠ T.freshNode → ∀ W : Fin k → Fin n → (rCompiled S T).fresh.Leaf,
@@ -73,8 +83,10 @@ theorem v1RCommitLower : V1RCommitLower := by
     rwa [List.take_of_length_le (by simp; show 4 ≤ 12; norm_num),
       List.take_of_length_le (by simp; show 4 ≤ 12; norm_num)] at h'
 
-/-- Within `2^64` calls a computation returns at most `2^39` commitments to words of `2^25`
-rows that all differ in their first 12 elements: `k · 2^25 ≤ 2^64` gives `k ≤ 2^39`. -/
+/-- Within `2^64` calls a computation of the kind of `V1RCommitLower`, right on every function
+and with forward queries only, returns at most `2^39` commitments to words of `2^25` rows that
+all differ in their first 12 elements: `k · 2^25 ≤ 2^64` gives `k ≤ 2^39`. This is that
+arithmetic and no bound on an adversary of `V1RIdealSound`. -/
 theorem rCommitReach {k : ℕ} (h : k * 2 ^ 25 ≤ 2 ^ 64) : k ≤ 2 ^ 39 := by
   omega
 

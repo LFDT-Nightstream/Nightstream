@@ -17,12 +17,16 @@ recorded output from the case's inputs and compares it with what Lean recorded:
 * challenge.json: challenge, centred and is_challenge (always true) from the five elements, by
   DR-023's decoder (coefficient h is digit h of x_0 + x_1 q + ... + x_4 q^4 in base 5, minus 2);
 * ajtai.json: commitment = A w with A row-major, the shapes in the README's order, and w with
-  centred coefficients in [-1, 1] in even cases.
+  centred coefficients in [-1, 1] in even cases;
+* toom8x4.json: each prepared word before canonical reduction, dot = a_0 b_0 + ... + a_{n-1} b_{n-1}, mask_dot
+  likewise from a and mask in a paired order, each schedule's fields for its kind with positive
+  sizes that sum to n, and that the cases cover the four kinds and 1, 2, 3, 8 and 16 terms.
 
 It also checks every header (schema, q, N, count and the README's case count, the challenge's
 element count), that labels are unique, that every input ring element has 64 canonical
 coefficients and that every draw has five canonical elements. It does not rerun SplitMix64 to check how the inputs were made, nor
-check the theorem names (tests/Exec/ExecRq.lean does). It exits 1 on any mismatch.
+check the theorem names (tests/Exec/ExecRq.lean and formal/scripts/doc_names.py do). It exits 1 on
+any mismatch.
 """
 import json
 import sys
@@ -36,8 +40,12 @@ DRAW = 5
 WORD = 8
 ELEM_BYTES = N * WORD
 COUNTS = {"ring": 200, "norms": 153, "encode": 63, "encode_vec": 21,
-          "decode_reject": 57, "challenge": 162, "ajtai": 20}
+          "decode_reject": 57, "challenge": 162, "ajtai": 20, "toom8x4": 22}
 AJTAI_SHAPES = [(1, 1), (1, 3), (2, 3), (3, 2), (2, 4)]
+TOOM_SCHEDULES = {"flat": {"kind"}, "contiguous": {"kind", "blocks"},
+                  "pair_contiguous": {"kind", "blocks", "mask", "mask_dot"},
+                  "merged": {"kind", "parts"}}
+TOOM_TERMS = {1, 2, 3, 8, 16}
 
 
 def load(name, errors):
@@ -56,9 +64,11 @@ def load(name, errors):
 
 def elem(xs, errors, where):
     """An input ring element: 64 canonical residues as decimal strings."""
-    if len(xs) != N or any(not isinstance(c, str) or not c.isdigit() or str(int(c)) != c
-                           or int(c) >= Q for c in xs):
+    if not isinstance(xs, list) or len(xs) != N or any(
+            not isinstance(c, str) or not c.isdigit() or str(int(c)) != c
+            or int(c) >= Q for c in xs):
         errors.append(f"{where}: an input is not 64 canonical residues")
+        return [0] * N
     return [int(c) % Q for c in xs]
 
 
@@ -273,19 +283,118 @@ def check_ajtai(errors):
     return len(f["cases"])
 
 
+def dot(xs, ys):
+    acc = [0] * N
+    for x, y in zip(xs, ys, strict=True):
+        acc = add(acc, mul(x, y))
+    return acc
+
+
+def prepare_words(operand):
+    """Reproduce the two folds of residue_word, retaining representatives >= q."""
+    def fold(x):
+        hi, lo = divmod(x, 2**64)
+        return lo + 59 * hi
+
+    def evaluate(poly):
+        def at(x, coeffs):
+            bias = 1 + sum(abs(x)**i for i in range(1, len(coeffs), 2)) if x < 0 else 0
+            return fold(fold(bias * Q + sum(c * x**i for i, c in enumerate(coeffs))))
+
+        points = [1, -1, 2, -2]
+        if len(poly) == 8:
+            points += [4, -4, 8, -8]
+        reciprocal = [2, -2, 4, -4, 8] if len(poly) == 8 else [2]
+        return ([poly[0], poly[-1]] + [at(x, poly) for x in points]
+                + [at(x, poly[::-1]) for x in reciprocal])
+
+    high = [fold(2296021864060584341 * c) for c in operand[32:]]
+    for sign in (1, -1):
+        half = [fold(fold(lo + (hi if sign == 1 else 9 * Q - hi)))
+                for lo, hi in zip(operand[:32], high, strict=True)]
+        columns = [evaluate(half[k::4]) for k in range(4)]
+        for row in zip(*columns, strict=True):
+            yield from evaluate(row)
+
+
+def check_preparations(cases, errors):
+    mixed = [((1 if i % 2 == 0 else -1) * (i + 1 if i % 3 == 0 else Q // 2 - i)) % Q
+             for i in range(N)]
+    inputs = {"zero": [0] * N, "unit": [1] + [0] * (N - 1),
+              "all_q_minus_1": [Q - 1] * N, "mixed": mixed}
+    if [c["label"] for c in cases] != list(inputs):
+        errors.append("toom8x4.json: preparation operands differ")
+        return
+    for case in cases:
+        where = f"toom8x4.json prepare {case['label']}"
+        operand = elem(case["operand"], errors, where)
+        if set(case) != {"label", "operand", "raw_words"} or operand != inputs[case["label"]]:
+            errors.append(f"{where}: fields or coefficients differ")
+        words = list(prepare_words(operand))
+        if len(words) != 210 or any(not 0 <= x < 2**64 for x in words) or case["raw_words"] != strs(words):
+            errors.append(f"{where}: expected 210 exact u64 words")
+
+
+def check_toom8x4(errors):
+    f = load("toom8x4", errors)
+    check_preparations(f["prepare_cases"], errors)
+    kinds, terms = set(), set()
+    for case in f["cases"]:
+        where = f"toom8x4.json {case['label']}"
+        if set(case) != {"label", "a", "b", "dot", "schedule"}:
+            errors.append(f"{where}: its keys are {sorted(case)}")
+            continue
+        a = [elem(x, errors, where) for x in case["a"]]
+        b = [elem(x, errors, where) for x in case["b"]]
+        if not a or len(a) != len(b):
+            errors.append(f"{where}: a has {len(a)} terms and b {len(b)}")
+            continue
+        if case["dot"] != strs(dot(a, b)):
+            errors.append(f"{where}: dot differs")
+        schedule = case["schedule"]
+        if not isinstance(schedule, dict):
+            errors.append(f"{where}: schedule is not an object")
+            continue
+        kind = schedule.get("kind")
+        if set(schedule) != TOOM_SCHEDULES.get(kind):
+            errors.append(f"{where}: schedule {kind!r} has the fields {sorted(schedule)}")
+            continue
+        if kind != "flat":
+            size_key = "parts" if kind == "merged" else "blocks"
+            sizes = schedule[size_key]
+            if (not isinstance(sizes, list) or not sizes
+                    or any(type(s) is not int or s <= 0 for s in sizes)
+                    or sum(sizes) != len(a)):
+                errors.append(f"{where}: {size_key} {sizes!r} are not positive integers summing to {len(a)}")
+        if kind == "pair_contiguous":
+            if not isinstance(schedule["mask"], list):
+                errors.append(f"{where}: mask is not a list")
+                continue
+            mask = [elem(x, errors, where) for x in schedule["mask"]]
+            if len(mask) != len(a):
+                errors.append(f"{where}: mask has {len(mask)} terms and a {len(a)}")
+            elif schedule["mask_dot"] != strs(dot(a, mask)):
+                errors.append(f"{where}: mask_dot differs")
+        kinds.add(kind)
+        terms.add(len(a))
+    if kinds != set(TOOM_SCHEDULES) or terms != TOOM_TERMS:
+        errors.append(f"toom8x4.json: the cases cover the kinds {sorted(kinds)} and {sorted(terms)} terms")
+    return len(f["cases"])
+
+
 def main():
     errors = []
     counts = [check_ring(errors), check_norms(errors), check_encode(errors),
               check_encode_vec(errors)]
     n_rej, reasons = check_decode_reject(errors)
-    counts += [check_challenge(errors), check_ajtai(errors)]
+    counts += [check_challenge(errors), check_ajtai(errors), check_toom8x4(errors)]
     for e in errors:
         print(e, file=sys.stderr)
     if errors:
         return 1
-    print(f"rq: {sum(counts)} ring, norm, codec, challenge and Ajtai cases match the "
-          f"README; {n_rej} decoder inputs are rejected ({reasons.get('length', 0)} wrong "
-          f"lengths, {reasons.get('word', 0)} with one word >= q)")
+    print(f"rq: {sum(counts)} ring, norm, codec, challenge, Ajtai and Toom dot-product cases "
+          f"and 4 × 210 prepared words match the README; {n_rej} decoder inputs are rejected "
+          f"({reasons.get('length', 0)} wrong lengths, {reasons.get('word', 0)} with one word >= q)")
     return 0
 
 

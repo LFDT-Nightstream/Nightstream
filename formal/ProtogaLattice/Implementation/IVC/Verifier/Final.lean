@@ -186,6 +186,11 @@ structure CompressSetup (X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ 
 
 local notation "bF" => (Fq2.basis : Module.Basis (Fin 2) (ZMod q) (Fq2 q r))
 
+def RadixFreshOK (radix : ℕ) (Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (u : Y.types.Fresh)
+    (w : Fin (2 ^ ℓ₁) → RqC q (2 ^ ℓ₀)) : Prop :=
+  Y.key *ᵥ w = u.1 ∧ (∀ j, RqC.infNorm (w j) ≤ Y.b - 1) ∧
+    Y.dk.cs.satC (pubZCBase radix Y.lay Y.dk.cs u.2 w) = true
+
 /-- A fresh instance `u = (cm, x)` with the witness `w` in the fresh relation at `b − 1`: `A w = cm`,
 `‖w‖_∞ ≤ b − 1`, and the decoding with its public columns set to `x` satisfies `F'`
 (`LaneIVC.relations`'s fresh relation at `βf = b − 1`). -/
@@ -193,6 +198,23 @@ def FreshOK (Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s �
     (w : Fin (2 ^ ℓ₁) → RqC q (2 ^ ℓ₀)) : Prop :=
   Y.key *ᵥ w = u.1 ∧ (∀ j, RqC.infNorm (w j) ≤ Y.b - 1) ∧
     Y.dk.cs.satC (pubZC Y.lay Y.dk.cs u.2 w) = true
+
+omit [Fact (NonSquare q r)] in
+theorem radixFreshOK_of (radix : ℕ) (Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (u : Y.types.Fresh)
+    (w : Fin (2 ^ ℓ₁) → RqC q (2 ^ ℓ₀))
+    (commit : Y.key.map RqC.toRq *ᵥ (fun j => RqC.toRq (w j)) = fun i => RqC.toRq (u.1 i))
+    (norm : (negaNorm q (2 ^ ℓ₀)).vecNorm (fun j => RqC.toRq (w j)) ≤ Y.b - 1)
+    (sat : Y.dk.cs.toSpec.Sat (pubSubst Y.dk.cs.pubSet (Y.dk.cs.pubVals u.2)
+      (freshZBase radix Y.lay.span fun j => RqC.toRq (w j)))) :
+    RadixFreshOK radix Y u w := by
+  refine ⟨funext fun i => RqC.toRq_injective ?_, fun j => ?_, ?_⟩
+  · rw [← RqC.commit_eq_mulVec, RqC.toRq_commit]
+    exact congrFun commit i
+  · rw [RqC.infNorm_eq_negaInfNorm]
+    have := (negaNorm q (2 ^ ℓ₀)).vecNorm_le_iff.mp norm j
+    rwa [negaNorm_norm] at this
+  · rw [FqCCS.satC_iff, toZ_pubZCBase]
+    exact sat
 
 omit [Fact (NonSquare q r)] in
 /-- The fresh relation from the spec: the commitment over `R_q`, the norm and the CCS with the public
@@ -203,14 +225,22 @@ theorem freshOK_of (Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ �
     (norm : (negaNorm q (2 ^ ℓ₀)).vecNorm (fun j => RqC.toRq (w j)) ≤ Y.b - 1)
     (sat : Y.dk.cs.toSpec.Sat (pubSubst Y.dk.cs.pubSet (Y.dk.cs.pubVals u.2)
       (freshZ Y.lay.span fun j => RqC.toRq (w j)))) :
-    FreshOK Y u w := by
-  refine ⟨funext fun i => RqC.toRq_injective ?_, fun j => ?_, ?_⟩
-  · rw [← RqC.commit_eq_mulVec, RqC.toRq_commit]
-    exact congrFun commit i
-  · rw [RqC.infNorm_eq_negaInfNorm]
-    have := (negaNorm q (2 ^ ℓ₀)).vecNorm_le_iff.mp norm j
-    rwa [negaNorm_norm] at this
-  · rw [FqCCS.satC_iff, toZ_pubZC]
+    FreshOK Y u w :=
+  radixFreshOK_of 3 Y u w commit norm sat
+
+omit [Fact (NonSquare q r)] in
+theorem radixFreshOK_spec (radix : ℕ) {Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {u : Y.types.Fresh}
+    {w : Fin (2 ^ ℓ₁) → RqC q (2 ^ ℓ₀)} (h : RadixFreshOK radix Y u w) :
+    Y.key.map RqC.toRq *ᵥ (fun j => RqC.toRq (w j)) = (fun i => RqC.toRq (u.1 i)) ∧
+      (negaNorm q (2 ^ ℓ₀)).vecNorm (fun j => RqC.toRq (w j)) ≤ Y.b - 1 ∧
+      Y.dk.cs.toSpec.Sat (pubSubst Y.dk.cs.pubSet (Y.dk.cs.pubVals u.2)
+        (freshZBase radix Y.lay.span fun j => RqC.toRq (w j))) := by
+  obtain ⟨commit, norm, sat⟩ := h
+  refine ⟨funext fun i => ?_, (negaNorm q (2 ^ ℓ₀)).vecNorm_le_iff.mpr fun j => ?_, ?_⟩
+  · rw [← RqC.toRq_commit, RqC.commit_eq_mulVec, commit]
+  · rw [negaNorm_norm, ← RqC.infNorm_eq_negaInfNorm]
+    exact norm j
+  · rw [FqCCS.satC_iff, toZ_pubZCBase] at sat
     exact sat
 
 omit [Fact (NonSquare q r)] in
@@ -220,14 +250,8 @@ theorem freshOK_spec {Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁
     Y.key.map RqC.toRq *ᵥ (fun j => RqC.toRq (w j)) = (fun i => RqC.toRq (u.1 i)) ∧
       (negaNorm q (2 ^ ℓ₀)).vecNorm (fun j => RqC.toRq (w j)) ≤ Y.b - 1 ∧
       Y.dk.cs.toSpec.Sat (pubSubst Y.dk.cs.pubSet (Y.dk.cs.pubVals u.2)
-        (freshZ Y.lay.span fun j => RqC.toRq (w j))) := by
-  obtain ⟨commit, norm, sat⟩ := h
-  refine ⟨funext fun i => ?_, (negaNorm q (2 ^ ℓ₀)).vecNorm_le_iff.mpr fun j => ?_, ?_⟩
-  · rw [← RqC.toRq_commit, RqC.commit_eq_mulVec, commit]
-  · rw [negaNorm_norm, ← RqC.infNorm_eq_negaInfNorm]
-    exact norm j
-  · rw [FqCCS.satC_iff, toZ_pubZC] at sat
-    exact sat
+        (freshZ Y.lay.span fun j => RqC.toRq (w j))) :=
+  radixFreshOK_spec 3 h
 
 /-- The degree of a run's fresh sum-check, `1 + max(2b − 1, deg)`. -/
 def freshDegree (Y : LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) : ℕ :=
@@ -369,21 +393,91 @@ theorem steps_of_pre {runs : Runs X} {link : StateLinks X} (pre : ∀ c, (runs c
     0 < stepsOf runs c ∧ stepsOf runs c ≤ (X c).L :=
   ⟨(pre c).1, (pre c).2.1⟩
 
-/-- `Relation`, the fresh sum-checks' property and the checks give each run's `Clear` part: the
-lane `claims_sound` puts each running claim's slice in DR-030's relation at its bound, which is
-`laneDecide`, a run of one step has `U_1 = u_⊥` with the witness `0`, and each fresh claim's check
-makes its fresh sum-check end at the true value, so its slice has its norm and satisfies `F'`. -/
+end CompressSetup
+
+structure RadixCompressSetup (radix : ℕ) (X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
+    extends CompressSetup X where
+  boundFn : (Fin k → ℕ) → Fin k → ℕ
+  gate : Runs X → Prop := fun _ => True
+
+namespace RadixCompressSetup
+
+open CompressSetup
+
+variable {X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {radix : ℕ}
+  (S : RadixCompressSetup radix X)
+
+noncomputable abbrev argParams (steps : Fin k → ℕ) :
+    Compression.Verifier.Params (ZMod q) (Fq2 q r) :=
+  paramsBase radix (E := Fq2 q r) (S.A.map RqC.toRq) (fun i => layOf X (claimAt steps i).1)
+    (fun i => privOf X (claimAt steps i).1) (fun i => S.boundFn steps (claimAt steps i).1)
+    (fun i => (claimAt steps i).2) S.lookups S.rowVars (S.layout steps)
+
+noncomputable def vf (steps : Fin k → ℕ) : VerifierData (S.argParams steps) :=
+  laneVerifierBase radix (S.A.map RqC.toRq) (fun i => layOf X (claimAt steps i).1)
+    (fun i => privOf X (claimAt steps i).1) (fun i => S.boundFn steps (claimAt steps i).1)
+    (fun i => (claimAt steps i).2) S.lookups S.rowVars (S.layout steps) (S.columnVars steps)
+    (S.zeros steps)
+
+noncomputable abbrev freshTablesOf (radix : ℕ) (runs : Runs X) (c : Fin k)
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
+    (Fin (ℓ₀ + ℓ₁) → Fq2 q r) → Fin (s + 2) → ℕ → Fq2 q r :=
+  freshTablesBase radix (X c).dk.cs.toSpec (X c).dk.cs.pubSet ((X c).dk.cs.pubVals (runs c).fresh.2)
+    (layOf X c) w
+
+noncomputable def freshRun (runs : Runs X) (W : ℕ → ZMod q) (c : Fin k) :
+    Game (Option (FreshOut (Fq2 q r) (ℓ₀ + ℓ₁))) :=
+  freshGame (ℓ₀ + ℓ₁) (freshDegree (X c))
+    (freshNCTable (X c).b (S.freshSlice (stepsOf runs) W c))
+    (freshCCSTableBase radix (X c).dk.cs.toSpec (X c).dk.cs.pubSet ((X c).dk.cs.pubVals (runs c).fresh.2)
+      (layOf X c) (S.freshSlice (stepsOf runs) W c))
+    (freshTablesOf radix runs c (S.freshSlice (stepsOf runs) W c))
+    (freshComb (X c).dk.cs.toSpec (X c).b)
+
+structure Fits (ε : ℝ) (steps : Fin k → ℕ) : Prop where
+  wf : WellFormed (S.argParams steps)
+  small : ∀ i, 2 ^ ((S.layout steps).witness i).vars < q
+  columns : S.lookups ≤ 2 ^ (S.vf steps).columnVars
+  rows : κ ≤ 2 ^ S.rowVars
+  key_fits : ∀ i, ((S.layout steps).witness i).vars - ℓ₀ ≤ (S.layout steps).keyBlockVars
+  error_le : error (S.vf steps) ≤ ε
+  fresh_le : ∀ c, ((ℓ₀ + ℓ₁ + freshDegree (X c) : ℕ) : ℝ) / Fintype.card (Fq2 q r) ≤ ε
+
+def Premises (ε : ℝ) : Prop :=
+  0 ≤ ε ∧ ∀ runs : Runs X, S.gate runs →
+    (∀ c, 0 < (runs c).steps ∧ (runs c).steps ≤ (X c).L) → S.Fits ε (stepsOf runs)
+
+noncomputable def game (link : StateLinks X := fun _ => RunProof.stateLink) : Game (Option (Outcome X)) :=
+  .recv (Runs X) fun runs => by
+    classical
+    exact if S.gate runs ∧ ∀ c, (runs c).Pre (link c) then
+      .recv (ℕ → ZMod q) fun W =>
+        Game.bind (allOf k (S.freshRun runs W)) fun fo => match fo with
+          | none => .pure none
+          | some f => .recv (Statement (S.argParams (stepsOf runs))) fun st =>
+              Game.bind (afterTables (S.vf (stepsOf runs)) st W) fun res =>
+                .pure (res.bind fun o =>
+                  if Checks runs f st ∧ o = (st, W) then some ⟨runs, f, st, W⟩ else none)
+    else .pure none
+
+def Clear (o : Outcome X) (link : StateLinks X := fun _ => RunProof.stateLink) : Prop :=
+  ∀ c, (o.1 c).Pre (link c) ∧ laneDecideBase radix (X c).lay (X c).idx (X c).bits (X c).dk.cs (X c).key
+      (S.boundFn (stepsOf o.1) c) (o.1 c).running (S.runningWitness o c) = true ∧
+    RadixFreshOK radix (X c) (o.1 c).fresh (S.freshWitness o c)
+
+variable {S}
+
 theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
     (wf : WellFormed (S.argParams (stepsOf runs))) (pre : ∀ c, (runs c).Pre (link c))
     {f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)}
     {st : Fin (claimCount (stepsOf runs)) → ClaimValues (ZMod q) (Fq2 q r)} {W : ℕ → ZMod q}
     (holds : Relation (S.argParams (stepsOf runs)) st W) (checks : Checks runs f st)
     (fresh : ∀ c, (f c).2.2.2 = combTruth (ℓ₀ + ℓ₁)
-        (freshTablesOf runs c (S.freshSlice (stepsOf runs) W c) (f c).1)
+        (freshTablesOf radix runs c (S.freshSlice (stepsOf runs) W c) (f c).1)
         (freshComb (X c).dk.cs.toSpec (X c).b (f c).2.1) (f c).2.2.1 →
       (∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := Fq2 q r) (X c).b
         (S.freshSlice (stepsOf runs) W c) i = 0) ∧
-      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTableBase radix (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (S.freshSlice (stepsOf runs) W c) i = 0)
     (lengths : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁) :
     S.Clear ⟨runs, f, st, W⟩ link := by
@@ -394,20 +488,20 @@ theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
           (c, true) := claimAt_claimIndex _ _ _
       have check := checks (claimIndex (stepsOf runs) (c, true) (mem_running two))
       rw [at_i] at check
-      have rel := claim_sound bF (S.A.map RqC.toRq) (fun i => layOf X (claimAt (stepsOf runs) i).1)
+      have rel := claim_soundBase radix bF (S.A.map RqC.toRq) (fun i => layOf X (claimAt (stepsOf runs) i).1)
         (fun i => privOf X (claimAt (stepsOf runs) i).1)
-        (fun i => runBound X (stepsOf runs) (claimAt (stepsOf runs) i).1)
+        (fun i => S.boundFn (stepsOf runs) (claimAt (stepsOf runs) i).1)
         (fun i => (claimAt (stepsOf runs) i).2) S.lookups S.rowVars (S.layout (stepsOf runs))
         (fun _ => toLaneAcc (binEquiv ℓ₀) (X c).bits (runs c).running)
         (fun _ => laneScale (X c).bits (runs c).running) st W wf.blocks_fit holds
         (claimIndex (stepsOf runs) (c, true) (mem_running two)) (by simp only [at_i])
         (toLaneAcc_G_zero _ _) (by simp only [at_i]; exact check)
       simp only [at_i] at rel
-      have hd : laneDecide (X c).lay (X c).idx (X c).bits (X c).dk.cs (X c).key
-          (runBound X (stepsOf runs) c) (runs c).running
+      have hd : laneDecideBase radix (X c).lay (X c).idx (X c).bits (X c).dk.cs (X c).key
+          (S.boundFn (stepsOf runs) c) (runs c).running
           (sliceWitnessC W ((S.layout (stepsOf runs)).witness
             (claimIndex (stepsOf runs) (c, true) (mem_running two)))) = true := by
-        rw [laneDecide_iff, S.key c, S.idx c]
+        rw [laneDecideBase_iff, S.key c, S.idx c]
         have same : (fun j => RqC.toRq (sliceWitnessC (lv := ℓ₀) W
             ((S.layout (stepsOf runs)).witness
               (claimIndex (stepsOf runs) (c, true) (mem_running two))) j)) =
@@ -426,17 +520,15 @@ theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
       have zero : S.runningWitness ⟨runs, f, st, W⟩ c = 0 := by
         rw [runningWitness, dite_eq_right two]
       rw [zero, (pre c).2.2.2 one]
-      have bound : runBound X (stepsOf runs) c = 0 := by
-        simp only [runBound, stepsOf, one, Nat.sub_self, zero_mul]
-      rw [bound]
-      exact laneDecide_init _ _ _ _ _
+      rw [laneDecideBase_iff]
+      exact LaneAccRel.mono (laneInitAcc_validBase radix _ _ _ _ _) (Nat.zero_le _)
   · have at_i : claimAt (stepsOf runs) (claimIndex (stepsOf runs) (c, false) (mem_fresh _ c)) =
         (c, false) := claimAt_claimIndex _ _ _
     have check := checks (claimIndex (stepsOf runs) (c, false) (mem_fresh _ c))
     rw [at_i] at check
-    obtain ⟨commit, final⟩ := freshCheck_truth (S.A.map RqC.toRq)
+    obtain ⟨commit, final⟩ := freshCheck_truthBase radix (S.A.map RqC.toRq)
       (fun i => layOf X (claimAt (stepsOf runs) i).1) (fun i => privOf X (claimAt (stepsOf runs) i).1)
-      (fun i => runBound X (stepsOf runs) (claimAt (stepsOf runs) i).1)
+      (fun i => S.boundFn (stepsOf runs) (claimAt (stepsOf runs) i).1)
       (fun i => (claimAt (stepsOf runs) i).2) S.lookups S.rowVars (S.layout (stepsOf runs)) st W
       holds (claimIndex (stepsOf runs) (c, false) (mem_fresh _ c)) (X c).b (X c).dk.cs.toSpec
       (X c).dk.cs.pubSet ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c)
@@ -444,11 +536,11 @@ theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
       (f c).1 (f c).2.1 (pointFn (ℓ₀ + ℓ₁) (f c).2.2.1) (f c).2.2.2 check
     rw [ofFn_pointFn (lengths c)] at final
     obtain ⟨hNC, hCCS⟩ := fresh c final
-    obtain ⟨norm, sat⟩ := fresh_valid _ _ _ _ _ _ hNC hCCS
+    obtain ⟨norm, sat⟩ := freshBase_valid radix _ _ _ _ _ _ hNC hCCS
     have same : (fun j => RqC.toRq (S.freshWitness ⟨runs, f, st, W⟩ c j)) =
         S.freshSlice (stepsOf runs) W c :=
       funext fun j => toRq_sliceWitnessC (lv := ℓ₀) (ℓ₁ := ℓ₁) W _ j
-    refine freshOK_of (X c) _ _ ?_ ?_ ?_
+    refine radixFreshOK_of radix (X c) _ _ ?_ ?_ ?_
     · rw [S.key c, same]
       exact commit
     · rw [same]
@@ -456,29 +548,26 @@ theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
     · rw [same]
       exact sat
 
-/-- Specialized to setups whose layout and error bounds hold at every legal step count. -/
 theorem clear_of_checks {ε : ℝ} (prem : S.Premises ε) {runs : Runs X} {link : StateLinks X}
-    (pre : ∀ c, (runs c).Pre (link c))
+    (gate : S.gate runs) (pre : ∀ c, (runs c).Pre (link c))
     {f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)}
     {st : Fin (claimCount (stepsOf runs)) → ClaimValues (ZMod q) (Fq2 q r)} {W : ℕ → ZMod q}
     (holds : Relation (S.argParams (stepsOf runs)) st W) (checks : Checks runs f st)
     (fresh : ∀ c, (f c).2.2.2 = combTruth (ℓ₀ + ℓ₁)
-        (freshTablesOf runs c (S.freshSlice (stepsOf runs) W c) (f c).1)
+        (freshTablesOf radix runs c (S.freshSlice (stepsOf runs) W c) (f c).1)
         (freshComb (X c).dk.cs.toSpec (X c).b (f c).2.1) (f c).2.2.1 →
       (∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := Fq2 q r) (X c).b
         (S.freshSlice (stepsOf runs) W c) i = 0) ∧
-      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTableBase radix (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (S.freshSlice (stepsOf runs) W c) i = 0)
     (lengths : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁) :
     S.Clear ⟨runs, f, st, W⟩ link :=
-  clear_of_layout (prem.2 _ (steps_of_pre pre)).wf pre holds checks fresh lengths
+  clear_of_layout (prem.2 _ gate (steps_of_pre pre)).wf pre holds checks fresh lengths
 
 variable (S)
 
-/-- Every outcome that the verifier accepts passes `Pre`, its fresh sum-checks end at points of
-`ℓ₀ + ℓ₁` coordinates, and it passes its checks. -/
 theorem game_ends (link : StateLinks X := fun _ => RunProof.stateLink) :
-    (S.game link).Ends fun res => ∀ o, res = some o → (∀ c, (o.1 c).Pre (link c)) ∧
+    (S.game link).Ends fun res => ∀ o, res = some o → (S.gate o.1 ∧ ∀ c, (o.1 c).Pre (link c)) ∧
     (∀ c, (o.2.1 c).2.2.1.length = ℓ₀ + ℓ₁) ∧ Checks o.1 o.2.1 o.2.2.1 := by
   intro runs
   dsimp only
@@ -502,17 +591,16 @@ theorem game_ends (link : StateLinks X := fun _ => RunProof.stateLink) :
   · intro o ho
     cases ho
 
-/-- On each path of `game` that avoids the bad sets, an accepted outcome is `Clear`. -/
 theorem game_avoids {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fun _ => RunProof.stateLink) :
     (S.game link).Avoids fun res => ∀ o, res = some o → S.Clear o link := by
   intro runs
   dsimp only
   split_ifs with pre
   · intro W
-    have fits := prem.2 _ (steps_of_pre pre)
+    have fits := prem.2 _ pre.1 (steps_of_pre pre.2)
     rw [avoids_bind]
     have fresh := (allOf_avoids k (S.freshRun runs W) _ fun c =>
-      freshGame_avoids (freshTruth (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+      freshGame_avoids (freshTruthBase radix (X c).dk.cs.toSpec (X c).dk.cs.pubSet
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (X c).b
         (S.freshSlice (stepsOf runs) W c))).and_ends
       (allOf_ends k (S.freshRun runs W) (fun _ o => o.2.2.1.length = ℓ₀ + ℓ₁)
@@ -526,8 +614,8 @@ theorem game_avoids {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fu
       have main : (afterTables (S.vf (stepsOf runs)) st W).Avoids fun res =>
           ∀ a, res = some a → Relation (S.argParams (stepsOf runs)) a.1 a.2 :=
         Compression.Verifier.game_avoids (S.vf (stepsOf runs)) fits.wf
-          (countsNonzero_params _ _ _ _ _ _ _ _ fits.small)
-          (matrixSpec_laneVerifier _ _ _ _ _ _ _ _ _ _) fits.columns fits.rows fits.key_fits st W
+          (countsNonzero_paramsBase radix _ _ _ _ _ _ _ _ fits.small)
+          (matrixSpec_laneVerifierBase radix _ _ _ _ _ _ _ _ _ _) fits.columns fits.rows fits.key_fits st W
       refine main.mono fun res hres o ho => ?_
       rcases res with _ | a
       · cases ho
@@ -537,20 +625,19 @@ theorem game_avoids {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fu
         obtain ⟨checks, same⟩ := hc
         have rel := hres a rfl
         rw [same] at rel
-        exact clear_of_checks prem pre rel checks (fun c => hfo f rfl c) (lengths f rfl)
+        exact clear_of_checks prem pre.1 pre.2 rel checks (fun c => hfo f rfl c) (lengths f rfl)
   · intro o ho
     cases ho
 
-/-- Each draw of `game` has density at most `ε`. -/
 theorem game_densityLe {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fun _ => RunProof.stateLink) :
     (S.game link).DensityLe ε := by
   intro runs
   dsimp only
   split_ifs with pre
   · intro W
-    have fits := prem.2 _ (steps_of_pre pre)
+    have fits := prem.2 _ pre.1 (steps_of_pre pre.2)
     refine densityLe_bind (allOf_densityLe k _ fun c =>
-      (freshGame_densityLe (freshTruth (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+      (freshGame_densityLe (freshTruthBase radix (X c).dk.cs.toSpec (X c).dk.cs.pubSet
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (X c).b
         (S.freshSlice (stepsOf runs) W c)) (Nat.le_add_right 1 _)).mono
         (fits.fresh_le c)) (Ends.of_forall (P := fun _ => True) (fun _ => trivial) _)
@@ -564,6 +651,94 @@ theorem game_densityLe {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X :=
         fun _ _ => trivial
   · trivial
 
+theorem sound {ε : ℝ} (prem : S.Premises ε) (st : Strategy (Option (Option (Outcome X))))
+    (Q : ℕ) (link : StateLinks X := fun _ => RunProof.stateLink) :
+    prob st (restore (S.game link) Q [])
+        (fun res => ¬ ∀ a, res = some a → ∀ o, a = some o → S.Clear o link) ≤ Q * ε :=
+  restore_sound (S.game link) st (fun res => ∀ o, res = some o → S.Clear o link) ε (S.game_avoids prem link)
+    (S.game_densityLe prem link) prem.1 Q
+
+end RadixCompressSetup
+
+namespace CompressSetup
+
+variable {X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {S : CompressSetup X}
+
+def toRadix (S : CompressSetup X) : RadixCompressSetup 3 X where
+  toCompressSetup := S
+  boundFn := runBound X
+
+theorem Premises.toRadix {ε : ℝ} (h : S.Premises ε) : S.toRadix.Premises ε :=
+  ⟨h.1, fun runs _ legal =>
+    let fit := h.2 (stepsOf runs) legal
+    ⟨fit.wf, fit.small, fit.columns, fit.rows, fit.key_fits, fit.error_le, fit.fresh_le⟩⟩
+
+theorem game_three (S : CompressSetup X) (link : StateLinks X) :
+    S.toRadix.game link = S.game link := by
+  unfold RadixCompressSetup.game game
+  congr 1
+  funext runs
+  by_cases pre : ∀ c, (runs c).Pre (link c)
+  · rw [ite_eq_left ⟨trivial, pre⟩, ite_eq_left pre]
+    rfl
+  · rw [ite_eq_right (fun h => pre h.2), ite_eq_right pre]
+
+/-- `Relation`, the fresh sum-checks' property and the checks give each run's `Clear` part: the
+lane `claims_sound` puts each running claim's slice in DR-030's relation at its bound, which is
+`laneDecide`, a run of one step has `U_1 = u_⊥` with the witness `0`, and each fresh claim's check
+makes its fresh sum-check end at the true value, so its slice has its norm and satisfies `F'`. -/
+theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
+    (wf : WellFormed (S.argParams (stepsOf runs))) (pre : ∀ c, (runs c).Pre (link c))
+    {f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)}
+    {st : Fin (claimCount (stepsOf runs)) → ClaimValues (ZMod q) (Fq2 q r)} {W : ℕ → ZMod q}
+    (holds : Relation (S.argParams (stepsOf runs)) st W) (checks : Checks runs f st)
+    (fresh : ∀ c, (f c).2.2.2 = combTruth (ℓ₀ + ℓ₁)
+        (freshTablesOf runs c (S.freshSlice (stepsOf runs) W c) (f c).1)
+        (freshComb (X c).dk.cs.toSpec (X c).b (f c).2.1) (f c).2.2.1 →
+      (∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := Fq2 q r) (X c).b
+        (S.freshSlice (stepsOf runs) W c) i = 0) ∧
+      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+        ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (S.freshSlice (stepsOf runs) W c) i = 0)
+    (lengths : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁) :
+    S.Clear ⟨runs, f, st, W⟩ link :=
+  RadixCompressSetup.clear_of_layout (S := S.toRadix) wf pre holds checks fresh lengths
+
+/-- Specialized to setups whose layout and error bounds hold at every legal step count. -/
+theorem clear_of_checks {ε : ℝ} (prem : S.Premises ε) {runs : Runs X} {link : StateLinks X}
+    (pre : ∀ c, (runs c).Pre (link c))
+    {f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)}
+    {st : Fin (claimCount (stepsOf runs)) → ClaimValues (ZMod q) (Fq2 q r)} {W : ℕ → ZMod q}
+    (holds : Relation (S.argParams (stepsOf runs)) st W) (checks : Checks runs f st)
+    (fresh : ∀ c, (f c).2.2.2 = combTruth (ℓ₀ + ℓ₁)
+        (freshTablesOf runs c (S.freshSlice (stepsOf runs) W c) (f c).1)
+        (freshComb (X c).dk.cs.toSpec (X c).b (f c).2.1) (f c).2.2.1 →
+      (∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := Fq2 q r) (X c).b
+        (S.freshSlice (stepsOf runs) W c) i = 0) ∧
+      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+        ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (S.freshSlice (stepsOf runs) W c) i = 0)
+    (lengths : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁) :
+    S.Clear ⟨runs, f, st, W⟩ link :=
+  RadixCompressSetup.clear_of_checks prem.toRadix trivial pre holds checks fresh lengths
+
+variable (S)
+
+/-- Every outcome that the verifier accepts passes `Pre`, its fresh sum-checks end at points of
+`ℓ₀ + ℓ₁` coordinates, and it passes its checks. -/
+theorem game_ends (link : StateLinks X := fun _ => RunProof.stateLink) :
+    (S.game link).Ends fun res => ∀ o, res = some o → (∀ c, (o.1 c).Pre (link c)) ∧
+    (∀ c, (o.2.1 c).2.2.1.length = ℓ₀ + ℓ₁) ∧ Checks o.1 o.2.1 o.2.2.1 :=
+  by simpa only [game_three, show S.toRadix.gate = fun _ => True from rfl, true_and] using S.toRadix.game_ends link
+
+/-- On each path of `game` that avoids the bad sets, an accepted outcome is `Clear`. -/
+theorem game_avoids {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fun _ => RunProof.stateLink) :
+    (S.game link).Avoids fun res => ∀ o, res = some o → S.Clear o link :=
+  by simpa only [game_three] using! S.toRadix.game_avoids prem.toRadix link
+
+/-- Each draw of `game` has density at most `ε`. -/
+theorem game_densityLe {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fun _ => RunProof.stateLink) :
+    (S.game link).DensityLe ε :=
+  by simpa only [game_three] using! S.toRadix.game_densityLe prem.toRadix link
+
 /-- The compressed final verifier's soundness with ideal Akita openings: in the state-restoration
 experiment with `Q` queries, it accepts an outcome that is not `Clear` with probability at most
 `Q · ε`. -/
@@ -571,8 +746,7 @@ theorem sound {ε : ℝ} (prem : S.Premises ε) (st : Strategy (Option (Option (
     (Q : ℕ) (link : StateLinks X := fun _ => RunProof.stateLink) :
     prob st (restore (S.game link) Q [])
         (fun res => ¬ ∀ a, res = some a → ∀ o, a = some o → S.Clear o link) ≤ Q * ε :=
-  restore_sound (S.game link) st (fun res => ∀ o, res = some o → S.Clear o link) ε (S.game_avoids prem link)
-    (S.game_densityLe prem link) prem.1 Q
+  by simpa only [game_three] using! S.toRadix.sound prem.toRadix st Q link
 
 /-- With ideal openings, the verifier accepts an outcome that is not `Witnessed` with probability
 at most `Q · ε`. -/
@@ -636,6 +810,89 @@ noncomputable def honestClaims (runs : Runs X) (wr wf : (c : Fin k) → Fin (2 ^
     (claimCm runs (claimAt (stepsOf runs) i)) (claimPoint runs f (claimAt (stepsOf runs) i))
     (claimSlack runs (claimAt (stepsOf runs) i)) (claimWit wr wf (claimAt (stepsOf runs) i))
 
+end CompressSetup
+
+namespace RadixCompressSetup
+
+open CompressSetup
+
+variable {X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {radix : ℕ}
+  (S : RadixCompressSetup radix X)
+
+noncomputable def honestClaims (radix : ℕ) (runs : Runs X) (wr wf : (c : Fin k) → Fin (2 ^ ℓ₁) → RqC q (2 ^ ℓ₀))
+    (f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)) (i : Fin (claimCount (stepsOf runs))) :
+    ClaimValues (ZMod q) (Fq2 q r) :=
+  honestValuesBase radix (layOf X (claimAt (stepsOf runs) i).1) (privOf X (claimAt (stepsOf runs) i).1)
+    (claimCm runs (claimAt (stepsOf runs) i)) (claimPoint runs f (claimAt (stepsOf runs) i))
+    (claimSlack runs (claimAt (stepsOf runs) i)) (claimWit wr wf (claimAt (stepsOf runs) i))
+
+theorem complete (runs : Runs X) (wr wf : (c : Fin k) → Fin (2 ^ ℓ₁) → RqC q (2 ^ ℓ₀))
+    (W : ℕ → ZMod q) (f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)) (hb : ∀ c, 1 ≤ (X c).b)
+    (run : ∀ c, laneDecideBase radix (X c).lay (X c).idx (X c).bits (X c).dk.cs (X c).key
+      (S.boundFn (stepsOf runs) c) (runs c).running (wr c) = true)
+    (fresh : ∀ c, RadixFreshOK radix (X c) (runs c).fresh (wf c))
+    (fits : ∀ i, 2 ^ ℓ₀ * 2 ^ ℓ₁ ≤ 2 ^ ((S.layout (stepsOf runs)).witness i).vars)
+    (holds : ∀ i, ∀ y < 2 ^ ((S.layout (stepsOf runs)).witness i).vars,
+      W (((S.layout (stepsOf runs)).witness i).offset + y) =
+        witnessCell (claimWit wr wf (claimAt (stepsOf runs) i)) y)
+    (final : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁ ∧ (f c).2.2.2 = combTruth (ℓ₀ + ℓ₁)
+      (freshTablesOf radix runs c (fun j => RqC.toRq (wf c j)) (f c).1)
+      (freshComb (X c).dk.cs.toSpec (X c).b (f c).2.1) (f c).2.2.1) :
+    (∀ c α γ, combTruth (ℓ₀ + ℓ₁) (freshTablesOf radix runs c (fun j => RqC.toRq (wf c j)) α)
+      (freshComb (X c).dk.cs.toSpec (X c).b γ) [] = 0) ∧
+    Relation (S.argParams (stepsOf runs)) (honestClaims radix runs wr wf f) W ∧
+      Checks runs f (honestClaims radix runs wr wf f) := by
+  have rel : ∀ c, LaneAccRel bF (negaRingTwist q (2 ^ ℓ₀)) (binEquiv ℓ₁)
+      ((layOf X c).toLayoutBase radix q) (negaNorm q (2 ^ ℓ₀)) (S.A.map RqC.toRq) (privOf X c)
+      (S.boundFn (stepsOf runs) c) (toLaneAcc (binEquiv ℓ₀) (X c).bits (runs c).running)
+      (fun j => RqC.toRq (wr c j)) := fun c => by
+    have := (laneDecideBase_iff radix _ _ _ _ _ _ _ _).mp (run c)
+    rw [S.key c, S.idx c] at this
+    exact this
+  have spec := fun c => radixFreshOK_spec radix (fresh c)
+  refine ⟨fun c α γ => ?_, ?_, fun i => ?_⟩
+  · obtain ⟨-, norm, sat⟩ := spec c
+    obtain ⟨hNC, hCCS⟩ := freshBase_zero radix (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
+      ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (hb c) _ norm sat
+    rw [freshTruthBase_start, mle_congr (List.ofFn α) fun i lt =>
+        hNC i (by rwa [List.length_ofFn] at lt),
+      mle_congr (List.ofFn α) fun i lt => hCCS i (by rwa [List.length_ofFn] at lt), mle_const,
+      mul_zero, add_zero]
+  · refine claims_completeBase radix (S.A.map RqC.toRq) (fun i => layOf X (claimAt (stepsOf runs) i).1)
+      (fun i => privOf X (claimAt (stepsOf runs) i).1)
+      (fun i => S.boundFn (stepsOf runs) (claimAt (stepsOf runs) i).1)
+      (fun i => (claimAt (stepsOf runs) i).2) S.lookups S.rowVars (S.layout (stepsOf runs))
+      (fun i => claimCm runs (claimAt (stepsOf runs) i))
+      (fun i => claimPoint runs f (claimAt (stepsOf runs) i))
+      (fun i => claimSlack runs (claimAt (stepsOf runs) i))
+      (fun i => claimWit wr wf (claimAt (stepsOf runs) i)) W fits (fun i => ?_) (fun i tab => ?_)
+      holds
+    · generalize claimAt (stepsOf runs) i = a
+      rcases a with ⟨c, _ | _⟩
+      · rw [← S.key c]
+        exact (spec c).1
+      · exact (rel c).1
+    · generalize claimAt (stepsOf runs) i = a at tab ⊢
+      rcases a with ⟨c, _ | _⟩
+      · cases tab
+      · exact (rel c).2.1
+  · simp only [honestClaims]
+    generalize claimAt (stepsOf runs) i = a
+    rcases a with ⟨c, _ | _⟩
+    · have honest := freshCheck_honestBase radix (S.A.map RqC.toRq) (X c).b (X c).dk.cs.toSpec
+        (X c).dk.cs.pubSet ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c)
+        (fun j => RqC.toRq (wf c j)) (f c).1 (f c).2.1 (pointFn (ℓ₀ + ℓ₁) (f c).2.2.1)
+      rw [← S.key c, (spec c).1, ofFn_pointFn (final c).1, ← (final c).2] at honest
+      exact honest
+    · exact claimCheck_honestBase radix bF (S.A.map RqC.toRq) (layOf X c) (privOf X c) _ _ _ _
+        (toLaneAcc_G_zero _ _) (rel c)
+
+end RadixCompressSetup
+
+namespace CompressSetup
+
+variable {X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} (S : CompressSetup X)
+
 /-- The compressed final verifier's completeness at the level of the claims: for runs whose `U_n`
 and `u_n` have witnesses in their relations, each fresh sum-check's true sum is `0`, its claimed sum,
 and with a table `W` that holds each claim's witness on its slice and fresh sum-checks that end at
@@ -655,51 +912,8 @@ theorem complete (runs : Runs X) (wr wf : (c : Fin k) → Fin (2 ^ ℓ₁) → R
     (∀ c α γ, combTruth (ℓ₀ + ℓ₁) (freshTablesOf runs c (fun j => RqC.toRq (wf c j)) α)
       (freshComb (X c).dk.cs.toSpec (X c).b γ) [] = 0) ∧
     Relation (S.argParams (stepsOf runs)) (honestClaims runs wr wf f) W ∧
-      Checks runs f (honestClaims runs wr wf f) := by
-  have rel : ∀ c, LaneAccRel bF (negaRingTwist q (2 ^ ℓ₀)) (binEquiv ℓ₁)
-      ((layOf X c).toLayout q) (negaNorm q (2 ^ ℓ₀)) (S.A.map RqC.toRq) (privOf X c)
-      (runBound X (stepsOf runs) c) (toLaneAcc (binEquiv ℓ₀) (X c).bits (runs c).running)
-      (fun j => RqC.toRq (wr c j)) := fun c => by
-    have := (laneDecide_iff _ _ _ _ _ _ _ _).mp (run c)
-    rw [S.key c, S.idx c] at this
-    exact this
-  have spec := fun c => freshOK_spec (fresh c)
-  refine ⟨fun c α γ => ?_, ?_, fun i => ?_⟩
-  · obtain ⟨-, norm, sat⟩ := spec c
-    obtain ⟨hNC, hCCS⟩ := fresh_zero (E := Fq2 q r) (X c).dk.cs.toSpec (X c).dk.cs.pubSet
-      ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (hb c) _ norm sat
-    rw [freshTruth_start, mle_congr (List.ofFn α) fun i lt =>
-        hNC i (by rwa [List.length_ofFn] at lt),
-      mle_congr (List.ofFn α) fun i lt => hCCS i (by rwa [List.length_ofFn] at lt), mle_const,
-      mul_zero, add_zero]
-  · refine claims_complete (S.A.map RqC.toRq) (fun i => layOf X (claimAt (stepsOf runs) i).1)
-      (fun i => privOf X (claimAt (stepsOf runs) i).1)
-      (fun i => runBound X (stepsOf runs) (claimAt (stepsOf runs) i).1)
-      (fun i => (claimAt (stepsOf runs) i).2) S.lookups S.rowVars (S.layout (stepsOf runs))
-      (fun i => claimCm runs (claimAt (stepsOf runs) i))
-      (fun i => claimPoint runs f (claimAt (stepsOf runs) i))
-      (fun i => claimSlack runs (claimAt (stepsOf runs) i))
-      (fun i => claimWit wr wf (claimAt (stepsOf runs) i)) W fits (fun i => ?_) (fun i tab => ?_)
-      holds
-    · generalize claimAt (stepsOf runs) i = a
-      rcases a with ⟨c, _ | _⟩
-      · rw [← S.key c]
-        exact (spec c).1
-      · exact (rel c).1
-    · generalize claimAt (stepsOf runs) i = a at tab ⊢
-      rcases a with ⟨c, _ | _⟩
-      · cases tab
-      · exact (rel c).2.1
-  · simp only [honestClaims]
-    generalize claimAt (stepsOf runs) i = a
-    rcases a with ⟨c, _ | _⟩
-    · have honest := freshCheck_honest (S.A.map RqC.toRq) (X c).b (X c).dk.cs.toSpec
-        (X c).dk.cs.pubSet ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c)
-        (fun j => RqC.toRq (wf c j)) (f c).1 (f c).2.1 (pointFn (ℓ₀ + ℓ₁) (f c).2.2.1)
-      rw [← S.key c, (spec c).1, ofFn_pointFn (final c).1, ← (final c).2] at honest
-      exact honest
-    · exact claimCheck_honest bF (S.A.map RqC.toRq) (layOf X c) (privOf X c) _ _ _ _
-        (toLaneAcc_G_zero _ _) (rel c)
+      Checks runs f (honestClaims runs wr wf f) :=
+  S.toRadix.complete runs wr wf W f hb run fresh fits holds final
 
 end CompressSetup
 

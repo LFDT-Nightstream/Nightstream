@@ -1136,3 +1136,64 @@ fn packed_encoding_matches_scattered_encoding_through_partial_rings() {
         }
     }
 }
+
+#[test]
+fn lean_folding_compressed_rounds() {
+    use crate::folding::claims::range::range_poly;
+    use crate::support::sumcheck::{eq_val, fold_table, replay};
+    use crate::tests::{e, es, fq, fqs};
+    use pgl_arith::E;
+    use std::vec::Vec;
+
+    let data = pgl_testvec::Case(pgl_testvec::load_json("kernels.json")).sub("folding");
+    let point = es(&data, "point");
+    let alpha = es(&data, "alpha");
+    let gamma = e(&data, "gamma");
+    let witness = fqs(&data, "witness");
+    assert_eq!((point.len(), alpha.len(), witness.len()), (7, 7, 128));
+    let fold = |mut v: Vec<E>| {
+        for draw in &point {
+            let len = fold_table(&mut v, draw);
+            v.truncate(len);
+        }
+        v[0]
+    };
+    let digit = fold(witness.iter().copied().map(E::from_base).collect());
+    let mut powers: Vec<_> = witness.into_iter().map(E::from_base).collect();
+    powers[0] = E::ONE;
+    for (i, value) in powers.iter_mut().enumerate() {
+        if i % 4 != 0 {
+            *value = E::ZERO;
+        }
+    }
+    let expected = [
+        ("lane", [8; 7], fold(powers)),
+        ("merged", [4, 4, 4, 4, 4, 4, 8], E::ONE - point[6]),
+        ("range", [4; 7], E::ZERO),
+    ];
+    for (name, widths, s) in expected {
+        let case = data.sub(name);
+        let messages: Vec<Vec<E>> = case
+            .e_lists("messages")
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .map(|[a, b]| E {
+                        re: fq(a),
+                        im: fq(b),
+                    })
+                    .collect()
+            })
+            .collect();
+        assert_eq!(messages.iter().map(Vec::len).collect::<Vec<_>>(), widths);
+        let final_value = replay(&messages, &point, E::ZERO);
+        assert_eq!(final_value, e(&case, "final"), "{name}");
+        let square = s * s;
+        let seventh = square * square * square * s;
+        assert_eq!(
+            final_value,
+            eq_val(&alpha, &point) * (range_poly(digit, 2) + gamma * (seventh - s)),
+            "{name}"
+        );
+    }
+}

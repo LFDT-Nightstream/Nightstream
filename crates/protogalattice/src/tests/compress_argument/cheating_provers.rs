@@ -15,7 +15,7 @@ use crate::circuit::ccs::shape::Profile;
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::compress::akita::Polynomial;
 use crate::compress::factored;
-use crate::compress::key::{self, LANE_VARS, SEED, row_point};
+use crate::compress::key::{self, LANE_VARS, ROW_VARS, SEED, row_point_for};
 use crate::compress::layout::{LOOKUPS, Layout, Slice};
 use crate::compress::lookup::{Inverses, OUTSIDE, code};
 use crate::compress::prover::{Committed, Source, WitnessCells, commit, table_inverses};
@@ -25,14 +25,14 @@ use crate::compress::transcript::{self, Statement};
 use crate::compress::weights::{self, Challenges, Uses};
 use crate::compress::{
     self, CompressError, FreshOnlyProof, Proof, Run, RunWitness, claim,
-    inverse_point, layout as layout_of,
+    inverse_point, layout_for as layout_of,
 };
 use crate::folding::sumcheck::direct::DirectFresh;
 use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout, Span, claims};
 use crate::support::backend::{Assignment, Cpu, Secret};
 use crate::support::commitment::KeySpec;
 use crate::support::sumcheck::{Interp, eq_table, eval, fold_table};
-use crate::support::wire::{FormatError, Writer};
+use crate::support::wire::{FormatError, Kind, Writer};
 use crate::tests::compress::small_key;
 
 /// The honest argument of runs 0 and 1 with `W`'s cells and codes changed after its commitment.
@@ -40,7 +40,7 @@ fn cheated(change: impl FnOnce(&mut Committed<'_>)) -> Result<(), CompressError>
     let f = fixture();
     let which = [0, 1];
     let runs = f.runs(&which);
-    let layout = layout_of(&runs, small_key().verification_key().blocks())?;
+    let layout = layout_of(&runs, small_key().verification_key())?;
     let cpu = Cpu::default();
     let fresh: Vec<LaneFresh<'_>> = which.iter().map(|&toy| f.fresh(toy, &cpu)).collect();
     let held: Vec<Held> = which.iter().map(|&toy| (resident(&f.toys[toy].witness), f.carried(toy))).collect();
@@ -110,7 +110,7 @@ fn out_of_range_witness_cell_is_refused() {
     .collect();
     let bad_run0 = Run::of_setup(setup0, f.toys[0].steps, &bad_running, &f.toys[0].fresh, &f.toys[0].state).expect("run 0");
     let runs = [bad_run0, f.run(1)];
-    let layout = layout_of(&runs, small_key().verification_key().blocks()).expect("layout");
+    let layout = layout_of(&runs, small_key().verification_key()).expect("layout");
     let cpu = Cpu::default();
 
     for fabricate_code in [false, true] {
@@ -177,7 +177,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
     let runs = f.runs(&which);
     let key = small_key();
     let verification = key.verification_key();
-    let layout = layout_of(&runs, verification.blocks()).expect("layout");
+    let layout = layout_of(&runs, verification).expect("layout");
     let cpu = Cpu::default();
     let fresh: Vec<LaneFresh<'_>> = which.iter().map(|&toy| f.fresh(toy, &cpu)).collect();
     let held: Vec<Held> = which.iter().map(|&toy| (resident(&f.toys[toy].witness), f.carried(toy))).collect();
@@ -217,7 +217,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
 
     let forged_key_part = base.key_part + E::ONE;
     let (column, mut key_phase) = main.values(base.witness_value, &base.inverse_values, forged_key_part);
-    let (row_point, scale) = row_point(challenges.omega).expect("row point");
+    let (row_point, scale) = row_point_for(challenges.omega, ROW_VARS).expect("row point");
     let folded = key.fold(challenges.omega).expect("fold key");
     let uses = Uses::new(&layout, &challenges, &rho);
     let block_weights = key::block_weights(&uses);
@@ -279,6 +279,10 @@ struct DirectFreshCase {
 /// Build a small 64-column direct-fresh circuit whose `Span::Lane` columns sit in `9..64` (even
 /// indices) and whose linear RHS matrix `m2` is adjusted so `z` satisfies every CCS row.
 fn direct_fresh_case(seed: u64, lane9_override: Option<Fq>) -> DirectFreshCase {
+    direct_fresh_case_with_profile(seed, lane9_override, Profile::V1)
+}
+
+fn direct_fresh_case_with_profile(seed: u64, lane9_override: Option<Fq>, profile: Profile) -> DirectFreshCase {
     let span_cols = 64usize;
     let span_elems = 64usize;
     let spans: Vec<Span> = (0..span_cols - 9).map(|i| if i % 2 == 0 { Span::Lane } else { Span::Field }).collect();
@@ -320,7 +324,7 @@ fn direct_fresh_case(seed: u64, lane9_override: Option<Fq>) -> DirectFreshCase {
     }
     let matrices = vec![m0, m1, m2, m3];
     let ccs = Ccs::new(32, span_cols, matrices.clone(), row::terms().to_vec(), 4).expect("ccs");
-    let setup = LaneSetup::new(ccs, span_layout, Profile::V1, KeySpec::Seed(SEED)).expect("setup");
+    let setup = LaneSetup::new(ccs, span_layout, profile, KeySpec::Seed(SEED)).expect("setup");
     let acc = LaneAccInstance::zero(setup.verifier_key().shape());
     let state = z[1..9].to_vec();
     DirectFreshCase { setup, matrices, z, acc, state }
@@ -433,7 +437,7 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
     let runs = [run];
     let key = small_key();
     let verification = key.verification_key();
-    let layout = compress::layout_fresh(&runs, verification.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(&runs, verification).expect("fresh layout");
     let z_sec: Assignment = assignment(&case.z);
     let committed = commit(key, layout.clone(), &[Source::Field(&z_sec)]).expect("commit W");
 
@@ -442,7 +446,7 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
     let key_bytes = verification.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
     let commitment_len = key.akita.fresh_commitment_len(layout.witness_vars).expect("W len");
-    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len);
+    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len, None);
 
     let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
     let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&committed.committed.bytes);
@@ -560,7 +564,7 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     let runs = [run];
     let key = small_key();
     let verification = key.verification_key();
-    let layout = compress::layout_fresh(&runs, verification.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(&runs, verification).expect("fresh layout");
     let z_sec: Assignment = assignment(&case.z);
     let committed = commit(key, layout.clone(), &[Source::Field(&z_sec)]).expect("commit W");
     let df = DirectFresh::new(&case.setup, z_sec).expect("DirectFresh");
@@ -570,7 +574,7 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     let key_bytes = verification.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
     let commitment_len = key.akita.fresh_commitment_len(layout.witness_vars).expect("W len");
-    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len);
+    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len, None);
 
     let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
     let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&committed.committed.bytes);
@@ -628,7 +632,7 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     let runs = [run0, run1];
     let key = small_key();
     let verification = key.verification_key();
-    let layout = compress::layout_fresh(&runs, verification.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(&runs, verification).expect("fresh layout");
 
     let z0_sec = assignment(&z0);
     let z1_sec = assignment(&z1);
@@ -643,7 +647,7 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     let key_bytes = verification.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
     let commitment_len = key.akita.fresh_commitment_len(layout.witness_vars).expect("W len");
-    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len);
+    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len, None);
 
     let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
     let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&committed.committed.bytes);
@@ -683,11 +687,12 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
 }
 
 fn full_rounds(key: &crate::compress::VerificationKey, runs: &[Run<'_>], proof: &FreshOnlyProof) -> (Vec<Vec<Vec<E>>>, Vec<sumcheck::KeyRound>) {
-    let layout = compress::layout_fresh(runs, key.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(runs, key).expect("fresh layout");
     let (batches, _) = compress::fresh_batches(runs);
     let akita = key.akita_fresh(layout.witness_vars).expect("akita fresh");
     let commitment_len = akita.fresh_commitment_len().expect("commitment len");
-    let counts = compress::fresh_only_counts(runs, &batches, &layout, commitment_len);
+    let wire_kind = compress::fresh_only_wire_kind(key);
+    let counts = compress::fresh_only_counts(runs, &batches, &layout, commitment_len, wire_kind);
     let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::fresh_run_words).collect();
     let key_bytes = key.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
@@ -758,6 +763,56 @@ fn factored_fresh_with_full_fresh_rounds_is_refused() {
     assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("a fresh sum-check does not have its run's shape")));
 }
 
+/// End-to-end verifier check under a VK2 (`κ = 16`) key:
+/// - Factored fresh-only (kind 17) verifies under VK2, whose fresh-only transcript absorbs
+///   `compress/wire_kind` (`DirectFile.freshOnlyStart`) while v1's pinned transcript does not.
+/// - Replacing that proof's factored fresh rounds with their full coefficients, as the retired
+///   kind 16 carried them, is REJECTED.
+/// - Supplying a `κ = 17` run under a `κ = 16` VK2 key (and a `κ = 16` run under a `κ = 17` VK1
+///   key) is REJECTED on the fresh-only verifier path by `check_kappa`.
+#[test]
+fn vk2_fresh_only_wire_kind_and_kappa_rejection() {
+    use crate::compress::{AkitaSetupMode, ProverKey};
+
+    let pk_k16 = ProverKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Recursive).expect("key19 rec");
+    let vk_k16 = pk_k16.verification_key();
+    assert_eq!(&vk_k16.to_bytes()[..16], b"PGL-COMPRESS-VK2");
+    assert_eq!(compress::fresh_only_wire_kind(vk_k16), Some(Kind::FactoredFreshProof));
+    assert_eq!(compress::fresh_only_wire_kind(pinned()), None);
+
+    let case16 = direct_fresh_case_with_profile(0x1617_cafe, None, Profile::V2_TERNARY_KEY28);
+    let cpu = Cpu::default();
+    let (fresh16, cm16) = LaneFresh::new(&case16.setup, &cpu, assignment(&case16.z)).expect("fresh16");
+    let run16 = Run::of_setup(&case16.setup, 1, &case16.acc, cm16.elements(), &case16.state).expect("run16");
+    let runs16 = [run16];
+
+    let kind17 = compress::prove(&pk_k16, &runs16, vec![RunWitness { running: None, instance: fresh16 }]).expect("vk2 kind 17");
+    compress::verifier::verify(vk_k16, &runs16, &kind17).expect("vk2 kind 17 verifies");
+
+    let mut full = kind17.clone();
+    let fresh_only = full.fresh_only.as_mut().expect("fresh only");
+    fresh_only.fresh = full_rounds(vk_k16, &runs16, fresh_only).0;
+    assert_eq!(
+        compress::verifier::verify(vk_k16, &runs16, &full),
+        Err(CompressError::Rejected("a fresh sum-check does not have its run's shape")),
+        "VK2 fresh-only verifier must reject full-coefficient fresh rounds"
+    );
+
+    // Cross-rank fresh-only rejections via `check_kappa`.
+    assert_eq!(
+        compress::verifier::verify(pinned(), &runs16, &kind17),
+        Err(CompressError::Statement("the run's key does not have 17 rows")),
+        "kappa=16 fresh-only run must be rejected under kappa=17 VK1 key"
+    );
+    let case17 = direct_fresh_case(0x1617_beef, None);
+    let (_, cm17) = LaneFresh::new(&case17.setup, &cpu, assignment(&case17.z)).expect("fresh17");
+    let run17 = Run::of_setup(&case17.setup, 1, &case17.acc, cm17.elements(), &case17.state).expect("run17");
+    assert!(
+        matches!(compress::verifier::verify(vk_k16, &[run17], &kind17), Err(CompressError::Statement(_))),
+        "kappa=17 fresh-only run must be rejected under kappa=16 VK2 key"
+    );
+}
+
 #[test]
 #[ignore = "proves a one-step direct assignment under the registered compact package"]
 fn factored_fresh_wire_reencoded_as_kind_16_is_refused() {
@@ -796,7 +851,7 @@ fn factored_fresh_wire_reencoded_as_kind_16_is_refused() {
 fn a_challenge_without_a_proof_gives_no_proof_and_no_acceptance() {
     let f = fixture();
     let runs = f.runs(&[0, 1]);
-    let layout: Layout = layout_of(&runs, pinned().blocks()).expect("a layout");
+    let layout: Layout = layout_of(&runs, pinned()).expect("a layout");
     let mut rng = Rng(13);
     let fresh_points: Vec<Vec<E>> = runs.iter().map(|run| rng.es(run.fresh_counts().rounds)).collect();
     let claims_of = compress::claims(&runs, &fresh_points);
@@ -823,5 +878,5 @@ fn a_challenge_without_a_proof_gives_no_proof_and_no_acceptance() {
         let (inverses, prover, verifier) = run(tau, &mut rng);
         assert!(inverses.is_ok() && prover.is_ok() && verifier.is_ok(), "τ = {}", tau.get());
     }
-    assert_eq!(row_point(-E::ONE).err(), Some(CompressError::Challenge), "ω = −1");
+    assert_eq!(row_point_for(-E::ONE, ROW_VARS).err(), Some(CompressError::Challenge), "ω = −1");
 }

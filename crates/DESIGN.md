@@ -1192,7 +1192,7 @@ and every measurement behind them.
 | `Implementation/Transcript/Encoding/Bytes.lean` | `wordBytes`, `decodeCoeff`, `encode`/`decode`, `encodeVec`/`decodeVec`, `challengeOfDraw` | `pgl-arith/src/codec.rs`; `challengeOfDraw` → `rq.rs::Challenge::from_draw` |
 | `Foundations/Field/Fq2/Basic.lean`, `Foundations/Field/Fq2/Field.lean` | `Fq2` ops, `ofBase`, `conj` | `pgl-arith/src/e.rs` (`E::conj`) |
 | `Foundations/Polynomials/Computation/UPoly.lean` | `UPoly`, `eval` | `support/sumcheck.rs`: a round polynomial is a `Vec<E>`, constant first (`eval`) |
-| `Implementation/Transcript/Hash/Keccak.lean` | `shake128`, `shake256`, `Keccak.shake`; `keccakF` | `pgl-hash/src/shake.rs` (`shake128` on `N` inputs at once, into bytes or little-endian words (`Output`), `shake256`, the sponge `Shake`, checked on `tests/Exec/ExecHash.lean`'s known answers by `pgl-hash/tests/shake.rs`); `keccakF` → RustCrypto `keccak`'s Keccak-f[1600], which no Lean theorem relates to `keccakF` |
+| `Implementation/Transcript/Hash/Keccak.lean` | `shake128`, `shake256`, `Keccak.shake`; `keccakF` | `pgl-hash/src/shake.rs` (`shake128` on `N` inputs at once, into bytes or little-endian words (`Output`), `shake256`, the sponge `Shake`, checked on `vectors/shake/shake.json` by `pgl-hash/tests/shake.rs`); `keccakF` → RustCrypto `keccak`'s Keccak-f[1600], which no Lean theorem relates to `keccakF` |
 | `Implementation/Transcript/Hash/Poseidon2.lean` | `permute`, `external`, `internal`, `v1RoundConstants`, `v1Diagonal`, `grainConstants` | `pgl-hash/src/poseidon2.rs` (`permute`, `permute_with` over any `Lane` with its S-box supplied, as `externalG`/`internalG` over a scalar action; constants once); `grainConstants` → none in Rust, `paper/checks/poseidon2_params.py` regenerates the constants |
 | `Spec/Transcript/FiatShamir/Transcript.lean` | `Op`, `frame`, `frames`, `kindC/E/F`, `sampleE`, `sampleChallenge` | `pgl-hash/src/pattern.rs`, `sample.rs` (`Sample` for `E`, `Challenge`, `Fq`) |
 | `Spec/Transcript/Duplex/Model.lean`, `Implementation/Transcript/FiatShamir/Duplex.lean` | `absorb`, `squeeze` (the first); `init`, `tag`, `hash`, `oracle`, `run` | `pgl-hash/src/duplex.rs`, `pattern.rs::tag`; `oracle`/`run` → `role.rs` (`Hash`, `Check`: one running sponge, `sSqueeze_track`) |
@@ -1275,3 +1275,35 @@ families, which no Rust test read since F2, and DR-030's unit H6e the stacked st
 | `ivc/ivc_v1.json` | 27 | written by `protogalattice/examples/ivc_vectors.rs` after `verify_lane_ivc` gives every case its reason, with the final proof's length and SHA-256: a run of 64 steps of the reference application on `F'` on the lane cube in one slot, a 65th refused by the prover (`IvcError::Full`), its final proof of 32,103,765 bytes, and the IVC verifier on edits of the proof or of `(n, z_0, z_n)`. The proof itself goes to `ivc/final_v1.bin`, which git ignores. CI regenerates them unchanged, and `vectors/ivc_check.py` checks the proof's length and digest, then checks every case against a second IVC verifier | passes |
 | `compressed/compressed_v1.json`, `final_v1.bin` | 51 | written by `protogalattice/examples/compressed_vectors.rs`: the reference run of 64 steps compressed alone before its last fold (`final_v1.bin`, pinned by its length and SHA-256) and 51 edits with their reasons; `src/tests/compress_final.rs::the_compressed_vectors_have_their_reasons` (the verifier on every case of the committed files, each with its reason and the argument's message); `vectors/compressed_check.py` decodes the framing strictly and checks the 30 reasons that need no transcript, treating Akita's commitments and opening as opaque; CI runs the test and the checker, not the writer, whose peak `vectors/README.md` gives | passes |
 | (no vector) | none | `src/tests/lane_ivc.rs::{ivc_lane_run_takes_at_most_l_steps, ivc_lane_every_malformed_final_proof_has_its_reason, ivc_lane_start_refuses_a_foreign_setup, an_application_may_ignore_a_state_value, the_lane_final_proof_takes_the_runs_own_witness}` (on a circuit of one row on the lane cube, `2^17` rows and `2^11` columns on `2^11` elements under κ = 2: 64 honest steps verified, the 65th refused with `Full`, one step and no steps; every malformed final proof with its reason in `IVCReject`'s order; a setup under another profile, of `F'` alone, of another circuit or application or on a layout of 40 digits refused, a wider slot, a slot without `z_{i+1}`, and a square CCS refused with `Cube`; an application that ignores `z_3`, whose proof does not verify from another `z_3`; the final proof takes the run's own buffer), `…::{ivc_lane_three_steps_at_v1, ivc_lane_cap_at_v1, ivc_lane_small_application, ivc_start_refuses_another_profile_at_v1, lane_recursive_step_time_at_v1}` (ignored, run in release), `src/tests/lane.rs::layout_and_lane_shape_rules` (`Layout::from_spans` against `Layout::new` on its rule's spans), `src/tests/padding.rs` (an uploaded witness nonzero past the assignment's elements opened and folded, rows past them read by the sum-check, and a final proof one entry longer refused, on the lane cube), `src/tests/assembly.rs` (each assembler rule against `F'` and on small lane circuits), `src/tests/package.rs::{loader_rules, of_nat_follows_lean, cells_read_the_circuits_columns, row_check_reads_only_rows_with_cells, row_check_sums_a_rows_cells_out_of_order}` (a value reading its own batch, a batch that starts elsewhere, a tag, a trace's size, the nesting bound, a cut or non-canonical word, too many columns; Lean's `n / 0` and `n % 0`; a cell past the circuit's columns; a row check at `2^30` rows whose memory follows the cells; a matrix out of row order checked row by row), `protogalattice/tests/ct_boundary.rs` (4 tests), `pgl-conformance/tests/wire.rs` (on the lane bytes), `pgl-conformance/tests/cpu.rs::refuses_sizes_it_cannot_run`, `src/tests/state.rs` (`2w ≥ cols` refused, the summary's public cells, a non-square CCS padded to a square, and golden's step on the lane cube with a changed state), `src/tests/encoding.rs` (a column's digits at 0, ±1, ±(q − 1)/2, every carry `(3^k ± 1)/2` and 1000 spread values, the range and challenge kernels on them, and the row index), `protogalattice/tests/builder.rs` (4 refusal tests: an output that would cancel its column, the output count, wrong lengths, an unsatisfied row), `protogalattice/tests/usage.rs` (compiles; ignored), `src/tests/ct_timing.rs` (ignored) | pass, or ignored as noted |
+
+## Rank-16 balanced radix-7 profile, VK2, and wire v3/v4 (DR-047, DR-048)
+
+`Profile::V2_RADIX7_KEY28` runs on `κ = 16` (`ROW_VARS = 4`, Akita `key28`
+schedules), `m = 2^18` ring elements (`ℓ₁ = 18`), balanced base-7 digits in
+`[−3, 3]` (`nc_b = 4`, 23 digits per `F_q` element, matching CCS degree 7),
+`L = 64`, and the bounded-nonce Q15 challenge sampler `BoundedNonceProfile::V2_T27_B8`
+(`op_bound = 27`, 8-bit nonces causally absorbed under `fold/sigma_nonce`,
+`fold/delta_nonce`, `fold/alpha_nonce`). Raw `StepShape::new`, `verify_lane`,
+`verify_lane_ivc`, and `LaneKey::from_protocol_bytes` accept generic/hybrid
+profiles with `κ ∈ 1..=17`, `nc_b ∈ {1, 2, 4}`, and `op_bound ∈ {27, 128}`;
+`Package::from_bytes_with_profile` admits only `Profile::V1` and
+`Profile::V2_RADIX7_KEY28`. Default compressed verification
+(`compress::verify` and `verify_lane_ivc_compressed`) admits `Profile::V1`
+only; callers explicitly opt into recursive `key28` via `compress::verify_key28`
+and `protogalattice::verify_lane_ivc_compressed_key28`.
+
+- **Wire formats:** Kind-11 `LaneKey` carries versions 3 (full accumulator) and 4
+  (compact accumulator) when `op_bound ≠ 128`, inserting the explicit 8-byte
+  `op_bound` word immediately after `max_folds` (`LaneKeyCodec`, verified on 4 accept and 12 reject Lean vectors).
+  Kind-15 compressed proofs stay context-supplied (`CompressedFinalProof::from_bytes`,
+  verified byte-for-byte against Lean's `[1, 2]`-step `Key28File` vector
+  and 5 reject mutations).
+- **Compression verification keys and setup modes:** `PGL-COMPRESS-VK2` binds
+  `(blocks, kappa, AkitaSetupMode::{Recursive, Direct}, commitment, setup_prefixes)`
+  in `compress/key.rs`, and `compress/akita/verifier.rs` shares one generic
+  `build_verifier<C>` path across both setup modes and recursive/direct-fresh rows.
+- **Constant-time septenary path:** `Secret::lane_digits_radix(..., 7)` uses the
+  branchless `INV7 = 0x6DB6_DB6D_B6DB_6DB7` multiplier (`septenary_step`),
+  `SeptenaryScaled` accumulates scaled base-7 witnesses without secret branches,
+  and `tests/ct_timing.rs` includes `dudect` timing probes for radix-7 `encode`,
+  `lane_digits_radix(..., 7)`, and `SeptenaryScaled`.

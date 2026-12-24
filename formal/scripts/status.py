@@ -39,6 +39,7 @@ ASSUMPTIONS = {
     "ProtogaLattice.Params.MSISHardFor": "MSIS",
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
+    "ProtogaLattice.Exec.IVC.Key28.AdmittedOpeningKnowledge": "Akita (admitted)",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
 }
 AXIOMS = {"propext": "propext", "Classical.choice": "choice", "Quot.sound": "Quot.sound"}

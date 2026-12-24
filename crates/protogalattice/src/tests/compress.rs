@@ -16,10 +16,10 @@ use pgl_arith::{D, E, Fq, Rq};
 use pgl_testvec::{lane_package_meta, sha256_hex};
 
 use crate::compress::akita::verifier::Opening;
-use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
+use crate::compress::akita::{self, AkitaSetupMode, Config, DirectConfig, PROTO_V2_SCHEDULES, Polynomial, SCHEDULES, Schedules, Shape, base, extension, fresh_row, profile, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
 use crate::compress::layout::{CAPACITY, Layout};
-use crate::compress::{CompressError, ProverOptions, place_runs};
+use crate::compress::{CompressError, ProverOptions, place_runs_for};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -59,10 +59,10 @@ const SESSION: &[u8] = b"protogalattice/tests/compress";
 const SMALL: &Schedules = &SCHEDULES[0];
 const V1: &Schedules = &SCHEDULES[1];
 /// The pinned row that one argument takes at v1 for `long` runs of two steps or more, each with
-/// the table of `bound`, and `short` runs of one step (`compress::place_runs`), or its refusal.
+/// the table of `bound`, and `short` runs of one step (`compress::place_runs_for`), or its refusal.
 fn v1_row(long: usize, bound: u64, short: usize) -> Result<(usize, usize), CompressError> {
     let runs: Vec<(usize, Option<u64>)> = (0..long).map(|_| (V1_BLOCKS, Some(bound))).chain((0..short).map(|_| (V1_BLOCKS, None))).collect();
-    place_runs(&runs, V1_BLOCKS).map(|layout| (layout.witness_vars, layout.inverse_vars))
+    place_runs_for(&runs, V1).map(|layout| (layout.witness_vars, layout.inverse_vars))
 }
 
 #[test]
@@ -78,6 +78,61 @@ fn each_schedule_file_has_its_pinned_digest_and_one_catalog_has_the_rows() {
         for &(witness, inverse) in schedules.rows {
             let shape = Shape { key: schedules.key_vars, witness, inverse };
             assert_eq!(*profile(row(&catalog, shape).expect("row"), Polynomial::Key), key, "{shape:?}: one key commitment serves every row");
+        }
+    }
+}
+
+/// The SHA-256 of each v2 schedule file and pinned VK2 artifact, in `PROTO_V2_SCHEDULES` order.
+const V2_FILE_DIGESTS: [&[&str]; 4] = [
+    &[
+        "d269a989b62230021af157fa4f2fe03744e224c32fc9152fc35f762dd0994845",
+        "99101095c153b1f93979ebdafc6eacbd6b1c6c60e24d741024f9c2e800657aab",
+    ],
+    &[
+        "e6855345dee3f19efe2d71f49825e6193f333d2eb454fb4515aef7bb45c1d010",
+        "77b18fc579d1ca0b96ed0e023dc1161e2b02fe3548261e4736c4814324cb8714",
+    ],
+    &["e4ee0d4b5d0c54e41e495384f0098b7aa27241191dc6c28557451afd9527d446"],
+    &["86c4e9419933aa5a753a88ba51221ac55aca3b53b5ac157f00654d4b32e02711"],
+];
+
+const V2_VK_DIGESTS: [&str; 4] = [
+    "abda9c1cf7f4cc27cb3d232f76c63a0dbb950af3741e46dba7f6d4131c2fe581",
+    "ace0a09d422c3b42b00fd07aa32498839d852751ffb2dd12196d5d4a08cfddc3",
+    "4448e028a829da929e6005b313d0ab22930ab2c210d62227ae3e5980aa901103",
+    "55c9c3a0bea0aa4861bdf5f9f3e93fb9867bf4c425b9add190b4703be9503e55",
+];
+
+#[test]
+fn each_v2_schedule_file_and_vk_has_its_pinned_digest() {
+    for ((schedules, pinned_files), pinned_vk) in PROTO_V2_SCHEDULES.iter().zip(V2_FILE_DIGESTS).zip(V2_VK_DIGESTS) {
+        let digests: Vec<String> = schedules.files.iter().map(|file| sha256_hex(file)).collect();
+        assert_eq!(digests, pinned_files, "v2 schedule files for key_vars={} mode={:?}", schedules.key_vars, schedules.setup_mode);
+        assert_eq!(sha256_hex(schedules.key), pinned_vk, "v2 vk for key_vars={} mode={:?}", schedules.key_vars, schedules.setup_mode);
+        assert!(schedules.rows.is_sorted());
+        assert!(schedules.fresh_rows.is_sorted());
+        match schedules.setup_mode {
+            AkitaSetupMode::Recursive => {
+                let catalog = schedules.catalog_for::<Config>().expect("v2 recursive catalog");
+                assert!(catalog.rows().count() >= schedules.rows.len() + schedules.fresh_rows.len());
+                for &fresh_w in schedules.fresh_rows {
+                    assert!(fresh_row(&catalog, fresh_w).is_ok(), "missing fresh row {fresh_w}");
+                }
+                let key = *profile(row(&catalog, schedules.first()).expect("first v2 row"), Polynomial::Key);
+                for &(witness, inverse) in schedules.rows {
+                    let shape = Shape { key: schedules.key_vars, witness, inverse };
+                    assert_eq!(*profile(row(&catalog, shape).expect("v2 row"), Polynomial::Key), key, "{shape:?}: one key commitment serves every v2 row");
+                }
+            }
+            AkitaSetupMode::Direct => {
+                let catalog = schedules.catalog_for::<DirectConfig>().expect("v2 direct catalog");
+                assert_eq!(catalog.rows().count(), schedules.rows.len());
+                let key = *profile(row(&catalog, schedules.first()).expect("first v2 direct row"), Polynomial::Key);
+                for &(witness, inverse) in schedules.rows {
+                    let shape = Shape { key: schedules.key_vars, witness, inverse };
+                    assert_eq!(*profile(row(&catalog, shape).expect("v2 direct row"), Polynomial::Key), key, "{shape:?}: one key commitment serves every v2 direct row");
+                }
+            }
         }
     }
 }
@@ -114,13 +169,13 @@ fn v1s_rows_hold_up_to_eight_runs_of_two_steps_at_the_packages_size_and_seed() {
 
 #[test]
 fn direct_fresh_capacity_depends_on_packed_width_and_run_count() {
-    use crate::compress::place_direct_fresh_runs;
+    use crate::compress::place_direct_fresh_runs_for;
 
     for runs in [33, 64] {
-        assert!(place_direct_fresh_runs(&vec![1 << 24; runs], V1_BLOCKS).is_ok());
+        assert!(place_direct_fresh_runs_for(&vec![1 << 24; runs], V1).is_ok());
     }
-    assert_eq!(place_direct_fresh_runs(&[1 << 25; 33], V1_BLOCKS), Err(CompressError::Layout(CAPACITY)));
-    assert_eq!(place_direct_fresh_runs(&[1; 65], V1_BLOCKS), Err(CompressError::Layout("more than 64 runs")));
+    assert_eq!(place_direct_fresh_runs_for(&[1 << 25; 33], V1), Err(CompressError::Layout(CAPACITY)));
+    assert_eq!(place_direct_fresh_runs_for(&[1; 65], V1), Err(CompressError::Layout("more than 64 runs")));
 }
 
 /// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order, each its columns
@@ -139,7 +194,7 @@ const SMALL_CREATE: [(usize, usize); 6] = [
 #[test]
 fn the_small_creates_direct_chunks_are_leans() {
     let cols = SMALL_CREATE.map(|(cols, _)| cols);
-    let layout = Layout::new_direct_fresh(&cols, V1_BLOCKS).expect("the Small create's layout");
+    let layout = Layout::new_direct_fresh_for(&cols, V1).expect("the Small create's layout");
     let offsets: Vec<usize> = layout.cells.iter().map(|cells| cells.witness.offset >> layout.chunk_vars).collect();
     assert_eq!((layout.chunk_vars, layout.witness_vars), (15, 24));
     assert_eq!(offsets, SMALL_CREATE.map(|(_, chunk)| chunk));

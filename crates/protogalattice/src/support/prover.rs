@@ -28,6 +28,8 @@ pub enum ProveError {
     /// application, the fresh witness is out of range, or the accumulator's witness does not
     /// satisfy its claim rows.
     RoundSum,
+    /// No bounded nonce in `[0, 2^b)` satisfied the DR-047 spectral check for a fold challenge.
+    NonceSearch,
     /// The accumulator or witness given to `resume` does not belong to this setup.
     ForeignState,
     /// The backend refused (too large, a foreign witness) or returned something malformed.

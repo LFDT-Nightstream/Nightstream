@@ -783,12 +783,12 @@ fn the_honest_compressed_vector_verifies() {
 
 #[test]
 fn compare_kind15_root_descriptors() {
-    use crate::compress::akita::{Base, Config, Schedules};
+    use crate::compress::akita::{Base, Config};
     use akita_config::transcript_instance_descriptor;
     use akita_params::{BasisMode, SetupMode, verifier_setup_matrix_capacity_for_schedule};
     use akita_types::{AkitaSetupDescriptor, sample_akita_setup_seed};
 
-    let catalog = Schedules::of_blocks(V1_BLOCKS).unwrap().catalog().unwrap();
+    let catalog = SCHEDULES[1].catalog().unwrap();
     let mut descriptors = Vec::new();
     for row in catalog
         .rows()

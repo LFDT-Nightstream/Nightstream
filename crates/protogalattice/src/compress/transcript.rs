@@ -282,11 +282,14 @@ pub(crate) fn finish(hash: Hash) -> Result<(), CompressError> {
 
 pub(crate) mod fresh_only {
     use super::*;
+    use crate::support::wire::Kind;
 
     pub(crate) const DOMAIN: &str = "ProtogaLattice/v1/compress/fresh/poseidon2";
 
     #[derive(Clone, Debug, PartialEq, Eq)]
     pub(crate) struct Counts {
+        /// The wire kind absorbed after the statement (`super::super::fresh_only_wire_kind`).
+        pub(crate) wire_kind: Option<Kind>,
         pub(crate) witness_commitment: usize,
         pub(crate) fresh: Vec<FreshCounts>,
         pub(crate) named: Vec<usize>,
@@ -330,6 +333,9 @@ pub(crate) mod fresh_only {
         role.absorb::<Fq>("compress/key", key.len(), &[&key]);
         for run in statement.runs {
             role.absorb::<Fq>("compress/run", run.len(), &[run]);
+        }
+        if let Some(kind) = counts.wire_kind {
+            role.absorb::<Fq>("compress/wire_kind", 1, &[&[Fq::reduce(kind as u64)]]);
         }
         Witness { role, counts }
     }

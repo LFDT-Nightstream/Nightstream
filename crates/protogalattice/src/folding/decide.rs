@@ -35,11 +35,11 @@ pub(crate) fn column_value(layout: &Layout, c: usize, u: &Rq, w: impl Fn(usize) 
     if c == 0 {
         return *u;
     }
-    let three = Fq::reduce(3);
+    let base = Fq::reduce(u64::from(layout.radix()));
     let (mut sum, mut power) = (Rq::ZERO, Fq::ONE);
     for (k, t) in layout.span(c) {
         sum += shift_down(&w(k), t).scale(power);
-        power *= three;
+        power *= base;
     }
     sum
 }

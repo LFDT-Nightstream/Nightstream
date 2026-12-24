@@ -43,9 +43,13 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-038](DR-038-incremental-memory.md) | Fold computation and memory together | Decided 2026-12-11 | DR-040 changes the boundary digest for independent runs |
 | [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Implemented 2026-12-13. No acceptance recorded |  |
 | [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented 2026-12-14. No acceptance recorded |  |
+| [DR-047](DR-047-bounded-nonce-sampler.md) | Bounded-nonce uniform `[-2, 2]^64` Q15 challenge sampler | Proposed |  |
+| [DR-048](DR-048-key28-radix7.md) | Balanced radix-7 key28 (`κ = 16`, `m = 2^18`) compression profile | Proposed |  |
+| [DR-049](DR-049-linf-sis-estimator.md) | Direct `ℓ_∞` SIS cost estimator for bounded-norm profiles | Proposed |  |
 
-Three numbers have no file here:
+Four number ranges have no file here:
 
 - DR-016 was proposed in pull request 8 of the former repository, for an Aeneas extraction of `pgl-arith` ([AUDIT.md](../../AUDIT.md), decision 6).
 - DR-021 compressed the final proof with WHIR on a branch that was never merged. [DR-022](DR-022-field-ring.md) removed WHIR, and [DR-028](DR-028-akita-compression.md) replaces it.
 - DR-036 is the number of two unmerged drafts on RV64 memory ([DR-038](DR-038-incremental-memory.md), at its end).
+- DR-041 through DR-046 are reserved for upstream protocol branches (`lean-conditional-soundness`).

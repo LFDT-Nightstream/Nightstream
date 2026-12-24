@@ -26,6 +26,8 @@ every challenge the sampler can draw:
 
 namespace ProtogaLattice.Exec
 
+variable (radix : ℕ)
+
 open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
 open scoped Matrix
 
@@ -41,6 +43,21 @@ local notation "crT" => negaCoeffRep q N
 local notation "rtT" => negaRingTwist q N
 
 omit [Fact (NonSquare q r)] in
+theorem freshRelLane_of_honestBase (lay : LaneLayoutC ℓz (2 ^ ℓ₁) N)
+    (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s) (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (RqC q N))
+    (x : Fin (cs.w + cs.w) → Fin q) {b : ℕ} {w : Fin (2 ^ ℓ₁) → RqC q N}
+    (hw : ∀ j, RqC.infNorm (w j) ≤ b - 1) (hsat : cs.satC (pubZCBase radix lay cs x w) = true) :
+    CCSFreshRelLane crT (negaNorm q N) (A.map RqC.toRq) (lay.span.toLayoutBase radix q) cs.toSpec
+      cs.pubSet (cs.pubVals x) (b - 1) (fun i => RqC.toRq ((A *ᵥ w) i))
+      fun j => RqC.toRq (w j) := by
+  refine ⟨funext fun i => ?_, (negaNorm q N).vecNorm_le_iff.mpr fun j => ?_, ?_⟩
+  · rw [← RqC.toRq_commit, RqC.commit_eq_mulVec]
+  · rw [negaNorm_norm, ← RqC.infNorm_eq_negaInfNorm]
+    exact hw j
+  · rw [← toZ_pubZCBase]
+    exact (FqCCS.satC_iff cs _).mp hsat
+
+omit [Fact (NonSquare q r)] in
 /-- A fresh witness of norm below `b` whose decoding, with its public columns set to `x`,
 satisfies the CCS is in `CCSFreshRelLane` with bound `b − 1`, for the commitment `A w`. -/
 theorem freshRelLane_of_honest (lay : LaneLayoutC ℓz (2 ^ ℓ₁) N)
@@ -49,13 +66,8 @@ theorem freshRelLane_of_honest (lay : LaneLayoutC ℓz (2 ^ ℓ₁) N)
     (hw : ∀ j, RqC.infNorm (w j) ≤ b - 1) (hsat : cs.satC (pubZC lay cs x w) = true) :
     CCSFreshRelLane crT (negaNorm q N) (A.map RqC.toRq) (lay.span.toLayout q) cs.toSpec
       cs.pubSet (cs.pubVals x) (b - 1) (fun i => RqC.toRq ((A *ᵥ w) i))
-      fun j => RqC.toRq (w j) := by
-  refine ⟨funext fun i => ?_, (negaNorm q N).vecNorm_le_iff.mpr fun j => ?_, ?_⟩
-  · rw [← RqC.toRq_commit, RqC.commit_eq_mulVec]
-  · rw [negaNorm_norm, ← RqC.infNorm_eq_negaInfNorm]
-    exact hw j
-  · rw [← toZ_pubZC]
-    exact (FqCCS.satC_iff cs _).mp hsat
+      fun j => RqC.toRq (w j) :=
+  freshRelLane_of_honestBase 3 lay cs A x hw hsat
 
 variable (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) {b : ℕ} (hb : 1 ≤ b)
   (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ Math.negaChallenges q N 2, x ∈ Ch.C)

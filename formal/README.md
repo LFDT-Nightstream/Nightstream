@@ -32,6 +32,136 @@ remaining obligations. The [premise inventory](artifacts/claims-premises.tsv) li
 binders of each public theorem. The [open propositions](artifacts/open-claims.txt) and
 [audited status](STATUS.md) record the outstanding specifications and the tested targets.
 
+## Sum-check experiments
+
+Start with the existing caller and keep its statement and hypotheses fixed.
+A [replacement](ProtogaLattice/Proofs/Folding/Sumcheck.lean) supplies a prover and proves that it produces the same polynomial at every challenge prefix.
+Round `i` receives exactly the first `i` challenges.
+Different amounts of trailing zero padding are allowed.
+The caller fixes the coefficients that go on the wire.
+
+| Task | Executable starting point | What the substitution preserves |
+|---|---|---|
+| Lane fold | [laneScC](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean) and [LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean) | [LaneExecution](tests/Exec/ExecFoldingSumcheck.lean) preserves the step and run, including statement, proof bytes and next state. The existing completeness and final check apply. |
+| Key28 lane fold | [laneScCBase 7](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean) and [Key28.LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean) | [Key28LaneExecution](tests/Exec/ExecV2Key28Sumcheck.lean) checks four-point interpolation with either fold. The proof, nonce choices and 5,856 bytes agree. Given valid inputs and successful nonce search, `Key28.fold_complete_with` gives verifier acceptance and the next running relation. |
+| Merged fold | [mergedHonestC](ProtogaLattice/Implementation/Folding/Merged/Computation/Prover.lean) and [MergedProverC.ofLine](ProtogaLattice/Proofs/Folding/Merged/Sumcheck.lean) | [MergedComplete](tests/Exec/ExecFoldingSumcheck.lean) covers both message widths. Under the original validity and public-input conditions the executable verifier accepts and both sets of opening claims are exact. |
+| Range proof | [ncRqHonestC](ProtogaLattice/Implementation/Folding/Range/Computation/Rq.lean) and [NCRqProverC.ofLine](ProtogaLattice/Proofs/Folding/Range/Sumcheck.lean) | [MergedRangeChecks](tests/Exec/ExecFoldingSumcheck.lean) covers the merged and range checks. The range replacement also inherits completeness. |
+| Kind 15 fresh | [LaneReuse.change](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean) | [LaneReuseCheck](tests/Exec/ExecLaneReuse.lean) connects the v1 lane prover at the initial accumulator to the 25 fresh rounds of nine coefficients. |
+| Kind 15 main and key | [TableRounds](ProtogaLattice/Proofs/Compression/Argument/TableRounds.lean) with the [cubic and product expressions](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean) | [ScheduledFileSubstitution](tests/Exec/ExecScheduledSumcheck.lean) covers fresh, main and key together. It preserves all encoded bytes and the verifier's replay. |
+| Kind 17 fresh | [Reference.prover and Reference.tail](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) preserves the file and replay. The seven transmitted coefficients recover the degree-eight message using the equality coordinate and running claim. |
+| Kind 17 scalar | [Scalar.drive](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean) and [Scalar.driveBy](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarSubstitution.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) covers both kind-17 senders, including the named values, witness evaluation and final transcript. |
+
+For a table calculation, supply a line evaluator to `TExpr.Line` and prove equality on each low/high pair.
+For a representation that survives across rounds, use [TExpr.Steps](ProtogaLattice/Proofs/Folding/Steps.lean).
+Prove that the message agrees whenever the current state represents the columns and that binding any next challenge preserves that relation.
+Establish the initial relation at the actual constructor. `Stored.replaceSteps` uses the existing prover's arrays.
+`Line.steps` covers ordinary line evaluators. `Steps.batch` evaluates a supplied path once.
+For a different algorithm, implement `SumcheckProverC` directly and prove the polynomial equality in `SumcheckProverC.Replacement`.
+Derive shortcut conditions from the caller's inputs and use the reference when they fail.
+[ExecSumcheckChain](tests/Exec/ExecSumcheckChain.lean) covers the original table, batch and decoded checks.
+
+The [lane phases](ProtogaLattice/Proofs/Folding/Lane/Phases.lean) use the coefficient and position identities in [Rounds](ProtogaLattice/Implementation/Folding/Lane/Computation/Rounds.lean).
+A phase emits its message before accepting a challenge. Only the slot draws reach the position constructor.
+`compose_eq` reduces agreement to the fresh, slot and position polynomials.
+[LanePhaseExecution](tests/Exec/ExecPhases.lean) compares the retained messages and transcript with the lane loop and also covers a supplied path.
+Use `Phase.replace` to obtain the original prefix interface when calling the whole step. This adapter can repeat work across prefixes.
+
+For kind 15, start from [Prover.unchanged](ProtogaLattice/Proofs/Compression/Transcript/Substitution.lean) and replace any combination of the per-run, main and key senders.
+The [online driver](ProtogaLattice/Proofs/Compression/Transcript/Prover.lean) draws each challenge after absorbing the corresponding message.
+[Registered.online](ProtogaLattice/Proofs/Compression/Transcript/RegisteredProver.lean) supplies the tables and named values from the same witnesses.
+For equal-width v1 claims, [the selected row](ProtogaLattice/Proofs/Compression/Argument/ScheduledLayout.lean) determines slice placement, alignment, capacities, inverse span and both round counts.
+[Inputs.checked](ProtogaLattice/Proofs/Compression/Transcript/ScheduledProver.lean) uses legal run prefixes, honest witnesses and regular lookup and row challenges.
+The caller supplies both commitments and the opening, and the opening callback must accept the actual session and three requests.
+
+For incremental execution, [Pass.ofSteps](ProtogaLattice/Proofs/Compression/Transcript/Incremental.lean) drives the same state from the live duplex.
+`Prover.produce_eq` proves equality of the entire draw record and argument, including the saved wire messages.
+[Inputs.plan](ProtogaLattice/Proofs/Compression/Transcript/ScheduledPass.lean) uses the registered fresh, main and key tables.
+[IncrementalFile](tests/Exec/ExecIncremental.lean) carries that choice through encoding, decoding and the opening callback.
+A different implementation of the whole round loop can supply `Pass.agree` directly.
+Use an ordinary equality for a local calculation. A proved `@[csimp]` rule is appropriate when every compiled use should switch together, as in [prefix access](ProtogaLattice/Implementation/Transcript/Prefix.lean).
+
+For kind 17, use `Joint.Registered.fileWith` to replace the seven-coefficient sender and the quadratic prover together.
+Cleared rows justify a zero starting claim and both terminal equations.
+Reading the encoded file also requires a nonempty registration, a representable main round count and the prescribed commitment length.
+
+[MixedScheduledInput](tests/Exec/ExecIncremental.lean) applies the byte and decoding theorem to a legal pair of one-step and 64-step statements with a nonzero carried value.
+Reversing the one-step condition admits a vacuous proof but excludes this instance.
+[JointReplacements](tests/Exec/ExecScalarSubstitution.lean) constructs both kind-17 substitutions together for any given registration.
+Neither test establishes the existence of an honest registered witness or an accepted opening.
+
+The kernels and transcript drivers run on concrete inputs.
+The registered statements, columns and mathematical witnesses still use noncomputable definitions.
+These results cover the v1 producer formats.
+Rust also supports compact v2 accumulators, which have no new file-level theorem here.
+Rust no longer reads the retired kind 16.
+The opening protocol and the compiled Rust program remain separate verification tasks.
+
+### Where the Rust prover uses these calculations
+
+* [Lane folding](../crates/protogalattice/src/folding/prove.rs) runs the step in `prove_on()`. The same backend computes fresh messages in `on_fresh()` with a zero accumulator and zero low challenge.
+  The step drops the linear coefficient. Kind 15 sends all nine coefficients.
+  Key28 has 24 fresh rounds, six over coefficient bits and eighteen over position bits.
+  For the Key28 step, `prove_on()` appends four nonce words to the 5,824-byte proof after choosing them in transcript order.
+  [Key28.proofWith_wire](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean) covers the resulting 5,856 bytes.
+  [The Rust step test](../crates/protogalattice/src/tests/lane.rs) compares the proof bytes with [Lean's step vectors](../vectors/lane_fs/step.json) on one and three threads, including three cases with a nonzero accumulator.
+  Run `cargo test --locked -p protogalattice --lib lane_step_json_proves_byte_exact` from the repository root.
+  DR-015 merged and DR-003 standalone range have Lean callers. Rust uses the combined lane step, so there are no separate Rust producers for those two proofs.
+* [Compression](../crates/protogalattice/src/compress/prover.rs) calls [the folding prover’s `fresh_rounds()` or `sumcheck()`](../crates/protogalattice/src/folding/prove.rs) per run for kind 15.
+  Its main phase calls `prove()` or `prove_structured()` for the cubic, then `prove_key_product()` for the key.
+* [The all-fresh route](../crates/protogalattice/src/compress/mod.rs) selects kind 17 under its own eligibility checks.
+  It batches `DirectFresh::batched_sumcheck()` by shape and calls `prove_fresh_only()` for the scalar sum-check.
+  Key and scalar both use the product expression. Key sends three coefficients, while scalar sends two and absorbs three.
+* CPU specializations and optional Metal paths implement the same rounds.
+  The statements here describe message and transcript equality in Lean. Native implementations need their own conformance checks.
+
+Build the audited callers from `formal/`.
+
+```sh
+LEAN_NUM_THREADS=4 lake build --wfail +tests.Exec.ExecSumcheckChain +tests.Exec.ExecFoldingSumcheck \
+  +tests.Exec.ExecV2Key28Sumcheck +tests.Exec.ExecV2Key28Comparator \
+  +tests.Exec.ExecLaneReuse +tests.Exec.ExecScheduledSumcheck +tests.Exec.ExecScalarSubstitution
+```
+
+## Trying the sum-check optimizations
+
+Start with the command for the caller you want to change.
+Use the same inputs, compare every output and keep the theorem for that caller fixed.
+[ExecSumcheckFiles](tests/Exec/ExecSumcheckFiles.lean) tests simultaneous replacements in both formats.
+
+| Command | Comparison and proof |
+|---|---|
+| `folding 2 5` | Lane, merged and range on 64-coefficient rings and four blocks. Compare the original with the standard line evaluator, [one multiplication per fold](ProtogaLattice/Proofs/Folding/Pair.lean) and, for lane, [four-point interpolation](ProtogaLattice/Proofs/Folding/Lane/FourPoint.lean). [ExecFoldingExamples](tests/Exec/ExecFoldingExamples.lean) also checks a complete step and both standalone verifiers. |
+| Same command, `fresh` result | All nine coefficients at the initial accumulator. [ExecLaneReuseFourPoint](tests/Exec/ExecLaneReuseFourPoint.lean) connects the specialized lane prover to kind 15. |
+| `lookup 9 5` | Cubic main rounds on 512 cells. Compare `table` with the split calculation and the batch cache. [MainPrefix](ProtogaLattice/Proofs/Compression/Verifier/MainPrefix.lean) proves that the batch produces exactly the online messages. |
+| `key 9 5` | Key product triples with standard and one-multiplication folds. [ScheduledOptimization](ProtogaLattice/Proofs/Compression/Verifier/ScheduledOptimization.lean) replaces fresh, main and key in one file. A claim without a lookup uses the original main prover. |
+| `direct 6 5` and `direct 11 5` | Compare all nine reconstructed DirectFresh coefficients with `reference` at two sizes. [SplitFile](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitFile.lean) derives which powers to skip from the registered layout up to 25 variables, then uses all pairs for larger groups. |
+| `scalar 9 5` | Compare both prefix provers with the incremental table driver, including the transmitted pairs, challenges, final claim and sponge. [PairFile](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairFile.lean) combines the changed fold with split DirectFresh. |
+| `compact 3` | Eight gate samples on the first 131,072 rows of the compact package, with dense, split and sparse evaluation. Requires `xz`. |
+
+Run from `formal/`.
+
+```sh
+lake build --wfail +tests.Exec.ExecSumcheckFiles +tests.Exec.ExecSumcheckOptimizations \
+  +tests.Exec.ExecFoldingExamples +tests.Exec.ExecLaneReuseFourPoint pgl-compare-kernels
+bench=.lake/build/bin/pgl-compare-kernels
+"$bench" smoke
+"$bench" folding 2 5
+"$bench" lookup 9 5
+"$bench" key 9 5
+"$bench" direct 6 5
+"$bench" direct 11 5
+"$bench" scalar 9 5
+"$bench" compact 3
+```
+
+[The benchmark](scripts/compare_kernels.lean) prepares the inputs, rotates run order and reports median nanoseconds after a warmup.
+It checks every result outside the timed interval.
+The smoke test drives both transcripts and reads the files back.
+Its scheduled kind-15 case uses one synthetic run, a simple fresh polynomial, four active main and key cells and opaque commitment payloads.
+The separate folding and vector exercises use actual lane expressions.
+These timings cover compiled Lean kernels only.
+For a port, regenerate [the shared examples](../vectors/README.md#prover-kernels) and compare with Rust.
+
 ## Library layout
 
 The source path determines the Lean import. The same protocol can have a specification, an executable construction, and a proof connecting the two.

@@ -8,20 +8,32 @@
 
 mod ajtai;
 mod assembly;
+mod ccs_vectors;
 #[cfg(feature = "compress")]
 mod compress;
 #[cfg(feature = "compress")]
 mod compress_argument;
 #[cfg(feature = "compress")]
 mod compress_final;
+#[cfg(feature = "compress")]
+mod compressed_lifecycle_gate_vectors;
 mod ct_timing;
 mod encoding;
 mod golden;
+mod ivc_compiler_vectors;
+mod key28_vectors;
 mod lane;
 mod lane_ivc;
+mod lane_ivc_lifecycle_vectors;
 mod package;
 mod padding;
+mod reference_apps_vectors;
+mod sampler_v2;
+mod spectral_q15;
 mod state;
+#[cfg(feature = "compress")]
+mod sumcheck_refinement_vectors;
+mod wire_envelope_vectors;
 
 use std::vec::Vec;
 

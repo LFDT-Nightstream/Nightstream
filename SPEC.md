@@ -97,6 +97,12 @@ The sections follow the Lean development. Lean paths in this document are under 
 - A witness `w ∈ R_q^m` decodes to `z_0 = 1` and `z_c = Σ_i 3^i·cf_{t_i}(w_{k_i})` for `c ≥ 1` (`decodeLaneC`). The witness of an assignment is its encoding (`encodeLaneC`): lane `(k_i, t_i)` holds digit `i` of `centre(z_c)` in balanced ternary, and a lane that no column holds is 0. It decodes to `z`, and its coefficients lie in `{−1, 0, 1}` when every column's centred value fits its digits (`LaneEncodes` (`aa62ebfcb4eef1bb`); DR-010 item 2).
 - The ring value of column `c` is `col_c(u, w) = u` for `c = 0` and `Σ_i 3^i·X^{−t_i}·w_{k_i}` otherwise (`colDigC`), so `cf_0(col_c(1, w)) = z_c` for every `c`. The ring value of row `y` of `M_l` is `ρ_l(u, w, y) = Σ v·col_c(u, w)` over the cells `(y, c, v)` of `M_l^priv` (`rowValC`; `LaneRowsAgree` (`1410a5033c0aded5`)). A scalar `v ∈ F_q` multiplies every coefficient.
 
+Repeated cells add in the row equations. Setup retains every occurrence in list order in `ccsWords` (Algorithm 1, step 3).
+For power-of-two dimensions over the v1 prime field, `SatCIff` (`079fa1ce8d43e971`) identifies the row check with the CCS relation. The constant-column convention is a separate requirement.
+With 2 a nonsquare, `PublicStateIsSpec` (`df52c3c0c85e03e7`) identifies the public term over the quadratic extension and the private matrices with their specifications.
+For the one-ring-element-per-column reference encoding, `EncodeDecode` (`25867e04ca0f62d5`) gives the round trip at ring degree 64 when `z_0 = 1`.
+[CCS vectors](vectors/ccs/ccs.json) exercise these operations before lane padding.
+
 ### 2.6 The accumulator and its relation
 
 An accumulator instance is `(cm, r, λ⃗, μ_0, K, Ŷ, β, e, u)` (`LaneAccC`; DR-027 section 5, DR-030 section 3):
@@ -572,7 +578,34 @@ Lean states the verifier as one public-coin game. The prover names the runs, and
 
 **Source.** Lean `CompressSetup.game`, `RunProof.Pre`, `Checks`, `ClaimCheck`, `FreshCheck` and `Accepts` (`Implementation/IVC/Verifier/Final.lean`, `Implementation/Folding/Lane/Computation/Compress.lean`, `Implementation/Folding/Lane/Computation/Fresh.lean`, `Spec/Compression/Verifier/Game.lean`). Targets `LaneFinalSound` (`f2d6e739bf206a8c`), `LaneFinalRealSound` (`ec1a3e5ee25243db`), `LaneFinalComplete` (`f085ee605a89e6e4`) and `CompressLaneError` (`77a93e643a1320e8`). DR-028 sections 1, 4 to 7 and unit C8, amended by DR-033's item 6. Vectors `vectors/compressed/compressed_v1.json`.
 
+For four matrices and 64 lanes, `CompressionNamedChecks` (`e47b0d750de6d009`) identifies the executable checks with `ClaimCheck` and `FreshCheck` when the commitment, point and named lanes match.
+The running check restores the constant column scaled by u. The fresh check adds the constant and public columns on lane 0.
+With six lane variables, `Key28Checks.evalKTerm_eq` identifies each Eval_K contribution to the closed term at any rank.
+For r row variables, `Algebra.rowPoint_spec` gives ωⁱ = rowScale · eq(rowPoint, i) for i < 2ʳ when every factor 1 + ω^(2ᵏ) for k < r is nonzero.
+`Verifier.mle_weightTable` splits G(ρ) into key, matrix and closed terms for well-formed parameters, a shaped statement and a point of the witness dimension.
+`Verifier.matrixPass_spec` requires the factored forms to agree with the registered matrices and equal block counts for claims sharing a relation.
+[Compression claim vectors](vectors/compress_claims/claims.json) exercise these operations for v1 and key28.
+
 For direct-assignment proofs (wire kind 17), each run must have one step and a direct-eligible v1 layout. The verifier reconstructs the packed witness layout from the registered circuits, checks the batched fresh sum-checks and reduces their claimed values to a single Akita opening for `W`. Kind 17 encodes each fresh round as the nonconstant coefficients of its quotient by the current equality factor. It encodes each quadratic main round as its constant and quadratic coefficients. The verifier reconstructs each full polynomial from the incoming claim before absorbing it in the transcript. The 512-row Small create selects the 24-variable row of [key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks). [DR-034](paper/decisions/DR-034-direct-fresh-compression.md)
+
+#### Prover substitutions for compression sum-checks
+
+For honest, regular registered inputs, the following substitutions preserve the kind-15 bytes, the reader result and the passing checks in Lean.
+
+* `SeparableKeyProductRefinement` (`a90e01b8f00ab727`) binds lanes before blocks. For each quadratic p, [Rust’s `sumcheck::prove_product`](crates/protogalattice/src/compress/sumcheck/mod.rs) computes `zero = p(0)` and `two = p(2)` directly from the paired lines.
+  With `claim = p(0) + p(1)`, it sets `sum = claim − 2 · zero` and recovers `c₂ = halve(two − zero − 2 · sum)` and `c₁ = sum − c₂`.
+  [`halve`](crates/protogalattice/src/compress/ring.rs) multiplies by the field inverse of 2, which exists under the Lean hypothesis `2 ≠ 0`.
+  The first block round starts with the lane value times the lane weight.
+* `StructuredTrackerRefinement` (`16520f081bcadcb4`) covers the non-deferred main prover, including the initial claim justified by `honest_sum`, the scaled-inverse tracker, the cubic derived from the running claim and the join to dense rounds.
+* `StructuredDeferredRefinement` (`aee8334aaaefba9e`) extends the non-deferred structured main prover to deferred zero-chunk execution (`ScaledTracker.deferred_chunks`), including low-table deferred-constant initialization (`trackerInitDeferred`), split-round constant rebuild (`trackerBindDeferred`), runtime `dictLen ≤ 2048 ∧ 64 ≤ 2 ^ split` histogram-binned dispatch (`trackerBindDeferredDispatch`) with zero-extended out-of-range codes (`dictAt`), zero-masked local deferred weights (`deferredEntries`), deferred per-block round skipping, join-round restoration through a callback satisfying the folded-weight contract (`restore_eq`), and registered `LookupTail.Window.select` / `MainLane.codes` instantiation. It preserves exact kind-15 bytes, canonical readback, `x.Passes`, and full `CompressedVerifiedFile.checked` acceptance given opening verification.
+* `MultiSliceMainSubstitution` (`3a03ee45da0f46b9`) substitutes the contributions of disjoint lookup and fresh zero-tail windows in Lean for any duplicate-free selection of claims, chunk width and split. Lookup windows require checked zero witnesses and zero-value codes. Fresh windows require zero witnesses and vanishing inverse support.
+
+For kind 17, `DirectFreshPhaseRefinement` (`2897203a24b8a7ac`) preserves the Lean file including the scalar rounds when the packed witness dimension is below q and the supplied base columns embed to each group’s registered columns on its Boolean cube.
+The sender uses base-field rows for the first round and extension-field rows after the first bind.
+Each of the [five targets](formal/tests/Exec/ExecSumcheckRefinement.lean) proves agreement at every valid challenge prefix and the corresponding file substitution.
+The verifier and wire format are unchanged.
+The fixed challenges in `vectors/sumcheck_refinement/vectors.json` are checked independently by `vectors/sumcheck_refinement_check.py` and replayed by `crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs`.
+`structured_deferred` exercises `deferredMainRefinement` across binned (`split = 6`), direct (`split = 5`), all-deferred, and outside deferred chunks in Lean (`block_vars = 7`) and replays through Rust’s fallback path; `crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs`, `crates/protogalattice/src/compress/sumcheck/structured.rs`, and `crates/protogalattice/src/tests/compress_argument/weights.rs` check Rust’s 65,536-cell (`block_vars = 16`) deferred fast path and production tail restoration differentially against generic `prove`.
 
 ## 7. Differences from the paper
 
@@ -697,3 +730,71 @@ against the registered matrices, delegates the opening and combines both
 bounds for a submission selecting its statement. It requires the checkpoint
 to cover the accepted base registration and the folded assumptions above for
 each restricted folded submission.
+
+## Key28 balanced radix-7 profile and multi-profile compression (DR-047, DR-048)
+
+DR-047 and DR-048 define an opt-in rank-16 balanced base-7 profile (`Params.v2Key28`) alongside v1, leaving every v1 definition, wire encoding, and vector unchanged. Default compressed verification (`compress::verify` / `verify_lane_ivc_compressed`) stays v1-only and refuses `key28`; callers that explicitly opt into `key28` use `compress::verify_key28` / `protogalattice::verify_lane_ivc_compressed_key28` (which accept only recursive `key28.vk` and `Profile::V2_RADIX7_KEY28` runs, refusing v1, direct-mode, and test-sized keys).
+
+- **Arithmetic and odd-radix groundwork.** `Toom8x4CrtDot` (`b4a409e3784af289`) proves that 2D Toom-8 × Toom-4 word preparation and CRT dot products recover negacyclic sums in `R_q` for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`PreparedSchedule 0` and `PreparedSchedule 1`, `vectors/rq/toom8x4.json`). `RadixSpanLayout` (`0fb796a5b53e20d8`) generalizes balanced span encodings to odd radices and proves that `F_q` requires 23 balanced base-7 digits (`[-3, 3]`, `b = 4`). `WholeL2LogUpExtraction` (`6acee8cf10614a3a`) separates LogUp's coefficient check from whole-witness `L_2` reverse-extraction bounds. `FPrimeSamplerContractV1` (`8d1b9104f1c424c4`) specifies the `F'` sampler interface at v1.
+- **Multi-profile compression key binding.** Non-v1 compression keys serialize with the `PGL-COMPRESS-VK2` prefix binding rank `κ` and setup mode (recursive or direct), while v1 keeps `PGL-COMPRESS-VK1`. `CompressionKappaCheck` (`4c24ed5ca6907f3f`) proves rank matching for every run list, `CompressionKeyV2Binding` (`6083302a21875f4b`) proves `VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), and fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads (`vectors/compression_v2_binding/`). `FreshOnlyWireKindSeparation` (`104521fbf32f58a7`) is a Lean-only theorem proving that `VK2` domain-separates wire kinds 16 and 17 via `compress/wire_kind`; Rust retired kind 16 in production and rejects it at every decoder while `vectors/compression_v2_binding/` checks kind 17 byte-for-byte.
+- **Bounded-nonce Q15 challenge sampler (DR-047).** Each challenge absorbs five transcript words and one `b`-bit nonce under `ProtogaLattice/v2/sampler/bounded_nonce` (`boundedNonceTag`), decodes `[-2, 2]^64`, and enforces squared Q15 spectral magnitude `≤ (32768 T − 91)^2` across all 32 upper-half-plane roots of `X^64 + 1` (the odd-indexed 128th roots of unity) in 864 degree-7 CCS rows (`SpectralQ15GadgetSoundness` (`e7b56f24efcd0dbf`)). `FPrimeBoundedNonceContract` (`992f7af99f0a3cd5`) lifts `v2SamplerT27B8` (`T = 27, b = 8`) to `F'` lane transitions. `BoundedNonceQ15Completeness` (`38d708e76ceab74e`) and `BoundedNonceGrindingBound` (`508d2eda9f937a79`) prove the uniform-draw completeness and random-oracle grinding bounds (`vectors/sampler_v2/`), and `V2Key28BoundedNonceSearch` (`d0741ff765082bed`) connects deterministic finite search (`nonce_found_iff`, `nonce_minimal`, `nonce_eq_zero_of_not_found`) to per-run union-bound failure accounting over at most 64 steps given per-search deviation losses from uniform draws.
+- **Concrete `key28` profile and IVC (DR-048).** `Params.v2Key28` sets `κ = 16`, `m = 2^18`, `b = 4` (radix 7, 23 digits), `L = 64`, `T_op = 27`, `b_nonce = 8`, and `gamma_inf = 24,576`, with parameter words `[q, 64, 16, 262144, 8, 1, 1, 2, 64, 3, 2, 27]` (`vectors/params/v2_key28.json`, `vectors/lane_fs_key28/`). `V2Key28ParamsAndAdps16Gate` (`49fa33a92b058230`) proves the integer comparison `19,747,307,520 < 83,800,000,000` against the externally derived 128-bit ADPS16 quantum threshold checked by `paper/checks/v2_security.py` (which pins 151.31 bits ADPS16 quantum for `Params.v2Key28`), and `V2Key28CompressError` (`b6697a8d45b19d04`) proves per-query compression error `≤ 2^−120` under its explicit size antecedents (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, at most 128 claims, and at most 31 span variables).
+  `Claims.IVC.v2Key28Lane_grid_error` proves that the interactive step error is strictly below 2⁻¹²⁰ for uniform draws from the accepted Q15 challenge set at threshold 27.
+  For a degree-seven circuit, `Key28.chain_rounds` identifies the round arities and draw sizes on the extraction chain.
+  `Key28.grid_units` gives 227 field error units and `Key28.grid_tree_size` gives 2³⁷ · 3 · 9²⁴ leaves.
+  `V2Key28LaneFPrime` (`b700612fa5c65f1f`) proves transition soundness for a fitting block and encoding for honest transitions with fitting spans.
+  `Key28.program_eq` proves that the program used for assembly equals the executable part of the circuit for every input.
+  `V2Key28StepReplay` (`84e6265a0baba11c`) bounds the challenges accepted by `v2Key28FsVerify`.
+  The proof contains 728 field words followed by four canonical nonce words in the order σ, δ, αF, c, for a total of 5,856 bytes.
+  `Key28.decode_eq_some_iff` proves that decoding succeeds exactly on the canonical encoding of the returned proof and advice.
+  The main sponge absorbs the σ, δ and αF nonces immediately after their respective seed squeezes, with the δ nonce before F. Only the local sampler consumes the c nonce.
+  Each nonce must be below 256. Acceptance implies that each replayed challenge has Euclidean operator norm at most 27.
+  `V2Key28LaneComplete` (`0649602e6e4628c5`) proves acceptance for valid runs of at most 64 steps under `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` (nonce search succeeds at the base and each fold reached by this run).
+  After `n` folds, `Key28.finalCheck` requires `‖W‖_∞ ≤ n · 128 · (4 − 1) = 384 · n` for the final witness.
+  `Key28.finalCheck_running` lifts that executable check to the running relation used by knowledge soundness.
+  `V2Key28TreeExtraction` (`1078dbd05a8ffc89`) treats accepted degree-seven trees with a valid strategy. Fresh-tree extraction requires zero differences throughout.
+  `V2Key28LaneBindKnowledge` (`f3d5e91e2d55e806`) proves the binding-route lane extractor at `b = 4` (radix 7) and specializes it to the accepted Q15 challenge set (`boxQ15ChallengeSet 27`, `#Ch.C ≥ 0.35 · 5^64`) using the coarse `L_∞` operator bound `T = 128` (coefficient `L_∞` norm `18,874,368` → coarse whole-witness `L_2` bound `77,309,411,328 < 83,800,000,000`, pinned at 129.32 bits ADPS16 quantum in `paper/checks/v2_security.py`, distinct from the 151.31-bit whole-witness chain bound), with cap `M = 3 · 2^120 + 1` and threshold `τ = 3 / M < 2^−120`; `V2Key28LaneBindNonVacuous` (`8530fe56f356c2e1`) gives an honest degree-seven witness with acceptance one for every rank-16 key.
+  `V2Key28LaneKnowledgeSound` (`1b40c1a2b922be60`) proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
+  `V2Key28LaneCompressedKnowledgeSound` (`4fee1a42113e1f6c`) bounds false histories for any selected run among 1–64 runs of one circuit.
+  Each run has 1–64 steps. The rank-16 game uses four row variables, two column variables and four lookups.
+  Given `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure and an admitted simulator satisfying the opening bound for the selected run, the transfer charges 63 fold errors, at most 2⁻¹²⁰ per query, the opening error and explicit collision or broken-extraction events.
+- **Multi-run layout.** `V2Key28MultiRunLayout` (`cceb703959638f46`) proves `ReadyLayout` for the binary index and `b = 4` when the configured batch fits a registered row.
+  With k runs and r runs longer than one step, `claimList` orders the r running claims before the k fresh claims, at most 128 in total.
+  Each witness occupies 2²⁴ cells.
+  After the witnesses, each running claim of n steps takes 2ᵈ count cells, where d = ⌈log₂(2 · (n − 1) · 384 + 1)⌉.
+  The slice starts at the next multiple of 2ᵈ, including the current offset if aligned.
+  For 1–64 runs of 1–64 steps, `Key28Schedule.pick` selects the first registered row (w, v) with `witnessLen` ≤ 2ʷ and ⌈log₂(max(1, r · 2²⁴))⌉ + 2 ≤ v.
+  `Key28.pick_stockFits` proves that selection implies `Key28.StockFits`.
+  `Key28.readyLayout_stock` fixes the witness dimension at w. The inverse table uses the running span and two column variables, padded to v.
+- **Executable two-step key28 replay.** For a replayed two-step chain on the selected `stockSetup` row, `V2Key28PassingExec` (`88d8b0d2c90e01a9`) proves that `Key28Checks.passingExec` agrees with `Key28File.Passing`.
+  For a 471-byte key commitment, `Key28File.accepted` is equivalent to `passingExec` and the external opening callback both succeeding.
+  `Key28File.checked` then returns a file exactly when `Key28File.replayRead` returns it and both checks succeed.
+  If the three requested values equal the multilinear evaluations of their opening tables at the requested points and `Outside` holds, `passingExec = true` implies `Clear`.
+  The CI executable `pgl-kind15-key28-vector` checks a positive instance using `vectors/compression_v2_binding/kind15_key28_real.bin`.
+  The theorem does not supply a kernel-level passing witness.
+  `V2Key28StockBatches` (`e8bb615c4822f48b`) covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs. The six stock unpatched `key28` and `key19` Akita schedules are numerically estimated outside Lean (`paper/checks/akita_msis.py --proto-v2`, DR-049): they clear the unvalidated `L_∞`-native `β ≥ 639` gate in `paper/checks/msis_cost.py` while `key28` recursive sits at 106.00 / 142.53 bits on the looser full-width `L_2` relaxation (below v1's 107 / 144 registered floors).
+- **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`d186429f0cf953f9`) characterizes when `Key28File.verifyStockRegisteredBits` returns the given runs.
+  The seed must be the bytes 0 through 31. The recursive VK2 must encode 2¹⁸ blocks and rank 16 and match all 1,575 bytes of `crates/protogalattice/artifacts/key28.vk`.
+  The caller supplies the statements, commitment, setup prefixes and circuit. The verifier computes the circuit digest and fixes every rank at 16.
+  It uses `Key28Schedule.placedLayout` on the first fitting row, four lookups, four row variables, two column variables and the running bound 384 · (steps − 1).
+  The bytes begin with `PGL`, kind 15, version 1. Each run carries the full rank-16 accumulator without its index for runs longer than one step, then 16 fresh commitment rings and four input words.
+  One-step runs reconstruct the initial accumulator.
+  The suffix contains 24 rounds of nine extension elements per run, five families of 64 extension elements per claim, counted witness and inverse commitments, counted four-element main rounds, the witness value, four inverse values, the key part, 24 counted three-element key rounds, the key value and a counted opening.
+  Counts and field words use canonical LE8. Each extension element uses two field words.
+  The main round count must match the selected row. The registered commitment length and both the witness and inverse commitment lengths must each equal 471 bytes. Trailing bytes fail.
+  `Key28File.canonical` and `Key28File.read_encode` characterize successful reads and round trips for well-formed files.
+  `Key28.Gate` checks the digest against the circuit and matches steps, endpoints, accumulators, fresh commitments and inputs to every game run. `RunProof.Pre` checks the output state link.
+  `Key28File.checked` uses the circuit digest to replay Poseidon2 under the registered VK2 and selected row.
+  It checks the fresh and aggregate arguments and passes the selected row, session and proof bytes to the opening verifier with three requests in key, witness and inverse order.
+  `Key28File.verifyStockRegisteredBits_eq` specializes the registered verifier to the selected row.
+  `Key28File.verifyStockRegisteredBits_witnesses` gives the game gate and, under sound openings and `Key28File.Outside`, `RadixCompressSetup.Clear` for the returned runs.
+  `OpenSecurity.key28_compressed_opening_transfer` and `OpenSecurity.key28_history_recovery` use this verifier and the same registered setup. Both remain open and take the joint opening check as a callback.
+  Recovery requires one budgeted extractor per attacker across all statement batches and proof bits decoded from its submissions.
+  The Lean reader checks commitment lengths. Akita checks the encodings.
+  Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).
+- **Kind-11 lane keys.** `LaneKeyWireCodec` (`44caada8653c8601`) specifies canonical decoding, round trips and injectivity on valid keys, and disjoint acceptance under the two protocols in `crates/protogalattice/src/folding/mod.rs`.
+  After `PGL`, kind 11 and the version byte, encode rank, range parameter and fold limit as LE4.
+  Versions 1 (full) and 2 (compact) imply operator bound 128. Versions 3 (full) and 4 (compact) insert the bound as LE8 here and accept only 27.
+  Then encode the two dimension exponents, matrix and term counts, each term's coefficient and counted matrix indices, the state width, each matrix's counted public cells and four parameter digest words.
+  Sizes and indices use LE4. Field elements use canonical LE8.
+  The reader validates the profile and CCS summary, requires the caller's protocol and consumes the entire input. The caller authenticates the digest.

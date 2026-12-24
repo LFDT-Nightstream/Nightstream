@@ -39,6 +39,8 @@ on its own Π_CCS model, and here the rounds are the ported `sumcheck` over the 
 
 namespace ProtogaLattice.Exec.Compress.Lane
 
+variable (radix : ℕ)
+
 open Finset ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols ProtogaLattice.RoK
 open ProtogaLattice.Compression.Lib ProtogaLattice.Compression.Algebra
 open ProtogaLattice.Compression.Verifier ProtogaLattice.Compression.Game ProtogaLattice.Compression
@@ -269,10 +271,24 @@ theorem sum_cube_eq_mle {n : ℕ} (r : Fin n → E) (t : ℕ → E) :
     ← Fin.sum_univ_eq_sum_range (fun i => eqAt (List.ofFn r) i * t i), ← (binEquiv n).sum_comp]
   exact sum_congr rfl fun x _ => by rw [eqAt_binEquiv]
 
+noncomputable def freshZBase (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
+    (Fin ℓz → Bool) → ZMod q :=
+  decodeLane crT (L.toLayoutBase radix q) w
+
 /-- The decoding of a fresh witness `w` on the layout `L`, with `1` in column `0`. -/
 noncomputable def freshZ (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
     (Fin ℓz → Bool) → ZMod q :=
   decodeLane crT (L.toLayout q) w
+
+theorem freshZBase_three :
+    freshZBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) 3 = freshZ := rfl
+
+noncomputable def freshRowBase (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (l : Fin s) (i : ℕ) : ZMod q :=
+  if h : i < 2 ^ (ℓ₀ + ℓ₁) then
+    (cs.inst P x).mulVec l (freshZBase radix L w) ((binEquiv (ℓ₀ + ℓ₁)).symm ⟨i, h⟩)
+  else 0
 
 /-- Row `i` of matrix `l` of the CCS of the public values `x` at the decoding of `w`: `(M^x_l z)_y`
 at the row `y` with `binEquiv y = i`, and `0` past the rows. -/
@@ -283,11 +299,27 @@ noncomputable def freshRow (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P 
     (cs.inst P x).mulVec l (freshZ L w) ((binEquiv (ℓ₀ + ℓ₁)).symm ⟨i, h⟩)
   else 0
 
+theorem freshRowBase_three :
+    freshRowBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s) 3 = freshRow := rfl
+
+theorem freshRowBase_binEquiv (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (l : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool) :
+    freshRowBase radix cs P x L w l (binEquiv (ℓ₀ + ℓ₁) y) = (cs.inst P x).mulVec l (freshZBase radix L w) y := by
+  rw [freshRowBase, dite_eq_left (binEquiv (ℓ₀ + ℓ₁) y).isLt, Fin.eta, Equiv.symm_apply_apply]
+
 theorem freshRow_binEquiv (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
     (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
     (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (l : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool) :
-    freshRow cs P x L w l (binEquiv (ℓ₀ + ℓ₁) y) = (cs.inst P x).mulVec l (freshZ L w) y := by
-  rw [freshRow, dite_eq_left (binEquiv (ℓ₀ + ℓ₁) y).isLt, Fin.eta, Equiv.symm_apply_apply]
+    freshRow cs P x L w l (binEquiv (ℓ₀ + ℓ₁) y) = (cs.inst P x).mulVec l (freshZ L w) y :=
+  freshRowBase_binEquiv 3 cs P x L w l y
+
+noncomputable def freshTablesBase (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+    (P : Finset (Fin ℓz → Bool)) (x : (Fin ℓz → Bool) → ZMod q)
+    (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀))
+    (α : Fin (ℓ₀ + ℓ₁) → E) : Fin (s + 2) → ℕ → E :=
+  Fin.cases (eqAt (List.ofFn α))
+    (Fin.cases (fun i => ι (witnessCell w i)) fun l i => ι (freshRowBase radix cs P x L w l i))
 
 /-- The fresh sum-check's tables: `eq(α, ·)`, the witness's cells, then each matrix's rows. -/
 noncomputable def freshTables (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
@@ -297,9 +329,20 @@ noncomputable def freshTables (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
   Fin.cases (eqAt (List.ofFn α))
     (Fin.cases (fun i => ι (witnessCell w i)) fun l i => ι (freshRow cs P x L w l i))
 
+theorem freshTablesBase_three :
+    freshTablesBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s)
+      (E := E) 3 = freshTables := rfl
+
 /-- `NC` of the witness's cells, `∏_{a=−b+1}^{b−1} (cell_i − a)`. -/
 noncomputable def freshNCTable (b : ℕ) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (i : ℕ) : E :=
   ι (∏ a ∈ Ioo (-(b : ℤ)) b, (witnessCell w i - a))
+
+noncomputable def freshCCSTableBase (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+    (P : Finset (Fin ℓz → Bool)) (x : (Fin ℓz → Bool) → ZMod q)
+    (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (i : ℕ) : E :=
+  if h : i < 2 ^ (ℓ₀ + ℓ₁) then
+    ι ((cs.inst P x).rowVal (freshZBase radix L w) ((binEquiv (ℓ₀ + ℓ₁)).symm ⟨i, h⟩))
+  else 0
 
 /-- Row `i` of the CCS of the public values `x` at the decoding of `w`, and `0` past the rows. -/
 noncomputable def freshCCSTable (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
@@ -308,6 +351,10 @@ noncomputable def freshCCSTable (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s
   if h : i < 2 ^ (ℓ₀ + ℓ₁) then
     ι ((cs.inst P x).rowVal (freshZ L w) ((binEquiv (ℓ₀ + ℓ₁)).symm ⟨i, h⟩))
   else 0
+
+theorem freshCCSTableBase_three :
+    freshCCSTableBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s)
+      (E := E) 3 = freshCCSTable := rfl
 
 /-- `NC(v) = ∏_{a=−b+1}^{b−1} (v − a)` of a polynomial. -/
 noncomputable def ncComb {σ : Type} (b : ℕ) (v : MvPolynomial σ E) : MvPolynomial σ E :=
@@ -389,21 +436,19 @@ theorem totalDegree_freshComb_le (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz 
   rw [MvPolynomial.totalDegree_C, zero_add]
   exact hF.trans (le_max_right _ _)
 
-/-- The true sum of the fresh sum-check at `(α, γ)` is `H̃(α) + γ F̃(α)`, with `H` the norm check of
-the cells and `F` the CCS's rows. -/
-theorem freshTruth_start (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+theorem freshTruthBase_start (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
     (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ)
     (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (α : Fin (ℓ₀ + ℓ₁) → E) (γ : E) :
-    combTruth (ℓ₀ + ℓ₁) (freshTables cs P x L w α) (freshComb cs b γ) [] =
-      mle (List.ofFn α) (freshNCTable b w) + γ * mle (List.ofFn α) (freshCCSTable cs P x L w) := by
+    combTruth (ℓ₀ + ℓ₁) (freshTablesBase radix cs P x L w α) (freshComb cs b γ) [] =
+      mle (List.ofFn α) (freshNCTable b w) + γ * mle (List.ofFn α) (freshCCSTableBase radix cs P x L w) := by
   rw [combTruth_nil, mle_eq_cubeSum, mle_eq_cubeSum, List.length_ofFn, ← cubeSum_mul_left,
     ← cubeSum_add, cubeSum_eq_sum_range, cubeSum_eq_sum_range]
   refine sum_congr rfl fun i member => ?_
   have lt := mem_range.mp member
   rw [eval_freshComb]
-  simp only [freshTables, Fin.cases_zero, Fin.cases_succ]
-  have hcomb : (cs.combine fun l => ι (freshRow cs P x L w l i)) = freshCCSTable cs P x L w i := by
-    simp only [freshCCSTable, dite_eq_left lt, freshRow, FieldCCS.combine, FieldCCS.rowVal,
+  simp only [freshTablesBase, Fin.cases_zero, Fin.cases_succ]
+  have hcomb : (cs.combine fun l => ι (freshRowBase radix cs P x L w l i)) = freshCCSTableBase radix cs P x L w i := by
+    simp only [freshCCSTableBase, dite_eq_left lt, freshRowBase, FieldCCS.combine, FieldCCS.rowVal,
       map_list_sum, List.map_map]
     congr 1
     refine List.map_congr_left fun T _ => ?_
@@ -414,13 +459,43 @@ theorem freshTruth_start (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : 
   rw [hcomb, hnc]
   ring
 
+/-- The true sum of the fresh sum-check at `(α, γ)` is `H̃(α) + γ F̃(α)`, with `H` the norm check of
+the cells and `F` the CCS's rows. -/
+theorem freshTruth_start (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ)
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (α : Fin (ℓ₀ + ℓ₁) → E) (γ : E) :
+    combTruth (ℓ₀ + ℓ₁) (freshTables cs P x L w α) (freshComb cs b γ) [] =
+      mle (List.ofFn α) (freshNCTable b w) + γ * mle (List.ofFn α) (freshCCSTable cs P x L w) :=
+  freshTruthBase_start 3 cs P x L b w α γ
+
+theorem freshTruthBase [Fintype E] [DecidableEq E] (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+    (P : Finset (Fin ℓz → Bool)) (x : (Fin ℓz → Bool) → ZMod q)
+    (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
+    FreshTruth (ℓ₀ + ℓ₁) (1 + max (2 * b - 1) cs.degree) (freshNCTable (E := E) b w)
+      (freshCCSTableBase radix (E := E) cs P x L w) (freshTablesBase radix cs P x L w) (freshComb cs b) :=
+  ⟨totalDegree_freshComb_le cs b, freshTruthBase_start radix cs P x L b w⟩
+
 /-- The tables meet `FreshTruth` at the degree `1 + max(2b − 1, deg)`. -/
 theorem freshTruth [Fintype E] [DecidableEq E] (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
     (P : Finset (Fin ℓz → Bool)) (x : (Fin ℓz → Bool) → ZMod q)
     (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
     FreshTruth (ℓ₀ + ℓ₁) (1 + max (2 * b - 1) cs.degree) (freshNCTable (E := E) b w)
       (freshCCSTable (E := E) cs P x L w) (freshTables cs P x L w) (freshComb cs b) :=
-  ⟨totalDegree_freshComb_le cs b, freshTruth_start cs P x L b w⟩
+  freshTruthBase 3 cs P x L b w
+
+theorem freshTruthBase_final (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ)
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (α : Fin (ℓ₀ + ℓ₁) → E) (γ : E)
+    (r : Fin (ℓ₀ + ℓ₁) → E) :
+    combTruth (ℓ₀ + ℓ₁) (freshTablesBase radix cs P x L w α) (freshComb cs b γ) (List.ofFn r) =
+      eqEval (List.ofFn α) (List.ofFn r) *
+        (∏ a ∈ Ioo (-(b : ℤ)) b, (mle (List.ofFn r) (fun i => ι (witnessCell w i)) - a) +
+          γ * cs.combine fun l => mle (List.ofFn r) (fun i => ι (freshRowBase radix cs P x L w l i))) := by
+  have final := combTruth_final (freshTablesBase radix cs P x L w α) (freshComb cs b γ) (List.ofFn r)
+  rw [List.length_ofFn] at final
+  rw [final, eval_freshComb]
+  simp only [freshTablesBase, Fin.cases_zero, Fin.cases_succ]
+  rw [mle_eqAt _ _ (by simp)]
 
 /-- The true value of the fresh sum-check at the end point `r`. -/
 theorem freshTruth_final (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
@@ -430,21 +505,15 @@ theorem freshTruth_final (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : 
     combTruth (ℓ₀ + ℓ₁) (freshTables cs P x L w α) (freshComb cs b γ) (List.ofFn r) =
       eqEval (List.ofFn α) (List.ofFn r) *
         (∏ a ∈ Ioo (-(b : ℤ)) b, (mle (List.ofFn r) (fun i => ι (witnessCell w i)) - a) +
-          γ * cs.combine fun l => mle (List.ofFn r) (fun i => ι (freshRow cs P x L w l i))) := by
-  have final := combTruth_final (freshTables cs P x L w α) (freshComb cs b γ) (List.ofFn r)
-  rw [List.length_ofFn] at final
-  rw [final, eval_freshComb]
-  simp only [freshTables, Fin.cases_zero, Fin.cases_succ]
-  rw [mle_eqAt _ _ (by simp)]
+          γ * cs.combine fun l => mle (List.ofFn r) (fun i => ι (freshRow cs P x L w l i))) :=
+  freshTruthBase_final 3 cs P x L b w α γ r
 
-/-- `NC` of the cells and the CCS's rows zero on the cube give a witness of norm at most `b − 1`
-whose decoding with `z_P = x` satisfies the CCS. -/
-theorem fresh_valid (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+theorem freshBase_valid (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
     (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ)
     (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀))
     (hNC : ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := E) b w i = 0)
-    (hCCS : ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := E) cs P x L w i = 0) :
-    (negaNorm q (2 ^ ℓ₀)).vecNorm w ≤ b - 1 ∧ cs.Sat (pubSubst P x (freshZ L w)) := by
+    (hCCS : ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTableBase radix (E := E) cs P x L w i = 0) :
+    (negaNorm q (2 ^ ℓ₀)).vecNorm w ≤ b - 1 ∧ cs.Sat (pubSubst P x (freshZBase radix L w)) := by
   refine ⟨?_, ?_⟩
   · rw [(negaNorm q (2 ^ ℓ₀)).vecNorm_le_iff]
     intro j
@@ -466,20 +535,28 @@ theorem fresh_valid (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finse
     refine (cabs_intCast_le a).trans ?_
     rw [mem_Ioo] at ha
     omega
-  · refine (cs.inst_sat_iff P x (decodeLane_zero crT (L.toLayout q) w)).mp fun y => ?_
+  · refine (cs.inst_sat_iff P x (decodeLane_zero crT (L.toLayoutBase radix q) w)).mp fun y => ?_
     have zero := hCCS _ (binEquiv (ℓ₀ + ℓ₁) y).isLt
-    rw [freshCCSTable, dite_eq_left (binEquiv (ℓ₀ + ℓ₁) y).isLt, Fin.eta, Equiv.symm_apply_apply,
+    rw [freshCCSTableBase, dite_eq_left (binEquiv (ℓ₀ + ℓ₁) y).isLt, Fin.eta, Equiv.symm_apply_apply,
       map_eq_zero_iff _ (algebraMap (ZMod q) E).injective] at zero
     exact zero
 
-/-- And back: a witness of norm at most `b − 1` whose decoding with `z_P = x` satisfies the CCS has
-`NC` of the cells and the CCS's rows zero on the cube, so the honest claimed sum `0` is true. -/
-theorem fresh_zero (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+/-- `NC` of the cells and the CCS's rows zero on the cube give a witness of norm at most `b − 1`
+whose decoding with `z_P = x` satisfies the CCS. -/
+theorem fresh_valid (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (b : ℕ)
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀))
+    (hNC : ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := E) b w i = 0)
+    (hCCS : ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := E) cs P x L w i = 0) :
+    (negaNorm q (2 ^ ℓ₀)).vecNorm w ≤ b - 1 ∧ cs.Sat (pubSubst P x (freshZ L w)) :=
+  freshBase_valid 3 cs P x L b w hNC hCCS
+
+theorem freshBase_zero (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
     (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) {b : ℕ} (hb : 1 ≤ b)
     (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (norm : (negaNorm q (2 ^ ℓ₀)).vecNorm w ≤ b - 1)
-    (sat : cs.Sat (pubSubst P x (freshZ L w))) :
+    (sat : cs.Sat (pubSubst P x (freshZBase radix L w))) :
     (∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := E) b w i = 0) ∧
-      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := E) cs P x L w i = 0 := by
+      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTableBase radix (E := E) cs P x L w i = 0 := by
   refine ⟨fun i _ => ?_, fun i lt => ?_⟩
   · have small : cabs (witnessCell w i) ≤ b - 1 := cabs_witnessCell w norm i
     rw [freshNCTable, map_eq_zero_iff _ (algebraMap (ZMod q) E).injective]
@@ -488,9 +565,19 @@ theorem fresh_zero (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset
       rw [mem_Ioo]
       omega
     · rw [ZMod.coe_valMinAbs, sub_self]
-  · have hsat : (cs.inst P x).Sat (freshZ L w) :=
-      (cs.inst_sat_iff P x (decodeLane_zero crT (L.toLayout q) w)).mpr sat
-    rw [freshCCSTable, dite_eq_left lt, hsat, map_zero]
+  · have hsat : (cs.inst P x).Sat (freshZBase radix L w) :=
+      (cs.inst_sat_iff P x (decodeLane_zero crT (L.toLayoutBase radix q) w)).mpr sat
+    rw [freshCCSTableBase, dite_eq_left lt, hsat, map_zero]
+
+/-- And back: a witness of norm at most `b − 1` whose decoding with `z_P = x` satisfies the CCS has
+`NC` of the cells and the CCS's rows zero on the cube, so the honest claimed sum `0` is true. -/
+theorem fresh_zero (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) {b : ℕ} (hb : 1 ≤ b)
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (norm : (negaNorm q (2 ^ ℓ₀)).vecNorm w ≤ b - 1)
+    (sat : cs.Sat (pubSubst P x (freshZ L w))) :
+    (∀ i < 2 ^ (ℓ₀ + ℓ₁), freshNCTable (E := E) b w i = 0) ∧
+      ∀ i < 2 ^ (ℓ₀ + ℓ₁), freshCCSTable (E := E) cs P x L w i = 0 :=
+  freshBase_zero 3 cs P x L hb w norm sat
 
 /-- Lane `0` of `conjugate(eq(r_lo, ·))` times the witness claim is `w̃(r)` of the witness's cells. -/
 theorem mle_witnessCell (r : Fin (ℓ₀ + ℓ₁) → E) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
@@ -510,6 +597,21 @@ theorem mle_witnessCell (r : Fin (ℓ₀ + ℓ₁) → E) (w : Fin (2 ^ ℓ₁) 
   rw [mle_eq_cubeSum, List.length_ofFn, cubeSum_eq_sum_range]
   rfl
 
+theorem mle_freshRowBase (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (r : Fin (ℓ₀ + ℓ₁) → E) (l : Fin s) :
+    mle (List.ofFn r) (fun i => ι (freshRowBase radix cs P x L w l i)) =
+      (∑ y, eqVal (cube y) r * ι (cells (laneRowVal rtT (L.toLayoutBase radix q) (cs.priv P) l 1 w y) 0)) +
+        cs.pubEval P x l r := by
+  rw [← sum_cube_eq_mle]
+  simp only [freshRowBase_binEquiv]
+  have inst := cs.eval_mle_inst (E := E) P x (decodeLane_zero crT (L.toLayoutBase radix q) w) l r
+  rw [eval_mle_eq_sum, eval_mle_eq_sum] at inst
+  rw [freshZBase, inst]
+  congr 1
+  refine sum_congr rfl fun y _ => ?_
+  rw [cells_eq_coeff _ (pow_pos two_pos _), ct_laneRowVal]
+
 /-- Lane `0` of the rows' values of the private CCS at `u = 1`, with DR-014's public term, is the
 multilinear extension at `r` of the rows of matrix `l` of the CCS of the public values. -/
 theorem mle_freshRow (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
@@ -517,15 +619,8 @@ theorem mle_freshRow (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Fins
     (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (r : Fin (ℓ₀ + ℓ₁) → E) (l : Fin s) :
     mle (List.ofFn r) (fun i => ι (freshRow cs P x L w l i)) =
       (∑ y, eqVal (cube y) r * ι (cells (laneRowVal rtT (L.toLayout q) (cs.priv P) l 1 w y) 0)) +
-        cs.pubEval P x l r := by
-  rw [← sum_cube_eq_mle]
-  simp only [freshRow_binEquiv]
-  have inst := cs.eval_mle_inst (E := E) P x (decodeLane_zero crT (L.toLayout q) w) l r
-  rw [eval_mle_eq_sum, eval_mle_eq_sum] at inst
-  rw [freshZ, inst]
-  congr 1
-  refine sum_congr rfl fun y _ => ?_
-  rw [cells_eq_coeff _ (pow_pos two_pos _), ct_laneRowVal]
+        cs.pubEval P x l r :=
+  mle_freshRowBase 3 cs P x L w r l
 
 /-- The verifier's check of a fresh claim with the commitment `cm`, after the fresh sum-check at
 `(α, γ)` ended at `r` with the final value `value`: the named commitment is `cm`, the named point
@@ -547,6 +642,35 @@ variable {κ n : ℕ} (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (NegaQ q (2 ^ ℓ�
   (Ls : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (css : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
   (bound : Fin n → ℕ) (table : Fin n → Bool) (lookups rowVars : ℕ) (layout : Layout n)
 
+theorem freshCheck_truthBase (st : Statement (paramsBase radix (E := E) A Ls css bound table lookups rowVars layout))
+    (W : ℕ → ZMod q) (holds : Relation (paramsBase radix A Ls css bound table lookups rowVars layout) st W)
+    (c : Fin n) (b : ℕ) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (P : Finset (Fin ℓz → Bool))
+    (x : (Fin ℓz → Bool) → ZMod q) (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (hL : Ls c = L)
+    (hcs : css c = cs.priv P) (cm : Fin κ → NegaQ q (2 ^ ℓ₀)) (α : Fin (ℓ₀ + ℓ₁) → E) (γ : E)
+    (r : Fin (ℓ₀ + ℓ₁) → E) (value : E) (check : FreshCheck b cs P x cm α γ r value (st c)) :
+    A *ᵥ sliceWitness W (layout.witness c) = cm ∧
+      value = combTruth (ℓ₀ + ℓ₁) (freshTablesBase radix cs P x L (sliceWitness W (layout.witness c)) α)
+        (freshComb cs b γ) (List.ofFn r) := by
+  obtain ⟨commit, point, final⟩ := check
+  obtain ⟨hcm, hK, hA⟩ := claim_ringsBase radix A Ls css bound table lookups rowVars layout st W holds c r point
+  refine ⟨funext fun e => eq_of_cells fun l lane => (hcm e e.isLt l lane).trans
+    (commit e e.isLt l lane), ?_⟩
+  rw [freshTruthBase_final, final]
+  have lanes : 0 < 2 ^ ℓ₀ := pow_pos two_pos _
+  have hw : (st c).evalK 0 = mle (List.ofFn r)
+      (fun i => ι (witnessCell (sliceWitness (lv := ℓ₀) (ℓ₁ := ℓ₁) W (layout.witness c)) i)) := by
+    rw [hK 0 lanes, mle_witnessCell]
+  have hrow : ∀ l : Fin s, (st c).evalA l 0 + colWeight (cs.priv P) r l (fun _ => false) +
+      cs.pubEval P x l r = mle (List.ofFn r)
+        (fun i => ι (freshRowBase radix cs P x L (sliceWitness (lv := ℓ₀) (ℓ₁ := ℓ₁) W (layout.witness c)) l
+          i)) := fun l => by
+    rw [mle_freshRowBase]
+    have ring := hA 1 l 0 lanes
+    rw [cells_one_zero, map_one, mul_one, hcs, hL] at ring
+    rw [ring]
+  rw [hw]
+  simp only [hrow]
+
 /-- With `Relation`, the fresh claim's check gives the commitment of its slice's witness and makes
 the final value the true one at the end point, for the claim of the private CCS of `cs` on the
 layout `L`. -/
@@ -558,24 +682,29 @@ theorem freshCheck_truth (st : Statement (params (E := E) A Ls css bound table l
     (r : Fin (ℓ₀ + ℓ₁) → E) (value : E) (check : FreshCheck b cs P x cm α γ r value (st c)) :
     A *ᵥ sliceWitness W (layout.witness c) = cm ∧
       value = combTruth (ℓ₀ + ℓ₁) (freshTables cs P x L (sliceWitness W (layout.witness c)) α)
-        (freshComb cs b γ) (List.ofFn r) := by
-  obtain ⟨commit, point, final⟩ := check
-  obtain ⟨hcm, hK, hA⟩ := claim_rings A Ls css bound table lookups rowVars layout st W holds c r point
-  refine ⟨funext fun e => eq_of_cells fun l lane => (hcm e e.isLt l lane).trans
-    (commit e e.isLt l lane), ?_⟩
-  rw [freshTruth_final, final]
+        (freshComb cs b γ) (List.ofFn r) :=
+  freshCheck_truthBase 3 A Ls css bound table lookups rowVars layout st W holds c b cs P x L hL hcs cm α γ r value check
+
+theorem freshCheck_honestBase (b : ℕ) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+    (P : Finset (Fin ℓz → Bool)) (x : (Fin ℓz → Bool) → ZMod q)
+    (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀))
+    (α : Fin (ℓ₀ + ℓ₁) → E) (γ : E) (r : Fin (ℓ₀ + ℓ₁) → E) :
+    FreshCheck b cs P x (A *ᵥ w) α γ r
+      (combTruth (ℓ₀ + ℓ₁) (freshTablesBase radix cs P x L w α) (freshComb cs b γ) (List.ofFn r))
+      (honestValuesBase radix L (cs.priv P) (A *ᵥ w) r 1 w) := by
+  refine ⟨fun e row h _ => by simp only [honestValuesBase, dite_eq_left row], rfl, ?_⟩
+  rw [freshTruthBase_final]
   have lanes : 0 < 2 ^ ℓ₀ := pow_pos two_pos _
-  have hw : (st c).evalK 0 = mle (List.ofFn r)
-      (fun i => ι (witnessCell (sliceWitness (lv := ℓ₀) (ℓ₁ := ℓ₁) W (layout.witness c)) i)) := by
-    rw [hK 0 lanes, mle_witnessCell]
-  have hrow : ∀ l : Fin s, (st c).evalA l 0 + colWeight (cs.priv P) r l (fun _ => false) +
-      cs.pubEval P x l r = mle (List.ofFn r)
-        (fun i => ι (freshRow cs P x L (sliceWitness (lv := ℓ₀) (ℓ₁ := ℓ₁) W (layout.witness c)) l
-          i)) := fun l => by
-    rw [mle_freshRow]
-    have ring := hA 1 l 0 lanes
-    rw [cells_one_zero, map_one, mul_one, hcs, hL] at ring
-    rw [ring]
+  have hw : (honestValuesBase radix L (cs.priv P) (A *ᵥ w) r 1 w).evalK 0 =
+      mle (List.ofFn r) (fun i => ι (witnessCell w i)) := by
+    rw [mle_witnessCell]
+    rfl
+  have hrow : ∀ l : Fin s, (honestValuesBase radix L (cs.priv P) (A *ᵥ w) r 1 w).evalA l 0 +
+      colWeight (cs.priv P) r l (fun _ => false) + cs.pubEval P x l r =
+        mle (List.ofFn r) (fun i => ι (freshRowBase radix cs P x L w l i)) := fun l => by
+    rw [mle_freshRowBase]
+    simp only [honestValuesBase, dite_eq_left l.isLt, Fin.eta, cells_one_zero, map_one, mul_one,
+      sub_add_cancel]
   rw [hw]
   simp only [hrow]
 
@@ -586,22 +715,8 @@ theorem freshCheck_honest (b : ℕ) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) �
     (α : Fin (ℓ₀ + ℓ₁) → E) (γ : E) (r : Fin (ℓ₀ + ℓ₁) → E) :
     FreshCheck b cs P x (A *ᵥ w) α γ r
       (combTruth (ℓ₀ + ℓ₁) (freshTables cs P x L w α) (freshComb cs b γ) (List.ofFn r))
-      (honestValues L (cs.priv P) (A *ᵥ w) r 1 w) := by
-  refine ⟨fun e row h _ => by simp only [honestValues, dite_eq_left row], rfl, ?_⟩
-  rw [freshTruth_final]
-  have lanes : 0 < 2 ^ ℓ₀ := pow_pos two_pos _
-  have hw : (honestValues L (cs.priv P) (A *ᵥ w) r 1 w).evalK 0 =
-      mle (List.ofFn r) (fun i => ι (witnessCell w i)) := by
-    rw [mle_witnessCell]
-    rfl
-  have hrow : ∀ l : Fin s, (honestValues L (cs.priv P) (A *ᵥ w) r 1 w).evalA l 0 +
-      colWeight (cs.priv P) r l (fun _ => false) + cs.pubEval P x l r =
-        mle (List.ofFn r) (fun i => ι (freshRow cs P x L w l i)) := fun l => by
-    rw [mle_freshRow]
-    simp only [honestValues, dite_eq_left l.isLt, Fin.eta, cells_one_zero, map_one, mul_one,
-      sub_add_cancel]
-  rw [hw]
-  simp only [hrow]
+      (honestValues L (cs.priv P) (A *ᵥ w) r 1 w) :=
+  freshCheck_honestBase 3 A b cs P x L w α γ r
 
 end Tables
 

@@ -1,0 +1,196 @@
+{
+  "modulus": 18446744073709551557,
+  "policy": "Quantum169BitADPS16",
+  "floors": {
+    "key28 recursive": {
+      "l2_q": 173.0,
+      "linf_beta": 647,
+      "linf_sub_q": 177.0,
+      "linf_full_q": 106.0,
+      "linf_full_default": 142.5
+    },
+    "key28 direct": {
+      "l2_q": 173.0,
+      "linf_beta": 650,
+      "linf_sub_q": 177.0,
+      "linf_full_q": 106.0,
+      "linf_full_default": 142.5
+    },
+    "key19 recursive": {
+      "l2_q": 173.0,
+      "linf_beta": 650,
+      "linf_sub_q": 179.0,
+      "linf_full_q": 112.0,
+      "linf_full_default": 149.0
+    },
+    "key19 direct": {
+      "l2_q": 173.0,
+      "linf_beta": 639,
+      "linf_sub_q": 179.0,
+      "linf_full_q": 113.5,
+      "linf_full_default": 150.5
+    }
+  },
+  "families": {
+    "key28 recursive": [
+      {
+        "file": "key28_v27.aks",
+        "row": [
+          28,
+          26,
+          27
+        ],
+        "minima": {
+          "instances": 25,
+          "l2_q": 173.57,
+          "linf_beta": 650,
+          "linf_q": 172.25,
+          "linf_paranoid": 134.88,
+          "linf_default": 218.5,
+          "linf_sub_q": 177.55,
+          "linf_full_q": 106.27,
+          "linf_full_default": 142.81
+        }
+      },
+      {
+        "file": "key28_v28.aks",
+        "row": [
+          28,
+          27,
+          28
+        ],
+        "minima": {
+          "instances": 25,
+          "l2_q": 173.57,
+          "linf_beta": 650,
+          "linf_q": 172.25,
+          "linf_paranoid": 134.88,
+          "linf_default": 218.5,
+          "linf_sub_q": 177.55,
+          "linf_full_q": 106.27,
+          "linf_full_default": 142.81
+        }
+      },
+      {
+        "file": "key28_v28.aks",
+        "row": [
+          28,
+          28,
+          28
+        ],
+        "minima": {
+          "instances": 23,
+          "l2_q": 173.57,
+          "linf_beta": 647,
+          "linf_q": 171.46,
+          "linf_paranoid": 134.25,
+          "linf_default": 218.5,
+          "linf_sub_q": 177.55,
+          "linf_full_q": 106.0,
+          "linf_full_default": 142.53
+        }
+      }
+    ],
+    "key28 direct": [
+      {
+        "file": "key28_direct_v27.aks",
+        "row": [
+          28,
+          26,
+          27
+        ],
+        "minima": {
+          "instances": 21,
+          "l2_q": 173.57,
+          "linf_beta": 650,
+          "linf_q": 172.25,
+          "linf_paranoid": 134.88,
+          "linf_default": 218.5,
+          "linf_sub_q": 177.55,
+          "linf_full_q": 106.27,
+          "linf_full_default": 142.81
+        }
+      },
+      {
+        "file": "key28_direct_v28.aks",
+        "row": [
+          28,
+          27,
+          28
+        ],
+        "minima": {
+          "instances": 21,
+          "l2_q": 173.57,
+          "linf_beta": 650,
+          "linf_q": 172.25,
+          "linf_paranoid": 134.88,
+          "linf_default": 218.5,
+          "linf_sub_q": 177.55,
+          "linf_full_q": 106.27,
+          "linf_full_default": 142.81
+        }
+      },
+      {
+        "file": "key28_direct_v28.aks",
+        "row": [
+          28,
+          28,
+          28
+        ],
+        "minima": {
+          "instances": 20,
+          "l2_q": 173.57,
+          "linf_beta": 650,
+          "linf_q": 172.25,
+          "linf_paranoid": 134.88,
+          "linf_default": 218.5,
+          "linf_sub_q": 177.55,
+          "linf_full_q": 106.27,
+          "linf_full_default": 142.81
+        }
+      }
+    ],
+    "key19 recursive": [
+      {
+        "file": "key19.aks",
+        "row": [
+          19,
+          16,
+          16
+        ],
+        "minima": {
+          "instances": 19,
+          "l2_q": 173.57,
+          "linf_beta": 650,
+          "linf_q": 172.25,
+          "linf_paranoid": 134.88,
+          "linf_default": 218.5,
+          "linf_sub_q": 179.67,
+          "linf_full_q": 112.36,
+          "linf_full_default": 149.2
+        }
+      }
+    ],
+    "key19 direct": [
+      {
+        "file": "key19_direct.aks",
+        "row": [
+          19,
+          16,
+          16
+        ],
+        "minima": {
+          "instances": 18,
+          "l2_q": 173.57,
+          "linf_beta": 639,
+          "linf_q": 169.34,
+          "linf_paranoid": 132.59,
+          "linf_default": 214.2,
+          "linf_sub_q": 179.67,
+          "linf_full_q": 113.95,
+          "linf_full_default": 150.86
+        }
+      }
+    ]
+  }
+}

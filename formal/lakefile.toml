@@ -81,20 +81,46 @@ roots = [
   "tests.Exec.ExecOrbit63",
   "tests.Exec.ExecBatch8",
   "tests.Exec.ExecFold",
+  "tests.Exec.ExecGroundwork",
+  "tests.Exec.ExecSamplerV2",
   "tests.Exec.ExecRange",
   "tests.Exec.ExecBoot",
   "tests.Exec.ExecHash",
   "tests.Exec.ExecPoseidon2",
+  "tests.Exec.ExecSumcheckChain",
+  "tests.Exec.ExecFoldingSumcheck",
+  "tests.Exec.ExecLaneReuse",
+  "tests.Exec.ExecScalarSubstitution",
+  "tests.Exec.ExecScheduledSumcheck",
+  "tests.Exec.ExecIncremental",
+  "tests.Exec.ExecPhases",
+  "tests.Exec.ExecSumcheckOptimizations",
+  "tests.Exec.ExecSumcheckFiles",
+  "tests.Exec.ExecSumcheckRefinement",
+  "tests.Exec.ExecFoldingExamples",
+  "tests.Exec.ExecLaneReuseFourPoint",
   "tests.Exec.ExecDuplex",
   "tests.Exec.ExecCCS",
+  "tests.Exec.ExecCompiler",
   "tests.Exec.ExecFiatShamir",
   "tests.Exec.ExecChallenge",
   "tests.Exec.ExecMerged",
   "tests.Exec.ExecGolden",
+  "tests.Exec.ExecReferenceApps",
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
   "tests.Exec.ExecJointBlock",
   "tests.Exec.ExecChange",
+  "tests.Exec.ExecCompressionBinding",
+  "tests.Exec.ExecLogUpLookup",
+  "tests.Exec.ExecLaneKeyCodec",
+  "tests.Exec.ExecWireEnvelope",
+  "tests.Exec.ExecCompressedLifecycleGate",
+  "tests.Exec.ExecV2Key28",
+  "tests.Exec.ExecV2Key28Checks",
+  "tests.Exec.ExecV2Key28NonceSearch",
+  "tests.Exec.ExecV2Key28Sumcheck",
+  "tests.Exec.ExecV2Key28Comparator",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
   "tests.Exec.ExecJointMemory",
@@ -111,6 +137,7 @@ roots = [
   "tests.Exec.ExecLaneCircuit",
   "tests.Exec.ExecLaneFPrime",
   "tests.Exec.ExecLaneFinal",
+  "tests.Exec.ExecLaneIvcLifecycle",
   "tests.Exec.ExecPieceWire",
   "tests.Exec.ExecHeterogeneousFresh",
   "tests.Exec.ExecDirectFile",
@@ -139,6 +166,10 @@ name = "pgl-lane-golden"
 root = "ProtogaLattice.Implementation.Export.Vectors.LaneGoldenVectorsMain"
 
 [[lean_exe]]
+name = "pgl-ccs-vectors"
+root = "scripts.ccs_vectors"
+
+[[lean_exe]]
 name = "pgl-circuit-vectors"
 root = "ProtogaLattice.Implementation.Export.Circuits.CircuitVectorsMain"
 
@@ -159,15 +190,85 @@ name = "pgl-akita-terminal-vector"
 root = "scripts.akita_terminal_vector"
 
 [[lean_exe]]
+name = "pgl-compression-binding-vectors"
+root = "scripts.compression_binding_vectors"
+
+[[lean_exe]]
+name = "pgl-sumcheck-refinement-vectors"
+root = "scripts.sumcheck_refinement_vectors"
+
+[[lean_exe]]
+name = "pgl-shake-vectors"
+root = "scripts.shake_vectors"
+
+[[lean_exe]]
+name = "pgl-logup-lookup-vectors"
+root = "scripts.logup_lookup_vectors"
+
+[[lean_exe]]
+name = "pgl-wire-envelope-vectors"
+root = "scripts.wire_envelope_vectors"
+
+[[lean_exe]]
+name = "pgl-reference-apps-vectors"
+root = "scripts.reference_apps_vectors"
+
+[[lean_exe]]
+name = "pgl-ivc-compiler-vectors"
+root = "scripts.ivc_compiler_vectors"
+
+[[lean_exe]]
+name = "pgl-lane-ivc-lifecycle-vectors"
+root = "scripts.lane_ivc_lifecycle_vectors"
+
+[[lean_exe]]
+name = "pgl-compressed-lifecycle-gate-vectors"
+root = "scripts.compressed_lifecycle_gate_vectors"
+
+[[lean_exe]]
 name = "pgl-kind15-vector"
 root = "scripts.kind15_vector"
 
 [[lean_exe]]
+name = "pgl-kind15-key28-vector"
+root = "scripts.kind15_key28_vector"
+
+[[lean_exe]]
 name = "pgl-kind15-profiles"
 root = "scripts.kind15_profiles"
+
+[[lean_exe]]
+name = "pgl-compare-kernels"
+root = "scripts.compare_kernels"
+
+[[lean_exe]]
+name = "pgl-toom8x4-vectors"
+root = "scripts.toom8x4_vectors"
+
+[[lean_exe]]
+name = "pgl-sampler-v2-vectors"
+root = "scripts.sampler_v2_vectors"
 
 [[lean_lib]]
 name = "V1Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_exe]]
+name = "pgl-lane-package-key28-vectors"
+root = "scripts.lane_package_key28_vectors"
+
+[[lean_exe]]
+name = "pgl-lane-fs-key28-vectors"
+root = "scripts.lane_fs_key28_vectors"
+
+[[lean_lib]]
+name = "V2Key28Comparator"
+srcDir = "comparator"
+roots = ["Trusted.V2Key28", "Challenge.V2Key28", "Solution.V2Key28"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_exe]]
+name = "pgl-compress-claims-vectors"
+root = "scripts.compress_claims_vectors"

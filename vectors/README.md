@@ -13,7 +13,7 @@ v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
 (`paper/decisions/DR-027-stacked-claims.md`, "Dropping the refresh";
 `paper/decisions/DR-030-hybrid-encoding.md`). An accumulator takes at most 64 light folds, and a
 run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
-has no refresh and no boot. v1's families are `rq/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
+has no refresh and no boot. v1's families are `rq/`, `ccs/`, `reference_apps/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
 (the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
 `compressed/`, `starstream/` and `params/`.
 DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
@@ -31,7 +31,8 @@ All of them are in the repository's history. The exporter `pgl-memory-run` stays
 
 `rq/` covers the ring `R_q = F_q[X]/(X^64 + 1)` at v1's modulus, the prime
 `q = 2^64 − 59 = 18446744073709551557` (DR-022). It has ring arithmetic, norms, the byte codec,
-challenges from field elements, and Ajtai commitments.
+challenges from field elements, Ajtai commitments, and ring dot products with the order in which
+the Toom-8 × Toom-4 kernel accumulates them.
 
 `lane_fs/`, `lane_run/` and `lane_golden/poseidon2/` cover v1's step: one sum-check for Π_NC,
 Π_CCS on an application CCS over `F_q` and the accumulator's equation, as in DR-015; then each
@@ -85,12 +86,228 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## Compressed lifecycle profile gates
+
+[compressed_lifecycle_gate/gates.json](compressed_lifecycle_gate/gates.json) uses schema `pgl-vectors/compressed_lifecycle_gate/v1`.
+[The compiled emitter](../formal/scripts/compressed_lifecycle_gate_vectors.lean) runs the proved front-door envelope dispatch, profile-gate matrix, and statement-gate functions across 133 cases covering kinds 15, retired 16, and 17, default v1 versus opt-in key28 entry points, same-block wrong-rank mismatches isolating rank enforcement from block-count checks, zero-step runs, step-cap exceedance, and version mismatches.
+[The checker](compressed_lifecycle_gate_check.py) independently recomputes every verdict and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs) replays all 133 cases against `protogalattice::verify_lane_ivc_compressed` and `protogalattice::verify_lane_ivc_compressed_key28` (substituting genuine endpoints for committed kind-15 proofs and decodable zero bodies for assembled proofs while preserving the modeled front-door gate).
+
+## Lane IVC lifecycle boundaries
+
+[lane_ivc_lifecycle/lifecycle.json](lane_ivc_lifecycle/lifecycle.json) uses schema `pgl-vectors/lane_ivc_lifecycle/v1`.
+[The compiled emitter](../formal/scripts/lane_ivc_lifecycle_vectors.lean) runs `LaneIVC.stateHashOfDigest`, `chainF` over the 64-step sequence of `ivc/ivc_v1.json`, and the proved lifecycle boundary rules, sweeping state hashes across `n ∈ {0, 1, 2, 63, 64, 65}` (both v1 and key28 tags, plus single-word sensitivity) and checking boundary decisions at `n ∈ {0, 1, 64, 65}` (binding `U_64` via `more_steps_rehashed` when `ivc/final_v1.bin` is absent).
+[The checker](lane_ivc_lifecycle_check.py) independently recomputes every hash, cross-checks `ivc/ivc_v1.json`, and verifies the manifest pin; [the Rust test](../crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs) replays the state-hash and lifecycle accept/reject cases against production Rust.
+
+## General IVC compiler and circuit encoding
+
+[ivc_compiler/compiler.json](ivc_compiler/compiler.json) uses schema `pgl-vectors/ivc_compiler/v1`.
+[The compiled emitter](../formal/scripts/ivc_compiler_vectors.lean) runs the proved straight-line compiler across four programs, eight positive executions, 54 witness mutations, and 11 malformed source and CCS encodings.
+[The checker](ivc_compiler_check.py) independently decodes the source words, compiles the rows and setup words, verifies every positive and negative witness, and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/ivc_compiler_vectors.rs) verifies `Ccs::unpadded`, `Ccs::words`, witness satisfaction, and `LaneAssembly::new` placement and error rejections.
+
+## Built-in reference applications
+
+[reference_apps/apps.json](reference_apps/apps.json) uses schema `pgl-vectors/reference_apps/v1`.
+[The compiled emitter](../formal/scripts/reference_apps_vectors.lean) runs the blocks whose rows [ExecReferenceApps](../formal/tests/Exec/ExecReferenceApps.lean) gives the meaning of, and emits each block's setup words from `ccsWords` at the padded size of `StepBuilder`.
+
+| Application | Lean block | Rows | Columns | Padded size | Private inputs |
+|---|---|---|---|---|---|
+| counter | `counterBlock` | 4 | 9 | 16 | 0 |
+| inverse | `inverseBlock` | 7 | 13 | 16 | 2 |
+| chain | the block of `chainApp` | 154 | 159 | 256 | 0 |
+
+Each application stores three chained steps. A step holds its `inputs`, its `private_inputs`, its `outputs` and the full `assignment`, which starts with the constant 1.
+Each rejection records its `assignment` and every row residual. A rejection with a `column` is the first step's assignment with that column incremented modulo q. The counter and the inverse application have one for each used column, and the chain has one for columns 0, 1, 4 to 9 and 158.
+The inverse application's other rejections fill the assignment from the private inputs (0, 0), (0, 1) and (2, 3), whose product is not 1.
+[The checker](reference_apps_check.py) rebuilds each CCS from the rows that `StepBuilder` writes, refills each assignment from its inputs with the Poseidon2 of `poseidon2_params.py`, and verifies the SHA-256 pin.
+[The Rust tests](../crates/protogalattice/src/tests/reference_apps_vectors.rs) compare the shipped circuits' words and executed assignments with Lean's, and check that the inverse application's circuit refuses the rejected private inputs.
+
+## Wire envelope framing
+
+[wire_envelope/envelopes.json](wire_envelope/envelopes.json) uses schema `pgl-vectors/wire_envelope/v1`.
+[The compiled emitter](../formal/scripts/wire_envelope_vectors.lean) exercises envelope framing through the proved commitment (kind 3) and lane-bundle (kind 13) codecs across four commitments (v1 and key28 ranks), two lane bundles (versions 1 and 2), and 40 malformed inputs covering bad magic, retired kinds (including kind 16), kind swaps, bad versions, truncation, trailing bytes, and non-canonical words (generic `decodeEnvelope` is guarded in [ExecWireEnvelope](../formal/tests/Exec/ExecWireEnvelope.lean)).
+[The checker](wire_envelope_check.py) independently encodes and decodes every case and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/wire_envelope_vectors.rs) asserts byte-exact round-tripping and exact `FormatError` variants on every rejection.
+
+## SHAKE128 and SHAKE256 XOFs
+
+[shake/shake.json](shake/shake.json) uses schema `pgl-vectors/shake/v1` with header fields `schema`, `theorems`, `count`, and `prefix_pairs`.
+[The compiled emitter](../formal/scripts/shake_vectors.lean) calls `shake128` and `shake256` directly across 54 SHAKE128 cases, 58 SHAKE256 cases, and 18 prefix pairs (each naming two cases of the same rate and input).
+Each case records `{rate, input_hex, out_len, output_hex}` where `rate` is the sponge rate in bytes (168 or 136).
+[The checker](shake_check.py) replays every output against Python `hashlib` and checks the manifest pin; [the Rust test](../crates/pgl-hash/tests/shake.rs) checks every SHAKE128 case across 1-, 2-, and 8-way batches in bytes and words and every SHAKE256 case in bytes.
+
+## LogUp lookup tables and batched inverses
+
+[logup_lookup/lookup.json](logup_lookup/lookup.json) uses schema `pgl-vectors/logup_lookup/v1`.
+[The compiled emitter](../formal/scripts/logup_lookup_vectors.lean) calls `lookupCode`, `tableInverses`, `combineInverses`, and `inverseAt` directly across 40 code mappings (including v1 and key28 bounds), three four-copy inverse tables (bounds 3, 16, and 128), and 36 singular-challenge refusals.
+[The checker](logup_lookup_check.py) independently recomputes every code, inverse, linear combination, and refusal, verifies every emitted code is below 65,535, and checks the manifest pin; [the Rust test](../crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs) replays all cases against the production lookup table and batched-inverse implementation.
+
+## Sparse CCS applications
+
+[ccs/ccs.json](ccs/ccs.json) uses schema `pgl-vectors/ccs/v1`.
+[The compiled emitter](../formal/scripts/ccs_vectors.lean) runs the functions exercised by [ExecCCS](../formal/tests/Exec/ExecCCS.lean) and emits the exact setup words from `ccsWords`.
+
+| Case | Rows × columns | State width | Row polynomial |
+|---|---|---|---|
+| bits | 2 × 2 | 0 | R1CS bit check |
+| cubic | 4 × 4 | 1 | A³ − B with unsorted, repeated cells |
+| nightstream | 8 × 8 | 2 | A·B − C + S⁷ |
+| mixed | 4 × 8 | 1 | 2A²B − 3AB + 5C − D |
+
+Each case stores the satisfied `z`, its ternary `encoded` witness with one ring element per column, the round-trip result, and one rejected assignment per column with that value incremented modulo q.
+Each rejection records every row residual. Width zero has no public columns.
+At the extension point `u` in low-bit-first row order, `pub_val` holds one pair per matrix. Removing columns 1 through 2w gives `priv_ccs`.
+The `ccs_words` list retains cell order, duplicates and the original dimensions, with a trailing width only for positive widths.
+[The checker](ccs_check.py) replays the arithmetic using `common_check.py` and verifies the SHA-256 pin.
+[The Rust tests](../crates/protogalattice/src/tests/ccs_vectors.rs) use the unpadded constructor for these words and pad the degree-seven summary to the lane count of each profile for the parameter comparison.
+
+## Compression claims and weights
+
+[The emitter](../formal/scripts/compress_claims_vectors.lean) writes [claims.json](compress_claims/claims.json) with schema `pgl-vectors/compress_claims/v1` and fully qualified theorem names (including contextual soundness theorems whose interactive hypotheses are not discharged on the synthetic fixture).
+[Python](compress_claims_check.py) reconstructs the fixture and checks the manifest pin. [Rust](../crates/protogalattice/src/tests/compress_argument/claims_vectors.rs) replays the verifier claim/row/weight checks and `cfg(test)` weight-table wrappers (`weights::table`, `weights::key_part`, `claim::claims`).
+Field words are decimal strings, extension elements are pairs `[re, im]` with u² = 2, and ring coefficients start at degree zero.
+The 256-row circuit packs six columns into four blocks with 41 radix-3 digits per column at κ = 17 or 23 radix-7 digits at κ = 16.
+
+- `row_point_cases` checks every scaled equality weight for four and five variables. The singular cases have ω, ω² or ω⁴ equal to −1.
+- `claim_check_cases` and `fresh_check_cases` compare the carried and zero-constant claims and all five named families.
+  Each mutation starts from the honest case. Running mutations add one to Eval_K[0], Eval_A[1][47], e or u, or replace Eval_K with X₀.
+  Fresh mutations add one to the value, Eval_K[0], Eval_A[2][0] or the first public input.
+- `key_weight_cases` uses a two-step run and a one-step run sharing the circuit. The three claims start at offsets 0, 256 and 512, with counts at 1,024.
+  Compare the explicit key fold, claimed sum, all 2,048 weights and the key, matrix and closed contributions at ρ.
+  Both the batch and three distinct block points with lengths 4, 3 and 2 pin the block weights, key weight and individual Eval_K terms.
+
+## Compression sum-check refinements
+
+[The emitter](../formal/scripts/sumcheck_refinement_vectors.lean) writes [vectors.json](sumcheck_refinement/vectors.json) with schema `pgl-vectors/sumcheck_refinement/v1`, a list of fully qualified theorem names and the six objects below.
+[The STATUS targets](../formal/tests/Exec/ExecSumcheckRefinement.lean) cover four separate substitutions on honest, regular kind-15 inputs.
+The kind-17 file equality requires the dimension bound and column embedding on each group’s Boolean cube.
+[The Rust test](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) replays `separable_key_product`, `structured_main`, `structured_tiles` and `direct_fresh_phase` through the production fast paths, replays `structured_deferred` through Rust’s fallback path (plus production 65,536-cell `block_vars = 16` deferred fast-path comparisons against independent generic `prove`), and compares `multi_slice_deferred` against dense Rust rounds.
+
+Base words are canonical unsigned JSON integers below q. Extension elements are pairs `[re, im]` with u² = 2.
+Each case has `n` rounds, a fixed tape of `challenges`, an initial `claim` and a `final_value` equal to the last polynomial evaluated at the last challenge.
+Bind low bits first and read coefficients in ascending powers.
+For the first five cases the third Rust return value is `witness_value`, the multilinear opening of the first column.
+
+| Object and target | Inputs and comparison |
+|---|---|
+| `separable_key_product` · `SeparableKeyProductRefinement` | For `l = 6`, `b = 2`, the 256 pairs in `values` are block-major. Compare the 64 weighted `lanes` from four `blocks`, then supply those inputs and the 64-entry `form` to the key product prover. Compare eight triples in `rounds`. |
+| `structured_main` · `StructuredTrackerRefinement` | The 1,024-cell slice at 0 spans two 512-cell blocks. The 512-cell slice at 1,024 spans one block. The last 512 cells contribute W·G. Require nine block variables and compare eleven quadruples. |
+| `structured_tiles` · `StructuredTrackerRefinement` | Two 1,024-cell lookup slices at 0 and 1,024. Require ten block variables and compare eleven quadruples. Round zero has nine local pair bits, giving 256 low and two high equality weights. |
+| `structured_deferred` · `StructuredDeferredRefinement` | At `n = 13` and `block_vars = 7` (128-cell chunks), three lookup slices cover binned dispatch (`vars = 12`, `split = 6 = block_vars - 1`, chunks 24..31 deferred), direct dispatch (`vars = 11`, `split = 5`, chunks 8..15 deferred), and an all-deferred slice (`vars = 10`, all 8 chunks deferred), plus 8 outside chunks (chunks 60..63 deferred). Compare thirteen quadruples and cross-check `trackerBindDeferredDispatch` on slice 0. |
+| `multi_slice_deferred` · `MultiSliceMainSubstitution` | A lookup slice and a fresh slice each skip chunks 2 and 3 of four 16-cell chunks. Lean compares `MainRounds.onlineAll` at split 1 with `MainRounds.dense` and `TExpr.prover`. Compare eight quadruples against dense Rust rounds. |
+| `direct_fresh_phase` · `DirectFreshPhaseRefinement` | Two 16-row instances use `lane = [true, false]`, four `alpha` coordinates and scalar `gamma` and `beta`. Check the zero claim, four nine-entry `full_rounds`, four seven-entry `quotient_tails` and two five-entry `final_values`. |
+
+The two non-deferred structured cases supply 2,048 base cells in `witness`, one chunk of 2,048 extension pairs in `weights` and ten β coordinates.
+The `structured_deferred` case supplies 8,192 base cells, 8,192 extension weights, twelve β coordinates, per-slice `split` and `deferred_chunks`, and `outside_deferred_chunks`.
+The emitter supplies G directly and takes the remaining columns from `mainTables`.
+The `multi_slice_deferred` case supplies 256 cells, 256 weights and six β coordinates.
+Each slice gives its offset, variable count, lookup flag, ξ and λ.
+Each lookup slice uses the first `vars` coordinates of β and the two seven-entry dictionaries.
+The four base challenges τ avoid [−3, 3]. For a lookup cell w, `codes` indexes the dictionaries by w + 3.
+The code array ends at the last lookup cell. The dictionary entries are A = Σ ψₖ/(τₖ − w) and B = Σ ψₖτₖ/(τₖ − w) in `inverse` and `scaled`.
+The summand is W·G + ξ·eq(β, y)·(B − W·A) + λ·A on a lookup slice and W·G elsewhere.
+`multi_slice_deferred` records the first skipped chunk and count per slice, with `block_vars` describing Lean’s window width.
+[sumcheck_refinement_vectors.rs](../crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs), [structured.rs](../crates/protogalattice/src/compress/sumcheck/structured.rs), and [weights.rs](../crates/protogalattice/src/tests/compress_argument/weights.rs) check the 65,536-cell deferred fast path and production tail restoration against independent generic `prove`.
+
+For the direct batch, `matrices[instance][matrix]` lists sparse triples `[row, col, val]` for four 16-by-16 matrices.
+The assignments have constant 1 and state width 1. Use 16 layout elements, 41 digits and head 3, with all 13 private spans set to lane for instance 0 and field for instance 1.
+The row equation is M₀z·M₁z + (M₃z)⁷ − M₂z = 0.
+The six base columns in `T` are mask, lane, M₀z through M₃z for instance 0 and zero mask, M₀z through M₃z, zero padding for instance 1.
+The terminal readings contain the lane opening (zero when absent) followed by the four matrix openings.
+The quotient tails omit coefficient zero.
+
+[The independent checker](sumcheck_refinement_check.py) checks the manifest pin, schema, theorem list, input conventions, round sums and challenge updates.
+It recomputes the dense polynomial at degree plus one points in every round, restores the quotient messages and checks the final multilinear evaluations.
+Run from the repository root.
+
+```sh
+(cd formal && lake exe pgl-sumcheck-refinement-vectors)
+python3 vectors/manifest.py --write
+python3 -B vectors/manifest.py
+python3 -B vectors/sumcheck_refinement_check.py
+python3 formal/scripts/doc_names.py
+```
+
+## Prover kernels
+
+[The emitter](../formal/scripts/kernel_vectors.lean) writes `kernels.json` from the same Lean functions used in [the file substitutions](../formal/tests/Exec/ExecSumcheckFiles.lean) and [round comparisons](../formal/tests/Exec/ExecSumcheckOptimizations.lean).
+Field elements are canonical decimal strings. Extension elements are pairs in real, imaginary order.
+
+| Case | What Rust compares | Independent check |
+|---|---|---|
+| `folding` | Replay and terminal values of lane, merged and range messages, including a change from four to eight words | Recover each omitted linear coefficient and check every round polynomial by dense folding |
+| `fresh` | Kind-15 fresh rounds at the initial accumulator with ordinary and signed digits | Decode the ternary witness and evaluate the full gate at nine points per round |
+| `key` | Key product triples, all eight challenges and opening across three weighted blocks and one padding block | Fold both columns and recompute the product claim |
+| `scalar` | Kind-17 scalar pairs, duplex challenges and opening for three chunk sizes | Reconstruct triples, absorb them and evaluate the folded columns |
+| `direct_batch` | Three assignments through all three rounds of `DirectFresh::batched_sumcheck`, the seven transmitted coefficients, all challenges and fifteen terminal readings | Evaluate dense folds at nine points, reconstruct the full message from each tail and replay the duplex |
+| `direct` | Eight gate samples, the seven transmitted coefficients and all nine first-round coefficients restored by `factored::unpack` | Rebuild the quotient from its tail and claim, then check it at eight nodes and the full message at nine |
+| `tail` | Sixteen rounds and the four restored columns at a nonzero offset | Fold both chunks explicitly |
+| `scaled` | Two samples per round across the split, then all six messages from the structured and generic provers and acceptance by the round verifier | Rebuild the lookup dictionary, fold the dense columns and check the running claim |
+
+Run from the repository root. Review fixture changes before updating the manifest.
+
+```sh
+(cd formal && lake build --wfail +tests.Exec.ExecSumcheckFiles +tests.Exec.ExecFoldingExamples && lake env lean --run scripts/kernel_vectors.lean)
+python3 vectors/kernels_check.py
+git diff -- vectors/kernels.json
+python3 vectors/manifest.py --write
+cargo test --locked -p protogalattice --lib lean_
+```
+
+The 64-cell `scaled` case runs the Rust fast path. Lean defers its last 16 zeros.
+The separate `tail` case checks Rust's larger deferred chunks.
+The scalar and batched DirectFresh cases draw their challenges from a duplex initialized with a test tag. The other cases supply their points directly.
+These comparisons exercise production arithmetic on fixed inputs. They do not establish
+that Rust always selects the right rows, builds a valid layout or schedules the right kernel.
+
 ## Regenerate the files
 
 Run from `formal/`. v1's families:
 
 ```bash
 lake exe pgl-vectors
+```
+
+```bash
+lake exe pgl-toom8x4-vectors
+```
+
+```bash
+lake exe pgl-ccs-vectors
+python3 ../vectors/ccs_check.py
+```
+
+```bash
+lake exe pgl-shake-vectors
+python3 ../vectors/shake_check.py
+```
+
+```bash
+lake exe pgl-logup-lookup-vectors
+python3 ../vectors/logup_lookup_check.py
+```
+
+```bash
+lake exe pgl-wire-envelope-vectors
+python3 ../vectors/wire_envelope_check.py
+```
+
+```bash
+lake exe pgl-reference-apps-vectors
+python3 ../vectors/reference_apps_check.py
+```
+
+```bash
+lake exe pgl-ivc-compiler-vectors
+python3 ../vectors/ivc_compiler_check.py
+```
+
+```bash
+lake exe pgl-lane-ivc-lifecycle-vectors
+python3 ../vectors/lane_ivc_lifecycle_check.py
+```
+
+```bash
+lake exe pgl-compressed-lifecycle-gate-vectors
+python3 ../vectors/compressed_lifecycle_gate_check.py
 ```
 
 ```bash
@@ -116,6 +333,17 @@ lake env lean --run scripts/params_vectors.lean
 
 ```bash
 lake exe pgl-circuit-vectors
+```
+
+```bash
+lake exe pgl-compress-claims-vectors
+python3 ../vectors/manifest.py --write
+python3 -B ../vectors/compress_claims_check.py
+```
+
+```bash
+lake exe pgl-compression-binding-vectors
+python3 ../vectors/compression_v2_binding_check.py
 ```
 
 ```bash
@@ -160,7 +388,10 @@ diff of `MANIFEST.sha256` before you commit it.
 
 `pgl-vectors` writes `../vectors/rq/*.json`, into the directory given as its one argument if there
 is one. Two runs write the same bytes. `python3 vectors/rq_check.py` checks `rq/` against a second
-implementation of the ring, the codecs, the challenges and the Ajtai commitments. The lane
+implementation of the ring, the codecs, the challenges, the Ajtai commitments and the dot products.
+`pgl-toom8x4-vectors` writes `../vectors/rq/toom8x4.json`, into the directory given as its one
+argument if there is one, in about 4 seconds (measured 2026-12-22, one run), and two runs write
+the same bytes. The lane
 families' emitters and checkers, and their times, are in
 [their section](#lane_fs-lane_run-and-lane_goldenposeidon2-v1s-step-on-the-lane-cube-dr-027-dr-030).
 `python3 vectors/golden_check.py` checks the golden circuit and the setup in about 7 seconds
@@ -208,7 +439,8 @@ Values inside a case use these encodings:
 
 The Lean theorems below live in `formal/ProtogaLattice/`, and `formal/tests/Exec/ExecRq.lean`
 states the corresponding target. `tests/Exec/ExecRq.lean` also fails to build if a file names a
-theorem that does not exist.
+theorem that does not exist. `formal/scripts/doc_names.py` checks the theorems of `toom8x4.json`,
+which its own emitter names.
 
 ## Files
 
@@ -323,6 +555,43 @@ even cases.
 Theorems: `RqC.toRq_commit`, `RqC.commit_eq_mulVec`, `RqC.ofRowMajor_rowMajor` and
 `getElem?_rowMajor`. Target: `RqCCommit`.
 
+### `rq/toom8x4.json`, 22 dot products and 4 preparations
+
+The top-level `prepare_cases` array is separate from the 22 entries in `cases` counted by `count`.
+Each entry has a `label`, an `operand` in the ring encoding above and `raw_words`, 210 unsigned 64-bit integers written as decimal strings.
+The operands are zero, the unit, all coefficients equal to `q − 1`, and a mix of small and large signed coefficients.
+Compare all 210 words with `Toom8Pieces::raw_words()` after preparation, including words at or above `q`.
+
+Dot products `∑_i a_i · b_i` of 1, 2, 3, 8 and 16 terms, each with one of the four orders in which
+Rust's Toom-8 × Toom-4 sum of products (`crates/pgl-arith/src/rq/toom.rs`) accumulates the terms.
+The operands are `0`, `1`, `−1`, the element with every coefficient `q − 1`, the element with every
+coefficient `(q − 1)/2`, the fixed elements and uniform elements. `n` terms of `−1` squared put
+`q − 1` in both words of a lane, so the lane wraps `n − 1` times, the most `n` products can.
+
+| Key | Value |
+|---|---|
+| `a`, `b` | the `n` terms of each operand, in order |
+| `dot` | `∑_i a_i · b_i` in `R_q` |
+| `schedule` | the order of accumulation, an object with a `kind` |
+
+| `kind` | Other keys | The order |
+|---|---|---|
+| `flat` | none | `Toom8Products::add` on each term in turn |
+| `contiguous` | `blocks` | `Toom8Products::add_contiguous` on each consecutive block of terms, of the sizes in `blocks` |
+| `pair_contiguous` | `blocks`, `mask`, `mask_dot` | `Toom8Products::add_pair_contiguous` on each consecutive block, with `a` as the key, `b` as the masked words and the `n` elements of `mask` as the mask's words; the mask's sum is `mask_dot`, `∑_i a_i · mask_i` |
+| `merged` | `parts` | each consecutive part of terms, of the sizes in `parts`, summed by `Toom8Products::add` from `Toom8Products::ZERO`, then `Toom8Products::merge` of the parts in turn into `Toom8Products::ZERO` |
+
+The sizes are positive and sum to `n`. Every order gives the same `dot`.
+The `Toom8x4CrtDot` target and its companion audited lemmas cover the following results.
+
+- `preparePieces_lt` and `preparePieces_cast` show that each prepared word of a canonical ring element fits in `u64` and is congruent modulo `q` to its `toom8x4Eval` value.
+- `preparePieces_halfAccum` establishes `Toom8HalfAccum` for any schedule that consumes a permutation of the concrete products in each lane.
+- `LazySched.run_eq_divMod` and `LazySched.run_eq_of_perm` account for every carry independently of product order.
+  Separately from `Toom8x4CrtDot`, the audited lemma `lazyAddPairContiguous_eq` identifies the paired update with two contiguous updates.
+  For at most `toom8MaxProducts` products of two `u64` words, `LazySched.u64Safe` and `LazySched.capacity_v1` bound the high counters and give the canonical residue.
+- `toom8x4_prepare_crt_dot_eq_sum_mul_sched` recovers every coefficient of the ring dot product for `n ≤ toom8MaxProducts` when both halves consume the prepared products in any order.
+  `RqC.zcoeff_mul` specifies the underlying ring product.
+
 ## How the inputs are made
 
 The fixed elements are listed in `formal/ProtogaLattice/Implementation/Export/Vectors/Vectors.lean` (`fixed`). The
@@ -337,7 +606,7 @@ output z ^ (z >> 31)
 ```
 
 Each file has its own seed: 1 for `ring.json`, 2 for `norms.json`, and so on up to 8 for
-`ajtai.json`, in the order the files are listed above. A uniform coefficient is an output mod
+`ajtai.json`, in the order the files are listed above, and 9 for `toom8x4.json`. A uniform coefficient is an output mod
 `q`. A coefficient bounded by `B` is `(output mod (2B + 1)) − B`. A byte is the low byte of an
 output. The inputs are written out in full, so a consumer never needs to rerun the generator.
 
@@ -351,12 +620,27 @@ element and that the decoders reject every case of `decode_reject.json`. It writ
 check fails. `Export.params_eq_v1` proves that the emitter's `q` and `N` are those of
 `Params.v1`.
 
-`vectors/rq_check.py` checks every field of every case with a second implementation, from the
-definitions above: the ring's operations and its reduction, the centred norms, the encodings
-and the reason each decoder input is rejected, the challenges and the Ajtai commitments.
+The unproved emitter `pgl-toom8x4-vectors` (`formal/scripts/toom8x4_vectors.lean`) computes `dot` and `mask_dot` with the product and sum of `RqC`.
+For each operand, including masks, `preparePieces` splits the coefficients with `tFold` and `residueWord` at `±r`.
+It reads blocks at `4 j + k`, evaluates each column at 15 points (including the reversed column for reciprocal points), and evaluates each resulting row at 7 points.
+Lane `105 h + 7 i + p` holds the resulting word for half `h` and point indices `i` and `p`.
+For each half, the emitter uses `halveN` and `toom8x4Eval` to compute the canonical evaluation independently.
+It checks that each prepared word is below `2^64` and reduces to that evaluation modulo `q`.
+It records the original words for the four preparation cases and passes the original words of each dot product to `LazySched` and `lazyAddPairContiguous`.
+In `two_term_minus_one_squared`, lane 106 must use `residueWord (9 * q) = q` for both operands, so the two products give one carry and a low word of `2 q² − 2^128` even though the canonical evaluation is zero.
+
+The emitter checks each lane's exact quotient and remainder by `2^128`, its canonical `foldWide` residue, and the maximum of `n − 1` carries for the cases of `−1` squared.
+It checks that interpolation, folding and joining recover the recorded dot products.
+The interpolation matrices use the emitter's own code because `lagrangeInv` is noncomputable.
+The dot-product cases omit the intermediate sums and carries.
+The emitter writes no file if a check fails.
+
+`vectors/rq_check.py` independently checks the ring operations and reduction, centred norms, encodings, decoder rejection reasons, challenges and Ajtai commitments.
+It also recomputes the exact preparation words and checks the dot products and their schedules.
 
 `Foundations/Ring/Rq/Native.lean`, `Foundations/Ring/Rq/Basic.lean`, `Implementation/Transcript/Encoding/Bytes.lean` and the emitter import only
 Lean's own libraries (`Init` and `Lean.Data.Json`), so the executable links no Mathlib code.
+`pgl-toom8x4-vectors` imports the lane model and links Mathlib.
 
 ## The step's conventions (DR-007, DR-008 and DR-015)
 
@@ -526,6 +810,113 @@ elements), one ring element whose first 4 coefficients are `pp`, and 3 ring elem
 which `F` comes from when the step sends one. The inputs are written out in full. `common_check.py` holds the checkers' second
 implementation of these conventions: the framing of tags, the samplers, `E`, `eq`, DR-003's twist,
 the ring on `X^64 + 1`, the encoding, the claims at a point and the applications.
+
+## Bounded-nonce sampler for v2
+
+[`sampler_v2/sampler.json`](sampler_v2/sampler.json) uses schema `pgl-vectors/sampler_v2/sampler/v1`.
+Regenerate and verify it from `formal/` with
+
+```bash
+lake exe pgl-sampler-v2-vectors
+python3 -B ../vectors/sampler_v2_check.py
+```
+
+[DR-047](../paper/decisions/DR-047-bounded-nonce-sampler.md) defines the tag framing, nonce range and Q15 acceptance rule.
+The two tag words, five seed words and five squeezed words are unsigned JSON integers below the field modulus.
+Read them losslessly as 64-bit integers.
+The seed bytes concatenate the words as eight-byte little-endian values.
+The cosine table and the centred coefficients are signed integers.
+The threshold keys are the decimal strings 26 and 27.
+
+Each of four seeds uses the first passing 8-bit nonce at `T = 27`.
+For each root the file gives the real and imaginary sums, their squared magnitude and 25 slack digits in increasing powers of three.
+The 27 rows per root check the square of the real sum, the slack equation and each digit in order.
+The Lean emitter evaluates the generated rows on the circuit's witness.
+The Python checker recomputes the tag, sponge output, decoder, spectral sums and all row residuals.
+
+The four negative cases isolate a failed root, an out-of-range nonce, a single changed seed bit and a changed ternary digit.
+Root, digit and row indices start at zero.
+Nonce 256 passes the spectral rows and fails only the 8-bit recomposition row at index 8.
+The forged digit remains ternary, so only the slack equation at row 190 fails.
+
+## Rank-16 balanced radix-7 vectors
+
+`params/v2_key28.json` records the 12 parameter words, whole-witness bounds for the radix-7
+and ternary profiles, sizes and exact interactive error ([DR-048](../paper/decisions/DR-048-key28-radix7.md)).
+The step calculation uses uniform
+draws from the full box before the nonce acceptance test. A separate proof in
+`Proofs/IVC/Scheme/Key28Extraction.lean` bounds the interactive error for uniform draws
+from the accepted grid. `paper/checks/v2_security.py` checks both whole-witness bounds
+against the supplied ceiling and certifies their lattice security with `paper/checks/msis_cost.py`
+(151.31 bits ADPS16 quantum for radix-7, 172.25 bits for ternary). The 5,824 proof bytes exclude
+the four nonce words carried separately by the circuit.
+
+`lane_fs_key28/radix7_step.json` gives 23 signed digits per field element, least significant
+first, and the degree-seven polynomial values.
+Schema `pgl-vectors/lane_fs_key28/radix7_step/v2` includes an honest step with four ring elements,
+16 commitment rows and an empty constraint list with the degree-seven CCS terms.
+The step starts at the zero accumulator with zero witness and public state.
+Append the four nonces to the 472 proof words and encode each word in eight little-endian bytes.
+The full profile uses 728 proof words before the same four nonces.
+After squeezing the seeds for σ, δ and αF, absorb the corresponding nonce into
+the main sponge before continuing. The δ nonce precedes F. The c nonce affects only
+the last draw. The checker perturbs each nonce and compares every seed on this step.
+Each rejection replaces the indicated fields of the honest step.
+Two cases isolate nonce range and Q15 eligibility, two change the rank or profile,
+and two claim a value of +4 or −4 with matching constant terms but a failing fresh sum.
+
+The top-level `theorems` array names the supporting Lean declarations for `formal/scripts/doc_names.py`.
+The following sections use JSON integers for field residues except where noted.
+
+* `prover_step` is fold 1 of a two-fold run with `log_m = 2` and `state_width = 4`.
+  The 32-byte `seed` is lowercase hex.
+  The `ccs` object contains `rows`, `cols`, state width `w`, four `matrices` of cells (`row`, `col`, `val`) and three `terms` (`coeff`, `mats`).
+  Cell values and term coefficients are decimal strings.
+  Use radix 7 and 23 digits per field column, with field columns from 1 through `head − 1` and the listed `spans` from `head` onward.
+  Start at the zero accumulator and prove `initial_z`, then `z`, in the same run.
+  Compare the first proof with `initial_proof_words` followed by `initial_nonces` and the second with `proof_words` followed by `nonces`, using the little-endian encoding above.
+  The second fold records `acc`, `acc_witness`, `fresh_witness`, the `statement` (`pp`, `index`, `state`, `fresh`) and `expected_next_acc`.
+  Both accumulators use `laneAccElems` order and each witness and commitment lists the 64 coefficients of each ring element in turn.
+  `first_round` gives the nine pairs `[re, im]` of the first sum-check polynomial at 0 through 8.
+  The proof carries its coefficients of degrees 0 and 2 through 8, as in `laneFsProof_msgs`.
+  The checker evaluates every round of both proofs directly from the multilinear tables.
+* `encode_lane_edge_cases` covers widths 1, 22 and 23.
+  Each signed decimal string `input` reduces to `value` modulo `q`.
+  `digits` gives the signed coefficients of `encodeLaneCBase` at `width`, least significant first.
+  `low_digits` takes the same number of coefficients from the 23-digit encoding for comparison with the Rust digit loop.
+  When the absolute centred value exceeds `(7^width − 1)/2`, `outside` is 1 and the narrow Lean encoding puts the excess in the first coefficient.
+  Otherwise `outside` is 0 and the lists agree.
+  At width 23 even the inputs just beyond the span limit reduce to field elements that fit.
+* `lane_key_codec_cases` contains `version`, `protocol`, lowercase `hex` and the fields read by `LaneKey.decode` in `decoded`.
+  Versions 1 and 3 use the full protocol and versions 2 and 4 use compact.
+  The four envelopes share the parity step's public cells, terms and digest as codec inputs.
+  Versions 1 and 2 default to an operator bound of 128 while versions 3 and 4 carry 27 in eight little-endian bytes.
+* `lane_key_reject_cases` pairs each mutation name with its full payload in lowercase `hex`.
+  `LaneKey.decode` rejects each payload under both protocols.
+  The checker reconstructs the twelve mutations from the version 3 and 4 envelopes.
+
+`lane_package_key28/fprime_key28.json` describes the five binary files in the
+[`lane_package/` format](#lane_package-f-on-the-lane-cube-at-v1-dr-030). The last four of
+the 3,701 inputs are the nonces for σ, δ, αF and c. Each is the first admissible byte for
+its own transcript request. The golden assignment uses `chainApp` with field spans.
+The checker replays the witness program and the four requests, checks every row, and
+recomputes the public parameter digest for both the reference and mixed layouts.
+The circuit occupies 94,420 rows and 97,918 columns. With the eight link rows, constant,
+public columns and block, the assembly uses 94,582 rows and 98,077 columns on a
+2^24 by 2^17 domain.
+
+To regenerate and check these suites, run the following from `formal/`.
+
+```sh
+LEAN_NUM_THREADS=4 lake build --wfail ProtogaLatticeTests pgl-lane-fs-key28-vectors pgl-lane-package-key28-vectors ProtogaLattice.Implementation.Export.Parameters.V2Key28Vectors
+lake env lean --run scripts/params_v2_vectors.lean
+lake exe pgl-lane-fs-key28-vectors
+lake exe pgl-lane-package-key28-vectors
+python3 -B ../vectors/lane_package_key28_check.py --pack
+python3 -B ../vectors/lane_fs_key28_check.py
+python3 -B ../paper/checks/v2_security.py
+python3 -B ../vectors/manifest.py
+```
 
 ## `params/`: v1's numbers
 
@@ -1454,6 +1845,32 @@ to it. When every check above passes, a case's reason must be `accept` or the ar
 the reasons of 30 of the 51 cases. The other 21, such as `other_final_state`, pass every check
 here, and their reasons come from the transcript's checks, the argument and Akita, which only
 Rust's test checks.
+
+## Compression key binding and fresh-only wire kinds
+
+`compression_v2_binding/binding.json` uses schema `pgl-vectors/compression_v2_binding/binding/v1`.
+The envelope and transcript tests use opaque commitment bytes and two synthetic run word lists.
+The separate kind-15 file tests the byte format. Its opening is synthetic.
+
+* `vk_cases` gives one VK1 key and all six VK2 combinations of κ in {15, 16, 17} and mode 0 (recursive) or 1 (direct).
+  The version selects the byte encoder explicitly, including a VK2 codec case for recursive κ = 17 where Rust's automatic selection uses VK1.
+  The tag covers the complete fresh-only operation pattern, including the rounds after the witness commitment.
+  The four decimal words in each squeeze come from a copy of the state immediately after key absorption.
+* `wire_kind_cases` checks kind-17 fresh-only starts for VK1 and VK2 (Rust retired kind 16 in production and rejects it at every decoder; `FreshOnlyWireKindSeparation` remains a Lean-only theorem).
+* `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, and a VK2 rank swap with unchanged payloads and mode.
+* `key28_kind15_file` contains `encoded_hex` for a full version-1 file with one-step and two-step runs, 26 main rounds and 24 key rounds.
+  Both commitment slots contain the commitment from the recursive VK2 in `crates/protogalattice/artifacts/key28.vk`.
+  The Lean emitter checks the round trip with `Key28File.read` and rejects the five mutations in `reject_cases`.
+  The Python checker reconstructs the entire file and each mutation from the field layout and the checked-in key.
+* `compression_v2_binding/kind15_key28_real.bin` and `kind15_key28_real.json` (schema `pgl-vectors/compression_v2_binding/kind15_key28_real/v1`) record a real 116,532-byte 2-step Rust `key28` kind-15 compressed proof generated on Lean's `lane_package_key28/` `F'` package and `chain` application under stock row `(26, 27)`.
+  Rust’s `key28_real_kind15_fixture_verifies_and_rejects_mutations` checks opt-in acceptance, mutation rejection and default v1 refusal, while `vectors/compression_v2_binding_check.py` checks file structure, hashes and stock rows.
+  In CI, Lean’s `pgl-kind15-key28-vector` runs `Key28File.replayRead` and `Key28Checks.passingExec`, checks all three opening requests and rejects hash-consistent mutations.
+
+`CompressionKeyV2Binding` covers u64 counts and full-state separation with fixed payloads.
+`CompressionKappaCheck` covers every run list.
+`FreshOnlyWireKindSeparation` is Lean-only (kind 16 is retired in Rust).
+The distinct four-word outputs are observations for these inputs.
+The Python checker uses `common_check.py` for DR-008 framing and the duplex, whose parameters are checked against `poseidon2/v1.json`.
 
 ## Joint application and memory boundaries (DR-038)
 

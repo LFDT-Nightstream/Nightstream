@@ -72,24 +72,57 @@ use akita_types as types;
 use config::proof_optimized::fp64;
 
 mod schedule;
-pub(crate) use schedule::{Config, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
+pub(crate) use schedule::{
+    Config, DirectConfig, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row,
+};
 use akita_serialization::{AkitaDeserialize, AkitaSerialize};
 use akita_types::{CommittedGroup, SetupPrefixVerifierRegistry, sample_akita_setup_seed};
 use jolt_field::Ring;
 use pgl_arith::{E, Fq};
 
 use super::CompressError;
-use super::key::{LANE_VARS, ROW_VARS};
+use super::key::{KAPPA, LANE_VARS, ROW_VARS, row_vars_for};
+
+const KAPPA_KEY28: usize = crate::circuit::ccs::shape::Profile::V2_RADIX7_KEY28.kappa as usize;
+const ROW_VARS_KEY28: usize = row_vars_for(KAPPA_KEY28);
 
 /// Akita's `F_q`, with the modulus of [`Fq`].
 pub(crate) type Base = fp64::Field;
 /// Akita's `F_q[u]/(u² − 2)`, which is [`E`] with the same basis.
 pub(crate) type Extension = fp64::ExtensionField;
 
+/// Akita's outer commitment configuration: recursive (`fp64_dense_recursive`) or direct
+/// (`fp64_dense`). Canonical wire bytes match `CompressionKey.SetupMode.byte` (`0` / `1`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AkitaSetupMode {
+    Recursive,
+    Direct,
+}
+
+impl AkitaSetupMode {
+    pub(crate) const fn byte(self) -> u8 {
+        match self {
+            Self::Recursive => 0,
+            Self::Direct => 1,
+        }
+    }
+
+    pub(crate) const fn from_byte(byte: u8) -> Option<Self> {
+        match byte {
+            0 => Some(Self::Recursive),
+            1 => Some(Self::Direct),
+            _ => None,
+        }
+    }
+}
+
 /// The schedules of one key size. Akita checks each row against the policy of `Config` when it
 /// decodes a file.
 pub(crate) struct Schedules {
     pub(crate) key_vars: usize,
+    pub(crate) kappa: usize,
+    pub(crate) row_vars: usize,
+    pub(crate) setup_mode: AkitaSetupMode,
     /// `(W, V)` of each row, sorted.
     pub(crate) rows: &'static [(usize, usize)],
     pub(crate) files: &'static [&'static [u8]],
@@ -104,6 +137,9 @@ pub(crate) struct Schedules {
 pub(crate) const SCHEDULES: [Schedules; 2] = [
     Schedules {
         key_vars: 20,
+        kappa: KAPPA,
+        row_vars: ROW_VARS,
+        setup_mode: AkitaSetupMode::Recursive,
         rows: &[(16, 16)],
         files: &[include_bytes!("../../artifacts/key20.aks")],
         fresh_rows: &[12, 13, 14, 15, 16, 17, 18, 19, 20],
@@ -113,6 +149,9 @@ pub(crate) const SCHEDULES: [Schedules; 2] = [
     },
     Schedules {
         key_vars: 30,
+        kappa: KAPPA,
+        row_vars: ROW_VARS,
+        setup_mode: AkitaSetupMode::Recursive,
         rows: &[(26, 27), (27, 28), (28, 29), (29, 29), (29, 30), (30, 30)],
         files: &[
             include_bytes!("../../artifacts/key30_v27.aks"),
@@ -124,6 +163,63 @@ pub(crate) const SCHEDULES: [Schedules; 2] = [
         fresh_file: include_bytes!("../../artifacts/key30_fresh.aks"),
         fresh_prefixes: include_bytes!("../../artifacts/key30_fresh.prefixes"),
         key: include_bytes!("../../artifacts/key30.vk"),
+    },
+];
+
+pub(crate) const PROTO_V2_SCHEDULES: [Schedules; 4] = [
+    Schedules {
+        key_vars: 28,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Recursive,
+        rows: &[(26, 27), (27, 28), (28, 28)],
+        files: &[
+            include_bytes!("../../artifacts/key28_v27.aks"),
+            include_bytes!("../../artifacts/key28_v28.aks"),
+        ],
+        fresh_rows: &[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+        fresh_file: include_bytes!("../../artifacts/key30_fresh.aks"),
+        fresh_prefixes: include_bytes!("../../artifacts/key30_fresh.prefixes"),
+        key: include_bytes!("../../artifacts/key28.vk"),
+    },
+    Schedules {
+        key_vars: 28,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Direct,
+        rows: &[(26, 27), (27, 28), (28, 28)],
+        files: &[
+            include_bytes!("../../artifacts/key28_direct_v27.aks"),
+            include_bytes!("../../artifacts/key28_direct_v28.aks"),
+        ],
+        fresh_rows: &[],
+        fresh_file: &[],
+        fresh_prefixes: &[],
+        key: include_bytes!("../../artifacts/key28_direct.vk"),
+    },
+    Schedules {
+        key_vars: 19,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Recursive,
+        rows: &[(16, 16)],
+        files: &[include_bytes!("../../artifacts/key19.aks")],
+        fresh_rows: &[12, 13, 14, 15, 16, 17, 18, 19],
+        fresh_file: include_bytes!("../../artifacts/key20_fresh.aks"),
+        fresh_prefixes: include_bytes!("../../artifacts/key20_fresh.prefixes"),
+        key: include_bytes!("../../artifacts/key19.vk"),
+    },
+    Schedules {
+        key_vars: 19,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Direct,
+        rows: &[(16, 16)],
+        files: &[include_bytes!("../../artifacts/key19_direct.aks")],
+        fresh_rows: &[],
+        fresh_file: &[],
+        fresh_prefixes: &[],
+        key: include_bytes!("../../artifacts/key19_direct.vk"),
     },
 ];
 
@@ -142,18 +238,30 @@ pub(crate) enum Polynomial {
 }
 
 impl Schedules {
-    /// The schedules whose key has exactly `blocks` blocks. `Implementation/Folding/Lane/Computation/Compress.lean`'s key has the
-    /// `2^ℓ₁` blocks of every run's matrix.
-    pub(crate) fn of_blocks(blocks: usize) -> Option<&'static Self> {
-        SCHEDULES.iter().find(|schedules| schedules.blocks() == blocks)
+    pub(crate) fn find(blocks: usize, kappa: usize, setup_mode: AkitaSetupMode) -> Option<&'static Self> {
+        SCHEDULES
+            .iter()
+            .chain(PROTO_V2_SCHEDULES.iter())
+            .find(|schedules| schedules.blocks() == blocks && schedules.kappa == kappa && schedules.setup_mode == setup_mode)
     }
 
     pub(crate) fn blocks(&self) -> usize {
-        1 << (self.key_vars - LANE_VARS - ROW_VARS)
+        1 << (self.key_vars - LANE_VARS - self.row_vars)
     }
 
+    /// Whether these are v1's schedules: κ = 17 under Akita's recursive setup. Every other
+    /// combination binds κ, the setup mode and the wire kind (`PGL-COMPRESS-VK2`).
+    pub(crate) fn is_v1(&self) -> bool {
+        self.kappa == KAPPA && self.setup_mode == AkitaSetupMode::Recursive
+    }
+
+    #[cfg(test)]
     pub(crate) fn catalog(&self) -> Result<config::TrustedScheduleCatalog<Config>, CompressError> {
-        schedule::catalog(self)
+        schedule::catalog_for::<Config>(self)
+    }
+
+    pub(crate) fn catalog_for<C: config::CommitmentConfig>(&self) -> Result<config::TrustedScheduleCatalog<C>, CompressError> {
+        schedule::catalog_for::<C>(self)
     }
 
     #[cfg(feature = "prover")]

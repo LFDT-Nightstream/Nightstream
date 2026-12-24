@@ -357,17 +357,17 @@ fn ivc_lane_run_takes_at_most_l_steps() {
 
 /// Where the parts of a final proof's bytes start: `U_n`, the input state, the bundle's output
 /// state, commitment and proof, the proof's `F`, and the witness.
-struct Offsets {
+pub(super) struct Offsets {
     acc: usize,
     input: usize,
-    output: usize,
+    pub(super) output: usize,
     fresh: usize,
     proof: usize,
     f: usize,
     witness: usize,
 }
 
-fn offsets(key: &LaneIvcKey) -> Offsets {
+pub(super) fn offsets(key: &LaneIvcKey) -> Offsets {
     let k = key.lane_key();
     let s = k.shape();
     let acc = 5;

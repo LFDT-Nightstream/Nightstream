@@ -29,6 +29,14 @@ structure TaggedRow where
   label : String
   row : Row Params.v1Modulus
 
+def TaggedRow.check (r : TaggedRow) (env : Env Params.v1Modulus) : Bool :=
+  r.row.a.eval env * r.row.b.eval env + r.row.s.eval env ^ 7 == r.row.c.eval env
+
+theorem TaggedRow.check_eq_true_iff (r : TaggedRow) (env : Env Params.v1Modulus) :
+    r.check env = true ↔ r.row.Holds env := by
+  rw [Row.Holds]
+  exact beq_iff_eq
+
 structure Description where
   publicCount : Nat
   oneColumn : Nat
@@ -57,6 +65,35 @@ def column? (d : Description) (familyName : String) (offset : Nat := 0) : Option
 
 def Sat (d : Description) (w : d.Assignment) : Prop :=
   d.env w d.oneColumn = 1 ∧ RowsHold (d.env w) (d.constraints.map TaggedRow.row)
+
+def checkSat (d : Description) (w : d.Assignment) : Bool :=
+  d.env w d.oneColumn == 1 && d.constraints.all (·.check (d.env w))
+
+theorem checkSat_eq_true_iff (d : Description) (w : d.Assignment) :
+    d.checkSat w = true ↔ d.Sat w := by
+  simp only [checkSat, Sat, RowsHold, Bool.and_eq_true, beq_iff_eq, List.all_eq_true,
+    TaggedRow.check_eq_true_iff, List.forall_mem_map]
+
+theorem not_sat_of_checkSat_false {d : Description} {w : d.Assignment}
+    (rejected : d.checkSat w = false) : ¬ d.Sat w :=
+  fun sat => Bool.false_ne_true (rejected.symm.trans ((d.checkSat_eq_true_iff w).mpr sat))
+
+/-- The index of the first constraint that does not hold, as `R1csRelation::check_rows` reports it
+in `R1csCheckError::Row`. -/
+def firstFailingRow? (d : Description) (w : d.Assignment) : Option Nat :=
+  d.constraints.findIdx? fun r => !r.check (d.env w)
+
+theorem firstFailingRow?_eq_none_iff (d : Description) (w : d.Assignment) :
+    d.firstFailingRow? w = none ↔ RowsHold (d.env w) (d.constraints.map TaggedRow.row) := by
+  simp only [firstFailingRow?, List.findIdx?_eq_none_iff, Bool.not_eq_eq_eq_not, Bool.not_false,
+    TaggedRow.check_eq_true_iff, RowsHold, List.forall_mem_map]
+
+theorem firstFailingRow?_eq_some_iff (d : Description) (w : d.Assignment) (i : Nat) :
+    d.firstFailingRow? w = some i ↔ ∃ h : i < d.constraints.length,
+      ¬ d.constraints[i].row.Holds (d.env w) ∧
+      ∀ j (earlier : j < i), d.constraints[j].row.Holds (d.env w) := by
+  simp only [firstFailingRow?, List.findIdx?_eq_some_iff_getElem, Bool.not_eq_eq_eq_not,
+    Bool.not_true, TaggedRow.check_eq_true_iff, ← Bool.not_eq_true, Classical.not_not]
 
 def publicInputs (d : Description) (w : d.Assignment) : List F :=
   (List.range d.publicCount).map (d.env w)
@@ -123,6 +160,118 @@ def ValidRun (d : Description) (input output : List F) (initial final : MemorySt
   (∀ w ∈ trace, d.Sat w ∧ BoundedEvents (d.events w)) ∧
   trace.IsChain (fun a b => d.stateOut a = d.stateIn b) ∧
   Replay initial (eventsForTrace d.catalog (trace.map d.memoryWitness)) final
+
+def checkBoundedEvents (events : List Event) : Bool :=
+  events.all fun
+    | .read _ _ v => decide (0 ≤ v ∧ v < 2^32)
+    | .write _ _ v prior => decide ((0 ≤ v ∧ v < 2^32) ∧ ∀ p ∈ prior, 0 ≤ p ∧ p < 2^32)
+
+theorem checkBoundedEvents_eq_true_iff (events : List Event) :
+    checkBoundedEvents events = true ↔ BoundedEvents events := by
+  simp only [checkBoundedEvents, BoundedEvents, List.all_eq_true]
+  refine forall₂_congr fun e _ => ?_
+  cases e <;> simp only [decide_eq_true_eq]
+
+def checkContinuity (d : Description) (trace : List d.Assignment) : Bool :=
+  decide (trace.IsChain fun a b => d.stateOut a = d.stateIn b)
+
+instance (state : MemoryState) (memory : ℕ) (address : Address) :
+    (prior : Option ℤ) → Decidable (priorMatches state memory address prior)
+  | none => isTrue trivial
+  | some value => inferInstanceAs (Decidable (state memory address = some value))
+
+/-- The state after the events, or `none` when a read or a prior value disagrees with the state.
+A cell that holds `none` cannot be read, as under `RamInitialization::Explicit`. -/
+def replay? (state : MemoryState) : List Event → Option MemoryState
+  | [] => some state
+  | .read memory address value :: events =>
+    if state memory address = some value then replay? state events else none
+  | .write memory address value prior :: events =>
+    if priorMatches state memory address prior then
+      replay? (update state memory address value) events
+    else none
+
+theorem replay?_eq_some_iff {initial final : MemoryState} {events : List Event} :
+    replay? initial events = some final ↔ Replay initial events final := by
+  induction events generalizing initial with
+  | nil =>
+    refine ⟨fun same => ?_, fun replays => ?_⟩
+    · cases same
+      exact .nil _
+    · cases replays
+      rfl
+  | cons event events ih =>
+    cases event with
+    | read memory address value =>
+      by_cases current : initial memory address = some value
+      · simp only [replay?, current, ↓reduceIte, ih]
+        refine ⟨fun rest => .cons (.read current) rest, fun replays => ?_⟩
+        cases replays with
+        | cons step rest =>
+          cases step
+          exact rest
+      · simp only [replay?, current, ↓reduceIte, reduceCtorEq, false_iff]
+        intro replays
+        cases replays with
+        | cons step _ =>
+          cases step with
+          | read holds => exact current holds
+    | write memory address value prior =>
+      by_cases matches_ : priorMatches initial memory address prior
+      · simp only [replay?, matches_, ↓reduceIte, ih]
+        refine ⟨fun rest => .cons (.write matches_) rest, fun replays => ?_⟩
+        cases replays with
+        | cons step rest =>
+          cases step
+          exact rest
+      · simp only [replay?, matches_, ↓reduceIte, reduceCtorEq, false_iff]
+        intro replays
+        cases replays with
+        | cons step _ =>
+          cases step with
+          | write holds => exact matches_ holds
+
+def finalMemory? (d : Description) (initial : MemoryState) (trace : List d.Assignment) :
+    Option MemoryState :=
+  replay? initial (eventsForTrace d.catalog (trace.map d.memoryWitness))
+
+/-- Decides every `ValidRun` conjunct except the identity of the final memory state, which
+`finalMemory?` computes. -/
+def checkValidRun (d : Description) (input output : List F) (initial : MemoryState)
+    (trace : List d.Assignment) : Bool :=
+  trace.head?.map d.stateIn == some input && trace.getLast?.map d.stateOut == some output &&
+  trace.all (fun w => d.checkSat w && checkBoundedEvents (d.events w)) &&
+  d.checkContinuity trace && (d.finalMemory? initial trace).isSome
+
+theorem validRun_iff_finalMemory? {d : Description} {input output : List F}
+    {initial final : MemoryState} {trace : List d.Assignment} :
+    d.ValidRun input output initial final trace ↔
+      d.checkValidRun input output initial trace = true ∧
+      d.finalMemory? initial trace = some final := by
+  simp only [ValidRun, checkValidRun, checkContinuity, finalMemory?, Bool.and_eq_true, beq_iff_eq,
+    List.all_eq_true, checkSat_eq_true_iff, checkBoundedEvents_eq_true_iff, decide_eq_true_eq,
+    replay?_eq_some_iff]
+  refine ⟨fun ⟨first, last, rows, chain, replays⟩ => ⟨⟨⟨⟨⟨first, last⟩, rows⟩, chain⟩, ?_⟩, replays⟩,
+    fun ⟨⟨⟨⟨⟨first, last⟩, rows⟩, chain⟩, _⟩, replays⟩ => ⟨first, last, rows, chain, replays⟩⟩
+  rw [replay?_eq_some_iff.mpr replays]
+  rfl
+
+theorem checkValidRun_eq_true_iff {d : Description} {input output : List F}
+    {initial : MemoryState} {trace : List d.Assignment} :
+    d.checkValidRun input output initial trace = true ↔
+      ∃ final, d.ValidRun input output initial final trace := by
+  refine ⟨fun accepted => ?_, fun ⟨_, run⟩ => (validRun_iff_finalMemory?.mp run).1⟩
+  have replays : (d.finalMemory? initial trace).isSome = true := by
+    simp only [checkValidRun, Bool.and_eq_true] at accepted
+    exact accepted.2
+  obtain ⟨final, same⟩ := Option.isSome_iff_exists.mp replays
+  exact ⟨final, validRun_iff_finalMemory?.mpr ⟨accepted, same⟩⟩
+
+theorem not_validRun_of_checkValidRun_false {d : Description} {input output : List F}
+    {initial final : MemoryState} {trace : List d.Assignment}
+    (rejected : d.checkValidRun input output initial trace = false) :
+    ¬ d.ValidRun input output initial final trace :=
+  fun run => Bool.false_ne_true (rejected.symm.trans (validRun_iff_finalMemory?.mp run).1)
 
 def Repairable (d : Description) (w : d.Assignment) (column bits : Nat) : Prop :=
   ∃ v : d.Assignment, d.Sat v ∧ (d.env v column).val < 2^bits ∧

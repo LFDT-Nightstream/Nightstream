@@ -1,0 +1,12 @@
+{
+  "challenge_module": "Challenge.V2Key28",
+  "solution_module": "Solution.V2Key28",
+  "theorem_names": [
+    "ProtogaLattice.FrozenV2Key28.pinned_step_acceptance",
+    "ProtogaLattice.FrozenV2Key28.seeded_witness",
+    "ProtogaLattice.FrozenV2Key28.pinned_multi_run_file_acceptance"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

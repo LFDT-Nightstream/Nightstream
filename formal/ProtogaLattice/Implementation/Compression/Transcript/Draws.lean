@@ -1,3 +1,4 @@
+import ProtogaLattice.Implementation.Transcript.Prefix
 import ProtogaLattice.Implementation.Compression.Argument.Clear
 
 /-!
@@ -6,6 +7,8 @@ import ProtogaLattice.Implementation.Compression.Argument.Clear
 `compress/verifier.rs::draws` and `compress/transcript.rs::Key::value`.
 Each squeeze produces one chunk. Extension elements use real then imaginary coordinates.
 -/
+
+attribute [local csimp] ProtogaLattice.Exec.cons_eq_consAt
 
 namespace ProtogaLattice.Exec.IVC.Lane.CompressedTranscript
 

@@ -3,11 +3,12 @@
 //!
 //! - the commitment `commit_blinded`, κ = 17 rows over 256 ternary ring elements;
 //! - the encoding `folding::encode` (`encodeLaneC`) on v1's layout, 256 columns each a field value on
-//!   41 lanes in column order, which runs `Secret::lane_digits` at 41 lanes twice a column;
+//!   41 lanes in column order, which runs `Secret::lane_digits` at 41 lanes twice a column, plus
+//!   its radix-7 counterpart (`256` columns of `23` base-7 digits);
 //! - `Secret::lane_digits` at one lane, a packed lane's span, where the rest test `outside` is 1 on
-//!   a random value and 0 on zero;
-//! - `Secret::<Scaled>::add`, the claims' unreduced scaled sums (`folding::secret_claims`), 256
-//!   elements times public scalars, then `value`'s reduction;
+//!   a random value and 0 on zero, plus `Secret::lane_digits_radix(..., 7)` (branchless `INV7`);
+//! - `Secret::<Scaled>::add` and `Secret::<SeptenaryScaled>::accumulate`, the claims' unreduced
+//!   scaled sums (`folding::secret_claims`), 256 elements times public scalars, then reduction;
 //! - `Secret::dot`, a read of all 64 coefficients against public multipliers, as a piece's twisted
 //!   read and a slot block's entry (`folding::claims::merged::prover::entry`) take it;
 //! - the twisted reads `folding::twisted_reads` on v1's layout, where every element is read by its
@@ -39,7 +40,7 @@ use std::{env, println};
 
 use pgl_arith::{D, E, Fq, Rq};
 
-use crate::support::backend::{Scaled, Secret, commit_blinded, with_dit};
+use crate::support::backend::{ClaimScale, Scaled, Secret, SeptenaryScaled, commit_blinded, with_dit};
 use crate::circuit::ccs::{Cell, Columns};
 use crate::folding::{Layout, Owners, encode, twisted_reads};
 use crate::support::commitment::{CommitKey, KeySource};
@@ -203,6 +204,8 @@ fn ct_timing_lane_prover() {
     let key = CommitKey::new(KAPPA, GOLDEN_M, KeySource::Explicit((0..KAPPA * GOLDEN_M).map(|_| rng.rq(SplitMix64::fq)).collect())).unwrap();
     let layout = Layout::from_spans(GOLDEN_M, GOLDEN_M, 41, GOLDEN_M, &[]).unwrap();
     let owners = Owners::new(&layout);
+    let layout7 = Layout::from_spans_radix(GOLDEN_M, GOLDEN_M, 23, 7, GOLDEN_M, &[]).unwrap();
+    let owners7 = Owners::new(&layout7);
     // A cell in each matrix at every column but the constant one, so every column is read, and the
     // reads' public factors `g_{i,b}` and slack `u₀`.
     let private: Vec<Vec<Cell>> = (0..MATRICES).map(|_| (1..GOLDEN_M as u32).map(|c| Cell { row: c, col: c, val: Fq::ONE }).collect()).collect();
@@ -241,13 +244,28 @@ fn ct_timing_lane_prover() {
             |w| commit_blinded(&key, 1, key.m(), |j| w[j]),
         ),
         dudect("lane::encode (256 columns of 41 digits)", rounds(ROUNDS), &mut rng, values(GOLDEN_M), |z| black_box(encode(&layout, &owners, z, GOLDEN_M, 1))),
+        dudect("lane::encode radix-7 (256 columns of 23 digits)", rounds(ROUNDS), &mut rng, values(GOLDEN_M), |z| black_box(encode(&layout7, &owners7, z, GOLDEN_M, 1))),
         dudect("Secret::lane_digits (1024 values, 1 lane)", rounds(ROUNDS), &mut rng, values(DIGIT_VALUES), |z| z.iter().for_each(|x| _ = black_box(x.lane_digits(1)))),
+        dudect("Secret::lane_digits_radix(..., 7) (1024 values, 1 lane)", rounds(ROUNDS), &mut rng, values(DIGIT_VALUES), |z| z.iter().for_each(|x| _ = black_box(x.lane_digits_radix(1, 7)))),
         dudect("Secret::<Scaled>::add, then value (256 elements)", rounds(ROUNDS), &mut rng, elements, |w| {
             let mut sum = Secret::new(Scaled::default());
             for (c, x) in scalars.iter().zip(w) {
                 sum.add(*c, x);
             }
             sum.value()
+        }),
+        dudect("Secret::<SeptenaryScaled>::accumulate, then finish (256 elements)", rounds(ROUNDS), &mut rng, |rng, class| -> Vec<Secret<Rq>> {
+            match class {
+                Class::Fixed => std::vec![Secret::new(Rq::ZERO); GOLDEN_M],
+                Class::Random => (0..GOLDEN_M).map(|_| Secret::new(rng.rq(|r| Fq::from_i64((r.next() % 7) as i64 - 3)))).collect(),
+            }
+        }, |w| {
+            let mut sum = Secret::<SeptenaryScaled>::default();
+            for (c, x) in scalars.iter().zip(w) {
+                let prep = <SeptenaryScaled as ClaimScale>::prepare(x);
+                <SeptenaryScaled as ClaimScale>::accumulate(&mut sum, *c, &prep);
+            }
+            <SeptenaryScaled as ClaimScale>::finish(&sum)
         }),
         dudect("Secret::dot (256 elements, 64 coefficients)", rounds(ROUNDS), &mut rng, elements, |w| w.iter().for_each(|x| _ = black_box(x.dot(0, &multipliers)))),
         dudect("lane::twisted_reads (256 columns by pieces, 8 reads)", rounds(ROUNDS_READS), &mut rng, elements, |w| {

@@ -1,3 +1,4 @@
+import ProtogaLattice.Claims.Fold.LaneKeyCodec
 import ProtogaLattice.Claims.Fold.Retry
 import ProtogaLattice.Claims.Fold.Paper
 import ProtogaLattice.Claims.Fold.Repaired

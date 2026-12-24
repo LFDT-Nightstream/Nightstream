@@ -12,6 +12,41 @@
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
 | Security | [Deployed verifier](Security/Deployed/Verifier.lean), [reductions](Security/Reductions/) and [open obligations](Security/Open/) |
 
+## Key28 claims and caller obligations
+
+* [F′](FPrime/V2Key28.lean) requires a fitting layout. For `v2Key28_fprime_sound`, the assignment must satisfy the circuit and set column zero to one. For `v2Key28_radix_encoding`, the block must also fit its spans.
+* [Run completeness](IVC/V2Key28Completeness.lean) requires both fits, a valid run of at most 64 steps and successful nonce search at the base and every fold. The [bounded-nonce transition](FPrime/BoundedNonce.lean) uses `v2SamplerT27B8` with an 8-bit nonce and operator bound 27. The failure estimates assume uniform independent draws.
+* [Interactive binding](IVC/V2Key28KnowledgeSoundness.lean) uses uniform draws from a front-end set of size `q²` at the profile modulus.
+  `v2Key28Lane_bind_knowledge` requires at most 255 units and at least `⌊35 · 5^64 / 100⌋` challenges.
+  `v2Key28Lane_bind_q15` uses the accepted Q15 grid at spectral threshold 27 with coefficient operator bound 128, at most 18 position variables, three lambda coordinates and degree at most seven.
+  Each win gives valid openings or a Module-SIS solution of norm at most `6Tγ` on the same key.
+  With cap `M = 3 · 2^120 + 1` and threshold `τ = 3/M`, the extractor makes at most five expected prover calls and succeeds with probability at least `ε − τ` when the accepted fraction `ε ≥ τ`.
+  `v2Key28Lane_bind_bounds` proves `τ < 2⁻¹²⁰` and compares the scaled coefficient bound with the externally supplied ceiling.
+* [Reverse extraction](IVC/V2Key28KnowledgeSoundness.lean) applies to a selected run in a batch of 1–64 runs of the same circuit.
+  The compressed theorem requires a fitting circuit, a ready layout, fold knowledge, closure and an admitted simulator meeting the opening bound for that run.
+  The bound retains collision and whole-witness Module-SIS events.
+  `v2Key28Lane_grid_error` bounds the interactive step error strictly below 2⁻¹²⁰ for uniform draws from the accepted Q15 set.
+  `v2Key28_compress_error` bounds the per-query error by 2⁻¹²⁰ for two column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, at most 128 claims and at most 31 span variables.
+  `Key28.readyLayout_stock` requires the binary lane index, `b = 4`, legal step counts and `Key28.StockFits` for the configured batch.
+  `Key28.stockFits_batch` covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs.
+* [VK2 binding](Compression/KeyBinding.lean) requires representable counts for injectivity.
+  For the stock verifier, supply the trusted circuit, commitment, setup prefixes, steps and endpoints independently of the proof.
+  Given the game gate, `v2Key28_gate_bound` recovers a successful kind-15 read with recursive VK2, rank 16 for every run and both commitment lengths checked.
+  The gate compares each registered digest with the circuit. `RunProof.Pre` checks the fresh output state link.
+  Sponge-state divergence alone gives no challenge separation guarantee.
+* [Open security obligations](Security/Open/V2Key28.lean) cover nonce-search completeness and grinding with the concrete Poseidon2 sampler, admitted opening transfer and budgeted history recovery.
+  The last two use `Key28File.verifyStockRegisteredBits` with the first fitting row and the registered key and seed.
+  Each attacker has one extractor across all submitted statements and proofs. The caller supplies the joint opening check.
+* [Kind-11 keys](Fold/LaneKeyCodec.lean) use the caller's full or compact protocol.
+  `laneKey_canonical` characterizes exact decoding, `laneKey_decode_encode` and `laneKey_injective` require valid keys, and `laneKey_disjoint` excludes acceptance under the other protocol.
+  Authenticate the decoded public parameter digest against the trusted circuit package.
+* [Toom-8×4 reconstruction](Ring/Toom8x4.lean) requires both prepared schedules and at most `toom8MaxProducts` products.
+
+The [frozen comparator](../../comparator/Trusted/V2Key28.lean) specifies exact step acceptance, the seeded whole-witness bound and multi-run file acceptance.
+Run [the comparator](../../scripts/check_comparator_v2key28.sh) to check the [three proofs](../../comparator/Solution/V2Key28.lean) with Lean and nanoda.
+Public theorems must state their hypotheses and apply one source theorem directly.
+Regenerate the [premise list](../../artifacts/claims-premises.tsv) from [PremiseCensus](../../tests/Meta/PremiseCensus.lean) when adding a claim.
+
 ## Kind-14 history extraction
 
 Start with `HistoryExtraction.adaptive_ivc_from_submissions` in

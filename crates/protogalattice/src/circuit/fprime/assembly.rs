@@ -61,11 +61,6 @@ use crate::lifecycle::slot_head;
 use crate::circuit::fprime::package::Package;
 use crate::circuit::ccs::shape::Profile;
 
-/// v1's digits a field value on the lane cube (`spanLayoutC ℓz (2^19) 64 41`): `(3^41 − 1)/2` is
-/// above `q/2`, so 41 balanced ternary digits hold every element of v1's field
-/// (`abs_centre_le_balReach41`).
-const V1_DIGITS: usize = 41;
-
 /// log₂ of v1's ring elements on the lane cube, `ℓ₁ = 19` (`v1LaneBase`, the key's `2^19` columns).
 const V1_LOG_ELEMENTS: u32 = 19;
 
@@ -311,16 +306,19 @@ impl LaneAssembly {
     }
 
     fn pack(attached: Attached, m: usize, spans: &[Span]) -> Result<Self, AssemblyError> {
+        let profile = attached.package.profile();
+        let digits = profile.field_digits();
+        let radix = profile.digit_radix();
         let (head, own) = (attached.at.first_column, attached.block.columns() - (1 + 2 * attached.at.state_width));
         if spans.len() != own {
             return Err(AssemblyError::Spans { expected: own, found: spans.len() });
         }
         let lanes = spans.iter().filter(|&&s| s == Span::Lane).count();
-        let needed = (V1_DIGITS * (head - 1 + own - lanes) + lanes).div_ceil(D);
+        let needed = (digits * (head - 1 + own - lanes) + lanes).div_ceil(D);
         if needed > m {
             return Err(AssemblyError::Elements { needed, size: m });
         }
-        let layout = Layout::from_spans(1 << attached.log_cols, m, V1_DIGITS, head, spans).expect("the spans fit the elements and the columns, as checked, and the CCS has at most 2^30 rows");
+        let layout = Layout::from_spans_radix(1 << attached.log_cols, m, digits, radix, head, spans).expect("the spans fit the elements and the columns, as checked, and the CCS has at most 2^30 rows");
         Ok(LaneAssembly {
             attached,
             layout: Arc::new(layout),

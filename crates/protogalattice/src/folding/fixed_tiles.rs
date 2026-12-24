@@ -25,7 +25,8 @@ impl FixedTileSum {
         let key = setup.key();
         let (words, blocks) = key.probe_key_words()?;
         let offsets = setup.layout().packed_offsets()?.get(..=template.len())?;
-        if varying.len() != template.len() || key.kappa() != 17 || words.len() != 17 * blocks * D {
+        let kappa = key.kappa();
+        if varying.len() != template.len() || kappa == 0 || words.len() != kappa * blocks * D {
             return None;
         }
         let digits = *offsets.last()? as usize;
@@ -35,15 +36,15 @@ impl FixedTileSum {
         }
         let z = SecretVec::new(template.to_vec());
         let mut encoded = vec![0i8; digits.next_multiple_of(D)];
-        crate::folding::claims::prover::encode_signed(offsets, &z, &mut encoded, crate::support::par::threads());
+        crate::folding::claims::prover::encode_signed(offsets, setup.layout().radix(), &z, &mut encoded, crate::support::par::threads());
         let prepared = key.prepared()?;
-        let cached = prepared.len() / 17;
+        let cached = prepared.len() / kappa;
         const STRIDE: usize = 256;
         let rows = (0..tiles.len() * TILE_RINGS / STRIDE)
             .into_par_iter()
             .map(|part| {
                 let start = tiles[part / (TILE_RINGS / STRIDE)] * TILE_RINGS + (part % (TILE_RINGS / STRIDE)) * STRIDE;
-                let mut sum = vec![EvaluationProducts::ZERO; 17];
+                let mut sum = vec![EvaluationProducts::ZERO; kappa];
                 let mut digit = Evaluations::ZERO;
                 let mut uncached = Evaluations::ZERO;
                 for col in start..start + STRIDE {
@@ -51,7 +52,7 @@ impl FixedTileSum {
                     Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(raw[j])))).evaluations(&mut digit);
                     for (row, acc) in sum.iter_mut().enumerate() {
                         let factor = if col < cached {
-                            &prepared[col * 17 + row]
+                            &prepared[col * kappa + row]
                         } else {
                             let at = (row * blocks + col) * D;
                             Rq::from_coeffs(core::array::from_fn(|j| Fq::reduce(words[at + j]))).evaluations(&mut uncached);

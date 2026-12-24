@@ -68,6 +68,8 @@ claims with those multipliers.
 
 namespace ProtogaLattice.Exec.Compress.Lane
 
+variable (radix : ℕ)
+
 open Finset ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols ProtogaLattice.RoK
 open ProtogaLattice.Compression.Lib ProtogaLattice.Compression.Algebra
 open ProtogaLattice.Compression.Verifier ProtogaLattice.Compression.Game
@@ -200,6 +202,21 @@ noncomputable def colWeight (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (r
     (m : Fin s) (b : Fin ℓz → Bool) : E :=
   ∑ y, eqVal (cube y) r * ι (cs.M m y b)
 
+noncomputable def runRowsBase (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) : Factored (ZMod q) where
+  rows := 2 ^ (ℓ₀ + ℓ₁)
+  columns := 2 ^ ℓ₀ * 2 ^ ℓ₁
+  entries m y :=
+    if h : m < s ∧ y < 2 ^ (ℓ₀ + ℓ₁) then
+      (univ : Finset (Σ c : Fin ℓz → Bool, Fin (L.width c))).toList.map fun x =>
+        (2 ^ ℓ₀ * (L.lane x).1 + (L.lane x).2,
+          (if x.1 = (fun _ => false) then 0
+            else cs.M ⟨m, h.1⟩ ((binEquiv (ℓ₀ + ℓ₁)).symm ⟨y, h.2⟩) x.1) * (radix : ZMod q) ^ (x.2 : ℕ))
+    else []
+  start x := x
+  width _ := 1
+  ratio := 1
+
 /-- A private CCS on cells through a layout `L`, as factored rows. For matrix `m < s`, row `y` of
 the lane cube holds one entry a digit `d` of a column `c ≠ 0`: the coefficient `M_m(y, c) · 3^d` at
 the slot of the one cell `2^ℓ₀ k + t` of the digit's lane `(k, t)`. Column `0` holds no entry,
@@ -220,11 +237,25 @@ noncomputable def runRows (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
   width _ := 1
   ratio := 1
 
+theorem runRowsBase_three :
+    runRowsBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s) 3 = runRows := rfl
+
+noncomputable def laneRowsBase {n : ℕ} (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (i : ℕ) : Factored (ZMod q) :=
+  if h : i < n then runRowsBase radix (L ⟨i, h⟩) (cs ⟨i, h⟩) else ⟨0, 0, fun _ _ => [], id, fun _ => 1, 1⟩
+
 /-- The rows of run `i < n`: its private CCS `cs i` on cells through its layout `L i`
 (`runRows`), and no rows past the runs. -/
 noncomputable def laneRows {n : ℕ} (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
     (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (i : ℕ) : Factored (ZMod q) :=
   if h : i < n then runRows (L ⟨i, h⟩) (cs ⟨i, h⟩) else ⟨0, 0, fun _ _ => [], id, fun _ => 1, 1⟩
+
+theorem laneRowsBase_three {n : ℕ} :
+    laneRowsBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s) (n := n) 3 = laneRows := rfl
+
+noncomputable def laneFormBase {n : ℕ} (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (c : Fin n) : List E → ℕ → ℕ → ℕ → E :=
+  (laneRowsBase radix L cs c).matrices.form (2 ^ ℓ₀)
 
 /-- Lane `h` of the key element of block `k` in `Eval_A` of matrix `m` for run `c` at the point
 `p`, the `Matrices.form` of the run's rows. At the point `r` it is lane `h` of the ring weight
@@ -232,6 +263,17 @@ noncomputable def laneRows {n : ℕ} (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁)
 noncomputable def laneForm {n : ℕ} (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
     (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (c : Fin n) : List E → ℕ → ℕ → ℕ → E :=
   (laneRows L cs c).matrices.form (2 ^ ℓ₀)
+
+theorem laneFormBase_three {n : ℕ} :
+    laneFormBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s)
+      (E := E) (n := n) 3 = laneForm := rfl
+
+noncomputable def entryCellsBase (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (m : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool)
+    (k : Fin (2 ^ ℓ₁)) (t : ℕ) : ZMod q :=
+  if ht : t < 2 ^ ℓ₀ then
+    ∑ col, (if col = (fun _ => false) then 0 else cs.M m y col) * L.toLayoutBase radix q col k ⟨t, ht⟩
+  else 0
 
 /-- `Σ_{col ≠ 0} M_m(y, col) G(col, k, t)` with the layout's weights `G` on lanes `t < 2^ℓ₀`, and
 `0` from there: the twisted cells of the ring entry `entry_m(y, k)` (`cells_laneEntry`). -/
@@ -241,6 +283,32 @@ noncomputable def entryCells (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
   if ht : t < 2 ^ ℓ₀ then
     ∑ col, (if col = (fun _ => false) then 0 else cs.M m y col) * L.toLayout q col k ⟨t, ht⟩
   else 0
+
+theorem entryCellsBase_three :
+    entryCellsBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s) 3 = entryCells := rfl
+
+noncomputable def paramsBase {n : ℕ} (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (NegaQ q (2 ^ ℓ₀)))
+    (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+    (bound : Fin n → ℕ) (table : Fin n → Bool) (lookups rowVars : ℕ) (layout : Layout n) :
+    Compression.Verifier.Params (ZMod q) E where
+  claims := n
+  shape c :=
+    { blocks := 2 ^ ℓ₁
+      witness := layout.witness c
+      publicCells := 0
+      lookup := table c
+      bound := bound c
+      counts := layout.counts c }
+  witnessVars := layout.witnessVars
+  spanVars := layout.spanVars
+  lookups := lookups
+  laneVars := ℓ₀
+  rows := κ
+  rowVars := rowVars
+  keyBlockVars := layout.keyBlockVars
+  key := keyOf A
+  matrices := s
+  matrixForm := laneFormBase radix L cs
 
 /-- The argument's parameters for `n` claims on the lane cube: claim `c` has the private CCS
 `cs c` and the layout `L c`, and with `table c` the table `[−bound c, bound c]`; every claim
@@ -268,6 +336,10 @@ noncomputable def params {n : ℕ} (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (Nega
   matrices := s
   matrixForm := laneForm L cs
 
+theorem paramsBase_three {n : ℕ} :
+    paramsBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s) (E := E)
+      (κ := κ) (n := n) 3 = params := rfl
+
 end Claims
 
 section Rows
@@ -279,16 +351,18 @@ local notation "ι" => algebraMap (ZMod q) E
 /-- The ring twist of `X^{2^ℓ₀} + 1` (`Protocols.negaRingTwist`). -/
 local notation "rtT" => negaRingTwist q (2 ^ ℓ₀)
 
-theorem runRows_rows (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) :
-    (runRows L cs).matrices.rows = 2 ^ (ℓ₀ + ℓ₁) :=
+theorem runRowsBase_rows (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) :
+    (runRowsBase radix L cs).matrices.rows = 2 ^ (ℓ₀ + ℓ₁) :=
   rfl
 
-/-- Entry `(y, 2^ℓ₀ k + t)` of matrix `m` in the rows, for a lane `t < 2^ℓ₀`, is
-`Σ_{col ≠ 0} M_m(y, col) G(col, k, t)`. -/
-theorem runRows_entry (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+theorem runRows_rows (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) :
+    (runRows L cs).matrices.rows = 2 ^ (ℓ₀ + ℓ₁) :=
+  runRowsBase_rows 3 L cs
+
+theorem runRowsBase_entry (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
     (m : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool) (k : Fin (2 ^ ℓ₁)) {t : ℕ} (lane : t < 2 ^ ℓ₀) :
-    (runRows L cs).matrices.entry m (binEquiv (ℓ₀ + ℓ₁) y) (2 ^ ℓ₀ * k + t) =
-      entryCells L cs m y k t := by
+    (runRowsBase radix L cs).matrices.entry m (binEquiv (ℓ₀ + ℓ₁) y) (2 ^ ℓ₀ * k + t) =
+      entryCellsBase radix L cs m y k t := by
   have guard : (m : ℕ) < s ∧ (binEquiv (ℓ₀ + ℓ₁) y : ℕ) < 2 ^ (ℓ₀ + ℓ₁) :=
     ⟨m.isLt, (binEquiv (ℓ₀ + ℓ₁) y).isLt⟩
   have cell : ∀ (k' : Fin (2 ^ ℓ₁)) (t' : Fin (2 ^ ℓ₀)),
@@ -306,42 +380,65 @@ theorem runRows_entry (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : Fiel
       rfl
   have run : ∀ x : ℕ, (x ≤ 2 ^ ℓ₀ * k + t ∧ 2 ^ ℓ₀ * k + t < x + 1) ↔ x = 2 ^ ℓ₀ * k + t :=
     fun x => by omega
-  rw [entryCells, dite_eq_left lane]
-  simp only [runRows, Factored.matrices, dite_eq_left guard, Fin.eta, Equiv.symm_apply_apply,
-    List.map_map, Function.comp_def, Factored.run, Finset.sum_map_toList, SpanLayout.toLayout,
+  rw [entryCellsBase, dite_eq_left lane]
+  simp only [runRowsBase, Factored.matrices, dite_eq_left guard, Fin.eta, Equiv.symm_apply_apply,
+    List.map_map, Function.comp_def, Factored.run, Finset.sum_map_toList, SpanLayout.toLayoutBase,
     mul_sum, one_pow, mul_one, run, cell, Prod.mk.eta, mul_ite, mul_zero]
   rw [Fintype.sum_sigma]
+
+/-- Entry `(y, 2^ℓ₀ k + t)` of matrix `m` in the rows, for a lane `t < 2^ℓ₀`, is
+`Σ_{col ≠ 0} M_m(y, col) G(col, k, t)`. -/
+theorem runRows_entry (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
+    (m : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool) (k : Fin (2 ^ ℓ₁)) {t : ℕ} (lane : t < 2 ^ ℓ₀) :
+    (runRows L cs).matrices.entry m (binEquiv (ℓ₀ + ℓ₁) y) (2 ^ ℓ₀ * k + t) =
+      entryCells L cs m y k t :=
+  runRowsBase_entry 3 L cs m y k lane
 
 /-- `Σ` over the rows `range (2^{ℓ₀+ℓ₁})` as a sum over the lane cube's points. -/
 theorem sum_range_rows (f : ℕ → E) :
     ∑ row ∈ range (2 ^ (ℓ₀ + ℓ₁)), f row = ∑ y, f (binEquiv (ℓ₀ + ℓ₁) y) := by
   rw [← Fin.sum_univ_eq_sum_range, ← (binEquiv (ℓ₀ + ℓ₁)).sum_comp]
 
+theorem cells_laneEntryBase (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (m : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool)
+    (k : Fin (2 ^ ℓ₁)) {i : ℕ} (hi : i < 2 ^ ℓ₀) :
+    cells (laneEntry rtT (L.toLayoutBase radix q) cs m y k) i = conjugate (2 ^ ℓ₀) (entryCellsBase radix L cs m y k) i := by
+  rw [laneEntry, show (negaRingTwist q (2 ^ ℓ₀)).tw = negaTwR from rfl, cells_negaTwR _ hi]
+  rfl
+
 /-- The cells of the ring entry `entry_m(y, k) = tw(Σ_{col ≠ 0} M_m(y, col) G(col, k, ·))` are the
 model's `conjugate` of `entryCells`. -/
 theorem cells_laneEntry (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
     (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (m : Fin s) (y : Fin (ℓ₀ + ℓ₁) → Bool)
     (k : Fin (2 ^ ℓ₁)) {i : ℕ} (hi : i < 2 ^ ℓ₀) :
-    cells (laneEntry rtT (L.toLayout q) cs m y k) i = conjugate (2 ^ ℓ₀) (entryCells L cs m y k) i := by
-  rw [laneEntry, show (negaRingTwist q (2 ^ ℓ₀)).tw = negaTwR from rfl, cells_negaTwR _ hi]
-  rfl
+    cells (laneEntry rtT (L.toLayout q) cs m y k) i = conjugate (2 ^ ℓ₀) (entryCells L cs m y k) i :=
+  cells_laneEntryBase 3 L cs m y k hi
 
 variable (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
 
-theorem laneRows_val (c : Fin n) : laneRows L cs c = runRows (L c) (cs c) :=
+theorem laneRowsBase_val (c : Fin n) : laneRowsBase radix L cs c = runRowsBase radix (L c) (cs c) :=
   dite_eq_left c.isLt
+
+theorem laneRows_val (c : Fin n) : laneRows L cs c = runRows (L c) (cs c) :=
+  laneRowsBase_val 3 L cs c
+
+theorem laneFormBase_point (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (m : Fin s) (k : Fin (2 ^ ℓ₁)) {h : ℕ}
+    (lane : h < 2 ^ ℓ₀) :
+    laneFormBase radix L cs c (List.ofFn r) m k h = conjugate (2 ^ ℓ₀)
+      (fun t => ∑ y, eqVal (cube y) r * ι (entryCellsBase radix (L c) (cs c) m y k t)) h := by
+  simp only [laneFormBase, laneRowsBase_val, Matrices.form]
+  refine conjugate_congr lane fun t ht => ?_
+  rw [runRowsBase_rows, sum_range_rows]
+  refine sum_congr rfl fun y _ => ?_
+  rw [eqAt_binEquiv, runRowsBase_entry radix (L c) (cs c) m y k ht]
 
 /-- At the point `r`, lane `h < 2^ℓ₀` of the key element of block `k` in `Eval_A` of matrix `m` is
 lane `h` of `Σ_y eq(r, y) conjugate(entryCells(y, k))`. -/
 theorem laneForm_point (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (m : Fin s) (k : Fin (2 ^ ℓ₁)) {h : ℕ}
     (lane : h < 2 ^ ℓ₀) :
     laneForm L cs c (List.ofFn r) m k h = conjugate (2 ^ ℓ₀)
-      (fun t => ∑ y, eqVal (cube y) r * ι (entryCells (L c) (cs c) m y k t)) h := by
-  simp only [laneForm, laneRows_val, Matrices.form]
-  refine conjugate_congr lane fun t ht => ?_
-  rw [runRows_rows, sum_range_rows]
-  refine sum_congr rfl fun y _ => ?_
-  rw [eqAt_binEquiv, runRows_entry (L c) (cs c) m y k ht]
+      (fun t => ∑ y, eqVal (cube y) r * ι (entryCells (L c) (cs c) m y k t)) h :=
+  laneFormBase_point 3 L cs c r m k lane
 
 end Rows
 
@@ -366,13 +463,12 @@ theorem drop_ofFn {α : Type} (r : Fin (ℓ₀ + ℓ₁) → α) :
     (List.ofFn r).drop ℓ₀ = List.ofFn fun j => r (Fin.natAdd ℓ₀ j) := by
   rw [List.ofFn_add, List.drop_left' (List.length_ofFn ..)]
 
-/-- On the rows `e < κ` the left side is row `e` of the commitment `A w`. -/
-theorem ringLeft_commit (c : Fin n) (p : List E) {z : ℕ → E} {w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)}
+theorem ringLeft_commitBase (c : Fin n) (p : List E) {z : ℕ → E} {w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)}
     (hz : ∀ (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ → z (2 ^ ℓ₀ * j + h) = ι (cells (w j) h))
     {e : ℕ} (row : e < κ) {l : ℕ} (lane : l < 2 ^ ℓ₀) :
-    ringLeft (2 ^ ℓ₀) (2 ^ ℓ₁) ((params (E := E) A L cs bound table lookups rowVars layout).form c p) z e
+    ringLeft (2 ^ ℓ₀) (2 ^ ℓ₁) ((paramsBase radix (E := E) A L cs bound table lookups rowVars layout).form c p) z e
         l = ι (cells ((A *ᵥ w) ⟨e, row⟩) l) := by
-  simp only [ringLeft, Params.form, params, row, ite_true]
+  simp only [ringLeft, Params.form, paramsBase, row, ite_true]
   rw [Matrix.mulVec, dotProduct, cells_sum, map_sum, ← Fin.sum_univ_eq_sum_range]
   refine sum_congr rfl fun j _ => ?_
   rw [cells_mul _ _ lane, ringMul_map]
@@ -380,12 +476,42 @@ theorem ringLeft_commit (c : Fin n) (p : List E) {z : ℕ → E} {w : Fin (2 ^ �
   · rw [keyOf, dite_eq_left row, dite_eq_left j.isLt]
   · exact hz j h lt
 
+/-- On the rows `e < κ` the left side is row `e` of the commitment `A w`. -/
+theorem ringLeft_commit (c : Fin n) (p : List E) {z : ℕ → E} {w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)}
+    (hz : ∀ (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ → z (2 ^ ℓ₀ * j + h) = ι (cells (w j) h))
+    {e : ℕ} (row : e < κ) {l : ℕ} (lane : l < 2 ^ ℓ₀) :
+    ringLeft (2 ^ ℓ₀) (2 ^ ℓ₁) ((params (E := E) A L cs bound table lookups rowVars layout).form c p) z e
+        l = ι (cells ((A *ᵥ w) ⟨e, row⟩) l) :=
+  ringLeft_commitBase 3 A L cs bound table lookups rowVars layout c p hz row lane
+
+theorem form_evalKBase (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (j : ℕ) :
+    (paramsBase radix (E := E) A L cs bound table lookups rowVars layout).form c (List.ofFn r) κ j =
+      fun h => eqAt (List.ofFn fun j => r (Fin.natAdd ℓ₀ j)) j *
+        conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))) h := by
+  simp only [Params.form, paramsBase, lt_irrefl, ite_false, ite_true, Params.lanes]
+  rw [take_ofFn, drop_ofFn]
+
 theorem form_evalK (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (j : ℕ) :
     (params (E := E) A L cs bound table lookups rowVars layout).form c (List.ofFn r) κ j =
       fun h => eqAt (List.ofFn fun j => r (Fin.natAdd ℓ₀ j)) j *
-        conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))) h := by
-  simp only [Params.form, params, lt_irrefl, ite_false, ite_true, Params.lanes]
-  rw [take_ofFn, drop_ofFn]
+        conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))) h :=
+  form_evalKBase 3 A L cs bound table lookups rowVars layout c r j
+
+theorem ringLeft_evalKBase (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) {z : ℕ → E}
+    {w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)}
+    (hz : ∀ (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ → z (2 ^ ℓ₀ * j + h) = ι (cells (w j) h))
+    (l : ℕ) :
+    ringLeft (2 ^ ℓ₀) (2 ^ ℓ₁) ((paramsBase radix (E := E) A L cs bound table lookups rowVars layout).form c
+        (List.ofFn r)) z κ l =
+      mul (2 ^ ℓ₀) (conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))))
+        (fun h => ∑ x, eqVal (cube x) (fun j => r (Fin.natAdd ℓ₀ j)) *
+          ι (cells (w (binEquiv ℓ₁ x)) h)) l := by
+  simp only [ringLeft, form_evalKBase]
+  rw [mul_sum_right, ← Fin.sum_univ_eq_sum_range, ← (binEquiv ℓ₁).sum_comp]
+  refine sum_congr rfl fun x _ => ?_
+  rw [mul_smul_left, mul_smul_right, eqAt_binEquiv]
+  congr 1
+  exact mul_congr_right _ _ _ fun h lt => hz _ h lt
 
 /-- On row `κ` the left side is `conjugate(eq(r_lo, ·))` times `Σ_x eq(x, r_hi) w_x`, lane by
 lane: `Eval_K` at the point `r`. -/
@@ -397,19 +523,62 @@ theorem ringLeft_evalK (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) {z : ℕ �
         (List.ofFn r)) z κ l =
       mul (2 ^ ℓ₀) (conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))))
         (fun h => ∑ x, eqVal (cube x) (fun j => r (Fin.natAdd ℓ₀ j)) *
-          ι (cells (w (binEquiv ℓ₁ x)) h)) l := by
-  simp only [ringLeft, form_evalK]
-  rw [mul_sum_right, ← Fin.sum_univ_eq_sum_range, ← (binEquiv ℓ₁).sum_comp]
-  refine sum_congr rfl fun x _ => ?_
-  rw [mul_smul_left, mul_smul_right, eqAt_binEquiv]
-  congr 1
-  exact mul_congr_right _ _ _ fun h lt => hz _ h lt
+          ι (cells (w (binEquiv ℓ₁ x)) h)) l :=
+  ringLeft_evalKBase 3 A L cs bound table lookups rowVars layout c r hz l
+
+theorem form_evalABase (c : Fin n) (p : List E) (m : Fin s) (j : ℕ) :
+    (paramsBase radix (E := E) A L cs bound table lookups rowVars layout).form c p (κ + 1 + m) j =
+      laneFormBase radix L cs c p m j := by
+  simp only [Params.form, paramsBase, show ¬ (κ + 1 + (m : ℕ) < κ) by omega,
+    show κ + 1 + (m : ℕ) ≠ κ by omega, ite_false, show κ + 1 + (m : ℕ) - κ - 1 = m by omega]
 
 theorem form_evalA (c : Fin n) (p : List E) (m : Fin s) (j : ℕ) :
     (params (E := E) A L cs bound table lookups rowVars layout).form c p (κ + 1 + m) j =
-      laneForm L cs c p m j := by
-  simp only [Params.form, params, show ¬ (κ + 1 + (m : ℕ) < κ) by omega,
-    show κ + 1 + (m : ℕ) ≠ κ by omega, ite_false, show κ + 1 + (m : ℕ) - κ - 1 = m by omega]
+      laneForm L cs c p m j :=
+  form_evalABase 3 A L cs bound table lookups rowVars layout c p m j
+
+theorem ringLeft_evalABase (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (m : Fin s) (u : NegaQ q (2 ^ ℓ₀))
+    {z : ℕ → E} {w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)}
+    (hz : ∀ (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ → z (2 ^ ℓ₀ * j + h) = ι (cells (w j) h))
+    {l : ℕ} (lane : l < 2 ^ ℓ₀) :
+    ringLeft (2 ^ ℓ₀) (2 ^ ℓ₁) ((paramsBase radix (E := E) A L cs bound table lookups rowVars layout).form c
+        (List.ofFn r)) z (κ + 1 + m) l +
+        colWeight (cs c) r m (fun _ => false) * ι (cells u l) =
+      ∑ y, eqVal (cube y) r *
+        ι (cells (laneRowVal rtT ((L c).toLayoutBase radix q) (cs c) m u w y) l) := by
+  have block : ∀ k : Fin (2 ^ ℓ₁), ∑ y, eqVal (cube y) r *
+      ι (cells (laneEntry rtT ((L c).toLayoutBase radix q) (cs c) m y k * w k) l) =
+        mul (2 ^ ℓ₀) (laneFormBase radix L cs c (List.ofFn r) m k) (fun h => z (2 ^ ℓ₀ * k + h)) l :=
+    fun k => by
+      have each : ∀ y, eqVal (cube y) r *
+          ι (cells (laneEntry rtT ((L c).toLayoutBase radix q) (cs c) m y k * w k) l) =
+            mul (2 ^ ℓ₀) (fun i => eqVal (cube y) r *
+              ι (conjugate (2 ^ ℓ₀) (entryCellsBase radix (L c) (cs c) m y k) i))
+                (fun h => ι (cells (w k) h)) l := fun y => by
+        rw [cells_mul _ _ lane,
+          mul_congr_left lane (fun i hi => cells_laneEntryBase radix (L c) (cs c) m y k hi), ringMul_map,
+          mul_smul_left]
+      rw [sum_congr rfl fun y _ => each y, ← mul_sum_left,
+        mul_congr_right _ _ _ fun h lt => hz k h lt]
+      refine mul_congr_left lane (fun i hi => ?_) _
+      rw [laneFormBase_point radix L cs c r m k hi, conjugate_sum]
+      refine sum_congr rfl fun y _ => ?_
+      rw [conjugate_smul, conjugate_map]
+  have rhs : ∀ y, eqVal (cube y) r * ι (cells (laneRowVal rtT ((L c).toLayoutBase radix q) (cs c) m u w y) l) =
+      eqVal (cube y) r * ι ((cs c).M m y fun _ => false) * ι (cells u l) +
+        ∑ k, eqVal (cube y) r * ι (cells (laneEntry rtT ((L c).toLayoutBase radix q) (cs c) m y k * w k) l) :=
+    fun y => by
+      rw [laneRowVal, cells_add, cells_algebraMap_mul, cells_sum, map_add, map_sum, _root_.map_mul,
+        mul_add, mul_sum]
+      ring
+  simp only [rhs, sum_add_distrib]
+  rw [sum_comm, add_comm]
+  congr 1
+  · rw [colWeight, sum_mul]
+  · simp only [block]
+    simp only [ringLeft, form_evalABase]
+    rw [← Fin.sum_univ_eq_sum_range (fun j => mul (2 ^ ℓ₀) (laneFormBase radix L cs c (List.ofFn r) m j)
+      (fun h => z (2 ^ ℓ₀ * j + h)) l)]
 
 /-- On row `κ + 1 + m` the left side, with the verifier's term of the constant column, is
 `Σ_y eq(r, y) ρ_m(u, w, y)` lane by lane: `X_{m+1}` at the point `r`. -/
@@ -421,60 +590,40 @@ theorem ringLeft_evalA (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (m : Fin s)
         (List.ofFn r)) z (κ + 1 + m) l +
         colWeight (cs c) r m (fun _ => false) * ι (cells u l) =
       ∑ y, eqVal (cube y) r *
-        ι (cells (laneRowVal rtT ((L c).toLayout q) (cs c) m u w y) l) := by
-  have block : ∀ k : Fin (2 ^ ℓ₁), ∑ y, eqVal (cube y) r *
-      ι (cells (laneEntry rtT ((L c).toLayout q) (cs c) m y k * w k) l) =
-        mul (2 ^ ℓ₀) (laneForm L cs c (List.ofFn r) m k) (fun h => z (2 ^ ℓ₀ * k + h)) l :=
-    fun k => by
-      have each : ∀ y, eqVal (cube y) r *
-          ι (cells (laneEntry rtT ((L c).toLayout q) (cs c) m y k * w k) l) =
-            mul (2 ^ ℓ₀) (fun i => eqVal (cube y) r *
-              ι (conjugate (2 ^ ℓ₀) (entryCells (L c) (cs c) m y k) i))
-                (fun h => ι (cells (w k) h)) l := fun y => by
-        rw [cells_mul _ _ lane,
-          mul_congr_left lane (fun i hi => cells_laneEntry (L c) (cs c) m y k hi), ringMul_map,
-          mul_smul_left]
-      rw [sum_congr rfl fun y _ => each y, ← mul_sum_left,
-        mul_congr_right _ _ _ fun h lt => hz k h lt]
-      refine mul_congr_left lane (fun i hi => ?_) _
-      rw [laneForm_point L cs c r m k hi, conjugate_sum]
-      refine sum_congr rfl fun y _ => ?_
-      rw [conjugate_smul, conjugate_map]
-  have rhs : ∀ y, eqVal (cube y) r * ι (cells (laneRowVal rtT ((L c).toLayout q) (cs c) m u w y) l) =
-      eqVal (cube y) r * ι ((cs c).M m y fun _ => false) * ι (cells u l) +
-        ∑ k, eqVal (cube y) r * ι (cells (laneEntry rtT ((L c).toLayout q) (cs c) m y k * w k) l) :=
-    fun y => by
-      rw [laneRowVal, cells_add, cells_algebraMap_mul, cells_sum, map_add, map_sum, _root_.map_mul,
-        mul_add, mul_sum]
-      ring
-  simp only [rhs, sum_add_distrib]
-  rw [sum_comm, add_comm]
-  congr 1
-  · rw [colWeight, sum_mul]
-  · simp only [block]
-    simp only [ringLeft, form_evalA]
-    rw [← Fin.sum_univ_eq_sum_range (fun j => mul (2 ^ ℓ₀) (laneForm L cs c (List.ofFn r) m j)
-      (fun h => z (2 ^ ℓ₀ * j + h)) l)]
+        ι (cells (laneRowVal rtT ((L c).toLayout q) (cs c) m u w y) l) :=
+  ringLeft_evalABase 3 A L cs bound table lookups rowVars layout c r m u hz lane
 
-theorem right_commit (v : ClaimValues (ZMod q) E) {e : ℕ} (row : e < κ) (l : ℕ) :
-    (params (E := E) A L cs bound table lookups rowVars layout).right v e l = ι (v.commitment e l) := by
-  rw [Params.right, ite_eq_left (show e < (params (E := E) A L cs bound table lookups
+theorem right_commitBase (v : ClaimValues (ZMod q) E) {e : ℕ} (row : e < κ) (l : ℕ) :
+    (paramsBase radix (E := E) A L cs bound table lookups rowVars layout).right v e l = ι (v.commitment e l) := by
+  rw [Params.right, ite_eq_left (show e < (paramsBase radix (E := E) A L cs bound table lookups
     rowVars layout).rows from row)]
 
-theorem right_evalK (v : ClaimValues (ZMod q) E) :
-    (params (E := E) A L cs bound table lookups rowVars layout).right v κ = v.evalK := by
-  rw [Params.right, ite_eq_right (show ¬ κ < (params (E := E) A L cs bound table lookups
-    rowVars layout).rows from lt_irrefl κ), ite_eq_left (show κ = (params (E := E) A L cs bound
+theorem right_commit (v : ClaimValues (ZMod q) E) {e : ℕ} (row : e < κ) (l : ℕ) :
+    (params (E := E) A L cs bound table lookups rowVars layout).right v e l = ι (v.commitment e l) :=
+  right_commitBase 3 A L cs bound table lookups rowVars layout v row l
+
+theorem right_evalKBase (v : ClaimValues (ZMod q) E) :
+    (paramsBase radix (E := E) A L cs bound table lookups rowVars layout).right v κ = v.evalK := by
+  rw [Params.right, ite_eq_right (show ¬ κ < (paramsBase radix (E := E) A L cs bound table lookups
+    rowVars layout).rows from lt_irrefl κ), ite_eq_left (show κ = (paramsBase radix (E := E) A L cs bound
     table lookups rowVars layout).rows from rfl)]
 
-theorem right_evalA (v : ClaimValues (ZMod q) E) (m : ℕ) :
-    (params (E := E) A L cs bound table lookups rowVars layout).right v (κ + 1 + m) = v.evalA m := by
-  rw [Params.right, ite_eq_right (show ¬ κ + 1 + m < (params (E := E) A L cs bound table
+theorem right_evalK (v : ClaimValues (ZMod q) E) :
+    (params (E := E) A L cs bound table lookups rowVars layout).right v κ = v.evalK :=
+  right_evalKBase 3 A L cs bound table lookups rowVars layout v
+
+theorem right_evalABase (v : ClaimValues (ZMod q) E) (m : ℕ) :
+    (paramsBase radix (E := E) A L cs bound table lookups rowVars layout).right v (κ + 1 + m) = v.evalA m := by
+  rw [Params.right, ite_eq_right (show ¬ κ + 1 + m < (paramsBase radix (E := E) A L cs bound table
     lookups rowVars layout).rows by change ¬ κ + 1 + m < κ; omega), ite_eq_right (show κ + 1 + m ≠
-    (params (E := E) A L cs bound table lookups rowVars layout).rows by change κ + 1 + m ≠ κ; omega)]
+    (paramsBase radix (E := E) A L cs bound table lookups rowVars layout).rows by change κ + 1 + m ≠ κ; omega)]
   congr 1
   change κ + 1 + m - κ - 1 = m
   omega
+
+theorem right_evalA (v : ClaimValues (ZMod q) E) (m : ℕ) :
+    (params (E := E) A L cs bound table lookups rowVars layout).right v (κ + 1 + m) = v.evalA m :=
+  right_evalABase 3 A L cs bound table lookups rowVars layout v m
 
 end Left
 
@@ -590,6 +739,39 @@ local notation "ι" => algebraMap (ZMod q) E
 /-- The ring twist of `X^{2^ℓ₀} + 1` (`Protocols.negaRingTwist`). -/
 local notation "rtT" => negaRingTwist q (2 ^ ℓ₀)
 
+theorem claim_ringsBase (st : Statement (paramsBase radix (E := E) A L cs bound table lookups rowVars layout))
+    (W : ℕ → ZMod q) (holds : Relation (paramsBase radix A L cs bound table lookups rowVars layout) st W)
+    (c : Fin n) (r : Fin (ℓ₀ + ℓ₁) → E) (point : (st c).point = List.ofFn r) :
+    (∀ e (row : e < κ), ∀ l < 2 ^ ℓ₀,
+      cells ((A *ᵥ sliceWitness W (layout.witness c)) ⟨e, row⟩) l = (st c).commitment e l) ∧
+    (∀ h < 2 ^ ℓ₀, (st c).evalK h =
+      mul (2 ^ ℓ₀) (conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))))
+        (fun h => ∑ x, eqVal (cube x) (fun j => r (Fin.natAdd ℓ₀ j)) *
+          ι (cells (sliceWitness (lv := ℓ₀) W (layout.witness c) (binEquiv ℓ₁ x)) h)) h) ∧
+    ∀ (u : NegaQ q (2 ^ ℓ₀)) (k : Fin s), ∀ h < 2 ^ ℓ₀, (st c).evalA k h +
+      colWeight (cs c) r k (fun _ => false) * ι (cells u h) =
+        ∑ y, eqVal (cube y) r * ι (cells (laneRowVal rtT ((L c).toLayoutBase radix q) (cs c) k u
+          (sliceWitness W (layout.witness c)) y) h) := by
+  obtain ⟨rings, -, -⟩ := holds c
+  have hz : ∀ (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ →
+      sliceOf W (layout.witness c) (2 ^ ℓ₀ * j + h) =
+        ι (cells (sliceWitness (lv := ℓ₀) W (layout.witness c) j) h) := fun j h lane => by
+    rw [sliceOf, sliceWitness, cells_cf_symm _ lane]
+  simp only [point] at rings
+  refine ⟨fun e row l lane => (algebraMap (ZMod q) E).injective ?_, fun h lane => ?_,
+    fun u k h lane => ?_⟩
+  · have ring := rings e (by change e < κ + 1 + s; omega) l lane
+    have left := ringLeft_commitBase radix A L cs bound table lookups rowVars layout c (List.ofFn r) hz row
+      lane
+    exact left.symm.trans (ring.trans (right_commitBase radix A L cs bound table lookups rowVars layout _ row l))
+  · have ring := rings κ (by change κ < κ + 1 + s; omega) h lane
+    rw [right_evalKBase] at ring
+    exact ring.symm.trans (ringLeft_evalKBase radix A L cs bound table lookups rowVars layout c r hz h)
+  · have ring := rings (κ + 1 + k) (by change κ + 1 + (k : ℕ) < κ + 1 + s; omega) h lane
+    rw [right_evalABase] at ring
+    rw [← ring]
+    exact ringLeft_evalABase radix A L cs bound table lookups rowVars layout c r k u hz lane
+
 /-- The ring equations of any claim `c` at its named point `r`, for the witness `w` that its
 slice of `W` holds: the named commitment is `A w`, `Eval_K` is `conjugate(eq(r_lo, ·))` times the
 witness claim, and each `Eval_A` with the verifier's term of the constant column at any `u` is the
@@ -606,42 +788,21 @@ theorem claim_rings (st : Statement (params (E := E) A L cs bound table lookups 
     ∀ (u : NegaQ q (2 ^ ℓ₀)) (k : Fin s), ∀ h < 2 ^ ℓ₀, (st c).evalA k h +
       colWeight (cs c) r k (fun _ => false) * ι (cells u h) =
         ∑ y, eqVal (cube y) r * ι (cells (laneRowVal rtT ((L c).toLayout q) (cs c) k u
-          (sliceWitness W (layout.witness c)) y) h) := by
-  obtain ⟨rings, -, -⟩ := holds c
-  have hz : ∀ (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ →
-      sliceOf W (layout.witness c) (2 ^ ℓ₀ * j + h) =
-        ι (cells (sliceWitness (lv := ℓ₀) W (layout.witness c) j) h) := fun j h lane => by
-    rw [sliceOf, sliceWitness, cells_cf_symm _ lane]
-  simp only [point] at rings
-  refine ⟨fun e row l lane => (algebraMap (ZMod q) E).injective ?_, fun h lane => ?_,
-    fun u k h lane => ?_⟩
-  · have ring := rings e (by change e < κ + 1 + s; omega) l lane
-    have left := ringLeft_commit A L cs bound table lookups rowVars layout c (List.ofFn r) hz row
-      lane
-    exact left.symm.trans (ring.trans (right_commit A L cs bound table lookups rowVars layout _ row l))
-  · have ring := rings κ (by change κ < κ + 1 + s; omega) h lane
-    rw [right_evalK] at ring
-    exact ring.symm.trans (ringLeft_evalK A L cs bound table lookups rowVars layout c r hz h)
-  · have ring := rings (κ + 1 + k) (by change κ + 1 + (k : ℕ) < κ + 1 + s; omega) h lane
-    rw [right_evalA] at ring
-    rw [← ring]
-    exact ringLeft_evalA A L cs bound table lookups rowVars layout c r k u hz lane
+          (sliceWitness W (layout.witness c)) y) h) :=
+  claim_ringsBase 3 A L cs bound table lookups rowVars layout st W holds c r point
 
-/-- Soundness of a claim with a table: `Relation` and the claim's check give DR-030's relation
-`LaneAccRel` at the claim's bound for the witness that its slice of `W` holds, for an accumulator
-whose witness multiplier is `g · eq(r_lo, ·)`. -/
-theorem claim_sound (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (ℓ₀ + ℓ₁) s (2 ^ ℓ₀) ν t)
-    (g : Fin n → E) (st : Statement (params (E := E) A L cs bound table lookups rowVars layout))
+theorem claim_soundBase (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (ℓ₀ + ℓ₁) s (2 ^ ℓ₀) ν t)
+    (g : Fin n → E) (st : Statement (paramsBase radix (E := E) A L cs bound table lookups rowVars layout))
     (W : ℕ → ZMod q) (fits : ∀ c, 2 ^ ℓ₀ * 2 ^ ℓ₁ ≤ 2 ^ (layout.witness c).vars)
-    (holds : Relation (params A L cs bound table lookups rowVars layout) st W) (c : Fin n)
+    (holds : Relation (paramsBase radix A L cs bound table lookups rowVars layout) st W) (c : Fin n)
     (tab : table c = true)
     (hG : ∀ t, (inst c).G 0 t = g c * eqAt (List.ofFn fun i => (inst c).r (Fin.castAdd ℓ₁ i)) t)
     (check : ClaimCheck bE (cs c) (inst c) (g c) (st c)) :
-    LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayout q) (negaNorm q (2 ^ ℓ₀)) A (cs c) (bound c)
+    LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayoutBase radix q) (negaNorm q (2 ^ ℓ₀)) A (cs c) (bound c)
       (inst c) (sliceWitness W (layout.witness c)) := by
   obtain ⟨-, -, cellsIn⟩ := holds c
   obtain ⟨commit, point, stacked⟩ := check
-  obtain ⟨hcm, hK, hA⟩ := claim_rings A L cs bound table lookups rowVars layout st W holds c
+  obtain ⟨hcm, hK, hA⟩ := claim_ringsBase radix A L cs bound table lookups rowVars layout st W holds c
     (inst c).r point
   refine ⟨funext fun e => eq_of_cells fun l lane =>
     (hcm e e.isLt l lane).trans (commit e e.isLt l lane), ?_, ?_⟩
@@ -661,10 +822,35 @@ theorem claim_sound (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (
     change cabs (W ((layout.witness c).offset + (2 ^ ℓ₀ * j + h))) ≤ bound c
     rw [equal]
     exact cabs_tableValue v_lt
-  · have named := named_eq bE (binEquiv ℓ₁) ((L c).toLayout q) (cs c) (st c) (inst c) (g c)
+  · have named := named_eq bE (binEquiv ℓ₁) ((L c).toLayoutBase radix q) (cs c) (st c) (inst c) (g c)
       (sliceWitness W (layout.witness c)) hG hK (hA (inst c).u)
     simp only [named] at stacked
     exact stacked
+
+/-- Soundness of a claim with a table: `Relation` and the claim's check give DR-030's relation
+`LaneAccRel` at the claim's bound for the witness that its slice of `W` holds, for an accumulator
+whose witness multiplier is `g · eq(r_lo, ·)`. -/
+theorem claim_sound (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (ℓ₀ + ℓ₁) s (2 ^ ℓ₀) ν t)
+    (g : Fin n → E) (st : Statement (params (E := E) A L cs bound table lookups rowVars layout))
+    (W : ℕ → ZMod q) (fits : ∀ c, 2 ^ ℓ₀ * 2 ^ ℓ₁ ≤ 2 ^ (layout.witness c).vars)
+    (holds : Relation (params A L cs bound table lookups rowVars layout) st W) (c : Fin n)
+    (tab : table c = true)
+    (hG : ∀ t, (inst c).G 0 t = g c * eqAt (List.ofFn fun i => (inst c).r (Fin.castAdd ℓ₁ i)) t)
+    (check : ClaimCheck bE (cs c) (inst c) (g c) (st c)) :
+    LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayout q) (negaNorm q (2 ^ ℓ₀)) A (cs c) (bound c)
+      (inst c) (sliceWitness W (layout.witness c)) :=
+  claim_soundBase 3 bE A L cs bound table lookups rowVars layout inst g st W fits holds c tab hG check
+
+theorem claims_soundBase (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (ℓ₀ + ℓ₁) s (2 ^ ℓ₀) ν t)
+    (g : Fin n → E) (st : Statement (paramsBase radix (E := E) A L cs bound table lookups rowVars layout))
+    (W : ℕ → ZMod q) (wf : WellFormed (paramsBase radix (E := E) A L cs bound table lookups rowVars layout))
+    (holds : Relation (paramsBase radix A L cs bound table lookups rowVars layout) st W)
+    (hG : ∀ c t, (inst c).G 0 t = g c * eqAt (List.ofFn fun i => (inst c).r (Fin.castAdd ℓ₁ i)) t)
+    (c : Fin n) (tab : table c = true) (check : ClaimCheck bE (cs c) (inst c) (g c) (st c)) :
+    LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayoutBase radix q) (negaNorm q (2 ^ ℓ₀)) A (cs c) (bound c)
+      (inst c) (sliceWitness W (layout.witness c)) :=
+  claim_soundBase radix bE A L cs bound table lookups rowVars layout inst g st W wf.blocks_fit holds c tab
+    (hG c) check
 
 /-- Soundness of the claims with a table on a well-formed layout: `Relation` and a claim's check
 give `LaneAccRel` at its bound for the witness of its slice of `W`, for an accumulator whose
@@ -677,8 +863,7 @@ theorem claims_sound (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ 
     (c : Fin n) (tab : table c = true) (check : ClaimCheck bE (cs c) (inst c) (g c) (st c)) :
     LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayout q) (negaNorm q (2 ^ ℓ₀)) A (cs c) (bound c)
       (inst c) (sliceWitness W (layout.witness c)) :=
-  claim_sound bE A L cs bound table lookups rowVars layout inst g st W wf.blocks_fit holds c tab
-    (hG c) check
+  claims_soundBase 3 bE A L cs bound table lookups rowVars layout inst g st W wf holds hG c tab check
 
 end Sound
 
@@ -691,6 +876,23 @@ local notation "ι" => algebraMap (ZMod q) E
 
 /-- The ring twist of `X^{2^ℓ₀} + 1` (`Protocols.negaRingTwist`). -/
 local notation "rtT" => negaRingTwist q (2 ^ ℓ₀)
+
+noncomputable def honestValuesBase (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (cm : Fin κ → NegaQ q (2 ^ ℓ₀))
+    (r : Fin (ℓ₀ + ℓ₁) → E) (u : NegaQ q (2 ^ ℓ₀)) (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) :
+    ClaimValues (ZMod q) E where
+  commitment e h := if row : e < κ then cells (cm ⟨e, row⟩) h else 0
+  publicInput _ := 0
+  point := List.ofFn r
+  evalK :=
+    mul (2 ^ ℓ₀) (conjugate (2 ^ ℓ₀) (eqAt (List.ofFn fun i => r (Fin.castAdd ℓ₁ i))))
+      (fun h => ∑ x, eqVal (cube x) (fun j => r (Fin.natAdd ℓ₀ j)) *
+        ι (cells (w (binEquiv ℓ₁ x)) h))
+  evalA m h :=
+    if hm : m < s then
+      ∑ y, eqVal (cube y) r * ι (cells (laneRowVal rtT (L.toLayoutBase radix q) cs ⟨m, hm⟩ u w y) h) -
+        colWeight cs r ⟨m, hm⟩ (fun _ => false) * ι (cells u h)
+    else 0
 
 /-- The values that the honest prover names for a claim with layout `L`, commitment `cm`, point
 `r`, slack `u` and witness `w`: `cm`, the point `r`,
@@ -714,6 +916,30 @@ noncomputable def honestValues (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
         colWeight cs r ⟨m, hm⟩ (fun _ => false) * ι (cells u h)
     else 0
 
+theorem honestValuesBase_three :
+    honestValuesBase (q := q) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s)
+      (E := E) (κ := κ) 3 = honestValues := rfl
+
+theorem claimCheck_honestBase (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (NegaQ q (2 ^ ℓ₀)))
+    (L : SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s) (γ : ℕ)
+    (inst : StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (ℓ₀ + ℓ₁) s (2 ^ ℓ₀) ν t) (g : E)
+    (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀))
+    (hG : ∀ t, inst.G 0 t = g * eqAt (List.ofFn fun i => inst.r (Fin.castAdd ℓ₁ i)) t)
+    (rel : LaneAccRel bE rtT (binEquiv ℓ₁) (L.toLayoutBase radix q) (negaNorm q (2 ^ ℓ₀)) A cs γ inst w) :
+    ClaimCheck bE cs inst g (honestValuesBase radix L cs inst.cm inst.r inst.u w) := by
+  have hA : ∀ (k : Fin s), ∀ h < 2 ^ ℓ₀, (honestValuesBase radix L cs inst.cm inst.r inst.u w).evalA k h +
+      colWeight cs inst.r k (fun _ => false) * ι (cells inst.u h) =
+        ∑ y, eqVal (cube y) inst.r *
+          ι (cells (laneRowVal rtT (L.toLayoutBase radix q) cs k inst.u w y) h) := fun k h _ => by
+    simp only [honestValuesBase, dite_eq_left k.isLt, Fin.eta]
+    exact sub_add_cancel _ _
+  refine ⟨fun e row h _ => ?_, rfl, ?_⟩
+  · simp only [honestValuesBase, dite_eq_left row]
+  · have named := named_eq bE (binEquiv ℓ₁) (L.toLayoutBase radix q) cs
+      (honestValuesBase radix L cs inst.cm inst.r inst.u w) inst g w hG (fun h _ => rfl) hA
+    simp only [named]
+    exact rel.2.2
+
 /-- The honest values of an accumulator whose witness is in `LaneAccRel` pass its check, for a
 witness multiplier `g · eq(r_lo, ·)`. -/
 theorem claimCheck_honest (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (NegaQ q (2 ^ ℓ₀)))
@@ -722,36 +948,22 @@ theorem claimCheck_honest (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (NegaQ q (2 ^ 
     (w : Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀))
     (hG : ∀ t, inst.G 0 t = g * eqAt (List.ofFn fun i => inst.r (Fin.castAdd ℓ₁ i)) t)
     (rel : LaneAccRel bE rtT (binEquiv ℓ₁) (L.toLayout q) (negaNorm q (2 ^ ℓ₀)) A cs γ inst w) :
-    ClaimCheck bE cs inst g (honestValues L cs inst.cm inst.r inst.u w) := by
-  have hA : ∀ (k : Fin s), ∀ h < 2 ^ ℓ₀, (honestValues L cs inst.cm inst.r inst.u w).evalA k h +
-      colWeight cs inst.r k (fun _ => false) * ι (cells inst.u h) =
-        ∑ y, eqVal (cube y) inst.r *
-          ι (cells (laneRowVal rtT (L.toLayout q) cs k inst.u w y) h) := fun k h _ => by
-    simp only [honestValues, dite_eq_left k.isLt, Fin.eta]
-    exact sub_add_cancel _ _
-  refine ⟨fun e row h _ => ?_, rfl, ?_⟩
-  · simp only [honestValues, dite_eq_left row]
-  · have named := named_eq bE (binEquiv ℓ₁) (L.toLayout q) cs
-      (honestValues L cs inst.cm inst.r inst.u w) inst g w hG (fun h _ => rfl) hA
-    simp only [named]
-    exact rel.2.2
+    ClaimCheck bE cs inst g (honestValues L cs inst.cm inst.r inst.u w) :=
+  claimCheck_honestBase 3 bE A L cs γ inst g w hG rel
 
 variable (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (NegaQ q (2 ^ ℓ₀)))
   (L : Fin n → SpanLayout ℓz (2 ^ ℓ₁) (2 ^ ℓ₀)) (cs : Fin n → FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
   (bound : Fin n → ℕ) (table : Fin n → Bool) (lookups rowVars : ℕ) (layout : Layout n)
 
-/-- Completeness: for claims with commitments `cm c = A w_c`, points `r c` and slacks `u c`, whose
-witnesses with a table are within their bounds, and a table `W` that holds each witness on its
-claim's slice, the honest values satisfy `Relation`. -/
-theorem claims_complete (cm : Fin n → Fin κ → NegaQ q (2 ^ ℓ₀)) (r : Fin n → Fin (ℓ₀ + ℓ₁) → E)
+theorem claims_completeBase (cm : Fin n → Fin κ → NegaQ q (2 ^ ℓ₀)) (r : Fin n → Fin (ℓ₀ + ℓ₁) → E)
     (u : Fin n → NegaQ q (2 ^ ℓ₀)) (w : Fin n → Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (W : ℕ → ZMod q)
     (fits : ∀ c, 2 ^ ℓ₀ * 2 ^ ℓ₁ ≤ 2 ^ (layout.witness c).vars)
     (commit : ∀ c, A *ᵥ w c = cm c)
     (norm : ∀ c, table c = true → (negaNorm q (2 ^ ℓ₀)).vecNorm (w c) ≤ bound c)
     (holds : ∀ c, ∀ y < 2 ^ (layout.witness c).vars,
       W ((layout.witness c).offset + y) = witnessCell (w c) y) :
-    Relation (params A L cs bound table lookups rowVars layout)
-      (fun c => honestValues (L c) (cs c) (cm c) (r c) (u c) (w c)) W := by
+    Relation (paramsBase radix A L cs bound table lookups rowVars layout)
+      (fun c => honestValuesBase radix (L c) (cs c) (cm c) (r c) (u c) (w c)) W := by
   have hz : ∀ c (j : Fin (2 ^ ℓ₁)) (h : ℕ), h < 2 ^ ℓ₀ →
       sliceOf W (layout.witness c) (2 ^ ℓ₀ * j + h) = ι (cells (w c j) h) := fun c j h lane => by
     have cell : 2 ^ ℓ₀ * (j : ℕ) + h < 2 ^ (layout.witness c).vars := by
@@ -765,22 +977,36 @@ theorem claims_complete (cm : Fin n → Fin κ → NegaQ q (2 ^ ℓ₀)) (r : Fi
   · change e < κ + 1 + s at e_lt
     change l < 2 ^ ℓ₀ at lane
     rcases lt_trichotomy e κ with row | same | above
-    · refine (ringLeft_commit A L cs bound table lookups rowVars layout c _ (hz c) row lane).trans ?_
-      rw [right_commit A L cs bound table lookups rowVars layout _ row]
-      simp only [honestValues, dite_eq_left row, commit c]
+    · refine (ringLeft_commitBase radix A L cs bound table lookups rowVars layout c _ (hz c) row lane).trans ?_
+      rw [right_commitBase radix A L cs bound table lookups rowVars layout _ row]
+      simp only [honestValuesBase, dite_eq_left row, commit c]
     · rw [same]
-      exact (ringLeft_evalK A L cs bound table lookups rowVars layout c (r c) (hz c) l).trans
-        (congrFun (right_evalK A L cs bound table lookups rowVars layout
-          (honestValues (L c) (cs c) (cm c) (r c) (u c) (w c))) l).symm
+      exact (ringLeft_evalKBase radix A L cs bound table lookups rowVars layout c (r c) (hz c) l).trans
+        (congrFun (right_evalKBase radix A L cs bound table lookups rowVars layout
+          (honestValuesBase radix (L c) (cs c) (cm c) (r c) (u c) (w c))) l).symm
     · obtain ⟨m, rfl⟩ : ∃ m, e = κ + 1 + m := ⟨e - κ - 1, by omega⟩
       have m_lt : m < s := by omega
-      have left := ringLeft_evalA A L cs bound table lookups rowVars layout c (r c) ⟨m, m_lt⟩
+      have left := ringLeft_evalABase radix A L cs bound table lookups rowVars layout c (r c) ⟨m, m_lt⟩
         (u c) (hz c) lane
-      refine (eq_sub_of_add_eq left).trans (Eq.trans ?_ (congrFun (right_evalA A L cs bound table
-        lookups rowVars layout (honestValues (L c) (cs c) (cm c) (r c) (u c) (w c)) m) l).symm)
-      simp only [honestValues, dite_eq_left m_lt]
+      refine (eq_sub_of_add_eq left).trans (Eq.trans ?_ (congrFun (right_evalABase radix A L cs bound table
+        lookups rowVars layout (honestValuesBase radix (L c) (cs c) (cm c) (r c) (u c) (w c)) m) l).symm)
+      simp only [honestValuesBase, dite_eq_left m_lt]
   · obtain ⟨v, v_lt, equal⟩ := exists_tableValue (cabs_witnessCell (w c) (norm c tab) y)
     exact ⟨v, v_lt, (holds c y cell).trans equal⟩
+
+/-- Completeness: for claims with commitments `cm c = A w_c`, points `r c` and slacks `u c`, whose
+witnesses with a table are within their bounds, and a table `W` that holds each witness on its
+claim's slice, the honest values satisfy `Relation`. -/
+theorem claims_complete (cm : Fin n → Fin κ → NegaQ q (2 ^ ℓ₀)) (r : Fin n → Fin (ℓ₀ + ℓ₁) → E)
+    (u : Fin n → NegaQ q (2 ^ ℓ₀)) (w : Fin n → Fin (2 ^ ℓ₁) → NegaQ q (2 ^ ℓ₀)) (W : ℕ → ZMod q)
+    (fits : ∀ c, 2 ^ ℓ₀ * 2 ^ ℓ₁ ≤ 2 ^ (layout.witness c).vars)
+    (commit : ∀ c, A *ᵥ w c = cm c)
+    (norm : ∀ c, table c = true → (negaNorm q (2 ^ ℓ₀)).vecNorm (w c) ≤ bound c)
+    (holds : ∀ c, ∀ y < 2 ^ (layout.witness c).vars,
+      W ((layout.witness c).offset + y) = witnessCell (w c) y) :
+    Relation (params A L cs bound table lookups rowVars layout)
+      (fun c => honestValues (L c) (cs c) (cm c) (r c) (u c) (w c)) W :=
+  claims_completeBase 3 A L cs bound table lookups rowVars layout cm r u w W fits commit norm holds
 
 end Complete
 
@@ -796,9 +1022,8 @@ variable {q : ℕ} [Fact q.Prime] {E : Type} [Field E] [Fintype E] [DecidableEq 
 local notation "rtT" => negaRingTwist q (2 ^ ℓ₀)
 
 omit [Fintype E] [DecidableEq E] in
-/-- The counts of a slice below `q` cells are nonzero in `F_q`. -/
-theorem countsNonzero_params (small : ∀ c, 2 ^ (layout.witness c).vars < q) :
-    CountsNonzero (params (E := E) A L cs bound table lookups rowVars layout) := by
+theorem countsNonzero_paramsBase (small : ∀ c, 2 ^ (layout.witness c).vars < q) :
+    CountsNonzero (paramsBase radix (E := E) A L cs bound table lookups rowVars layout) := by
   intro c _ count positive le
   rw [Ne, ZMod.natCast_eq_zero_iff]
   intro divides
@@ -806,6 +1031,17 @@ theorem countsNonzero_params (small : ∀ c, 2 ^ (layout.witness c).vars < q) :
   have := small c
   change count ≤ 2 ^ (layout.witness c).vars at le
   omega
+
+omit [Fintype E] [DecidableEq E] in
+/-- The counts of a slice below `q` cells are nonzero in `F_q`. -/
+theorem countsNonzero_params (small : ∀ c, 2 ^ (layout.witness c).vars < q) :
+    CountsNonzero (params (E := E) A L cs bound table lookups rowVars layout) :=
+  countsNonzero_paramsBase 3 A L cs bound table lookups rowVars layout small
+
+omit [Fintype E] in
+noncomputable def laneVerifierBase (columnVars zeros : ℕ) :
+    VerifierData (paramsBase radix (E := E) A L cs bound table lookups rowVars layout) :=
+  ⟨matrixPass _ (laneRowsBase radix L cs) Fin.val, columnVars, zeros⟩
 
 omit [Fintype E] in
 /-- The verifier's data for the runs' claims. Its matrix part is `matrixPass`, one pass over each
@@ -815,12 +1051,44 @@ noncomputable def laneVerifier (columnVars zeros : ℕ) :
     VerifierData (params (E := E) A L cs bound table lookups rowVars layout) :=
   ⟨matrixPass _ (laneRows L cs) Fin.val, columnVars, zeros⟩
 
+omit [Fintype E] in
+theorem laneVerifierBase_three :
+    laneVerifierBase (E := E) 3 A L cs bound table lookups rowVars layout =
+      laneVerifier A L cs bound table lookups rowVars layout := rfl
+
+theorem matrixSpec_laneVerifierBase (columnVars zeros : ℕ) :
+    MatrixSpec (laneVerifierBase radix (E := E) A L cs bound table lookups rowVars layout columnVars zeros) :=
+  matrixPass_spec _ _ _ (fun _ => rfl) (fun _ _ _ => rfl) columnVars zeros
+
 /-- The verifier's pass computes the matrix part of the honest weights. This is the ported
 `matrixPass_spec`, since each run's matrix weights are the `Matrices.form` of its rows and every
 run has `2^ℓ₁` blocks. -/
 theorem matrixSpec_laneVerifier (columnVars zeros : ℕ) :
     MatrixSpec (laneVerifier (E := E) A L cs bound table lookups rowVars layout columnVars zeros) :=
-  matrixPass_spec _ _ _ (fun _ => rfl) (fun _ _ _ => rfl) columnVars zeros
+  matrixSpec_laneVerifierBase 3 A L cs bound table lookups rowVars layout columnVars zeros
+
+theorem compress_soundBase (columnVars zeros : ℕ)
+    (wf : WellFormed (paramsBase radix (E := E) A L cs bound table lookups rowVars layout))
+    (counts : CountsNonzero (paramsBase radix (E := E) A L cs bound table lookups rowVars layout))
+    (columns : lookups ≤ 2 ^ columnVars) (rows : κ ≤ 2 ^ rowVars)
+    (key_fits : ∀ c, (layout.witness c).vars - ℓ₀ ≤ layout.keyBlockVars)
+    (S : Strategy (Option (Option (Statement (paramsBase radix (E := E) A L cs bound table lookups rowVars layout) ×
+      (ℕ → ZMod q))))) (Q : ℕ) :
+    prob S (restore (game (laneVerifierBase radix (E := E) A L cs bound table lookups rowVars layout columnVars
+      zeros)) Q [])
+      (fun res => ¬ ∀ a, res = some a → ∀ o, a = some o →
+        ∀ (inst : Fin n → StackAccInst (NegaQ q (2 ^ ℓ₀)) E κ (ℓ₀ + ℓ₁) s (2 ^ ℓ₀) ν t)
+          (g : Fin n → E),
+          (∀ c t, (inst c).G 0 t = g c * eqAt (List.ofFn fun i => (inst c).r (Fin.castAdd ℓ₁ i)) t) →
+          ∀ c, table c = true → ClaimCheck bE (cs c) (inst c) (g c) (o.1 c) →
+            LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayoutBase radix q) (negaNorm q (2 ^ ℓ₀)) A (cs c)
+              (bound c) (inst c) (sliceWitness o.2 (layout.witness c))) ≤
+      Q * error (laneVerifierBase radix (E := E) A L cs bound table lookups rowVars layout columnVars zeros) :=
+  (prob_mono S _ fun _ bad good => bad fun a ha o ho inst g hG c tab check =>
+    claims_soundBase radix bE A L cs bound table lookups rowVars layout inst g o.1 o.2 wf (good a ha o ho) hG
+      c tab check).trans (soundness _ wf counts
+        (matrixSpec_laneVerifierBase radix A L cs bound table lookups rowVars layout columnVars zeros) columns rows
+        key_fits S Q)
 
 /-- The argument's soundness for the claims with ideal Akita openings: a prover with `Q` oracle
 queries in the state-restoration experiment names an accepted proof whose claims with a table pass
@@ -843,11 +1111,7 @@ theorem compress_sound (columnVars zeros : ℕ)
             LaneAccRel bE rtT (binEquiv ℓ₁) ((L c).toLayout q) (negaNorm q (2 ^ ℓ₀)) A (cs c)
               (bound c) (inst c) (sliceWitness o.2 (layout.witness c))) ≤
       Q * error (laneVerifier (E := E) A L cs bound table lookups rowVars layout columnVars zeros) :=
-  (prob_mono S _ fun _ bad good => bad fun a ha o ho inst g hG c tab check =>
-    claims_sound bE A L cs bound table lookups rowVars layout inst g o.1 o.2 wf (good a ha o ho) hG
-      c tab check).trans (soundness _ wf counts
-        (matrixSpec_laneVerifier A L cs bound table lookups rowVars layout columnVars zeros) columns rows
-        key_fits S Q)
+  compress_soundBase 3 bE A L cs bound table lookups rowVars layout columnVars zeros wf counts columns rows key_fits S Q
 
 end Game
 
@@ -889,6 +1153,33 @@ theorem toLaneAcc_G_zero (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
   simp only [first, rest, last, mul_zero, sum_const_zero, add_zero, lo, laneScale]
   ring
 
+theorem claims_decideBase (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
+    (A : Matrix (Fin κ) (Fin (2 ^ ℓ₁)) (RqC q (2 ^ ℓ₀))) (L : Fin n → LaneLayoutC ℓz (2 ^ ℓ₁) (2 ^ ℓ₀))
+    (cs : Fin n → FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s) (bound : Fin n → ℕ) (table : Fin n → Bool)
+    (lookups rowVars : ℕ)
+    (layout : Layout n) (a : Fin n → LaneAccC (RqC q (2 ^ ℓ₀)) (Fq2 q r) κ ℓ₀ ℓ₁ s ℓ₂ t (2 ^ ℓ₀))
+    (st : Statement (paramsBase radix (E := Fq2 q r) (A.map RqC.toRq) (fun c => (L c).span)
+      (fun c => (cs c).toSpec.priv (cs c).pubSet) bound table lookups rowVars layout))
+    (W : ℕ → ZMod q)
+    (wf : WellFormed (paramsBase radix (E := Fq2 q r) (A.map RqC.toRq) (fun c => (L c).span)
+      (fun c => (cs c).toSpec.priv (cs c).pubSet) bound table lookups rowVars layout))
+    (holds : Relation (paramsBase radix (A.map RqC.toRq) (fun c => (L c).span)
+      (fun c => (cs c).toSpec.priv (cs c).pubSet) bound table lookups rowVars layout) st W)
+    (c : Fin n) (tab : table c = true)
+    (check : ClaimCheck bF ((cs c).toSpec.priv (cs c).pubSet)
+      (toLaneAcc (binEquiv ℓ₀) bits (a c)) (laneScale bits (a c)) (st c)) :
+    laneDecideBase radix (L c) (binEquiv ℓ₀) bits (cs c) A (bound c) (a c)
+      (sliceWitnessC W (layout.witness c)) = true := by
+  rw [laneDecideBase_iff]
+  have same : (fun j => RqC.toRq (sliceWitnessC (lv := ℓ₀) W (layout.witness c) j)) =
+      sliceWitness W (layout.witness c) :=
+    funext fun j => toRq_sliceWitnessC (lv := ℓ₀) (ℓ₁ := ℓ₁) W _ j
+  rw [same]
+  exact claims_soundBase radix bF (A.map RqC.toRq) (fun c => (L c).span)
+    (fun c => (cs c).toSpec.priv (cs c).pubSet) bound table lookups rowVars layout
+    (fun c => toLaneAcc (binEquiv ℓ₀) bits (a c)) (fun c => laneScale bits (a c)) st W wf holds
+    (fun c => toLaneAcc_G_zero bits (a c)) c tab check
+
 /-- The final check of each claim with a table: `Relation` and its check against the executable
 accumulator `a c`, with the coefficient slots `binEquiv ℓ₀` and the witness multiplier's scalar
 `laneScale`, give `laneDecide` at its bound, for the private CCS of its circuit, its layout and the
@@ -909,16 +1200,8 @@ theorem claims_decide (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
     (check : ClaimCheck bF ((cs c).toSpec.priv (cs c).pubSet)
       (toLaneAcc (binEquiv ℓ₀) bits (a c)) (laneScale bits (a c)) (st c)) :
     laneDecide (L c) (binEquiv ℓ₀) bits (cs c) A (bound c) (a c)
-      (sliceWitnessC W (layout.witness c)) = true := by
-  rw [laneDecide_iff]
-  have same : (fun j => RqC.toRq (sliceWitnessC (lv := ℓ₀) W (layout.witness c) j)) =
-      sliceWitness W (layout.witness c) :=
-    funext fun j => toRq_sliceWitnessC (lv := ℓ₀) (ℓ₁ := ℓ₁) W _ j
-  rw [same]
-  exact claims_sound bF (A.map RqC.toRq) (fun c => (L c).span)
-    (fun c => (cs c).toSpec.priv (cs c).pubSet) bound table lookups rowVars layout
-    (fun c => toLaneAcc (binEquiv ℓ₀) bits (a c)) (fun c => laneScale bits (a c)) st W wf holds
-    (fun c => toLaneAcc_G_zero bits (a c)) c tab check
+      (sliceWitnessC W (layout.witness c)) = true :=
+  claims_decideBase 3 bits A L cs bound table lookups rowVars layout a st W wf holds c tab check
 
 end Decide
 

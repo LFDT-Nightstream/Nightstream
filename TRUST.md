@@ -28,10 +28,16 @@ reference, which agreement theorems equate to the specification, with these exce
 `vectors/circuit/` and `vectors/lane_package/` come from glue that fills each witness batch into
 an array, which no theorem equates to the prover's fill (DR-018, Phases 3e-iii and 6b). Lean checks
 every row on these assignments before it writes.
-`vectors/ivc/` and `vectors/compressed/` come from Rust (DR-018, Phase 7c; DR-028, unit C8), and
-`vectors/poseidon2/v1.json` from `paper/checks/poseidon2_params.py`. Every vector file but
-`params/v1.json`, `ivc/ivc_v1.json`, `compressed/compressed_v1.json` and `poseidon2/v1.json` names
-the theorems behind it, and `formal/scripts/doc_names.py` checks that they exist. DR-027's unit F4
+`vectors/ivc/` and `vectors/compressed/` (except `vectors/compressed/akita_root_descriptors.bin`,
+which Lean emits in `formal/scripts/kind15_root_descriptors.lean`) come from Rust (DR-018, Phase 7c; DR-028, unit C8), and
+`vectors/poseidon2/v1.json` from `paper/checks/poseidon2_params.py`. The rank-16 profile adds
+Lean-emitted suites in `vectors/rq/toom8x4.json`, `vectors/compression_v2_binding/`,
+`vectors/sampler_v2/`, `vectors/params/v2_key28.json`, `vectors/lane_fs_key28/`, and
+`vectors/lane_package_key28/` (using the same checked witness-fill glue as `vectors/lane_package/`),
+all of which carry a top-level `theorems` list. Every vector file that includes a `theorems` list
+(whereas `vectors/kernels.json`, `params/v1.json`, `ivc/ivc_v1.json`, `compressed/compressed_v1.json`,
+`poseidon2/v1.json`, and several older fixture files omit one) has its cited Lean names checked by
+`formal/scripts/doc_names.py`. DR-027's unit F4
 deleted DR-015's step's, DR-020's refresh's and the two-slot IVC's families. DR-030's unit H6e
 deleted the families of DR-027's stacked step on the position cube, its `F'` and its IVC. Both
 deleted the families' exporters and checkers too.
@@ -250,7 +256,7 @@ Each script asserts its own outputs, and paper CI runs them.
 `crates/` is not proved. It is checked by differential testing against `vectors/`. Lean emits every
 family but `ivc/`, `compressed/` and `poseidon2/`, and the Rust tests reproduce every family of v1
 byte for byte, including the cases that must be rejected. Python implementations independent of
-Lean's executable code check every family, v1's `rq/`, `lane_fs/`, `lane_run/`, `golden/`,
+Lean's executable code check every family, v1's `rq/`, `ccs/`, `lane_fs/`, `lane_run/`, `golden/`,
 `lane_golden/`, `circuit/`, `lane_package/`, `ivc/` and `compressed/`
 (`vectors/*_check.py`), and `paper/checks/v1_security.py` checks `params`. `compressed_check.py`
 checks every check that needs no transcript and treats Akita's bytes as opaque. `lane_package_check.py`
@@ -297,6 +303,90 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 `tests::lane_ivc::ivc_lane_three_steps_at_v1` and `tests::lane_ivc::ivc_lane_cap_at_v1`), the IVC
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
+
+### Compressed final proof lifecycle and profile gates
+
+[`CompressedLifecycleProfileGates`](formal/tests/Exec/ExecCompressedLifecycleGate.lean) proves the front-door lifecycle admission and refusal gates for compressed final proofs in Lean (`defaultV1_refuses_key28`, `optInKey28_only_recursive_key28`, `retired_kind16_always_rejected`, `gate_decision_iff`, and `gate_admits_registered`), reusing `WireEnvelope.lean` framing, `CompressionKey.checkKappa`, and `Key28File.Key.record`.
+Gate admission is necessary, not sufficient: body decoding, empty-run refusal, run-count mismatch, 64-run capping, parameter-digest binding through state hashing and transcript absorption, and the argument/opening verifier execute downstream outside this gate model.
+[vectors/compressed_lifecycle_gate/gates.json](vectors/compressed_lifecycle_gate/gates.json) pins 133 envelope-dispatch, profile-gate matrix (including same-block wrong-rank cases isolating rank checks from block-count checks), and statement-gate cases, checked independently by [vectors/compressed_lifecycle_gate_check.py](vectors/compressed_lifecycle_gate_check.py) and replayed against production Rust `protogalattice::verify_lane_ivc_compressed` and `protogalattice::verify_lane_ivc_compressed_key28` in [crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs](crates/protogalattice/src/tests/compressed_lifecycle_gate_vectors.rs) (showing full end-to-end acceptance on the committed kind-15 v1 and key28 proofs, and synthetic kind-17 admission followed by downstream zero-body verifier refusal; real kind-17 v1 acceptance is checked separately in `vectors/starstream/create.bin`).
+
+### One-slot lane IVC lifecycle boundaries
+
+[`LaneIvcLifecycleBoundary`](formal/tests/Exec/ExecLaneIvcLifecycle.lean) proves zero-step acceptance and rejection rules (`n = 0` accepts iff proof is absent and `z0 = zn`), unconditional step-cap rejection past `L = 64` folds, and equivalence between `LaneIVC.stateHashOfDigest` and `LaneIVC.stateHash` at both v1 and key28 in Lean.
+Because the deployed key28 verifier is nonce-aware, the step-cap proof targets v1; key28 coverage is limited to state-hash parity and `L = 64`.
+[vectors/lane_ivc_lifecycle/lifecycle.json](vectors/lane_ivc_lifecycle/lifecycle.json) pins state-hash cases across `n ∈ {0, 1, 2, 63, 64, 65}` (including single-input sensitivity and cross-check against `vectors/ivc/ivc_v1.json`'s 64-step chain and `n = 65` `more_steps_rehashed` fallback when `final_v1.bin` is absent), plus boundary accept/reject cases at `n ∈ {0, 1, 64, 65}`, checked independently by [vectors/lane_ivc_lifecycle_check.py](vectors/lane_ivc_lifecycle_check.py) and replayed against Rust's `lifecycle` verifier (using a small `κ = 2` counter circuit for the live boundary runs and v1/key28 profiles for state hashes) in [crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs](crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs).
+
+### General IVC compiler and circuit-encoding compatibility
+
+[`CompilerCompatibilityBridge`](formal/tests/Exec/ExecCompiler.lean) connects canonical straight-line source decoding (`Program.readSource`), lane-block compilation, compiled CCS satisfaction (`satC_compile_iff`), left-inverse CCS word readback (`decodeCCS_ccsWords`, where `decodeCCS` discards the first three header words whereas Rust `Ccs::from_bytes` validates them), `CellBlock.WellFormed`, and `v1_laneAssembleCells` in Lean.
+Rust has no straight-line source-program compiler; [crates/protogalattice/src/tests/ivc_compiler_vectors.rs](crates/protogalattice/src/tests/ivc_compiler_vectors.rs) injects Lean's compiled cells via the `#[cfg(test)]` hook `StepCircuit::with_matrices` to check parity of `Ccs::unpadded`, `Ccs::words`, `Ccs::from_bytes`, row evaluation, and `LaneAssembly::new` placement at a small 8192×128 lane cube (fixed offsets `4, 26, 1, 41`, exercising generic `assembleCells` rather than noncomputable `v1LaneAlone`).
+In [vectors/ivc_compiler/compiler.json](vectors/ivc_compiler/compiler.json), the six malformed source-word cases are checked by Lean and [vectors/ivc_compiler_check.py](vectors/ivc_compiler_check.py) only, the five malformed CCS encodings are also checked in Rust via `Ccs::from_bytes`, and the assembly cell-rule/span/width rejections are Rust-side checks without Lean-emitted negative verdicts.
+
+### Built-in reference applications
+
+[`BlockCCS`](formal/tests/Exec/ExecReferenceApps.lean) and [`ReferenceAppsTransition`](formal/tests/Exec/ExecReferenceApps.lean) prove exact transition soundness and completeness for `counterBlock`, `inverseBlock`, and `chainApp` in Lean (`counterApp_holds_iff`, `inverseApp_holds_iff`, `inverseApp_transition`) and tie block row satisfaction directly to compiled CCS satisfaction (`Block.satC_compileCells_iff`).
+For `chainApp`, the emitter computes witness columns via unproved `fillArr` glue and then checks each resulting assignment against the proved CCS and transition function.
+[vectors/reference_apps/apps.json](vectors/reference_apps/apps.json) pins CCS setup words, three chained steps, column rejections for all three applications, and private-input rejections for `inverse`, checked independently by [vectors/reference_apps_check.py](vectors/reference_apps_check.py) and replayed against Rust's shipped circuits in [crates/protogalattice/src/tests/reference_apps_vectors.rs](crates/protogalattice/src/tests/reference_apps_vectors.rs).
+
+### Process-boundary wire envelope framing
+
+[`WireEnvelopeCanonical`](formal/tests/Exec/ExecWireEnvelope.lean) proves canonical `PGL || kind || version || body` envelope framing, cross-kind disjointness across all active kinds (3, 11–15, 17), rejection of retired kinds (1, 2, 4–10, 16), and exact canonical round-trip and rejection (`Option`-based) for commitment (kind 3) and lane-bundle (kind 13) bodies in Lean.
+Kind-11 header alignment with the lane-key codec (`laneKey_header`) and field-level error classification (`readCanonical_eq_error_iff`) are proved separately in `WireEnvelope.lean`, while end-to-end `FormatError` variant parity rests on finite differential evidence rather than a universal Lean error-classification theorem.
+Body codecs for kinds 12, 14, 15, and 17, Rust `usize` overflow checks, and `FormatError::Invalid` remain outside this module.
+[vectors/wire_envelope/envelopes.json](vectors/wire_envelope/envelopes.json) exercises four commitments, two bundles, and 40 negative cases, replayed independently by [vectors/wire_envelope_check.py](vectors/wire_envelope_check.py) and against Rust `Commitment::from_bytes` and `LaneBundle::from_bytes` in [crates/protogalattice/src/tests/wire_envelope_vectors.rs](crates/protogalattice/src/tests/wire_envelope_vectors.rs).
+
+### SHAKE128 and SHAKE256 sponge
+
+[`ShakeXofLengthAndPrefix`](formal/tests/Exec/ExecHash.lean) proves output length and prefix consistency for `shake128` and `shake256` from the general sponge lemmas `Keccak.length_shake` and `Keccak.take_shake`.
+No Lean theorem relates `keccakF` to FIPS 202 or to RustCrypto's Keccak-f[1600] permutation; that link rests on the 112 Lean-emitted cases in [vectors/shake/shake.json](vectors/shake/shake.json), replayed independently against Python `hashlib` by [vectors/shake_check.py](vectors/shake_check.py) and against 1-, 2-, and 8-way Rust batches by [crates/pgl-hash/tests/shake.rs](crates/pgl-hash/tests/shake.rs).
+
+### LogUp lookup codes and batched table inverses
+
+[`LogUpBatchInverses`](formal/tests/Exec/ExecLogUpLookup.lean) proves lookup code round-tripping, Montgomery batch inversion over `Base` (backed by the generic `batchInverse_eq`), four-copy table inversion, linear combination, and lookup-tail evaluation equivalence in Lean for bounds satisfying `2 * bound < q`.
+Lean's `lookupCode` uses natural numbers and `Option`, matching Rust's `u16` sentinel representation only when `2 * bound < 65535`.
+[vectors/logup_lookup/lookup.json](vectors/logup_lookup/lookup.json) pins 40 code mappings, three multi-copy tables, and 36 singular-challenge refusals, checked independently by [vectors/logup_lookup_check.py](vectors/logup_lookup_check.py) and replayed against Rust in [crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs](crates/protogalattice/src/tests/compress_argument/lookup_vectors.rs).
+
+### Application CCS and step shape
+
+[The CCS tests](crates/protogalattice/src/tests/ccs_vectors.rs) compare four Lean applications with Rust, including every single-column increment, public evaluations, private cells, reference digits and setup words.
+The independent [Python checker](vectors/ccs_check.py) recomputes the results and checks the manifest pin.
+These cases test row satisfaction only at the supplied assignments. They give no proof of Rust equivalence or general correctness of application lowering by `StepBuilder`.
+The shape tests compare the twelve parameter words at v1 and key28 and exercise individual field limits.
+Raw shape validation also accepts combinations outside the profile registry. It provides no security guarantee for those combinations.
+
+### Compression claims and weights
+
+[`CompressionNamedChecks`](formal/tests/Exec/ExecV2Key28Checks.lean) relates the two executable Lean checks to their predicates given matching commitment, point and named lanes for four matrices and 64 lanes.
+[The vectors](vectors/compress_claims/claims.json) give finite differential evidence for Rust on synthetic keys, fixed challenges, and a 256-row shared circuit.
+The emitter embeds base words with zero imaginary part, caches each matrix form at its claim point, and builds script-local batch relation/parameter glue rather than calling the unit-width base relation from `Compress.lean`; runtime weight-table equality checks replace formal `WellFormed`/`Shaped` proofs on the batch fixture.
+The Rust test uses a seeded setup to construct the runs, calls `cfg(test)` wrappers (`weights::table`, `weights::key_part`, `claim::claims`) driving `prepare` and `assemble` with empty fresh caches and no live tails, and computes commitments and folded rows separately from the explicit four-block key in the fixture.
+[The Python checker](vectors/compress_claims_check.py) independently reconstructs the inputs, decisions and every weight from the circuit.
+These cases leave transcript binding, key registration and opening verification to separate checks.
+
+### Compression sum-check provers
+
+[The registered substitutions](formal/tests/Exec/ExecSumcheckRefinement.lean) establish per-round agreement and file equality within Lean.
+On honest, regular kind-15 inputs, `SeparableKeyProductRefinement` covers the lane-first key product, `StructuredTrackerRefinement` covers the non-deferred structured main prover, and `StructuredDeferredRefinement` covers the deferred zero-chunk structured main prover (`ScaledTracker.deferred_chunks` with runtime `dictLen ≤ 2048 ∧ 64 ≤ 2 ^ split` histogram-binned dispatch, zero-extended out-of-range codes, zero-masked local deferred weights, deferred per-block skipping, and join-round restoration via a callback satisfying the folded-weight contract `restore_eq`).
+The registered deferred instantiation wires `LookupTail.Window.select` and `MainLane.codes` and instantiates the restoration callback with the mathematical folded weights `fold p (T 1)`; Lean does not model Rust’s key/equality tail-weight reconstruction routine (`weights::restore_tails` in `crates/protogalattice/src/compress/weights.rs`) or Rust’s rayon parallel reduction.
+The key prover requires a true initial sum and invertible 2.
+For lookup challenges outside the tables, `honest_sum` identifies the structured prover’s initial claim with its table sum.
+The replacement uses the original main prover for other challenges, which `Regular.lookup` excludes on the registered transcript.
+`MultiSliceMainSubstitution` is a Lean-side theorem about the contributions of disjoint lookup and fresh zero-tail windows.
+For kind 17, `DirectFreshPhaseRefinement` assumes the packed witness dimension fits the field and the supplied base tables embed to the registered columns on each group’s Boolean cube.
+`DirectBatch.columns` adds known terms and weighted sums over the extension field, so embedding W alone does not establish this equality.
+The Lean DirectFresh model omits Rust’s `seventh_endpoint_samples(moments)` kernel, the range3 and range4 calls to `extend`, and the `ProveError::RoundSum` abort.
+
+The [Lean emitter](formal/scripts/sumcheck_refinement_vectors.lean) compares executable provers with reference rounds on fixed challenges.
+[Python](vectors/sumcheck_refinement_check.py) independently reconstructs every round and terminal evaluation in [vectors.json](vectors/sumcheck_refinement/vectors.json).
+[The Rust replay](crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs) checks non-deferred structured dispatch, replays Lean’s `structured_deferred` fixture through fallback, compares Rust’s production 65,536-cell (`block_vars = 16`) deferred fast path against independent generic `prove` across `dict_len ∈ {7, 2048, 2049}`, exact-zero deferred constant, an all-deferred slice, and zero remaining joined rounds, and rejects an altered direct-fresh assignment with `ProveError::RoundSum`.
+The comparisons with larger Rust runs use generic dense rounds as a common reference.
+
+* `structured_main` spans two 512-cell blocks in the first lookup slice. Round zero has eight local pair bits. `structured_tiles` uses 1,024-cell blocks to exercise the two-level tile with 256 low and two high weights.
+* `structured_deferred` exercises `deferredMainRefinement` at `block_vars = 7` (`n = 13`) across binned (`split = 6 = block_vars - 1`), direct (`split = 5`), all-deferred, and outside deferred chunks; because Rust’s deferred fast path requires `block_vars = 16`, Rust replays `structured_deferred` through fallback and checks the `block_vars = 16` deferred fast path and production `weights::restore_tails` against independent generic `prove` in [sumcheck_refinement_vectors.rs](crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs), [structured.rs](crates/protogalattice/src/compress/sumcheck/structured.rs), and [weights.rs](crates/protogalattice/src/tests/compress_argument/weights.rs).
+* `multi_slice_deferred` compares Lean’s `MainRounds.onlineAll` on 16-cell windows with dense Rust rounds.
+
+The emitter supplies test inputs and serializes results outside the proofs.
+The fixed challenges leave transcript generation and memory layout outside these comparisons.
 
 ## 7. Adapted code
 
@@ -456,3 +546,60 @@ Public completeness assumes successful statement checks and a proof accepted
 for the honest lane ends. The results leave the Starstream compiler, CBOR,
 SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
 base. The v1 folding, compression and Akita assumptions still apply.
+
+## Key28 balanced radix-7 profile, bounded-nonce sampling, and VK2 binding (DR-047, DR-048)
+
+The v1 profile, its frozen comparator statements, and its committed vectors stay unchanged.
+The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a partial, conditional chain of evidence — leaving open the four registered propositions in `Claims/Security/Open/V2Key28.lean`, the fold/simulator hypotheses (`Assumption1`, `Closed`, stage admission, `AdmittedOpeningKnowledge`, and unbounded collision/broken-extraction terms) assumed by `v2Key28Lane_knowledgeSound_compressed`, a Fiat–Shamir security row, and concrete Akita `key28` opening verification — with the following trust boundaries:
+
+- **Proved in Lean (standard axioms only: `propext`, `Classical.choice`, `Quot.sound`):**
+  - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`Toom8x4CrtDot`).
+  - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), and the `F'` sampler interface (`FPrimeSamplerContractV1`).
+  - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, per-run rank equality checking, and Lean-only fresh-only `compress/wire_kind` state separation between kinds 16 and 17 (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`; Rust retired kind 16 in production and rejects it at every decoder).
+  - `Key28PinnedMultiRunFileAcceptance` characterizes acceptance by `Key28File.verifyStockRegisteredBits` for the registered key and seed, including row selection, transcript replay, argument checks, the opening callback and the returned runs.
+    `V2Key28PassingExec` proves that `Key28Checks.passingExec` agrees with `Key28File.Passing` for one two-step `chainApp` run on stock row `(26, 27)`.
+    For a 471-byte commitment, `Key28File.checked` returns a file exactly when `Key28File.replayRead` returns it and both `passingExec` and the external `VerifyOpening` callback succeed.
+    Successful `passingExec` with correct opened values and `Outside` implies `Clear`.
+    Executable replay remains open for general multi-run files and for rows `(27, 28)` and `(28, 28)`.
+    In CI, `pgl-kind15-key28-vector` replays `vectors/compression_v2_binding/kind15_key28_real.bin` and checks the fixture’s `pp` against the value at `$.golden.pp` in `vectors/lane_package_key28/fprime_key28.json`.
+    No kernel-level lemma ties that JSON field to `v2Key28LaneIVC.ppElems` or proves that the fixture passes.
+    `V2Key28BoundedNonceSearch` characterizes deterministic finite nonce search (`nonce_found_iff`, `nonce_minimal`, `nonce_eq_zero_of_not_found`) and proves the union-bound failure rate for valid runs of at most 64 steps given per-search uniform-deviation losses.
+    `Key28File.read_gate` checks the VK2 record, per-run rank, kind and both commitment lengths.
+    `Key28.Gate` compares the digest with the circuit's parameter digest and matches each decoded part and statement to the game run. `RunProof.Pre` checks its state hash.
+    `V2Key28MultiRunLayout` supplies the binary-index layout at `b = 4` for batches satisfying both capacities in `Key28.StockFits`.
+  - `LaneKeyWireCodec` proves canonical kind-11 decoding and protocol separation, with round-trip and injectivity for keys satisfying `LaneKey.Key.Valid`.
+    The four digest words are serialized data. Callers must authenticate them against the registered package.
+  - Q15 spectral table accuracy and soundness/completeness of the 864-row CCS gadget (`SpectralQ15GadgetSoundness`), and `F'` challenge-binding transitions for `v2SamplerT27B8` (`FPrimeBoundedNonceContract`).
+  - `Params.v2Key28` parameter words, sizes, `L_2` extraction ceiling (`19,747,307,520 < 83,800,000,000`), per-query compression error `≤ 2^−120` under its explicit size antecedents (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, at most 128 claims, and at most 31 span variables), concrete `key28` `F'` soundness/encoding connected to `v2Key28FsVerify`, and acceptance of valid runs of up to 64 folds with step-dependent bound `384 · n` under `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` for the base and each fold of that run (`V2Key28ParamsAndAdps16Gate`, `V2Key28CompressError`, `V2Key28LaneFPrime`, `V2Key28StepReplay`, `V2Key28LaneComplete`).
+- **Named hypotheses in Lean:**
+  - `V2Key28TreeExtraction` gives whole-witness extraction for valid strategies on accepted degree-seven trees, with `AllZero` for fresh trees.
+  - `V2Key28LaneBindKnowledge` proves the binding-route step extractor at `b = 4` (radix 7) and specializes it to `boxQ15ChallengeSet 27` (`#Ch.C ≥ 0.35 · 5^64`) using the coarse `L_∞` operator bound `T = 128` (coefficient `L_∞` bound `18,874,368`, corresponding coarse whole-witness `L_2` bound `77,309,411,328 < 83,800,000,000`, pinned at 129.32 bits ADPS16 quantum in `paper/checks/v2_security.py`, distinct from the 151.31-bit chain bound), with cap `3 · 2^120 + 1` and threshold `< 2^−120` (`V2Key28LaneBindNonVacuous` gives an honest degree-seven witness with acceptance one).
+  - `V2Key28LaneKnowledgeSound` proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
+  - `V2Key28LaneCompressedKnowledgeSound` bounds false histories for a selected run of a shared circuit in a batch of 1–64 runs.
+    `Key28Transfer` assumes `ReadyLayout`, `Assumption1`, closure and a simulator per real strategy satisfying both the opening probability bound and stage admission.
+    The public claim also requires `V2Key28LaneFits`.
+    The probability bound retains collision and broken-extraction terms.
+    Applying it to the event that any run fails requires separate probability accounting.
+    The caller supplies the trusted circuit and statements. The verifier selects the first fitting row and fixes the commitment length at 471 bytes.
+    `Key28File.verifyStockRegisteredBits_witnesses` derives `Clear` from acceptance, sound openings and `Key28File.Outside`.
+    The joint opening check against the actual commitments remains external.
+    Stock Akita rows have at most 28 witness variables. Larger logical layouts require a matching setup.
+- **Random-oracle and uniform-draw assumptions:**
+  - `BoundedNonceQ15Completeness` (`uniform_t27_nonce8_honest_failure_lt`, `uniform_t26_nonce11_honest_failure_lt`) assumes uniform independent five-word draws. The failure-rate bound for the deterministic Poseidon2 permutation remains open. When all `2^b` candidates fail Q15, Lean's `IVC.Key28.nonce` returns `0` (`nonce_eq_zero_of_not_found`, failing `Circuit.Key28.pass`), whereas Rust's `bounded_nonce::search` returns empty and the lane prover aborts with `ProveError::NonceSearch`.
+  - `BoundedNonceGrindingBound` (`bounded_nonce_grinding_adaptive_le`) and the swap-probability clause of `FreshOnlyWireKindSeparation` hold in the random-oracle model.
+- **Open Key28 obligations** ([Lean statements](formal/ProtogaLattice/Claims/Security/Open/V2Key28.lean))
+  - `OpenSecurity.bounded_nonce_poseidon2_completeness` and `OpenSecurity.bounded_nonce_poseidon2_grinding` retain explicit losses for the concrete sampler.
+  - `OpenSecurity.key28_compressed_opening_transfer` requires admitted simulation for the submitted bytes. `OpenSecurity.key28_history_recovery` requires a budgeted extractor returning the selected run’s witnesses.
+    Both use the stock verifier. Recovery uses one extractor per attacker across the statement batches and proof bits in its canonically encoded submissions.
+- **Estimated outside Lean:**
+  - `paper/checks/v2_security.py` checks the externally derived 128-bit ADPS16 quantum `L_2` threshold (`83,800,000,000`: `beta_bkz = 484` / 128.26 bits at `83.8e9` vs `beta_bkz = 483` / 127.995 bits at `83.9e9`) and translates the Lean-proved `L_2` extraction norms into regression-pinned lattice-attack bit estimates via `paper/checks/msis_cost.py` (`sis_l2`, calibrated against `paper/checks/msis_estimates.json` for v1/SuperNeo/Table 5; `key28` itself has not yet been run in Sage's `msis_estimates.json`): 151.31 bits ADPS16 quantum / 166.73 classical / 192.15 MATZOV for `Params.v2Key28`, 172.25 / 189.80 / 214.24 bits for `Params.v2Key28Ternary`. These figures price the extracted Module-SIS lattice problem only; because key28's reverse tree extractor has size `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level. While `V2Key28LaneBindKnowledge` provides the interactive binding-route step bound under Module-SIS alone at `T = 128` (129.32 bits ADPS16 quantum / 142.50 classical / 168.97 MATZOV, pinned in `paper/checks/v2_security.py`, analogous to v1's `V1LaneBindKnowledge`), key28 currently has no Fiat–Shamir security row.
+  - `paper/checks/akita_msis.py --proto-v2` checks the six stock unpatched `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules against the pinned snapshot `paper/checks/akita_msis_v2_estimates.json` and per-family regression floors using the `L_∞`-native SIS estimator documented in `paper/decisions/DR-049-linf-sis-estimator.md` (`paper/checks/msis_cost.py`, asserted gating floors `L2 q ≥ 173.0` and `Linf β_bkz ≥ 639`; measured minima `L2 q = 173.57` across all six schedules and `Linf β_bkz = 647` on `key28` recursive). Note that the `L_∞` estimator in `paper/checks/msis_cost.py` has not yet been cross-checked against `malb/lattice-estimator` (`norm=oo`) in Sage (see `DR-049`). As on v1's direct-fresh schedules (106.27 / 142.81), the looser full-width `L_2` lower bound on `key28` reads 106.00–106.27 ADPS16 quantum and 142.53–142.81 MATZOV (pinned at per-family diagnostic floors `≥ 106.0 / ≥ 142.5`) and is not used as the `--proto-v2` gate (while v1's `key30` snapshot retains all four original regression floors). Default production `compress::verify` / `verify_lane_ivc_compressed` remains v1-only and refuses `key28`; callers that explicitly opt into compressed `key28` must use `compress::verify_key28` / `protogalattice::verify_lane_ivc_compressed_key28` (admitting only the recursive `key28` profile matching Lean's pinned `crates/protogalattice/artifacts/key28.vk`, while direct mode and test-sized keys are refused; uncompressed `verify_lane_ivc` needs no opt-in). Raw `StepShape::new` and `LaneKey::from_bytes` accept generic/test hybrid parameter combinations (`κ ∈ 1..=17`, `b ∈ {1, 2, 4}`, `op_bound ∈ {27, 128}`) that have no IVC or compression security theorem; production gates (`Package::from_bytes_with_profile`, `compress::verify`, `compress::verify_key28`) restrict to the registered profiles. Akita's `key28` schedules are estimated numerically and not formally proved in Lean, and end-to-end `key28` compressed security remains open across the four propositions in `Claims/Security/Open/V2Key28.lean`, the hypotheses assumed by `v2Key28Lane_knowledgeSound_compressed` (`Assumption1`, `Closed`, `AdmittedOpeningKnowledge`, and residual collision/broken-extraction terms), the Fiat–Shamir step, and concrete Akita opening verification.
+- **Rust differential conformance and comparator scope:**
+  - The key28 comparator (`formal/comparator/comparator_v2key28.json`) checks three statements with nanoda and Lean's default kernel.
+    `FrozenV2Key28.PinnedStepAcceptance` specifies step verification and `FrozenV2Key28.SeededWitnessAgreement` specifies the seeded whole-witness predicate.
+    `FrozenV2Key28.PinnedMultiRunFileAcceptance` pins the kind-15 verifier through the call to `Key28File.VerifyOpening`. The callback's implementation and history recovery remain outside this comparison.
+  - Lean checks that the VK2 record encodes the pinned literal `Key28Transcript.key28Bytes` (whose byte equality with `crates/protogalattice/artifacts/key28.vk` is checked by `formal/scripts/key28_bytes.py --check`) and computes the parameter digest from the circuit. If an unsound `verifyOpening` callback is supplied, an accepted file implies nothing about history.
+    Lean checks commitment lengths. Rust also parses Akita commitments.
+    `Key28.registeredLayout` uses `Key28Schedule.histogramSlice` for each running claim. Agreement with Rust's offsets remains outside the Lean proof.
+    The kind-11 codec follows Rust's field order and validation rules. The Lean proofs cover the Lean implementation.
+  - Rust remains outside the Lean proofs. The Python checkers independently replay the causal nonce transcript, step tags, both prover folds and all 16 rounds, 31 `encodeLaneCBase` edge cases, 4×210 `preparePieces` words, kind-11 lane-key v1–v4 decode/round-trip and 12 rejected keys (`LaneKeyWireCodec`), the `[1, 2]`-step kind-15 file decode and 5 rejected mutations, and the full-size `key28` `F'` package and golden base assignment in `vectors/lane_fs_key28/`, `vectors/lane_package_key28/`, `vectors/compression_v2_binding/`, and `vectors/rq/toom8x4.json`. For the real 116,532-byte 2-step Rust `key28` kind-15 proof (`vectors/compression_v2_binding/kind15_key28_real.bin` + `.json`), `vectors/compression_v2_binding_check.py` checks schema, SHA-256 hashes, `key28.vk` header, syntactic kind-15 framing, commitment lengths, round counts, opening point lengths, and parity between `Key28Schedule.registeredRows` and the committed `crates/protogalattice/artifacts/key28_v27.aks` / `crates/protogalattice/artifacts/key28_v28.aks` rows; Lean's `pgl-kind15-key28-vector` replays the proof through pinned `key28.vk`, `chainF`, canonical decode/re-encode, full Poseidon2 `Key28File.replayRead`, `sessionBytes`, all 24+26+24 sum-check rounds, `ClaimCheck` (U_2), `FreshCheck` (u_2), `claimedSum`, `rowScale`, `key_weight`, `closed_part`, recomputed `matrix_part` over the assembled key28 `F'` + `chainApp` rows, both terminal equalities using 100% Lean-recomputed values, all three opening requests, and 11 isolated rejections (the Akita opening proof remains verified by Rust, and `Key28File.verifyStockRegisteredBits` itself remains noncomputable in Lean). The Rust tests in `crates/protogalattice/src/tests/key28_vectors.rs`, `crates/protogalattice/src/tests/compress_argument/binding_vectors.rs`, and `crates/pgl-arith/tests/rq_vectors.rs` verify those same suites byte-for-byte, including two-fold prover byte-parity on 1 and 3 threads, 9-point round-0 polynomial recovery, kind-14 `verify_lane_ivc` on `key28`, default `verify_lane_ivc_compressed` refusal of `key28`, opt-in `protogalattice::verify_lane_ivc_compressed_key28` acceptance and mutation rejection (including altered public `state_hash` and adaptive recomputed-transcript forgeries hitting `FreshCheck` and `ClaimCheck` with exact reasons) on `kind15_key28_real.bin`.

@@ -12,13 +12,13 @@ use crate::compress::akita::{Polynomial, SCHEDULES};
 use crate::compress::prover::{Source, commit};
 use crate::compress::verifier::commitments;
 use crate::compress::weights::equality;
-use crate::compress::layout as layout_of;
+use crate::compress::layout_for as layout_of;
 
 #[test]
 fn a_commitment_has_the_length_of_its_profile() {
     let f = fixture();
     let key = small_key();
-    let layout = layout_of(&f.runs(&[0, 1]), key.verification_key().blocks()).expect("a layout");
+    let layout = layout_of(&f.runs(&[0, 1]), key.verification_key()).expect("a layout");
     let shape = layout.shape();
     assert_eq!(honest().witness_commitment.len(), key.akita.commitment_len(shape, Polynomial::Witness).expect("length"));
     assert_eq!(honest().inverse_commitment.len(), key.akita.commitment_len(shape, Polynomial::Inverse).expect("length"));
@@ -30,7 +30,7 @@ fn a_commitment_has_the_length_of_its_profile() {
 fn fresh_witness_commitment_matches_field_cells_across_the_signed_byte_limit() {
     let key = small_key();
     let runs = [fixture().run(3)];
-    let layout = || layout_of(&runs, key.verification_key().blocks()).unwrap();
+    let layout = || layout_of(&runs, key.verification_key()).unwrap();
     for (low, high) in [(-128, 127), (-129, 128)] {
         let ring = Rq::from_coeffs(core::array::from_fn(|i| Fq::from_i64(if i % 2 == 0 { low } else { high })));
         let host = [Secret::new(ring)];

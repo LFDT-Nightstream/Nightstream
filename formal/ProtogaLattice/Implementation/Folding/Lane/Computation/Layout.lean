@@ -188,42 +188,11 @@ def entryC (cs : FqCCS q (2 ^ ℓn) (2 ^ ℓz) s) (l : Fin s) (y : Fin (2 ^ ℓn
     RqC q N :=
   negaTwRC fun t => cs.mulVecC l (fun c => if c.val = 0 then 0 else L.weightC c k t) y
 
-theorem toRq_entryC (cs : FqCCS q (2 ^ ℓn) (2 ^ ℓz) s) (l : Fin s) (y : Fin ℓn → Bool)
-    (k : Fin m) :
-    RqC.toRq (L.entryC cs l (binEquiv ℓn y) k) =
-      laneEntry rtT (L.span.toLayout q) cs.toSpec l y k := by
-  rw [entryC, negaTwRC_eq, laneEntry, show (negaRingTwist q N).tw = negaTwR from rfl]
-  congr 1
-  funext t
-  rw [FqCCS.toZ_mulVecC, FieldCCS.mulVec]
-  refine sum_congr rfl fun c _ => ?_
-  by_cases hc : c = fun _ => false
-  · rw [ite_eq_left ((binEquiv_eq_zero_iff ℓz c).mpr hc), ite_eq_left hc, toZ_zero, mul_zero,
-      zero_mul]
-  · rw [ite_eq_right (fun h => hc ((binEquiv_eq_zero_iff ℓz c).mp h)), ite_eq_right hc,
-      L.toZ_weightC]
-
 /-- Row `y`'s ring value for matrix `l` with the slack `u`: `M_l(y, 0) u + ∑_k entry(l, y, k) w_k`. -/
 def rowValC (cs : FqCCS q (2 ^ ℓn) (2 ^ ℓz) s) (l : Fin s) (u : RqC q N) (w : Fin m → RqC q N)
     (y : Fin (2 ^ ℓn)) : RqC q N :=
   RqC.scale (cs.mulVecC l (fun c => if c.val = 0 then 1 else 0) y) u +
     ∑ k, L.entryC cs l y k * w k
-
-theorem toRq_rowValC (cs : FqCCS q (2 ^ ℓn) (2 ^ ℓz) s) (l : Fin s) (u : RqC q N)
-    (w : Fin m → RqC q N) (y : Fin ℓn → Bool) :
-    RqC.toRq (L.rowValC cs l u w (binEquiv ℓn y)) =
-      laneRowVal rtT (L.span.toLayout q) cs.toSpec l (RqC.toRq u) (fun k => RqC.toRq (w k)) y := by
-  have h0 : toZ (cs.mulVecC l (fun c => if c.val = 0 then 1 else 0) (binEquiv ℓn y)) =
-      cs.toSpec.M l y fun _ => false := by
-    rw [FqCCS.toZ_mulVecC, FieldCCS.mulVec, sum_eq_single (fun _ => false)
-      (fun c _ hc => by rw [ite_eq_right (fun h => hc ((binEquiv_eq_zero_iff ℓz c).mp h)),
-        toZ_zero, mul_zero]) (fun h => absurd (mem_univ _) h),
-      ite_eq_left ((binEquiv_eq_zero_iff ℓz _).mpr rfl), toZ_one, mul_one]
-  rw [rowValC, RqC.toRq_add, RqC.toRq_scale, h0, laneRowVal]
-  congr 1
-  rw [← RqC.equivRq_apply, map_sum]
-  refine sum_congr rfl fun k _ => ?_
-  rw [map_mul, RqC.equivRq_apply, RqC.equivRq_apply, toRq_entryC]
 
 end LaneLayoutC
 
@@ -321,78 +290,6 @@ def colDigC (u : RqC q N) (w : Fin m → RqC q N) (c : Fin (2 ^ ℓz)) : RqC q N
       RqC.scale (Fin.ofNat q (3 ^ (i : ℕ)))
         (negaTwRC (fun t => if t = (L.span.lane ⟨(binEquiv ℓz).symm c, i⟩).2 then 1 else 0) *
           w (L.span.lane ⟨(binEquiv ℓz).symm c, i⟩).1)
-
-theorem colDigC_eq (u : RqC q N) (w : Fin m → RqC q N) : L.colDigC u w = L.colValC u w := by
-  funext c
-  by_cases hc : c.val = 0
-  · rw [colDigC, colValC, ite_eq_left hc, ite_eq_left hc]
-  rw [colDigC, colValC, ite_eq_right hc, ite_eq_right hc]
-  simp only [weightC, weightAt]
-  have h1 : ∀ k, negaTwRC (fun t => sumFin fun i : Fin (L.span.width ((binEquiv ℓz).symm c)) =>
-      if L.span.lane ⟨(binEquiv ℓz).symm c, i⟩ = (k, t) then Fin.ofNat q (3 ^ (i : ℕ)) else 0) =
-      ∑ i : Fin (L.span.width ((binEquiv ℓz).symm c)),
-        if (L.span.lane ⟨(binEquiv ℓz).symm c, i⟩).1 = k then
-          RqC.scale (Fin.ofNat q (3 ^ (i : ℕ))) (negaTwRC fun t =>
-            if t = (L.span.lane ⟨(binEquiv ℓz).symm c, i⟩).2 then 1 else 0)
-        else 0 := by
-    intro k
-    rw [negaTwRC_sumFin]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    by_cases hk : (L.span.lane ⟨(binEquiv ℓz).symm c, i⟩).1 = k
-    · rw [ite_eq_left hk, ← negaTwRC_mul]
-      congr 1
-      funext t
-      by_cases ht : t = (L.span.lane ⟨(binEquiv ℓz).symm c, i⟩).2
-      · rw [ite_eq_left (Prod.ext hk ht.symm), ite_eq_left ht, mul_one]
-      · rw [ite_eq_right (fun h => ht (congrArg Prod.snd h).symm), ite_eq_right ht, mul_zero]
-    · rw [ite_eq_right hk, show (fun t => if L.span.lane ⟨(binEquiv ℓz).symm c, i⟩ = (k, t) then
-          Fin.ofNat q (3 ^ (i : ℕ)) else 0) = fun _ => 0 from
-          funext fun t => ite_eq_right fun h => hk (congrArg Prod.fst h)]
-      exact negaTwRC_zero
-  simp only [h1, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp only [ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, RqC.scale_mul_left]
-
-/-- Over a list of cells, the slack's part and the ring entries' part of a row are the cells
-applied to the columns' values. -/
-theorem rowVal_foldr {n : ℕ} (S : List (FqCell q n (2 ^ ℓz))) (u : RqC q N)
-    (w : Fin m → RqC q N) :
-    RqC.scale (S.foldr (fun c acc =>
-        c.val * (fun c : Fin (2 ^ ℓz) => if c.val = 0 then (1 : Fin q) else 0) c.col + acc) 0) u +
-      ∑ k, negaTwRC (fun t => S.foldr (fun c acc =>
-        c.val * (fun c : Fin (2 ^ ℓz) => if c.val = 0 then (0 : Fin q) else L.weightC c k t) c.col
-          + acc) 0) * w k =
-      S.foldr (fun c acc => RqC.scale c.val (L.colValC u w c.col) + acc) 0 := by
-  induction S with
-  | nil =>
-    simp only [List.foldr_nil, RqC.scale_zero_left, negaTwRC_zero, zero_mul, Finset.sum_const_zero,
-      add_zero]
-  | cons c S ih =>
-    simp only [List.foldr_cons]
-    rw [← ih]
-    simp only [negaTwRC_add, negaTwRC_mul, add_mul, Finset.sum_add_distrib, RqC.scale_add_left]
-    have hhead : RqC.scale (c.val * if c.col.val = 0 then (1 : Fin q) else 0) u +
-        ∑ k, RqC.scale c.val (negaTwRC fun t =>
-          if c.col.val = 0 then (0 : Fin q) else L.weightC c.col k t) * w k =
-        RqC.scale c.val (L.colValC u w c.col) := by
-      by_cases h : c.col.val = 0
-      · have h0 : RqC.scale c.val (0 : RqC q N) = 0 :=
-          RqC.toRq_injective (by rw [RqC.toRq_scale, RqC.toRq_zero, mul_zero])
-        simp only [ite_eq_left h, mul_one, negaTwRC_zero, zero_mul, h0,
-          Finset.sum_const_zero, add_zero, colValC]
-      · simp only [ite_eq_right h, mul_zero, RqC.scale_zero_left, zero_add, colValC,
-          RqC.scale_mul_left, RqC.scale_sum]
-    rw [← hhead]
-    abel
-
-/-- A row's ring value is its cells applied to the columns' values `colValC`. -/
-theorem rowValC_eq_mulVecRing {ℓn s : ℕ} (cs : FqCCS q (2 ^ ℓn) (2 ^ ℓz) s) (l : Fin s)
-    (u : RqC q N) (w : Fin m → RqC q N) (y : Fin (2 ^ ℓn)) :
-    L.rowValC cs l u w y = mulVecRing cs l (L.colValC u w) y := by
-  rw [rowValC, mulVecRing, FqCCS.mulVecC]
-  simp only [entryC, FqCCS.mulVecC]
-  exact L.rowVal_foldr _ u w
 
 end LaneLayoutC
 

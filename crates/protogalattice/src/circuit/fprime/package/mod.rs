@@ -7,9 +7,9 @@
 //! circuit. The program is untrusted for soundness, since the CCS's rows check every value it
 //! gives, and [`Package::assignment`] checks every row before it returns.
 //!
-//! Lean emits `F'` (`vectors/lane_package/`), whose `2^(6+ℓ₁)` rows are its lanes, for
-//! `Profile::V1` alone, at every size. So a package's profile is v1's ([`Package::profile`]), and
-//! the IVC takes its profile from the package.
+//! Lean emits `F'` for `Profile::V1` (`vectors/lane_package/`, `vectors/lane_package_v2/`) and
+//! for `Profile::V2_RADIX7_KEY28` (`vectors/lane_package_key28/`). Each package carries its
+//! profile ([`Package::profile`]), and the IVC takes its profile from the package.
 //!
 //! The loader checks once what running relies on, so running cannot fail. The first batch starts
 //! after the inputs and each one where the last ended, every column a value reads lies before its
@@ -40,7 +40,7 @@ use pgl_arith::Fq;
 use crate::circuit::ccs::Ccs;
 #[cfg(feature = "prover")]
 use crate::circuit::ccs::Cell;
-use crate::circuit::ccs::shape::Profile;
+use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::folding::LaneProtocol;
 use crate::support::wire::FormatError;
 use recipe::{Recipe, parse_program};
@@ -68,6 +68,8 @@ pub enum PackageError {
     Inputs { want: usize, got: usize },
     /// Row `row` fails on the program's assignment.
     Row { row: usize },
+    /// The supplied profile does not fit this package's circuit shape.
+    Profile(ShapeError),
 }
 
 /// The loader rule a batch breaks ([`PackageError::Batch`]). Public data only.
@@ -123,14 +125,83 @@ pub struct Package {
 
 impl Package {
     /// Load `ccs.bin` and `witness.bin` for a circuit whose first `inputs` columns are its input
-    /// slot (`circuit_inputs` in the package's metadata).
+    /// slot (`circuit_inputs` in the package's metadata), at `Profile::V1`.
     pub fn from_bytes(ccs: &[u8], witness: &[u8], inputs: usize) -> Result<Package, PackageError> {
         Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)
+    }
+
+    /// Load `ccs.bin` and `witness.bin` emitted by Lean for an explicit Lean-proved `F'` profile
+    /// ([`Profile::V1`] or [`Profile::V2_RADIX7_KEY28`], `vectors/lane_package_key28/`).
+    /// Checks both the profile's lane width (`ℓ₁ = 19` for v1, `ℓ₁ = 18` for `key28`) and its
+    /// derived `F'` input slot width so a package emitted for one profile cannot be loaded under
+    /// the other.
+    pub fn from_bytes_with_profile(
+        ccs: &[u8],
+        witness: &[u8],
+        inputs: usize,
+        profile: Profile,
+    ) -> Result<Package, PackageError> {
+        if !(1..=Profile::V1.kappa).contains(&profile.kappa) {
+            return Err(PackageError::Profile(ShapeError::Kappa(profile.kappa)));
+        }
+        if !Profile::takes_nc_b(profile.nc_b) {
+            return Err(PackageError::Profile(ShapeError::Range(profile.nc_b)));
+        }
+        if !matches!(profile.op_bound, 27 | 128) {
+            return Err(PackageError::Profile(ShapeError::OpBound(profile.op_bound)));
+        }
+        if profile.max_folds == 0 || profile.max_folds > 1 << 16 {
+            return Err(PackageError::Profile(ShapeError::MaxFolds(profile.max_folds)));
+        }
+        let expected_ell1 = if profile == Profile::V1 {
+            19usize
+        } else if profile == Profile::V2_RADIX7_KEY28 {
+            Profile::KEY28_LOG_ELEMENTS as usize
+        } else if profile.kappa != Profile::V1.kappa && profile.kappa != Profile::V2_RADIX7_KEY28.kappa {
+            return Err(PackageError::Profile(ShapeError::Kappa(profile.kappa)));
+        } else if profile.max_folds != Profile::V1.max_folds {
+            return Err(PackageError::Profile(ShapeError::MaxFolds(profile.max_folds)));
+        } else if (profile.kappa == Profile::V2_RADIX7_KEY28.kappa && profile.op_bound != Profile::V2_RADIX7_KEY28.op_bound)
+            || (profile.kappa == Profile::V1.kappa && profile.op_bound != Profile::V1.op_bound)
+        {
+            return Err(PackageError::Profile(ShapeError::OpBound(profile.op_bound)));
+        } else {
+            return Err(PackageError::Profile(ShapeError::Range(profile.nc_b)));
+        };
+        let parsed_ccs = Ccs::from_bytes(ccs)?;
+        let summary = parsed_ccs.summary();
+        let shape = StepShape::new(summary, &profile).map_err(PackageError::Profile)?;
+        if shape.ell1() != expected_ell1 {
+            return Err(PackageError::Profile(ShapeError::LaneRows(summary.log_rows())));
+        }
+        // Constrain F''s fixed structural dimensions before computing slot/proof word counts,
+        // preventing unbounded work or 32-bit usize overflow on untrusted CCS inputs.
+        if summary.state_width() != 4 || summary.s() != 4 || summary.degree() != 7 {
+            return Err(PackageError::Width);
+        }
+        let w = shape.state_width();
+        let expected_inputs = crate::lifecycle::slot_head(w)
+            + 3 * w
+            + LaneProtocol::V1.word_count(&shape)
+            + shape.kappa() * pgl_arith::D
+            + 2 * w
+            + crate::folding::StackTags::record(&shape, LaneProtocol::V1).proof_words()
+            + shape.bounded_nonce_words();
+        if inputs != expected_inputs {
+            return Err(PackageError::Inputs { want: expected_inputs, got: inputs });
+        }
+        let mut package = Self::from_parsed_ccs(LaneProtocol::V1, parsed_ccs, witness, inputs)?;
+        package.profile = profile;
+        Ok(package)
     }
 
     /// Load the trusted circuit and witness program emitted for this lane protocol.
     pub fn from_protocol_bytes(protocol: LaneProtocol, ccs: &[u8], witness: &[u8], inputs: usize) -> Result<Self, PackageError> {
         let ccs = Ccs::from_bytes(ccs)?;
+        Self::from_parsed_ccs(protocol, ccs, witness, inputs)
+    }
+
+    fn from_parsed_ccs(protocol: LaneProtocol, ccs: Ccs, witness: &[u8], inputs: usize) -> Result<Self, PackageError> {
         let (recipes, columns) = parse_program(witness, inputs)?;
         let s = ccs.summary();
         let public = 2 * s.state_width() as usize;
@@ -149,8 +220,8 @@ impl Package {
         self.protocol
     }
 
-    /// The profile Lean emitted `F'` for, `Profile::V1`. `F'` checks folds of this profile alone,
-    /// and Lean's theorems cover no other, so the IVC's key takes this one
+    /// The profile Lean emitted `F'` for (`Profile::V1` or `Profile::V2_RADIX7_KEY28`). `F'`
+    /// checks folds of this profile alone, so the IVC's key takes it from the package
     /// ([`LaneIvcKey::new`](crate::LaneIvcKey::new)) and `LaneIvc::start` refuses a setup under any
     /// other.
     pub fn profile(&self) -> Profile {

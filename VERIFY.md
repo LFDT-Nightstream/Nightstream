@@ -16,6 +16,7 @@ date.
 
    ```bash
    python3 ../vectors/manifest.py
+   python3 ../vectors/shake_check.py
    python3 ../vectors/rq_check.py
    python3 ../vectors/golden_check.py
    python3 ../vectors/lane_fs_check.py

@@ -72,7 +72,7 @@
 //! | `circuit::memory` | `Implementation/Nebula/Circuit/Joint/`: DR-038's memory check of one step (`JointMemoryShape`), and the geometry and operation slots of an application's trace (`MemoryGeometry`, `OpSlot`) |
 //! | `circuit::apps::poseidon2` | `Implementation/CCS/Computation/Poseidon2.lean` (DR-009), built through `circuit::ccs::builder` |
 //! | `circuit::apps::chain` | `Proofs/Circuits/Assembly/ChainApp.lean` (`chainF`, `chainApp`): DR-018's reference application, built through `circuit::ccs::builder` |
-//! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::ccs::builder`, which the tests run |
+//! | `circuit::apps::counter`, `circuit::apps::inverse` | `Proofs/Circuits/Assembly/ReferenceApps.lean` (`counterF`, `counterBlock`; `inverseF`, `inverseBlock`): two more applications on the state of 4, built through `circuit::ccs::builder`, which the tests run |
 //! | `support::wire` | canonical bytes beyond Lean's (not covered by any DR yet) |
 //! | `support::sumcheck` | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `roundPoly`, `roundClaim`, `compress` |
 //! | `support::prover` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |
@@ -108,7 +108,7 @@ pub use folding::transcript::bundle::{Commitment, Reject};
 pub use circuit::ccs::{Ccs, CcsError, CcsSummary, Cell, MAX_LOG_SIZE, Term};
 pub use folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneGenerators, LaneKey, LaneProtocol, LaneSetup, Layout, LayoutError, Span, verify_lane};
 #[cfg(feature = "compress")]
-pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed};
+pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed, verify_lane_ivc_compressed_key28};
 pub use lifecycle::{IvcReject, LaneFinalProof, LaneIvcKey, verify_lane_ivc};
 #[cfg(all(feature = "compress", feature = "prover"))]
 pub use lifecycle::{compress_finished_runs, compress_lane_ivc};

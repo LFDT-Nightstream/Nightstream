@@ -38,6 +38,8 @@ use metal::{prove_metal_fresh, prove_metal_product};
 mod structured;
 #[cfg(feature = "prover")]
 pub(crate) use structured::{LookupSlice, StructuredLookup, prove_structured};
+#[cfg(all(test, feature = "prover"))]
+pub(crate) use structured::fast_path_block_vars;
 
 #[cfg(feature = "prover")]
 pub(crate) type ProductProof = (Vec<KeyRound>, Vec<E>, E);

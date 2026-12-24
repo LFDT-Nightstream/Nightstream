@@ -27,8 +27,27 @@ impl RunPart {
 /// (`LaneFinalRealSound`), and complete (`LaneFinalComplete`), and at v1 each run's knowledge for
 /// up to 64 runs (`V1LaneFinalKnowledge`). Direct one-step assignments must fit a pinned row
 /// after packing. The general rows hold 32 fresh claims alone or 31 claims including up to
-/// 8 running claims (`compress::akita`).
+/// 8 running claims (`compress::akita`). This default entry point admits v1 only; callers that
+/// explicitly opt into `key28` must use [`verify_lane_ivc_compressed_key28`].
 pub fn verify_lane_ivc_compressed(key: &VerificationKey, runs: &[RunStatement<'_>], proof: &[u8]) -> Result<(), CompressedReject> {
+    verify_with(key, runs, proof, compress::verify)
+}
+
+/// Opt-in compressed final verifier for the `key28` balanced radix-7 recursive profile (DR-048).
+/// Runs the same `Pre`, decoding, and `Run` assembly checks as [`verify_lane_ivc_compressed`],
+/// then verifies the argument under [`compress::verify_key28`]. Refuses v1, direct-mode,
+/// test-sized, and non-`key28` keys or runs. Note that `key28`'s Akita schedules are numerically
+/// estimated and its compressed soundness obligations remain open (see `TRUST.md`).
+pub fn verify_lane_ivc_compressed_key28(key: &VerificationKey, runs: &[RunStatement<'_>], proof: &[u8]) -> Result<(), CompressedReject> {
+    verify_with(key, runs, proof, compress::verify_key28)
+}
+
+fn verify_with(
+    key: &VerificationKey,
+    runs: &[RunStatement<'_>],
+    proof: &[u8],
+    check: fn(&VerificationKey, &[Run<'_>], &super::Proof) -> Result<(), super::CompressError>,
+) -> Result<(), CompressedReject> {
     let failed = |run, reject| CompressedReject::Run { run, reject };
     for (run, statement) in runs.iter().enumerate() {
         let width = statement.key.lane_key().shape().state_width();
@@ -51,5 +70,5 @@ pub fn verify_lane_ivc_compressed(key: &VerificationKey, runs: &[RunStatement<'_
         })
         .collect::<Result<Vec<_>, _>>()
         .map_err(CompressedReject::Argument)?;
-    compress::verify(key, &claims, &proof.argument).map_err(CompressedReject::Argument)
+    check(key, &claims, &proof.argument).map_err(CompressedReject::Argument)
 }

@@ -368,8 +368,8 @@ verification: the verifier reads the whole log. The share is of the permutations
 certificates' sponge, which the adversary queries forward and backward. The bound `2^-41` is for
 `2^64` queries and 16,132 certificates a kind: the error adds over the certificates and grows
 with the queries. The statement does not bound the chance of a `SpongeCollision`. The extractor
-is a function of the trace and the claim. It is noncomputable, and nothing here bounds its
-running time. No hypothesis is on the lattice fold or on Module-SIS. The hypothesis is the
+is a function of the trace and the claim. Its definition makes no classical choice, and nothing
+here bounds its running time. No hypothesis is on the lattice fold or on Module-SIS. The hypothesis is the
 block's fit, of which soundness uses the rows only. -/
 def V1CertifiedRunTrace : Prop :=
   ∀ (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 19 19 4)) (B : Block Q 4)

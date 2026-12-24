@@ -20,7 +20,8 @@ an `F`-algebra. `K` need not have finite dimension over `F`.
 * `extendEnc_eq_coords`: Definition D.2's formula
   `C_K(v) = φ⁻¹(C_F(φ_1(v)), …, C_F(φ_e(v)))`, for every `F`-linear isomorphism `φ : K → F^e`.
 * `LinearCode.extend K C`: the extension code as a `LinearCode`. Its decoder is the inverse of an
-  injective encoder, chosen classically.
+  injective encoder, chosen classically. The extractor of the accumulation step does not use it:
+  it decodes with `HashAccumulation.coordDec`, in given coordinates of `K` over `F`.
 * `LinearCode.mem_extend_words_iff`: a word over `K` is a codeword of the extension code exactly
   when its `e` coordinate words are an interleaved codeword of the base code. This is the
   identification of ePrint 2025/753, Lemma D.3, on codewords.

@@ -104,8 +104,11 @@ variable {X} {K : Type} [Field K] [Algebra (ZMod q) K] [DecidableEq K]
 /-- **The extractor of variant L as a function of the trace and the claim.** It is
 `certExtraction` with every call of the permutation answered from the trace: the challenges of
 each certificate are the answers that the trace holds for the calls of that certificate's
-transcript. It reads no permutation, makes no query, runs no prover and searches for nothing. -/
-noncomputable def certExtractionOf (lay : ∀ kind, X.Layout kind)
+transcript. It reads no permutation, makes no query and reruns no prover. Lean compiles the
+definition, so it makes no classical choice. Its parameters may: the corrector `ec`, the decoder
+of `C₀`, the compiled steps of `Zs` with their coordinates, the layouts `lay`, and the field
+operations and equality test of `K`. -/
+def certExtractionOf (lay : ∀ kind, X.Layout kind)
     (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp))

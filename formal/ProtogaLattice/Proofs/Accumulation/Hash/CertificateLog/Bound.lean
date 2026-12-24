@@ -123,7 +123,7 @@ theorem extracts_of_not_fails (C₀ : Code.LinearCode F k (2 ^ ν))
       ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈
         (logGame A G).trace (answer σ))
     (hnf : ¬ Z.Fails C₀ ec (stepAdversary A G pick) σ) :
-    Extracts Z.step C₀ ec (Z.outcome σ ((logGame A G).trace (answer σ))
+    Extracts Z.step C₀ Z.coords ec (Z.outcome σ ((logGame A G).trace (answer σ))
       (pick (A.run (answer σ))).1 (pick (A.run (answer σ))).2.1
       (pick (A.run (answer σ))).2.2) := by
   have hσ : answer σ ∘ Sum.inl = (σ : Block F r c → Block F r c) := rfl

@@ -225,7 +225,7 @@ theorem extractChain_sat (hl : 0 < l₂) (C₀ : Code.LinearCode F k (2 ^ ν))
     ∀ (certs : List Z.Certificate) (start : AccInstance Z.acc.Digest K m κ ν)
       (u : (Fin ν → Bool) → K),
       (∀ o ∈ Z.chain start certs, (Z.verify o.1 o.2.1 o.2.2).run σ = true ∧
-        Extracts Z.step C₀ ec (Z.outcome σ tr o.1 o.2.1 o.2.2)) →
+        Extracts Z.step C₀ Z.coords ec (Z.outcome σ tr o.1 o.2.1 o.2.2)) →
       (Z.lastAcc start certs).claim.Holds Z.step.code Z.step.system u →
       hammingDist (Z.readAcc tr (Z.lastAcc start certs).root) u ≤ Z.step.radius →
       List.Forall₂ (fun (C : Z.Certificate) ws => Z.step.system.FamilySat C.xs ws) certs
@@ -262,7 +262,7 @@ theorem CertChain.extract_sat (hl : 0 < l₂) (C₀ : Code.LinearCode F k (2 ^ �
     {L : Z.CertChain} (hrun : (L.checkM bound).run σ = true)
     (hin : ∀ p ∈ (L.checkM bound).trace σ, p ∈ known [] tr)
     (hext : ∀ o ∈ Z.chain L.start L.certs,
-      Extracts Z.step C₀ ec (Z.outcome σ tr o.1 o.2.1 o.2.2)) :
+      Extracts Z.step C₀ Z.coords ec (Z.outcome σ tr o.1 o.2.1 o.2.2)) :
     List.Forall₂ (fun (C : Z.Certificate) ws => Z.step.system.FamilySat C.xs ws) L.certs
       (L.extract C₀ ec σ tr) := by
   obtain ⟨hL, hver, hdec⟩ := (CertChain.run_checkM σ bound L).mp hrun

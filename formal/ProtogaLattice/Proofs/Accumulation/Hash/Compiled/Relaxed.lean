@@ -87,7 +87,7 @@ radius of the fresh word read from `tr`, and every old accumulator has `RelaxedA
 theorem relaxedAcc_olds_of_extracts {x : Z.Statement} {new : AccInstance Z.acc.Digest K m κ ν}
     {π : Z.Proof} (C₀ : Code.LinearCode F k (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
-    (hext : Extracts Z.step C₀ ec (Z.outcome σ tr x new π))
+    (hext : Extracts Z.step C₀ Z.coords ec (Z.outcome σ tr x new π))
     (hclaim : (Z.outcome σ tr x new π).newClaim Z.step = new.claim)
     (hnew : Z.RelaxedAcc tr new) :
     ∃ ws : Fin Z.fresh.width → Fin k → F, Z.step.system.FamilySat x.xs ws ∧

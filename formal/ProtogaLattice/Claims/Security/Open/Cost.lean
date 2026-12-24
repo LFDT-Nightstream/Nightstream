@@ -9,7 +9,8 @@ HyperNova Definitions 7 and 8. Budgets and finite-control sizes are supplied bef
 Concrete deployment bounds require specifying and meeting these budgets.
 
 `two_slot_certificate_extractor` is the cost of the extractor of the two-slot IVC's certificate
-log (`LaneTwoSlotIVC.certExtractionOf`). The extractor is a noncomputable definition and
+log (`LaneTwoSlotIVC.certExtractionOf`). Lean compiles the extractor's definition, so the
+function is fixed by its parameters with no classical choice inside it.
 `TwoAccumulator.certificate_knowledge_sound` bounds no running time. The proposition is unproved
 for every encoding.
 -/
@@ -24,7 +25,10 @@ export ProtogaLattice.Exec.IVC.LaneCost (key_preparation bounded_key_preparation
 and a claim with its certificate log, within `time` transitions in the length of its input. The
 encodings of the input and of the extraction are parameters and nothing is asked of them. The
 proposition has content only for an output encoding that determines the extraction and an input
-encoding no longer than a polynomial in the trace and the log. -/
+encoding no longer than a polynomial in the trace and the log. The function to compute is fixed
+by the parameters `Zs`, `lay`, `C₀` and `ec` and the field `K`: `certExtractionOf` makes no
+classical choice of its own. The corrector `ec` may be any function, and nothing here asks that
+a machine computes it. -/
 def two_slot_certificate_extractor {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) [Fact (NonSquare q r)] [NeZero N] {K : Type}
     [Field K] [Algebra (ZMod q) K] [DecidableEq K] {rt cp ν lam l₂ sp tq ρ : ℕ}

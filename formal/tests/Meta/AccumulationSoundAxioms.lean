@@ -15,7 +15,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.exists_index_zero
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.exists_index_shift
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.StepInput.words_symm
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.basePart_algebraMap
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.basePart_liftMsg
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.coordDec_extendEnc
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepExtract_eq_some
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepExtract_eq_nearest
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.claims_hold_of_goodAt

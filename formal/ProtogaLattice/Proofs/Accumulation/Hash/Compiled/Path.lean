@@ -390,7 +390,7 @@ theorem fails_stepHits {d : ℕ} (C₀ : Code.LinearCode F k (2 ^ ν))
       exact List.mem_append_right _ (List.mem_map_of_mem hp)) hacc
   by_contra clean
   exact hfails.2 (Game.Avoids.outcome_of_not_hits
-    (stepGame_avoids Z.step C₀ hcode hdist he hec) (stepPos _ _ _ _ _ _ hstep) _
+    (stepGame_avoids Z.step C₀ Z.coords hcode hdist he hec) (stepPos _ _ _ _ _ _ hstep) _
     (fun hit => clean ((hits_stepPos _ _ _ _ _ _ hstep).mp hit))
     (outcome_stepPos _ _ _ _ _ _ hstep) _ rfl)
 

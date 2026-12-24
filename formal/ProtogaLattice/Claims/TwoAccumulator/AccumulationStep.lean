@@ -18,12 +18,15 @@ every prover that asks for at most `n` challenges and then names a path of `step
 probability that the path ends in an outcome without `Extracts` is at most `n · stepError P err`.
 `Extracts` is conditional: for every word within the radius of the new word of which the new
 claim holds, `stepExtract` returns fresh witnesses over `F` that satisfy the system and old
-accumulator witnesses of which the old claims hold, each within the radius of its word. The
+accumulator witnesses of which the old claims hold, each within the radius of its word.
+`stepExtract` decodes in the coordinates `coords` of `K` over `F`, which may be any, and makes no
+classical choice. The corrector `ec` is a parameter, and no claim bounds its cost. The
 game is public-coin: the prover sends its words whole and each challenge is a uniform draw. No
 hash enters. -/
 theorem accumulation_step_sound {F K : Type} [Field F] [Field K] [Algebra F K] [Fintype K]
     [DecidableEq K] [DecidableEq F] {m κ k ν lam l₁ l₂ s t ρ d : ℕ}
-    (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ) (C₀ : Code.LinearCode F k (2 ^ ν))
+    (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ) (C₀ : Code.LinearCode F k (2 ^ ν)) {e : ℕ}
+    (coords : K ≃ₗ[F] (Fin e → F))
     (hcode : P.code = (C₀.extend K).onCube) (hd : HasDist (Set.range P.code.encode) d)
     (he : 2 * P.radius < d)
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
@@ -32,9 +35,9 @@ theorem accumulation_step_sound {F K : Type} [Field F] [Field K] [Algebra F K] [
     (hmca : MutualCorrelatedAgreement (Set.range P.code.encode) (pairGen (F := K)) P.radius err)
     (st : Strategy (Option (Option (Outcome F K m κ ν lam l₁ l₂ t ρ)))) (n : ℕ) :
     prob st (restore (stepGame P) n [])
-        (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o → Extracts P C₀ ec o) ≤
+        (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o → Extracts P C₀ coords ec o) ≤
       n * stepError P err :=
-  Protocols.HashAccumulation.step_restore_sound P C₀ hcode hd he hec hdeg herr hmca st n
+  Protocols.HashAccumulation.step_restore_sound P C₀ coords hcode hd he hec hdeg herr hmca st n
 
 /-- ePrint 2025/753, Theorem 10.3 at Definition 10.2. Knowledge soundness of the compiled,
 non-interactive accumulation step, counted over the permutations of the sponge's states. The

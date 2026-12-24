@@ -27,8 +27,9 @@ and any number of steps. The error is `bound` times each kind's step error plus 
 escapes: it adds over the certificates. A valid extraction is the witnesses of a valid run from
 `z_0` to `z_n`, or a `SpongeCollision` of the fixed state sponge or digest sponge between inputs
 in range. The theorem does not bound the chance of the collision. The extractor is a function of
-the trace of the adversary followed by the final check, and of the claim. It is noncomputable,
-and no claim bounds its running time. The final verifier checks every certificate of both chains,
+the trace of the adversary followed by the final check, and of the claim. Its definition makes
+no classical choice, the corrector `ec` is a parameter that may, and no claim bounds its running
+time. The final verifier checks every certificate of both chains,
 each of at most `bound` certificates. No hypothesis is on the soundness of the lattice fold, on
 the commitment key or on Module-SIS, and the outcome has no Module-SIS branch. -/
 theorem certificate_knowledge_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]

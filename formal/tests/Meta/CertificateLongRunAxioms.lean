@@ -125,3 +125,24 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_inRange
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certified_knowledgeSound_trace
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.step_ranged
+
+open Lean Elab Command in
+/-- `#audit_compiled d` fails when `d` is marked `noncomputable`. Lean compiles every other
+definition, and its compiler rejects one that computes with a noncomputable constant such as
+`Classical.choice`. -/
+elab "#audit_compiled " decl:ident : command => do
+  let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo decl
+  if isNoncomputable (← getEnv) name then
+    throwError "{name} is marked noncomputable"
+  logInfo m!"{name}: compiled"
+
+#audit_compiled ProtogaLattice.Protocols.HashAccumulation.basePart
+#audit_compiled ProtogaLattice.Protocols.HashAccumulation.coordDec
+#audit_compiled ProtogaLattice.Protocols.HashAccumulation.stepExtract
+#audit_compiled ProtogaLattice.Protocols.HashAccumulation.CompiledStep.extractChain
+#audit_compiled ProtogaLattice.Protocols.HashAccumulation.CompiledStep.CertChain.extract
+#audit_compiled ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheme
+#audit_compiled ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CertLog.assignment
+#audit_compiled ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CertLog.reading
+#audit_compiled ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtraction
+#audit_compiled ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.certExtractionOf

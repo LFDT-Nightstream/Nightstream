@@ -46,6 +46,18 @@ open scoped Matrix
 
 variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
 
+deriving instance DecidableEq for LaneAccC
+
+/-- Equality of hash inputs, decided field by field from the decisions for keys, states and
+running instances. -/
+def hashInputDecEq {T : Types} [DecidableEq T.Key] [DecidableEq T.State]
+    [DecidableEq T.Running] : DecidableEq (HashInput T) := fun a b =>
+  decidable_of_iff (a.key = b.key ∧ a.iteration = b.iteration ∧ a.z0 = b.z0 ∧
+      a.current = b.current ∧ a.running = b.running) (by
+    cases a
+    cases b
+    simp)
+
 /-- One step circuit of the two-slot IVC: the matrices and terms of its CCS on `2^{ℓ₀+ℓ₁}` rows and
 `2^{ℓz}` columns, the lane layout of those columns on `2^{ℓ₁}` ring elements, and the layout's
 words in `pp`. -/
@@ -234,12 +246,13 @@ def configWithEquality (equal : DecidableEq (HashInput X.types)) : Config X.shap
   out u j := u.inst.2 (Fin.natAdd X.w j)
   decEq := equal
 
-/-- The two-slot scheme's data with equality of hash inputs decided classically. -/
-noncomputable def config : Config X.shape :=
-  X.configWithEquality (Classical.decEq _)
+/-- The two-slot scheme's data with equality of hash inputs decided field by field
+(`hashInputDecEq`). -/
+def config : Config X.shape :=
+  X.configWithEquality (hashInputDecEq (T := X.shape.types))
 
 /-- The two-slot IVC as a scheme of Construction 2. -/
-noncomputable def scheme : Scheme X.types :=
+def scheme : Scheme X.types :=
   X.config.scheme
 
 /-- How the scheme's data opens. A slot's accumulator is in DR-030's relation under that slot's

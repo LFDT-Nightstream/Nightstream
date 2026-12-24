@@ -155,7 +155,7 @@ variable [DecidableEq K]
 
 /-- The assignment of a step: its public input, with the witness that the extractor of its
 kind's chain reads for the named certificate at the named place. -/
-noncomputable def CertLog.assignment (log : X.CertLog Zs)
+def CertLog.assignment (log : X.CertLog Zs)
     (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
@@ -167,7 +167,7 @@ noncomputable def CertLog.assignment (log : X.CertLog Zs)
 
 /-- The reading of step `j` of the log, as the augmented function's input and output: its
 kind's layout on its assignment. -/
-noncomputable def CertLog.reading (lay : ∀ kind, X.Layout kind) (log : X.CertLog Zs)
+def CertLog.reading (lay : ∀ kind, X.Layout kind) (log : X.CertLog Zs)
     (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
@@ -178,9 +178,11 @@ noncomputable def CertLog.reading (lay : ∀ kind, X.Layout kind) (log : X.CertL
 
 /-- **The extractor of variant L**, a function of the permutation `O`, a trace `tr` of its
 queries, and the claim with its log: nothing after `0` steps, and otherwise the walk from step
-`n` at `z_n` and `U_n` through the readings of the log's steps. It makes no query, runs no
-prover and searches for nothing. -/
-noncomputable def certExtraction (lay : ∀ kind, X.Layout kind)
+`n` at `z_n` and `U_n` through the readings of the log's steps. It makes no query and reruns no
+prover. Lean compiles the definition, so it makes no classical choice. Its parameters may: the
+corrector `ec`, the decoder of `C₀`, the compiled steps of `Zs` with their coordinates, the
+layouts `lay`, and the field operations and equality test of `K`. -/
+def certExtraction (lay : ∀ kind, X.Layout kind)
     (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)

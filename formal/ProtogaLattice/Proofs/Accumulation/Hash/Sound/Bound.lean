@@ -187,7 +187,7 @@ end Path
 
 section Sound
 
-variable [Algebra F K] [Fintype K] [DecidableEq K] [DecidableEq F]
+variable [Algebra F K] [Fintype K] [DecidableEq K] [DecidableEq F] {e : ℕ}
 
 /-- **The accumulation step's game avoids the failure of extraction** (ePrint 2025/753,
 Theorem 9.1 with Construction 9.5, within unique decoding). The code is the extension to `K` of
@@ -198,12 +198,13 @@ its erasures. Every play that avoids the bad sets ends in `none` or in an outcom
 witnesses of which the old claims hold, each within the radius of its word. The fresh witnesses
 are over `F` because the fresh words of a `StepInput` are. -/
 theorem stepGame_avoids (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
-    (C₀ : Code.LinearCode F k (2 ^ ν)) (hcode : P.code = (C₀.extend K).onCube)
+    (C₀ : Code.LinearCode F k (2 ^ ν)) (coords : K ≃ₗ[F] (Fin e → F))
+    (hcode : P.code = (C₀.extend K).onCube)
     (hd : HasDist (Set.range P.code.encode) d) (he : 2 * P.radius < d)
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
     (hec : IsErasureCorrector (Set.range P.code.encode) d ec) :
-    (stepGame P).Avoids fun res => ∀ o, res = some o → Extracts P C₀ ec o := by
-  have hnone : ∀ o : Outcome F K m κ ν lam l₁ l₂ t ρ, none = some o → Extracts P C₀ ec o :=
+    (stepGame P).Avoids fun res => ∀ o, res = some o → Extracts P C₀ coords ec o := by
+  have hnone : ∀ o : Outcome F K m κ ν lam l₁ l₂ t ρ, none = some o → Extracts P C₀ coords ec o :=
     fun o h => by simp at h
   intro I μs
   refine drawPoints_avoids _ _ _ fun τs hτs => ?_
@@ -228,7 +229,7 @@ theorem stepGame_avoids (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
           obtain ⟨cs, hpoint, hcs⟩ := hlen point value rfl
           intro o ho
           obtain rfl := Option.some.inj ho
-          refine extracts_of_good P C₀ hcode hd he hec _ sent.2.1 final hτs hτ hω hfirst hfinal
+          refine extracts_of_good P C₀ coords hcode hd he hec _ sent.2.1 final hτs hτ hω hfirst hfinal
             hshift hξ fun hμ => ?_
           rw [← secondPartial_nil]
           by_contra hne
@@ -252,7 +253,8 @@ agreement at the radius with error `err`. Against every prover that asks for at 
 challenges and then names a path, the probability that the path ends in an outcome without
 `Extracts` is at most `q · stepError P err`. -/
 theorem step_restore_sound (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
-    (C₀ : Code.LinearCode F k (2 ^ ν)) (hcode : P.code = (C₀.extend K).onCube)
+    (C₀ : Code.LinearCode F k (2 ^ ν)) (coords : K ≃ₗ[F] (Fin e → F))
+    (hcode : P.code = (C₀.extend K).onCube)
     (hd : HasDist (Set.range P.code.encode) d) (he : 2 * P.radius < d)
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
     (hec : IsErasureCorrector (Set.range P.code.encode) d ec)
@@ -260,9 +262,9 @@ theorem step_restore_sound (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
     (hmca : MutualCorrelatedAgreement (Set.range P.code.encode) (pairGen (F := K)) P.radius err)
     (st : Strategy (Option (Option (Outcome F K m κ ν lam l₁ l₂ t ρ)))) (q : ℕ) :
     prob st (restore (stepGame P) q [])
-        (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o → Extracts P C₀ ec o) ≤
+        (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o → Extracts P C₀ coords ec o) ≤
       q * stepError P err :=
-  restore_sound _ st _ _ (stepGame_avoids P C₀ hcode hd he hec)
+  restore_sound _ st _ _ (stepGame_avoids P C₀ coords hcode hd he hec)
     (stepGame_densityLe P hdeg herr hmca) (stepError_nonneg P err) q
 
 end Sound

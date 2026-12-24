@@ -79,7 +79,7 @@ def Fails (C₀ : Code.LinearCode F k (2 ^ ν))
       (Z.Statement × AccInstance Z.acc.Digest K m κ ν × Z.Proof))
     (σ : Perm (Block F r c)) : Prop :=
   (Z.game A).run (PermQuery.answer σ) = true ∧
-    ¬ Extracts Z.step C₀ ec (Z.outcome σ ((Z.game A).trace (PermQuery.answer σ))
+    ¬ Extracts Z.step C₀ Z.coords ec (Z.outcome σ ((Z.game A).trace (PermQuery.answer σ))
       (A.run (PermQuery.answer σ)).1 (A.run (PermQuery.answer σ)).2.1
       (A.run (PermQuery.answer σ)).2.2)
 
@@ -161,7 +161,7 @@ theorem fails_hits {d : ℕ} (C₀ : Code.LinearCode F k (2 ^ ν))
   refine ⟨p, hp, ?_⟩
   by_contra clean
   exact hfails.2 (Game.Avoids.outcome_of_not_hits
-    (stepGame_avoids Z.step C₀ hcode hdist he hec) p _ clean hp _ rfl)
+    (stepGame_avoids Z.step C₀ Z.coords hcode hdist he hec) p _ clean hp _ rfl)
 
 /-- **Off the failures the relaxed decider chains** (ePrint 2025/753, Definition 10.2). Where the
 verifier accepts the adversary's output on a trace with no escape of `treeEsc` for either tree

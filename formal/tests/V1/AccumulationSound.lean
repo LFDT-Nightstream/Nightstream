@@ -133,14 +133,16 @@ that the path ends in an outcome from which the erasure-correcting extractor fai
 radius of the new word satisfies the new claim, and yet the extractor does not return fresh
 witnesses over the v1 field that satisfy the system, with codewords within the radius of the
 fresh words, and an old accumulator witness whose codeword is within the radius of the old word
-and satisfies the old claim (`Extracts`). -/
-theorem v1_step_restore_sound (hK : Fintype.card K = Q ^ 4) (hS : S.degree ≤ 7)
+and satisfies the old claim (`Extracts`). The extractor decodes in the coordinates `coords` of
+`K` over the v1 field, which may be any. -/
+theorem v1_step_restore_sound {e : ℕ} (coords : K ≃ₗ[ZMod Q] (Fin e → ZMod Q))
+    (hK : Fintype.card K = Q ^ 4) (hS : S.degree ≤ 7)
     (st : Strategy (Option (Option (Outcome (ZMod Q) K 25 κ 23 7 65 1 132 8)))) (n : ℕ) :
     prob st (restore (stepGame (v1StepParams K S)) n [])
         (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o →
-          Extracts (v1StepParams K S) v1StepCode (v1StepCorrector K) o) ≤
+          Extracts (v1StepParams K S) v1StepCode coords (v1StepCorrector K) o) ≤
       n * (1 / 2 ^ 120) :=
-  (step_restore_sound (v1StepParams K S) v1StepCode rfl (v1StepParams_hasDist K S)
+  (step_restore_sound (v1StepParams K S) v1StepCode coords rfl (v1StepParams_hasDist K S)
     (by norm_num [v1StepParams]) (v1StepCorrector_isErasureCorrector K S) hS (by positivity)
     (v1StepParams_agreement K S) st n).trans
     (mul_le_mul_of_nonneg_left (v1StepError_le K S hK) (Nat.cast_nonneg n))
@@ -149,19 +151,21 @@ theorem v1_step_restore_sound (hK : Fintype.card K = Q ^ 4) (hS : S.degree ≤ 7
 hypothesis discharged.** For every challenge field `K` of `q^4` elements over `q = 2^64 − 59` and
 every system of `2^25` equations of degree at most `7` in `2^19` witness variables: against every
 prover that asks for at most `n` challenges and then names a path of the step's game, the
-probability that the path ends in an outcome without `Extracts` is at most `n · 2^-120`. The
-hypotheses are the field's size and the system's degree. -/
+probability that the path ends in an outcome without `Extracts` is at most `n · 2^-120`, for the
+extractor in any coordinates of `K` over the v1 field. The hypotheses are the field's size and
+the system's degree. -/
 def V1StepRestoreSound : Prop :=
   ∀ (K : Type) [Field K] [Fintype K] [DecidableEq K] [Algebra (ZMod Q) K] {κ : ℕ}
-    (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19)), Fintype.card K = Q ^ 4 → S.degree ≤ 7 →
+    (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19)) {e : ℕ} (coords : K ≃ₗ[ZMod Q] (Fin e → ZMod Q)),
+    Fintype.card K = Q ^ 4 → S.degree ≤ 7 →
     ∀ (st : Strategy (Option (Option (Outcome (ZMod Q) K 25 κ 23 7 65 1 132 8)))) (n : ℕ),
       prob st (restore (stepGame (v1StepParams K S)) n [])
           (fun r => ¬ ∀ res, r = some res → ∀ o, res = some o →
-            Extracts (v1StepParams K S) v1StepCode (v1StepCorrector K) o) ≤
+            Extracts (v1StepParams K S) v1StepCode coords (v1StepCorrector K) o) ≤
         n * (1 / 2 ^ 120)
 
 theorem v1StepRestoreSound : V1StepRestoreSound :=
-  fun K _ _ _ _ _ S hK hS st n => v1_step_restore_sound K S hK hS st n
+  fun K _ _ _ _ _ S _ coords hK hS st n => v1_step_restore_sound K S coords hK hS st n
 
 end ProtogaLattice.Tests.AccumulationSound
 

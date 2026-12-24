@@ -5226,6 +5226,7 @@ Claims.TwoAccumulator.accumulation_step_sound	P.code.injective	Function.Injectiv
 Claims.TwoAccumulator.accumulation_step_sound	P.fits	LE.le
 Claims.TwoAccumulator.accumulation_step_sound	P.points	Eq
 Claims.TwoAccumulator.accumulation_step_sound	C₀.dec_enc	Eq
+Claims.TwoAccumulator.accumulation_step_sound	coords.*	LinearEquiv
 Claims.TwoAccumulator.accumulation_step_sound	hcode	Eq
 Claims.TwoAccumulator.accumulation_step_sound	hd	RoK.Code.HasDist
 Claims.TwoAccumulator.accumulation_step_sound	he	LT.lt

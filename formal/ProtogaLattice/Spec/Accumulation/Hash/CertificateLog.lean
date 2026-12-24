@@ -143,7 +143,7 @@ certificate's fresh witnesses and a codeword for its old accumulator, which is t
 certificate before it is read with. The result is the fresh witnesses of every certificate, in
 the chain's order, and the codeword it ends with for `start`. Where `stepExtract` returns none
 the witnesses are zero. -/
-noncomputable def extractChain [DecidableEq F] [DecidableEq K]
+def extractChain [DecidableEq F] [DecidableEq K]
     (C₀ : Code.LinearCode F k (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (O : Block F r c → Block F r c) (tr : List (PermQuery (Block F r c) × Block F r c)) :
@@ -152,7 +152,7 @@ noncomputable def extractChain [DecidableEq F] [DecidableEq K]
   | _, [], u => ([], u)
   | start, C :: Cs, u =>
     let rest := extractChain C₀ ec O tr C.new Cs u
-    match stepExtract C₀ ec (Z.outcome O tr (C.statement start) C.new C.proof) rest.2 with
+    match stepExtract C₀ Z.coords ec (Z.outcome O tr (C.statement start) C.new C.proof) rest.2 with
     | some found =>
       (found.1 :: rest.1, if h : 0 < l₂ then (found.2 ⟨0, h⟩).word else 0)
     | none => (0 :: rest.1, 0)
@@ -161,7 +161,7 @@ variable {Z}
 
 /-- The fresh witnesses that the chain's extractor reads for each certificate, from the word of
 the decider's witness. -/
-noncomputable def CertChain.extract [DecidableEq F] [DecidableEq K] (L : Z.CertChain)
+def CertChain.extract [DecidableEq F] [DecidableEq K] (L : Z.CertChain)
     (C₀ : Code.LinearCode F k (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
     (O : Block F r c → Block F r c) (tr : List (PermQuery (Block F r c) × Block F r c)) :

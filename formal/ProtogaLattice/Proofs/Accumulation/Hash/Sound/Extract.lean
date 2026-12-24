@@ -121,19 +121,54 @@ theorem StepInput.words_symm (I : StepInput F K m κ ν l₁ l₂) (h : l₁ + l
     I.words (lam := lam) ((binEquiv lam).symm ⟨i.val, i.isLt.trans_le h⟩) = I.rows i :=
   padCube_symm 0 _ h i
 
+section Decode
+
+variable [DecidableEq F] {e : ℕ} (coords : K ≃ₗ[F] (Fin e → F))
+
+/-- `basePart coords` is the identity on `F`. -/
+theorem basePart_algebraMap (a : F) : basePart coords (algebraMap F K a) = a := by
+  have hne : ∃ l, coords 1 l ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact one_ne_zero (coords.map_eq_zero_iff.mp (funext h))
+  obtain ⟨l, hl⟩ : ∃ l, unitCoord coords = some l := by
+    obtain ⟨l, hl⟩ := hne
+    refine Option.isSome_iff_exists.mp (List.find?_isSome.mpr ⟨l, List.mem_finRange l, ?_⟩)
+    simpa using hl
+  have hl0 : coords 1 l ≠ 0 := by simpa using List.find?_some hl
+  unfold basePart
+  rw [hl, Option.elim_some, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    LinearEquiv.coe_coe, Algebra.algebraMap_eq_smul_one, map_smul, Pi.smul_apply, smul_eq_mul,
+    smul_eq_mul, mul_left_comm, inv_mul_cancel₀ hl0, mul_one]
+
 /-- `basePart` is the identity on a lifted message. -/
-theorem basePart_liftMsg (w : Fin k → F) : (fun i => basePart (K := K) (liftMsg w i)) = w :=
-  funext fun i => (exists_algebraMap_leftInverse (F := F) (K := K)).choose_spec (w i)
+theorem basePart_liftMsg (w : Fin k → F) : (fun i => basePart coords (liftMsg w i)) = w :=
+  funext fun i => basePart_algebraMap coords (w i)
+
+omit [DecidableEq F] in
+/-- `coordDec` is a left inverse of the extension code's encoder. -/
+theorem coordDec_extendEnc {n : ℕ} (C₀ : Code.LinearCode F k n) (v : Fin k → K) :
+    coordDec C₀ coords ((C₀.extend K).enc v) = v := by
+  funext i
+  unfold coordDec
+  rw [LinearEquiv.symm_apply_eq]
+  funext l
+  have h : (fun j => coords ((C₀.extend K).enc v j) l) = C₀.enc fun i => coords (v i) l :=
+    apply_extendEnc C₀.enc ((LinearMap.proj l).comp coords.toLinearMap) v
+  rw [h, C₀.dec_enc]
+
+end Decode
 
 section Extract
 
-variable [DecidableEq K]
+variable [DecidableEq F] [DecidableEq K] {e : ℕ}
 
 /-- **What the extractor returns on an agreement set.** If the codewords of the messages `vr`
 have the symbols of the step's rows on the set where `u'` has the symbols of the fold, and that
 set misses fewer positions than the distance, the extractor returns the base parts of the fresh
 rows' messages, and the old rows' codewords with their messages. -/
 theorem stepExtract_eq_some (C₀ : Code.LinearCode F k (2 ^ ν))
+    (coords : K ≃ₗ[F] (Fin e → F))
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
     (hec : IsErasureCorrector (Set.range (C₀.extend K).onCube.encode) d ec)
     (o : Outcome F K m κ ν lam l₁ l₂ t ρ) {u' : (Fin ν → Bool) → K}
@@ -141,13 +176,13 @@ theorem stepExtract_eq_some (C₀ : Code.LinearCode F k (2 ^ ν))
     {vr : Fin (l₁ + l₂) → Fin k → K}
     (hon : ∀ i, ∀ x ∈ univ.filter fun x => u' x = mlFold o.ch.γ (o.input.words (lam := lam)) x,
       (C₀.extend K).onCube.encode (vr i) x = o.input.rows i x) :
-    stepExtract C₀ ec o u' =
-      some (fun j i => basePart (vr (Fin.castAdd l₂ j) i),
+    stepExtract C₀ coords ec o u' =
+      some (fun j i => basePart coords (vr (Fin.castAdd l₂ j) i),
         fun j => ⟨(C₀.extend K).onCube.encode (vr (Fin.natAdd l₁ j)), vr (Fin.natAdd l₁ j)⟩) := by
-  have hdec : ∀ w : Fin k → K, (C₀.extend K).dec
+  have hdec : ∀ w : Fin k → K, coordDec C₀ coords
       ((cubeWord ν).symm fun x => (C₀.extend K).onCube.encode w x) = w := fun w => by
     rw [show (fun x => (C₀.extend K).onCube.encode w x) = cubeWord ν ((C₀.extend K).enc w) from
-      Code.LinearCode.onCube_encode _ w, Equiv.symm_apply_apply, (C₀.extend K).dec_enc]
+      Code.LinearCode.onCube_encode _ w, Equiv.symm_apply_apply, coordDec_extendEnc]
   unfold stepExtract
   rw [correctRows_restrict_eq_some hec hS (U := fun i => (C₀.extend K).onCube.encode (vr i))
     (fun i => ⟨_, rfl⟩) hon, Option.map_some]
@@ -158,7 +193,8 @@ misses at most `radius` positions, what the erasure corrector returns is, row by
 candidate that the bad sets of `stepGame` name by choice: a fresh witness is the base part of
 `nearest` of its lifted word, and an old accumulator's message is `nearest` of its word. -/
 theorem stepExtract_eq_nearest (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
-    (C₀ : Code.LinearCode F k (2 ^ ν)) (hcode : P.code = (C₀.extend K).onCube)
+    (C₀ : Code.LinearCode F k (2 ^ ν)) (coords : K ≃ₗ[F] (Fin e → F))
+    (hcode : P.code = (C₀.extend K).onCube)
     (hd : HasDist (Set.range P.code.encode) d) (he : 2 * P.radius < d)
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
     (hec : IsErasureCorrector (Set.range P.code.encode) d ec)
@@ -166,9 +202,9 @@ theorem stepExtract_eq_nearest (P : StepParams F K m κ k ν lam l₁ l₂ s t �
     (hS : #(univ.filter fun x => u' x = mlFold o.ch.γ (o.input.words (lam := lam)) x)ᶜ ≤
       P.radius)
     {ws : Fin l₁ → Fin k → F} {oldWs : Fin l₂ → AccWitness K k ν}
-    (h : stepExtract C₀ ec o u' = some (ws, oldWs)) :
+    (h : stepExtract C₀ coords ec o u' = some (ws, oldWs)) :
     (∀ j, ws j = fun i =>
-      basePart (nearest P.code P.radius (liftWord K (o.input.fresh j)) i)) ∧
+      basePart coords (nearest P.code P.radius (liftWord K (o.input.fresh j)) i)) ∧
     ∀ j, (oldWs j).msg = nearest P.code P.radius (o.input.oldWords j) ∧
       (oldWs j).word = P.code.encode (nearest P.code P.radius (o.input.oldWords j)) := by
   obtain ⟨U, hU, -⟩ := Option.map_eq_some_iff.mp h
@@ -181,7 +217,7 @@ theorem stepExtract_eq_nearest (P : StepParams F K m κ k ν lam l₁ l₂ s t �
     exact (hrow i).2 x hx
   have hnear : ∀ i, nearest P.code P.radius (o.input.rows i) = vr i := fun i =>
     nearest_eq hd he ⟨_, hS, fun _ => hon i⟩
-  rw [stepExtract_eq_some C₀ (hcode ▸ hec) o (lt_of_le_of_lt hS (by omega)) (vr := vr)
+  rw [stepExtract_eq_some C₀ coords (hcode ▸ hec) o (lt_of_le_of_lt hS (by omega)) (vr := vr)
     (fun i x hx => by rw [← hcode]; exact hon i x hx)] at h
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
   have hfr : ∀ j, o.input.rows (Fin.castAdd l₂ j) = liftWord K (o.input.fresh j) := fun j => by
@@ -235,7 +271,7 @@ end Claims
 
 section Leaf
 
-variable [Fintype K] [DecidableEq K] [DecidableEq F]
+variable [Fintype K] [DecidableEq K] [DecidableEq F] {e : ℕ}
 
 /-- **The extraction argument from the end of a play** (ePrint 2025/753, the knowledge states of
 Lemmas 5.11, 6.6, 7.3 and 8.4 walked back from the new accumulator). The code is the extension
@@ -251,7 +287,8 @@ in an outcome, suppose that
 
 Then the outcome has `Extracts`. -/
 theorem extracts_of_good (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
-    (C₀ : Code.LinearCode F k (2 ^ ν)) (hcode : P.code = (C₀.extend K).onCube)
+    (C₀ : Code.LinearCode F k (2 ^ ν)) (coords : K ≃ₗ[F] (Fin e → F))
+    (hcode : P.code = (C₀.extend K).onCube)
     (hd : HasDist (Set.range P.code.encode) d) (he : 2 * P.radius < d)
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
     (hec : IsErasureCorrector (Set.range P.code.encode) d ec)
@@ -290,7 +327,7 @@ theorem extracts_of_good (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
           (P.code.encode (nearest P.code P.radius o.newWord)) (cube a) =
         secondTarget o.ch.ξ (evalValues P.points ν₀
           fun j => mlFold o.ch.γ fun i => o.input.words i (o.ch.shift j))) :
-    Extracts P C₀ ec o := by
+    Extracts P C₀ coords ec o := by
   have hC₀ : HasDist (C₀.words : Set (Fin (2 ^ ν) → F)) d :=
     (Code.LinearCode.hasDist_extend C₀ d).mp
       ((Code.LinearCode.hasDist_onCube (C₀.extend K) d).mp (hcode ▸ hd))
@@ -389,7 +426,7 @@ theorem extracts_of_good (P : StepParams F K m κ k ν lam l₁ l₂ s t ρ)
     refine ⟨w, hmsg, ?_, hwdist ▸ hle⟩
     rw [hmsg] at hrowVal
     exact (P.system.sat_algebraMap_iff (K := K) (o.input.xs j) w).mp fun i => congrFun hrowVal i
-  have hext := stepExtract_eq_some C₀ (hcode ▸ hec) o (u' := P.code.encode w')
+  have hext := stepExtract_eq_some C₀ coords (hcode ▸ hec) o (u' := P.code.encode w')
     (lt_of_le_of_lt hS (by omega))
     (vr := fun i => v ((binEquiv lam).symm ⟨i.val, i.isLt.trans_le P.fits⟩))
     (fun i x hx => by rw [← hcode]; exact hrows i x hx)

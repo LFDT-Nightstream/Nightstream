@@ -7,6 +7,8 @@ import ProtogaLattice.Proofs.Folding.Lane.Extraction.FoldEvidence
 import ProtogaLattice.Proofs.Folding.TwoSlot.Coverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
+import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -58,6 +60,20 @@ fixed instance. It is unproved for every profile and every bound below one.
 `TwoAccumulator.certificate_history_sound` is conditional on a bound of that kind for the
 adversary followed by the extractor, and no theorem derives that bound from
 `two_slot_sponge_collision`. No proposition here states a succinct final verifier.
+
+`two_slot_recursion_transfer` and `two_slot_ideal_sponge_collision` are the obligations of
+variant R. Knowledge soundness is proved for the ideal scheme of variant R alone, whose refresh
+circuit checks no certificate and whose final verifier is given every exported certificate, in
+the random permutation model of the certificates (`VariantR.ideal_knowledgeSound_trace`). No
+probability is proved for the deployed scheme, whose refresh circuit computes Poseidon2 and
+whose final verifier reads no exported certificate. `two_slot_recursion_transfer` states that
+the deployed scheme has an extractor of the kind the ideal scheme has. It is the heuristic step
+of recursive proof composition and is unproved for every error below one.
+`two_slot_ideal_sponge_collision` bounds the chance that a machine within a profile outputs a
+collision outcome of that extractor, `VariantR.IsCollision`. `two_slot_sponge_collision` does not
+state it: variant R hashes a larger state and has three more digests. It is unproved, and no
+theorem derives from it the hypothesis of `VariantR.ideal_history_trace`. The cost of the ideal
+scheme's extractor is `OpenCost.two_slot_ideal_extractor`.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -104,6 +120,74 @@ def two_slot_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [
   ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
     evidenceChance 0 A (fun _ output =>
       ∃ a b, pair.decode output = some (a, b) ∧ X.SpongeCollision a b) ≤ δ
+
+/-- Collision resistance of the fixed sponges of variant R over a two-slot instance, for
+machines within `attackCost`. The machine runs on the empty input with a uniform tape and wins
+when its output decodes under `extraction` to a `VariantR.IsCollision`: a
+`VariantR.SpongeCollision` of the state hash between inputs in range, or two different element
+lists with one output of the pending sponge, of a kind's accumulator sponge or of the export
+sponge. These are the collision outcomes of the ideal scheme's extractor. Every admitted machine
+wins with probability at most `δ`. The instance is fixed and there is no seed. A machine that
+holds a collision in its control would win on every tape, and no theorem here says which
+profiles allow such a machine. The proposition is unproved. -/
+def two_slot_ideal_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    {X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (Exec.NonSquare q r)]
+    [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K] {cp ν lam l₂ sp tq ρ : ℕ}
+    (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    (extraction : Encoding (IdealExtraction R.types R.shape)) (attackCost : MachineProfile)
+    (δ : ℚ) : Prop :=
+  ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
+    evidenceChance 0 A (fun _ output =>
+      ∃ e, extraction.decode output = some e ∧ R.IsCollision e) ≤ δ
+
+/-- The transfer of knowledge soundness from the ideal scheme of variant R to the deployed one,
+for machines within `attackCost` and extractors within `extractCost`.
+
+The instance `R` is the deployed scheme: each kind's step circuit is sound for its layout with
+`VariantR.Certified` on Poseidon2, so a satisfying assignment of the refresh circuit holds a
+certificate that the compiled verifier accepts on DR-008's fixed Poseidon2 permutation
+`Duplex.poseidonZ q`, and each kind's compiled step is on the equation system of that kind's
+deployed circuit (`Compiles`). These are the first three hypotheses of the proposition. For
+every machine `A` within `attackCost` that runs on the empty input with a uniform tape, some
+machine `E` within `extractCost` reads `A`'s tape and its own coins, and the probability of the
+following event is at most `ε`: the output of `A` decodes under `claim` to a claim that the
+deployed final verifier `VariantR.RAccepts` accepts on Poseidon2, and the output of `E` does not
+decode under `extraction` to an extraction that is `VariantR.IdealValid` for that claim. A valid
+extraction is the witnesses of a valid run from `z_0` to `z_n`, or a collision of a fixed sponge
+on two different lists of elements. There is no seed and no permutation is sampled.
+
+This is the standard heuristic step of recursive proof composition. It cannot be proved in the
+random permutation model: the deployed refresh circuit computes the permutation, so its
+equation system is not defined for a permutation that is sampled after the circuit is fixed.
+The ideal and the deployed scheme use different refresh circuits, and hence different equation
+systems: the ideal refresh circuit has no verifier block, and the certificates of the ideal
+scheme are for the ideal systems while those of the deployed scheme are for the deployed ones.
+So `VariantR.ideal_knowledgeSound_trace` over the ideal circuits is a statement about another
+instance, and no theorem relates the two. The deployed final verifier reads no exported
+certificate, and no theorem turns an accepted deployed claim into the certificates that
+`VariantR.idealAccepts_of_rAccepts` takes as a hypothesis.
+
+The proposition is a knowledge assumption and not a falsifiable one: it asserts an extractor
+for every machine. A machine that holds a collision of a fixed sponge in its control would
+return it on every tape and meet the proposition with no error, and no theorem here says which
+profiles allow such a machine, so the content is in `extractCost`. The hypotheses on sizes of
+`VariantR.ideal_knowledgeSound_trace` are not repeated here. The proposition is unproved for
+every `ε` below one. -/
+def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    {X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (Exec.NonSquare q r)]
+    [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K] {ν lam l₂ sp tq ρ : ℕ}
+    (R : X.VariantR K 4 ν lam l₂ sp tq ρ) (lay : ∀ kind, R.Layout kind)
+    (claim : Encoding (Claim R.types (Protocols.TwoSlot.Slots X.shape.AccWitness × R.Final)))
+    (extraction : Encoding (IdealExtraction R.types R.shape))
+    (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
+  (∀ kind, R.StepSound kind (lay kind) (R.Certified (Exec.Duplex.poseidonZ q))) →
+    (∀ kind, R.StepRanged kind (lay kind)) → X.Compiles R.steps →
+    ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
+      ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
+        advantage 0 (fun _ attackOutput extracted =>
+          ∃ c, claim.decode attackOutput = some c ∧
+            R.RAccepts (Exec.Duplex.poseidonZ q) c ∧
+            ¬ ∃ e, extraction.decode extracted = some e ∧ R.IdealValid c e) A E ≤ ε
 
 /-- A3 at the chain's Module-SIS bound. A solver that sees the seed may choose its application.
 [Paper 2, Theorem 10.2](https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/PaperDefs/P02.lean#L437-L447)

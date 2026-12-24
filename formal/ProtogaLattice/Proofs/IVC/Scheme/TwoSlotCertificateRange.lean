@@ -37,12 +37,14 @@ hash on different inputs, and the extractor takes the trace.
   input is in range, with `i + 1 < q` and a cap below `q`, is in range.
 * `certExtraction_inRange`: **the extraction of an accepted claim is valid in range.**
 * `InRangeValid.valid`: validity in range implies `Extraction.Valid`.
-* `certified_knowledgeSound_inRange`, `certified_knowledgeSound_trace`: **the long-run theorem
-  for variant L with collisions in range**, for `certExtraction` and for `certExtractionOf` on
-  the trace of the adversary followed by the final check.
+* `certified_knowledgeSound_inRange`, `certified_knowledgeSound_trace`: the summed form with
+  collisions in range, for `certExtraction` and for `certExtractionOf` on the trace of the
+  adversary followed by the final check. Its error `certError` adds the step's error over the
+  certificates, and no claim states it.
 * `certified_knowledgeSound_inRange_firstFail`, `certified_knowledgeSound_trace_firstFail`,
-  `certified_history_trace_firstFail`: the same three with `certFirstError`, each kind's step
-  error once and not once a certificate.
+  `certified_history_trace_firstFail`: **the long-run theorems for variant L**, with
+  `certFirstError`: each kind's step error once and not once a certificate. The claims state the
+  last two.
 -/
 
 namespace ProtogaLattice.RoK
@@ -510,7 +512,7 @@ theorem certExtraction_eq_certExtractionOf {lay : ∀ kind, X.Layout kind}
       simp only [CertLog.reading, CertLog.assignment, hext]
     simp only [hread]
 
-/-! ## The long-run theorem with collisions in range -/
+/-! ## The summed bound with collisions in range -/
 
 open Classical in
 /-- **Long-run knowledge soundness of the two-slot IVC under variant L, with collisions in

@@ -29,16 +29,18 @@ that the last fresh instance carries.
 * `chains_sat_of_not_chainBad`, `card_certAccepts_not_le`: off both chains' bad events the
   extractors' witnesses satisfy, so any event that holds of accepted claims with satisfying
   witnesses fails with acceptance on at most a `certError` share of the permutations.
-* `certError`, `certified_knowledgeSound`: **the long-run theorem for variant L.** Against an
-  adversary of at most `Q` permutation queries, the share of the permutations on which the final
-  verifier accepts a claim whose extraction is not valid is at most the sum over the two kinds
-  of `chainError`: `bound` times the step's error and the tree escapes, at `Q` plus the final
-  verifier's calls.
+* `certError`, `certified_knowledgeSound`: the summed form, a union bound over the
+  certificates. Against an adversary of at most `Q` permutation queries, the share of the
+  permutations on which the final verifier accepts a claim whose extraction is not valid is at
+  most the sum over the two kinds of `chainError`: `bound` times the step's error and the tree
+  escapes, at `Q` plus the final verifier's calls. No claim states it.
 * `certFirstError`, `chains_sat_of_not_chainFirstBad`, `card_certAccepts_not_le_firstFail`,
-  `certified_knowledgeSound_firstFail`: the same with one adversary a chain that outputs the
-  first failing certificate (`Proofs.Accumulation.Hash.CertificateLog.FirstFail`). The bound is
-  the sum over the two kinds of `chainFirstError`: the step's error once, at `verifyCalls` more
-  queries a certificate, and the tree escapes.
+  `certified_knowledgeSound_firstFail`: **the long-run theorem for variant L**, with one
+  adversary a chain that outputs the first failing certificate
+  (`Proofs.Accumulation.Hash.CertificateLog.FirstFail`). The bound is the sum over the two kinds
+  of `chainFirstError`: the step's error once, at `verifyCalls` more queries a certificate, and
+  the tree escapes. The claims state its form in range on the trace,
+  `certified_knowledgeSound_trace_firstFail` (`Proofs.IVC.Scheme.TwoSlotCertificateRange`).
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
@@ -232,7 +234,7 @@ theorem mem_trace_claimCheckM {bound : ℕ}
   cases kind
   exacts [Or.inl he, Or.inr (Or.inl he)]
 
-/-! ## The long-run theorem -/
+/-! ## The summed bound -/
 
 variable (Zs) in
 /-- **The error of the final verifier of variant L at `n` queries**: the error of the chain of
@@ -367,7 +369,7 @@ theorem certified_knowledgeSound {lay : ∀ kind, X.Layout kind}
   card_certAccepts_not_le hl hstep hfl hfn hal han hfr had har hr hw hmid hA bound _
     fun _ hacc hsat => certExtraction_valid sound hsys R hacc hsat
 
-/-! ## The long-run theorem with one step error a chain -/
+/-! ## The long-run theorem: one step error a chain -/
 
 variable (Zs) in
 /-- **The error of the final verifier of variant L at `n` queries, with one step error a

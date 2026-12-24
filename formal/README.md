@@ -1673,6 +1673,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Event.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Event.lean): A stage's bad squeeze is a squeeze event of the run
 * [Fixed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Fixed.lean): The bad set of a squeeze is fixed when the squeeze is made
 * [Link.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Link.lean): An accepted proof of the compiled step is a play of the step's game
+* [Parse.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Parse.lean): The absorbed blocks name one stage of the compiled transcript
 * [Path.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Path.lean): The path of the step's game that an accepting transcript follows
 * [Play.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Play.lean): Playing the step's game against challenges that are functions of the messages
 * [QueryBound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean): The compiled verifier's permutation calls
@@ -3810,6 +3811,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationCompiledAxioms.lean](tests/Meta/AccumulationCompiledAxioms.lean): Axiom audit for the compiled accumulation step
 * [AccumulationCompiledBridgeAxioms.lean](tests/Meta/AccumulationCompiledBridgeAxioms.lean): Axiom audit for the path and the squeeze-event bridge of the compiled accumulation step
 * [AccumulationCompiledCountAxioms.lean](tests/Meta/AccumulationCompiledCountAxioms.lean): Axiom audit for the counting side of the compiled accumulation step
+* [AccumulationCompiledParseAxioms.lean](tests/Meta/AccumulationCompiledParseAxioms.lean): Axiom audit for the parsing of the compiled accumulation step's transcript
 * [AccumulationCompiledPathAxioms.lean](tests/Meta/AccumulationCompiledPathAxioms.lean): Axiom audit for the squeeze events of the compiled accumulation step
 * [AccumulationDensitiesAxioms.lean](tests/Meta/AccumulationDensitiesAxioms.lean): Axiom audit for the stand-alone density lemmas of the hash accumulation step
 * [AccumulationGameAxioms.lean](tests/Meta/AccumulationGameAxioms.lean): Axiom audit for the game of one step of hash-based accumulation

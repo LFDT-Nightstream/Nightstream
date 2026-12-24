@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
 """refresh_certificate_costs.py -- the counts behind DR-041 (refresh certificate).
 
-Every figure the record marks "computed" is asserted or printed here. The inputs are the measured
-sizes of the two-slot step circuits at K = 9 (formal/ProtogaLattice/Claims/README.md, "Step
-circuits at v1"), DR-026's Poseidon2 (width 16, rate 12, capacity 4, 150 S-boxes a call), v1's
-step tree size and proof size (vectors/params/v1.json), the schedule of
-formal/ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean, the Module-SIS model of msis_cost.py and
-ePrint 2025/753: the query rule of Theorem 9.1, equation (13), t >= lambda / -log2(1 - delta), and
-the verifier's operation count of Theorem 10.3.
+Every figure the record marks "computed" is asserted or printed here. A printed figure that Lean
+proves carries the theorem's name in square brackets, and the script asserts that its own
+arithmetic gives the same number. A figure with no name beside it is this script's arithmetic
+alone: no Lean theorem covers it.
 
-The transcript and the proof follow the compiled step that Lean defines
-(formal/ProtogaLattice/Spec/Accumulation/Hash/Compiled.lean): transcript_calls is
-CompiledStep.transcriptCalls and verifier_calls is CompiledStep.verifyCalls
-(Proofs/Accumulation/Hash/Compiled/QueryBound.lean). main() asserts the figures that
-formal/tests/V1/AccumulationCompiledV1.lean and AccumulationStepError.lean prove at n = 2^25,
-t = 132 and 17 public input elements. At any other row the same formulas are this script's
-evaluation and no Lean theorem.
+The Lean instance is at column exponent 19: message length 2^19, code length 2^23, trees of
+arity 3 and height 15, 132 opened positions, and 8 public elements a step (two state hashes of 4).
+Its files are formal/tests/V1/AccumulationStepError.lean, AccumulationSound.lean,
+AccumulationCompiledV1.lean, AccumulationCompiledSound.lean, TwoSlotStepCount.lean,
+TwoSlotCertificate.lean and TwoSlotCertificateRun.lean. sound_rate and cert_error are the Lean
+definitions v1SoundRate and v1CertError in exact rationals.
+
+The other inputs are the measured sizes of the two-slot step circuits at K = 9
+(formal/ProtogaLattice/Claims/README.md, "Step circuits at v1"), DR-026's Poseidon2 (width 16,
+rate 12, capacity 4, 150 S-boxes a call), v1's step tree size and proof size
+(vectors/params/v1.json), the schedule of formal/ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean,
+the Module-SIS model of msis_cost.py and ePrint 2025/753: the query rule of Theorem 9.1,
+equation (13), t >= lambda / -log2(1 - delta), and the verifier's operation count of
+Theorem 10.3.
+
+The rows for variant R evaluate the formula of CompiledStep.verifyCalls
+(formal/ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean) at sizes that Lean has
+no instance for. They are estimates.
 
 Two timings are inputs and not results: PERMUTATION_SECONDS and NTT_2_22_SECONDS. They come from a
 single-thread C micro-benchmark that is not in this repository (three runs on an Apple M5 Max,
@@ -34,7 +42,7 @@ from msis_cost import sis_l2, v1_instance
 
 V1 = json.loads((Path(__file__).resolve().parents[2] / "vectors" / "params" / "v1.json").read_text())
 Q = 2**64 - 59
-RATE, DIGEST = 12, 4
+RATE, CAPACITY, DIGEST = 12, 4, 4
 ARITY = RATE // DIGEST
 PER_CALL = 150
 LIGHT, REFRESH = 118_864, 285_568
@@ -46,20 +54,28 @@ DIGITS = 41
 INTERVAL = 65
 PADDED_INSTANCES = 128
 RATE_LOG2 = 4
+COLUMN_EXPONENT = 19
+CODE_LOG2 = COLUMN_EXPONENT + RATE_LOG2
+QUERIES = 132
 EXTENSION_BYTES = 32
 EXTENSION_DEGREE = 4
 ARITHMETIC_GUESS = 90_000
 COLUMNS_PER_PRODUCT = 4
-PUBLIC_INPUT_ELEMENTS = 17
+PUBLIC_INPUT_ELEMENTS = 8
 CCS_DEGREE = 7
 ROWS_LOG2 = 25
 CLAIMS_LOG2 = 7
 OLD_ACCUMULATORS = 1
+CHAIN_BOUND = 16_132
 REFRESH_NODE_NORM = 18_465_792
 PERMUTATION_SECONDS = 2.0e-6
 NTT_2_22_SECONDS = 0.088
 UNIQUE = (1 - 1 / 16) / 2
 JOHNSON = 1 - 1 / 4 - 1 / 64
+
+
+def lean(*names):
+    return " [Lean: " + ", ".join(names) + "]"
 
 
 def factor(n):
@@ -87,10 +103,6 @@ def queries(bits, delta):
 
 def columns_log2(columns):
     return math.ceil(math.log2(columns))
-
-
-def code_log2(columns):
-    return columns_log2(columns) + RATE_LOG2
 
 
 def calls_per_query(code):
@@ -136,21 +148,105 @@ def transcript_calls(t, code, rows_log2=ROWS_LOG2, public=PUBLIC_INPUT_ELEMENTS)
             + code * pair_calls(3 * EXTENSION_DEGREE, EXTENSION_DEGREE))
 
 
-def verifier_calls(t, code, rows_log2=ROWS_LOG2):
+def verifier_calls(t, code, rows_log2=ROWS_LOG2, public=PUBLIC_INPUT_ELEMENTS):
     """CompiledStep.verifyCalls at one old accumulator."""
-    return transcript_calls(t, code, rows_log2) + t * calls_per_query(code)
+    return transcript_calls(t, code, rows_log2, public) + t * calls_per_query(code)
 
 
-def certificate_points(cap, folds):
-    """The folds at which each slot is refreshed, by Schedule.advance from base."""
-    previous, depth, points = "light", {"light": 0, "refresh": 0}, {"light": [], "refresh": []}
-    for fold in range(1, folds + 1):
+def root_calls(height, leaf_width):
+    """SpongeTree.rootCalls: a leaf hash for each of the arity^height leaves, the zero rows past
+    the word's end among them, and a node hash for each node above."""
+    return ARITY**height * sponge_calls(leaf_width) + (ARITY**height - 1) // (ARITY - 1)
+
+
+def root_calls_skipping_padding(leaves, leaf_width):
+    """An estimate, not a Lean definition: hash the word's leaves and the nodes above at least one
+    of them, and compute the root of an all-zero subtree once for each height."""
+    height = levels(leaves)
+    above = sum(math.ceil(leaves / ARITY**level) for level in range(1, height + 1))
+    return leaves * sponge_calls(leaf_width) + above + sponge_calls(leaf_width) + height
+
+
+def step_kinds(cap, steps):
+    """stepKind: light at step 0, and at step j + 1 the kind Schedule.advance selects after j
+    folds from base."""
+    previous, depth, kinds = "light", {"light": 0, "refresh": 0}, ["light"]
+    while len(kinds) < steps:
         current = "light" if depth[previous] < cap else "refresh"
-        if current == "refresh":
-            points[previous].append(fold)
         depth[previous] = depth[previous] + 1 if current == "light" else 0
         previous = current
-    return points
+        kinds.append(current)
+    return kinds
+
+
+def refresh_steps(n):
+    """v1RefreshSteps: the refresh steps among the first n at a cap of 64."""
+    return 0 if n < 66 else 1 + 65 * ((n - 66) // 4_225) + (n - 66) % 4_225 // 66
+
+
+def cert_count(steps):
+    """certCount at 65 places a certificate."""
+    return (steps + INTERVAL - 1) // INTERVAL
+
+
+def chain_certificates(n):
+    """The certificates of the light chain and of the refresh chain after n steps."""
+    return cert_count(n - refresh_steps(n)), cert_count(refresh_steps(n))
+
+
+def squeeze_blocks(elements):
+    return (elements + RATE - 1) // RATE
+
+
+def collide(blocks, n):
+    """v1Collide: the collisions' rate per query of a draw of `blocks` blocks at n queries."""
+    return Fraction(blocks * (2 * (n + blocks) + 1) * Q**RATE, Q**(RATE + CAPACITY) - n - blocks + 1)
+
+
+def squeeze_rate(elements, density, bound):
+    """squeezeRate at v1's sponge."""
+    b = squeeze_blocks(elements)
+    return collide(b, bound) + density / (1 - Fraction(b * (bound + b), Q**(RATE + CAPACITY)))
+
+
+def mid_density():
+    """v1MidDensity: the miss of 132 positions at the unique decoding radius, the bias of a
+    position drawn as a field element, and the 8 coordinates of xi."""
+    n = 2**CODE_LOG2
+    radius = (n - 2**COLUMN_EXPONENT) // 2
+    return (Fraction(n - radius - 1, n)**QUERIES * (1 + Fraction(n, Q))**QUERIES
+            + Fraction(8, Q**4))
+
+
+def esc_rate(bound):
+    """v1EscRate."""
+    return (Fraction(bound + 5, Q**4 - 1) + Fraction(5 * bound + 8, Q**4)
+            + Fraction(6 * bound + 10, Q**4))
+
+
+HEAD_DENSITY = Fraction(1_633, Q**4)
+ROUND_DENSITY = Fraction(33 + 2**29, Q**4)
+
+
+def sound_rate(bound):
+    """v1SoundRate: the error of one certificate at N <= bound queries is at most N times this."""
+    return (esc_rate(bound) + squeeze_rate(6_532, HEAD_DENSITY, bound)
+            + squeeze_rate(4, ROUND_DENSITY, bound) + squeeze_rate(164, mid_density(), bound))
+
+
+def cert_calls(bound, per_certificate, decider):
+    """v1CertCalls: both chains at `bound` certificates and a decider each."""
+    return 2 * (bound * per_certificate + decider)
+
+
+def cert_error(bound, n, per_certificate):
+    """v1CertError: the long-run error of variant L at n queries in all."""
+    return (2 * bound * Fraction(n + per_certificate, 2**120)
+            + 4 * (Fraction(n**2 + 8 * n, Q**4 - 1) + Fraction(n * (n - 1), Q**4)))
+
+
+def log2_fraction(x):
+    return math.log2(x.numerator) - math.log2(x.denominator)
 
 
 def proof_messages(code):
@@ -175,15 +271,6 @@ def arithmetic_range(t, n_log2):
     return round(low), round(high)
 
 
-def prover_calls(code):
-    """Permutation calls to build the tree of the 65 fresh codewords and the tree of the new
-    accumulator's codeword over the challenge field."""
-    n = 2**code
-    fresh = n * sponge_calls(INTERVAL) + n // 2
-    accumulator = n * sponge_calls(DIGEST) + n // 2
-    return fresh, accumulator
-
-
 def proof_bytes(t, code):
     """The openings of one accumulation proof: 65 symbols and an old symbol a query, and two paths
     of two siblings a level."""
@@ -205,6 +292,14 @@ def main():
     print(f"field columns a key of 2^19 elements holds at 41 lanes a column: {column_room:,}")
     print(f"Poseidon2 calls that fit beside the refresh circuit: {(column_room - REFRESH) // PER_CALL:,}")
 
+    print("\nColumn exponent")
+    assert 2**18 < REFRESH <= 2**19 and columns_log2(REFRESH) == COLUMN_EXPONENT
+    assert 2**16 < LIGHT <= 2**17
+    print(f"  2^18 = {2**18:,} < {REFRESH:,} <= 2^19 = {2**19:,}: 19 is the least exponent that "
+          f"holds the refresh circuit's columns" + lean("TwoAccumulator.refresh_step_size_nine"))
+    print(f"  the light circuit's {LIGHT:,} columns" + lean("TwoAccumulator.light_step_size")
+          + " would fit 2^17; Lean commits both kinds at 2^19" + lean("v1Compilers"))
+
     print("\nA. hash the K children inside the circuit")
     assert 3**40 < Q < 3**41
     trits = K * 2**KEY_LOG2 * LANES_PER_ELEMENT
@@ -220,7 +315,6 @@ def main():
     print(f"  {digits:,} ternary digits, {elements:,} field elements at 40 digits each, "
           f"{elements * 8 / 2**30:.2f} GiB; codeword {2 * elements * 8 / 2**30:.2f} GiB at rate 1/2, "
           f"{16 * elements * 8 / 2**30:.2f} GiB at rate 1/16")
-    print(f"  at 8 bytes a digit and rate 1/2, as first priced: {2 * digits * 8 / 2**30:.1f} GiB")
     assert elements == 61_236_839
 
     print("\nRewinding")
@@ -231,154 +325,231 @@ def main():
           f"a cap of 8, 9 folds: 2^{9 * tree:,.0f}")
     assert 118.8 < tree < 118.9 and round(INTERVAL * tree) == 7_724
 
-    print("\nSchedule (Schedule.advance at a cap of 64)")
-    points = certificate_points(CAP, 2**20)
-    light, refresh = points["light"], points["refresh"]
-    assert light[0] == 65 and {b - a for a, b in zip(light, light[1:])} == {66, 67}
-    assert refresh[0] == 4_290 and {b - a for a, b in zip(refresh, refresh[1:])} == {4_225}
-    print(f"  light slot refreshed at fold {light[0]}, then every 66 or 67 folds; refresh slot at "
-          f"fold {refresh[0]}, then every 4,225")
-    certificates = {}
-    for folds_log2 in (20, 30):
-        n = 2**folds_log2
-        count = n // 66 + n // 4_225 + 2
-        certificates[folds_log2] = count
-        print(f"  2^{folds_log2} folds: at most {count:,} certificates, 2^{math.log2(count):.2f}; "
-              f"a certificate at 120 bits leaves {120 - math.log2(count):.1f} bits under the union")
-    assert len(light) + len(refresh) + 2 <= certificates[20]
-    assert (len(light), len(refresh)) == (15_883, 248)
-    union = {}
-    for folds_log2, count in certificates.items():
-        bits = 120 + math.ceil(math.log2(count))
-        union[folds_log2] = (bits, queries(bits, UNIQUE))
-        print(f"  120 bits under the union at 2^{folds_log2} folds: lambda = {bits}, "
-              f"t = {union[folds_log2][1]}")
-    assert union == {20: (134, 147), 30: (144, 158)}
+    print("\nSchedule and certificates (Schedule.advance at a cap of 64)")
+    run = 1_064_964
+    kinds = step_kinds(CAP, run + 2)
+    refresh_at = [j for j, kind in enumerate(kinds) if kind == "refresh"]
+    assert all((kind == "refresh") == (j >= 65 and (j - 65) % 4_225 % 66 == 0)
+               for j, kind in enumerate(kinds))
+    assert refresh_at[0] == 65 and refresh_at[65] - refresh_at[0] == 4_225
+    counted = 0
+    for n, kind in enumerate(kinds):
+        assert counted == refresh_steps(n)
+        counted += kind == "refresh"
+    print("  step j, counted from 0, runs the refresh circuit exactly when j >= 65 and "
+          "(j - 65) mod 4225 is a multiple of 66; the period is 4,225 = 65^2 steps, 4,160 light "
+          "and 65 refresh" + lean("stepKind_v1", "kindCount_refresh_v1"))
+    assert 2**20 <= CHAIN_BOUND * INTERVAL and (CHAIN_BOUND - 1) * INTERVAL < 2**20
+    print(f"  {CHAIN_BOUND:,} certificates of {INTERVAL} steps hold 2^20 steps and "
+          f"{CHAIN_BOUND - 1:,} do not" + lean("v1RunCertificates"))
+    assert max(chain_certificates(run)) == CHAIN_BOUND < max(chain_certificates(run + 1))
+    light_steps, refresh_count = run - refresh_steps(run), refresh_steps(run)
+    light_certs, refresh_certs = chain_certificates(run)
+    assert (light_steps, refresh_count, light_certs, refresh_certs) == (1_048_580, 16_384, 16_132, 253)
+    print(f"  both chains have at most {CHAIN_BOUND:,} certificates exactly in the runs of at most "
+          f"{run:,} steps" + lean("v1_certCounts_le_iff") + f": {light_steps:,} light steps in "
+          f"{light_certs:,} certificates, and {refresh_count:,} refresh steps in {refresh_certs}")
+    kinds_run = 1_064_959
+    assert kinds_run - refresh_steps(kinds_run) == 2**20 and refresh_steps(kinds_run) == 16_383
+    assert kinds_run + 1 - refresh_steps(kinds_run + 1) == 2**20 + 1
+    print(f"  both kinds have at most 2^20 steps exactly in the runs of at most {kinds_run:,} "
+          f"steps: 2^20 light and 16,383 refresh" + lean("v1_kindSteps_le_iff"))
+    charged = 2 * CHAIN_BOUND
+    print(f"  the long-run bound charges both chains at the bound: {charged:,} certificates, "
+          f"2^{math.log2(charged):.2f}")
 
-    print("\nThe compiled step as Lean defines it, at n = 2^25, t = 132, 17 public input elements")
-    n, k = 2**25, 2**21
+    print("\nThe compiled step as Lean defines it, at k = 2^19, n = 2^23, t = 132, 8 public elements")
+    n, k = 2**CODE_LOG2, 2**COLUMN_EXPONENT
     distance = n - k + 1
     radius = (distance - 1) // 2
     miss = Fraction(n - radius - 1, n)
-    assert radius == 15_728_640 and 2 * radius < distance <= 2 * (radius + 1)
+    assert (distance, radius) == (7_864_321, 3_932_160)
+    assert 2 * radius < distance <= 2 * (radius + 1)
+    assert (distance - 1) // 3 == 2_621_440
     assert miss**132 <= Fraction(1, 2**120) < miss**131
+    bias = 1 + Fraction(n, Q)
+    assert miss**132 * bias**132 <= Fraction(1, 2**120) < miss**131 * bias**131
     third = Fraction(n - (distance - 1) // 3 - 1, n)
     assert third**222 <= Fraction(1, 2**120) < third**221
-    mid_density = miss**132 * (1 + Fraction(n, Q))**132 + Fraction(8, Q**4)
-    assert Fraction(1, 2**121) < mid_density < Fraction(3, 4 * 2**120)
+    assert Fraction(1, 2**121) < mid_density() < Fraction(3, 4 * 2**120)
     t = queries(120, UNIQUE)
     rho = evaluation_claims_log2(t)
-    assert (t, rho, 2**rho - 1 - t) == (132, 8, 123)
-    assert levels(n) == 16 and 3**16 >= n > 3**15
-    assert first_degree(25) == 33 and first_degree(25, 21) == 29
+    assert (t, rho, 2**rho - 1 - t) == (QUERIES, 8, 123)
+    height = levels(n)
+    assert height == 15 and 3**15 >= n > 3**14
+    assert first_degree(CODE_LOG2) == 33 and first_degree(CODE_LOG2, 21) == 29
     head, mid = head_elements(), mid_elements(t)
-    assert (head, math.ceil(head / RATE), mid, math.ceil(mid / RATE)) == (6_532, 545, 164, 14)
-    assert all(transcript_calls(t, 25, public=kappa) + t * calls_per_query(25)
-               == (69 * kappa + 475) // 12 + 5_816 for kappa in range(1, 200))
-    assert transcript_calls(t, 25) == 805 and verifier_calls(t, 25) == 5_953
-    print(f"  radius {radius:,}; t = {t} is the least t with ((n - e - 1) / n)^t <= 2^-120; "
-          f"s = {2**rho - 1 - t} dummy claims, rho = {rho}")
-    print(f"  trees of arity {ARITY} and height {levels(n)}; first sum-check rounds of degree "
-          f"{first_degree(25)}")
-    print(f"  first squeeze {head:,} field elements over {math.ceil(head / RATE)} blocks, mid squeeze "
-          f"{mid} over {math.ceil(mid / RATE)}")
-    print(f"  verifier: {transcript_calls(t, 25)} transcript calls and {t} * {calls_per_query(25)} "
-          f"path calls, {verifier_calls(t, 25):,} together")
-    print(f"  at 2^26 equations instead of 2^25: {verifier_calls(t, 25, 26):,} calls, rounds of "
-          f"degree {first_degree(25, 26)}")
+    assert (head, squeeze_blocks(head), mid, squeeze_blocks(mid)) == (6_532, 545, 164, 14)
+    assert all(verifier_calls(t, CODE_LOG2, public=kappa) == (69 * kappa + 467) // 12 + 5_550
+               for kappa in range(1, 200))
+    fresh_path = sponge_calls(INTERVAL) + height
+    old_path = sponge_calls(DIGEST) + height
+    assert (fresh_path, old_path, calls_per_query(CODE_LOG2)) == (21, 16, 37)
+    per_certificate = verifier_calls(t, CODE_LOG2)
+    assert per_certificate == 5_634 and verifier_calls(t, CODE_LOG2, public=17) == 5_686
+    assert transcript_calls(t, CODE_LOG2) == 750
+    print(f"  message length 2^{COLUMN_EXPONENT}, code length 2^{CODE_LOG2}, rate 1/16, distance "
+          f"{distance:,}, unique decoding radius {radius:,}" + lean("v1StepCode", "v1StepRadii"))
+    print(f"  t = {t} is the least t with ((n - e - 1) / n)^t <= 2^-120, with or without the bias "
+          f"of a position drawn as a field element" + lean("v1ShiftHalf", "v1ShiftBiased")
+          + f"; s = {2**rho - 1 - t} dummy claims, rho = {rho}" + lean("v1ShiftPadding"))
+    print(f"  at a third of the distance, radius {(distance - 1) // 3:,}, the least t is 222"
+          + lean("v1ShiftThird"))
+    print(f"  trees of arity {ARITY} and height {height}, the least with 3^h >= 2^23"
+          + lean("v1Compiled_freshLeaves", "v1TreeHeight_least"))
+    print(f"  first sum-check rounds of degree {first_degree(CODE_LOG2)}"
+          + lean("v1SumCheckTerms", "v1FirstRoundDegree"))
+    print(f"  first squeeze {head:,} field elements over {squeeze_blocks(head)} blocks, mid squeeze "
+          f"{mid} over {squeeze_blocks(mid)}"
+          + lean("v1Compiled_headSize", "v1Compiled_midSize", "v1Blocks"))
+    print(f"  a path of the fresh tree costs {fresh_path} calls and a path of the accumulator's "
+          f"tree {old_path}" + lean("v1Compiled_pathCalls"))
+    print(f"  verifier: {transcript_calls(t, CODE_LOG2)} transcript calls and {t} * "
+          f"{calls_per_query(CODE_LOG2)} path calls, {per_certificate:,} together at 8 public "
+          f"elements, on every proof" + lean("v1Compiled_verify_queryBound", "v1VerifyCalls_state"))
+    print(f"  the same count at kappa public elements is (69 kappa + 467) / 12 + 5550 rounded "
+          f"down; {verifier_calls(t, CODE_LOG2, public=17):,} at 17"
+          + lean("v1Compiled_verifyCalls", "v1VerifyCalls_rank"))
 
-    print("\nWork over advantage: at most N * 2^-120 a certificate for N <= 2^80 queries "
-          "(Lean, v1CountError_le_work)")
-    for queries_log2 in (56, 64, 80):
-        run = ", ".join(f"2^{queries_log2 - 120 + math.log2(count):.1f} over 2^{folds_log2} folds"
-                        for folds_log2, count in certificates.items())
-        print(f"  N = 2^{queries_log2}: 2^{queries_log2 - 120} a certificate; by the union, {run}")
+    print("\nOne certificate, work over advantage")
+    work = 2**123
+    assert sound_rate(work) < Fraction(1, 2**120)
+    print("  the error at N queries is at most N * 2^-120 for N <= 2^123"
+          + lean("v1SoundRate_lt", "v1SoundError_le_work"))
+    over = 2**124
+    floor = over * (collide(545, over) + collide(1, over) + collide(14, over)
+                    + mid_density() - Fraction(1, Q**164))
+    assert floor > Fraction(over, 2**120)
+    print("  and above N * 2^-120 at N = 2^124" + lean("v1SoundError_ge", "v1SoundError_exceeds"))
+    for queries_log2, bits in ((56, 64), (64, 56), (80, 40)):
+        bound = 2**queries_log2
+        error = bound * sound_rate(bound)
+        assert error < Fraction(1, 2**bits)
+        print(f"  N = 2^{queries_log2}: below 2^-{bits}, about 2^{log2_fraction(error):.2f}"
+              + lean("v1SoundError_tolerates"))
+    at = 2**64
+    escapes = at * esc_rate(at)
+    head_term = at * squeeze_rate(6_532, HEAD_DENSITY, at)
+    round_term = at * squeeze_rate(4, ROUND_DENSITY, at)
+    mid_term = at * squeeze_rate(164, mid_density(), at)
+    assert escapes < Fraction(1, 2**124) and head_term < Fraction(1, 2**117)
+    assert round_term < Fraction(1, 2**126)
+    assert Fraction(1, 2**57) < mid_term < Fraction(3, 4 * 2**56)
+    print(f"  the terms at 2^64 queries: escapes 2^{log2_fraction(escapes):.1f}" + lean("v1EscTerm")
+          + f", head squeeze 2^{log2_fraction(head_term):.1f}, a round's "
+          f"2^{log2_fraction(round_term):.1f}, mid squeeze 2^{log2_fraction(mid_term):.2f}"
+          + lean("v1SqueezeTerms"))
+    print(f"  with the verifier's calls counted, an adversary of N queries fails one certificate "
+          f"on at most (N + {per_certificate:,}) * 2^-120 of the permutations"
+          + lean("v1Compilers_sound"))
 
-    print("\nR. verify the accumulation in the refresh circuit (ePrint 2025/753)")
+    print("\nL. the final verifier checks every certificate")
+    decider = root_calls(height, DIGEST)
+    assert decider == 3**15 + (3**15 - 1) // 2 == 21_523_360 and 2**24 < decider < 2**25
+    print(f"  the decider recomputes the root of a tree of 3^15 = {3**15:,} leaves, the zero rows "
+          f"past the word's 2^23 symbols among them: {decider:,} calls a chain"
+          + lean("v1Compilers_decideCalls"))
+    skipped = root_calls_skipping_padding(n, DIGEST)
+    print(f"  ESTIMATE, no Lean definition: a root computation that skips the all-zero subtrees "
+          f"would take about {skipped:,} calls a chain, {decider - skipped:,} fewer")
+    final_calls = cert_calls(CHAIN_BOUND, per_certificate, decider)
+    assert final_calls == 224_822_096 and 2**27 < final_calls < 2**28
+    print(f"  final verifier at the bound {CHAIN_BOUND:,}: at most 2 * ({CHAIN_BOUND:,} * "
+          f"{per_certificate:,} + {decider:,}) = {final_calls:,} calls"
+          + lean("v1CertCalls", "v1CertError_run"))
+    honest_calls = (light_certs + refresh_certs) * per_certificate + 2 * decider
+    print(f"  on the honest log of a run of {run:,} steps, {light_certs:,} + {refresh_certs} "
+          f"certificates: {honest_calls:,} calls")
+    error = cert_error(CHAIN_BOUND, 2**64 + final_calls, per_certificate)
+    assert Fraction(1, 2**42) < error < Fraction(1, 2**41)
+    steps_part = 2 * CHAIN_BOUND * Fraction(2**64 + final_calls + per_certificate, 2**120)
+    print(f"  long-run error at 2^64 adversary queries and the bound {CHAIN_BOUND:,}: "
+          f"2^{log2_fraction(error):.3f}, below 2^-41 and above 2^-42"
+          + lean("v1CertError_run", "v1_certified_advantage", "v1_certified_advantage_trace"))
+    print(f"    of which the certificates 2^{log2_fraction(steps_part):.3f} and the four trees' "
+          f"escapes 2^{log2_fraction(error - steps_part):.1f}" + lean("v1CertError"))
+    print(f"    as work over advantage: N * 2^-{120 - math.log2(charged):.2f}, against "
+          f"N * 2^-120 for one certificate")
+    v1_proof = int(V1["sizes"]["proof_bytes"])
+    assert v1_proof == 5_952
+    openings = proof_bytes(t, CODE_LOG2)
+    assert openings == 326_304
+    messages = proof_messages(CODE_LOG2)
+    print(f"  openings of one certificate: {openings:,} bytes, {openings / INTERVAL / 1e3:.2f} kB "
+          f"a step, {openings / INTERVAL / v1_proof:.2f} of v1's step proof of {v1_proof:,} bytes")
+    print(f"  messages outside the openings: {messages} elements of F_q^4 a certificate, "
+          f"{messages * EXTENSION_BYTES / 1e3:.1f} kB")
+    log_bytes = (light_certs + refresh_certs) * (openings + messages * EXTENSION_BYTES)
+    public_bytes = run * PUBLIC_INPUT_ELEMENTS * 8
+    print(f"  a run of {run:,} steps: {log_bytes / 1e9:.2f} GB of certificates and "
+          f"{public_bytes / 1e6:.0f} MB of public inputs")
+    print(f"  the decider's witness for each chain: a message of 2^{COLUMN_EXPONENT} elements of "
+          f"F_q^4, {2**COLUMN_EXPONENT * EXTENSION_BYTES / 2**20:.0f} MiB, and its word of "
+          f"2^{CODE_LOG2}, {2**CODE_LOG2 * EXTENSION_BYTES / 2**20:.0f} MiB")
+
+    print("\nR. ESTIMATES, no Lean theorem: verify the accumulation in the refresh circuit")
+    union_bits = 120 + math.ceil(math.log2(charged))
+    assert (union_bits, queries(union_bits, UNIQUE)) == (135, 148)
     rows = [("unique decoding, rate 1/16", 120, UNIQUE, 4),
             ("unique decoding, rate 1/16", 100, UNIQUE, 4),
             ("unique decoding, rate 1/4", 120, (1 - 1 / 4) / 2, 2),
             ("Johnson radius less 1/64, rate 1/16", 120, JOHNSON, 4),
-            ("unique decoding, rate 1/16, union at 2^20 folds", 134, UNIQUE, 4),
-            ("unique decoding, rate 1/16, union at 2^30 folds", 144, UNIQUE, 4)]
+            (f"unique decoding, rate 1/16, 120 bits over {charged:,} certificates", union_bits,
+             UNIQUE, 4)]
     totals = {}
     for name, bits, delta, rate_log2 in rows:
-        t = queries(bits, delta)
+        t_row = queries(bits, delta)
         code = 24
         for _ in range(4):
-            calls = verifier_calls(t, code)
+            calls = verifier_calls(t_row, code)
             total = REFRESH + calls * PER_CALL + ARITHMETIC_GUESS
             code = columns_log2(total) + rate_log2
-        assert calls == verifier_calls(t, code)
+        assert calls == verifier_calls(t_row, code)
         totals[name, bits] = total
         fits = "fits 2^19 elements" if total <= column_room else "needs 2^20 elements"
-        low_columns, high_columns = arithmetic_range(t, code)
+        low_columns, high_columns = arithmetic_range(t_row, code)
         low = REFRESH + calls * PER_CALL + low_columns
         high = REFRESH + calls * PER_CALL + high_columns
-        print(f"  {name}, {bits} bits: t = {t}, code 2^{code}, {calls_per_query(code)} calls a query, "
-              f"{transcript_calls(t, code)} transcript calls, {calls:,} calls, "
+        print(f"  {name}, {bits} bits: t = {t_row}, code 2^{code}, {calls_per_query(code)} calls a "
+              f"query, {transcript_calls(t_row, code)} transcript calls, {calls:,} calls, "
               f"{calls * PER_CALL:,} columns, circuit about {total:,} columns, "
               f"exponent {columns_log2(total)}, {fits}")
         print(f"    arithmetic {low_columns:,} to {high_columns:,} columns at constant 1 against "
-              f"the guess of {ARITHMETIC_GUESS:,}; circuit {low:,} to {high:,}; at constant 2, up "
-              f"to {high + high_columns:,}")
+              f"the guess of {ARITHMETIC_GUESS:,}; circuit {low:,} to {high:,}")
     assert queries(120, JOHNSON) == 63
     assert queries(100, UNIQUE) == 110 and queries(120, (1 - 1 / 4) / 2) == 177
+    proved = totals["unique decoding, rate 1/16", 120]
     johnson = totals["Johnson radius less 1/64, rate 1/16", 120]
     ceiling = column_room - REFRESH - verifier_calls(63, 24) * PER_CALL
     low_columns, _ = arithmetic_range(63, 24)
     print(f"  the Johnson row is {johnson - column_room:,} columns over the limit of {column_room:,}; "
           f"it fits only while the arithmetic stays under {ceiling:,} columns, against the low "
           f"count of {low_columns:,} at constant 1 and the guess of {ARITHMETIC_GUESS:,}")
-    assert johnson - column_room == 45_418 and low_columns < ceiling < ARITHMETIC_GUESS
-    assert evaluation_claims_log2(63) == 6
+    assert column_room < johnson and low_columns < ceiling < ARITHMETIC_GUESS
+    assert columns_log2(proved) == 21 and columns_log2(johnson) == 20
+    print(f"  at 2^26 equations instead of 2^25, first row: "
+          f"{verifier_calls(QUERIES, 25, 26):,} calls, rounds of degree {first_degree(25, 26)}")
 
-    print("\nCommitted codewords, trees and accumulated witnesses, by variant")
-    proved = totals["unique decoding, rate 1/16", 120]
-    slots = [("L and R, light slot", LIGHT),
-             ("L, refresh slot", REFRESH),
-             ("R at the Johnson row, refresh slot", johnson),
-             ("R at 120 bits proved, refresh slot", proved)]
+    print("\nCommitted codewords and accumulated witnesses")
+    slots = [("L, either kind, the Lean instance", 2**COLUMN_EXPONENT),
+             ("ESTIMATE: R at the Johnson row", johnson),
+             ("ESTIMATE: R at unique decoding, 120 bits", proved)]
     sizes = {}
     for name, columns in slots:
-        code = code_log2(columns)
-        fresh, accumulator = prover_calls(code)
-        sizes[name] = (code, fresh + accumulator)
-        print(f"  {name}: {columns:,} columns pad to 2^{columns_log2(columns)}, {INTERVAL} codewords "
-              f"of 2^{code}, {INTERVAL * 2**code * 8 / 2**30:.2f} GiB; tree of the fresh codewords "
-              f"{fresh:,} calls, tree of the new accumulator {accumulator:,}, together "
-              f"{fresh + accumulator:,}; accumulated witness over F_q^4 "
+        code = columns_log2(columns) + RATE_LOG2
+        sizes[name] = code
+        print(f"  {name}: 2^{columns_log2(columns)} columns, {INTERVAL} codewords of 2^{code}, "
+              f"{INTERVAL * 2**code * 8 / 2**30:.2f} GiB; accumulated message over F_q^4 "
               f"{2**columns_log2(columns) * EXTENSION_BYTES / 2**20:.0f} MiB")
-    assert [sizes[name][0] for name, _ in slots] == [21, 23, 24, 25]
-
-    print("\nL. the accumulation proofs go to the final verifier")
-    v1_proof = int(V1["sizes"]["proof_bytes"])
-    assert v1_proof == 5_952
-    for bits, t in [(120, 132), union[20], union[30]]:
-        light_proof, refresh_proof = proof_bytes(t, 21), proof_bytes(t, 23)
-        print(f"  lambda = {bits}, t = {t}: {light_proof:,} bytes a light-slot certificate, "
-              f"{light_proof / INTERVAL / 1e3:.2f} kB a step, {light_proof / INTERVAL / v1_proof:.2f} "
-              f"of v1's step proof of {v1_proof:,} bytes; {refresh_proof:,} bytes a refresh-slot "
-              f"certificate")
-    assert proof_bytes(132, 21) == 309_408 and proof_bytes(147, 21) == 344_568
-    messages = proof_messages(21)
-    print(f"  messages outside the openings, not counted above: {messages} elements of F_q^4 a "
-          f"light-slot certificate, {messages * EXTENSION_BYTES / 1e3:.1f} kB")
-    bits, t = union[20]
-    run = len(light) * proof_bytes(t, 21) + len(refresh) * proof_bytes(t, 23)
-    check = (len(light) * verifier_calls(t, 21) + len(refresh) * verifier_calls(t, 23))
-    decider = sum(prover_calls(code)[1] for code in (21, 23))
-    print(f"  a run of 2^20 folds at t = {t}: {len(light):,} and {len(refresh):,} certificates, "
-          f"{run / 1e9:.2f} GB of openings; the final verifier makes {check:,} calls on them and "
-          f"{decider:,} in the decider's two trees")
+    assert list(sizes.values()) == [23, 24, 25]
 
     print("\nField size (2025/753, equation (12), unique decoding): |F| >= 2^lambda * l * n / 2")
     assert 2**math.ceil(math.log2(INTERVAL + 1)) == PADDED_INSTANCES
     for name, field_bits in [("F_q^2", 128), ("F_q^4", 256)]:
-        print(f"  {name}: lambda <= {field_bits - math.log2(PADDED_INSTANCES * 2**25 / 2):.0f} with "
-              f"{INTERVAL + 1} instances padded to {PADDED_INSTANCES} and n = 2^25")
+        print(f"  {name}: lambda <= {field_bits - math.log2(PADDED_INSTANCES * n / 2):.0f} with "
+              f"{INTERVAL + 1} instances padded to {PADDED_INSTANCES} and n = 2^{CODE_LOG2}")
 
-    print("\nModule-SIS at the refresh node's norm, rank 17 (msis_cost.sis_l2)")
+    print("\nModule-SIS at the refresh node's norm, rank 17, for R's doubled key (msis_cost.sis_l2)")
     model_bits = {}
     for key_log2 in (19, 20):
         r = sis_l2(*v1_instance(17, REFRESH_NODE_NORM, 2**key_log2))
@@ -389,17 +560,25 @@ def main():
     print("  lost by doubling the key: " + ", ".join(f"{m} {b:.2f}" for m, b in lost.items()))
     assert all(5.0 < b < 5.6 for b in lost.values()) and min(model_bits[20].values()) > 130
 
-    print("\nProver, single thread, scaled from the micro-benchmark and not measured on an implementation")
-    for name, _ in slots:
-        code, calls = sizes[name]
-        hashing = calls * PERMUTATION_SECONDS
-        encoding = INTERVAL * 6 * ntt_seconds(code + 1)
-        print(f"  {name}: hashing {hashing:,.0f} s, encoding {encoding:,.0f} s at six transforms of "
-              f"2^{code + 1} a codeword, together {hashing + encoding:,.0f} s a certificate")
-    code, calls = sizes["L and R, light slot"]
-    amortized = (calls * PERMUTATION_SECONDS + INTERVAL * 6 * ntt_seconds(code + 1)) / 66
-    print(f"  light slot, a fold: {amortized:.2f} s")
-    print(f"  final verifier of L at 2^20 folds: {(check + decider) * PERMUTATION_SECONDS:,.0f} s of hashing")
+    print("\nProver, ESTIMATE: single thread, scaled from the micro-benchmark, not measured on an "
+          "implementation")
+    fresh_tree = root_calls(height, INTERVAL)
+    hashing = (fresh_tree + decider) * PERMUTATION_SECONDS
+    encoding = INTERVAL * 6 * ntt_seconds(CODE_LOG2 + 1)
+    print(f"  one certificate of L: the tree of the fresh words {fresh_tree:,} calls and the tree "
+          f"of the new accumulator {decider:,}, as SpongeTree.rootCalls counts them; hashing "
+          f"{hashing:,.0f} s, encoding {encoding:,.0f} s at six transforms of 2^{CODE_LOG2 + 1} a "
+          f"codeword, together {hashing + encoding:,.0f} s")
+    fresh_skipped = root_calls_skipping_padding(n, INTERVAL)
+    hashing_skipped = (fresh_skipped + skipped) * PERMUTATION_SECONDS
+    print(f"  with the all-zero subtrees skipped: {fresh_skipped:,} and {skipped:,} calls, hashing "
+          f"{hashing_skipped:,.0f} s, together {hashing_skipped + encoding:,.0f} s")
+    print(f"  a step, one certificate in {INTERVAL} steps of its kind: "
+          f"{(hashing + encoding) / INTERVAL:.1f} s, or {(hashing_skipped + encoding) / INTERVAL:.1f} s "
+          f"with the skip")
+    print(f"  final verifier of L at the bound {CHAIN_BOUND:,}: "
+          f"{final_calls * PERMUTATION_SECONDS:,.0f} s of hashing; on the honest log of "
+          f"{run:,} steps: {honest_calls * PERMUTATION_SECONDS:,.0f} s")
 
 
 if __name__ == "__main__":

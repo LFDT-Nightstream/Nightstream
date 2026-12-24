@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRBridge
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdeal
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest
 import ProtogaLattice.Proofs.Folding.TwoSlot.SchedulePending
 import tests.Meta.AxiomAudit
@@ -79,3 +79,17 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.run_tracks
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.length_refresh_set
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.refreshChecks_of_tracks
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.Slots.get_replace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.assignment_sat
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.outOf_assignment
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.appends_state
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.refreshes_state
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_binds
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_ranged
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_top
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_col
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.idealValid_of_valid
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.idealValid_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.card_not_history_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_knowledgeSound_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_history_trace

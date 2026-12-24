@@ -22,6 +22,7 @@ mod ivc_compiler_vectors;
 mod key28_vectors;
 mod lane;
 mod lane_ivc;
+mod lane_ivc_lifecycle_vectors;
 mod package;
 mod padding;
 mod reference_apps_vectors;

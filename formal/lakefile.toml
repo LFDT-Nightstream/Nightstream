@@ -136,6 +136,7 @@ roots = [
   "tests.Exec.ExecLaneCircuit",
   "tests.Exec.ExecLaneFPrime",
   "tests.Exec.ExecLaneFinal",
+  "tests.Exec.ExecLaneIvcLifecycle",
   "tests.Exec.ExecPieceWire",
   "tests.Exec.ExecHeterogeneousFresh",
   "tests.Exec.ExecDirectFile",
@@ -214,6 +215,10 @@ root = "scripts.reference_apps_vectors"
 [[lean_exe]]
 name = "pgl-ivc-compiler-vectors"
 root = "scripts.ivc_compiler_vectors"
+
+[[lean_exe]]
+name = "pgl-lane-ivc-lifecycle-vectors"
+root = "scripts.lane_ivc_lifecycle_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

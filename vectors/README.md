@@ -86,6 +86,12 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## Lane IVC lifecycle boundaries
+
+[lane_ivc_lifecycle/lifecycle.json](lane_ivc_lifecycle/lifecycle.json) uses schema `pgl-vectors/lane_ivc_lifecycle/v1`.
+[The compiled emitter](../formal/scripts/lane_ivc_lifecycle_vectors.lean) runs `LaneIVC.stateHashOfDigest`, `chainF` over the 64-step sequence of `ivc/ivc_v1.json`, and the proved lifecycle boundary rules, sweeping state hashes across `n ∈ {0, 1, 2, 63, 64, 65}` (both v1 and key28 tags, plus single-word sensitivity) and checking boundary decisions at `n ∈ {0, 1, 64, 65}` (binding `U_64` via `more_steps_rehashed` when `ivc/final_v1.bin` is absent).
+[The checker](lane_ivc_lifecycle_check.py) independently recomputes every hash, cross-checks `ivc/ivc_v1.json`, and verifies the manifest pin; [the Rust test](../crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs) replays the state-hash and lifecycle accept/reject cases against production Rust.
+
 ## General IVC compiler and circuit encoding
 
 [ivc_compiler/compiler.json](ivc_compiler/compiler.json) uses schema `pgl-vectors/ivc_compiler/v1`.
@@ -287,6 +293,11 @@ python3 ../vectors/reference_apps_check.py
 ```bash
 lake exe pgl-ivc-compiler-vectors
 python3 ../vectors/ivc_compiler_check.py
+```
+
+```bash
+lake exe pgl-lane-ivc-lifecycle-vectors
+python3 ../vectors/lane_ivc_lifecycle_check.py
 ```
 
 ```bash

@@ -304,6 +304,12 @@ ignored tests that `--lib ivc_ -- --ignored` selects, such as
 vectors' regeneration with `vectors/ivc_check.py`, `vectors/compressed_check.py` on the committed
 compressed vectors, strict clippy, the two wasm builds and the minimum Rust version.
 
+### One-slot lane IVC lifecycle boundaries
+
+[`LaneIvcLifecycleBoundary`](formal/tests/Exec/ExecLaneIvcLifecycle.lean) proves zero-step acceptance and rejection rules (`n = 0` accepts iff proof is absent and `z0 = zn`), unconditional step-cap rejection past `L = 64` folds, and equivalence between `LaneIVC.stateHashOfDigest` and `LaneIVC.stateHash` at both v1 and key28 in Lean.
+Because the deployed key28 verifier is nonce-aware, the step-cap proof targets v1; key28 coverage is limited to state-hash parity and `L = 64`.
+[vectors/lane_ivc_lifecycle/lifecycle.json](vectors/lane_ivc_lifecycle/lifecycle.json) pins state-hash cases across `n ∈ {0, 1, 2, 63, 64, 65}` (including single-input sensitivity and cross-check against `vectors/ivc/ivc_v1.json`'s 64-step chain and `n = 65` `more_steps_rehashed` fallback when `final_v1.bin` is absent), plus boundary accept/reject cases at `n ∈ {0, 1, 64, 65}`, checked independently by [vectors/lane_ivc_lifecycle_check.py](vectors/lane_ivc_lifecycle_check.py) and replayed against Rust's `lifecycle` verifier (using a small `κ = 2` counter circuit for the live boundary runs and v1/key28 profiles for state hashes) in [crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs](crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs).
+
 ### General IVC compiler and circuit-encoding compatibility
 
 [`CompilerCompatibilityBridge`](formal/tests/Exec/ExecCompiler.lean) connects canonical straight-line source decoding (`Program.readSource`), lane-block compilation, compiled CCS satisfaction (`satC_compile_iff`), left-inverse CCS word readback (`decodeCCS_ccsWords`, where `decodeCCS` discards the first three header words whereas Rust `Ccs::from_bytes` validates them), `CellBlock.WellFormed`, and `v1_laneAssembleCells` in Lean.

@@ -77,6 +77,12 @@ Two representation boundaries remain explicit.
 First, Lean satisfaction conjoins `env oneColumn = 1` with every row constraint, whereas Rust `R1csRelation::check_rows` checks only the row constraints (the verifier fixes the public constant column); the non-unit constant-column fixture exercises both sides.
 Second, Rust `pgl_application::check_memory_rows` rejects non-Boolean selectors and out-of-range addresses, whereas Lean memory replay treats non-Boolean selectors as inactive, delegates address bounds, and checks value bounds separately; the current fixtures agree on the exercised domain, while full-row failure enumeration and final-cell probes in [lean_export.rs](../frontend/pgl-application/tests/lean_export.rs) are diagnostic rather than general production equivalence.
 
+## Lane IVC lifecycle boundaries
+
+[ExecLaneIvcLifecycle](tests/Exec/ExecLaneIvcLifecycle.lean) proves zero-step accept/reject rules, unconditional rejection past the `L = 64` fold cap for v1, and exact equivalence of `LaneIVC.stateHashOfDigest` with `LaneIVC.stateHash` at v1 and key28.
+Synthetic cases at `n = 2`, `n = 63`, and key28 past `n = 1` supply synthetic digests to test the hash domain rather than full proofs, and the `U_64` digest in [lifecycle.json](../vectors/lane_ivc_lifecycle/lifecycle.json) is taken from Rust's pinned final proof and checked against `vectors/ivc/ivc_v1.json`.
+[The checker](../vectors/lane_ivc_lifecycle_check.py) and [Rust test](../crates/protogalattice/src/tests/lane_ivc_lifecycle_vectors.rs) verify state-hash parity, sensitivity, zero-step gates, and the `L = 64` step cap.
+
 ## General IVC compiler
 
 [ExecCompiler](tests/Exec/ExecCompiler.lean) ties canonical straight-line source decoding, four-word lane-block compilation, compiled CCS satisfaction, left-inverse `ccsWords` readback (`decodeCCS` discards the first three header words while Rust `Ccs::from_bytes` validates power-of-two sizes, log bounds, non-empty terms, and state-width bounds), `CellBlock.WellFormed`, and `v1_laneAssembleCells` into a single audited target.

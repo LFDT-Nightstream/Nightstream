@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 572 targets in 90 test modules.
-- 550 depend on: choice, Quot.sound, propext.
+- 573 targets in 91 test modules.
+- 551 depend on: choice, Quot.sound, propext.
 - 11 depend on: Quot.sound, propext.
 - 11 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -453,6 +453,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LaneFinalRealSound` | `laneFinalRealSound` | choice, Quot.sound, propext | Akita | `ec1a3e5ee25243db` | The compressed final verifier's soundness with Akita's openings: under Akita's knowledge soundness with error `εAkita` for outcomes with a run that no witnesses make pass (`AkitaKnowledge`), every prover with Akita's openings makes such an outcome accepted with probability at most `Q · ε + εAkita`. |
 | `LaneFinalSound` | `laneFinalSound` | choice, Quot.sound, propext |  | `f2d6e739bf206a8c` | The compressed final verifier's soundness with ideal Akita openings: for runs that share the Ajtai key and an argument and fresh sum-checks that fit with each draw's density at most `ε` at every run's steps up to the cap, a prover with `Q` queries in the state-restoration experiment makes the verifier accept an outcome with a run that the verifier in the clear rejects with the witnesses of its slices of `W`, or with every witness, with probability at most `Q · ε`. |
 | `V1LaneFinalKnowledge` | `v1LaneFinalKnowledge` | choice, Quot.sound, propext | A1, Akita | `2fa045cbe5b6ff64` | IVC knowledge soundness with compressed final proofs at v1 on the lane cube, `2^19` and `κ = 17`: for up to `64` runs, each with a block that fits and `F'`'s decider key seeded by one `seed`, whose argument has `L = 4` lookup challenges, the key's `17` rows in `5` row variables, and, at every run's steps up to `64`, a well-formed layout, a column point of `2` variables, slices of at most `2^25` cells below a span of `2^32` and within the key's blocks, the argument and the fresh sum-checks fit with each draw's density at most `2^−120`. |
+
+## `tests.Exec.ExecLaneIvcLifecycle`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LaneIvcLifecycleBoundary` | `laneIvcLifecycleBoundary` | choice, Quot.sound, propext |  | `6d356af46a2df895` | The lifecycle boundary of the one-slot lane IVC: zero steps, the cap and the state hash, for every IVC, at v1 and at rank 16. |
 
 ## `tests.Exec.ExecLaneKernels`
 

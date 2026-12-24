@@ -2624,6 +2624,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/IVC/`
 
+* [LifecycleBoundary.lean](ProtogaLattice/Proofs/IVC/LifecycleBoundary.lean): Lifecycle boundary of the one-slot lane IVC: zero steps, the cap `L` and the state hash
 * [WireEnvelope.lean](ProtogaLattice/Proofs/IVC/WireEnvelope.lean): Process-boundary wire envelopes: header framing and kinds 3 and 13
 
 `ProtogaLattice/Proofs/IVC/Scheme/`
@@ -3251,6 +3252,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecLaneCircuit.lean](tests/Exec/ExecLaneCircuit.lean): DR-030's F′ on the lane cube: its gadgets
 * [ExecLaneFPrime.lean](tests/Exec/ExecLaneFPrime.lean): `F'` on the lane cube, its IVC and its package: DR-030's unit H4
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
+* [ExecLaneIvcLifecycle.lean](tests/Exec/ExecLaneIvcLifecycle.lean): The one-slot lane IVC's lifecycle boundary: zero steps, the cap `L = 64` and the state hash
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
 * [ExecLaneKeyCodec.lean](tests/Exec/ExecLaneKeyCodec.lean): Full and compact LaneKey envelopes
 * [ExecLaneReuse.lean](tests/Exec/ExecLaneReuse.lean): Lane provers at the initial accumulator on the kind-15 transcript

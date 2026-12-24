@@ -8,6 +8,7 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.Coverage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 
 /-!
@@ -61,19 +62,28 @@ fixed instance. It is unproved for every profile and every bound below one.
 adversary followed by the extractor, and no theorem derives that bound from
 `two_slot_sponge_collision`. No proposition here states a succinct final verifier.
 
-`two_slot_recursion_transfer` and `two_slot_ideal_sponge_collision` are the obligations of
-variant R. Knowledge soundness is proved for the ideal scheme of variant R alone, whose refresh
-circuit checks no certificate and whose final verifier is given every exported certificate, in
-the random permutation model of the certificates (`VariantR.ideal_knowledgeSound_trace`). No
-probability is proved for the deployed scheme, whose refresh circuit computes Poseidon2 and
-whose final verifier reads no exported certificate. `two_slot_recursion_transfer` states that
-the deployed scheme has an extractor of the kind the ideal scheme has. It is the heuristic step
-of recursive proof composition and is unproved for every error below one.
-`two_slot_ideal_sponge_collision` bounds the chance that a machine within a profile outputs a
-collision outcome of that extractor, `VariantR.IsCollision`. `two_slot_sponge_collision` does not
-state it: variant R hashes a larger state and has three more digests. It is unproved, and no
-theorem derives from it the hypothesis of `VariantR.ideal_history_trace`. The cost of the ideal
-scheme's extractor is `OpenCost.two_slot_ideal_extractor`.
+`two_slot_recursion_transfer`, `two_slot_ideal_sponge_collision` and `two_slot_tag_separation`
+are the obligations of variant R. Knowledge soundness is proved for the ideal scheme of variant
+R alone, whose refresh circuit checks no certificate and whose final verifier is given every
+exported certificate, in the random permutation model of the certificates
+(`VariantR.ideal_knowledgeSound_trace`). No probability is proved for the deployed scheme, whose
+refresh circuit computes Poseidon2 and whose final verifier reads no exported certificate.
+`two_slot_recursion_transfer` states the deployed scheme's knowledge soundness up to collisions
+of its fixed sponges, with a free error. It transfers nothing by its statement: the ideal
+theorem is evidence for it and not a premise. It is the heuristic step of recursive proof
+composition and is unproved for every error below one. `two_slot_ideal_sponge_collision` bounds
+the chance that a machine within a profile outputs one of those collisions.
+`two_slot_sponge_collision` does not state it: variant R hashes a larger state and has three
+more digests. It is unproved, and no theorem derives from it the hypothesis of
+`VariantR.ideal_history_trace`. Both sample a 32-byte seed that is in the parameter words of
+every tag, as `adaptive_ivc` samples its seed, and both read a machine's output by one fixed
+code: for a fixed instance a machine that holds one collision in its control would meet the
+first with no error and break the second with certainty, and so would a decoder that returns a
+collision on every string. `two_slot_sponge_collision` of variant L is still stated for a fixed
+instance and has that defect. No theorem composes the two into a bound with no collision
+outcome. `two_slot_tag_separation` states that the five tags of a certificate are different
+from each other and from the tags of the scheme's other hashes. The cost of the ideal scheme's
+extractor is `OpenCost.two_slot_ideal_extractor`.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -121,40 +131,84 @@ def two_slot_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [
     evidenceChance 0 A (fun _ output =>
       ∃ a b, pair.decode output = some (a, b) ∧ X.SpongeCollision a b) ≤ δ
 
-/-- Collision resistance of the fixed sponges of variant R over a two-slot instance, for
-machines within `attackCost`. The machine runs on the empty input with a uniform tape and wins
-when its output decodes under `extraction` to a `VariantR.IsCollision`: a
-`VariantR.SpongeCollision` of the state hash between inputs in range, or two different element
-lists with one output of the pending sponge, of a kind's accumulator sponge or of the export
-sponge. These are the collision outcomes of the ideal scheme's extractor. Every admitted machine
-wins with probability at most `δ`. The instance is fixed and there is no seed. A machine that
-holds a collision in its control would win on every tape, and no theorem here says which
-profiles allow such a machine. The proposition is unproved. -/
+/-- Collision resistance of the fixed sponges of variant R, for machines within `attackCost`,
+over a family of instances that a sampled seed keys.
+
+`X` and `R` give a two-slot instance and variant R's parameters for each seed. The first
+hypothesis asks that each instance's parameter words are `base` and then the seed's bytes. Every
+tag below is DR-008's `Duplex.tag` of a label, these words and a pattern, so the seed is in the
+input of all of them. The experiment samples a uniform 32-byte seed, as `adaptive_ivc` does, and
+runs the machine on the seed with a uniform tape. The machine wins when its output is the bits
+of the 8-byte words of `a ++ b`, for two different lists `a` and `b` of field elements of one
+length on which one of the scheme's sponges gives one output: the state sponge at `stateTag`
+with `w` output elements, or the lattice accumulator's digest sponge, the pending sponge, a
+kind's accumulator sponge or the export sponge with 4. Every admitted machine wins with
+probability at most `δ`.
+
+The output is read by this one fixed code and not by an encoding that is a parameter, because a
+decoder that is chosen with the seed can return a collision on every string. The two lists have
+one length because the sponge does not pad: a list and the same list with zeros after it can
+have one hash. Each hash of variant R absorbs a fixed number of elements, so each collision of
+`VariantR.IsCollision` is two lists of one length for one of these sponges. That is read from
+the definitions, and no theorem here states it.
+
+Scope. A machine that prints a constant wins only on the seeds whose tag is the one of the
+collision it holds, so a collision in the control does not give `δ = 1`. That rests on the
+seed's share of each tag: no theorem here bounds how many seeds have one tag under SHAKE256,
+and a table of collisions pays one entry a tag. A machine that guesses may win, so nothing is
+claimed at `δ = 0`. For a family that does not meet the first hypothesis the proposition says
+nothing: with tags that do not depend on the seed, one collision in the control wins on every
+seed. No instance here puts a seed in its parameter words (`rTwoSlot` leaves them free), and a
+deployment that fixes its words is one seed of this experiment, so the bound is an average over
+seeds and not a statement about that deployment. The proposition is unproved for every profile
+and every `δ` below one, and no theorem derives from it the hypothesis of
+`VariantR.ideal_history_trace`. -/
 def two_slot_ideal_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
-    {X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (Exec.NonSquare q r)]
-    [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K] {cp ν lam l₂ sp tq ρ : ℕ}
-    (R : X.VariantR K cp ν lam l₂ sp tq ρ)
-    (extraction : Encoding (IdealExtraction R.types R.shape)) (attackCost : MachineProfile)
-    (δ : ℚ) : Prop :=
-  ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
-    evidenceChance 0 A (fun _ output =>
-      ∃ e, extraction.decode output = some e ∧ R.IsCollision e) ≤ δ
+    [Fact (Exec.NonSquare q r)] [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K]
+    {cp ν lam l₂ sp tq ρ : ℕ}
+    (X : List UInt8 → Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
+    (R : ∀ seed, (X seed).VariantR K cp ν lam l₂ sp tq ρ) (base : List ℕ)
+    (attackCost : MachineProfile) (δ : ℚ) : Prop :=
+  (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) →
+    ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
+      evidenceChance 32 A (fun seed output =>
+        ∃ a b : List (Fin q), output = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
+          a.length = b.length ∧
+          (Exec.Duplex.HashCollision (X seed).sponge (R seed).stateTag (X seed).w a b ∨
+            Exec.Duplex.HashCollision (X seed).sponge (X seed).digestTag 4 a b ∨
+            Exec.Duplex.HashCollision (X seed).sponge (R seed).pendTag 4 a b ∨
+            (∃ kind, Exec.Duplex.HashCollision (X seed).sponge ((R seed).accTag kind) 4 a b) ∨
+            Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b)) ≤ δ
 
-/-- The transfer of knowledge soundness from the ideal scheme of variant R to the deployed one,
-for machines within `attackCost` and extractors within `extractCost`.
+/-- Knowledge soundness of the deployed scheme of variant R up to collisions of its fixed
+sponges, for machines within `attackCost` and extractors within `extractCost`, over a family of
+instances that a sampled seed keys. The name is kept from an earlier statement. The proposition
+transfers nothing: it states the deployed scheme's knowledge soundness outright with a free
+`ε`, and nothing in it refers to the ideal scheme or to its bound.
+`VariantR.ideal_knowledgeSound_trace` is evidence for it and not a premise.
 
-The instance `R` is the deployed scheme: each kind's step circuit is sound for its layout with
-`VariantR.Certified` on Poseidon2, so a satisfying assignment of the refresh circuit holds a
-certificate that the compiled verifier accepts on DR-008's fixed Poseidon2 permutation
-`Duplex.poseidonZ q`, and each kind's compiled step is on the equation system of that kind's
-deployed circuit (`Compiles`). These are the first three hypotheses of the proposition. For
-every machine `A` within `attackCost` that runs on the empty input with a uniform tape, some
-machine `E` within `extractCost` reads `A`'s tape and its own coins, and the probability of the
-following event is at most `ε`: the output of `A` decodes under `claim` to a claim that the
-deployed final verifier `VariantR.RAccepts` accepts on Poseidon2, and the output of `E` does not
-decode under `extraction` to an extraction that is `VariantR.IdealValid` for that claim. A valid
-extraction is the witnesses of a valid run from `z_0` to `z_n`, or a collision of a fixed sponge
-on two different lists of elements. There is no seed and no permutation is sampled.
+`X` and `R` give a two-slot instance and variant R's parameters for each seed, and each `R seed`
+is the deployed scheme. The five hypotheses, for every seed: the instance's parameter words are
+`base` and then the seed's bytes, so the seed is in the input of every tag of a fixed sponge;
+each kind's step circuit is sound for its layout with `VariantR.Certified` on Poseidon2, so a
+satisfying assignment of the refresh circuit holds a certificate that the compiled verifier
+accepts on DR-008's Poseidon2 `Duplex.poseidonZ q`, a function on the sponge's states that is a
+permutation at v1's `q`; the layouts read depths below `q`; each kind's compiled step is on the
+equation system of that kind's deployed circuit (`Compiles`); and each kind's compiled step is
+sound within `err kind` on a random permutation (`SoundWithin`), as
+`VariantR.ideal_knowledgeSound_trace` assumes.
+
+The experiment. Fixed before the adversary: the family, `base`, the encodings of claims,
+`depth`, both profiles and the Poseidon2 permutation, which is never sampled. Sampled: a uniform
+32-byte seed, as in `adaptive_ivc`, and the two machines' tapes. The adversary `A` runs on the
+seed with a uniform tape. The extractor `E` is chosen after `A` and reads the seed, `A`'s tape
+and its own coins. The probability of the following event is at most `ε`: the output of `A`
+decodes under `claim seed` to a claim of at most `depth` steps that the deployed final verifier
+`VariantR.RAccepts` accepts on Poseidon2, and the output of `E` is neither of two strings. The
+first is the bits of the 8-byte words of the witnesses of a valid run of the claim's length
+from `z_0` to `z_n`. The second is the bits of the 8-byte words of `a ++ b` for a collision of
+a fixed sponge as in `two_slot_ideal_sponge_collision`: two different lists of one length with
+one output of the state, digest, pending, accumulator or export sponge at the seed's tags.
 
 This is the standard heuristic step of recursive proof composition. It cannot be proved in the
 random permutation model: the deployed refresh circuit computes the permutation, so its
@@ -167,27 +221,99 @@ instance, and no theorem relates the two. The deployed final verifier reads no e
 certificate, and no theorem turns an accepted deployed claim into the certificates that
 `VariantR.idealAccepts_of_rAccepts` takes as a hypothesis.
 
+Scope, one check a sentence. An extractor that prints a constant collision is right only on
+the seeds whose tag is the collision's, since the seed is in every tag and the output is read
+by a fixed code, so a collision in the control gives no `ε` below one. An adversary that prints
+a constant accepted claim is accepted only where the claim's state hashes are those of the
+seed's tags, or at the claim of no step, whose valid run is the empty one; and an extractor
+chosen after it may hold that one claim's witnesses, which is what `depth` and `extractCost`
+pay for. `ε = 0` needs an extractor that finds a run or a collision at every seed within
+`extractCost`, and `ε` below one fails only for an adversary within `attackCost` that finds
+accepted claims with neither, so no counting argument forces `ε` to `0` or to `1`. The bound on
+the steps is needed: an accepted deployed claim exists for every number of steps below `q` at
+v1's sizes (`V1RCompleteNonVacuous`), the first string holds one witness a step, and the
+extractor's budget is fixed. The hypothesis `SoundWithin` keeps the proposition from being
+asserted of a compiled verifier that accepts everything, but `err` is free and no `ε` is tied
+to it: at an `err` of one or more it holds of every compiled step, so the content is in an
+`err` and an `ε` stated together. The encodings `claim` are parameters and nothing is asked of
+them: a decoder chosen with the seed can read one string as an accepted claim with no valid
+run wherever one exists, so the proposition has meaning only for encodings that one machine
+computes. For a family that does not meet the first hypothesis the proposition says nothing.
+No instance here puts a seed in its parameter words, and a deployment that fixes its words is
+one seed of this experiment.
+
 The proposition is a knowledge assumption and not a falsifiable one: it asserts an extractor
-for every machine. A machine that holds a collision of a fixed sponge in its control would
-return it on every tape and meet the proposition with no error, and no theorem here says which
-profiles allow such a machine, so the content is in `extractCost`. The hypotheses on sizes of
-`VariantR.ideal_knowledgeSound_trace` are not repeated here. The proposition is unproved for
-every `ε` below one. -/
+for every machine. The hypotheses on sizes of `VariantR.ideal_knowledgeSound_trace` are not
+repeated here. The proposition is unproved for every `ε` below one. -/
 def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
-    {X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (Exec.NonSquare q r)]
-    [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K] {ν lam l₂ sp tq ρ : ℕ}
-    (R : X.VariantR K 4 ν lam l₂ sp tq ρ) (lay : ∀ kind, R.Layout kind)
-    (claim : Encoding (Claim R.types (Protocols.TwoSlot.Slots X.shape.AccWitness × R.Final)))
-    (extraction : Encoding (IdealExtraction R.types R.shape))
-    (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
-  (∀ kind, R.StepSound kind (lay kind) (R.Certified (Exec.Duplex.poseidonZ q))) →
-    (∀ kind, R.StepRanged kind (lay kind)) → X.Compiles R.steps →
+    [Fact (Exec.NonSquare q r)] [NeZero N] {K : Type} [Field K] [Fintype K] [DecidableEq K]
+    [Algebra (ZMod q) K] {ν lam l₂ sp tq ρ : ℕ}
+    (X : List UInt8 → Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
+    (R : ∀ seed, (X seed).VariantR K 4 ν lam l₂ sp tq ρ)
+    (lay : ∀ seed kind, (R seed).Layout kind) (base : List ℕ)
+    (C₀ : RoK.Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (err : Protocols.TwoSlot.CircuitKind → ℕ → ℝ)
+    (claim : ∀ seed, Encoding
+      (Claim (R seed).types (Protocols.TwoSlot.Slots (X seed).shape.AccWitness × (R seed).Final)))
+    (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
+  (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) →
+    (∀ seed kind,
+      (R seed).StepSound kind (lay seed kind) ((R seed).Certified (Exec.Duplex.poseidonZ q))) →
+    (∀ seed kind, (R seed).StepRanged kind (lay seed kind)) →
+    (∀ seed, (X seed).Compiles (R seed).steps) →
+    (∀ seed kind, ((R seed).steps kind).SoundWithin C₀ ec 12 (err kind)) →
     ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
       ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
-        advantage 0 (fun _ attackOutput extracted =>
-          ∃ c, claim.decode attackOutput = some c ∧
-            R.RAccepts (Exec.Duplex.poseidonZ q) c ∧
-            ¬ ∃ e, extraction.decode extracted = some e ∧ R.IdealValid c e) A E ≤ ε
+        advantage 32 (fun seed attackOutput extracted =>
+          ∃ c, (claim seed).decode attackOutput = some c ∧ c.steps ≤ depth ∧
+            (R seed).RAccepts (Exec.Duplex.poseidonZ q) c ∧
+            ¬ ((∃ ws : List (Fin (X seed).ww → Fin q),
+                extracted = seedBits (Exec.Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
+                  ws.length = c.steps ∧ (R seed).scheme.ValidRun c.z0 ws ∧
+                  ws.foldl (R seed).scheme.step c.z0 = c.zn) ∨
+              ∃ a b : List (Fin q), extracted = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
+                a.length = b.length ∧
+                (Exec.Duplex.HashCollision (X seed).sponge (R seed).stateTag (X seed).w a b ∨
+                  Exec.Duplex.HashCollision (X seed).sponge (X seed).digestTag 4 a b ∨
+                  Exec.Duplex.HashCollision (X seed).sponge (R seed).pendTag 4 a b ∨
+                  (∃ kind,
+                    Exec.Duplex.HashCollision (X seed).sponge ((R seed).accTag kind) 4 a b) ∨
+                  Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b))) A E ≤ ε
+
+/-- Separation of the certificates' tags from each other and from the scheme's other hashes in
+variant R. For each kind the five roots of the compiled step are pairwise different: the
+transcript's `tag`, and the leaf and node roots of the fresh tree and of the accumulator's
+tree. And none of them is the root (`Duplex.rootOf`) of a tag of another hash of the scheme: the
+state hash, the lattice accumulator's digest, the pending hash, either kind's accumulator hash,
+the export hash, or the transcript of the light fold or of the refresh fold on either kind's
+CCS.
+
+This is a condition on one instance and no probability. It is here because no theorem of
+variant R takes it or proves it: the five roots are free in every theorem (`V1Tags` at v1's
+sizes) and no instance fixes them. The ideal scheme's theorem needs none, since its
+certificates call a sampled permutation and its other hashes a fixed one. In the deployed
+scheme all of these are calls of one Poseidon2, and nothing is proved about a call of a
+certificate that is also a call of another hash. The key digest's tag and the tags of other
+protocols on the same permutation are not in the list. The proposition is unproved for every
+instance. -/
+def two_slot_tag_separation {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    {X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (Exec.NonSquare q r)]
+    [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K] {ν lam l₂ sp tq ρ : ℕ}
+    (R : X.VariantR K 4 ν lam l₂ sp tq ρ) : Prop :=
+  ∀ kind,
+    [(R.steps kind).tag, (R.steps kind).fresh.leafRoot, (R.steps kind).fresh.nodeRoot,
+      (R.steps kind).acc.leafRoot, (R.steps kind).acc.nodeRoot].Nodup ∧
+    ∀ c ∈ [(R.steps kind).tag, (R.steps kind).fresh.leafRoot, (R.steps kind).fresh.nodeRoot,
+        (R.steps kind).acc.leafRoot, (R.steps kind).acc.nodeRoot],
+      ∀ other,
+        ∀ tag ∈ [R.stateTag, X.digestTag, R.pendTag, R.accTag other, R.expTag,
+          Exec.Duplex.tag Exec.domainLabel X.params (Exec.stackStepPattern N κ ℓ₀ ℓ₁
+            (Exec.mergedKh X.b (X.cs other).degree) (Exec.mergedKh X.b (X.cs other).degree)
+            (s + 2) ℓ₂ t X.w),
+          Exec.Duplex.tag Exec.refreshDomainLabel X.params (Exec.laneRefreshStepPattern N κ ℓ₀ ℓ₁
+            (Exec.mergedKh X.b (X.cs other).degree) (s + 2) ℓ₂ t X.w X.K)],
+          c ≠ fun j => Exec.toZ (Exec.Duplex.rootOf tag j)
 
 /-- A3 at the chain's Module-SIS bound. A solver that sees the seed may choose its application.
 [Paper 2, Theorem 10.2](https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/PaperDefs/P02.lean#L437-L447)

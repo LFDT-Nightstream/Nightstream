@@ -142,6 +142,7 @@ roots = [
   "tests.V1R.AccVerifierR",
   "tests.V1R.RStepCount",
   "tests.V1RIdeal.RStepIdealCount",
+  "tests.V1R.RStepCount", "tests.V1R.TwoSlotRInstance",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

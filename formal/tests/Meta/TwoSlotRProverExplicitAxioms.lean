@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Prover
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 import tests.Meta.ExplicitAudit
 
 /-! # Audit of the explicit honest prover of variant R -/
@@ -10,6 +10,20 @@ import tests.Meta.ExplicitAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.honestMessages_accepts
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.prove_accepts
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.prove_verifies
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.honestCertificate_correct
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.honestCertifier_correct
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.exists_layout
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.foldCert_stmt
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.foldCert_good
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.firstWith_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.advanceWith_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.runWith_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.proveWith_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.completeWith_of_correct
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.idealCompleteWith_of_correct
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_explicit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete_explicit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon_explicit
 
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.roundCoeffs
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.honestRounds
@@ -17,3 +31,9 @@ import tests.Meta.ExplicitAudit
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.honestMessages
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.CompiledStep.honestRun
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.CompiledStep.prove
+#audit_explicit ProtogaLattice.Protocols.HashAccumulation.CompiledStep.honestCertificate
+#audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.honestCertifier
+#audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.foldCert
+#audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.runWith
+#audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.proveWith
+#audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.proveIdealWith

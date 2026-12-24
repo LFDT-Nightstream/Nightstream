@@ -185,6 +185,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRBridge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRCalls
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotFoldCoverage

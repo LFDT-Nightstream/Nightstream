@@ -6,8 +6,16 @@ sizes of the two-slot step circuits at K = 9 (formal/ProtogaLattice/Claims/READM
 circuits at v1"), DR-026's Poseidon2 (width 16, rate 12, capacity 4, 150 S-boxes a call), v1's
 step tree size and proof size (vectors/params/v1.json), the schedule of
 formal/ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean, the Module-SIS model of msis_cost.py and
-ePrint 2025/753: the query rule of Theorem 9.1, equation (13), t >= lambda / -log2(1 - delta), its
-proof length, and the verifier's operation count of Theorem 10.3.
+ePrint 2025/753: the query rule of Theorem 9.1, equation (13), t >= lambda / -log2(1 - delta), and
+the verifier's operation count of Theorem 10.3.
+
+The transcript and the proof follow the compiled step that Lean defines
+(formal/ProtogaLattice/Spec/Accumulation/Hash/Compiled.lean): transcript_calls is
+CompiledStep.transcriptCalls and verifier_calls is CompiledStep.verifyCalls
+(Proofs/Accumulation/Hash/Compiled/QueryBound.lean). main() asserts the figures that
+formal/tests/V1/AccumulationCompiledV1.lean and AccumulationStepError.lean prove at n = 2^25,
+t = 132 and 17 public input elements. At any other row the same formulas are this script's
+evaluation and no Lean theorem.
 
 Two timings are inputs and not results: PERMUTATION_SECONDS and NTT_2_22_SECONDS. They come from a
 single-thread C micro-benchmark that is not in this repository (three runs on an Apple M5 Max,
@@ -19,6 +27,7 @@ Run: python3 paper/checks/refresh_certificate_costs.py
 """
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 
 from msis_cost import sis_l2, v1_instance
@@ -38,10 +47,14 @@ INTERVAL = 65
 PADDED_INSTANCES = 128
 RATE_LOG2 = 4
 EXTENSION_BYTES = 32
-TRANSCRIPT_GUESS, ARITHMETIC_GUESS = 170, 90_000
+EXTENSION_DEGREE = 4
+ARITHMETIC_GUESS = 90_000
 COLUMNS_PER_PRODUCT = 4
-PUBLIC_INPUT_ELEMENTS = 12
+PUBLIC_INPUT_ELEMENTS = 17
 CCS_DEGREE = 7
+ROWS_LOG2 = 25
+CLAIMS_LOG2 = 7
+OLD_ACCUMULATORS = 1
 REFRESH_NODE_NORM = 18_465_792
 PERMUTATION_SECONDS = 2.0e-6
 NTT_2_22_SECONDS = 0.088
@@ -85,8 +98,47 @@ def calls_per_query(code):
     return sponge_calls(INTERVAL) + sponge_calls(DIGEST) + 2 * levels(2**code)
 
 
-def verifier_calls(t, code, transcript=TRANSCRIPT_GUESS):
-    return t * calls_per_query(code) + transcript
+def pair_calls(absorbed, squeezed):
+    """Calls of one absorb followed by one squeeze (pairCalls)."""
+    return (absorbed - 1) // RATE + (squeezed + RATE - 1) // RATE
+
+
+def first_degree(code, rows_log2=ROWS_LOG2):
+    """Degree of a round of the first sum-check (firstDegree)."""
+    return 1 + max(code + 1, rows_log2 + CCS_DEGREE)
+
+
+def evaluation_claims_log2(t):
+    """rho, with 1 + s + t = 2^rho and s dummy claims."""
+    return math.ceil(math.log2(1 + t))
+
+
+def head_elements(rows_log2=ROWS_LOG2):
+    """The first squeeze: 65 zero-check points of one coordinate a row variable, tau and omega."""
+    return (INTERVAL * rows_log2 + CLAIMS_LOG2 + 1) * EXTENSION_DEGREE
+
+
+def mid_elements(t):
+    """The squeeze after the first sum-check: t positions and the rho coordinates of xi."""
+    return t + evaluation_claims_log2(t) * EXTENSION_DEGREE
+
+
+def transcript_calls(t, code, rows_log2=ROWS_LOG2, public=PUBLIC_INPUT_ELEMENTS):
+    """CompiledStep.transcriptCalls: the head, the rounds of the first sum-check, the mid, and the
+    rounds of the second sum-check, each an absorb and a squeeze."""
+    claim = (code + 1 + rows_log2 + public + 1) * EXTENSION_DEGREE
+    head_absorb = (INTERVAL * public + DIGEST + OLD_ACCUMULATORS * (DIGEST + claim)
+                   + INTERVAL * EXTENSION_DEGREE)
+    round_message = (first_degree(code, rows_log2) + 1) * EXTENSION_DEGREE
+    return (pair_calls(head_absorb, head_elements(rows_log2))
+            + CLAIMS_LOG2 * pair_calls(round_message, EXTENSION_DEGREE)
+            + pair_calls(DIGEST + 2 * EXTENSION_DEGREE, mid_elements(t))
+            + code * pair_calls(3 * EXTENSION_DEGREE, EXTENSION_DEGREE))
+
+
+def verifier_calls(t, code, rows_log2=ROWS_LOG2):
+    """CompiledStep.verifyCalls at one old accumulator."""
+    return transcript_calls(t, code, rows_log2) + t * calls_per_query(code)
 
 
 def certificate_points(cap, folds):
@@ -101,10 +153,10 @@ def certificate_points(cap, folds):
     return points
 
 
-def proof_messages(instances_log2, n_log2, rows_log2, s):
-    """Elements of the challenge field the prover sends outside its oracles (2025/753, Theorem 9.1,
-    proof length less the codeword of n symbols)."""
-    return (instances_log2 * (1 + max(n_log2 + 1, rows_log2 + CCS_DEGREE)) + 3 * n_log2 + s + 3)
+def proof_messages(code):
+    """Elements of the challenge field in CompiledStep.Proof outside its openings, with eta and mu
+    of the new accumulator: 65 targets, the rounds of both sum-checks, and nu_0."""
+    return INTERVAL + CLAIMS_LOG2 * (first_degree(code) + 1) + 1 + 3 * code + 2
 
 
 def verifier_products(instances, n_log2, rows_log2, t, s):
@@ -114,19 +166,13 @@ def verifier_products(instances, n_log2, rows_log2, t, s):
             + math.log2(PADDED_INSTANCES) * CCS_DEGREE + (t + s) * n_log2)
 
 
-def guess_ranges(t, n_log2, rows_log2):
-    """A low and a high count of the two guessed inputs. Low: 66 instances, no out-of-domain
-    samples, squeezes share the absorbing calls. High: 128 instances, 1 + s + t a power of two, one
-    call a round, the 65 public inputs and t query indices absorbed."""
-    instances_log2 = int(math.log2(PADDED_INSTANCES))
-    s_high = 2**math.ceil(math.log2(1 + t)) - 1 - t
-    low_calls = math.ceil(4 * proof_messages(instances_log2, n_log2, rows_log2, 0) / RATE)
-    high_calls = (math.ceil(4 * proof_messages(instances_log2, n_log2, rows_log2, s_high) / RATE)
-                  + instances_log2 + n_log2 + 3
-                  + math.ceil(INTERVAL * PUBLIC_INPUT_ELEMENTS / RATE) + math.ceil(t / RATE))
-    low_columns = COLUMNS_PER_PRODUCT * verifier_products(INTERVAL + 1, n_log2, rows_log2, t, 0)
-    high_columns = COLUMNS_PER_PRODUCT * verifier_products(PADDED_INSTANCES, n_log2, rows_log2, t, s_high)
-    return (low_calls, high_calls), (round(low_columns), round(high_columns))
+def arithmetic_range(t, n_log2):
+    """A low and a high count of the guessed arithmetic. Low: 66 instances and no dummy evaluation
+    claims. High: 128 instances and 1 + s + t a power of two."""
+    s_high = 2**evaluation_claims_log2(t) - 1 - t
+    low = COLUMNS_PER_PRODUCT * verifier_products(INTERVAL + 1, n_log2, ROWS_LOG2, t, 0)
+    high = COLUMNS_PER_PRODUCT * verifier_products(PADDED_INSTANCES, n_log2, ROWS_LOG2, t, s_high)
+    return round(low), round(high)
 
 
 def prover_calls(code):
@@ -209,6 +255,45 @@ def main():
               f"t = {union[folds_log2][1]}")
     assert union == {20: (134, 147), 30: (144, 158)}
 
+    print("\nThe compiled step as Lean defines it, at n = 2^25, t = 132, 17 public input elements")
+    n, k = 2**25, 2**21
+    distance = n - k + 1
+    radius = (distance - 1) // 2
+    miss = Fraction(n - radius - 1, n)
+    assert radius == 15_728_640 and 2 * radius < distance <= 2 * (radius + 1)
+    assert miss**132 <= Fraction(1, 2**120) < miss**131
+    third = Fraction(n - (distance - 1) // 3 - 1, n)
+    assert third**222 <= Fraction(1, 2**120) < third**221
+    mid_density = miss**132 * (1 + Fraction(n, Q))**132 + Fraction(8, Q**4)
+    assert Fraction(1, 2**121) < mid_density < Fraction(3, 4 * 2**120)
+    t = queries(120, UNIQUE)
+    rho = evaluation_claims_log2(t)
+    assert (t, rho, 2**rho - 1 - t) == (132, 8, 123)
+    assert levels(n) == 16 and 3**16 >= n > 3**15
+    assert first_degree(25) == 33 and first_degree(25, 21) == 29
+    head, mid = head_elements(), mid_elements(t)
+    assert (head, math.ceil(head / RATE), mid, math.ceil(mid / RATE)) == (6_532, 545, 164, 14)
+    assert all(transcript_calls(t, 25, public=kappa) + t * calls_per_query(25)
+               == (69 * kappa + 475) // 12 + 5_816 for kappa in range(1, 200))
+    assert transcript_calls(t, 25) == 805 and verifier_calls(t, 25) == 5_953
+    print(f"  radius {radius:,}; t = {t} is the least t with ((n - e - 1) / n)^t <= 2^-120; "
+          f"s = {2**rho - 1 - t} dummy claims, rho = {rho}")
+    print(f"  trees of arity {ARITY} and height {levels(n)}; first sum-check rounds of degree "
+          f"{first_degree(25)}")
+    print(f"  first squeeze {head:,} field elements over {math.ceil(head / RATE)} blocks, mid squeeze "
+          f"{mid} over {math.ceil(mid / RATE)}")
+    print(f"  verifier: {transcript_calls(t, 25)} transcript calls and {t} * {calls_per_query(25)} "
+          f"path calls, {verifier_calls(t, 25):,} together")
+    print(f"  at 2^26 equations instead of 2^25: {verifier_calls(t, 25, 26):,} calls, rounds of "
+          f"degree {first_degree(25, 26)}")
+
+    print("\nWork over advantage: at most N * 2^-120 a certificate for N <= 2^80 queries "
+          "(Lean, v1CountError_le_work)")
+    for queries_log2 in (56, 64, 80):
+        run = ", ".join(f"2^{queries_log2 - 120 + math.log2(count):.1f} over 2^{folds_log2} folds"
+                        for folds_log2, count in certificates.items())
+        print(f"  N = 2^{queries_log2}: 2^{queries_log2 - 120} a certificate; by the union, {run}")
+
     print("\nR. verify the accumulation in the refresh circuit (ePrint 2025/753)")
     rows = [("unique decoding, rate 1/16", 120, UNIQUE, 4),
             ("unique decoding, rate 1/16", 100, UNIQUE, 4),
@@ -220,36 +305,33 @@ def main():
     for name, bits, delta, rate_log2 in rows:
         t = queries(bits, delta)
         code = 24
-        for _ in range(3):
+        for _ in range(4):
             calls = verifier_calls(t, code)
             total = REFRESH + calls * PER_CALL + ARITHMETIC_GUESS
             code = columns_log2(total) + rate_log2
         assert calls == verifier_calls(t, code)
         totals[name, bits] = total
         fits = "fits 2^19 elements" if total <= column_room else "needs 2^20 elements"
-        (low_calls, high_calls), (low_columns, high_columns) = guess_ranges(
-            t, code, columns_log2(total))
-        low = REFRESH + verifier_calls(t, code, low_calls) * PER_CALL + low_columns
-        high = REFRESH + verifier_calls(t, code, high_calls) * PER_CALL + high_columns
+        low_columns, high_columns = arithmetic_range(t, code)
+        low = REFRESH + calls * PER_CALL + low_columns
+        high = REFRESH + calls * PER_CALL + high_columns
         print(f"  {name}, {bits} bits: t = {t}, code 2^{code}, {calls_per_query(code)} calls a query, "
-              f"{calls:,} calls, {calls * PER_CALL:,} columns, circuit about {total:,} columns, "
+              f"{transcript_calls(t, code)} transcript calls, {calls:,} calls, "
+              f"{calls * PER_CALL:,} columns, circuit about {total:,} columns, "
               f"exponent {columns_log2(total)}, {fits}")
-        print(f"    transcript {low_calls} to {high_calls} calls against the guess of "
-              f"{TRANSCRIPT_GUESS}; arithmetic {low_columns:,} to {high_columns:,} columns at "
-              f"constant 1 against the guess of {ARITHMETIC_GUESS:,}; circuit {low:,} to {high:,}; "
-              f"at constant 2, up to {high + high_columns:,}")
-    t = queries(120, UNIQUE)
-    assert t == 132 and verifier_calls(t, 25) == 5_318 and queries(120, JOHNSON) == 63
+        print(f"    arithmetic {low_columns:,} to {high_columns:,} columns at constant 1 against "
+              f"the guess of {ARITHMETIC_GUESS:,}; circuit {low:,} to {high:,}; at constant 2, up "
+              f"to {high + high_columns:,}")
+    assert queries(120, JOHNSON) == 63
     assert queries(100, UNIQUE) == 110 and queries(120, (1 - 1 / 4) / 2) == 177
     johnson = totals["Johnson radius less 1/64, rate 1/16", 120]
-    print(f"  the Johnson row is {column_room - johnson:,} columns under the limit of {column_room:,}")
-    assert column_room - johnson == 48_782
-    (_, high_calls), (_, high_columns) = guess_ranges(63, 24, 20)
-    ceiling = column_room - REFRESH - verifier_calls(63, 24, high_calls) * PER_CALL
-    print(f"  with the high transcript count it fits while the arithmetic stays under {ceiling:,} "
-          f"columns, {ceiling / high_columns:.2f} times the high count at constant 1 and "
-          f"{ceiling / ARITHMETIC_GUESS:.2f} times the guess")
-    assert 2 * high_columns < ceiling < 2.5 * high_columns
+    ceiling = column_room - REFRESH - verifier_calls(63, 24) * PER_CALL
+    low_columns, _ = arithmetic_range(63, 24)
+    print(f"  the Johnson row is {johnson - column_room:,} columns over the limit of {column_room:,}; "
+          f"it fits only while the arithmetic stays under {ceiling:,} columns, against the low "
+          f"count of {low_columns:,} at constant 1 and the guess of {ARITHMETIC_GUESS:,}")
+    assert johnson - column_room == 45_418 and low_columns < ceiling < ARITHMETIC_GUESS
+    assert evaluation_claims_log2(63) == 6
 
     print("\nCommitted codewords, trees and accumulated witnesses, by variant")
     proved = totals["unique decoding, rate 1/16", 120]
@@ -279,9 +361,9 @@ def main():
               f"of v1's step proof of {v1_proof:,} bytes; {refresh_proof:,} bytes a refresh-slot "
               f"certificate")
     assert proof_bytes(132, 21) == 309_408 and proof_bytes(147, 21) == 344_568
-    messages = proof_messages(7, 21, 17, 2**8 - 1 - 132)
-    print(f"  messages outside the openings, not counted above: up to {messages} elements of "
-          f"F_q^4, {messages * EXTENSION_BYTES / 1e3:.1f} kB a certificate")
+    messages = proof_messages(21)
+    print(f"  messages outside the openings, not counted above: {messages} elements of F_q^4 a "
+          f"light-slot certificate, {messages * EXTENSION_BYTES / 1e3:.1f} kB")
     bits, t = union[20]
     run = len(light) * proof_bytes(t, 21) + len(refresh) * proof_bytes(t, 23)
     check = (len(light) * verifier_calls(t, 21) + len(refresh) * verifier_calls(t, 23))

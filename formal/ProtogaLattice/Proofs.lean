@@ -4,6 +4,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Family
 import ProtogaLattice.Proofs.Accumulation.Hash.Relation
 import ProtogaLattice.Proofs.Accumulation.Hash.Decider
 import ProtogaLattice.Proofs.Accumulation.Hash.Step
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.OnSystem
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Trace
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Chain
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Bound
@@ -122,6 +123,9 @@ import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierRead
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierSound
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Ranged
+import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepGadgets
+import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepSize
+import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepSound
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Size
 import ProtogaLattice.Proofs.FPrime.TwoSlot.V1
 import ProtogaLattice.Proofs.History.Checkpoint.Addresses.Prefixes

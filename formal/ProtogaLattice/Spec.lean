@@ -4,6 +4,7 @@ import ProtogaLattice.Spec.Accumulation.Hash.Family
 import ProtogaLattice.Spec.Accumulation.Hash.Relation
 import ProtogaLattice.Spec.Accumulation.Hash.Decider
 import ProtogaLattice.Spec.Accumulation.Hash.Step
+import ProtogaLattice.Spec.Accumulation.Hash.OnSystem
 import ProtogaLattice.Spec.Accumulation.Hash.CertificateLog
 import ProtogaLattice.Spec.Compression.Accumulator
 import ProtogaLattice.Spec.Compression.Akita.Digits.Game

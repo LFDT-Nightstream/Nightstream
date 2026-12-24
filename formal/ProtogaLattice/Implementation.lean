@@ -55,6 +55,8 @@ import ProtogaLattice.Implementation.FPrime.Transition
 import ProtogaLattice.Implementation.FPrime.TwoSlot.AccVerifier
 import ProtogaLattice.Implementation.FPrime.TwoSlot.CCS
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Layout
+import ProtogaLattice.Implementation.FPrime.TwoSlot.RLayout
+import ProtogaLattice.Implementation.FPrime.TwoSlot.RStep
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Light
 import ProtogaLattice.Implementation.FPrime.TwoSlot.Transition
 import ProtogaLattice.Implementation.Folding.Boot.Computation.Repair

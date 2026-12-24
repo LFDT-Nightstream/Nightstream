@@ -17,7 +17,8 @@ side state of given sizes, and the counts of the light and the refresh update.
   chain digest of the certificate's public inputs, three more digests, nine checks and the
   compiled verifier.
 * `certRaw_width`: **the certificate's input columns**, which the verifier's count leaves out.
-* `rStepWidth_sub`, `rStepHeight_sub`: what variant R adds to the two-slot step circuit.
+* `rStepWidth_sub`, `rStepHeight_sub`, `rStepWidth_mid`, `rStepHeight_mid`: what variant R adds
+  to the two-slot step circuit, and what the update adds.
 -/
 
 namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
@@ -208,6 +209,21 @@ theorem rStepHeight_sub (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gk fk mk : ℕ) :
       stepHeight N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gk fk + rSideHeight (w + w) mk +
         2 * rSlotsHashSize zw w := by
   rw [rStepHeight, stepHeight]
+  ring
+
+omit [NeZero N] in
+/-- The update's columns add to the step circuit's with an update of no column. -/
+theorem rStepWidth_mid (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gw fw mw : ℕ) :
+    rStepWidth N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gw fw mw = rStepWidth N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gw fw 0 + mw := by
+  rw [rStepWidth, rStepWidth, rSideWidth, rSideWidth]
+  ring
+
+omit [NeZero N] in
+/-- The update's rows add to the step circuit's with an update of no row. -/
+theorem rStepHeight_mid (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gk fk mk : ℕ) :
+    rStepHeight N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gk fk mk =
+      rStepHeight N κ ℓ₀ ℓ₁ s ℓ₂ t zw w gk fk 0 + mk := by
+  rw [rStepHeight, rStepHeight, rSideHeight, rSideHeight]
   ring
 
 omit [Fact (NonSquare Q r)] in

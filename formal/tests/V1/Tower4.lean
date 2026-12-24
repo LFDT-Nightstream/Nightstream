@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Circuits.Gadgets.Tower4
+import ProtogaLattice.Implementation.Export.Circuits.CircuitVectors
 import tests.V1.TwoSlotCertificate
 import tests.Meta.AxiomAudit
 
@@ -20,6 +21,10 @@ accumulation step of v1 at it.
   field, with no hypothesis on the field left.
 * The `#guard` lines run the field: `v^4 = 2`, `u = v^2`, and `x · x⁻¹ = 1` at an element with
   four nonzero coordinates.
+* `kMulRun`: the product gadget run on `(3 + 5u) + (7 + 11u) v` and `(13 + 17u) + (19 + 23u) v`.
+  Every row holds on the prover's assignment, the seven columns are those of a Python product of
+  cubics reduced by `v^4 = 2`, not Lean's, and adding `1` to any one of the seven columns breaks
+  a row.
 * The `example`s instantiate the gadgets of `Implementation.Circuits.Gadgets.Tower4` at v1's
   prime with their sizes.
 -/
@@ -103,6 +108,23 @@ def v1TowerSample : V1TowerField := ⟨⟨3, 5⟩, ⟨7, 11⟩⟩
 #guard v1TowerSample⁻¹ * v1TowerSample == 1
 #guard (List.range 7).map (fun j => (kMulWitness v1TowerRoot v1TowerSample j).val) ==
   [22, 7, 3, 5, 11, 0, 0]
+
+/-- The product gadget on two elements with eight nonzero coordinates: whether every row holds on
+the prover's assignment, its seven columns, and for each column whether every row still holds
+after `1` is added to it. -/
+def kMulRun : Bool × List ℕ × List Bool :=
+  let (fs, z) := Export.Circuit.load
+    (([3, 5, 7, 11, 13, 17, 19, 23].map (Fin.ofNat Q)).mapM Export.Circuit.ld)
+  let f := fun i => fs.getD i 0
+  let c := kMulFC (q := Q) 2 ⟨⟨f 0, f 1⟩, ⟨f 2, f 3⟩⟩ ⟨⟨f 4, f 5⟩, ⟨f 6, f 7⟩⟩
+  let ops := c.main.ops z.size
+  let w := Export.Circuit.fillArr ops z
+  ((rows ops).all (Export.Circuit.rowHolds w),
+    (List.range 7).map (fun j => (w.getD (z.size + j) 0).val),
+    (List.range 7).map fun j =>
+      (rows ops).all (Export.Circuit.rowHolds (w.set! (z.size + j) (w.getD (z.size + j) 0 + 1))))
+
+#guard kMulRun == (true, [949, 755, 752, 426, 455, 302, 253], List.replicate 7 false)
 
 example (x y : KLin Q) : (kMulFC 2 x y).Sized 7 7 := kMulFC_sized 2 x y
 

@@ -191,9 +191,10 @@ pub(crate) struct ExpandedKey {
 
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
 ///
-/// By default the key uses the CPU. With the `metal` feature on Apple Silicon it uses Metal
-/// for supported operations if initialization succeeds. Device errors during a proof return
-/// [`CompressError::Metal`].
+/// By default the key uses the CPU. Enable `metal` on Apple Silicon macOS or `cuda` on
+/// x86-64 Linux with glibc and at least 10 GiB of NVIDIA device memory to use a GPU.
+/// The key uses the CPU if initialization fails. Device errors during compression return
+/// [`CompressError::Gpu`] without a CPU retry.
 #[cfg(feature = "prover")]
 pub struct ProverKey {
     pub(crate) akita: Prover,
@@ -310,7 +311,7 @@ impl ProverKey {
             if data.len() != width {
                 data = vec![[0; 2]; width];
             }
-            if poly.metal_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
+            if poly.gpu_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
                 return Ok(FoldedRows { data, slot: Some(&self.folded_buffer) });
             }
         }

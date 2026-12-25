@@ -252,9 +252,11 @@ It does not cover compression, which copies the witnesses into plain buffers for
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
 Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
-Compression uses the CPU by default. Enabling the `metal` feature on Apple Silicon
-assumes a trusted local GPU and driver. Both masked operands and their masks reside
-on that device when Metal is active. GPU timings and the Akita
+The CPU is the default. Enabling `metal` or `cuda` assumes a trusted local GPU and driver.
+The GPU receives both masked operands and their masks. CUDA folding also places unmasked
+witnesses in device memory. The folding backend clears them before release. Compression
+does not wipe its copy of `W` on the GPU or the host. CI compiles the CUDA backend.
+Its hardware tests require an NVIDIA GPU. GPU timings and the Akita
 prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 ## 7. Adapted code

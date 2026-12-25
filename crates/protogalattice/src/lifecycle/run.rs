@@ -41,7 +41,7 @@ use crate::ccs::shape::{Profile, StepShape};
 mod checkpoint;
 
 /// Why the IVC prover stopped ([`LaneIvc`]). Never about a secret value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum IvcError {
     /// The setup's profile is not the package's ([`Package::profile`](crate::Package::profile)),

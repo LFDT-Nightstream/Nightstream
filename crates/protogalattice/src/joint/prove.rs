@@ -6,10 +6,18 @@ pub use checkpoint::Checkpoint;
 use core::ops::Range;
 use std::time::{Duration, Instant};
 
+use crate::backend::Backend;
+#[cfg(all(
+    feature = "cuda",
+    target_os = "linux",
+    target_arch = "x86_64",
+    target_env = "gnu"
+))]
+use crate::backend::CudaBackend;
 use crate::compress::ProverKey;
 use crate::{
-    Cpu, Fq, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc, LaneSetup,
-    MemoryOperation, Secret, SharedCommitmentKey, SharedKeyCoverage, compress_lane_ivc,
+    Cpu, Fq, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc, LaneSetup, MemoryOperation,
+    Secret, SharedCommitmentKey, SharedKeyCoverage, compress_lane_ivc,
 };
 
 use super::{
@@ -91,6 +99,13 @@ pub struct Prover {
     lanes: Vec<ProvingLane>,
     compression: ProverKey,
     cpu: Cpu,
+    #[cfg(all(
+        feature = "cuda",
+        target_os = "linux",
+        target_arch = "x86_64",
+        target_env = "gnu"
+    ))]
+    cuda: Option<CudaBackend>,
 }
 
 impl Prover {
@@ -113,7 +128,25 @@ impl Prover {
             }
             lanes.push(ProvingLane { assembly, setup });
         }
+        #[cfg(all(
+            feature = "cuda",
+            target_os = "linux",
+            target_arch = "x86_64",
+            target_env = "gnu"
+        ))]
+        let cuda = compression
+            .masked_committer()
+            .map(|_| CudaBackend::open(Cpu::default()))
+            .transpose()
+            .map_err(|reason| Error::Compression(crate::compress::CompressError::Gpu(reason)))?;
         Ok(Self {
+            #[cfg(all(
+                feature = "cuda",
+                target_os = "linux",
+                target_arch = "x86_64",
+                target_env = "gnu"
+            ))]
+            cuda,
             verifier,
             lanes,
             compression,
@@ -122,6 +155,19 @@ impl Prover {
             cpu: Cpu::default(),
             cpus_by_thread_count: Self::cpus(usize::MAX),
         })
+    }
+
+    fn folding_backend(&self) -> &dyn Backend {
+        #[cfg(all(
+            feature = "cuda",
+            target_os = "linux",
+            target_arch = "x86_64",
+            target_env = "gnu"
+        ))]
+        if let Some(cuda) = &self.cuda {
+            return cuda;
+        }
+        &self.cpu
     }
 
     fn cpus(limit: usize) -> Vec<Cpu> {
@@ -135,6 +181,15 @@ impl Prover {
     pub fn set_thread_limit(&mut self, threads: usize) {
         self.cpus_by_thread_count = Self::cpus(threads);
         self.cpu = Cpu::default().with_threads(self.cpus_by_thread_count.len());
+        #[cfg(all(
+            feature = "cuda",
+            target_os = "linux",
+            target_arch = "x86_64",
+            target_env = "gnu"
+        ))]
+        if let Some(cuda) = &mut self.cuda {
+            cuda.set_cpu(self.cpu);
+        }
     }
 
     pub fn verifier(&self) -> &Verifier {
@@ -457,8 +512,9 @@ impl Run<'_> {
                 job.advance()?;
                 continue;
             }
-            let has_folds = batch[0].folds > 0;
-            if has_folds {
+            let split_cpu =
+                batch[0].folds > 0 && self.prover.folding_backend().reference_cpu().is_some();
+            if split_cpu {
                 let folds: Vec<_> = batch.iter().map(|job| job.folds).collect();
                 for (job, count) in batch.iter_mut().zip(lane_threads(cpus.len(), &folds)) {
                     job.ivc.use_cpu(&cpus[count - 1]).map_err(Error::Ivc)?;
@@ -474,7 +530,7 @@ impl Run<'_> {
                 }
                 Ok::<_, Error>(())
             })?;
-            if has_folds {
+            if split_cpu {
                 for job in batch {
                     job.ivc.use_cpu(&self.prover.cpu).map_err(Error::Ivc)?;
                 }
@@ -510,8 +566,13 @@ impl Run<'_> {
                         let lane = &self.prover.lanes[index];
                         let start = Instant::now();
                         self.lanes.push(
-                            LaneIvc::start(&lane.assembly, &lane.setup, &self.prover.cpu, &ZERO)
-                                .map_err(Error::Ivc)?,
+                            LaneIvc::start(
+                                &lane.assembly,
+                                &lane.setup,
+                                self.prover.folding_backend(),
+                                &ZERO,
+                            )
+                            .map_err(Error::Ivc)?,
                         );
                         self.timings[i].ivc += start.elapsed();
                     }

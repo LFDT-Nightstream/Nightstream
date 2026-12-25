@@ -58,10 +58,11 @@ getrandom = { version = "0.4.3", default-features = false }
 # Jolt and Rayon follow Akita's dependency versions.
 akita-config = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
 akita-params = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
-akita-pcs = { git = "https://github.com/nicarq/akita.git", rev = "af8d0df2d4c86b8803edfd9ad0aa988293032a23" }
-prover-akita-config = { package = "akita-config", git = "https://github.com/nicarq/akita.git", rev = "af8d0df2d4c86b8803edfd9ad0aa988293032a23" }
-prover-akita-params = { package = "akita-params", git = "https://github.com/nicarq/akita.git", rev = "af8d0df2d4c86b8803edfd9ad0aa988293032a23" }
-prover-akita-types = { package = "akita-types", git = "https://github.com/nicarq/akita.git", rev = "af8d0df2d4c86b8803edfd9ad0aa988293032a23" }
+akita-cuda = { git = "https://github.com/nicarq/akita.git", rev = "7f3bb749f041797b858ba3be3ec05030bcfbb154" }
+akita-pcs = { git = "https://github.com/nicarq/akita.git", rev = "7f3bb749f041797b858ba3be3ec05030bcfbb154" }
+prover-akita-config = { package = "akita-config", git = "https://github.com/nicarq/akita.git", rev = "7f3bb749f041797b858ba3be3ec05030bcfbb154" }
+prover-akita-params = { package = "akita-params", git = "https://github.com/nicarq/akita.git", rev = "7f3bb749f041797b858ba3be3ec05030bcfbb154" }
+prover-akita-types = { package = "akita-types", git = "https://github.com/nicarq/akita.git", rev = "7f3bb749f041797b858ba3be3ec05030bcfbb154" }
 akita-serialization = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
 akita-types = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
 akita-verifier = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1", features = ["parallel"] }

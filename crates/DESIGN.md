@@ -47,15 +47,19 @@ the packed assignments directly. At most 64 such runs fit, if their packed width
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
-### Metal and concurrent final checks
+### GPU engines and concurrent final checks
 
 Keys and verifiers use one shared pool for Akita and the direct one-step batch. The pool has at most 16 workers.
 
-Compression uses the CPU by default. On Apple Silicon with the `metal` feature, a key tries to open both the masked commitment device and Akita's kernels before setup. If either is unavailable, the key uses the CPU. Otherwise it uses Metal for supported sizes of masked commitments, key folds and openings. Once a GPU operation starts, a failure returns `CompressError::Metal`. The prover never retries a failed operation on the CPU.
+Compression uses the CPU by default. The `metal` feature enables Metal on Apple Silicon macOS. The `cuda` feature enables CUDA on x86-64 Linux with glibc when the first NVIDIA device has at least 10 GiB of memory. A key selects the GPU only if it opens both the masked commitment device and Akita's kernels before setup. Otherwise the key uses the CPU. The GPU handles supported sizes of masked commitments, key folds and openings. A failed GPU operation returns `CompressError::Gpu`. The CPU never retries it.
+
+The CUDA folding backend keeps the running witness and the last fresh instance on the device. For eligible witnesses, `compress/gpu_witness.rs` gathers the cells of `W` there. Akita uses that copy for the commitment and opening. The CPU reads the cells for the compression sum-checks.
+
+`pgl_metal::ProductSumcheck` gives the CPU's messages, is slower and does not detect a failed command buffer. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
 
 On Metal, masked operands and their masks reach the same device. Treat the device and driver as trusted. A finished command buffer alone does not establish completion of every kernel. The final dispatch counts completed tiles and the host checks the count before using the results.
 
-The sum-checks stay on the CPU. After replay, matrix evaluation and the Akita opening check can run concurrently. The verifier examines the results in protocol order to preserve the rejection reason.
+Compression sum-checks stay on the CPU. After replay, matrix evaluation and the Akita opening check can run concurrently. The verifier examines the results in protocol order to preserve the rejection reason.
 
 ## Compact lane packages (DR-035)
 
@@ -261,13 +265,26 @@ Proofs are not zero-knowledge. Timing precautions in the step prover and final c
 - **Blinded commitments.** `commit_blinded` computes `A(w + r) − A·r` for an `r` derived from a fresh seed of
   the operating system. Each key element is derived once for both sums. The encoding cannot be blinded
   this way, since balanced ternary digits do not add.
+- **The CUDA backend does not blind.** The CPU blinds because an Apple M5 multiplies zeros at another speed.
+  On an RTX 4090, commitments to 4,096 zero rings and to random ternary ones take the same time: 487 µs,
+  `|t| ≤ 1.13` in every crop, at 20,000 of each, which resolves 0.37 µs (`ct_timing_cuda`, 2026-12-23).
 
 ## Compute backends
 
-[`Backend`](protogalattice/src/backend/mod.rs) keeps witnesses resident between calls to avoid uploading them for every kernel. The CPU defines the reference bytes. Check an implementation with `pgl_conformance::all`. A backend must reject foreign witnesses and return an error when it cannot execute a job. The host checks round sums, lengths and the completed bundle. The Metal compression kernels are separate from this interface.
+[`Backend`](protogalattice/src/backend/mod.rs) keeps witnesses resident between calls to avoid uploading them for every kernel. The CPU defines the reference bytes. Check an implementation with `pgl_conformance::all`. A backend must reject foreign witnesses and return an error when it cannot execute a job. The host checks round sums, lengths and the completed bundle.
 
 - **`SPI_VERSION` is 1.** It has stayed 1 through breaking changes, because no backend outside this
   crate exists yet. Once one does, a breaking change bumps it and the major version.
+
+`backend/cuda.rs` implements `Backend` on `akita-cuda`, behind the `cuda` feature.
+`joint::Prover` opens one folding backend when its compression key selects CUDA.
+New and resumed lanes use that backend. The prover keeps the circuit tables and key on the GPU
+between steps. Each step uploads its assignment and challenges. Scoped threads advance
+independent lanes. Only CPU lanes switch worker counts. The `cuda_conformance` test runs the
+same vectors as the CPU tests on an NVIDIA host.
+
+The Metal kernels do not implement `Backend`. For runs that the CPU folds, the compression's prover calls the
+masked commitment batches of either GPU directly (`backend/masked.rs`).
 
 ## Size limits, threads and the key
 
@@ -286,7 +303,7 @@ shared pool, because the thread that waits for them can be the last free worker 
 A rayon worker that waits takes other tasks, and one of them can need the lock the worker holds. So a
 plain thread fills the key's lazy values and holds the GPU when the caller is a rayon worker.
 `pgl-starstream/tests/only_global_worker.rs`, `proofs_that_share_a_fresh_key_finish` and
-`one_rayon_worker_finishes_two_metal_commitments` check these rules.
+`one_rayon_worker_finishes_two_gpu_commitments` check these rules.
 
 ## Stability
 
@@ -300,6 +317,8 @@ can omit `prover`, which enables blinding and secret handling. See the
 [feature declarations](protogalattice/Cargo.toml) for the dependency split.
 
 The workspace [manifest](../Cargo.toml) pins Git revisions because cargo-deny matches Git sources by URL. [Cargo.lock](../Cargo.lock) fixes the dependency graph. The prover and verifier use separate Akita revisions. The prover fork batches recursive openings and uses signed witness digits.
+
+The `cuda` feature uses the prover fork’s `akita-cuda` crate on x86-64 Linux with glibc. The fork ships PTX compiled from Rust with `cuda-oxide`. The NVIDIA driver compiles the PTX for the device. The crate loads `libcuda.so.1` at runtime through `libloading`, so the build needs neither the CUDA toolkit nor a GPU. All unsafe driver calls stay in the dependency.
 
 ## Open questions and risks
 

@@ -43,7 +43,7 @@ about 10 KB per opening (Dao et al., ePrint 2026/1983, Tables 6 and 16).
 
 The [workspace pins](../../Cargo.toml) use upstream Akita `d50f700`
 for the independent verifier and schedules. Live Starstream proving
-uses `nicarq/akita` at `af8d0df2` for batched recursive openings.
+uses `nicarq/akita` at `7f3bb749` for batched recursive openings.
 The comparison uses SuperNeo's own prover at `5a2a2db`.
 
 ## 4. The key is committed once

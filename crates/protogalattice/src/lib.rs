@@ -82,6 +82,8 @@
 #![forbid(unsafe_code)]
 
 extern crate alloc;
+#[cfg(all(test, feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+extern crate self as protogalattice;
 // Threads (`support::par`).
 #[cfg(any(test, feature = "std"))]
 extern crate std;

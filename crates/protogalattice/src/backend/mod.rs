@@ -2,7 +2,8 @@
 //!
 //! The protocol owns the transcript, the order of operations, every check and every
 //! declassification. A backend owns the arithmetic on the step's secret data: the Ajtai
-//! commitment, the merged sum-check's tables, the claims and the next witness. This is SuperNeo's seam (`PaperJointRoundOracle`,
+//! commitment, the merged sum-check's tables, the claims and the next witness. A kernel that fails
+//! returns [`BackendError`], which ends the step. This is SuperNeo's seam (`PaperJointRoundOracle`,
 //! `neo-reductions/src/engines/pi_ccs_joint_protocol.rs:28`) with its accelerator policy: no silent
 //! CPU fallback, and the host re-checks every returned round message (`prover::rounds::ProverRounds`) and
 //! runs the verifier on every finished proof (`prover::prove_lane`).
@@ -46,11 +47,16 @@ mod cpu;
 mod inputs;
 pub(crate) mod merged;
 mod tables;
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+mod cuda;
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+pub(crate) use cuda::{CudaBackend, CudaWitness};
 #[cfg(feature = "compress")]
-#[cfg_attr(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")), path = "no_metal.rs")]
-mod metal_probe;
+mod masked;
 #[cfg(feature = "compress")]
-pub(crate) use metal_probe::MaskedCommitter;
+pub(crate) use masked::MaskedCommitter;
+#[cfg(all(test, feature = "compress"))]
+pub(crate) use masked::TILE_RINGS;
 #[cfg(test)]
 pub(crate) use cpu::commit_blinded;
 pub(crate) use cpu::CpuWitness;
@@ -61,6 +67,7 @@ pub(crate) use secret::BaseProduct;
 pub(crate) use secret::RangeProduct;
 
 use alloc::boxed::Box;
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::any::Any;
 use core::ops::Range;
@@ -86,7 +93,7 @@ use crate::support::par;
 pub const SPI_VERSION: u32 = 1;
 
 /// Why a backend could not run a step or a final check. Public data only.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BackendError {
     /// The job needs more memory than the backend is configured for. The CPU reference refuses
@@ -97,8 +104,8 @@ pub enum BackendError {
     ForeignWitness,
     /// A kernel returned, or was given, the wrong number of elements.
     WrongLength { what: &'static str },
-    /// The device failed.
-    Device(&'static str),
+    /// The device failed, with its driver's account of why.
+    Device(String),
 }
 
 /// A compute backend. `Cpu` is the reference; every backend must reproduce its bytes, which
@@ -106,7 +113,8 @@ pub enum BackendError {
 pub trait Backend: Send + Sync {
     /// A short name for diagnostics.
     fn name(&self) -> &'static str;
-    /// CPU reference kernels, when this backend supports host commitment batching.
+    /// CPU reference kernels, when this backend supports host commitment batching. Its sessions then
+    /// return [`FreshWitness::Host`].
     #[cfg(feature = "compress")]
     fn reference_cpu(&self) -> Option<&Cpu> {
         None
@@ -163,32 +171,50 @@ impl dyn ResidentWitness {
     }
 }
 
+/// The witness `w₁` of a run's last fresh instance, on the elements the assignment's columns reach.
+#[cfg(feature = "compress")]
+pub enum FreshWitness {
+    Host(Witness),
+    /// In the memory of the backend that encoded it. A CPU's is never here.
+    Resident(Box<dyn ResidentWitness>),
+}
+
+#[cfg(feature = "compress")]
+impl FreshWitness {
+    pub(crate) fn host(&self) -> &Witness {
+        match self {
+            Self::Host(witness) => witness,
+            Self::Resident(_) => unreachable!("a CPU's encoding is on the host"),
+        }
+    }
+}
+
 /// A step's kernels over its resident data. The protocol calls them in transcript order:
 /// `commit`, `sumcheck` and its rounds, `claims`, `next_witness`. Every result except the last is
 /// a value the protocol may send, so it returns secret for the protocol to declassify, and the
 /// protocol checks each length against the shape. The fold's `F` is zero for an honest prover, so
-/// no kernel computes it.
+/// no kernel computes it. After an `Err` the protocol drops the session.
 pub trait StepKernels<'a> {
     /// `A·w₁`, κ ring elements. The key is public; at v1's size, `2^19` elements and κ = 17, it
     /// would be 4.25 GiB (computed), so a seeded key is derived as it is read.
-    fn commit(&mut self) -> SecretVec<Rq>;
+    fn commit(&mut self) -> Result<SecretVec<Rq>, BackendError>;
     /// The merged sum-check's oracle at `(α, β_lo, γ)` (DR-015, section 2, on the lane cube): the
     /// tables of `Q` over the cube of `ℓ₀ + ℓ₁` variables ([`LaneInputs`], `backend::tables::LaneTables`).
     /// Its claimed sum is `γ² v_acc`, which the protocol computes.
     /// The oracle may borrow the step, so that it reads the witnesses in place; the protocol drops
     /// it after the last round, before `claims`.
-    fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Box<dyn RoundOracle + '_>;
+    fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Result<Box<dyn RoundOracle + '_>, BackendError>;
     /// The claims at the next carried point, the whole `ρ`, on the private matrices (`laneValC`):
     /// the fresh input's (`u = 1`, `w₁`), then the accumulator's (`u₀`, `w₀`), `2(s + 1)` ring
     /// elements each, claim `l` at `2l + a`. They stay secret: the protocol sends their readings
     /// and stacks.
-    fn claims(&mut self, point: &[E]) -> SecretVec<Rq>;
+    fn claims(&mut self, point: &[E]) -> Result<SecretVec<Rq>, BackendError>;
 
     /// Evaluate the claims and optionally retain public matrix weights at this point. The
     /// supplied setup is the session's setup. A backend can always evaluate its usual claims.
     #[cfg(feature = "compress")]
-    fn claims_retaining_column_weights<'s>(&mut self, point: &[E], _setup: &'s LaneSetup, _budget: usize) -> (SecretVec<Rq>, Option<SparseColumnWeights<'s>>) {
-        (self.claims(point), None)
+    fn claims_retaining_column_weights<'s>(&mut self, point: &[E], _setup: &'s LaneSetup, _budget: usize) -> Result<(SecretVec<Rq>, Option<SparseColumnWeights<'s>>), BackendError> {
+        Ok((self.claims(point)?, None))
     }
     /// `w₀ ← w₀ + c·w₁`, in place in the resident witness; ends the session. `c` is a public
     /// challenge with coefficients in `[−4, 4]`. Must be atomic: on `Err`, `w₀` is unchanged.
@@ -196,11 +222,12 @@ pub trait StepKernels<'a> {
     /// `w₁` itself, on the elements the assignment's columns reach, still secret; ends the session
     /// without a fold. The compression commits a run's last fresh instance's witness in its `W`
     /// (`crate::compress`, DR-033's item 6).
-    fn fresh_witness(self: Box<Self>) -> SecretVec<Rq>;
-    /// Return the encoding's span-fit count when a reopened CPU session may reuse it.
+    fn fresh_witness(self: Box<Self>) -> Result<SecretVec<Rq>, BackendError>;
+    /// `w₁` where the backend keeps it, with the encoding's span-fit count when a reopened CPU
+    /// session may reuse it.
     #[cfg(feature = "compress")]
-    fn fresh_encoding(self: Box<Self>) -> (SecretVec<Rq>, Option<Secret<Fq>>) {
-        (self.fresh_witness(), None)
+    fn fresh_encoding(self: Box<Self>) -> Result<(FreshWitness, Option<Secret<Fq>>), BackendError> {
+        Ok((FreshWitness::Host(self.fresh_witness()?), None))
     }
 }
 
@@ -228,30 +255,28 @@ impl<'a> LaneJob<'a> {
 /// point and its slack, where the claims are taken (`laneValC`).
 #[derive(Clone, Copy)]
 pub struct LaneDecideInputs<'a> {
-    shape: &'a StepShape,
-    private: &'a [Vec<Cell>],
-    columns: &'a Columns,
-    owners: &'a Owners,
-    layout: &'a Layout,
-    key: &'a CommitKey,
+    setup: &'a LaneSetup,
     point: &'a [E],
     slack: &'a Rq,
-    used_rows: usize,
 }
 
 impl<'a> LaneDecideInputs<'a> {
+    #[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+    pub(crate) fn setup(&self) -> &'a LaneSetup {
+        self.setup
+    }
     pub fn shape(&self) -> &'a StepShape {
-        self.shape
+        self.setup.verifier_key().shape()
     }
     /// Each matrix without its public cells, which the claims read (`privCCS`).
     pub fn private_matrices(&self) -> &'a [Vec<Cell>] {
-        self.private
+        self.setup.private_matrices()
     }
     pub fn layout(&self) -> &'a Layout {
-        self.layout
+        self.setup.layout()
     }
     pub fn key(&self) -> &'a CommitKey {
-        self.key
+        self.setup.key()
     }
     /// The accumulator's carried point `r ∈ E^{ℓ₀+ℓ₁}` (public).
     pub fn point(&self) -> &'a [E] {
@@ -262,14 +287,14 @@ impl<'a> LaneDecideInputs<'a> {
         self.slack
     }
     pub(crate) fn columns(&self) -> &'a Columns {
-        self.columns
+        self.setup.columns()
     }
     pub(crate) fn owners(&self) -> &'a Owners {
-        self.owners
+        self.setup.owners()
     }
     /// One past the last row with a cell (public).
     pub(crate) fn used_rows(&self) -> usize {
-        self.used_rows
+        self.setup.used_rows()
     }
 }
 
@@ -294,8 +319,9 @@ impl<'a> LaneDecideJob<'a> {
 /// backend may fuse the bind into the next `evals`.
 pub trait RoundOracle {
     /// The current round polynomial at `X = 0, 1, …, degree`: `degree + 1` values.
-    fn evals(&mut self, degree: usize) -> SecretVec<E>;
-    /// Fix the current variable to `r`, halving the tables that read it.
+    fn evals(&mut self, degree: usize) -> Result<SecretVec<E>, BackendError>;
+    /// Fix the current variable to `r`, halving the tables that read it. A failure of the bind is
+    /// the next `evals`'s error.
     fn bind(&mut self, r: E);
 }
 
@@ -303,13 +329,13 @@ pub trait RoundOracle {
 /// only the verdict, so where a check fails stays secret.
 pub trait DecideKernels {
     /// `A·w`, κ ring elements.
-    fn opening(&mut self) -> SecretVec<Rq>;
+    fn opening(&mut self) -> Result<SecretVec<Rq>, BackendError>;
     /// The claims of `(u, w)` at the carried point on the private matrices (`laneValC`), `u` the
     /// job's slack: `n = 2(s + 1)` ring elements, claim `l` at `2l + a`.
-    fn claims(&mut self) -> SecretVec<Rq>;
+    fn claims(&mut self) -> Result<SecretVec<Rq>, BackendError>;
     /// Every centred coefficient of every `w_j` has absolute value at most `bound`, with no early
     /// exit (Lean's `List.all` stops at the first failure).
-    fn norm_within(&mut self, bound: u64) -> Secret<Choice>;
+    fn norm_within(&mut self, bound: u64) -> Result<Secret<Choice>, BackendError>;
 }
 
 /// [`par::split`] with DIT set around each piece of work, since the bit is per thread and the
@@ -362,8 +388,7 @@ pub(crate) fn lane_job<'a>(
     w0: &'a mut (dyn ResidentWitness + 'static),
     z: &'a Assignment,
 ) -> Result<LaneJob<'a>, BackendError> {
-    let key = setup.verifier_key();
-    let shape = key.shape();
+    let shape = setup.verifier_key().shape();
     let (point, slack) = (acc.r(), acc.u());
     if w0.len() != shape.m() || z.len() != 1 << shape.ellz() {
         return Err(BackendError::WrongLength { what: "step witness or assignment" });
@@ -371,24 +396,7 @@ pub(crate) fn lane_job<'a>(
     if point.len() != shape.ell() || weights.len() != shape.claim_rows() || claims.len() != shape.claim_rows() {
         return Err(BackendError::WrongLength { what: "the accumulator's equation" });
     }
-    let inputs = LaneInputs {
-        shape,
-        terms: key.summary().terms(),
-        private: setup.private_matrices(),
-        columns: setup.columns(),
-        rows: setup.rows(),
-        owners: setup.owners(),
-        public: key.summary().public_cells(),
-        layout: setup.layout(),
-        key: setup.key(),
-        point,
-        slack,
-        weights,
-        claims,
-        z,
-        used_rows: setup.used_rows(),
-        live: setup.live_elements(),
-    };
+    let inputs = LaneInputs { setup, point, slack, weights, claims, z };
     Ok(LaneJob { inputs, w0, projected: false, encoding: None })
 }
 
@@ -408,7 +416,7 @@ pub(crate) fn open_lane_decide<'a>(
     if point.len() != shape.ell() {
         return Err(BackendError::WrongLength { what: "the carried point" });
     }
-    let inputs = LaneDecideInputs { shape, private: setup.private_matrices(), columns: setup.columns(), owners: setup.owners(), layout: setup.layout(), key: setup.key(), point, slack, used_rows: setup.used_rows() };
+    let inputs = LaneDecideInputs { setup, point, slack };
     backend.open_lane_decide(LaneDecideJob { inputs, w })
 }
 

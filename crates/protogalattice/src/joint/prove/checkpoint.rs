@@ -112,7 +112,7 @@ impl Prover {
                 expected.steps
             };
             let lane = &self.lanes[index];
-            let ivc = LaneIvc::resume(&lane.assembly, &lane.setup, &self.cpu, bytes)
+            let ivc = LaneIvc::resume(&lane.assembly, &lane.setup, self.folding_backend(), bytes)
                 .map_err(Error::Ivc)?;
             if ivc.initial_state() != ZERO
                 || ivc.steps() != expected.steps

@@ -61,6 +61,16 @@ On Metal, masked operands and their masks reach the same device. Treat the devic
 
 Compression sum-checks stay on the CPU. After replay, matrix evaluation and the Akita opening check can run concurrently. The verifier examines the results in protocol order to preserve the rejection reason.
 
+**Three folded transactions with the retired DR-039 adapter.** The [archived benchmark](https://github.com/LFDT-Nightstream/Nightstream/blob/af34feaa153c04d8eca5da4028e5dd99d800260021e8afea6732f5ac22b2a97e/crates/pgl-starstream/live/README.md#time-three-folded-transactions) folded three transactions into four lanes and compressed them into one kind 15 proof. All three builds produced the same 234,176 bytes and verified the proof. The table gives warm medians in milliseconds. These results predate the native DR-041 adapter.
+
+| Engine and host | Samples | Folds 1, 2 and 3 | Compression | Total (range) | Cold total | Peak memory |
+|---|---|---|---|---|---|---|
+| CPU, Ryzen 7 7700X | 5 | 35, 1,280, 1,720 | 5,004 | 8,218 (8,206 to 8,250) | 10,026 | 16.0 GiB |
+| CUDA, RTX 4090, same host | 9 | 32, 182, 211 | 1,918 | 2,527 (2,505 to 2,570) | 3,659 | 15.6 GiB, and 7.2 GiB on the GPU |
+| Metal, 30-core M5 Ultra | 9 | 20, 314, 453 | 1,578 | 2,419 (2,391 to 2,464) | 3,160 | 17.0 GiB |
+
+The builds used thin LTO, `target-cpu=native`, an 896 MiB cache budget, Akita at `815db1f6` and Starstream at `dd771974`. The Ryzen build disabled AVX-512 because Rust 1.99.1 crashed while compiling SuperNeo. The Metal build folded on the CPU. Peak memory includes cold setup and reports resident memory on Linux and physical footprint on macOS.
+
 ## Compact lane packages (DR-035)
 
 Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. Each package's public-parameter digest binds the regenerated circuit and layout.

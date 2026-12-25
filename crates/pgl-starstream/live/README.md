@@ -46,6 +46,11 @@ exercise three executions in **one** proof, with two folds per lane.
 
 ## Historical measurements
 
+The [CPU, CUDA and Metal timings](../../DESIGN.md#gpu-engines-and-concurrent-final-checks)
+for three folded transactions used the retired DR-039 adapter. The
+[archived instructions](https://github.com/LFDT-Nightstream/Nightstream/blob/af34feaa153c04d8eca5da4028e5dd99d800260021e8afea6732f5ac22b2a97e/crates/pgl-starstream/live/README.md#time-three-folded-transactions)
+use the Starstream patch from that revision.
+
 The [DR-040 and DR-041 measurements](ordered-create/measurements.json)
 used instrumented builds with an explicit 896 MiB key cache. See
 [the original methodology](../../../paper/decisions/DR-041-ordered-executions.md#live-comparison-with-dr-040).

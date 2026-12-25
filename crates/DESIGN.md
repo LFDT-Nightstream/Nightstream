@@ -561,6 +561,16 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 `pgl_metal::ProductSumcheck` gives the CPU's messages, is slower and does not detect a failed command buffer. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
 
+**Three folded transactions.** `live_create::change::change_chain_time` proves the [DR-039 chain](#fold-three-starstream-change-spends-dr-039). It folds three transactions into four lanes, one after another, and compresses the lanes into one kind 15 proof. Every engine gave the same 234,176 bytes (SHA-256 `dc78b413…`), and each proof verified. Times are medians of warm samples in one process, in milliseconds.
+
+| Engine and host | Samples | Folds 1, 2 and 3 | Compression | Total (range) | Cold total | Peak memory |
+|---|---|---|---|---|---|---|
+| CPU, Ryzen 7 7700X | 5 | 35, 1,280, 1,720 | 5,004 | 8,218 (8,206 to 8,250) | 10,026 | 16.0 GiB |
+| CUDA, RTX 4090, same host | 9 | 32, 182, 211 | 1,918 | 2,527 (2,505 to 2,570) | 3,659 | 15.6 GiB, and 7.2 GiB on the GPU |
+| Metal, 30-core M5 Ultra | 9 | 20, 314, 453 | 1,578 | 2,419 (2,391 to 2,464) | 3,160 | 17.0 GiB |
+
+The builds used thin LTO, `target-cpu=native` and an 896 MiB cache budget, with AVX-512 off on the Ryzen host for the reason in the [benchmark guide](pgl-starstream/live/README.md#run-the-comparison). Akita was at `815db1f6` and Starstream at `dd771974`. With Metal the folds run on the CPU. Peak memory covers the process lifetime and is resident memory on Linux and physical footprint on macOS. The largest transfers left on the NVIDIA GPU are the folded key, 537 MB to the host, and the codes of `V`, 268 MB to the GPU.
+
 **Concurrent final checks in the compression verifier.** After replaying the transcript, the verifier evaluates the matrices' part and checks the Akita opening at the same time. The direct-fresh verifier checks each fresh round while it replays the transcript, since a factored round is expanded from the running claim, and evaluates the batched fresh values alongside them. Each result is then examined in the original order, so a rejected proof reports the same reason as before. On the live Small create this takes first verification from 21 ms to 15 ms on a 30-core M5 Ultra (two warm samples each).
 
 ## Joint application and memory circuits (DR-038)

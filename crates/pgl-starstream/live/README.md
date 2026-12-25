@@ -104,12 +104,17 @@ cargo test --locked --release -p starstream-ledger --features pgl-proving --test
 ## Run the comparison
 
 The command above uses the default preset and a native thin-LTO release
-executable. On Apple Silicon both presets use Metal. Choose a new output
+executable. Both presets use Metal on Apple Silicon and CUDA on x86-64 Linux
+with an NVIDIA GPU of 10 GiB or more. Choose a new output
 directory for every invocation. The runner verifies a cold create and reuses
 setup for fresh warm captures. It records the actual prepared key payload and
 budget. Use `--binary` with a matching prebuilt test executable or
 `--pgl-preset m5-ultra` for the tuning variables of the Akita prover and the
 Starstream adapter.
+On an x86-64 host with AVX-512, build with
+`RUSTFLAGS="-C target-feature=-avx512f"`, which the runner extends. Without it
+Rust 1.99.1 crashes on SuperNeo's `sumcheck::lookup::prove` when thin LTO
+compiles it for a Zen 4 CPU.
 The optional `--compare` flag runs SuperNeo. To compare Nightstream revisions,
 run each revision's adapter and executable on the same pinned Starstream source.
 
@@ -119,6 +124,22 @@ If the slower of the two warm times exceeds the faster by more than 10% on
 either revision, collect another pair with `--runs 1` in a new directory.
 Report the median and range of all warm times and the largest lifetime peak
 including cold setup. macOS reports physical footprint and Linux reports RSS.
+
+## Time three folded transactions
+
+`change_chain_time` proves the DR-039 change chain. It folds each of three
+transactions into four lanes after the one before it, then compresses the lanes
+into one kind 15 proof. In the patched Starstream checkout, with
+`PGL_LIVE_FPRIME` as above, run
+
+```sh
+CARGO_PROFILE_RELEASE_LTO=thin RUSTFLAGS="-C target-cpu=native" PGL_CHAIN_SAMPLES=9 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::change_chain_time -- --exact --ignored --nocapture
+```
+
+With AVX-512, add `-C target-feature=-avx512f` to `RUSTFLAGS` as above.
+It verifies every proof and fails if two proofs differ. It prints the proof's
+SHA-256, which is the same on every engine, and the median, range and cold time
+of the total, of each transaction's fold and of the compression.
 
 ## Verification
 

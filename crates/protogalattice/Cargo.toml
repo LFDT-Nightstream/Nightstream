@@ -10,8 +10,11 @@ license.workspace = true
 workspace = true
 
 [features]
-default = ["prover", "compress", "metal"]
+default = ["prover", "compress", "metal", "cuda"]
+# The compression's GPU engines. Each builds its kernels for its own target and nothing elsewhere:
+# `metal` on Apple Silicon macOS, `cuda` on x86-64 Linux, where the process loads NVIDIA's driver.
 metal = ["prover", "compress", "dep:pgl-metal"]
+cuda = ["prover", "compress", "akita-pcs/cuda", "dep:akita-cuda"]
 # The prover, the final check, the secret type and the CPU reference backend. Without it the
 # crate is the verifier alone: no_std + alloc, public data only, buildable for wasm32, and no
 # `subtle`, `zeroize`, `getrandom` or `aarch64-dit` in the graph (`cargo check
@@ -61,6 +64,9 @@ aarch64-dit = { workspace = true, optional = true }
 
 [target.'cfg(all(target_arch = "aarch64", target_os = "macos"))'.dependencies]
 pgl-metal = { path = "../pgl-metal", optional = true }
+
+[target.x86_64-unknown-linux-gnu.dependencies]
+akita-cuda = { workspace = true, optional = true }
 
 [dev-dependencies]
 pgl-testvec.workspace = true

@@ -209,7 +209,7 @@ mod prover_side {
             if self.interp.k != degree {
                 self.interp = Interp::new(degree);
             }
-            let evals = self.oracle.evals(degree).declassify(Reason::RoundMessage);
+            let evals = self.oracle.evals(degree)?.declassify(Reason::RoundMessage);
             if evals.len() != degree + 1 {
                 return Err(ProveError::Backend(BackendError::WrongLength { what: "round evaluations" }));
             }

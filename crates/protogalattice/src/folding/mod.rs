@@ -80,6 +80,9 @@ pub(crate) use {
     claims::layout::Owners,
     sumcheck::tables::{LaneTableInputs, LaneTables},
 };
+// The CUDA backend's (`support::backend::cuda`).
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+pub(crate) use {setup::LaneRelation, sumcheck::tables::SlotTerms, transcript::schedule::ROWS};
 // A multiplier's action, which the tables and the compression's check read.
 pub(crate) use claims::twist::Multiplier;
 
@@ -238,7 +241,7 @@ impl LaneBundle {
     }
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[cfg(all(feature = "compress", feature = "prover"))]
 mod fixed_tiles;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[cfg(all(feature = "compress", feature = "prover"))]
 pub(crate) use fixed_tiles::FixedTileSum;

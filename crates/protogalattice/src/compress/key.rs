@@ -21,6 +21,8 @@
 //! are `artifacts/key20.vk` for the tests' 512 blocks and `artifacts/key30.vk` for v1's `2^19`,
 //! both of the key of [`SEED`].
 
+#[cfg(feature = "prover")]
+use alloc::{boxed::Box, format};
 use alloc::sync::Arc;
 #[cfg(feature = "prover")]
 use alloc::vec;
@@ -50,7 +52,7 @@ use super::weights::{Uses, equality, prefix_equality};
 #[cfg(feature = "prover")]
 use super::weights::{Equality, powers};
 #[cfg(feature = "prover")]
-use crate::support::backend::MaskedCommitter;
+use crate::support::backend::{Backend, Cpu, MaskedCommitter};
 #[cfg(feature = "prover")]
 use crate::support::commitment::{SharedCommitmentKey, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -198,14 +200,46 @@ pub(crate) struct ExpandedKey {
 #[cfg(feature = "prover")]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Engine {
-    /// The fastest engine that opens on this host: [`Engine::Metal`], or else [`Engine::Cpu`].
+    /// The fastest engine that opens on this host: [`Engine::Metal`] on Apple Silicon macOS and
+    /// [`Engine::Cuda`] on x86-64 Linux with a GPU of 10 GiB or more, or else [`Engine::Cpu`].
     #[default]
     Auto,
-    /// The masked commitments, the key's fold and the opening run on the GPU, at the sizes its
+    /// The masked commitments, the key's fold and the opening run on the Apple GPU, at the sizes its
     /// kernels serve. A key whose GPU does not open and a proof whose kernel does not finish are
-    /// each [`CompressError::Metal`].
+    /// each [`CompressError::Gpu`].
     Metal,
+    /// The same work on the first NVIDIA GPU that the driver lists, with the same errors, and the
+    /// folds of [`Engine::folding_backend`]. The process opens the GPU once, so one that is lost
+    /// stays lost until the process restarts.
+    Cuda,
     Cpu,
+}
+
+#[cfg(feature = "prover")]
+impl Engine {
+    /// The backend that folds on this engine. Only [`Engine::Cuda`] has folding kernels, and the
+    /// others fold on `cpu`, which also does the work of a fold on the GPU that has no kernel.
+    /// Returns [`CompressError::Gpu`] if the build lacks the engine or its GPU does not open.
+    pub fn folding_backend(self, cpu: Cpu) -> Result<Box<dyn Backend>, CompressError> {
+        self.check_built()?;
+        #[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+        if self == Engine::Cuda || self == Engine::Auto && MaskedCommitter::is_default() {
+            match crate::support::backend::CudaBackend::open(cpu) {
+                Ok(backend) => return Ok(Box::new(backend)),
+                Err(why) if self == Engine::Cuda => return Err(CompressError::Gpu(why)),
+                Err(_) => {}
+            }
+        }
+        Ok(Box::new(cpu))
+    }
+
+    /// An error if this build has no kernels for the engine.
+    pub(crate) fn check_built(self) -> Result<(), CompressError> {
+        if matches!(self, Engine::Auto | Engine::Cpu) || self == MaskedCommitter::ENGINE {
+            return Ok(());
+        }
+        Err(CompressError::Gpu(format!("this build has no {self:?} kernels")))
+    }
 }
 
 /// How a [`ProverKey`] uses its host. The proof's bytes do not depend on these choices.
@@ -283,9 +317,9 @@ impl ProverKey {
         }
     }
 
-    /// The engine that this key proves on, [`Engine::Metal`] or [`Engine::Cpu`].
+    /// The engine that this key proves on, which is not [`Engine::Auto`].
     pub fn engine(&self) -> Engine {
-        if self.akita.gpu.is_some() { Engine::Metal } else { Engine::Cpu }
+        if self.akita.gpu.is_some() { MaskedCommitter::ENGINE } else { Engine::Cpu }
     }
 
     pub(crate) fn masked_committer(&self) -> Option<&MaskedCommitter> {
@@ -341,7 +375,7 @@ impl ProverKey {
             if data.len() != width {
                 data = vec![[0; 2]; width];
             }
-            if poly.metal_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
+            if poly.gpu_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
                 return Ok(FoldedRows { data, slot: Some(&self.folded_buffer) });
             }
         }

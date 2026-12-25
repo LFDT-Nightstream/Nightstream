@@ -494,7 +494,6 @@ impl Cpu {
 
 #[cfg(feature = "compress")]
 impl Cpu {
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn commit_digit_batch(
         &self,
         gpu: &super::MaskedCommitter,
@@ -759,12 +758,12 @@ impl CpuLane<'_> {
 }
 
 impl<'a> StepKernels<'a> for CpuLane<'a> {
-    fn commit(&mut self) -> SecretVec<Rq> {
+    fn commit(&mut self) -> Result<SecretVec<Rq>, BackendError> {
         let w1 = &self.w1;
-        commit_blinded(self.inputs.key(), self.threads, w1.len(), |j| w1[j])
+        Ok(commit_blinded(self.inputs.key(), self.threads, w1.len(), |j| w1[j]))
     }
 
-    fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Box<dyn RoundOracle + '_> {
+    fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Result<Box<dyn RoundOracle + '_>, BackendError> {
         let i = self.inputs;
         let inputs = folding::LaneTableInputs {
             terms: i.terms(),
@@ -788,13 +787,13 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
             m: i.shape().m(),
             threads: self.threads,
         };
-        Box::new(LaneRounds(LaneTables::new(inputs, alpha, beta_lo, gamma)))
+        Ok(Box::new(LaneRounds(LaneTables::new(inputs, alpha, beta_lo, gamma))))
     }
 
     /// The fresh input's claims `(1, w₁)`, then the accumulator's `(u₀, w₀)`, at `ρ` in one pass
     /// over the elements (`folding::secret_claims`).
-    fn claims(&mut self, point: &[E]) -> SecretVec<Rq> {
-        self.read_claims(point, None)
+    fn claims(&mut self, point: &[E]) -> Result<SecretVec<Rq>, BackendError> {
+        Ok(self.read_claims(point, None))
     }
 
     #[cfg(feature = "compress")]
@@ -803,10 +802,10 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
         point: &[E],
         setup: &'s crate::folding::LaneSetup,
         budget: usize,
-    ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
+    ) -> Result<(SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>), BackendError> {
         let columns = folding::SparseColumnWeights::new(setup, point, budget, self.threads);
         let claims = self.read_claims(point, columns.as_ref());
-        (claims, columns)
+        Ok((claims, columns))
     }
 
     fn next_witness(self: Box<Self>, c: &Challenge) -> Result<(), BackendError> {
@@ -823,13 +822,13 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
         Ok(())
     }
 
-    fn fresh_witness(self: Box<Self>) -> SecretVec<Rq> {
-        self.w1.into_owned()
+    fn fresh_witness(self: Box<Self>) -> Result<SecretVec<Rq>, BackendError> {
+        Ok(self.w1.into_owned())
     }
 
     #[cfg(feature = "compress")]
-    fn fresh_encoding(self: Box<Self>) -> (SecretVec<Rq>, Option<Secret<Fq>>) {
-        (self.w1.into_owned(), Some(self.outside))
+    fn fresh_encoding(self: Box<Self>) -> Result<(super::FreshWitness, Option<Secret<Fq>>), BackendError> {
+        Ok((super::FreshWitness::Host(self.w1.into_owned()), Some(self.outside)))
     }
 }
 
@@ -837,8 +836,8 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
 struct LaneRounds<'a>(LaneTables<'a>);
 
 impl RoundOracle for LaneRounds<'_> {
-    fn evals(&mut self, degree: usize) -> SecretVec<E> {
-        self.0.evals(degree)
+    fn evals(&mut self, degree: usize) -> Result<SecretVec<E>, BackendError> {
+        Ok(self.0.evals(degree))
     }
     fn bind(&mut self, r: E) {
         self.0.bind(r);
@@ -852,17 +851,17 @@ struct CpuLaneDecide<'a> {
 }
 
 impl DecideKernels for CpuLaneDecide<'_> {
-    fn opening(&mut self) -> SecretVec<Rq> {
+    fn opening(&mut self) -> Result<SecretVec<Rq>, BackendError> {
         let entries = self.w.entries();
-        commit_blinded(self.inputs.key(), self.threads, self.w.live, |j| entries[j])
+        Ok(commit_blinded(self.inputs.key(), self.threads, self.w.live, |j| entries[j]))
     }
-    fn claims(&mut self) -> SecretVec<Rq> {
+    fn claims(&mut self) -> Result<SecretVec<Rq>, BackendError> {
         let i = self.inputs;
         let cols = 1 << i.shape().ellz();
         let entries = self.w.entries();
-        folding::secret_claims::<1, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[*i.slack()], |j| [entries[j]], self.w.live, i.used_rows(), i.point(), self.threads, None)
+        Ok(folding::secret_claims::<1, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[*i.slack()], |j| [entries[j]], self.w.live, i.used_rows(), i.point(), self.threads, None))
     }
-    fn norm_within(&mut self, bound: u64) -> Secret<Choice> {
-        self.w.entries().iter().fold(Secret::new(Choice::from(1)), |acc, wj| acc & wj.inf_norm_le(bound))
+    fn norm_within(&mut self, bound: u64) -> Result<Secret<Choice>, BackendError> {
+        Ok(self.w.entries().iter().fold(Secret::new(Choice::from(1)), |acc, wj| acc & wj.inf_norm_le(bound)))
     }
 }

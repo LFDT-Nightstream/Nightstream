@@ -36,6 +36,11 @@ use crate::folding::{LaneAccInstance, LaneGenerators};
 use crate::support::commitment::PpDigest;
 use crate::circuit::ccs::shape::{Profile, StepShape};
 
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+fn host_has_an_nvidia_gpu() -> bool {
+    std::path::Path::new("/dev/nvidia0").exists()
+}
+
 /// `block` attached to `package` on v1's reference layout, every own column a field value on 41
 /// lanes (`Block.fields`).
 pub(crate) fn on_fields(package: crate::circuit::fprime::package::Package, block: StepCircuit) -> Result<LaneAssembly, AssemblyError> {

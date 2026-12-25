@@ -470,7 +470,7 @@ fn lane_step_json_proves_byte_exact() {
             let cpu = Cpu::default().with_threads(threads);
             let mut w0 = backend::upload(&cpu, SecretVec::new(rqs(case, "acc_w"))).unwrap();
             let (inst, lin) = (acc.instance(), linear(acc.instance()));
-            let claims = backend::open_lane_decide(&cpu, &setup, inst.r(), inst.u(), &*w0).unwrap().claims();
+            let claims = backend::open_lane_decide(&cpu, &setup, inst.r(), inst.u(), &*w0).unwrap().claims().unwrap();
             let mut kernels = backend::open_lane_step(&cpu, &setup, inst, &lin.weights, &claims, &mut *w0, &z).unwrap();
             let (pp, state) = (key.pp(), [&input[..], bundle.output_state()].concat());
             let stmt = StatementInput { pp: pp.words(), index: acc.index(), acc_digest: acc.digest(), fresh: bundle.fresh().elements(), state: &state };
@@ -1069,8 +1069,8 @@ fn empty_accumulator_claims_match_a_full_zero_witness() {
         let carried = SecretVec::zeros(shape.claim_rows());
         let mut empty = backend::Backend::zero_witness(&cpu, shape.m()).unwrap();
         let mut full = backend::upload(&cpu, SecretVec::zeros(shape.m())).unwrap();
-        let a = backend::open_lane_step(&cpu, &setup, &acc, &weights, &carried, &mut *empty, &z).unwrap().claims(&point).declassify(Reason::Export);
-        let b = backend::open_lane_step(&cpu, &setup, &acc, &weights, &carried, &mut *full, &z).unwrap().claims(&point).declassify(Reason::Export);
+        let a = backend::open_lane_step(&cpu, &setup, &acc, &weights, &carried, &mut *empty, &z).unwrap().claims(&point).unwrap().declassify(Reason::Export);
+        let b = backend::open_lane_step(&cpu, &setup, &acc, &weights, &carried, &mut *full, &z).unwrap().claims(&point).unwrap().declassify(Reason::Export);
         assert_eq!(a, b);
         assert_eq!(a.len(), 2 * shape.claim_rows());
     }
@@ -1134,5 +1134,52 @@ fn packed_encoding_matches_scattered_encoding_through_partial_rings() {
             };
             assert_eq!(run(&packed), run(&scattered), "width {width}, prefix {elements}");
         }
+    }
+}
+
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+#[test]
+fn each_cuda_kernel_gives_the_cpus_values() {
+    use crate::support::backend::CudaBackend;
+    use pgl_arith::E;
+    if !super::host_has_an_nvidia_gpu() {
+        return;
+    }
+    let cpu = Cpu::default();
+    let cuda = CudaBackend::open(cpu).unwrap();
+    let backends: [&dyn backend::Backend; 2] = [&cpu, &cuda];
+    let e = |i: u64| E { re: Fq::reduce(i.wrapping_mul(0x9e37_79b9_7f4a_7c15)), im: Fq::reduce(i.wrapping_mul(0xc2b2_ae3d_27d4_eb4f)) };
+    for case in &load_in(LANE_FS, "step.json").cases {
+        let label = case.str("label");
+        let (key, acc, _, _) = statement(case);
+        let setup = zero_key_setup(case, &key);
+        let z = SecretVec::new(fqs(case, "z"));
+        let (inst, lin) = (acc.instance(), linear(acc.instance()));
+        let point = es(&case.sub("challenges"), "r");
+        let alpha: Vec<E> = (0..key.shape().ell() as u64).map(|i| e(i + 1)).collect();
+        let beta: Vec<E> = (0..6).map(|i| e(i + 100)).collect();
+        let seen: Vec<_> = backends
+            .iter()
+            .map(|backend| {
+                let mut w0 = backend::upload(*backend, SecretVec::new(rqs(case, "acc_w"))).unwrap();
+                let carried = backend::open_lane_decide(*backend, &setup, inst.r(), inst.u(), &*w0).unwrap().claims().unwrap();
+                let mut kernels = backend::open_lane_step(*backend, &setup, inst, &lin.weights, &carried, &mut *w0, &z).unwrap();
+                let commitment = kernels.commit().unwrap().declassify(Reason::Export);
+                let claims = kernels.claims(&point).unwrap().declassify(Reason::Export);
+                let rounds: Vec<Vec<E>> = {
+                    let mut oracle = kernels.sumcheck(&alpha, &beta, e(77)).unwrap();
+                    (0..alpha.len() as u64)
+                        .map(|j| {
+                            let evals = oracle.evals(key.shape().kh()).unwrap().declassify(Reason::Export);
+                            oracle.bind(e(j + 1000));
+                            evals
+                        })
+                        .collect()
+                };
+                drop(kernels);
+                (carried.declassify(Reason::Export), commitment, claims, rounds)
+            })
+            .collect();
+        assert_eq!(seen[1], seen[0], "{label}");
     }
 }

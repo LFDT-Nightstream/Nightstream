@@ -1,10 +1,11 @@
 use std::time::{Duration, Instant};
 
 use pgl_application::nebula::live::Step;
+use protogalattice::backend::Backend;
 use protogalattice::compress_lane_ivc;
 
 use super::{
-    Coroutine, Cpu, CreateContext, Fq, LaneIvc, LiveError, LiveProof, MemoryGeometry,
+    Coroutine, CreateContext, Engine, Fq, LaneIvc, LiveError, LiveProof, MemoryGeometry,
     MemoryOperation, OpSlot, ProveTimings, ProverCircuit, Run, RunClaim, RunTimings,
     VerifierCircuit,
     application::{Execution, op_slot},
@@ -152,7 +153,7 @@ impl<'a> PreparedRun<'a> {
         })
     }
 
-    fn prove(&self, cpu: &'a Cpu) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
+    fn prove(&self, backend: &'a dyn Backend) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
         let start = Instant::now();
         let circuit = self.circuit;
         let verifier = self.verifier;
@@ -169,7 +170,7 @@ impl<'a> PreparedRun<'a> {
         };
         let start = Instant::now();
         let mut ivc =
-            LaneIvc::start(&circuit.assembly, &circuit.setup, cpu, &z0).map_err(LiveError::Ivc)?;
+            LaneIvc::start(&circuit.assembly, &circuit.setup, backend, &z0).map_err(LiveError::Ivc)?;
         phases.ivc += start.elapsed();
         for step in &self.steps {
             let start = Instant::now();
@@ -233,7 +234,13 @@ impl CreateContext {
         standalone: bool,
     ) -> Result<LiveProof, LiveError> {
         let prepared = self.prepare_runs(wasm, interleaving)?;
-        let completed = if let (Some(cpus), [_, _, _]) = (&self.create_cpus, prepared.as_slice()) {
+        let folds = prepared.iter().any(|run| run.steps.len() > 1);
+        let completed = if folds && self.prover.engine() == Engine::Cuda {
+            prepared
+                .iter()
+                .map(|run| run.prove(&*self.folding))
+                .collect::<Result<_, _>>()?
+        } else if let (Some(cpus), [_, _, _]) = (&self.create_cpus, prepared.as_slice()) {
             std::thread::scope(|scope| {
                 let handles: Vec<_> = prepared
                     .iter()

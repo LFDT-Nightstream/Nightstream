@@ -17,7 +17,7 @@ use crate::circuit::ccs::shape::StepShape;
 use crate::support::wire::Writer;
 
 /// Why the prover produced no proof. Never about the witness's values.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ProveError {
     /// The accumulator has taken `L` folds, the most it takes (DR-027, "Dropping the refresh").

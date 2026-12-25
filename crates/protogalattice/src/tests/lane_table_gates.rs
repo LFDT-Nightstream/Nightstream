@@ -1,6 +1,6 @@
 use super::*;
 use crate::support::backend::Reason;
-use crate::support::sumcheck::eq_table;
+use crate::support::sumcheck::{eq_table, fold_table};
 
 fn word(i: usize) -> E {
     E { re: Fq::from_i64((7 * i + 3) as i64), im: Fq::from_i64(-((5 * i + 1) as i64)) }

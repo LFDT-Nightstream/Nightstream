@@ -1,9 +1,10 @@
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use protogalattice::{JointTransition, Secret, compress_finished_runs};
 
 use super::{
-    Boundaries, Coroutine, CreateCircuits, CreateVerifier, Fq, JointMemoryShape, LaneIvc,
+    Boundaries, Coroutine, CreateCircuits, CreateContext, CreateVerifier, Fq, JointMemoryShape, LaneIvc,
     LiveError, MemoryOperation, Run, RunClaim, RunStart, RunStatement, TransactionReject,
     TransactionStatement, check_boundaries, check_joint_kind, operation,
     verify_lane_ivc_compressed,
@@ -260,71 +261,132 @@ pub fn change_histories(txs: &[ChainTransaction; 3]) -> Result<Vec<Vec<[[u64; 4]
         .collect()
 }
 
-/// Advance the four lanes in [`change_openings`] order once per spend, then compress them together.
-/// Returns an error for inconsistent captures, unsupported layouts or proving failures.
+/// An argument for three change spends and the time that each part took.
+pub struct ChainProof {
+    pub bytes: Vec<u8>,
+    /// Folding each spend into the four lanes.
+    pub folds: [Duration; 3],
+    /// Compressing the four lanes.
+    pub compression: Duration,
+}
+
+/// Circuits and a prover key that change chains of one program share.
+pub struct ChangeProver(CreateContext);
+
+impl ChangeProver {
+    /// Build the circuits of `txs` and their prover key. Returns an error for inconsistent
+    /// captures or unsupported layouts.
+    pub fn load(fprime_dir: &Path, txs: &[ChainTransaction; 3]) -> Result<Self, LiveError> {
+        let chain = Chain::check_change(txs)?;
+        CreateCircuits::load_with_transition(
+            fprime_dir,
+            &chain.wasm,
+            chain.interleaving,
+            JointTransition::History,
+        )?
+        .into_prover()
+        .map(Self)
+    }
+
+    /// [`CreateContext::prepare_commitment_key`] for the chain's circuits.
+    pub fn prepare_commitment_key(&mut self, byte_budget: usize) -> usize {
+        self.0.prepare_commitment_key(byte_budget)
+    }
+
+    /// Advance the four lanes in [`change_openings`] order once per spend, then compress them
+    /// together. Returns an error for inconsistent captures, for a program without a loaded
+    /// circuit or if proving fails.
+    pub fn prove(&self, txs: &[ChainTransaction; 3]) -> Result<ChainProof, LiveError> {
+        let chain = Chain::check_change(txs)?;
+        let context = &self.0;
+        let mut circuits = chain
+            .wasm
+            .iter()
+            .map(|run| {
+                let index = context.verifier.wasm_index(&run.geometry, &run.rom)?;
+                Ok((&context.wasm[index], &context.verifier.wasm[index]))
+            })
+            .collect::<Result<Vec<_>, LiveError>>()?;
+        circuits.push((&context.interleaving, &context.verifier.interleaving));
+        for lane in &chain.lanes {
+            let (circuit, verifier) = circuits[lane.program];
+            circuit.check_export_layout(verifier, lane.runs[0])?;
+        }
+        let counts = chain
+            .lanes
+            .iter()
+            .map(|lane| (&circuits[lane.program].1.key, STEPS))
+            .collect::<Vec<_>>();
+        context
+            .prover
+            .check_lane_layout(&counts)
+            .map_err(LiveError::Compression)?;
+        let mut runs = Vec::with_capacity(chain.lanes.len());
+        let mut histories = Vec::with_capacity(chain.lanes.len());
+        for lane in &chain.lanes {
+            let (circuit, verifier) = circuits[lane.program];
+            let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &*context.folding, &ZERO)
+                .map_err(LiveError::Ivc)?;
+            runs.push((&verifier.key, ivc));
+            histories.push(lane.history(&verifier.shape, &chain.ids)?);
+        }
+        let mut folds = [Duration::ZERO; 3];
+        for (step, (id, elapsed)) in chain.ids.into_iter().zip(&mut folds).enumerate() {
+            let start = Instant::now();
+            std::thread::scope(|scope| {
+                let lanes: Vec<_> = chain
+                    .lanes
+                    .iter()
+                    .zip(&mut runs)
+                    .zip(&histories)
+                    .map(|((lane, (_, ivc)), frames)| {
+                        let (circuit, verifier) = circuits[lane.program];
+                        let run = lane.runs[step];
+                        scope.spawn(move || {
+                            let input = circuit.prepare_exported_step(
+                                verifier.geometry,
+                                &run.steps[0],
+                                &run.ops[0],
+                            )?;
+                            let mut witness = circuit.witness(verifier, &run.ram, &input)?;
+                            witness.private_inputs.extend(id.map(Secret::new));
+                            ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
+                            if ivc.state() != frames[step][2] {
+                                return Err(LiveError::Input(
+                                    "joint step disagrees with the public history",
+                                ));
+                            }
+                            Ok(())
+                        })
+                    })
+                    .collect();
+                lanes
+                    .into_iter()
+                    .try_for_each(|lane| lane.join().expect("a lane's thread panicked"))
+            })?;
+            *elapsed = start.elapsed();
+        }
+        let start = Instant::now();
+        let bytes = compress_finished_runs(&context.prover, runs)
+            .map_err(LiveError::Compression)?
+            .to_bytes();
+        let compression = start.elapsed();
+        check_joint_kind([STEPS].into_iter(), &bytes)?;
+        Ok(ChainProof {
+            bytes,
+            folds,
+            compression,
+        })
+    }
+}
+
+/// [`ChangeProver::load`] and one [`ChangeProver::prove`], with the errors of both.
 pub fn prove_change_chain(
     fprime_dir: &Path,
     txs: &[ChainTransaction; 3],
 ) -> Result<Vec<u8>, LiveError> {
-    let chain = Chain::check_change(txs)?;
-    let context = CreateCircuits::load_with_transition(
-        fprime_dir,
-        &chain.wasm,
-        chain.interleaving,
-        JointTransition::History,
-    )?
-    .into_prover()?;
-    let circuits: Vec<_> = context
-        .wasm
-        .iter()
-        .chain([&context.interleaving])
-        .zip(
-            context
-                .verifier
-                .wasm
-                .iter()
-                .chain([&context.verifier.interleaving]),
-        )
-        .collect();
-    let counts = chain
-        .lanes
-        .iter()
-        .map(|lane| (&circuits[lane.program].1.key, STEPS))
-        .collect::<Vec<_>>();
-    context
-        .prover
-        .check_lane_layout(&counts)
-        .map_err(LiveError::Compression)?;
-    let mut runs = Vec::with_capacity(chain.lanes.len());
-    let mut histories = Vec::with_capacity(chain.lanes.len());
-    for lane in &chain.lanes {
-        let (circuit, verifier) = circuits[lane.program];
-        let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &context.cpu, &ZERO)
-            .map_err(LiveError::Ivc)?;
-        runs.push((&verifier.key, ivc));
-        histories.push(lane.history(&verifier.shape, &chain.ids)?);
-    }
-    for (step, id) in chain.ids.into_iter().enumerate() {
-        for ((lane, (_, ivc)), frames) in chain.lanes.iter().zip(&mut runs).zip(&histories) {
-            let (circuit, verifier) = circuits[lane.program];
-            let run = lane.runs[step];
-            let input =
-                circuit.prepare_exported_step(verifier.geometry, &run.steps[0], &run.ops[0])?;
-            let mut witness = circuit.witness(verifier, &run.ram, &input)?;
-            witness.private_inputs.extend(id.map(Secret::new));
-            ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
-            if ivc.state() != frames[step][2] {
-                return Err(LiveError::Input(
-                    "joint step disagrees with the public history",
-                ));
-            }
-        }
-    }
-    let proof = compress_finished_runs(&context.prover, runs)
-        .map_err(LiveError::Compression)?
-        .to_bytes();
-    check_joint_kind([STEPS].into_iter(), &proof)?;
-    Ok(proof)
+    let proof = ChangeProver::load(fprime_dir, txs)?.prove(txs)?;
+    Ok(proof.bytes)
 }
 
 /// Verification keys for three change spends sharing one WASM program.

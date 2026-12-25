@@ -5,10 +5,7 @@
 //! bound at `ρ` a slot's entry is `Σ_{b<2^j} eq(ρ, b) c_{t 2^j + b}` (`folding::claims::merged::prover::entry`). `w₁`'s
 //! range term is DR-015's kernel on its digits (`range_front`), and `F` is read on each slot pair's
 //! lines, in F_q in round 0. Summed over the positions, the accumulator's terms are tables of the
-//! 64 slots alone: the witness claim's is `K̃_{0,a} · X̃_{0,a}`, `X_{0,a}` the carried claim at
-//! `r`, and since `e_a(t + 64p) = coord_a(eq(r_lo, t) · eq(r_hi, p))` splits as
-//! `Σ L_b(t) H_{b'}(p)`, the matrix claims' is `Σ L̃_b · Ũ'_{a,b'}` with
-//! `U'_{a,b'}(t) = Σ_p H_{b'}(p) U_a(t + 64p)`. The range term has degree at most `2b`. For ternary
+//! 64 slots alone ([`SlotTerms`]). The range term has degree at most `2b`. For ternary
 //! digits, four samples determine the cubic before the shared linear equality factor is applied.
 //! `F` is summed on elements with rows.
 
@@ -19,10 +16,9 @@ use core::ops::Range;
 use pgl_arith::{D, E, Fq, LOG_SLOTS, Ring, Rq};
 
 use super::positions::Positions;
-use super::Slots;
+use super::SlotTerms;
 use crate::support::backend::{Secret, SecretVec, chunks, split};
 use crate::folding::claims::merged::prover::{Power, add, entry, extend, f_at, fill, halve, kept, range_front, range_lines};
-use crate::support::sumcheck::fold_table;
 
 /// The coefficient rounds' tables: the whole-cube ones read in place by element, the 64-slot
 /// ones, and what the position tables are made of when the last coefficient bit is bound.
@@ -55,9 +51,7 @@ pub(super) struct Coefficients<'a> {
     pub(super) boolean_columns: &'a [Option<u32>],
     /// `M_l z`: element `p` holds rows `64p..64p + 64`, up to the last element with a row.
     pub(super) mats: Vec<SecretVec<Rq>>,
-    /// The witness claim's two terms `K_{0,a} · X_{0,a}`, then the matrix claims' four
-    /// `L_b · U'_{a,b'}`: `(L_0, U'_{0,0}, 1)`, `(L_1, U'_{0,1}, 2)`, `(L_0, U'_{1,1}, 1)`, `(L_1, U'_{1,0}, 1)`.
-    pub(super) slots: Vec<Slots>,
+    pub(super) slots: SlotTerms,
     /// The rows' reads `u_a(y)` (`claims::prover::row_reads`), for the matrix claims' position tables.
     pub(super) reads: SecretVec<E>,
     /// The columns that do not fit their spans, added to round 0's value at 0.
@@ -305,20 +299,7 @@ impl Coefficients<'_> {
             }
         }
         let gamma2 = self.gamma * self.gamma;
-        for term in &self.slots {
-            let (mut s0, mut s1, mut s2) = (Secret::new(E::ZERO), Secret::new(E::ZERO), Secret::new(E::ZERO));
-            for y in 0..pairs {
-                let (i, j) = (2 * y, 2 * y + 1);
-                let (p, s) = (&term.public, &term.secret);
-                s0 = s0 + s[i] * p[i];
-                s1 = s1 + s[j] * p[j];
-                s2 = s2 + (s[j] - s[i]) * (p[j] - p[i]);
-            }
-            for (x, o) in out.iter_mut().enumerate() {
-                let x = E::from_base(Fq::reduce(x as u64));
-                *o = *o + (s0 * (E::ONE - x) + s1 * x + s2 * (x * x - x)) * (term.coef * gamma2);
-            }
-        }
+        self.slots.add_to(&mut out, gamma2);
         if self.lo_bits == LOG_SLOTS {
             out[0] = out[0] + Secret::<E>::from_base(self.outside);
         }
@@ -402,11 +383,7 @@ impl Coefficients<'_> {
             self.range_polys = Some(polys);
             self.range_cache = Some(weighted);
         }
-        for term in &mut self.slots {
-            halve(&mut term.public, r);
-            let half = fold_table(&mut term.secret, &Secret::new(r));
-            term.secret.truncate(half);
-        }
+        self.slots.bind(r);
         self.lo_bits -= 1;
     }
 
@@ -414,14 +391,7 @@ impl Coefficients<'_> {
     /// of `w̃₁`, `w̃₀` and each `M_l z` is `Σ_t eq(t) · c_t` of element `p`, and of `Ũ_a`
     /// `Σ_t eq(t) · U_a(t + 64p)` from its rows' cells, for each position with a live entry, those
     /// below the last that holds one in any secret table, kept by pairs (`folding::claims::merged::prover::kept`).
-    ///
-    /// The accumulator's term reads `K_{0,a}(ρ_lo) w̃₀ H_a + Ũ_0 ẽ_0 + Ũ_1 ẽ_1`, with
-    /// `ẽ_0(ρ_lo, ·) = L̃_0 H_0 + 2 L̃_1 H_1`, `ẽ_1(ρ_lo, ·) = L̃_0 H_1 + L̃_1 H_0`, `L̃_b` the bound slot
-    /// tables and `H_a` the coordinates of `E = eq(r_hi, ·)`. It is `S_0 H_0 + S_1 H_1` with
-    /// `S_0 = K_{0,0} w̃₀ + L̃_0 Ũ_0 + L̃_1 Ũ_1` and `S_1 = K_{0,1} w̃₀ + 2 L̃_1 Ũ_0 + L̃_0 Ũ_1`. The
-    /// conjugate of `E` is `Ē = eq(r̄_hi, ·)`, so `H_0 = (E + Ē)/2` and `H_1 = u(E − Ē)/4`, and the
-    /// term is `T_+ E + T_− Ē` with `T_± = S_0/2 ± u S_1/4`. Each is linear in the tables and the
-    /// bind is linear, so every round's values are the same.
+    /// The accumulator's are `T_+` and `T_−` ([`SlotTerms::position_scales`]).
     pub(super) fn positions(self, final_bind: Option<E>) -> Positions {
         let Coefficients {
             f,
@@ -447,11 +417,7 @@ impl Coefficients<'_> {
         } = self;
         let row_elements = mats.first().map_or(0, |t| t.len());
         let keep = kept(w1.len().max(signed.len()).max(w0_live).max(row_elements), m);
-        let (k, l) = ([slots[0].public[0], slots[1].public[0]], [slots[2].public[0], slots[3].public[0]]);
-        let two = E::from_base(Fq::reduce(2));
-        let (half, quarter_u) = (E::from_base(Fq::reduce(2).inv()), E { re: Fq::ZERO, im: Fq::reduce(4).inv() });
-        let (s0, s1) = ([k[0], l[0], l[1]], [k[1], two * l[1], l[0]]);
-        let t: [[E; 3]; 2] = [core::array::from_fn(|i| s0[i] * half + s1[i] * quarter_u), core::array::from_fn(|i| s0[i] * half - s1[i] * quarter_u)];
+        let t = slots.position_scales();
         let zero = Secret::new(E::ZERO);
         // `Ũ_a` at `ρ_lo` on the elements with a private row.
         let used = reads.len() / (2 * D);

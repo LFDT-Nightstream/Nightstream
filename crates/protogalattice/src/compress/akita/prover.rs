@@ -11,7 +11,7 @@ use prover_akita_config as config;
 use prover_akita_params::{self as params, BasisMode};
 use prover_akita_types as types;
 use akita_pcs::{
-    AkitaError, AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GroupContext, MetalKernels, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
+    AkitaError, AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GpuKernels, GroupContext, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
 };
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
@@ -37,24 +37,24 @@ pub(crate) struct Prover {
     pub(crate) workers: Workers,
 }
 
-/// The GPU of a key whose engine is [`Engine::Metal`].
+/// The GPU of a key whose engine is not [`Engine::Cpu`].
 pub(crate) struct Gpu {
     pub(crate) committer: MaskedCommitter,
-    pub(crate) kernels: MetalKernels,
+    pub(crate) kernels: GpuKernels,
 }
 
 impl Gpu {
     fn open() -> Result<Self, CompressError> {
         Ok(Self {
-            committer: MaskedCommitter::open().map_err(CompressError::Metal)?,
-            kernels: MetalKernels::open().map_err(kernel_failed)?,
+            committer: MaskedCommitter::open().map_err(CompressError::Gpu)?,
+            kernels: GpuKernels::open().map_err(kernel_failed)?,
         })
     }
 }
 
 pub(crate) fn kernel_failed(error: AkitaError) -> CompressError {
     match error {
-        AkitaError::Device(reason) => CompressError::Metal(reason),
+        AkitaError::Device(reason) => CompressError::Gpu(reason),
         error => failed(error),
     }
 }
@@ -68,17 +68,22 @@ pub(crate) struct Committed {
 
 impl Prover {
     pub(crate) fn new(schedules: &Schedules, options: ProverOptions) -> Result<Self, CompressError> {
+        options.engine.check_built()?;
         let gpu = match options.engine {
-            Engine::Auto => Gpu::open().ok(),
-            Engine::Metal => Some(Gpu::open()?),
-            Engine::Cpu => None,
+            Engine::Auto if MaskedCommitter::is_default() => Gpu::open().ok(),
+            Engine::Auto | Engine::Cpu => None,
+            Engine::Metal | Engine::Cuda => Some(Gpu::open()?),
         };
         let workers = Workers::new(options.workers).map_err(failed)?;
         workers.clone().run(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
             let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
-            let backend = Arc::new(CpuBackend::new(setup.expanded.clone()).map_err(failed)?);
+            let backend = CpuBackend::new(setup.expanded.clone()).map_err(failed)?;
+            let backend = Arc::new(match &gpu {
+                Some(gpu) => backend.with_gpu_kernels(gpu.kernels),
+                None => backend,
+            });
             Ok(Self {
                 scheme,
                 setup,
@@ -114,7 +119,6 @@ impl Prover {
         }).map(|(committed, _)| committed)
     }
 
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn commit_shared_witness(&self, shape: Shape, digits: Arc<Vec<i8>>, prefix: usize) -> Result<Committed, CompressError> {
         struct Shared(Arc<Vec<i8>>);
         impl akita_pcs::custom_source::SignedBlockDecoder for Shared {
@@ -143,7 +147,7 @@ impl Prover {
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
             let profile = fresh_profile(fresh_row(schedules, witness_vars)?);
-            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
+            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(kernel_failed)?;
             Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
         })
     }
@@ -154,7 +158,7 @@ impl Prover {
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
             let profile = fresh_profile(fresh_row(schedules, witness_vars)?);
-            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
+            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(kernel_failed)?;
             Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
         })
     }
@@ -172,9 +176,7 @@ impl Prover {
     }
 
     fn prove_opening(&self, opening: SelectedProverOpeningData<'_, Extension, CommitmentHandle<Base, Extension>, Base>, session: &[u8]) -> Result<Vec<u8>, CompressError> {
-        let metal = self.gpu.as_ref().map(|gpu| self.backend.with_metal_kernels(gpu.kernels));
-        let backend = metal.as_ref().unwrap_or(&self.backend);
-        self.workers.run(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(kernel_failed))
+        self.workers.run(|| self.scheme.batched_prove(&self.setup, opening, &*self.backend, session, BasisMode::Lagrange).map_err(kernel_failed))
     }
 
     pub(crate) fn commit_key_words(
@@ -236,7 +238,7 @@ impl Prover {
     fn commit_source(&self, shape: Shape, polynomial: Polynomial, source: SourceHandle<Base, Extension>) -> Result<Committed, CompressError> {
         let schedules = self.scheme.schedules();
         let profile = profile(row(schedules, shape)?, polynomial);
-        let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
+        let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(kernel_failed)?;
         Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
     }
 

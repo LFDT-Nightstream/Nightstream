@@ -22,6 +22,7 @@
 
 mod coefficients;
 mod positions;
+mod slots;
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -31,11 +32,12 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Rq};
 
 use coefficients::Coefficients;
 use positions::Positions;
+pub(crate) use slots::SlotTerms;
 use crate::folding::claims::prover::{row_reads, twisted_reads};
 use crate::folding::claims::layout::{Layout, Owners};
 use crate::support::backend::{Secret, SecretVec, chunks, split};
 use crate::circuit::ccs::{Cell, Columns, Rows, Term};
-use crate::folding::claims::merged::prover::{Power, add, k_table};
+use crate::folding::claims::merged::prover::{Power, add};
 use crate::folding::Multiplier;
 use crate::folding::transcript::schedule::ROWS;
 use crate::support::sumcheck::{eq_prefix, eq_table};
@@ -81,14 +83,6 @@ enum Phase<'a> {    Coefficients(alloc::boxed::Box<Coefficients<'a>>),
     Moving,
 }
 
-/// A 64-slot term of the accumulator's part in the coefficient rounds: `coef · Σ P̃ · S̃` over the
-/// slots left, `P` public and `S` secret, each halved a coefficient bit at a time.
-struct Slots {
-    public: Vec<E>,
-    secret: SecretVec<E>,
-    coef: E,
-}
-
 impl<'a> LaneTables<'a> {
     /// The tables at `(α, β_lo, γ)`.
     pub(crate) fn new(i: LaneTableInputs<'a>, alpha: &[E], beta_lo: &[E], gamma: E) -> LaneTables<'a> {
@@ -117,7 +111,6 @@ impl<'a> LaneTables<'a> {
         } = i;
         let (r_lo, r_hi) = point.split_at(LOG_SLOTS);
         let row_elements = used_rows.div_ceil(D);
-        let eq_r_lo = eq_table(r_lo, 1);
         let mats = rows_by_element(private, public, rows, zbar, row_elements, threads);
         let power_slots = (terms == crate::circuit::ccs::row::terms()).then(|| {
             let s = crate::circuit::ccs::row::S as usize;
@@ -144,14 +137,7 @@ impl<'a> LaneTables<'a> {
             let u = slot_reads(&reads, &eq_r_hi, threads);
             (reads, u)
         };
-        let lo = |a: usize| -> Vec<E> { eq_r_lo.iter().map(|x| E::from_base(x.coord(a))).collect() };
-        let claim = |a: usize| -> SecretVec<E> { (0..D).map(|t| Secret::<E>::from_base(claims[a].coeff(t))).collect() };
-        let two = E::from_base(Fq::reduce(2));
-        let mut slots: Vec<Slots> = (0..ROWS).map(|a| Slots { public: k_table(&weights[a], beta_lo), secret: claim(a), coef: E::ONE }).collect();
-        let [u00, u01, u10, u11] = u;
-        for (lb, secret, coef) in [(0, u00, E::ONE), (1, u01, two), (0, u11, E::ONE), (1, u10, E::ONE)] {
-            slots.push(Slots { public: lo(lb), secret, coef });
-        }
+        let slots = SlotTerms::new(r_lo, beta_lo, weights, claims, u);
         let coefficients = Coefficients {
             f: terms.iter().map(Power::new).collect(),
             b,

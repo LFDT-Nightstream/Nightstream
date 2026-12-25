@@ -12,8 +12,8 @@ mod single;
 pub use single::{RunFold, RunProof, RunProver, RunVerifier};
 
 pub use change::{
-    ChainTransaction, ChangeStatement, ChangeVerifier, change_histories, change_openings,
-    prove_change_chain,
+    ChainProof, ChainTransaction, ChangeProver, ChangeStatement, ChangeVerifier, change_histories,
+    change_openings, prove_change_chain,
 };
 
 use std::ops::Range;
@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
 pub use protogalattice::compress::{Engine, ProverOptions};
+use protogalattice::backend::Backend;
 use protogalattice::{
     AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape,
     JointTransition, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError,
@@ -157,6 +158,8 @@ pub struct CreateContext {
     commitment_key: protogalattice::SharedCommitmentKey,
     timings: SetupTimings,
     cpu: Cpu,
+    /// Folds a run's steps, on the prover's engine.
+    folding: Box<dyn Backend>,
     create_cpus: Option<[Cpu; 3]>,
 }
 
@@ -288,6 +291,10 @@ impl CreateCircuits {
                 "the compression setup differs from the pinned verification key",
             ));
         }
+        let folding = prover
+            .engine()
+            .folding_backend(Cpu::default())
+            .map_err(LiveError::Compression)?;
         timings.compression_key = start.elapsed();
         Ok(CreateContext {
             verifier,
@@ -297,6 +304,7 @@ impl CreateCircuits {
             commitment_key: key,
             timings,
             cpu: Cpu::default(),
+            folding,
             create_cpus: {
                 let threads = std::thread::available_parallelism().map_or(1, usize::from);
                 (threads >= 3).then(|| {

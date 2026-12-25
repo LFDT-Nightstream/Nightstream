@@ -19,6 +19,7 @@ use rayon::prelude::*;
 
 use super::akita::{self, Polynomial};
 use super::claim;
+use super::gpu_witness::{GpuCopy, GpuWitness};
 use super::key::{self, LANE_VARS, ProverKey};
 use super::layout::{LOOKUPS, Layout, Slice};
 use super::lookup::{Inverses, OUTSIDE, code};
@@ -29,7 +30,7 @@ use super::weights::{self, Challenges, Uses};
 #[cfg(test)]
 use super::RunWitness;
 use super::{CompressError, Named, Phases, Proof, Run, claimed_sum, claims, inverse_point};
-use crate::support::backend::{Reason, ResidentWitness, Secret};
+use crate::support::backend::{BackendError, Reason, ResidentWitness, Secret};
 use crate::support::prover::ProveError;
 
 const CELLS_PER_TASK: usize = 1 << 16;
@@ -41,6 +42,7 @@ pub(crate) struct Committed<'k> {
     pub(crate) witness: WitnessCells,
     pub(crate) codes: Arc<Vec<u16>>,
     pub(crate) committed: akita::prover::Committed,
+    _gpu_copy: Option<GpuCopy>,
     phases: Phases,
 }
 
@@ -53,6 +55,22 @@ pub(crate) enum WitnessCells {
 pub(crate) struct PreparedRun<'a> {
     pub(crate) carried: Option<&'a [Secret<Rq>]>,
     pub(crate) instance: crate::folding::LaneFresh<'a>,
+}
+
+/// The error of a run's last fresh instance, or of the kernels that prove it.
+pub(crate) fn fresh_failed(error: ProveError) -> CompressError {
+    match error {
+        ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
+        ProveError::Backend(error) => backend_failed(error),
+        _ => CompressError::Statement("a run's last fresh instance has another shape than its setup's"),
+    }
+}
+
+fn backend_failed(error: BackendError) -> CompressError {
+    match error {
+        BackendError::Device(why) => CompressError::Gpu(why),
+        _ => CompressError::Statement("the backend does not take a run's witness"),
+    }
 }
 
 /// A claim's witness as the prover holds it, still secret: a run's `U_n`'s, resident in its
@@ -109,7 +127,7 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
         let witness = Arc::new(witness);
         let committed = key.akita.commit_fresh_witness_words(layout.witness_vars, Arc::clone(&witness))?;
         phases.end("W committed");
-        return Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::default(), committed, phases });
+        return Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::default(), committed, _gpu_copy: None, phases });
     }
     if layout.tables().next().is_none() && witnesses.iter().all(|source| matches!(source, Source::Host(_))) {
         let mut digits = vec![0i8; layout.witness_len];
@@ -143,11 +161,16 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
                 key.akita.commit_signed_witness(layout.shape(), source)?
             };
             phases.end("W committed");
-            return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, phases });
+            return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, _gpu_copy: None, phases });
         }
     }
+    let gpu = GpuWitness::of(key, &layout, witnesses)?;
     let mut witness = vec![0u64; layout.witness_len.next_multiple_of(akita::prover::SHARED_WORDS_ALIGN)];
-    for (cells, source) in layout.cells.iter().zip(witnesses) {
+    if let Some(gpu) = &gpu {
+        gpu.write(&layout, &mut witness)?;
+    }
+    let on_host = if gpu.is_some() { &[] } else { witnesses };
+    for (cells, source) in layout.cells.iter().zip(on_host) {
         let elements = source.len();
         let slice = &mut witness[cells.witness.range()][..D * elements];
         let mut write = |first: usize, entries: &[Secret<Rq>]| {
@@ -168,50 +191,54 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
                         write(first, entries);
                         first += entries.len();
                     })
-                    .map_err(|_| CompressError::Statement("the backend failed on a run's witness"))?;
+                    .map_err(backend_failed)?;
             }
             Source::Field(_) => return Err(CompressError::Statement("direct field witnesses require the fresh-only layout")),
         }
     }
-    let mut codes = vec![OUTSIDE; layout.table_witness_len];
-    for (_, slice, bound, counts) in layout.tables() {
-        let codes = &mut codes[slice.range()];
-        codes.par_iter_mut().zip(&witness[slice.range()]).for_each(|(code_of, &cell)| *code_of = code(Fq::reduce(cell), bound));
-        let values = 2 * bound as usize + 1;
+    let mut codes: Vec<u16> = rayon::iter::repeat_n(OUTSIDE, layout.table_witness_len).collect();
+    for (claim, slice, bound, counts) in layout.tables() {
+        let live = D * witnesses[claim].len();
+        let (codes, padding) = codes[slice.range()].split_at_mut(live);
+        let zero = code(Fq::ZERO, bound);
+        padding.par_chunks_mut(CELLS_PER_TASK).for_each(|codes| codes.fill(zero));
         let histogram = codes
-            .par_chunks(CELLS_PER_TASK)
+            .par_chunks_mut(CELLS_PER_TASK)
+            .zip(witness[slice.range()].par_chunks(CELLS_PER_TASK))
             .fold(
-                || vec![0u64; values],
-                |mut histogram, codes| {
-                    for &code in codes.iter().filter(|&&code| code != OUTSIDE) {
-                        histogram[usize::from(code)] += 1;
+                || vec![0u64; 2 * bound as usize + 1],
+                |mut histogram, (codes, cells)| {
+                    for (code_of, &cell) in codes.iter_mut().zip(cells) {
+                        *code_of = code(Fq::reduce(cell), bound);
+                        if let Some(count) = histogram.get_mut(usize::from(*code_of)) {
+                            *count += 1;
+                        }
                     }
                     histogram
                 },
             )
-            .reduce(
-                || vec![0u64; values],
-                |mut left, right| {
-                    left.iter_mut().zip(right).for_each(|(left, right)| *left += right);
-                    left
-                },
-            );
+            .reduce_with(|mut left, right| {
+                left.iter_mut().zip(right).for_each(|(left, right)| *left += right);
+                left
+            });
+        let mut histogram = histogram.unwrap_or_else(|| vec![0; 2 * bound as usize + 1]);
+        histogram[usize::from(zero)] += padding.len() as u64;
         for (cell, count) in witness[counts.range()].iter_mut().zip(histogram) {
             *cell = Fq::reduce(count).get();
         }
     }
-    phases.end("W's cells and codes");
     let witness = Arc::new(witness);
+    let gpu_copy = gpu.map(|gpu| gpu.into_copy(&layout, &witness)).transpose()?.flatten();
+    phases.end("W's cells and codes");
     let committed = if layout.inverse_vars == 0 {
         key.akita.commit_fresh_witness_words(layout.witness_vars, Arc::clone(&witness))?
     } else {
         key.akita.commit_words(layout.shape(), Polynomial::Witness, Arc::clone(&witness))?
     };
     phases.end("W committed");
-    Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed, phases })
+    Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed, _gpu_copy: gpu_copy, phases })
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 pub(crate) fn commit_compact<'k>(key: &'k ProverKey, layout: Layout, digits: Arc<Vec<i8>>, live: Vec<usize>) -> Result<Committed<'k>, CompressError> {
     if layout.key_block_vars() != key.verification_key().blocks().trailing_zeros() as usize
         || layout.tables().next().is_some()
@@ -225,7 +252,7 @@ pub(crate) fn commit_compact<'k>(key: &'k ProverKey, layout: Layout, digits: Arc
     let mut phases = Phases::start("prover");
     let committed = key.akita.commit_shared_witness(layout.shape(), Arc::clone(&digits), prefix)?;
     phases.end("W committed");
-    Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, phases })
+    Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, _gpu_copy: None, phases })
 }
 
 /// Each table's slice of `W` and its inverses, with the claim's index.
@@ -463,10 +490,6 @@ impl Committed<'_> {
         let carried: Vec<_> = witnesses.iter().map(|w| w.carried).collect();
         let workers = witnesses.iter().map(|w| w.instance.fresh_workers()).collect::<Option<Vec<_>>>();
         if let Some(workers) = workers {
-            let failed = |error| match error {
-                ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
-                _ => CompressError::Statement("the backend failed on a run's last fresh instance"),
-            };
             let shared_digits = match &self.witness {
                 WitnessCells::Signed { digits, live } if live.len() == witnesses.len() && witnesses.iter().all(|w| w.carried.is_none() && w.instance.deferred) => {
                     Some((digits, live))
@@ -492,7 +515,7 @@ impl Committed<'_> {
                             rounds.push(coefficients.to_vec());
                             phase.round(coefficients)
                         })
-                        .map_err(failed)?;
+                        .map_err(fresh_failed)?;
                     if point.len() != count.rounds || rounds.iter().any(|r| r.len() != count.coefficients) {
                         return Err(CompressError::Statement("a fresh sum-check has another shape than its run's"));
                     }
@@ -512,7 +535,7 @@ impl Committed<'_> {
                         .max()
                         .unwrap_or(0);
                     pending = Some(scope.spawn(move || {
-                        let mut checked = instance.fresh_claims(signed, claim_workers, point, column_budget + credit).map_err(failed)?;
+                        let mut checked = instance.fresh_claims(signed, claim_workers, point, column_budget + credit).map_err(fresh_failed)?;
                         let mut bytes = checked.columns.as_ref().map_or(0, |c| c.bytes() - credit.min(c.shared_index_bytes()));
                         if bytes > column_budget {
                             checked.columns = None;
@@ -539,10 +562,7 @@ impl Committed<'_> {
                         rounds.push(coefficients.to_vec());
                         phase.round(coefficients)
                     })
-                    .map_err(|error| match error {
-                        ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
-                        _ => CompressError::Statement("the backend failed on a run's last fresh instance"),
-                    })?;
+                    .map_err(fresh_failed)?;
                 if checked.point.len() != run.fresh_counts().rounds || rounds.iter().any(|round| round.len() != run.fresh_counts().coefficients) {
                     return Err(CompressError::Statement("a fresh sum-check has another shape than its run's"));
                 }
@@ -687,10 +707,7 @@ impl Committed<'_> {
             let (point, raw_values) = self.key.akita.workers.run(|| {
                 crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
             })
-            .map_err(|error| match error {
-                ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
-                _ => CompressError::Statement("the backend failed on a run's last fresh instance"),
-            })?;
+            .map_err(fresh_failed)?;
             if point.len() != fresh_counts.rounds || rounds.iter().any(|round| round.len() + 2 != fresh_counts.coefficients) {
                 return Err(CompressError::Statement("a fresh sum-check has another shape than its run's"));
             }

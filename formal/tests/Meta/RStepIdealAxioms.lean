@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepIdealSize
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepIdealComplete
+import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepRead
 import tests.V1RIdeal.RStepIdealCount
 import tests.Meta.AxiomAudit
 
@@ -25,6 +26,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealRefreshSide_fills
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening_spec
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stmtOpened_stmt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealSides_fill
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealStep_complete
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealStep_complete_certified
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rStepIVC_degree
@@ -40,3 +42,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.RStepIdealCount.idealRefresh_end
 #audit_axioms ProtogaLattice.Tests.RStepIdealCount.idealRefresh_fits
 #audit_axioms ProtogaLattice.Tests.RStepIdealCount.idealRefresh_saves
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.running_arrange
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_reads_of
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealRefreshSide_tells
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealStep_reads

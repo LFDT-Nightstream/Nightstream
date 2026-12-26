@@ -23,6 +23,7 @@ prover of the ideal scheme over them is accepted on every `O`.
   statement passes the two checks when the update is enabled.
 * `idealOpening`, `idealCols`: the opening that the ideal refresh circuit's prover writes, and
   its columns.
+* `idealSides_fill`: both kinds' ideal updates fill their columns from that opening.
 * `idealStep_complete`: **both kinds' ideal circuits are complete for their layouts** when the
   exported statement has an opening.
 * `idealStep_complete_certified`: hence when it is certified on any function `O`.
@@ -204,26 +205,25 @@ noncomputable def idealCols : CircuitKind → Input 𝐑.types → Output 𝐑.t
   fun _ inp _ => (openRaw Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁) (4 + 4) ν).coord
     (openVals (idealOpening Z 𝐓 inp.proof.2))
 
-/-- **Each kind's ideal step circuit of variant R is complete for its layout**
-(`VariantR.StepComplete`) when a refresh circuit's exported statement has an opening, with the
-written opening's columns `idealCols`: for DR-008's sponge, a cap below `q`, a compiled step
-with the tower's coordinates, rows and columns that fit with the block's, and a lane layout that
-encodes the prover's assignment of every step. No certificate, no compiled verifier and no
-function on the sponge's states is named. -/
-theorem idealStep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : TowerCoords Z)
-    (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
-    (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
-      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
-      (𝐗).LaneEncodes kind
-        ((rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold)
-          kind).write inp out)) :
-    𝐑.StepComplete kind
-      (rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold) kind)
-      fun _ St => StmtOpened Z 𝐓 St := by
-  refine rstep_complete_of G 𝐈 lays words Z S hold hX hcap _ kind (fun inp out hb hchk => ?_)
-    hR hC hE
+/-- **Both kinds' ideal updates fill their columns** from the written opening's columns
+`idealCols`, at every input and output that the circuit binds, when a refresh circuit's exported
+statement has an opening past the base step. -/
+theorem idealSides_fill (hc : TowerCoords Z) (kind : CircuitKind) (inp : Input 𝐑.types)
+    (out : Output 𝐑.types) (hb : 𝐑.Binds kind inp out)
+    (hchk : kind = .refresh → 0 < inp.iteration → StmtOpened Z 𝐓 inp.proof.2) :
+    ∃ mv, (𝐈 kind).Fills ((𝐈 kind).forms ((stepInSlot (G kind)).width + 13 + 13))
+        (rStart (G kind) (𝐈 kind))
+        (rWriteEnv G 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold) kind inp out)
+        (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)
+        (if inp.iteration = 0 then 0 else 1)
+        (sideVals inp.running.2 inp.running.1.schedule.previous)
+        (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
+          VariantR.pub inp.fresh))) mv ∧
+      (0 < inp.iteration → MidFacts 𝐓 kind (fun _ _ => True)
+        (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous) 1
+        (sideVals inp.running.2 inp.running.1.schedule.previous)
+        (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
+          VariantR.pub inp.fresh))) mv inp.proof.2) := by
   cases kind with
   | light => exact ⟨_, lightSide_fills _ _ _ _ _ _, fun _ => rfl⟩
   | refresh =>
@@ -255,6 +255,28 @@ theorem idealStep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : 
         rw [sideFlag_sideVals_none hh] at hf
         exact absurd hf.symm one_ne_zero_Q
       | some d => rw [(hchecks hp).2 d hh, sideHacc_sideVals_some hh]
+
+/-- **Each kind's ideal step circuit of variant R is complete for its layout**
+(`VariantR.StepComplete`) when a refresh circuit's exported statement has an opening, with the
+written opening's columns `idealCols`: for DR-008's sponge, a cap below `q`, a compiled step
+with the tower's coordinates, rows and columns that fit with the block's, and a lane layout that
+encodes the prover's assignment of every step. No certificate, no compiled verifier and no
+function on the sponge's states is named. -/
+theorem idealStep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : TowerCoords Z)
+    (kind : CircuitKind)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
+      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
+      (𝐗).LaneEncodes kind
+        ((rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold)
+          kind).write inp out)) :
+    𝐑.StepComplete kind
+      (rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (idealCols X h8 G lays words Z S hold) kind)
+      fun _ St => StmtOpened Z 𝐓 St := by
+  exact rstep_complete_of G 𝐈 lays words Z S hold hX hcap _ kind
+    (fun inp out hb hchk => idealSides_fill X h8 G lays words Z S hold hc kind inp out hb hchk)
+    hR hC hE
 
 /-- **Each kind's ideal step circuit is complete for its layout when the exported statement is
 certified on `O`, for every function `O` on the sponge's states** (`VariantR.StepComplete` with

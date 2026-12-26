@@ -143,6 +143,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.map_ofFn_zval
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.certOf_names
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshSide_fills
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_pre_of
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_complete_of
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.r_stmt
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert_spec

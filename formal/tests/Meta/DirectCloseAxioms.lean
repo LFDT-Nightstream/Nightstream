@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectClose
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClose
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the direct close of variant R -/
@@ -16,3 +17,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.IVC.directExtractionOf_valid
 #audit_axioms ProtogaLattice.Protocols.IVC.directError_eq
 #audit_axioms ProtogaLattice.Protocols.IVC.directClose_knowledgeSound_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directCloseAccepts_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directCloseIdealAccepts_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_knowledgeSound_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_history_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.honest_directAccepts
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directCompleteWith_of_correct
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directIdealCompleteWith_of_correct
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directExportsWith_length
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_complete_explicit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_ideal_complete_explicit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_complete_poseidon

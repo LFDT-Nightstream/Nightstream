@@ -33,8 +33,10 @@ assignment fresh. A continuous three-step lane has two folds before
 compression. Each benchmark capture starts a new transaction and new lanes.
 The cold create and two warm creates check the same [golden transaction](../../../vectors/README.md#starstream-create-golden-transcript-dr-038)
 independently. The [two-fold golden vector](../../../vectors/README.md#three-starstream-creates-with-two-folds)
-uses the same three-lane capture in a continuous history. Lean computes the
-expected fold results and assembles the joint proof that Rust must reproduce.
+uses the same three-lane capture in a continuous history. From the proofless
+transaction, witness and rows, Lean generates all six folds and the joint
+proof, including Akita. The Rust release test reproduces the proof bytes
+and compares the running witness after each fold.
 
 Use public traces and images only. The proof includes final RAM. The ledger
 rebuilds WASM programs and entry states from trusted inputs. The benchmark derives

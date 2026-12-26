@@ -18,3 +18,4 @@ serde_json.workspace = true
 
 [dev-dependencies]
 rayon.workspace = true
+sha2.workspace = true

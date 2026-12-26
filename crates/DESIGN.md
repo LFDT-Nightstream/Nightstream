@@ -738,7 +738,16 @@ the same history transition for three independent calls to the benchmark.
 Each call resets application memory. The test finishes the one- and two-step
 prefixes to obtain the fold messages, then checks the three-step run against
 [Lean’s trace and joint proof](../vectors/README.md#three-starstream-creates-with-two-folds).
-This keeps the diagnostic data out of the live prover API.
+Lean generates the parameters, commitments, fold proofs, running witnesses
+and complete compressed proof from Starstream's proofless transaction,
+witness and application rows. The Rust test hashes each running witness
+and compares the proof bytes. The live prover API stays unchanged.
+
+Joint memory routes equal words in original index order on both sides of
+the permutation. Padding and a real zero record can have the same value.
+A stable order gives both provers the same routing bits and commitments.
+Earlier proofs still verify because the circuit checks the permutation
+without prescribing the tie order.
 
 ## Compact lane packages (DR-035)
 

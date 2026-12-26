@@ -13,22 +13,14 @@ import tempfile
 import common_check as cc
 import lane_fs_check as lf
 import lane_package_check as package
-import starstream_check as create
-from change_check import DOMAIN
 from joint_memory_check import digest
 
-FIXTURE = create.FIXTURE / "create_history"
-RUST_SESSION = [15253578585754237084, 3998018855204466720, 17970973021062239643, 14416519357350981783]
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "vectors/starstream/create_history"
+DOMAIN = 0x50474C52414D04
 
 
-def benchmark():
-    create.joint_proof()
-    arrays = {}
-    create.decode((create.FIXTURE / "create.bin").read_bytes(), arrays=arrays)
-    return b"\x84" + b"".join(arrays[i,] for i in range(3)) + b"\x40"
-
-
-def history(run, aux, endpoints, tx):
+def history(run, aux, tx):
     ram = run["ram"].copy()
     for pad, store, _, address, _, value, _ in run["ops"]:
         if not pad and store:
@@ -39,8 +31,6 @@ def history(run, aux, endpoints, tx):
     shape = [len(rom), len(ram), len(run["ops"]), len(start), aux]
     initial = digest(0x50474C52414D03, shape + program + run["ram"] + start)
     terminal = digest(0x50474C52414D03, shape + program + ram + end)
-    if [initial, terminal] != endpoints:
-        raise ValueError(f"{run['name']} differs from the automatic create registration")
     prior = [0] * 4
     states = []
     for _ in range(3):
@@ -83,27 +73,39 @@ def folds(messages, pp, states):
 def check(directory):
     source = json.loads((directory / "input.json").read_bytes())
     params = json.loads((directory / "parameters.json").read_bytes())
-    registration = json.loads((create.FIXTURE / "registration.json").read_bytes())
     tx = hashlib.sha256((directory / "create.cbor").read_bytes()).digest()
     if bytes(source["digest"]) != tx or len(source["lanes"]) != 3:
         raise ValueError("expected the three lanes of the benchmark transaction")
     messages = io.BytesIO((directory / "messages.bin").read_bytes())
     histories, lanes, fresh = [], [], []
     joint = b"PGL\x0f\x01"
-    for run, aux, endpoints, pp in zip(source["lanes"], params["aux"], registration["endpoints"],
-                                       params["pp"], strict=True):
-        frame = history(run, aux, endpoints, list(struct.unpack("<8I", tx)))
+    for run, aux, pp in zip(source["lanes"], params["aux"], params["pp"], strict=True):
+        frame = history(run, aux, list(struct.unpack("<8I", tx)))
         trace, output, prefix = folds(messages, pp, frame["history"])
         joint += prefix
         histories.append(frame)
         lanes.append(trace)
         fresh.append(output)
-    if (directory / "joint.bin").read_bytes() != joint + messages.read():
-        raise ValueError("Lean and Python disagree on the final joint proof")
+    proof = (directory / "joint.bin").read_bytes()
+    if messages.read() or not proof.startswith(joint) or len(proof) == len(joint):
+        raise ValueError("expected exactly three lanes and the computed joint prefix")
     if json.loads((directory / "history.json").read_bytes()) != dict(lanes=histories):
         raise ValueError("Lean and Python disagree on the create histories")
-    if json.loads((directory / "folds.json").read_bytes()) != dict(lanes=lanes, fresh=fresh, session=RUST_SESSION):
-        raise ValueError("Lean differs from the Python folds or Rust opening session")
+    result = json.loads((directory / "folds.json").read_bytes())
+    if result["lanes"] != lanes or result["fresh"] != fresh:
+        raise ValueError("Lean and Python disagree on the folds")
+
+
+def witness_hashes(directory):
+    hashes = []
+    for lane in range(3):
+        for fold in range(2):
+            path = directory / f"witness-{lane}-{fold}.bin"
+            if not path.stat().st_size or path.stat().st_size % (64 * 8):
+                raise ValueError(f"incomplete ring element in {path.name}")
+            with path.open("rb") as witness:
+                hashes.append(hashlib.file_digest(witness, "sha256").hexdigest())
+    return (json.dumps(hashes, indent=2) + "\n").encode()
 
 
 def main():
@@ -112,19 +114,18 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
-        (directory / "create.cbor").write_bytes(benchmark())
+        shutil.copyfile(FIXTURE / "create.cbor", directory / "create.cbor")
         for name in ("input.json", "rows.json"):
             with lzma.open(FIXTURE / (name + ".xz")) as src, (directory / name).open("wb") as dest:
                 shutil.copyfileobj(src, dest)
-        for name in ("parameters.json", "messages.bin"):
-            shutil.copyfile(FIXTURE / name, directory / name)
-        subprocess.run(["lake", "exe", "pgl-create-history", directory], cwd=create.ROOT / "formal", check=True)
+        subprocess.run(["lake", "exe", "pgl-create-history", directory], cwd=ROOT / "formal", check=True)
         check(directory)
-        proof = directory / "joint.bin"
-        if args.emit:
-            shutil.copyfile(proof, FIXTURE / "joint.bin")
-        elif proof.read_bytes() != (FIXTURE / "joint.bin").read_bytes():
-            raise ValueError("stale joint proof")
+        (directory / "witnesses.json").write_bytes(witness_hashes(directory))
+        for name in ("parameters.json", "witnesses.json", "messages.bin", "joint.bin"):
+            if args.emit:
+                shutil.copyfile(directory / name, FIXTURE / name)
+            elif (directory / name).read_bytes() != (FIXTURE / name).read_bytes():
+                raise ValueError(f"stale {name}")
         for name in ("history.json", "folds.json"):
             raw = (directory / name).read_bytes()
             path = FIXTURE / (name + ".xz")
@@ -133,7 +134,7 @@ def main():
             if not args.emit:
                 raise ValueError(f"stale {path.name}")
             path.write_bytes(lzma.compress(raw))
-    print("Checked three Starstream creates, two folds per lane and the joint opening session")
+    print("Checked three Starstream creates, two folds per lane and the joint prefix")
 
 
 if __name__ == "__main__":

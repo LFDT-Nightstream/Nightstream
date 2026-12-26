@@ -2770,10 +2770,10 @@ index 0000000..41c79f6
 +}
 diff --git a/starstream-ledger/tests/proving/live_create/history.rs b/starstream-ledger/tests/proving/live_create/history.rs
 new file mode 100644
-index 0000000..32bd920
+index 00000000..3fa2f4c9
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create/history.rs
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,105 @@
 +use super::*;
 +use serde_json::json;
 +use starstream_proving_runtime::ChainTransaction;
@@ -2860,24 +2860,21 @@ index 0000000..32bd920
 +    let fixture = CreateFixture::new().await?;
 +    let mut adapter = PglTransactionProver::new(live_packages())?;
 +    adapter.set_wasm_profile(WasmProfile::Automatic);
-+    let mut golden: Transaction = minicbor::decode(include_bytes!(
-+        "../../../../../Nightstream/vectors/starstream/create.bin"
-+    ))?;
-+    golden.proof = Box::default();
 +    let mut first = None;
 +    for _ in 0..3 {
 +        let (store, call, transaction) = fixture.capture().await?;
-+        assert_eq!(transaction, golden);
++        ensure!(transaction.proof.is_empty(), "capture includes a proof");
 +        let capture =
 +            adapter.capture_create(&store.data().traces, &call.execution, transaction.digest()?)?;
-+        let files = encode(&capture)?;
++        let files = (minicbor::to_vec(&transaction)?, encode(&capture)?);
 +        if let Some(previous) = &first {
 +            ensure!(previous == &files, "create captures differ");
 +        } else {
 +            first = Some(files);
 +        }
 +    }
-+    let (input, rows) = first.unwrap();
++    let (wire, (input, rows)) = first.unwrap();
++    File::create_new("create.cbor")?.write_all(&wire)?;
 +    File::create_new("input.json")?.write_all(&input)?;
 +    File::create_new("rows.json")?.write_all(&rows)?;
 +    Ok(())

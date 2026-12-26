@@ -1,30 +1,21 @@
 import ProtogaLattice.Spec.Nebula.Memory.Reference
 import tests.Exec.ExecChange
 import VCVio.Algorithms.Sha2
-import ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes
-import ProtogaLattice.Implementation.Compression.Transcript.Replay
 import ProtogaLattice.Implementation.Export.Vectors.LaneFsVectors
 import ProtogaLattice.Proofs.Security.StateHash.Lane
 import Lean.Data.Json
+import scripts.Create
+import scripts.Create.FPrime
+import scripts.Create.Key
+import scripts.Create.KeyCommit
+import scripts.Create.Prove
+import scripts.Create.Joint
 
 open ProtogaLattice ProtogaLattice.Tests.ExecChange ProtogaLattice.Protocols.Memory
 open ProtogaLattice.Exec.Memory
 open Lean (Json toJson)
 
-structure Capture where
-  name : String
-  geometry : List ℕ
-  circuit_rows : ℕ
-  app_aux : ℕ × ℕ
-  op_slots : ℕ × ℕ
-  rom : Array ℕ
-  ram : Array ℕ
-  app_in : ℕ × ℕ
-  app_out : ℕ × ℕ
-  values : Array ℕ
-  ops : Array (List ℕ)
-  final_ts : ℕ
-  deriving Lean.FromJson
+open CreateHistory
 
 def transactionId (wire : ByteArray) (digest : Array ℕ) : IO Id := do
   let bytes := (VCVio.Algorithms.Sha2.sha256 wire).data.map UInt8.toNat
@@ -32,9 +23,6 @@ def transactionId (wire : ByteArray) (digest : Array ℕ) : IO Id := do
   return fun i =>
     let start := 4 * i.val
     natWord ((bytes.extract start (start + 4)).foldr (fun b n => b + 256 * n) 0)
-
-abbrev Form := ℕ × List (ℕ × ℕ)
-abbrev Rows := Array (List Form)
 
 def applicationOutput (c : Capture) (rows : Rows) : IO (Array ℕ) := do
   let eval := fun (form : Form) => do
@@ -127,47 +115,70 @@ private def state (xs : Array ℕ) : IO State := do
 
 private def words (s : State) := (List.ofFn s).map Fin.val
 
-structure FoldTrace where
+private structure LaneResult extends Compress.FinalLane where
   folds : Json
-  output : List ℕ
-  part : Part
+  messages : List UInt8
 
-private def replayLane (lane : Fin 3) (pp : State) (history : Fin 3 → State) :
-    StateT (List UInt8) IO FoldTrace := do
-  let cm := (LaneAccCodec.ringWord (q := Params.v1Modulus) (N := 64) (by decide)).vector 17
-  -- VerifierCompact.check_fold reduces the registered v1 CCS to its public link rows.
-  let shape := v1LaneBase (ℓz := 17) (by decide) [] ⟨0, []⟩ []
-  let xof := shape.xof
+private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings : Nat) : IO Unit := do
+  let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
+  IO.FS.writeBinFile path (Akita.encodeWords words)
+
+private def traceLane (circuit : CircuitData) (c : Capture) (rows : Rows)
+    (tx : Id) (history : Fin 3 → State) (witnessPath : Nat → System.FilePath) : IO LaneResult := do
+  let rawId := (Array.ofFn tx).map Fin.val
+  let block ← jointBlock c rows rawId #[0,0,0,0] (words (history 0)).toArray
+  let assembly ← assembleBlock circuit block
+  let pp ← state (← parameterDigest assembly.cells assembly.spans)
+  let rings := (assembly.spans.foldl (· + ·) 0 + 63) / 64
+  let shape := CreateHistory.Shape
   let kh := mergedKh shape.b shape.dk.cs.degree
-  let size := stackProofLen 64 6 19 kh kh (4 + 2) 1
+  let mut step := initial
   let mut running : Running := laneInitAcc
+  let mut witness := #[]
   let mut input := withTab (hash pp 0 0 0 running) id
   let mut folds := #[]
-  for i in List.finRange 2 do
-    let some (fresh, bytes) := readFixed cm (← get)
-      | throw (IO.userError s!"lane {lane} fold {i} has an invalid commitment")
-    let (proof, rest) := bytes.splitAt size
-    set rest
-    let output := withTab (hash pp (i.val + 1) 0 (history i.castSucc) running) id
-    let statement := LaneStatement.mk (Duplex.bytesOfElems (List.ofFn pp)) i.val running fresh
-      (Fin.append input output)
-    match laneFsCheck xof shape.dk.cs shape.b shape.L shape.idx shape.bits statement proof with
-    | .error reason => throw (IO.userError s!"lane {lane} fold {i} rejected {repr reason}")
+  let mut messages := []
+  for i in List.finRange 3 do
+    let next := history i
+    let own ← if i.val == 0 then pure block.values else do
+      let b ← jointBlock c rows rawId (words step.prior).toArray (words next).toArray
+      unless b.spans == block.spans && b.rows == block.rows do
+        throw (IO.userError "step layout changed")
+      pure b.values
+    let output := withTab (hash pp (i.val + 1) 0 next running) id
+    let vals := columns circuit step pp next input output
+    let assignment := #[1] ++ (vals.extract 0 8).map Fin.val ++ vals.map Fin.val ++ own
+    let digits ← encode assembly.spans assignment
+    let cm ← commitment digits
+    let fresh : Commitment := fun j => RqC.ofFn fun k =>
+      Fin.ofNat Params.v1Modulus cm[64*j.val+k.val]!
+    let freshBytes := Duplex.bytesOfElems (q := Params.v1Modulus)
+      (cm.toList.map (Fin.ofNat Params.v1Modulus))
+    messages := messages ++ freshBytes
+    if i.val == 2 then
+      return ⟨⟨pp, output, ⟨running, fresh, input⟩, assembly, witness, digits⟩, toJson folds, messages⟩
+    let statement : FoldStatement := ⟨Duplex.bytesOfElems (List.ofFn pp), i.val,
+      running, fresh, Fin.append input output⟩
+    let proof ← prove statement assembly.cells assembly.spans witness digits
+    messages := messages ++ proof
+    let some π := decodeStackProof (q := Params.v1Modulus) (r := 2) 64 6 19 kh kh (4 + 2) 1 proof
+      | throw (IO.userError "could not decode generated fold proof")
+    match laneFsCheck shape.xof shape.dk.cs shape.b shape.L shape.idx shape.bits statement proof with
+    | .error reason => throw (IO.userError s!"{c.name} fold {i} rejected {repr reason}")
     | .ok (folded, _) =>
-      let some π := decodeStackProof (q := Params.v1Modulus) (r := 2) 64 6 19 kh kh (4 + 2) 1 proof
-        | throw (IO.userError "accepted fold failed to decode")
+      let ch := laneChallenges shape.xof statement π
       let digest := Circuit.laneAccDigest 2 Params.v1.words folded
       folds := folds.push (Json.mkObj [
         ("input", toJson (words input)), ("output", toJson (words output)),
-        ("challenges", Export.LaneFs.challengesJson (laneChallenges xof statement π)),
+        ("challenges", Export.LaneFs.challengesJson ch),
         ("digest", toJson (digest.map Fin.val)),
         ("accumulator", toJson ((Circuit.laneAccElems 2 folded).map Fin.val))])
+      step := ⟨i.val + 1, next, running, fresh, statement.state, π⟩
+      witness ← carry witness digits ch.c
+      writeWitness (witnessPath i.val) witness rings
       running := folded
       input := output
-  let some (fresh, rest) := readFixed cm (← get)
-    | throw (IO.userError s!"lane {lane} has an invalid last commitment")
-  set rest
-  return ⟨toJson folds, words (hash pp 3 0 (history 2) running), ⟨running, fresh, input⟩⟩
+  throw (IO.userError "missing final assignment")
 
 def main (args : List String) : IO Unit := do
   let [directory] := args | throw (IO.userError "expected the create fixture directory")
@@ -177,36 +188,31 @@ def main (args : List String) : IO Unit := do
   let tx ← transactionId (← IO.FS.readBinFile (dir / "create.cbor"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
   let captures ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
-  let params ← read "parameters.json"
-  let widths ← IO.ofExcept (params.getObjValAs? (Array ℕ) "aux")
-  unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] && widths.size == 3 do
+  unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
   let #[wasm, interleaving] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) (← read "rows.json"))
     | throw (IO.userError "expected WASM and interleaving constraints")
-  let traces ← ((captures.zip widths).zip #[wasm, wasm, interleaving]).mapM fun ((c, width), rows) =>
+  let constraints := #[wasm, wasm, interleaving]
+  let widths ← (captures.zip constraints).mapM fun (c, rows) => applicationWidth c rows
+  let traces ← ((captures.zip widths).zip constraints).mapM fun ((c, width), rows) =>
     laneTrace tx c width rows
   let histories ← three (← traces.mapM fun (_, states) => three states)
-  let raw ← IO.ofExcept (params.getObjValAs? (Array (Array ℕ)) "pp")
-  let pp ← three (← raw.mapM state)
-  let statements := fun i : Fin 3 => (⟨3, 0, histories i 2⟩ : Statement)
-  let some key := CompressedTranscript.Key.read CompressedTranscript.key30Bytes
-    | throw (IO.userError "invalid registered verification key")
-  let messages := (← IO.FS.readBinFile (dir / "messages.bin")).data.toList
-  let (results, tail) ← ((List.finRange 3).mapM fun i =>
-    replayLane i (pp i) (histories i)).run messages
-  let parts ← three (results.map FoldTrace.part).toArray
-  let steps := fun _ : Fin 3 => 3
-  let codec := CompressedArgument.argumentCodec steps (fun _ => true)
-  let some arg := codec.exact tail | throw (IO.userError "invalid compression messages")
-  let some row := CompressedSchedule.pick (List.ofFn steps) | throw (IO.userError "no joint schedule")
-  let registered := fun i => CompressedTranscriptStatement.registeredParts (pp i) (statements i) (parts i)
-  let some draws := CompressedTranscript.replay key registered row arg
-    | throw (IO.userError "invalid compression transcript")
-  let json := Json.mkObj [
-    ("lanes", toJson (results.map FoldTrace.folds)),
-    ("fresh", toJson (results.map FoldTrace.output)),
-    ("session", toJson ((List.ofFn draws.session).map Fin.val))]
-  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 steps parts ++ codec.encode arg
-  IO.FS.writeBinFile (dir / "joint.bin") ⟨wire.toArray⟩
   IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map Prod.fst))]).compress ++ "\n")
+  let circuit := circuitData ()
+  let mut results := #[]
+  for c in captures, rows in constraints, i in List.finRange 3 do
+    let result ← traceLane circuit c rows tx (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
+    results := results.push result
+  let final ← three (results.map LaneResult.toFinalLane)
+  let (proof, session) ← Compress.compress final (fun i => histories i 2)
+  let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof
+  let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]
+  let json := Json.mkObj [
+    ("lanes", toJson (results.map LaneResult.folds)),
+    ("fresh", toJson (results.map (words ·.output))), ("session", toJson session)]
+  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (final i).part)
+  let all := results.toList.flatMap LaneResult.messages
+  IO.FS.writeBinFile (dir / "messages.bin") ⟨all.toArray⟩
+  IO.FS.writeBinFile (dir / "joint.bin") ⟨(wire ++ argument).toArray⟩
+  IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")
   IO.FS.writeFile (dir / "folds.json") (json.compress ++ "\n")

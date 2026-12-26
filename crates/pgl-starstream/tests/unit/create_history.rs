@@ -2,6 +2,7 @@ use std::fs;
 
 use protogalattice::{LaneAccumulator, verify_lane};
 use serde_json::{Value, from_slice, from_value, json};
+use sha2::{Digest, Sha256};
 
 use super::*;
 use crate::{EntryCall, Form, MemoryGeometry, OpSlot, OutputUtxo, R1csRow, Statement};
@@ -98,6 +99,11 @@ fn capture_run(mut data: Value, rows: Vec<R1csRow>) -> Run {
 
 fn capture() -> ChainTransaction {
     let mut input: Value = from_slice(&unpack("input.json.xz")).unwrap();
+    let digest: [u8; 32] = from_value(input["digest"].take()).unwrap();
+    assert_eq!(
+        digest,
+        <[u8; 32]>::from(Sha256::digest(fixture("create.cbor")))
+    );
     let rows: [Vec<[AffineForm; 3]>; 2] = from_slice(&unpack("rows.json.xz")).unwrap();
     let [wasm, interleaving_rows] = rows.map(|rows| {
         rows.into_iter()
@@ -117,7 +123,7 @@ fn capture() -> ChainTransaction {
     let (script, arguments) = from_value(input["entry"].take()).unwrap();
     let outputs: Vec<_> = from_value(input["outputs"].take()).unwrap();
     ChainTransaction {
-        digest: from_value(input["digest"].take()).unwrap(),
+        digest,
         statement: TransactionStatement {
             entry: EntryCall { script, arguments },
             inputs: vec![],
@@ -151,6 +157,7 @@ struct Trace {
     joint: Vec<u8>,
     history: Vec<Value>,
     folds: Vec<[Value; 2]>,
+    witnesses: Vec<String>,
     fresh: Vec<Vec<u64>>,
 }
 
@@ -184,6 +191,7 @@ fn prove_create_history() -> Trace {
     let mut aux = Vec::new();
     let mut history = Vec::new();
     let mut folds = Vec::new();
+    let mut witnesses = Vec::new();
     let mut fresh = Vec::new();
     let mut runs = Vec::new();
     let mut endpoints = Vec::new();
@@ -247,6 +255,13 @@ fn prove_create_history() -> Trace {
                 "{} prefix {len} input",
                 run.name
             );
+            let mut hash = Sha256::new();
+            for ring in proof.witness() {
+                for coefficient in ring.coeffs() {
+                    hash.update(coefficient.get().to_le_bytes());
+                }
+            }
+            witnesses.push(format!("{:x}", hash.finalize()));
             let bundle = proof.bundle();
             fold_messages.extend_from_slice(&bundle.fresh().to_bytes()[HEADER_BYTES..]);
             fold_messages.extend_from_slice(bundle.proof());
@@ -289,7 +304,6 @@ fn prove_create_history() -> Trace {
             zn: end,
         });
     }
-    messages.extend_from_slice(parts);
     verify_lane_ivc_compressed(&prover.verifier.pinned, &statements, &joint).unwrap();
     Trace {
         parameters: json!({ "pp": pp, "aux": aux }),
@@ -297,19 +311,9 @@ fn prove_create_history() -> Trace {
         joint,
         history,
         folds,
+        witnesses,
         fresh,
     }
-}
-
-#[test]
-#[ignore = "regenerate the create prover messages in release mode"]
-fn export_create_history_inputs() {
-    let dir = std::env::temp_dir().join(format!("create-history-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
-    let proof = prove_create_history();
-    fs::write(dir.join("parameters.json"), proof.parameters.to_string()).unwrap();
-    fs::write(dir.join("messages.bin"), proof.messages).unwrap();
-    println!("{}", dir.display());
 }
 
 #[test]
@@ -320,7 +324,9 @@ fn create_history_matches_lean() {
     let parameters: Value = from_slice(&fixture("parameters.json")).unwrap();
     let messages = fixture("messages.bin");
     let joint = fixture("joint.bin");
+    let expected: Vec<String> = from_slice(&fixture("witnesses.json")).unwrap();
     let actual = prove_create_history();
+    assert_eq!(actual.witnesses, expected, "running witnesses");
     check_words("history.lanes", &json!(actual.history), &history["lanes"]);
     check_words("folds.lanes", &json!(actual.folds), &folds["lanes"]);
     check_words("fresh", &json!(actual.fresh), &folds["fresh"]);

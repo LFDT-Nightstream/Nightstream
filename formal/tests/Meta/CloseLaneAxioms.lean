@@ -1,7 +1,8 @@
 import ProtogaLattice.Proofs.FPrime.TwoSlot.CloseLaneSize
+import ProtogaLattice.Proofs.FPrime.TwoSlot.CloseLaneScheme
 import tests.Meta.AxiomAudit
 
-/-! # Axiom audit for the closing lane of variant R: its meaning and its size -/
+/-! # Axiom audit for the closing lane of variant R: its meaning, its size and the variant's hashes -/
 
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CheckIf.of_check
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CheckIf.guard
@@ -53,3 +54,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r_132
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r_140
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stateOpens_stateHash
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pendOpens_chainDigest
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pendOpens_of_chainDigest
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accOpens_iff_accHash

@@ -52,8 +52,10 @@ opened positions. Its moves, in order:
 * `CloseForged`, `DirectCloseCompression.sound_forged`, `real_sound`: the statement of an
   accepted transcript has no accepted clear claim, with probability at most `Q · ε` with ideal
   openings and `Q · ε + εAkita` under `OpeningKnowledge` for this game.
-* `DirectCloseCompression.honest`, `honest_checks`, `honest_off_bad`: **completeness at the
-  level of the claims.**
+* `honestOpening`, `honestBody`, `honest`, `honest_claim`, `honest_checks`,
+  `DirectCloseCompression.honest_off_bad`: **completeness at the level of the claims.**
+* `DirectCloseCompression.argument_of_no_accumulator`, `bad_of_no_accumulator`: with no hash
+  accumulator the argument is DR-034's direct game and neither challenge has a bad value.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -760,6 +762,39 @@ theorem honest_off_bad {p : DirectCloseProof R.types R.shape (SpotOpenings R.ste
   · refine union_eq_empty.mpr ⟨?_, ?_⟩ <;>
     · refine filter_false_of_mem fun candidate _ ⟨a, w, c, h, false_claim, _⟩ => false_claim ?_
       exact claimed _ a w c h
+
+end DirectCloseCompression
+
+/-! ## A run with no hash accumulator -/
+
+namespace DirectCloseCompression
+
+variable {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} [Fintype E] [DecidableEq E]
+  (S : R.DirectCloseCompression Ds O E)
+
+/-- **With no hash accumulator the argument is DR-034's direct game.** For two tables with no
+accumulator of either kind, the argument on them is `DirectFresh.jointGame` on the register and
+the packed table, with no sum-check before it. -/
+theorem argument_of_no_accumulator (T : R.CloseTranscript Ds E)
+    (absent : ∀ kind, T.opening.first kind = none) :
+    S.argument T =
+      jointGame (S.batches T (bundles ([], 0) ([], 0))) S.owner
+        (S.weights T (bundles ([], 0) ([], 0))) (S.table T.opening T.body) S.wVars := by
+  unfold argument bundlePart
+  rw [absent .light, absent .refresh]
+  rfl
+
+omit [DecidableEq K] in
+/-- **With no hash accumulator neither challenge has a bad value**: the consistency point and
+the batching challenge bind nothing, and a verifier need not draw them. -/
+theorem bad_of_no_accumulator (o : R.CloseOpening) (absent : ∀ kind, o.first kind = none)
+    (point : Fin ℓz → E) (b : R.CloseBody Ds) :
+    S.pointBad o = ∅ ∧ S.batchBad o point b = ∅ := by
+  classical
+  constructor <;> refine union_eq_empty.mpr ⟨?_, ?_⟩ <;>
+    exact filter_false_of_mem fun candidate _ ⟨a, w, c, h, _⟩ => by
+      rw [absent] at h
+      cases h
 
 end DirectCloseCompression
 

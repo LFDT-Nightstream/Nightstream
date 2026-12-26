@@ -37,6 +37,9 @@ opened positions. Its moves, in order:
 * `CloseOpening`, `CloseBody`, `CloseTranscript`, `CloseTranscript.claim`: the prover's two
   tables, an accepted transcript, and **the clear claim that the two tables hold**.
 * `spotPlaces`: the opened positions.
+* `CloseView`, `CloseTranscript.view`: **what the verifier reads**: the statement, the
+  instances, the opened positions and the two challenges, and no cell of a table. The
+  verifier's computations in the game are functions of it.
 * `LaneChecked`, `PathsOpen`, `Bundled`, `JointClaimed`, `JointAccepted`: the five parts of
   what the game shows of the two tables.
 * `directCloseAccepts_of_checks`: **the reduction, check by check**: the five parts give
@@ -97,6 +100,19 @@ structure CloseTranscript (E : Type) where
   body : R.CloseBody Ds
   batch : E
 
+/-- **What the verifier reads of a transcript**: the statement, each accumulator's instance, the
+opened positions and the two challenges. It holds no cell of either table. The verifier's own
+computations in the game are functions of it: the final check of each bundled sum-check, the
+batches of the register and their weight tables. -/
+structure CloseView (E : Type) where
+  steps : ℕ
+  z0 : R.types.State
+  zn : R.types.State
+  instances : ∀ kind, Option (R.Acc kind)
+  places : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool
+  point : Fin ℓz → E
+  batch : E
+
 variable {R Ds}
 
 /-- **The clear claim that the two tables hold**: the statement, the main table's running
@@ -115,6 +131,20 @@ def spotPlaces (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (kind : Circu
   (R.steps kind).spotPositions (Ds kind) ((R.steps kind).spotSqueezeOn (Ds kind) O a w) j
 
 variable {R Ds} {E : Type}
+
+/-- **The verifier's view of a transcript** on `O`: the statement, each accumulator's instance,
+the opened positions and the two challenges. -/
+def CloseTranscript.view (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    (T : R.CloseTranscript Ds E) : R.CloseView Ds E where
+  steps := T.opening.steps
+  z0 := T.opening.z0
+  zn := T.opening.zn
+  instances kind := (T.opening.first kind).map fun f => f.1
+  places kind j := match T.opening.first kind with
+    | none => fun _ => false
+    | some f => R.spotPlaces Ds O kind f.1 f.2.1 j
+  point := T.point
+  batch := T.batch
 
 /-- **Each accumulator's paths open its root** on `O`: every path has the tree's height, opens
 the leaf of its opened symbol under the accumulator's root, and runs to its position. -/
@@ -213,7 +243,9 @@ challenges in `E`.
   and at its last point it is `bundleEnd` of `named` values that are linear in the message.
 * `wVars`, `groups`, `lanes`, `values`, `batches`, `owner`, `weights`, `table`, `degrees`,
   `positive`, `routing`: the register of DR-034's direct game `DirectFresh.jointGame` on the
-  two tables as one packed table of `2^wVars` cells over `E`.
+  two tables as one packed table of `2^wVars` cells over `E`. The batches, the weight tables
+  and `bundleEnd` are functions of the verifier's view `CloseView`, so the verifier computes
+  them from the statement, the instances, the opened positions and the challenges.
 * `binds`: **what the register binds.** When every batch's residuals vanish on the packed
   table, the uncertified steps' and the closing lane's checks hold of the two tables
   (`LaneChecked`, `PathsOpen`), the check on each accumulator's two tables accepts
@@ -228,28 +260,29 @@ structure DirectCloseCompression (O : Block (ZMod q) rt cp → Block (ZMod q) rt
   named : ℕ
   bundleRound : R.CloseTranscript Ds E → CircuitKind → List K → Polynomial K
   bundleTruth : R.CloseTranscript Ds E → CircuitKind → List K → K
-  bundleEnd : R.CloseTranscript Ds E → CircuitKind → List E → (Fin named → K) → K
+  bundleEnd : R.CloseView Ds E → CircuitKind → List E → (Fin named → K) → K
   bundleNamed : R.CloseTranscript Ds E → CircuitKind → List E → Fin named → K
   bundle_rounds : ∀ T kind,
     Lib.RoundTruth bundleDegree (ℓ₀ + ℓ₁) (bundleTruth T kind) (bundleRound T kind)
   bundle_start : ∀ T kind a w c, T.opening.first kind = some (a, w, c) →
     bundleTruth T kind [] = (R.steps kind).step.system.bundle a.claim.τ a.claim.x w
   bundle_end : ∀ T kind (point : List E), point.length = ℓ₀ + ℓ₁ →
-    bundleTruth T kind (embed point) = bundleEnd T kind point (bundleNamed T kind point)
+    bundleTruth T kind (embed point) = bundleEnd (T.view O) kind point (bundleNamed T kind point)
   wVars : ℕ
   groups : ℕ
   lanes : ℕ
   values : ℕ
-  batches : R.CloseTranscript Ds E → (CircuitKind → List E × (Fin named → K)) →
+  batches : R.CloseView Ds E → (CircuitKind → List E × (Fin named → K)) →
     Fin groups → DirectBatch E lanes values
   owner : Fin lanes → Fin groups
-  weights : R.CloseTranscript Ds E → (CircuitKind → List E × (Fin named → K)) →
+  weights : R.CloseView Ds E → (CircuitKind → List E × (Fin named → K)) →
     Fin lanes → Fin values → ℕ → ℕ → E
   table : R.CloseOpening → R.CloseBody Ds → ℕ → E
-  degrees : ∀ T β g, (batches T β g).Degree
-  positive : ∀ T β g, 1 ≤ (batches T β g).d
-  routing : ∀ T β g j, owner ((batches T β g).run j) = g
-  binds : ∀ T β, Cleared (batches T β) (weights T β) (table T.opening T.body) wVars →
+  degrees : ∀ V β g, (batches V β g).Degree
+  positive : ∀ V β g, 1 ≤ (batches V β g).d
+  routing : ∀ V β g j, owner ((batches V β g).run j) = g
+  binds : ∀ T β, Cleared (batches (T.view O) β) (weights (T.view O) β) (table T.opening T.body)
+      wVars →
     LaneChecked T ∧ PathsOpen O T ∧ JointAccepted generator O T ∧
       ∀ kind a w c, T.opening.first kind = some (a, w, c) →
         (β kind).2 = bundleNamed T kind (β kind).1
@@ -301,7 +334,7 @@ noncomputable def bundlePart (T : R.CloseTranscript Ds E) (kind : CircuitKind) :
       f.1.claim.η) fun
       | none => .pure none
       | some pv => .recv (Fin S.named → K) fun v =>
-          .pure (if pv.2 = S.bundleEnd T kind pv.1 v then some (pv.1, v) else none)
+          .pure (if pv.2 = S.bundleEnd (T.view O) kind pv.1 v then some (pv.1, v) else none)
 
 /-- The two kinds' results as one function of the kind. -/
 def bundles {α : Type} (light refresh : α) : CircuitKind → α
@@ -316,8 +349,8 @@ noncomputable def argument (T : R.CloseTranscript Ds E) : Game Bool :=
     | some light => Game.bind (S.bundlePart T .refresh) fun
       | none => .pure false
       | some refresh =>
-        jointGame (S.batches T (bundles light refresh)) S.owner
-          (S.weights T (bundles light refresh)) (S.table T.opening T.body) S.wVars
+        jointGame (S.batches (T.view O) (bundles light refresh)) S.owner
+          (S.weights (T.view O) (bundles light refresh)) (S.table T.opening T.body) S.wVars
 
 /-- **The compression game of the direct close.** -/
 noncomputable def game : Game (Option (R.CloseTranscript Ds E)) :=
@@ -338,7 +371,7 @@ structure Fits (ε : ℝ) : Prop where
   point : ((2 * ℓz : ℕ) : ℝ) / Fintype.card E ≤ ε
   batch : (((Ds .light).queries + (Ds .refresh).queries + 2 : ℕ) : ℝ) / Fintype.card E ≤ ε
   bundle : (S.bundleDegree : ℝ) / Fintype.card E ≤ ε
-  fresh : ∀ T β g, (((S.batches T β g).n + (S.batches T β g).d + (S.batches T β g).members : ℕ) :
+  fresh : ∀ V β g, (((S.batches V β g).n + (S.batches V β g).d + (S.batches V β g).members : ℕ) :
     ℝ) / Fintype.card E ≤ ε
   main : ((S.lanes + S.values + 2 : ℕ) : ℝ) / Fintype.card E ≤ ε
 
@@ -415,7 +448,7 @@ theorem argument_avoids (T : R.CloseTranscript Ds E) :
     rcases refresh with _ | refresh
     · exact fun h => nomatch h
     · dsimp only
-      refine (jointGame_avoids _ S.owner _ _ (S.degrees T _) (S.routing T _)).mono
+      refine (jointGame_avoids _ S.owner _ _ (S.degrees _ _) (S.routing _ _)).mono
         fun ok cleared accepted => ?_
       obtain ⟨lanes, paths, joint, named⟩ := S.binds T _ (cleared accepted)
       refine ⟨lanes, paths, joint, fun kind a w c h => ?_⟩
@@ -436,8 +469,8 @@ theorem argument_densityLe {ε : ℝ} (fits : S.Fits ε) (T : R.CloseTranscript 
       (Ends.of_forall (P := fun _ => True) (fun _ => trivial) _) fun refresh _ => ?_
     rcases refresh with _ | refresh
     · trivial
-    · exact jointGame_densityLe _ S.owner _ _ (S.degrees T _) (S.positive T _)
-        (fits.fresh T _) fits.main
+    · exact jointGame_densityLe _ S.owner _ _ (S.degrees _ _) (S.positive _ _)
+        (fits.fresh _ _) fits.main
 
 /-- A kind's bad points number at most `ℓz · |E|^(ℓz − 1)`. -/
 theorem card_kindPointBad_le (o : R.CloseOpening) (kind : CircuitKind) :
@@ -778,8 +811,8 @@ the packed table, with no sum-check before it. -/
 theorem argument_of_no_accumulator (T : R.CloseTranscript Ds E)
     (absent : ∀ kind, T.opening.first kind = none) :
     S.argument T =
-      jointGame (S.batches T (bundles ([], 0) ([], 0))) S.owner
-        (S.weights T (bundles ([], 0) ([], 0))) (S.table T.opening T.body) S.wVars := by
+      jointGame (S.batches (T.view O) (bundles ([], 0) ([], 0))) S.owner
+        (S.weights (T.view O) (bundles ([], 0) ([], 0))) (S.table T.opening T.body) S.wVars := by
   unfold argument bundlePart
   rw [absent .light, absent .refresh]
   rfl

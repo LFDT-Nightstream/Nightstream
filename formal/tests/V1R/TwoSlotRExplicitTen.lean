@@ -364,8 +364,10 @@ of at most 6,644,395,846,137 queries for which
   at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
 
 The three hold of the same `A`. The statement does not say that the extractor returns the run
-on those permutations. `V1RIdealHonestRunTen` adds that a run it returns is the honest run itself.
-For this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge.
+on those permutations. `V1RIdealHonestRunTen` adds that a valid outcome is the honest run's own
+witnesses or a collision of a fixed sponge, and that the outcome is one of the two on all but a
+share below `2^-54` of the permutations. It does not exclude the collision:
+for this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge.
 `V1RIdealHonestExactTen` excludes that for a computation that also recomputes the prover's fresh
 commitments.
 

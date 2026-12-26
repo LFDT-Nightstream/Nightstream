@@ -635,6 +635,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionRuns.lean](ProtogaLattice/Claims/TwoAccumulator/CompressionRuns.lean): Two-slot IVC, variant R: the compression games as runs, with the oracle sampled
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
 * [DirectClose.lean](ProtogaLattice/Claims/TwoAccumulator/DirectClose.lean): Two-slot IVC, variant R: the direct close, a final proof with no tail certificate and no lattice witness
+* [DirectCloseCompact.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompact.lean): Two-slot IVC, variant R: the compact compression game of the direct close
 * [DirectCloseCompression.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompression.lean): Two-slot IVC, variant R: the compression game of the direct close
 * [FoldKnowledge.lean](ProtogaLattice/Claims/TwoAccumulator/FoldKnowledge.lean): One fold of the two-slot IVC: extraction from trees and the open step to `Assumption1`
 * [Instance.lean](ProtogaLattice/Claims/TwoAccumulator/Instance.lean): The two-slot IVC over the lane steps: state hash, knowledge soundness and completeness
@@ -1673,6 +1674,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Agreement.lean](ProtogaLattice/Proofs/Accumulation/Hash/Agreement.lean): Mutual correlated agreement for the accumulation step's fold
 * [AgreementInstance.lean](ProtogaLattice/Proofs/Accumulation/Hash/AgreementInstance.lean): The v1 agreement hypothesis for the accumulation relation's code
 * [BaseWord.lean](ProtogaLattice/Proofs/Accumulation/Hash/BaseWord.lean): The base-word lemma on the cube
+* [BundleRounds.lean](ProtogaLattice/Proofs/Accumulation/Hash/BundleRounds.lean): The true rounds of a bundled system's sum
 * [CCS.lean](ProtogaLattice/Proofs/Accumulation/Hash/CCS.lean): A CCS holds exactly when its system of polynomial equations does
 * [CloseConsistency.lean](ProtogaLattice/Proofs/Accumulation/Hash/CloseConsistency.lean): The claims on an accumulator as one linear form in its coefficients and one opening of its message
 * [CloseConsistencyV1.lean](ProtogaLattice/Proofs/Accumulation/Hash/CloseConsistencyV1.lean): The check on the two tables at v1
@@ -2105,9 +2107,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
+* [SharedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaim.lean): One sum-check for a direct batch and a side claim
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
+* [CodedSumCheck.lean](ProtogaLattice/Proofs/Compression/Game/CodedSumCheck.lean): A sum-check whose round messages are encoded
 * [Completeness.lean](ProtogaLattice/Proofs/Compression/Game/Completeness.lean): Perfect completeness of finite public-coin verifier games
 * [CompletenessError.lean](ProtogaLattice/Proofs/Compression/Game/CompletenessError.lean): Completeness of a public-coin game with an error
 * [CoordinateClaim.lean](ProtogaLattice/Proofs/Compression/Game/CoordinateClaim.lean): An evaluation claim over an extension field on the coordinate tables over the base field
@@ -3221,6 +3225,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
 * [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
 * [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
+* [TwoSlotRDirectCloseCompact.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompact.lean): Variant R: the compact compression game of the direct close
+* [TwoSlotRDirectCloseCompactComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactComposed.lean): The compact game of the direct close and the ideal extractor in one experiment
+* [TwoSlotRDirectCloseCompactOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactOutput.lean): The final output of the compact compressed direct close, and its size outside the opening
 * [TwoSlotRDirectCloseComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseComplete.lean): Variant R: the compression game of the direct close accepts the honest prover
 * [TwoSlotRDirectCloseComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseComposed.lean): The direct close's game and its ideal extractor in one experiment
 * [TwoSlotRDirectCloseCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompression.lean): Variant R: the compression game of the direct close
@@ -4141,6 +4148,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
 * [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
+* [TwoSlotRDirectCloseCompact.lean](tests/V1R/TwoSlotRDirectCloseCompact.lean): Variant R at its sizes: the compact compression game of the direct close
 * [TwoSlotRDirectCloseComposed.lean](tests/V1R/TwoSlotRDirectCloseComposed.lean): Variant R at its sizes: the direct close's game and the ideal extractor in one experiment
 * [TwoSlotRDirectCloseCompression.lean](tests/V1R/TwoSlotRDirectCloseCompression.lean): Variant R at its sizes: the compression game of the direct close
 * [TwoSlotRDirectCloseGameComplete.lean](tests/V1R/TwoSlotRDirectCloseGameComplete.lean): Variant R at its sizes: the direct close's game accepts the honest prover

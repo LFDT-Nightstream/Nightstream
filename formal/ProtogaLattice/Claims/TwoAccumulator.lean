@@ -12,6 +12,7 @@ import ProtogaLattice.Claims.TwoAccumulator.RefreshVerifier
 import ProtogaLattice.Claims.TwoAccumulator.ReverseWalk
 import ProtogaLattice.Claims.TwoAccumulator.Schedule
 import ProtogaLattice.Claims.TwoAccumulator.Scheme
+import ProtogaLattice.Claims.TwoAccumulator.SlotCompression
 import ProtogaLattice.Claims.TwoAccumulator.StepCircuit
 import ProtogaLattice.Claims.TwoAccumulator.VariantR
 import ProtogaLattice.Claims.TwoAccumulator.Work

@@ -248,8 +248,7 @@ theorem rSlotCompression_of (children : ℕ) (hK : children + 1 < 2 ^ 32) (few :
       fun Real winsOf queries εAkita akita real => S.real_sound prem winsOf queries εAkita akita real,
       fun O claim accepts => R.compressedAccepts_witnessed accepts,
       fun U Ws final => ⟨fun W fits holds => S.complete U Ws W final fits holds, fun layout => ?_⟩⟩⟩
-  · change (children + 1) * 128 + 128 * depths.get (slotAt c) = _
-    ring
+  · exact limit_eq children _
   · exact hbound ▸ X.slotBound_le within c
   · refine S.complete U Ws _ final (fun c => ?_) fun c y cell => ?_
     · rw [layout]
@@ -290,6 +289,8 @@ end ProtogaLattice.Tests.TwoSlotRSlotCompression
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.slotAt_claimOf
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.claimOf_slotAt
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_le_cap
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.finalCheck_iff
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_le_ten
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.slotBound_le
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.SlotCompression.get_witnessesOf

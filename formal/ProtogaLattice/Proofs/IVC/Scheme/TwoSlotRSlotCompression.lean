@@ -18,6 +18,8 @@ cells and a bound of up to `9600`. `error_le_shapes` is that bound at any cell c
 table bound, and `slot_error` its number for the two slots.
 
 * `slotAt_claimOf`, `claimOf_slotAt`: the claims and the slots correspond.
+* `finalCheck_iff`, `limit_eq`: **what the two-slot final check asks of each slot witness**: the
+  opening, the equation at the carried point and the norm `(K + 1 + d) · 128` at depth `d`.
 * `limit_le_cap`, `slotBound_le`: a slot's bound is at most `Params.TwoSlot.limit K cap`, and
   `limit K cap ≤ 9600` for at most 10 children at the cap 64 (`limit_le_ten`).
 * `SlotCompression.Fits`, `Premises`: what the argument needs at the slots' depths, with its
@@ -141,6 +143,28 @@ theorem limit_le_ten {K d : ℕ} (children : K ≤ 10) (within : d ≤ 64) :
     Params.TwoSlot.limit K d ≤ 9600 := by
   have : Params.TwoSlot.limit K d = (K + 1) * 128 + 128 * d := rfl
   omega
+
+/-- The honest bound at depth `d` is `(K + 1 + d) · 128`. -/
+theorem limit_eq (K d : ℕ) : Params.TwoSlot.limit K d = (K + 1 + d) * 128 := by
+  have : Params.TwoSlot.limit K d = (K + 1) * 128 + 128 * d := rfl
+  omega
+
+/-- **What the two-slot final check asks of each slot witness.** It accepts exactly when both
+depths are within the cap and each slot's witness is in DR-030's relation `LaneAccRel` for the
+slot's accumulator, private CCS and layout under the commitment key: the opening `A w = cm`, the
+norm `‖w‖_∞ ≤ limit K d` at the slot's depth `d`, and the equation
+`∑_a pow_a(β) row_a(u, Ŷ, w) = e` at the accumulator's carried point, which is a point of
+`F_q[u]/(u^2 − r)`. -/
+theorem finalCheck_iff {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    [Fact (NonSquare q r)] [NeZero N] (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (n : ℕ)
+    (U : Running X.shape.Acc) (W : Slots X.shape.AccWitness) :
+    X.finalCheck n U W ↔ U.schedule.within X.cap ∧ ∀ slot,
+      LaneAccRel (Fq2.basis : Module.Basis (Fin 2) (ZMod q) (Fq2 q r)) (negaRingTwist q N)
+        (binEquiv ℓ₁) ((X.lay slot).span.toLayout q) (negaNorm q N) (X.key.map RqC.toRq)
+        ((X.cs slot).toSpec.priv (X.cs slot).pubSet)
+        (Params.TwoSlot.limit X.K (U.schedule.depths.get slot))
+        (toLaneAcc X.idx X.bits (U.slots.get slot)) fun j => RqC.toRq (W.get slot j) :=
+  Iff.and Iff.rfl (forall_congr' fun _ => laneDecide_iff _ _ _ _ _ _ _ _)
 
 variable {q r κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
 

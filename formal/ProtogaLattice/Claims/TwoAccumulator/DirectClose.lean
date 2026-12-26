@@ -14,10 +14,10 @@ open ProtogaLattice.RoK.PermQuery ProtogaLattice.RoK.OracleComp
 open ProtogaLattice.Params.TwoSlot (limit digitRange expansion)
 
 open Classical in
-/-- DR-044, "Security argument", the statement for the ideal direct close of variant R. A bound
-on the share of the permutations on which the ideal direct close accepts and the extractor
-`directExtractionOf` fails. It is not a bound on the chance of accepting a false claim, and it
-is not a statement about the deployed step circuits.
+/-- DR-044, section 3, "The ideal model and the extractor", the statement for the ideal direct
+close of variant R. A bound on the share of the permutations on which the ideal direct close
+accepts and the extractor `directExtractionOf` fails. It is not a bound on the chance of
+accepting a false claim, and it is not a statement about the deployed step circuits.
 
 The scheme is variant R with its state, its fold verifier and its step circuits unchanged. The
 final proof holds the last running instance and side state, each kind's pending steps and the

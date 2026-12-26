@@ -365,8 +365,9 @@ of at most 6,644,395,846,137 queries for which
 
 The three hold of the same `A`. The statement does not say that the extractor returns the run
 on those permutations. `V1RIdealHonestRunTen` adds that a run it returns is the honest run itself.
-For this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge, and no
-theorem excludes that.
+For this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge.
+`V1RIdealHonestExactTen` excludes that for a computation that also recomputes the prover's fresh
+commitments.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -451,8 +452,9 @@ assignments of the step circuits that it decodes from the certificates on its wa
 of the outcome and are not compared with the honest prover's. The statement does not exclude
 the collision outcome on the honest claim: it is two different inputs with one digest under a
 fixed Poseidon2 sponge, which the extractor returns when a decoded assignment hashes to the
-digest that the claim binds without being the input the extractor expects. No theorem here
-shows that the decoded assignments are the honest ones.
+digest that the claim binds without being the input the extractor expects. For a computation
+that also recomputes the prover's fresh commitments, `V1RIdealHonestExactTen`
+(`tests.V1R.TwoSlotRHonestExact`) excludes it.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/

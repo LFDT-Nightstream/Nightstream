@@ -360,7 +360,11 @@ output of an adversary of at most 6,644,395,846,137 queries that the ideal final
 accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
 `V1RIdealHonestExtractsTen`). That run is the only valid run of 66 steps from its initial state,
 so a run that the extractor returns for this adversary is that run itself; the outcome may still
-be a collision of a fixed sponge (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`).
+be a collision of a fixed sponge (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`). For a second
+adversary with the same claim, which also recomputes each fresh commitment of the prover's
+certificates and makes at most 6,681,329,932,689 queries, the extractor returns that run itself on
+all but a share below `2^-54` of the permutations (`VariantR.ideal_honest_explicit`,
+`V1RIdealHonestExact`, `V1RIdealHonestExactTen`).
 
 From below, a computation that returns the commitments to `k` words of `n` rows on every
 function makes every call of every row's hash and one call for every node above a row, when the

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 640 targets in 96 test modules.
-- 613 depend on: choice, Quot.sound, propext.
+- 644 targets in 97 test modules.
+- 617 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -1191,6 +1191,15 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RIdealHonestExtractsAt` | `v1RIdealHonestExtractsAt`, for its parameters | choice, Quot.sound, propext |  | `a2a5eda5f1d79995` | The statement of `V1RIdealHonestExtracts` at a parameter list, a seed and any five tags. |
 | `V1RIdealHonestRun` | `v1RIdealHonestRun` | choice, Quot.sound, propext |  | `054167f158946c59` | **`V1RIdealSound` at the honest adversary: the extractor returns the honest run itself, or a collision of a fixed sponge, on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a valid run of 66 steps of the reference application, with nine children, such that * `ωs` is the only valid run of 66 steps from `z0`: the reference block has one valid witness at each state (`chainApp_witness_unique`), so every list of 66 witnesses that is valid from `z0` is `ωs`, with the same witness, the same state before and the same state after at each step; * for every choice of lattice layouts, one computation `A` of at most 6,644,395,846,137 queries returns the honest claim of that run on every permutation `σ` and the ideal final verifier accepts it on every `σ`, as in `V1RIdealHonestExtracts`; * on every `σ` on which the outcome of the extractor of `V1RIdealSound` is valid for the claim, the outcome is the list `ωs` itself or a collision of a fixed sponge; * the permutations on which the outcome is neither `ωs` nor such a collision are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
 | `V1RIdealHonestRunAt` | `v1RIdealHonestRunAt`, for its parameters | choice, Quot.sound, propext |  | `99e79e4b2d518b64` | The statement of `V1RIdealHonestRun` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRHonestExact`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RIdealHonestExact` | `v1RIdealHonestExact` | choice, Quot.sound, propext |  | `c0bc9cbc60f1692c` | **`V1RIdealSound` at an honest adversary: the extractor returns the honest run itself on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a valid run of 66 steps of the reference application, with nine children, such that for every choice of lattice layouts there is one computation `A` for which * `A` makes at most 6,681,329,932,689 queries; * on every permutation `σ` it returns the honest claim of that run, with the final proof `rProveIdeal` on `σ`, and the ideal final verifier accepts that claim at the bound of `2^49` exported certificates a kind; * the permutations on which the extractor of `V1RIdealSound`, on the trace of `A` and the verifier, returns anything other than the list `ωs` are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
+| `V1RIdealHonestExactAt` | `v1RIdealHonestExactAt`, for its parameters | choice, Quot.sound, propext |  | `93f76badbf4166e6` | The statement of `V1RIdealHonestExact` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestExactTen` | `v1RIdealHonestExactTen` | choice, Quot.sound, propext |  | `56efbff73723e36c` | **`V1RIdealSoundTen` at an honest adversary: the extractor returns the honest run itself on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a valid run of 66 steps of the reference application, with ten children, such that for every choice of lattice layouts there is one computation `A` for which * `A` makes at most 6,681,329,932,689 queries; * on every permutation `σ` it returns the honest claim of that run, with the final proof `rProveIdeal` on `σ`, and the ideal final verifier accepts that claim at the bound of `2^49` exported certificates a kind; * the permutations on which the extractor of `V1RIdealSoundTen`, on the trace of `A` and the verifier, returns anything other than the list `ωs` are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
+| `V1RIdealHonestExactTenAt` | `v1RIdealHonestExactTenAt`, for its parameters | choice, Quot.sound, propext |  | `205bb9edcbae139a` | The statement of `V1RIdealHonestExactTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRIdealRun`
 

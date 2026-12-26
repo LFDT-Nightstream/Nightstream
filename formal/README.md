@@ -2194,6 +2194,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepIdealSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealSize.lean): The size of the ideal refresh update of variant R
 * [RStepIdealSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealSound.lean): Soundness of the ideal step circuits of variant R for their layouts
 * [RStepPre.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepPre.lean): The precondition of variant R's step circuit
+* [RStepRead.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepRead.lean): A layout of variant R reads back what it writes
 * [RStepSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSize.lean): The size of the step circuits of variant R
 * [RStepSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSound.lean): Soundness of the step circuits of variant R for their layouts
 * [Ranged.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Ranged.lean): The step circuits' layouts read depths below `q`
@@ -3182,6 +3183,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotHonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotHonestRun.lean): What the honest two-slot prover runs its circuits on
 * [TwoSlotIdeal.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdeal.lean): Knowledge soundness of the ideal scheme of variant R
 * [TwoSlotIdealAbstract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdealAbstract.lean): Knowledge soundness of the ideal scheme of variant R with the minimal final verifier
+* [TwoSlotIdealHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdealHonest.lean): The extractor of one certificate on an honest certificate whose fresh words the trace holds
 * [TwoSlotKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotKnowledge.lean): Knowledge soundness of the two-slot IVC over the steps on the lane cube
 * [TwoSlotLongRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotLongRun.lean): Long runs of the two-slot IVC from one additive knowledge assumption on a fold
 * [TwoSlotR.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotR.lean): Variant R: the encodings are injective and the transitions are the fold verifier's
@@ -3190,12 +3192,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
 * [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
+* [TwoSlotRHonestExtract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonestExtract.lean): The ideal scheme's extractor returns the honest run and no collision
 * [TwoSlotRKeyCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRKeyCalls.lean): Variant R: the key digest inside the final verifier's count
 * [TwoSlotRKeyTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRKeyTerms.lean): Variant R: the key digest's calls from the terms of the step circuits' rows
 * [TwoSlotRProverExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverExplicit.lean): Completeness of variant R for the honest prover as a function
 * [TwoSlotRProverQueries.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverQueries.lean): Variant R: the honest prover as a function, within a number of calls
 * [TwoSlotRSize.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSize.lean): Variant R: the certificate part of the deployed final proof, counted by its type
 * [TwoSlotRVerifierCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRVerifierCalls.lean): Variant R: the fixed-sponge calls of the whole deployed final verifier
+* [TwoSlotRWalk.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalk.lean): The ideal scheme's extractor walks back along the honest prover's states
+* [TwoSlotRWalkExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalkExplicit.lean): The ideal scheme's extractor on the honest prover's claim returns the run
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3461,6 +3466,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Trace.lean](ProtogaLattice/Proofs/Security/Oracle/Trace.lean): Traces of a permutation's queries, and the backtracking and lookahead of a sponge's calls
 * [Traced.lean](ProtogaLattice/Proofs/Security/Oracle/Traced.lean): A computation that returns its own trace, and a value read back from it
 * [Tree.lean](ProtogaLattice/Proofs/Security/Oracle/Tree.lean): Trees of transcripts and the knowledge error of special-sound protocols
+* [Warm.lean](ProtogaLattice/Proofs/Security/Oracle/Warm.lean): A computed function whose computation also makes chosen calls
 
 `ProtogaLattice/Proofs/Security/Oracle/Keys/`
 
@@ -3958,9 +3964,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRAxioms.lean](tests/Meta/TwoSlotRAxioms.lean): Axiom audit for the specification of variant R
 * [TwoSlotRCompleteAxioms.lean](tests/Meta/TwoSlotRCompleteAxioms.lean): Axiom audit for the completeness of variant R
 * [TwoSlotRGapsAxioms.lean](tests/Meta/TwoSlotRGapsAxioms.lean): Audit of variant R's counted final verifier, encoder-only code and commitment bounds
+* [TwoSlotRHonestExtractAxioms.lean](tests/Meta/TwoSlotRHonestExtractAxioms.lean): Axiom audit for the extractor of variant R's ideal scheme on the honest claim
 * [TwoSlotRProverExplicitAxioms.lean](tests/Meta/TwoSlotRProverExplicitAxioms.lean): Audit of the explicit honest prover of variant R
 * [TwoSlotRResidualsAxioms.lean](tests/Meta/TwoSlotRResidualsAxioms.lean): Audit of variant R's honest run and commitment lower bounds
 * [TwoSlotRStatementAxioms.lean](tests/Meta/TwoSlotRStatementAxioms.lean): Audit of variant R's whole-verifier calls, proof size and honest prover's calls
+* [TwoSlotRWalkAxioms.lean](tests/Meta/TwoSlotRWalkAxioms.lean): Axiom audit for the extractor's walk on the honest claim of variant R
 * [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
@@ -4081,6 +4089,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
 * [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme
+* [TwoSlotRHonestExact.lean](tests/V1R/TwoSlotRHonestExact.lean): Variant R at its sizes: the extractor returns the honest run
 * [TwoSlotRIdeal.lean](tests/V1R/TwoSlotRIdeal.lean): The ideal scheme of variant R at its sizes: the error in closed form
 * [TwoSlotRIdealRun.lean](tests/V1R/TwoSlotRIdealRun.lean): The ideal scheme of variant R at its sizes, over the ideal step circuits
 * [TwoSlotRIdealTen.lean](tests/V1R/TwoSlotRIdealTen.lean): The ideal scheme of variant R with 10 children, over the ideal step circuits

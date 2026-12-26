@@ -169,6 +169,46 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
 }
 
 #[test]
+#[ignore = "loads the v1 lane package for joint and incremental proving"]
+fn exported_runs_must_use_the_registered_auxiliary_and_operation_columns() {
+    const LAYOUT_ERROR: &str = "the live witness layout differs from the trusted application";
+    let (_, _, mut template) = create();
+    let end = template.op_slots.end;
+    template.app_aux = end + 1..end + 2;
+    template.variables += 2;
+    template.declared_boolean.extend([false; 2]);
+    for row in &mut template.steps {
+        row.extend([Fq::ZERO; 2]);
+    }
+
+    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let joint = TransactionProver::load_sizes(&fprime, &[], &template).unwrap();
+    let prover = RunProver::load(&fprime, &template, None).unwrap();
+    let cpu = protogalattice::Cpu::default();
+    let start = start(&template);
+    let mut fold = prover.start(&cpu, &start).unwrap();
+
+    let mut moved_aux = template.clone();
+    moved_aux.app_aux = end..end + 1;
+    let mut moved_ops = template.clone();
+    moved_ops.op_slots = template.op_slots.start + 1..end + 1;
+    for run in [moved_aux, moved_ops] {
+        assert!(matches!(
+            joint.prove_public(&[], &run, false),
+            Err(LiveError::Input(LAYOUT_ERROR))
+        ));
+        assert!(matches!(
+            fold.push(&run),
+            Err(LiveError::Input(LAYOUT_ERROR))
+        ));
+    }
+    fold.push(&template).unwrap();
+    let last = &template.steps[1][template.app_out.start as usize..template.app_out.end as usize];
+    let proof = fold.compress(last).unwrap();
+    prover.verifier().verify(&start, &proof).unwrap();
+}
+
+#[test]
 #[ignore = "proves a run against the v1 lane package"]
 fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
     let (_, _, good) = create();
@@ -189,6 +229,10 @@ fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
     assert!(matches!(fold.push(&rom_store), Err(LiveError::Input("store to ROM"))));
 
     fold.push(&good).unwrap();
+    assert!(matches!(
+        fold.push(&good),
+        Err(LiveError::Input("invalid joint run length"))
+    ));
     let last = &good.steps[1][good.app_out.start as usize..good.app_out.end as usize];
     let proof = fold.compress(last).unwrap();
     prover.verifier().verify(&start, &proof).unwrap();

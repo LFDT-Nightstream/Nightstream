@@ -293,9 +293,14 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
     ));
 
     let mut fold = prover.start(&cpu, &start).unwrap();
-    for batch in steps.chunks(1) {
-        fold.push_steps(batch).unwrap();
-    }
+    fold.push_steps(&steps[..1]).unwrap();
+    let capacity = start.geometry.n * start.geometry.s_max;
+    let too_many = vec![steps[1].clone(); capacity];
+    assert!(matches!(
+        fold.push_steps(&too_many),
+        Err(LiveError::Input("invalid joint run length"))
+    ));
+    fold.push_steps(&steps[1..]).unwrap();
     let proof = fold.compress(&canonical_state(&last).unwrap()).unwrap();
     drop(prover);
 

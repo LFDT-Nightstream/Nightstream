@@ -1,4 +1,5 @@
-import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepIdealComplete
+import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepRead
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalkExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 
 /-!
@@ -16,8 +17,11 @@ columns are a function of certificates that the prover hands the layout
   `certCols`**, given certificates that the compiled verifier accepts on Poseidon2.
 * `certOpening`, `openStmt_certOpening`, `openCols`: what a certificate opens, that it has the
   certificate's statement, and its columns for the ideal refresh circuit.
+* `openSides_fill`: both kinds' ideal updates fill their columns from `openCols`.
 * `idealStep_complete_with`: **both kinds' ideal circuits are complete for the layouts of
   `openCols`**, given any certificates.
+* `idealStep_reads_with`: **both kinds' ideal layouts read back what the layouts of `openCols`
+  write** (`VariantR.StepReadsWith`).
 * `idealScheme_complete_explicit`: **the honest prover as a function, of the ideal scheme over
   the ideal circuits, is accepted by the ideal final verifier on every function `O`.**
 -/
@@ -184,29 +188,27 @@ theorem openStmt_certOpening (hX : X.sponge = Duplex.v1) (kind : CircuitKind) (C
     openStmt Z 𝐓 (certOpening G 𝐈 lays words Z S hold C) = 𝐑.stmt C :=
   (r_stmt G 𝐈 lays words Z S hold hX kind C).symm
 
-/-- **Each kind's ideal step circuit of variant R is complete for layouts that are given
-certificates** (`VariantR.StepCompleteWith`, with nothing asked of the certificates), the layout
-of certificates `C` writing the columns `openCols C`: for DR-008's sponge, a cap below `q`, a
-compiled step with the tower's coordinates, rows and columns that fit with the block's, and a
-lane layout that encodes the prover's assignment of every step. No opening is chosen: the
-refresh circuit's columns hold what the handed certificate opens. -/
-theorem idealStep_complete_with (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
-    (hc : TowerCoords Z) (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
-    (hE : ∀ (C : ∀ k, 𝐑.Cert k) inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
-      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
-      (𝐗).LaneEncodes kind
-        ((rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C)
-          kind).write inp out)) :
-    𝐑.StepCompleteWith kind
-      (fun C => rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C)
-        kind)
-      fun _ _ => True := by
-  intro C inp₀ out₀ hb₀ hsucc hkind _ hstmt
-  refine rstep_complete_of G 𝐈 lays words Z S hold hX hcap (openCols G 𝐈 lays words Z S hold C)
-    kind (Checked := fun k St => 𝐑.stmt (C k) = St) (fun inp out hb hchk => ?_) hR hC (hE C)
-    inp₀ out₀ hb₀ hsucc hkind hstmt
+/-- **Both kinds' ideal updates fill their columns** from the columns `openCols` of given
+certificates, at every input and output that the circuit binds, when past the base step a
+refresh circuit exports the statement of the given certificate of the kind it refreshes. -/
+theorem openSides_fill (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (C : ∀ k, 𝐑.Cert k)
+    (kind : CircuitKind) (inp : Input 𝐑.types) (out : Output 𝐑.types)
+    (hb : 𝐑.Binds kind inp out)
+    (hchk : kind = .refresh → 0 < inp.iteration →
+      𝐑.stmt (C inp.running.1.schedule.previous) = inp.proof.2) :
+    ∃ mv, (𝐈 kind).Fills ((𝐈 kind).forms ((stepInSlot (G kind)).width + 13 + 13))
+        (rStart (G kind) (𝐈 kind))
+        (rWriteEnv G 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C) kind inp out)
+        (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)
+        (if inp.iteration = 0 then 0 else 1)
+        (sideVals inp.running.2 inp.running.1.schedule.previous)
+        (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
+          VariantR.pub inp.fresh))) mv ∧
+      (0 < inp.iteration → MidFacts 𝐓 kind (fun _ _ => True)
+        (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous) 1
+        (sideVals inp.running.2 inp.running.1.schedule.previous)
+        (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
+          VariantR.pub inp.fresh))) mv inp.proof.2) := by
   cases kind with
   | light => exact ⟨_, lightSide_fills _ _ _ _ _ _, fun _ => rfl⟩
   | refresh =>
@@ -239,6 +241,64 @@ theorem idealStep_complete_with (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
         rw [sideFlag_sideVals_none hh] at hf
         exact absurd hf.symm one_ne_zero_Q
       | some d => rw [(hchecks hp).2 d hh, sideHacc_sideVals_some hh]
+
+/-- **Each kind's ideal step circuit of variant R is complete for layouts that are given
+certificates** (`VariantR.StepCompleteWith`, with nothing asked of the certificates), the layout
+of certificates `C` writing the columns `openCols C`: for DR-008's sponge, a cap below `q`, a
+compiled step with the tower's coordinates, rows and columns that fit with the block's, and a
+lane layout that encodes the prover's assignment of every step. No opening is chosen: the
+refresh circuit's columns hold what the handed certificate opens. -/
+theorem idealStep_complete_with (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
+    (hc : TowerCoords Z) (kind : CircuitKind)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hE : ∀ (C : ∀ k, 𝐑.Cert k) inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
+      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
+      (𝐗).LaneEncodes kind
+        ((rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C)
+          kind).write inp out)) :
+    𝐑.StepCompleteWith kind
+      (fun C => rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C)
+        kind)
+      fun _ _ => True := by
+  intro C inp₀ out₀ hb₀ hsucc hkind _ hstmt
+  exact rstep_complete_of G 𝐈 lays words Z S hold hX hcap (openCols G 𝐈 lays words Z S hold C)
+    kind (Checked := fun k St => 𝐑.stmt (C k) = St)
+    (fun inp out hb hchk => openSides_fill X h8 G lays words Z S hold hX hc C kind inp out hb hchk)
+    hR hC (hE C) inp₀ out₀ hb₀ hsucc hkind hstmt
+
+/-- **Each kind's ideal layout of variant R reads back what the layout of given certificates
+writes**, at an input and output that the circuit binds and serves with both depths below `q`,
+when past the base step a refresh circuit exports the statement of the given certificate of the
+kind it refreshes. The reading is that of every layout `rStepLayout`, whatever its columns. -/
+theorem idealStep_reads_with (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : TowerCoords Z)
+    (kind : CircuitKind)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) :
+    𝐑.StepReadsWith kind
+      (fun C => rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C)
+        kind)
+      (rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold cols kind) := by
+  intro C inp out hb hsucc hkind hstmt hdep
+  refine rstep_reads_of G 𝐈 lays words Z S hold hX hcap (openCols G 𝐈 lays words Z S hold C) kind
+    (Checked := fun k St => 𝐑.stmt (C k) = St) (Given := fun _ _ => True) ?_
+    (fun inp out hb hchk => openSides_fill X h8 G lays words Z S hold hX hc C kind inp out hb hchk)
+    hR hC inp out hb hsucc hkind hstmt hdep ?_
+  · cases kind with
+    | light => exact lightSide_gives _ _
+    | refresh => exact idealRefreshSide_gives _ _ _ _ _ _
+  · intro hk hp
+    subst hk
+    have ht := idealRefreshSide_tells 𝐓 hc
+      (c := (stepInSlot (G .refresh)).width + 13 + 13)
+      (n := rStart (G .refresh) (𝐈 .refresh))
+      (env := rWriteEnv G 𝐈 lays words Z S hold (openCols G 𝐈 lays words Z S hold C)
+        .refresh inp out)
+      (o := certOpening G 𝐈 lays words Z S hold (C inp.running.1.schedule.previous)) (le_refl _)
+      (fun j _ => rInputEnv_mid _ _ _ _ j)
+    rw [openStmt_certOpening X h8 G lays words Z S hold hX, hstmt rfl hp] at ht
+    exact ht
 
 end Ideal
 

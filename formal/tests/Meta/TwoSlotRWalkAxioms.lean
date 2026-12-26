@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalk
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalkExplicit
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the extractor's walk on the honest claim of variant R -/
@@ -19,8 +19,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.tailSet_previous
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_back
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.start_follows
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.run_mem_trail
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_first
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_advance
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_run
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.extraction_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.runWith_mem_trailWith
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_firstWith
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_advanceWith
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_runWith
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.extractionWith_honest

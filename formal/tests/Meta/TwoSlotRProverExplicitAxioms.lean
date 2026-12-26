@@ -26,7 +26,9 @@ import tests.Meta.ExplicitAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon_explicit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rstep_complete_with
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.openStmt_certOpening
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.openSides_fill
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealStep_complete_with
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealStep_reads_with
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.idealScheme_complete_explicit
 
 #audit_explicit ProtogaLattice.Protocols.HashAccumulation.roundCoeffs

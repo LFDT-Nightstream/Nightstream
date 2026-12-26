@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 644 targets in 97 test modules.
-- 617 depend on: choice, Quot.sound, propext.
+- 647 targets in 97 test modules.
+- 620 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -124,6 +124,7 @@ These targets have no test theorem closing them without additional premises.
 - `CertTagsR.AtDeployed` (tests.V1R.CertTagsR)
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRTransferPremises.V1RDeployedKnowledgeSound` (tests.V1R.TwoSlotRTransferPremises)
 - `TwoSlotRVerifier.RKeyedVerifierCalls` (tests.V1R.TwoSlotRVerifier)
 - `TwoSlotRVerifier.RKeyedVerifierTerms` (tests.V1R.TwoSlotRVerifier)
@@ -153,6 +154,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotIdealNonVacuity.toyLast` states `TwoSlotIdealNonVacuity.toyRel` given `h (Eq)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRSteps.RStepFits.mono` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), hr (LE.le), hc (LE.le)`.
 - `TwoSlotRVerifier.rKeyedVerifierCalls_of` states `TwoSlotRVerifier.RKeyedVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
 - `TwoSlotRVerifier.rKeyedVerifierTerms_of` states `TwoSlotRVerifier.RKeyedVerifierTerms` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
@@ -1155,6 +1157,9 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `V1RCommitLower` | `v1RCommitLower` | choice, Quot.sound, propext |  | `f395a95db2d7020d` | **A computation of `k` commitments of variant R makes at least `k n` calls** when the words have `n` rows each and all the rows differ in their first 12 elements, in the fresh tree and in an accumulator's tree, at the certificate tags of the parameter words. |
 | `V1RCommitLowerAll` | `v1RCommitLowerAll` | choice, Quot.sound, propext |  | `07ed4127d9479243` | **A computation of `k` commitments of variant R makes every call of every row's hash and one call for every node above a row**: at least `k (6 n + N)` calls in the fresh tree and `k (n + N)` in an accumulator's, with `N = Σ_{l < 16} ⌈n / 3^(l+1)⌉`, when the words have `n ≤ 3^16` rows each, all the rows differ in their first 12 elements and from the zero row there, and `k ≤ 2^200`, at the certificate tags of the parameter words. |
+| `V1RCommitLowerAllMet` | `v1RCommitLowerAllMet` | choice, Quot.sound, propext |  | `db58812af18a8b4a` | **The hypotheses of `V1RCommitLowerAll` hold together for some words**: for every `k ≤ 2^63` and every `n ≤ 3^16` there are `k` words of `n` rows of the fresh tree, and `k` of an accumulator's tree, whose rows all differ in their first 12 elements and differ there from the zero row. |
+| `V1RCommitLowerAllMetAt` | `v1RCommitLowerAllMetAt`, for its parameters | choice, Quot.sound, propext |  | `1dd428e9914d82b1` | The statement of `V1RCommitLowerAllMet` at five tags. |
+| `V1RCommitTight` | `v1RCommitTight` | choice, Quot.sound, propext |  | `ec9d2857fe8b3e4d` | **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are `k` words of `3^16` rows of the fresh tree whose commitments are computed within `k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate tags of the parameter words. |
 | `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
 | `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
 
@@ -1284,7 +1289,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RTransferGives` | `v1RTransferGives` | choice, Quot.sound, propext |  | `ba07b2e65f65c0e4` | The statement of `V1RTransferGives`. |
+| `V1RTransferGives` | `v1RTransferGives` | choice, Quot.sound, propext |  | `ba07b2e65f65c0e4` | **What the open proposition buys at the deployed instance: exactly `V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 1,374,051, every encoding of claims, bound on the steps, pair of machine profiles and error, `OpenSecurity.two_slot_recursion_transfer` at the deployed v1 instance of variant R with nine children holds if and only if `V1RDeployedKnowledgeSound` does. |
 | `V1RTransferPremises` | `v1RTransferPremises` | choice, Quot.sound, propext |  | `0097de7475ffaa85` | **The seven hypotheses of `OpenSecurity.two_slot_recursion_transfer` hold together at the deployed v1 instance of variant R** with nine children, for every base list and every block that fits from row 1,374,051, with the one error `rStepError` for the compiled steps of all seeds. |
 
 ## `tests.V1R.TwoSlotRVerifier`

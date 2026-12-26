@@ -3556,7 +3556,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Reader.lean](ProtogaLattice/Proofs/Transcript/HashTree/Reader.lean): Reading a hash tree's leaves out of a trace of permutation queries
 * [Root.lean](ProtogaLattice/Proofs/Transcript/HashTree/Root.lean): Recomputing the root of a hash tree: its result, its calls and its trace
 * [RootCount.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootCount.lean): A commitment's leaf calls and node calls, counted
-* [RootDistinct.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootDistinct.lean): Every leaf call and every node call of a commitment is counted
+* [RootDistinct.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootDistinct.lean): A commitment's leaf calls and node calls, counted once for each content
 * [RootLower.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootLower.lean): How few calls compute a tree's root
 * [RootSensitive.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootSensitive.lean): A root is sensitive at every call it makes on a collision-free oracle
 * [Stable.lean](ProtogaLattice/Proofs/Transcript/HashTree/Stable.lean): The word under a root does not change once the root is fixed

@@ -151,14 +151,14 @@ theorem v1RCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
   ⟨fun lat z0 ωs valid short =>
       (rScheme_run 9 nine_children params seed circuits B T _ (rLays spans) words
         Params.TwoSlot.fits_nine (Duplex.poseidonZ Q) lat _
-        (rDeployedComplete params seed circuits B T spans words fits) z0 ωs valid short).1,
+        (rDeployedCompleteAt params seed T circuits B spans words fits) z0 ωs valid short).1,
     rClaimCalls 9 nine_children params seed circuits B T _ (rLays spans) words⟩
 
 /-- **Completeness of deployed variant R with 9 children on Poseidon2.** The instance is rank 17, a
 key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
 `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a
-certificate on Poseidon2. Take any parameter list and seed, with the certificate tags of the list
-(`rCertTags`), and a block that fits with its spans from row 1,374,051 and column 1,445,848.
+certificate on Poseidon2. Take any base list and seed, at the deployed words and tags (`rWords`,
+`rCertTags`), and a block that fits with its spans from row 1,374,051 and column 1,445,848.
 
 * For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
   the honest prover's claim. The honest prover's certificates are those of the compiled step's
@@ -216,7 +216,7 @@ theorem v1RBridgeAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     fun fits lat z0 ωs valid short bound hbound =>
       (rScheme_run 9 nine_children params seed circuits B T _ (rLays spans) words
         Params.TwoSlot.fits_nine (Duplex.poseidonZ Q) lat _
-        (rDeployedComplete params seed circuits B T spans words fits) z0 ωs valid short).2
+        (rDeployedCompleteAt params seed T circuits B spans words fits) z0 ωs valid short).2
         bound hbound⟩
 
 /-- **The certificate-checking final verifier on the deployed scheme with 9 children, at

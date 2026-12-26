@@ -107,6 +107,23 @@ theorem rStepFits_chain_ten :
 
 /-! ## The step circuits with 10 children -/
 
+/-- The statement of `RDeployedSoundTen` at a parameter list, a seed and any five tags. -/
+def RDeployedSoundTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 1392643 + B.rows.length ≤ 2 ^ 26 →
+    ∀ kind, (rScheme 10 ten_children params seed circuits B T
+        (rSideGadgets 10 params seed circuits B T) lays words).StepSound kind
+      (rDeployedLayout 10 ten_children params seed circuits B T lays words kind)
+      ((rScheme 10 ten_children params seed circuits B T
+        (rSideGadgets 10 params seed circuits B T) lays words).Certified (Duplex.poseidonZ Q))
+
+theorem rDeployedSoundTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RDeployedSoundTenAt params seed T :=
+  fun circuits B lays words hR kind =>
+    rDeployed_sound 10 ten_children params seed circuits B T lays words
+      (rDeployed_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind
+
 /-- **Both deployed step circuits of variant R with 10 children are sound for their layouts**,
 under any lane layouts, for every block whose rows from row 1,392,643 end within `2^26`
 (`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a
@@ -122,19 +139,30 @@ that the final verifier runs on the last accumulator.
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def RDeployedSoundTen : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1392643 + B.rows.length ≤ 2 ^ 26 →
-    ∀ kind, (rScheme 10 ten_children params seed circuits B T
-        (rSideGadgets 10 params seed circuits B T) lays words).StepSound kind
-      (rDeployedLayout 10 ten_children params seed circuits B T lays words kind)
-      ((rScheme 10 ten_children params seed circuits B T
-        (rSideGadgets 10 params seed circuits B T) lays words).Certified (Duplex.poseidonZ Q))
+  AtDeployed RDeployedSoundTenAt
 
-theorem rDeployedSoundTen : RDeployedSoundTen :=
-  fun params seed circuits B T lays words hR kind =>
-    rDeployed_sound 10 ten_children params seed circuits B T lays words
-      (rDeployed_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind
+theorem rDeployedSoundTen : RDeployedSoundTen := fun _ _ =>
+  rDeployedSoundTenAt _ _ _
+
+/-- The statement of `RDeployedCompleteTen` at a parameter list, a seed and any five tags. -/
+def RDeployedCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
+    RStepFits 1392643 1465654 B spans →
+    ∀ kind, (rScheme 10 ten_children params seed circuits B T
+        (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words).StepComplete kind
+      (rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words kind)
+      ((rScheme 10 ten_children params seed circuits B T
+        (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words).Certified
+          (Duplex.poseidonZ Q))
+
+theorem rDeployedCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RDeployedCompleteTenAt params seed T :=
+  fun circuits B spans words fits kind =>
+    rDeployed_complete 10 ten_children params seed circuits B T
+      (rDeployed_refresh_ten params seed circuits B T).2
+      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans words
+      fits kind
 
 /-- **Both deployed step circuits of variant R with 10 children are complete for their
 layouts**, on the span layouts `rLaysTen`, for every block that fits with its spans from row
@@ -148,22 +176,10 @@ CCS and that the lane layout encodes.
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def RDeployedCompleteTen : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
-    ∀ kind, (rScheme 10 ten_children params seed circuits B T
-        (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words).StepComplete kind
-      (rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words kind)
-      ((rScheme 10 ten_children params seed circuits B T
-        (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words).Certified
-          (Duplex.poseidonZ Q))
+  AtDeployed RDeployedCompleteTenAt
 
-theorem rDeployedCompleteTen : RDeployedCompleteTen :=
-  fun params seed circuits B T spans words fits kind =>
-    rDeployed_complete 10 ten_children params seed circuits B T
-      (rDeployed_refresh_ten params seed circuits B T).2
-      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans words
-      fits kind
+theorem rDeployedCompleteTen : RDeployedCompleteTen := fun _ _ =>
+  rDeployedCompleteTenAt _ _ _
 
 /-! ## The claims with 10 children -/
 
@@ -190,14 +206,14 @@ theorem v1RCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
   ⟨fun lat z0 ωs valid short =>
       (rScheme_run 10 ten_children params seed circuits B T _ (rLaysTen spans) words
         Params.TwoSlot.fits_ten (Duplex.poseidonZ Q) lat _
-        (rDeployedCompleteTen params seed circuits B T spans words fits) z0 ωs valid short).1,
+        (rDeployedCompleteTenAt params seed T circuits B spans words fits) z0 ωs valid short).1,
     rClaimCalls 10 ten_children params seed circuits B T _ (rLaysTen spans) words⟩
 
 /-- **Completeness of deployed variant R with 10 children on Poseidon2.** The instance is rank 17, a
 key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
 `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a
-certificate on Poseidon2. Take any parameter list and seed, with the certificate tags of the list
-(`rCertTags`), and a block that fits with its spans from row 1,392,643 and column 1,465,654.
+certificate on Poseidon2. Take any base list and seed, at the deployed words and tags (`rWords`,
+`rCertTags`), and a block that fits with its spans from row 1,392,643 and column 1,465,654.
 
 * For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
   the honest prover's claim. The honest prover's certificates are those of the compiled step's
@@ -256,7 +272,7 @@ theorem v1RBridgeTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     fun fits lat z0 ωs valid short bound hbound =>
       (rScheme_run 10 ten_children params seed circuits B T _ (rLaysTen spans) words
         Params.TwoSlot.fits_ten (Duplex.poseidonZ Q) lat _
-        (rDeployedCompleteTen params seed circuits B T spans words fits) z0 ωs valid short).2
+        (rDeployedCompleteTenAt params seed T circuits B spans words fits) z0 ωs valid short).2
         bound hbound⟩
 
 /-- **The certificate-checking final verifier on the deployed scheme with 10 children, at
@@ -321,7 +337,7 @@ theorem v1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : 
 
 /-- **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The
 reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
-parameter list, seed, circuits and lane words, with the certificate tags of the list (`rCertTags`),
+base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
 and every `n < q`, the deployed final verifier of variant R with 10 children accepts on Poseidon2
 the claim of the honest prover of `V1RCompleteTen` for a valid run of `n` steps, which the statement
 names with its initial state and witnesses, on every choice of lattice layouts. A run of 66 steps
@@ -340,7 +356,9 @@ end ProtogaLattice.Tests.TwoSlotRTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployed_refresh_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rTen_growth
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rStepFits_chain_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedSoundTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedSoundTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedCompleteTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedCompleteTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RCompleteTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RCompleteTen

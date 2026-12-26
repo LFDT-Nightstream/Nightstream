@@ -273,7 +273,7 @@ checks none. The final verifier `IdealAccepts` is given each kind's certificates
 their statements open the kind's export digest, and checks each of at most `bound kind` of them
 and the tail certificate on the permutation `σ`.
 
-Take any parameter list, seed and lane layouts, with the certificate tags of the list (`rCertTags`),
+Take any base list, seed and lane layouts, at the deployed words and tags (`rWords`, `rCertTags`),
 and a block whose rows from row 314,309 end within `2^26`. For every adversary of at most `n ≤ 2^64`
 forward and backward queries to `σ` and every bound of at most `2^49` exported certificates a kind:
 
@@ -355,8 +355,8 @@ theorem v1RIdealCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) 
         (by norm_num) (by norm_num) spans words fits O) z0 ωs valid short).2 bound hbound
 
 /-- **The ideal final verifier of variant R with 9 children accepts the honest prover on every
-function on the sponge's states**, so on every permutation. Take any parameter list and seed, with
-the certificate tags of the list (`rCertTags`), and a block that fits the ideal circuits with its
+function on the sponge's states**, so on every permutation. Take any base list and seed, at the
+deployed words and tags (`rWords`, `rCertTags`), and a block that fits the ideal circuits with its
 spans from row 314,309 and column 330,810. For every valid run of fewer than `q` steps and every
 function `O`, the ideal final verifier accepts on `O` the honest prover's claim with its
 certificates, at every bound that is at least each kind's number of refresh folds among the run's `n
@@ -410,8 +410,8 @@ theorem v1RIdealNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1Tags
 
 /-- **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.** The
 reference block fits the ideal circuits on its `field` spans from row 314,309 and column 330,810,
-and for every parameter list, seed, circuits and lane words, with the certificate tags of the list
-(`rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal
+and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`,
+`rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal
 final verifier of variant R with 9 children accepts on `σ`, at the bound of `2^49` exported
 certificates a kind, the claim of the honest prover of `V1RIdealComplete` for a valid run of `n`
 steps, which the statement names with its initial state and witnesses, on every choice of lattice

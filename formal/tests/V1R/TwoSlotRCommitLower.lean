@@ -92,10 +92,10 @@ the permutations only, and the bound says nothing of them. -/
 def V1RCommitLower : Prop :=
   AtDeployed fun _ _ T => V1RCommitLowerAt T
 
-theorem v1RCommitLower : V1RCommitLower := fun params _ =>
+theorem v1RCommitLower : V1RCommitLower := fun _ _ =>
   v1RCommitLowerAt _
-    (fun h => absurd (certRoot_injective five_lt_modulus params h) (by decide))
-    (fun h => absurd (certRoot_injective five_lt_modulus params h) (by decide))
+    (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
+    (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
 
 /-- Within `2^64` calls a computation of the kind of `V1RCommitLower`, right on every function
 and with forward queries only, returns at most `2^39` commitments to words of `2^25` rows that

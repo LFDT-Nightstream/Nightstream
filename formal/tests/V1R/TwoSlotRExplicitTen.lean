@@ -78,9 +78,9 @@ theorem v1RCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T : V1
       lat z0 ωs valid short
 
 /-- **Completeness of deployed variant R with 10 children on Poseidon2, for the honest prover as a
-function.** The instance is that of `V1RCompleteTen`. Take any parameter list and seed, with the
-certificate tags of the list (`rCertTags`), and a block that fits with its spans from row 1,392,643
-and column 1,465,654. For every valid run of fewer than `q` steps, the deployed final verifier on
+function.** The instance is that of `V1RCompleteTen`. Take any base list and seed, at the deployed
+words and tags (`rWords`, `rCertTags`), and a block that fits with its spans from row 1,392,643 and
+column 1,465,654. For every valid run of fewer than `q` steps, the deployed final verifier on
 Poseidon2 accepts the claim with the final proof `rProveAt` of the run.
 
 `rProveAt` picks no certificate and no witness column among those that exist: each certificate
@@ -127,8 +127,8 @@ theorem v1RIdealCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T
 
 /-- **The ideal final verifier of variant R with 10 children accepts the honest prover as a
 function, on every function on the sponge's states**, so on every permutation. The instance is that
-of `V1RIdealCompleteTen`. Take any parameter list and seed, with the certificate tags of the list
-(`rCertTags`), and a block that fits the ideal circuits with its spans from row 332,901 and column
+of `V1RIdealCompleteTen`. Take any base list and seed, at the deployed words and tags (`rWords`,
+`rCertTags`), and a block that fits the ideal circuits with its spans from row 332,901 and column
 350,616. For every valid run of fewer than `q` steps and every function `O`, the ideal final
 verifier accepts on `O` the claim with the final proof `rProveIdealAt` of the run, at every bound
 that is at least each kind's number of refresh folds among the run's `n − 1` folds.
@@ -177,10 +177,10 @@ theorem v1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) 
 
 /-- **The hypotheses of `V1RIdealCompleteExplicitTen` hold together and its conclusion is not
 empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
-column 350,616. For every parameter list, seed, circuits and lane words, with the certificate tags
-of the list (`rCertTags`), every function `O` on the sponge's states, so every permutation, and
-every `n ≤ 65 · 2^49`, there are an initial state and witnesses of a valid run of `n` steps such
-that, for every choice of lattice layouts,
+column 350,616. For every base list, seed, circuits and lane words, at the deployed words and tags
+(`rWords`, `rCertTags`), every function `O` on the sponge's states, so every permutation, and every
+`n ≤ 65 · 2^49`, there are an initial state and witnesses of a valid run of `n` steps such that, for
+every choice of lattice layouts,
 
 * the ideal final verifier of variant R with 10 children accepts on `O`, at the bound of `2^49`
   exported certificates a kind, the claim with the final proof `rProveIdealAt` of the run;
@@ -226,7 +226,7 @@ theorem v1RCompleteExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt
 
 /-- **The hypotheses of `V1RCompleteExplicitTen` hold together and its conclusion is not empty.**
 The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
-parameter list, seed, circuits and lane words, with the certificate tags of the list (`rCertTags`),
+base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
 and every `n < q`, there are an initial state and witnesses of a valid run of `n` steps whose claim
 with the final proof `rProveAt`, on every choice of lattice layouts, the deployed final verifier of
 variant R with 10 children accepts on Poseidon2. The run is of the reference application `chainApp`,
@@ -274,9 +274,9 @@ theorem v1RIdealHonestTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
       rIdealFits_chain_ten
 
 /-- **An adversary of `V1RIdealSoundTen` within its query bound whose claim the ideal final verifier
-accepts on every permutation.** For every parameter list, seed, circuits and lane words, with the
-certificate tags of the list (`rCertTags`) there are an initial state and witnesses of a valid run
-of 66 steps of the reference application such that, for every choice of lattice layouts, there is a
+accepts on every permutation.** For every base list, seed, circuits and lane words, at the deployed
+words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a valid run of 66
+steps of the reference application such that, for every choice of lattice layouts, there is a
 computation `A` of the type that `V1RIdealSoundTen` quantifies over, with forward and backward
 queries to the permutation, such that
 
@@ -348,8 +348,8 @@ theorem v1RIdealHonestExtractsTenAt (params : List ℕ) (seed : List UInt8) (T :
 
 /-- **`V1RIdealSoundTen` at the honest adversary: on all but a `2^-54` share of the permutations the
 extractor returns a valid run or a collision of a fixed sponge, and the verifier accepts on all of
-them.** For every parameter list, seed, circuits and lane words, with the certificate tags of the
-list (`rCertTags`) there are an initial state and witnesses of a valid run of 66 steps of the
+them.** For every base list, seed, circuits and lane words, at the deployed words and tags
+(`rWords`, `rCertTags`) there are an initial state and witnesses of a valid run of 66 steps of the
 reference application such that, for every choice of lattice layouts, there is one computation `A`
 of at most 6,548,100,254,164 queries for which
 

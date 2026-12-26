@@ -13,8 +13,8 @@ its fit or if no run is valid. The conventions are those of `tests.Meta.NonVacui
   prover.
 * `V1RCompleteNonVacuous`: **the reference block fits, and for every number of steps `n < q`
   there is a valid run of `n` steps whose honest claim the deployed final verifier accepts on
-  Poseidon2**, for every parameter list, seed, circuits and lane words, with the certificate
-  tags of the list (`rCertTags`).
+  Poseidon2**, for every base list, seed, circuits and lane words, at the deployed words and
+  tags (`rWords`, `rCertTags`).
 * `refreshCount_r`: a run of 66 steps has one refresh fold, and one of 65 steps has none.
 
 The accepted claims are on Poseidon2 as the certificates' permutation. Poseidon2 is a function
@@ -98,10 +98,10 @@ theorem v1RCompleteNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1T
   exact ⟨_, ωs, hlen, hrun, h⟩
 
 /-- **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The reference
-block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every parameter
-list, seed, circuits and lane words, with the certificate tags of the list (`rCertTags`), and every
-`n < q`, the deployed final verifier of variant R with 9 children accepts on Poseidon2 the claim of
-the honest prover of `V1RComplete` for a valid run of `n` steps, which the statement names with its
+block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every base list,
+seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n
+< q`, the deployed final verifier of variant R with 9 children accepts on Poseidon2 the claim of the
+honest prover of `V1RComplete` for a valid run of `n` steps, which the statement names with its
 initial state and witnesses, on every choice of lattice layouts. The prover's certificates are
 chosen among those that exist; `tests.V1R.TwoSlotRHonest` states the same for the prover as a
 function.

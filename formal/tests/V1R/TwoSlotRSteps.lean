@@ -132,7 +132,8 @@ open ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
   ProtogaLattice.Exec ProtogaLattice.Exec.IVC
   ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
   ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
-  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.CertTagsR
+  ProtogaLattice.Tests.AccumulationCompiledR
   ProtogaLattice.Tests.AccVerifierR ProtogaLattice.Tests.AccVerifierCount
   ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.TwoSlotRInstance
 
@@ -337,6 +338,22 @@ end Complete
 def rLays (spans : List Span) : Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
   rSpanLays 126071 1445848 spans
 
+/-- The statement of `RDeployedSound` at a parameter list, a seed and any five tags. -/
+def RDeployedSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    ∀ kind, (rScheme 9 nine_children params seed circuits B T
+        (rSideGadgets 9 params seed circuits B T) lays words).StepSound kind
+      (rDeployedLayout 9 nine_children params seed circuits B T lays words kind)
+      ((rScheme 9 nine_children params seed circuits B T
+        (rSideGadgets 9 params seed circuits B T) lays words).Certified (Duplex.poseidonZ Q))
+
+theorem rDeployedSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RDeployedSoundAt params seed T := fun circuits B lays words hR kind =>
+  rDeployed_sound 9 nine_children params seed circuits B T lays words
+    (rDeployed_refresh params seed circuits B T).2 (by norm_num) (by omega) kind
+
 /-- **Both deployed step circuits of variant R with 9 children are sound for their layouts**,
 under any lane layouts, for every block whose rows from row 1,374,051 end within `2^26`
 (`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a
@@ -352,18 +369,29 @@ that the final verifier runs on the last accumulator.
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def RDeployedSound : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
-    ∀ kind, (rScheme 9 nine_children params seed circuits B T
-        (rSideGadgets 9 params seed circuits B T) lays words).StepSound kind
-      (rDeployedLayout 9 nine_children params seed circuits B T lays words kind)
-      ((rScheme 9 nine_children params seed circuits B T
-        (rSideGadgets 9 params seed circuits B T) lays words).Certified (Duplex.poseidonZ Q))
+  AtDeployed RDeployedSoundAt
 
-theorem rDeployedSound : RDeployedSound := fun params seed circuits B T lays words hR kind =>
-  rDeployed_sound 9 nine_children params seed circuits B T lays words
-    (rDeployed_refresh params seed circuits B T).2 (by norm_num) (by omega) kind
+theorem rDeployedSound : RDeployedSound := fun _ _ =>
+  rDeployedSoundAt _ _ _
+
+/-- The statement of `RDeployedComplete` at a parameter list, a seed and any five tags. -/
+def RDeployedCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
+    RStepFits 1374051 1445848 B spans →
+    ∀ kind, (rScheme 9 nine_children params seed circuits B T
+        (rSideGadgets 9 params seed circuits B T) (rLays spans) words).StepComplete kind
+      (rDeployedLayout 9 nine_children params seed circuits B T (rLays spans) words kind)
+      ((rScheme 9 nine_children params seed circuits B T
+        (rSideGadgets 9 params seed circuits B T) (rLays spans) words).Certified
+          (Duplex.poseidonZ Q))
+
+theorem rDeployedCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RDeployedCompleteAt params seed T :=
+  fun circuits B spans words fits kind =>
+    rDeployed_complete 9 nine_children params seed circuits B T
+      (rDeployed_refresh params seed circuits B T).2 (rDeployed_refresh params seed circuits B T).1
+      (by norm_num) (by norm_num) spans words fits kind
 
 /-- **Both deployed step circuits of variant R with 9 children are complete for their
 layouts**, on the span layouts `rLays`, for every block that fits with its spans from row
@@ -377,21 +405,10 @@ CCS and that the lane layout encodes.
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def RDeployedComplete : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1374051 1445848 B spans →
-    ∀ kind, (rScheme 9 nine_children params seed circuits B T
-        (rSideGadgets 9 params seed circuits B T) (rLays spans) words).StepComplete kind
-      (rDeployedLayout 9 nine_children params seed circuits B T (rLays spans) words kind)
-      ((rScheme 9 nine_children params seed circuits B T
-        (rSideGadgets 9 params seed circuits B T) (rLays spans) words).Certified
-          (Duplex.poseidonZ Q))
+  AtDeployed RDeployedCompleteAt
 
-theorem rDeployedComplete : RDeployedComplete :=
-  fun params seed circuits B T spans words fits kind =>
-    rDeployed_complete 9 nine_children params seed circuits B T
-      (rDeployed_refresh params seed circuits B T).2 (rDeployed_refresh params seed circuits B T).1
-      (by norm_num) (by norm_num) spans words fits kind
+theorem rDeployedComplete : RDeployedComplete := fun _ _ =>
+  rDeployedCompleteAt _ _ _
 
 end ProtogaLattice.Tests.TwoSlotRSteps
 
@@ -403,5 +420,7 @@ end ProtogaLattice.Tests.TwoSlotRSteps
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_ranged
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_complete
+#audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployedSoundAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployedSound
+#audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployedCompleteAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployedComplete

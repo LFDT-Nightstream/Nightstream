@@ -40,9 +40,9 @@ theorem rScheme_certRoots (children : ℕ) (hK : children + 1 < 2 ^ 32) (params 
     (rScheme children hK params seed circuits B T Ms lays words).certRoots kind = tagList T :=
   rfl
 
-/-- **The certificates' capacities of variant R are separated at the deployed tags.** Take any
-parameter list and seed, either number of children, any circuits, block, update of the side
-state, lane layouts and lane words, with the certificate tags of the parameter list. For each
+/-- **The certificates' capacities of variant R are separated at the deployed instance.** Take
+any base list and seed, either number of children, any circuits, block, update of the side
+state, lane layouts and lane words, at the parameter words `rWords` and their certificate tags. For each
 kind the five capacities of a certificate's hashes are pairwise different, none is
 `Duplex.rootOf` of a tag of another hash of the scheme (`VariantR.TagsSeparated`: the state
 hash, the lattice accumulator's digest, the pending, accumulator and export hashes and both
@@ -61,15 +61,14 @@ def V1RTagSeparation : Prop :=
         (rScheme children hK params seed circuits B T Ms lays words).TagsOffRoots
 
 theorem v1RTagSeparation : V1RTagSeparation :=
-  fun params seed children hK circuits B Ms lays words =>
+  fun base seed children hK circuits B Ms lays words =>
     ⟨fun kind =>
-        ⟨(rScheme_certRoots children hK params seed circuits B _ Ms lays words kind).symm ▸
-            rCertTags_nodup params,
-          fun c hc _ tag _ => rCertTags_off params c
-            ((rScheme_certRoots children hK params seed circuits B _ Ms lays words kind) ▸ hc)
-            tag⟩,
-      fun kind c hc tag => rCertTags_off params c
-        ((rScheme_certRoots children hK params seed circuits B _ Ms lays words kind) ▸ hc) tag⟩
+        ⟨(rScheme_certRoots children hK _ seed circuits B _ Ms lays words kind).symm ▸
+            rCertTags_nodup (rWords base seed),
+          fun c hc _ tag _ => rCertTags_off (rWords base seed) c
+            ((rScheme_certRoots children hK _ seed circuits B _ Ms lays words kind) ▸ hc) tag⟩,
+      fun kind c hc tag => rCertTags_off (rWords base seed) c
+        ((rScheme_certRoots children hK _ seed circuits B _ Ms lays words kind) ▸ hc) tag⟩
 
 end ProtogaLattice.Tests.TwoSlotRTagSeparation
 

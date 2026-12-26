@@ -171,9 +171,10 @@ seed's share of each tag: no theorem here bounds how many seeds have one tag und
 and a table of collisions pays one entry a tag. A machine that guesses may win, so nothing is
 claimed at `δ = 0`. For a family that does not meet the first hypothesis the proposition says
 nothing: with tags that do not depend on the seed, one collision in the control wins on every
-seed. No instance here puts a seed in its parameter words (`rTwoSlot` leaves them free), and a
-deployment that fixes its words is one seed of this experiment, so the bound is an average over
-seeds and not a statement about that deployment. The proposition is unproved for every profile
+seed. The deployed v1 instance is a family of this form: its parameter words are a base list
+and then its seed's bytes (`AtDeployed` in `tests/V1R/CertTagsR.lean`). A deployment that fixes
+its seed is one seed of this experiment, so the bound is an average over seeds and not a
+statement about that deployment. The proposition is unproved for every profile
 and every `δ` below one, and no theorem derives from it the hypothesis of
 `VariantR.ideal_history_trace`. -/
 def two_slot_ideal_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
@@ -236,7 +237,8 @@ Without the second hypothesis the proposition would hold for a reason that is no
 with `w = 0` every two different inputs of the state hash collide, and an extractor that
 prints two of them is right on every seed. `V1RTransferPremises`
 (`tests/V1R/TwoSlotRTransferPremises.lean`) proves that the seven hypotheses hold together at
-the seed-keyed v1 instance with one `err` for all seeds, so the proposition is not empty there.
+the deployed v1 instance, which its seed keys, with one `err` for all seeds, so the proposition
+is not empty there.
 That is a fact about the hypotheses. It does not prove the proposition and nothing assumes it.
 
 This is the standard heuristic step of recursive proof composition. It cannot be proved in the
@@ -268,8 +270,8 @@ to it: at an `err` of one or more it holds of every compiled step, so the conten
 them: a decoder chosen with the seed can read one string as an accepted claim with no valid
 run wherever one exists, so the proposition has meaning only for encodings that one machine
 computes. For a family that does not meet the first hypothesis the proposition says nothing.
-No instance here puts a seed in its parameter words, and a deployment that fixes its words is
-one seed of this experiment.
+The deployed v1 instance meets it, and a deployment that fixes its seed is one seed of this
+experiment.
 
 The proposition is a knowledge assumption and not a falsifiable one: it asserts an extractor
 for every machine. The hypotheses on sizes of `VariantR.ideal_knowledgeSound_trace` are not

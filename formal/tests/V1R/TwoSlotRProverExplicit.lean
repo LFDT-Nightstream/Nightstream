@@ -570,9 +570,9 @@ theorem v1RCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
       z0 ωs valid short
 
 /-- **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as a
-function.** The instance is that of `V1RComplete`. Take any parameter list and seed, with the
-certificate tags of the list (`rCertTags`), and a block that fits with its spans from row 1,374,051
-and column 1,445,848. For every valid run of fewer than `q` steps, the deployed final verifier on
+function.** The instance is that of `V1RComplete`. Take any base list and seed, at the deployed
+words and tags (`rWords`, `rCertTags`), and a block that fits with its spans from row 1,374,051 and
+column 1,445,848. For every valid run of fewer than `q` steps, the deployed final verifier on
 Poseidon2 accepts the claim with the final proof `rProve` of the run.
 
 `rProve` picks no certificate and no witness column among those that exist: each certificate is
@@ -620,8 +620,8 @@ theorem v1RIdealCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : 
 
 /-- **The ideal final verifier of variant R with 9 children accepts the honest prover as a function,
 on every function on the sponge's states**, so on every permutation. The instance is that of
-`V1RIdealComplete`. Take any parameter list and seed, with the certificate tags of the list
-(`rCertTags`), and a block that fits the ideal circuits with its spans from row 314,309 and column
+`V1RIdealComplete`. Take any base list and seed, at the deployed words and tags (`rWords`,
+`rCertTags`), and a block that fits the ideal circuits with its spans from row 314,309 and column
 330,810. For every valid run of fewer than `q` steps and every function `O`, the ideal final
 verifier accepts on `O` the claim with the final proof `rProveIdeal` of the run, at every bound that
 is at least each kind's number of refresh folds among the run's `n − 1` folds.

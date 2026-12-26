@@ -15,8 +15,9 @@ No step folds the lane, so it is not held to a step circuit's budget.
 * `closeLaneWidth`, `closeLaneHeight`, `closeLaneFC_sized`: **the closing lane's size.**
 * `closeLane_r`: at variant R's sizes the lane is `95,472 + 5,712 tq` columns and
   `95,631 + 5,756 tq` rows, with 17 permutation calls a path.
-* `closeLane_r_132`, `closeLane_r_140`: 849,456 columns and 855,423 rows at 132 openings a
-  kind, and 895,152 and 901,471 at 140: below `2^20` of each.
+* `closeLane_r_132`, `closeLane_r_134`, `closeLane_r_140`: 849,456 columns and 855,423 rows at
+  132 openings a kind, 860,880 and 866,935 at 134, and 895,152 and 901,471 at 140: below `2^20`
+  of each.
 -/
 
 namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
@@ -247,6 +248,16 @@ theorem closeLane_r_132 (ha : T.arity = 3) (hw : T.width = 4) (hd : T.digest = 4
       closeLaneHeight T 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 132 = 855423 ∧
       855423 < 2 ^ 20 := by
   obtain ⟨hw', hh'⟩ := closeLane_r T ha hw hd 132
+  rw [hw', hh']
+  norm_num
+
+/-- **The closing lane with 134 openings a kind**, the direct close's count
+(`directClosePositions`): 860,880 columns and 866,935 rows, below `2^20` of each. -/
+theorem closeLane_r_134 (ha : T.arity = 3) (hw : T.width = 4) (hd : T.digest = 4) :
+    closeLaneWidth T 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 134 = 860880 ∧
+      closeLaneHeight T 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 134 = 866935 ∧
+      866935 < 2 ^ 20 := by
+  obtain ⟨hw', hh'⟩ := closeLane_r T ha hw hd 134
   rw [hw', hh']
   norm_num
 

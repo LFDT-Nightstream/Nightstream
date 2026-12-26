@@ -53,6 +53,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pathCalls_r
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r_132
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r_134
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_r_140
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stateOpens_stateHash
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pendOpens_chainDigest

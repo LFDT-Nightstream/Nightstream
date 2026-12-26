@@ -202,6 +202,7 @@ import ProtogaLattice.Proofs.Transcript.HashTree.RootDistinct
 import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
 import ProtogaLattice.Proofs.Transcript.HashTree.RootSensitive
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalk
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete

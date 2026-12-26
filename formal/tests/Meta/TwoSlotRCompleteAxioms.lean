@@ -18,6 +18,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.latticeFold_honest
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.fold_books
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.first_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.advance_binds
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.advance_honest
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.run_honest
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.prove_honest

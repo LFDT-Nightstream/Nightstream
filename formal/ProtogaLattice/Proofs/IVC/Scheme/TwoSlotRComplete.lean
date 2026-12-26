@@ -31,8 +31,8 @@ hypothesis is what restricts `O`.
 * `entry_sat`, `commit_opens`, `out_commit`, `extension_hash`, `transition_of_fold`: a step
   instance satisfies its kind's system, the fresh instance of an assignment opens and carries
   its output state, and the augmented transition from its parts.
-* `latticeFold_honest`, `fold_books`, `first_honest`, `advance_honest`, `run_honest`,
-  `prove_honest`: **every step of the honest run satisfies its step circuit.**
+* `latticeFold_honest`, `fold_books`, `first_honest`, `advance_binds`, `advance_honest`,
+  `run_honest`, `prove_honest`: **every step of the honest run satisfies its step circuit.**
 * `tailSet_sat`, `length_tailSet_le`, `tailInputs_final`, `final_opens`, `final_short`,
   `final_checks`,
   `honest_accepts`: the final proof of an honest state is accepted.
@@ -433,23 +433,30 @@ theorem first_honest (hq : 1 < q) (ω : X.shape.Witness) (valid : X.valid z0 ω)
       sat := hsat
       out := (R.out_commit _ _).trans hout }
 
-include hb hsys hG hwidth hlay correct in
-/-- **A step of the honest prover keeps the invariant**: step `i ≥ 1` with `i + 1 < q` and a
-witness valid at `z_i`. The lattice fold is accepted. At a refresh fold the honest certificate
-over the pending instances with the folded one is accepted by the compiled verifier, because
-those instances satisfy their circuits, and its statement passes the refresh circuit's checks.
-So the selected circuit, complete for its layout, writes an assignment that satisfies it. -/
-theorem advance_honest {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 i)
-    (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.valid ps.zi ω) :
-    (R.advance H G lay O z0 i ps ω).Honest R O C₀ lat z0 (i + 1) := by
-  obtain ⟨accepted, opens⟩ := R.latticeFold_honest correct h.opens h.tracks.kind h.fresh
-  have hsched := R.latticeFold_schedule H ps
+include hsys hG hwidth correct in
+/-- **The selected circuit binds the honest step's input and output**: at step `i ≥ 1` from an
+honest state with a witness valid at `z_i`, the input with the honest lattice fold's proof and
+the honest fold's statement, and the output with `U_{i+1}` and its state hash, are bound by the
+circuit that the schedule selects; and at a refresh fold the statement is certified on `O`. -/
+theorem advance_binds {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 i)
+    (hi : 1 ≤ i) (ω : X.shape.Witness) (valid : X.valid ps.zi ω) :
+    R.Binds (ps.running.1.schedule.kind X.cap)
+        ⟨X.ppElems, i, z0, ps.zi, ps.running, ps.fresh, ω,
+          ((R.latticeFold H ps).1, (R.fold G O ps).1)⟩
+        ⟨X.F ps.zi ω,
+          ((R.latticeFold H ps).2.1,
+            R.next ps.running.1 ps.running.2 ps.fresh (R.fold G O ps).1),
+          R.stateHash ⟨X.ppElems, i + 1, z0, X.F ps.zi ω,
+            ((R.latticeFold H ps).2.1,
+              R.next ps.running.1 ps.running.2 ps.fresh (R.fold G O ps).1)⟩⟩ ∧
+      (ps.running.1.schedule.kind X.cap = .refresh →
+        R.Certified O ps.running.1.schedule.previous (R.fold G O ps).1) := by
+  obtain ⟨accepted, -⟩ := R.latticeFold_honest correct h.opens h.tracks.kind h.fresh
   have hentry : (R.steps ps.running.1.schedule.previous).step.system.Sat
       (R.entryOf ps.running.1.schedule.previous ps.z).1
       (R.entryOf ps.running.1.schedule.previous ps.z).2 := by
     have hfresh := R.entry_sat hsys ps.fresh.kind h.one h.sat
     rwa [h.tracks.kind] at hfresh
-  have hbooks := R.fold_books hG h.books hentry
   have hchk : ps.running.1.schedule.kind X.cap = .refresh →
       R.RefreshChecks ps.running ps.fresh (R.fold G O ps).1 ∧
         R.Certified O ps.running.1.schedule.previous (R.fold G O ps).1 := fun hk => by
@@ -475,8 +482,28 @@ theorem advance_honest {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ la
     valid rfl (by dsimp only [Input.next]) hi h.out accepted rfl
   have hbinds := R.binds_of_transition (kind := ps.running.1.schedule.kind X.cap) htr
     (fun _ => rfl) fun hk _ => (hchk hk).1
+  exact ⟨hbinds, fun hk => (hchk hk).2⟩
+
+include hb hsys hG hwidth hlay correct in
+/-- **A step of the honest prover keeps the invariant**: step `i ≥ 1` with `i + 1 < q` and a
+witness valid at `z_i`. The lattice fold is accepted. At a refresh fold the honest certificate
+over the pending instances with the folded one is accepted by the compiled verifier, because
+those instances satisfy their circuits, and its statement passes the refresh circuit's checks.
+So the selected circuit, complete for its layout, writes an assignment that satisfies it. -/
+theorem advance_honest {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 i)
+    (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.valid ps.zi ω) :
+    (R.advance H G lay O z0 i ps ω).Honest R O C₀ lat z0 (i + 1) := by
+  obtain ⟨accepted, opens⟩ := R.latticeFold_honest correct h.opens h.tracks.kind h.fresh
+  have hsched := R.latticeFold_schedule H ps
+  have hentry : (R.steps ps.running.1.schedule.previous).step.system.Sat
+      (R.entryOf ps.running.1.schedule.previous ps.z).1
+      (R.entryOf ps.running.1.schedule.previous ps.z).2 := by
+    have hfresh := R.entry_sat hsys ps.fresh.kind h.one h.sat
+    rwa [h.tracks.kind] at hfresh
+  have hbooks := R.fold_books hG h.books hentry
+  obtain ⟨hbinds, hcert⟩ := R.advance_binds hsys hG hwidth correct h hi ω valid
   obtain ⟨h0, hsat, hout, -, henc⟩ := hlay _ _ _ hbinds hlt (Or.inr rfl)
-    fun hk _ => (hchk hk).2
+    fun hk _ => hcert hk
   dsimp only at hout
   obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
   exact

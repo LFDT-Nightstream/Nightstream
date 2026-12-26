@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyTerms
 import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
 import tests.Meta.AxiomAudit
 
@@ -38,6 +38,21 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.run_keyedVerifierM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_keyedVerifierM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_keyedVerifierM
+#audit_axioms ProtogaLattice.Exec.Circuit.Lin.length_cols_le
+#audit_axioms ProtogaLattice.Exec.Circuit.Lin.length_cells_le
+#audit_axioms ProtogaLattice.Exec.Circuit.length_linRows_le
+#audit_axioms ProtogaLattice.Exec.Circuit.sum_cellBound_forms
+#audit_axioms ProtogaLattice.Exec.Circuit.length_ccsWords_compile_le
+#audit_axioms ProtogaLattice.Exec.Circuit.cellBound_append
+#audit_axioms ProtogaLattice.Exec.Circuit.cellBound_linkRows
+#audit_axioms ProtogaLattice.Exec.Circuit.Row.cellBound_shift
+#audit_axioms ProtogaLattice.Exec.Circuit.cellBound_map_shift
+#audit_axioms ProtogaLattice.Exec.Circuit.length_ccsWords_linkedCCS_le
+#audit_axioms ProtogaLattice.Exec.Circuit.Lin.cellBound_place_le
+#audit_axioms ProtogaLattice.Exec.Circuit.Row.cellBound_place_le
+#audit_axioms ProtogaLattice.Exec.Circuit.cellBound_assemble_le
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cs_rStepIVC
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.length_ccsWords_rStepIVC_le
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.extendOnCube_eq
 #audit_axioms ProtogaLattice.RoK.OracleComp.Computes.card_le_of_sensitive
 #audit_axioms ProtogaLattice.RoK.Duplex.gate_of

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
+import ProtogaLattice.Proofs.Transcript.HashTree.RootCount
 import tests.V1R.AccumulationCompiledR
 import tests.V1R.AccVerifierCount
 
@@ -23,15 +23,23 @@ alone, or on a share of them, or that asks the inverse, is outside it.
   in an accumulator's tree, when the tree's leaf and node tags differ. One word of `2^25` such
   rows is at least 33,554,432 calls, and `2^64` calls of a computation of that kind return at
   most `2^39` such commitments (`rCommitReach`).
+* `V1RCommitLowerAll`: **such a computation makes at least `k (6 n + N)` calls in the fresh
+  tree and `k (n + N)` in an accumulator's**, with `N = Σ_{l < 16} ⌈n / 3^(l+1)⌉` the nodes that
+  have a row below them, when the rows also differ in their first 12 elements from the zero row
+  that pads a word and `k ≤ 2^200`. That is every call of every row's hash and one call a node.
+  At `n = 3^16` the two bounds are 279,803,686 and 64,570,081 a word, the counts of
+  `rCommitCalls`, and at `n = 2^25` they are 218,103,818 and 50,331,658 (`rCommitLowerAll_values`).
 * `V1RCommitZero`: the commitment to the zero word of any length is computed within 22 calls in
   the fresh tree and 17 in an accumulator's tree, against the 279,803,686 and 64,570,081 of
   `rCommitCalls`.
 
 What this leaves. The lower bound is for commitments whose rows all differ in their first 12
 elements, a hypothesis on the words and not a property of every run: `V1RCommitZero` shows that
-the count of `rCommitCalls` is no lower bound without one. It counts one call a row: the later
-calls of a row's hash and the nodes' calls are not in it, so it is `2^25` against the
-344,373,767 of `rCommitCalls` for the two commitments of a certificate. No theorem here bounds
+the count of `rCommitCalls` is no lower bound without one. `V1RCommitLowerAll` counts the rows' calls and the
+calls of the nodes above a row and no call of a node over padding alone: the padding rows are
+equal, so the nodes over them are one content a level. It asks in addition that no row has the
+zero row's first 12 elements, and no theorem here gives its count without that. No theorem here
+bounds
 the calls of a computation whose claim the final verifier accepts on a share of the
 permutations.
 -/
@@ -97,6 +105,103 @@ theorem v1RCommitLower : V1RCommitLower := fun _ _ =>
     (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
     (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
 
+theorem card_room {k : ℕ} (hk : k ≤ 2 ^ 200) :
+    k * Shape.nodeCount 3 16 * 7 + 3 ≤ Fintype.card (Fin 4 → ZMod Q) := by
+  have hN : Shape.nodeCount 3 16 = 64570081 := by simp [Shape.nodeCount]
+  have hle : k * 64570081 * 7 ≤ 2 ^ 200 * 64570081 * 7 :=
+    Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hk)
+  have hq : 2 ^ 200 * 64570081 * 7 + 3 ≤ Fintype.card (Fin 4 → ZMod Q) := by
+    rw [Fintype.card_pi_const, ZMod.card]
+    norm_num [Params.v1Modulus]
+  rw [hN]
+  exact (Nat.add_le_add_right hle 3).trans hq
+
+/-- The statement of `V1RCommitLowerAll` at five tags, with no hypothesis on the tags. -/
+def V1RCommitLowerAllAt (T : V1Tags) : Prop :=
+  ∀ (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (k n m : ℕ), n ≤ 3 ^ 16 → k ≤ 2 ^ 200 →
+    (∀ W : Fin k → Fin n → (rCompiled S T).fresh.Leaf,
+      Function.Injective (fun ij : Fin k × Fin n => (List.ofFn (W ij.1 ij.2)).take 12) →
+      (∀ i j, (List.ofFn (W i j)).take 12 ≠
+        (List.ofFn (fun _ => 0 : (rCompiled S T).fresh.Leaf)).take 12) →
+      Computes m (fun (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) i =>
+        (rCompiled S T).fresh.commit O (rCompiled S T).freshHeight (W i)) →
+      k * (n * 6 + ∑ l ∈ Finset.range 16, (n + 3 ^ (l + 1) - 1) / 3 ^ (l + 1)) ≤ m) ∧
+    (∀ W : Fin k → Fin n → (rCompiled S T).acc.Leaf,
+      Function.Injective (fun ij : Fin k × Fin n => W ij.1 ij.2) →
+      (∀ i j, W i j ≠ fun _ => 0) →
+      Computes m (fun (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) i =>
+        (rCompiled S T).acc.commit O (rCompiled S T).accHeight (W i)) →
+      k * (n * 1 + ∑ l ∈ Finset.range 16, (n + 3 ^ (l + 1) - 1) / 3 ^ (l + 1)) ≤ m)
+
+/-- `V1RCommitLowerAllAt` holds at any five tags whose leaf and node tags differ in each
+tree. -/
+theorem v1RCommitLowerAllAt (T : V1Tags) (hf : T.freshLeaf ≠ T.freshNode)
+    (ha : T.accLeaf ≠ T.accNode) : V1RCommitLowerAllAt T := by
+  intro S k n m hn hk
+  have hroom3 : k * Shape.nodeCount 3 16 * (hashCalls 12 65 4 + 1) + 3 ≤
+      Fintype.card (Fin 4 → ZMod Q) := by
+    rw [hashCalls_twelve]
+    exact card_room hk
+  have hroom3' : k * Shape.nodeCount 3 16 * (hashCalls 12 4 4 + 1) + 3 ≤
+      Fintype.card (Fin 4 → ZMod Q) := by
+    rw [hashCalls_twelve]
+    exact le_trans (Nat.add_le_add_right (Nat.mul_le_mul_left _ (by norm_num)) 3) (card_room hk)
+  refine ⟨fun W hW hpad hC => ?_, fun W hW hpad hC => ?_⟩
+  · have key := SpongeTree.le_of_computes_commits_all (T := (rCompiled S T).fresh) (r := 12)
+      (by show 0 < 4; norm_num) (by show 4 ≤ 12; norm_num) (by show 3 * 4 ≤ 12; norm_num) hf
+      (h := 16) hn W hW hpad ?_ ?_ hC
+    · have hw : ((rCompiled S T).fresh.width + 12 - 1) / 12 = 6 := by
+        show (65 + 12 - 1) / 12 = 6
+        norm_num
+      rw [hw] at key
+      exact key
+    · exact hroom3
+    · exact (Nat.add_le_add_left (show 1 ≤ 3 by norm_num) _).trans hroom3
+  · have htake : ∀ x : (rCompiled S T).acc.Leaf, (List.ofFn x).take 12 = List.ofFn x :=
+      fun x => List.take_of_length_le (by simp; show 4 ≤ 12; norm_num)
+    have key := SpongeTree.le_of_computes_commits_all (T := (rCompiled S T).acc) (r := 12)
+      (by show 0 < 4; norm_num) (by show 4 ≤ 12; norm_num) (by show 3 * 4 ≤ 12; norm_num) ha
+      (h := 16) hn W (fun ij ij' h => hW (List.ofFn_injective (by
+        have h' : (List.ofFn (W ij.1 ij.2)).take 12 = (List.ofFn (W ij'.1 ij'.2)).take 12 := h
+        rwa [htake, htake] at h')))
+      (fun i j h => hpad i j (List.ofFn_injective (by rwa [htake, htake] at h))) ?_ ?_ hC
+    · have hw : ((rCompiled S T).acc.width + 12 - 1) / 12 = 1 := by
+        show (4 + 12 - 1) / 12 = 1
+        norm_num
+      rw [hw] at key
+      exact key
+    · exact hroom3'
+    · exact (Nat.add_le_add_left (show 1 ≤ 3 by norm_num) _).trans hroom3'
+
+/-- **A computation of `k` commitments of variant R makes every call of every row's hash and
+one call for every node above a row**: at least `k (6 n + N)` calls in the fresh tree and
+`k (n + N)` in an accumulator's, with `N = Σ_{l < 16} ⌈n / 3^(l+1)⌉`, when the words have
+`n ≤ 3^16` rows each, all the rows differ in their first 12 elements and from the zero row
+there, and `k ≤ 2^200`, at the certificate tags of the parameter words. A row of the fresh tree
+is 65 elements, six calls at rate 12, and a row of an accumulator's tree is one call. The zero
+row pads a word below `3^16` rows, and the nodes over padding alone are not counted. The bound
+on `k` leaves the capacity and the digest more values than the trees have contents and leaf
+calls. The computation is of the kind of `V1RCommitLower`: right on every function on the
+sponge's states, with forward queries only, and no adversary of `V1RIdealSound`. -/
+def V1RCommitLowerAll : Prop :=
+  AtDeployed fun _ _ T => V1RCommitLowerAllAt T
+
+theorem v1RCommitLowerAll : V1RCommitLowerAll := fun _ _ =>
+  v1RCommitLowerAllAt _
+    (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
+    (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
+
+/-- The bounds of `V1RCommitLowerAll` for one word. At `3^16` rows they are the counts of
+`SpongeTree.commitM` (`rCommitCalls`), so that computation makes no call that it could save on
+such a word. At `2^25` rows they are 218,103,818 and 50,331,658. -/
+theorem rCommitLowerAll_values :
+    (3 ^ 16 * 6 + ∑ l ∈ Finset.range 16, (3 ^ 16 + 3 ^ (l + 1) - 1) / 3 ^ (l + 1) = 279803686 ∧
+      3 ^ 16 * 1 + ∑ l ∈ Finset.range 16, (3 ^ 16 + 3 ^ (l + 1) - 1) / 3 ^ (l + 1) =
+        64570081) ∧
+    2 ^ 25 * 6 + ∑ l ∈ Finset.range 16, (2 ^ 25 + 3 ^ (l + 1) - 1) / 3 ^ (l + 1) = 218103818 ∧
+    2 ^ 25 * 1 + ∑ l ∈ Finset.range 16, (2 ^ 25 + 3 ^ (l + 1) - 1) / 3 ^ (l + 1) = 50331658 := by
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> decide +kernel
+
 /-- Within `2^64` calls a computation of the kind of `V1RCommitLower`, right on every function
 and with forward queries only, returns at most `2^39` commitments to words of `2^25` rows that
 all differ in their first 12 elements: `k · 2^25 ≤ 2^64` gives `k ≤ 2^39`. This is that
@@ -145,6 +250,10 @@ theorem v1RCommitZero : V1RCommitZero := fun _ _ =>
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.card_capacity
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLowerAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLower
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.card_room
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLowerAllAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLowerAll
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.rCommitLowerAll_values
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.rCommitReach
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitZeroAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitZero

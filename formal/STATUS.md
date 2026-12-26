@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 649 targets in 98 test modules.
-- 622 depend on: choice, Quot.sound, propext.
+- 673 targets in 102 test modules.
+- 646 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -54,6 +54,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.seeded_compressed_opening_transfer` (`862a49e5dfd7405a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.state_hash_advantage` (`8f305fe02d8ee15c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`fbcb4975382d1276`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_direct_close_transfer` (`8daa0bae9b4fb126`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`a87d4f5c1d9b80e0`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision` (`439c107074e41ba6`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` (`b08bec3132b56442`, axioms propext, choice, Quot.sound)
@@ -125,6 +126,8 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRDirectCloseTransfer.V1RDirectCloseDeployedKnowledgeSound` (tests.V1R.TwoSlotRDirectCloseTransfer)
+- `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` (tests.V1R.TwoSlotRDirectCloseVerifier)
 - `TwoSlotRSlotCompression.RSlotCompression` (tests.V1R.TwoSlotRSlotCompression)
 - `TwoSlotRTransferPremises.V1RDeployedKnowledgeSound` (tests.V1R.TwoSlotRTransferPremises)
 - `TwoSlotRVerifier.RKeyedVerifierCalls` (tests.V1R.TwoSlotRVerifier)
@@ -156,6 +159,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRDirectCloseVerifier.rDirectCloseVerifier_of` states `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` given `hK (LT.lt)`.
 - `TwoSlotRSlotCompression.rSlotCompression_of` states `TwoSlotRSlotCompression.RSlotCompression` given `hK (LT.lt), few (LE.le), hbound (Eq)`.
 - `TwoSlotRSteps.RStepFits.mono` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), hr (LE.le), hc (LE.le)`.
 - `TwoSlotRVerifier.rKeyedVerifierCalls_of` states `TwoSlotRVerifier.RKeyedVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
@@ -1164,6 +1168,50 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RCommitTight` | `v1RCommitTight` | choice, Quot.sound, propext |  | `ec9d2857fe8b3e4d` | **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are `k` words of `3^16` rows of the fresh tree whose commitments are computed within `k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate tags of the parameter words. |
 | `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
 | `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseComplete` | `v1RDirectCloseComplete` | choice, Quot.sound, propext |  | `a1a872f11a62f6f1` | **Completeness of the clear direct close of deployed variant R with 9 children on Poseidon2, for the honest prover as a function.** The step circuits are the deployed ones of `V1RCompleteExplicit`, whose refresh circuit verifies its certificate. |
+| `V1RDirectCloseCompleteAt` | `v1RDirectCloseCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `e1a10404e5eb297c` | The statement of `V1RDirectCloseComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealComplete` | `v1RDirectCloseIdealComplete` | choice, Quot.sound, propext |  | `25086ab03090ecb6` | **The ideal direct close of variant R with 9 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
+| `V1RDirectCloseIdealCompleteAt` | `v1RDirectCloseIdealCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `eaebaa1e175b43ee` | The statement of `V1RDirectCloseIdealComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealNonVacuous` | `v1RDirectCloseIdealNonVacuous` | choice, Quot.sound, propext |  | `9795b0685098c7a2` | **The hypotheses of `V1RDirectCloseIdealComplete` hold together and its conclusion is not empty.** The reference block fits the ideal circuits on its `field` spans from row 314,309 and column 330,810. |
+| `V1RDirectCloseIdealNonVacuousAt` | `v1RDirectCloseIdealNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `5cc4608a47180c34` | The statement of `V1RDirectCloseIdealNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseNonVacuous` | `v1RDirectCloseNonVacuous` | choice, Quot.sound, propext |  | `8101489a8d3e0f48` | **The hypotheses of `V1RDirectCloseComplete` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a valid run of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of lattice layouts, the clear direct close of deployed variant R with 9 children accepts on Poseidon2. |
+| `V1RDirectCloseNonVacuousAt` | `v1RDirectCloseNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `40aa4637d28cf969` | The statement of `V1RDirectCloseNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSound` | `v1RDirectCloseSound` | choice, Quot.sound, propext |  | `0d08d3ec3b44c340` | **Knowledge soundness of the ideal direct close of variant R with 9 children**, in the random permutation model of the certificates and of the spot-check deciders. |
+| `V1RDirectCloseSoundAt` | `v1RDirectCloseSoundAt`, for its parameters | choice, Quot.sound, propext |  | `50eb3ba05fa5299a` | The statement of `V1RDirectCloseSound` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCompleteTen` | `v1RDirectCloseCompleteTen` | choice, Quot.sound, propext |  | `a816f0ed822ab245` | **Completeness of the clear direct close of deployed variant R with 10 children on Poseidon2, for the honest prover as a function.** The step circuits are the deployed ones of `V1RCompleteExplicitTen`, whose refresh circuit verifies its certificate. |
+| `V1RDirectCloseCompleteTenAt` | `v1RDirectCloseCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `395d0a10cc06b1be` | The statement of `V1RDirectCloseCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealCompleteTen` | `v1RDirectCloseIdealCompleteTen` | choice, Quot.sound, propext |  | `66deb384a0ebdd72` | **The ideal direct close of variant R with 10 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
+| `V1RDirectCloseIdealCompleteTenAt` | `v1RDirectCloseIdealCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `448ee954c186683e` | The statement of `V1RDirectCloseIdealCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealNonVacuousTen` | `v1RDirectCloseIdealNonVacuousTen` | choice, Quot.sound, propext |  | `67a77bb623cc2a1f` | **The hypotheses of `V1RDirectCloseIdealCompleteTen` hold together and its conclusion is not empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and column 350,616. |
+| `V1RDirectCloseIdealNonVacuousTenAt` | `v1RDirectCloseIdealNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `ca9a70e7a41a8bef` | The statement of `V1RDirectCloseIdealNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseNonVacuousTen` | `v1RDirectCloseNonVacuousTen` | choice, Quot.sound, propext |  | `5940c7eca03e0766` | **The hypotheses of `V1RDirectCloseCompleteTen` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a valid run of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of lattice layouts, the clear direct close of deployed variant R with 10 children accepts on Poseidon2. |
+| `V1RDirectCloseNonVacuousTenAt` | `v1RDirectCloseNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `d92d430e2d46985e` | The statement of `V1RDirectCloseNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSoundTen` | `v1RDirectCloseSoundTen` | choice, Quot.sound, propext |  | `30507690f5a7805d` | **Knowledge soundness of the ideal direct close of variant R with 10 children**, in the random permutation model of the certificates and of the spot-check deciders. |
+| `V1RDirectCloseSoundTenAt` | `v1RDirectCloseSoundTenAt`, for its parameters | choice, Quot.sound, propext |  | `9c0665aad2fa4d94` | The statement of `V1RDirectCloseSoundTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseTransfer`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseTransferGives` | `v1RDirectCloseTransferGives` | choice, Quot.sound, propext |  | `0814a6d1a14b314b` | **What the open proposition of the direct close buys at the deployed instance: exactly `V1RDirectCloseDeployedKnowledgeSound`.** For every base list, every block that fits from row 1,374,051, every encoding of claims, bound on the steps, pair of machine profiles and error, `OpenSecurity.two_slot_direct_close_transfer` at the deployed v1 instance of variant R with nine children and the deciders `v1Deciders` holds if and only if `V1RDirectCloseDeployedKnowledgeSound` does. |
+| `V1RDirectCloseTransferPremises` | `v1RDirectCloseTransferPremises` | choice, Quot.sound, propext |  | `0097de7475ffaa85` | **The seven hypotheses of `OpenSecurity.two_slot_direct_close_transfer` hold together at the deployed v1 instance of variant R** with nine children, for every base list and every block that fits from row 1,374,051, with the one error `rStepError` for the compiled steps of all seeds. |
+
+## `tests.V1R.TwoSlotRDirectCloseVerifier`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseVerifier` | `v1RDirectCloseVerifier` | choice, Quot.sound, propext |  | `2de0cadc3fa270de` | **One clear verification of the direct close of variant R with 9 children makes at most 1,403,359 permutation calls, and an accepted final proof holds at most 287,366,797 elements of `ℤ_q`**, on every claim of any number of steps: `RDirectCloseVerifier` at 9 children, which also states that the counted computation is the verifier `DirectCloseAccepts` and lists what the count leaves out. |
+| `V1RDirectCloseVerifierTen` | `v1RDirectCloseVerifierTen` | choice, Quot.sound, propext |  | `161ac7c439cf6e17` | **The same with 10 children**: neither number reads the number of children. |
 
 ## `tests.V1R.TwoSlotRExplicitTen`
 

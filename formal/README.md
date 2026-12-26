@@ -633,6 +633,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Certificate.lean](ProtogaLattice/Claims/TwoAccumulator/Certificate.lean): Two-slot IVC with a hash certificate log, variant L: long runs, the final check's calls and completeness
 * [Chain.lean](ProtogaLattice/Claims/TwoAccumulator/Chain.lean): The two-slot run on the lane cube: extraction over light and refresh folds, and the honest tree
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
+* [DirectClose.lean](ProtogaLattice/Claims/TwoAccumulator/DirectClose.lean): Two-slot IVC, variant R: the direct close, a final proof with no tail certificate and no lattice witness
 * [FoldKnowledge.lean](ProtogaLattice/Claims/TwoAccumulator/FoldKnowledge.lean): One fold of the two-slot IVC: extraction from trees and the open step to `Assumption1`
 * [Instance.lean](ProtogaLattice/Claims/TwoAccumulator/Instance.lean): The two-slot IVC over the lane steps: state hash, knowledge soundness and completeness
 * [LongRun.lean](ProtogaLattice/Claims/TwoAccumulator/LongRun.lean): Long runs of the two-slot IVC from the additive knowledge assumption on one fold
@@ -3182,6 +3183,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AdaptiveChoice.lean](ProtogaLattice/Proofs/IVC/Scheme/AdaptiveChoice.lean): Averaging security bounds after setup-dependent choice
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
+* [DirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectClose.lean): Knowledge soundness of the ideal direct close at the abstract level
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
@@ -3206,6 +3208,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRBridge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRBridge.lean): Variant R: an accepted deployed claim with its certificates is an accepted ideal claim
 * [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the deployed final verifier's calls do not grow with the run
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
+* [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
+* [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
+* [TwoSlotRDirectCloseTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean): The direct close of variant R: its open security obligation
 * [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
 * [TwoSlotRHonestExtract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonestExtract.lean): The ideal scheme's extractor returns the honest run and no collision
@@ -3763,6 +3768,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Spec/IVC/Scheme/`
 
 * [Construction2.lean](ProtogaLattice/Spec/IVC/Scheme/Construction2.lean): HyperNova's Construction 2 for one function, and DR-018's knowledge statement
+* [DirectClose.lean](ProtogaLattice/Spec/IVC/Scheme/DirectClose.lean): The direct close of variant R at the abstract level
 * [Experiment.lean](ProtogaLattice/Spec/IVC/Scheme/Experiment.lean): A game's draws as an adversary's uniform tape
 * [Readings.lean](ProtogaLattice/Spec/IVC/Scheme/Readings.lean): Extraction from a reading of every step
 * [StackV1.lean](ProtogaLattice/Spec/IVC/Scheme/StackV1.lean): The IVC's state hash pattern and its reasons to reject
@@ -3773,6 +3779,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotHonestLog.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotHonestLog.lean): The honest prover's certificate log
 * [TwoSlotIdealAbstract.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotIdealAbstract.lean): The ideal scheme of variant R at the abstract level, with the minimal final verifier
 * [TwoSlotR.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotR.lean): Variant R of the two-slot IVC: the state, the hashes, the transitions and the final verifiers
+* [TwoSlotRDirectClose.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRDirectClose.lean): Variant R: the direct close, its two final verifiers and its honest prover
 * [TwoSlotRProver.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRProver.lean): Variant R: the honest certifier and the number of refresh folds
 * [TwoSlotRProverExplicit.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRProverExplicit.lean): Variant R: the honest prover as a function
 * [TwoSlotRSlotCompression.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRSlotCompression.lean): Variant R: the compression argument in place of the two lattice slot witnesses
@@ -3957,6 +3964,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
 * [CoordinateClaimAxioms.lean](tests/Meta/CoordinateClaimAxioms.lean): Axiom audit for the coordinate claim: the tower, the subfield sum-check and the reduction
 * [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
+* [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
 * [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
@@ -4107,9 +4115,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationCompiledR.lean](tests/V1R/AccumulationCompiledR.lean): The compiled accumulation step at variant R's sizes
 * [AccumulationStepR.lean](tests/V1R/AccumulationStepR.lean): One accumulation step at variant R's sizes
 * [CertTagsR.lean](tests/V1R/CertTagsR.lean): The parameter words and certificate tags of variant R at v1, and the form of a deployed target
+* [DirectCloseNumbers.lean](tests/V1R/DirectCloseNumbers.lean): The direct close of variant R at v1: the error and the calls in closed form
 * [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
+* [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
+* [TwoSlotRDirectCloseRun.lean](tests/V1R/TwoSlotRDirectCloseRun.lean): The direct close of variant R at its sizes: the honest prover, and the claims with 9 children
+* [TwoSlotRDirectCloseTen.lean](tests/V1R/TwoSlotRDirectCloseTen.lean): The direct close of variant R with 10 children
+* [TwoSlotRDirectCloseTransfer.lean](tests/V1R/TwoSlotRDirectCloseTransfer.lean): The direct close at v1: the deployed instance meets the hypotheses of its open proposition
+* [TwoSlotRDirectCloseVerifier.lean](tests/V1R/TwoSlotRDirectCloseVerifier.lean): The clear direct close of variant R at its sizes: the verifier's calls and the proof's size
 * [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme
 * [TwoSlotRHonestExact.lean](tests/V1R/TwoSlotRHonestExact.lean): Variant R at its sizes: the extractor returns the honest run

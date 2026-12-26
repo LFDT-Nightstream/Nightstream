@@ -175,6 +175,7 @@ roots = [
   "tests.V1R.TwoSlotRTen",
   "tests.V1R.TwoSlotRIdealTen",
   "tests.V1R.DirectCloseNumbers",
+  "tests.V1R.TwoSlotRDirectClose",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

@@ -21,7 +21,7 @@ The step circuits and the per-step scheme do not change. Only the final proof an
 | Completeness | The ideal verifier accepts the honest prover on every function on the sponge's states, and the clear verifier of the deployed circuits accepts it on Poseidon2; the prover is a function of the run (Lean, `V1RDirectCloseIdealComplete`, `V1RDirectCloseComplete`, and both at 10 children) |
 | Calls of one clear verification | At most 1,403,359 permutation calls: 637 for the digests and 701,361 for each kind's decider (Lean, `V1RDirectCloseVerifier`). The verifier with tail certificates makes 129,153,736 (Lean, `V1RVerifierCalls`) |
 | Size of an accepted clear proof | At most 287,366,797 elements of `ℤ_q`, about 2.14 GiB at 8 bytes an element (Lean, `V1RDirectCloseVerifier`; the bytes are computed) |
-| The deployed scheme | No probability is proved. Its knowledge soundness is the open proposition `OpenSecurity.two_slot_direct_close_transfer` (section 8) |
+| The deployed scheme | No probability is proved. Its knowledge soundness is the open proposition `two_slot_direct_close_transfer` (section 8) |
 | The Akita argument | Not specified, not proved and not measured here. A later stage wraps the clear verifier (section 7) |
 
 ## Problem
@@ -100,7 +100,7 @@ The statement for the later stage is `DirectCloseAccepts` on Poseidon2, in the f
 
 ### 8. The deployed scheme
 
-The deployed refresh circuit computes Poseidon2, and the clear verifier reads no exported certificate. So the ideal theorem is about another instance, as in DR-041, section 8. Knowledge soundness of the deployed step circuits with the clear direct close is stated as an open proposition, `OpenSecurity.two_slot_direct_close_transfer`: the sibling of `two_slot_recursion_transfer` with `DirectCloseAccepts` in place of `RAccepts`, the same seven hypotheses and the same experiment over a sampled seed (Lean, `Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean`). The seven hypotheses hold at the deployed instance, and there the proposition holds exactly when its conclusion does (Lean, `V1RDirectCloseTransferPremises`, `V1RDirectCloseTransferGives`). That is non-vacuity of the hypotheses. It does not prove the proposition, and no theorem assumes it.
+The deployed refresh circuit computes Poseidon2, and the clear verifier reads no exported certificate. So the ideal theorem is about another instance, as in DR-041, section 8. Knowledge soundness of the deployed step circuits with the clear direct close is stated as an open proposition, `two_slot_direct_close_transfer`: the sibling of `two_slot_recursion_transfer` with `DirectCloseAccepts` in place of `RAccepts`, the same seven hypotheses and the same experiment over a sampled seed (Lean, `Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean`). The seven hypotheses hold at the deployed instance, and there the proposition holds exactly when its conclusion does (Lean, `V1RDirectCloseTransferPremises`, `V1RDirectCloseTransferGives`). That is non-vacuity of the hypotheses. It does not prove the proposition, and no theorem assumes it.
 
 ## Alternatives
 
@@ -135,7 +135,7 @@ Proved, with no hypothesis beyond those stated (`#audit_axioms` reports `propext
 
 Limitations:
 
-1. **No probability for the deployed scheme.** The theorem is for the ideal scheme: the refresh circuit checks no certificate, the final verifier is given every exported certificate and reads all of them, and the certificates and the two deciders share a random permutation. The deployed scheme's knowledge soundness is the open proposition `OpenSecurity.two_slot_direct_close_transfer`. It is a knowledge assumption, it is unproved for every error below one, and the heuristic step now covers one more use of Poseidon2 as the ideal permutation: the drawing of the opened positions.
+1. **No probability for the deployed scheme.** The theorem is for the ideal scheme: the refresh circuit checks no certificate, the final verifier is given every exported certificate and reads all of them, and the certificates and the two deciders share a random permutation. The deployed scheme's knowledge soundness is the open proposition `two_slot_direct_close_transfer`. It is a knowledge assumption, it is unproved for every error below one, and the heuristic step now covers one more use of Poseidon2 as the ideal permutation: the drawing of the opened positions.
 2. **The lattice fold is verified in each step circuit and not decided at the end.** The final verifier does not run the last fold and opens neither lattice accumulator. `V1RDirectCloseSound`, like `V1RIdealSound`, has no hypothesis on the lattice fold, the commitment key or Module-SIS, so the theorem does not weaken. What is lost is the check itself: the verifier with tail certificates ran the lattice decider on both slot witnesses, and this one does not. DR-043's compression argument is the optional full check.
 3. **No zero knowledge.** The final proof holds the assignments of up to 129 steps in the clear. Anything hidden has to come from the Akita stage, and nothing here states it.
 4. **The bound is on the extractor's failure, not on accepting a false claim**, and collisions of the fixed Poseidon2 sponges are outcomes of the extractor. The share `ε` of collisions is a hypothesis (`OpenSecurity.two_slot_ideal_sponge_collision`).
@@ -149,7 +149,7 @@ Limitations:
 ## Ways this could be wrong, for a reviewer
 
 - The clear verifier checks the compiled constraint system `(R.steps kind).step.system` on the assignment. Check that an implementation evaluates that system, with the kind read from the schedule of `U_n` for the last step.
-- The last step is held apart from the pending lists and its kind comes from `U_n.schedule.previous`. Check that a refresh step as the last step leaves the pending list of the refreshed kind as the circuit does.
+- The last step is held apart from the pending lists and its kind comes from the field `previous` of the schedule of `U_n`. Check that a refresh step as the last step leaves the pending list of the refreshed kind as the circuit does.
 - The spot opening carries the message, and the verifier encodes it at the opened positions. Check that an implementation does not accept paths against a codeword that it is handed.
 - The deciders' capacities use the indices 6 and 7 under the certificates' domain. Check them against Rust's tag derivation when it exists.
 - The closed form takes at most 8 capacities and `2^66` queries. A change of either needs the numbers again.
@@ -158,7 +158,7 @@ Limitations:
 
 1. **The Akita stage**: its statement as a circuit or a game over `directCloseVerifierM`, its knowledge under `AkitaKnowledge` for that game, and its measured size against 75 to 80 KB.
 2. **The statement's size.** The clear verifier evaluates up to 129 circuits of `2^26` rows and absorbs two messages of `2^23` base elements. Whether an argument for it meets the size and the prover's memory is not known.
-3. **`OpenSecurity.two_slot_direct_close_transfer`.**
+3. **`two_slot_direct_close_transfer`.**
 4. **Rust**: the final proof's wire format, the prover and the verifier.
 5. **Whether to add DR-043's slot check** to the same final argument.
 

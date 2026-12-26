@@ -45,7 +45,7 @@ def build(star, engine):
     return Path(binary)
 
 
-def read_run(log, side, count, engine=None, preset="default", profile="small"):
+def read_run(log, side, count, engine=None, profile="small"):
     raw = log.read_text()
     if "test result: ok. 1 passed; 0 failed;" not in raw:
         raise ValueError(f"{log}: the selected integration test did not pass")
@@ -82,10 +82,6 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         tx_size, tx_hash = int(artifacts[0][3]), artifacts[0][4]
         if (tx_size, tx_hash) != PGL_TRANSACTIONS[profile]:
             raise ValueError(f"{log}: {profile} transaction differs from the pinned fixture")
-        if preset == "m5-ultra":
-            receipt = f"PGL_DIRECT_OPENING runs=3 witness_vars={22 if automatic else 23}"
-            if [line for line in raw.splitlines() if line.startswith("PGL_DIRECT_OPENING")] != [receipt] * len(names):
-                raise ValueError(f"{log}: expected a single direct opening per capture")
     else:
         if engine is not None:
             expected_engine = {"cpu": "Optimized", "metal": "Metal"}[engine]
@@ -122,29 +118,16 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
     return identity, result
 
 
-def ready(proc, gate, index, log):
+def ready(proc, index, log):
     deadline = time.monotonic() + 600
-    while not (gate / f"{index}.ready").exists():
+    marker = f"LIVE_CREATE ready={index}"
+    while marker not in log.read_text(errors="replace").splitlines():
         if proc.poll() is not None or time.monotonic() >= deadline:
             raise RuntimeError(f"create {index} did not become ready; see {log}")
         time.sleep(.05)
 
 
-def wait_for_external_cpu(groups):
-    started = time.monotonic()
-    consecutive = 0
-    while True:
-        processes = subprocess.check_output(["ps", "-Ao", "pcpu=,pgid=,comm="], text=True)
-        rows = (line.split(None, 2) for line in processes.splitlines())
-        cpu = sum(float(pct) for pct, group, command in rows if int(group) not in groups and Path(command).name != "ps")
-        consecutive = consecutive + 1 if cpu <= 300 else 0
-        waited = time.monotonic() - started
-        if consecutive >= 2 or waited >= 15:
-            return {"external_cpu_pct": cpu, "wait_s": waited, "quiet": consecutive >= 2}
-        time.sleep(.5)
-
-
-def verify_export(binary, star, directory, count, shared_env, result):
+def verify_export(binary, directory, count, result):
     public_tx = directory / "create-transaction.cbor"
     tx_size = result["transaction_bytes"]
     tx_hash = result["transaction_sha256"]
@@ -160,7 +143,7 @@ def verify_export(binary, star, directory, count, shared_env, result):
     log = directory / "public-verification.log"
     with log.open("w") as stream:
         subprocess.run([str(binary), "live_create::verify_exported_joint_create", "--exact", "--ignored", "--nocapture"],
-                       check=True, cwd=star / "starstream-ledger", env=dict(shared_env, PGL_TEST_TRANSACTION=str(public_tx)),
+                       check=True, cwd=directory, input=result["profile"] + "\n", text=True, env={"LC_ALL": "C"},
                        stdout=stream, stderr=subprocess.STDOUT)
     raw = log.read_text()
     record = (f"JOINT_INDEPENDENT_VERIFY total_bytes={tx_size} submitted_bytes={len(submitted)} "
@@ -171,57 +154,44 @@ def verify_export(binary, star, directory, count, shared_env, result):
         raise ValueError(f"{log}: missing independent verification of the exported transaction")
 
 
-def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu", preset="default", profile="small"):
+def run(binary, star, directory, sides, count, key_cache_mib=DEFAULT_KEY_CACHE_MIB, engine="cpu", profile="automatic"):
     timer = "-l" if platform.system() == "Darwin" else "-v"
-    key_budget_bytes = (key_cache_mib * 2**20 if key_cache_mib is not None
-                        else int(os.environ.get("PGL_TEST_KEY_BUDGET_BYTES", DEFAULT_KEY_CACHE_MIB * 2**20)))
+    key_budget_bytes = key_cache_mib * 2**20
     if key_budget_bytes < 0:
         raise ValueError("the prepared key budget must be nonnegative")
     profiles = {side: "small" if side == "pgl-small" else profile for side in sides if side != "superneo"}
-    shared_env = {key: value for key, value in os.environ.items() if not key.startswith(("PGL_", "NS_"))}
-    shared_env["PGL_LIVE_FPRIME"] = str(Path(os.environ["PGL_LIVE_FPRIME"]).resolve())
-    profile_env = {name: {"PGL_LIVE_WASM_PROFILE": name} for name in profiles.values()}
-    if preset == "m5-ultra":
-        settings = json.loads(Path(__file__).with_name("m5-ultra.json").read_text())
-    else:
-        settings = {key: value for key, value in os.environ.items()
-                    if key.startswith("PGL_") and not key.startswith(("PGL_LIVE_", "PGL_TEST_", "PGL_PROFILE_"))}
     executable_digest = hashlib.sha256(binary.read_bytes()).hexdigest()
     directory.mkdir(parents=True)
     workers = {}
     try:
         with contextlib.ExitStack() as stack:
             for side in sides:
-                gate, log = directory / side, directory / f"{side}.log"
-                gate.mkdir()
-                env = dict(shared_env, LC_ALL="C", PGL_PROFILE_GATE_DIR=str(gate), PGL_PROFILE_REPEATS=str(count))
-                if side in profiles:
-                    env.update(profile_env[profiles[side]])
-                    env.update(settings)
-                    if preset == "m5-ultra":
-                        env["PGL_COMPRESS_PHASES"] = "1"
-                    env["PGL_TEST_EXPORT_WIRE"] = str(gate if side == "pgl-small" else directory)
-                    env["PGL_TEST_KEY_BUDGET_BYTES"] = str(key_budget_bytes)
-                else:
-                    env["PGL_SUPERNEO_ENGINE"] = engine
+                output = directory if side == "pgl" else directory / side
+                if side != "pgl":
+                    output.mkdir()
+                log = directory / f"{side}.log"
                 backend = "pgl" if side in profiles else side
                 proc = subprocess.Popen(["/usr/bin/time", timer, str(binary), "live_create::" + TESTS[backend],
-                                         "--exact", "--ignored", "--nocapture"], env=env, cwd=star / "starstream-ledger",
-                                        stdout=stack.enter_context(log.open("w")), stderr=subprocess.STDOUT, start_new_session=True)
-                workers[side] = (proc, gate, log)
-                ready(proc, gate, 1, log)
-            order, dispatch = [], []
+                                         "--exact", "--ignored", "--nocapture"], cwd=output, env={"LC_ALL": "C"},
+                                        stdin=subprocess.PIPE, text=True, stdout=stack.enter_context(log.open("w")),
+                                        stderr=subprocess.STDOUT, start_new_session=True)
+                workers[side] = (proc, output, log)
+                stack.enter_context(proc.stdin)
+                proc.stdin.write(f"{key_budget_bytes}\n{profiles[side]}\n" if side in profiles else engine + "\n")
+                proc.stdin.flush()
+                ready(proc, 1, log)
+            order = []
             for i in range(1, count + 1):
                 for side in (sides if i % 2 else sides[::-1]):
-                    proc, gate, log = workers[side]
-                    if preset == "m5-ultra":
-                        load = wait_for_external_cpu({p.pid for p, _, _ in workers.values()})
-                        dispatch.append({"pass": i, "backend": side, **load})
-                    (gate / f"{i}.go").touch()
-                    if i < count:
-                        ready(proc, gate, i + 1, log)
-                    elif proc.wait(timeout=600) != 0:
-                        raise RuntimeError(f"{side} failed; see {log}")
+                    proc, _, log = workers[side]
+                    proc.stdin.write("warm\n")
+                    proc.stdin.flush()
+                    ready(proc, i + 1, log)
+                    if i == count:
+                        proc.stdin.write("finish\n")
+                        proc.stdin.flush()
+                        if proc.wait(timeout=600) != 0:
+                            raise RuntimeError(f"{side} failed; see {log}")
                     order.append([i, side])
     finally:
         for proc, _, _ in workers.values():
@@ -229,20 +199,17 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
     runs, identities = {}, set()
-    for side, (_, _, log) in workers.items():
+    for side, (_, output, log) in workers.items():
         backend = "pgl" if side in profiles else side
         selected = profiles.get(side, "small")
-        identity, runs[side] = read_run(log, backend, count, engine, preset, selected)
+        identity, runs[side] = read_run(log, backend, count, engine, selected)
         if side in profiles:
             prepared = runs[side]["prepared_key_bytes"]
             default_budget = key_budget_bytes == DEFAULT_KEY_CACHE_MIB * 2**20
             if prepared > key_budget_bytes or (selected == "small" and default_budget and prepared != DEFAULT_PREPARED_KEY_BYTES):
                 raise ValueError(f"{log}: unexpected prepared key size {prepared} for budget {key_budget_bytes}")
-            runs[side].update(key_budget_bytes=key_budget_bytes, profile=selected, preset=preset)
-            if preset == "m5-ultra":
-                runs[side]["settings"] = settings
-            export_dir = directory / side if side == "pgl-small" else directory
-            verify_export(binary, star, export_dir, count, {**shared_env, **profile_env[selected]}, runs[side])
+            runs[side].update(key_budget_bytes=key_budget_bytes, profile=selected)
+            verify_export(binary, output, count, runs[side])
         identities.add(identity)
     if len(identities) != 1:
         raise ValueError("the backends proved different transactions")
@@ -263,8 +230,6 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
               "checkout_revisions": revisions, "warm_samples_per_backend": count, "commitment": COMMITMENT,
               "executable_sha256": executable_digest, "order": order, "backends": runs}
     result["adapter_sha256"] = hashlib.sha256(Path(__file__).with_name("starstream-live.patch").read_bytes()).hexdigest()
-    if dispatch:
-        result["dispatch"] = dispatch
     (directory / "measurements.json").write_text(json.dumps(result, indent=2) + "\n")
     for side, data in runs.items():
         metric = next(k for k in data if k.startswith("peak_"))
@@ -277,12 +242,11 @@ if __name__ == "__main__":
     parser.add_argument("--starstream", type=Path, default=PGL.parent / "Starstream")
     parser.add_argument("--binary", type=Path, help="already built Starstream proving integration test executable")
     parser.add_argument("--runs", type=int, default=2, help="timed warm captures per backend")
-    parser.add_argument("--key-cache-mib", type=int, help=f"prepared public key budget in MiB (default: PGL_TEST_KEY_BUDGET_BYTES or {DEFAULT_KEY_CACHE_MIB} MiB)")
+    parser.add_argument("--key-cache-mib", type=int, default=DEFAULT_KEY_CACHE_MIB,
+                        help="prepared public key budget in MiB (default: %(default)s)")
     parser.add_argument("--profile", choices=("small", "automatic"), default="automatic",
                         help="PGL WASM memory geometry for the live create")
-    parser.add_argument("--pgl-preset", choices=("default", "m5-ultra"), default="default",
-                        help="use the measured Apple M5 Ultra proving configuration")
-    parser.add_argument("--superneo-engine", choices=("cpu", "metal"),
+    parser.add_argument("--superneo-engine", choices=("cpu", "metal"), default="cpu",
                         help="SuperNeo prover for the comparison; Metal requires Apple hardware")
     parser.add_argument("--compare", action="store_true", help="include SuperNeo in the final alternating run")
     parser.add_argument("--against-small", action="store_true",
@@ -292,16 +256,13 @@ if __name__ == "__main__":
         parser.error("--against-small needs --profile automatic")
     if args.runs < 1 or args.directory.exists():
         parser.error("choose a positive run count and a new output directory")
-    if args.key_cache_mib is not None and args.key_cache_mib < 0:
+    if args.key_cache_mib < 0:
         parser.error("--key-cache-mib must be nonnegative")
-    if args.pgl_preset == "m5-ultra" and (platform.system(), platform.machine()) != ("Darwin", "arm64"):
-        parser.error("--pgl-preset m5-ultra requires Apple Silicon")
-    engine = args.superneo_engine or ("metal" if args.pgl_preset == "m5-ultra" else "cpu")
     star = args.starstream.resolve()
     sides = ["pgl"]
     if args.against_small:
         sides.append("pgl-small")
     if args.compare:
         sides.append("superneo")
-    run((args.binary or build(star, engine)).resolve(), star, args.directory.resolve(),
-        sides, args.runs, args.key_cache_mib, engine, args.pgl_preset, args.profile)
+    run((args.binary or build(star, args.superneo_engine)).resolve(), star, args.directory.resolve(),
+        sides, args.runs, args.key_cache_mib, args.superneo_engine, args.profile)

@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 7d1ad0f..1fd8714 100644
+index 7d1ad0f..e560287 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2,6 +2,15 @@
@@ -1241,7 +1241,7 @@ index 7d1ad0f..1fd8714 100644
  name = "winapi-util"
  version = "0.1.11"
 diff --git a/Cargo.toml b/Cargo.toml
-index 5b4db3d..42e237a 100644
+index 5b4db3d..78c9f3d 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -101,11 +101,12 @@ wrpc-transport = { version = "0.30", default-features = false }
@@ -1253,7 +1253,7 @@ index 5b4db3d..42e237a 100644
 -neo-ccs = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0" }
 -neo-application = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0" }
 -neo-wasm = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0" }
-+pgl-starstream = { path = "../ProtogaLattice/crates/pgl-starstream" }
++pgl-starstream = { path = "../Nightstream/crates/pgl-starstream" }
 +nightstream = { git = "https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git", rev = "730c07e9b15a3598a651f6dd54f21f1b6101a76c" }
 +neo-math = { git = "https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git", rev = "730c07e9b15a3598a651f6dd54f21f1b6101a76c" }
 +neo-ccs = { git = "https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git", rev = "730c07e9b15a3598a651f6dd54f21f1b6101a76c" }
@@ -1275,7 +1275,7 @@ index edc471a..5da34ce 100644
 
  [dependencies]
 diff --git a/starstream-interleaving-prover/src/batch/proving.rs b/starstream-interleaving-prover/src/batch/proving.rs
-index a1e9eea..eeb6ddc 100644
+index a1e9eea..36a19d0 100644
 --- a/starstream-interleaving-prover/src/batch/proving.rs
 +++ b/starstream-interleaving-prover/src/batch/proving.rs
 @@ -22,6 +22,9 @@ pub enum ProvingError {
@@ -1288,7 +1288,7 @@ index a1e9eea..eeb6ddc 100644
      #[error(transparent)]
      Verification(#[from] nebula::VerifyError),
      #[error(transparent)]
-@@ -403,6 +406,111 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
+@@ -403,6 +406,98 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
      crate::step::method_table(trace)
  }
 
@@ -1374,19 +1374,6 @@ index a1e9eea..eeb6ddc 100644
 +            statement,
 +            super::Roots::Expected(Some(roots)),
 +        )?;
-+        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
-+            let active_rows = packed.origins.iter().filter(|row| row.is_some()).count();
-+            let occupied = packed
-+                .origins
-+                .iter()
-+                .rposition(Option::is_some)
-+                .map_or(0, |i| i / self.batch.size + 1);
-+            eprintln!(
-+                "LIVE_INTERLEAVING active_rows={active_rows} rows_per_batch={} occupied_batches={occupied} padded_batches={}",
-+                self.batch.size,
-+                packed.rows.len() / self.batch.size
-+            );
-+        }
 +        let mut run = nebula::live::Run::new(self.app.clone(), &program, self.initial_words());
 +        let mut steps = Vec::with_capacity(packed.rows.len() / self.batch.size);
 +        for rows in packed.rows.chunks(geometry.n * self.batch.size) {
@@ -1400,7 +1387,7 @@ index a1e9eea..eeb6ddc 100644
  impl InterleavingProofContext {
      pub fn new(config: ProofConfig) -> Result<Self, ProvingError> {
          let batch = Batch::new(config.batch_size)?;
-@@ -448,16 +556,14 @@ impl InterleavingProofContext {
+@@ -448,16 +543,14 @@ impl InterleavingProofContext {
          statement: &TransactionStatement,
          roots: super::Roots<'_>,
      ) -> Result<InterleavingProof, ProvingError> {
@@ -1708,11 +1695,11 @@ index 9d1c1a5..f9a9785 100644
  }
 diff --git a/starstream-ledger/tests/change_verify.rs b/starstream-ledger/tests/change_verify.rs
 new file mode 100644
-index 0000000..2b54909
+index 0000000..14d9d44
 --- /dev/null
 +++ b/starstream-ledger/tests/change_verify.rs
-@@ -0,0 +1,81 @@
-+use anyhow::{Context as _, ensure};
+@@ -0,0 +1,80 @@
++use anyhow::ensure;
 +use starstream_ledger::TransactionInput;
 +use starstream_proving_runtime::PglPackages;
 +use std::path::PathBuf;
@@ -1723,9 +1710,8 @@ index 0000000..2b54909
 +#[test]
 +#[ignore = "verify the DR-039 batch from the registered Coin and public files"]
 +fn verify_change_golden() -> anyhow::Result<()> {
-+    let directory = PathBuf::from(
-+        std::env::var_os("PGL_CHANGE_VECTOR").context("missing public change files")?,
-+    );
++    let vectors = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Nightstream/vectors");
++    let directory = vectors.join("starstream/change");
 +    let read = |name: &str| std::fs::read(directory.join(name));
 +    let [issuance, a, b, c] = decode_transactions(&[
 +        read("tx0.bin")?,
@@ -1740,7 +1726,7 @@ index 0000000..2b54909
 +    );
 +    let wasm = read("coin.wasm")?;
 +    let packages = PglPackages {
-+        fprime: PathBuf::from(std::env::var_os("PGL_LIVE_FPRIME").context("missing lane package")?),
++        fprime: vectors.join("lane_package"),
 +    };
 +    let coin = RegisteredCoin::new(packages, &wasm, &issuance)?;
 +    let mut transactions = [a, b, c];
@@ -1833,10 +1819,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..b0e6c95
+index 0000000..99b0b3f
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,1077 @@
+@@ -0,0 +1,1043 @@
 +#[path = "live_create/change.rs"]
 +mod change;
 +
@@ -2032,16 +2018,14 @@ index 0000000..b0e6c95
 +        "SuperNeo accepted a changed statement"
 +    );
 +
-+    if std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() == Ok("small") {
-+        ensure!(
-+            proof
-+                .instances
-+                .iter()
-+                .map(|i| i.size)
-+                .eq([WasmSize::Small; 2]),
-+            "both SuperNeo WASM proofs must use Small"
-+        );
-+    }
++    ensure!(
++        proof
++            .instances
++            .iter()
++            .map(|i| i.size)
++            .eq([WasmSize::Small; 2]),
++        "both SuperNeo WASM proofs must use Small"
++    );
 +    for (wasm, bytes) in phases.wasm.iter().zip(&sizes.wasm) {
 +        eprintln!(
 +            "LIVE_CREATE run backend=superneo pass={pass} coroutine={:?} size={:?} reused={} setup_ns={} proving_ns={} compression_ns={} bytes={bytes}",
@@ -2109,14 +2093,13 @@ index 0000000..b0e6c95
 +    schedule: &PglSchedule,
 +    pass: &str,
 +    cold_start: Instant,
-+    standalone: bool,
 +) -> anyhow::Result<Identity> {
 +    let capture_start = Instant::now();
 +    let (store, call, mut transaction) = fixture.capture().await?;
 +    let capture = capture_start.elapsed();
 +    let statement = &call.execution.transaction.statement;
 +    let start = Instant::now();
-+    let proof = prove_pgl(&store, &call.execution, prover, standalone)?;
++    let proof = prove_pgl(&store, &call.execution, prover, false)?;
 +    let prove_wall = start.elapsed();
 +    drop(store);
 +
@@ -2164,41 +2147,36 @@ index 0000000..b0e6c95
 +            proof.sizing.as_nanos()
 +        );
 +    }
-+    if !standalone {
++    ensure!(
++        automatic.is_some() || sizes == [WasmSize::Small; 2],
++        "both WASM proofs must use Small"
++    );
++    ensure!(
++        joint_bytes > 0 && standalone_bytes.is_empty(),
++        "expected one joint proof"
++    );
++    let joint = cbor_item(&transaction.proof, &[4, 3])?;
++    ensure!(
++        minicbor::Decoder::new(&transaction.proof[joint])
++            .bytes()?
++            .starts_with(b"PGL\x11\x01"),
++        "expected the v1 one-step joint proof"
++    );
++    for run in 0..3 {
++        let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
 +        ensure!(
-+            automatic.is_some() || sizes == [WasmSize::Small; 2],
-+            "both WASM proofs must use Small"
++            minicbor::decode::<u32>(&transaction.proof[range])? == 1,
++            "unexpected joint IVC count for run {run}"
 +        );
-+        ensure!(
-+            joint_bytes > 0 && standalone_bytes.is_empty(),
-+            "expected one joint proof"
-+        );
-+        let joint = cbor_item(&transaction.proof, &[4, 3])?;
-+        ensure!(
-+            minicbor::Decoder::new(&transaction.proof[joint])
-+                .bytes()?
-+                .starts_with(b"PGL\x11\x01"),
-+            "expected the v1 one-step joint proof"
-+        );
-+        for run in 0..3 {
-+            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
-+            ensure!(
-+                minicbor::decode::<u32>(&transaction.proof[range])? == 1,
-+                "unexpected joint IVC count for run {run}"
-+            );
-+        }
-+        if pass == "cold" {
-+            reject_changed_joint_claims(prover, schedule, &decoded, fixture, automatic.is_some())
-+                .await?;
-+        }
 +    }
-+    if let Some(directory) = std::env::var_os("PGL_TEST_EXPORT_WIRE") {
-+        let directory = std::path::Path::new(&directory);
-+        std::fs::write(directory.join(format!("{pass}-transaction.cbor")), &wire)?;
-+        if pass == "cold" {
-+            std::fs::write(directory.join("create-transaction.cbor"), &wire)?;
-+            std::fs::write(directory.join("submitted-proof.cbor"), &decoded.proof)?;
-+        }
++    if pass == "cold" {
++        reject_changed_joint_claims(prover, schedule, &decoded, fixture, automatic.is_some())
++            .await?;
++    }
++    std::fs::write(format!("{pass}-transaction.cbor"), &wire)?;
++    if pass == "cold" {
++        std::fs::write("create-transaction.cbor", &wire)?;
++        std::fs::write("submitted-proof.cbor", &decoded.proof)?;
 +    }
 +    eprintln!(
 +        "PGL_JOINT_ARTIFACT pass={pass} profiles={sizes:?} joint_bytes={joint_bytes} standalone_count={} prepared_key_bytes={} ledger_bytes={} transaction_sha256={:x}",
@@ -2227,17 +2205,6 @@ index 0000000..b0e6c95
 +            "LIVE_CREATE run backend=pgl pass={pass} coroutine={name} witness_ns={} ivc_ns={}",
 +            run.witness.as_nanos(),
 +            run.ivc.as_nanos()
-+        );
-+    }
-+    for ((name, bytes), (proving, verification)) in ["Coord(1)", "Utxo(0)", "interleaving"]
-+        .into_iter()
-+        .zip(&standalone_bytes)
-+        .zip(timings.standalone.iter().zip(&verify.standalone))
-+    {
-+        eprintln!(
-+            "LIVE_CREATE standalone backend=pgl pass={pass} coroutine={name} bytes={bytes} compression_ns={} verify_ns={}",
-+            proving.as_nanos(),
-+            verification.as_nanos()
 +        );
 +    }
 +    if let Some(setup) = &proof.setup {
@@ -2275,28 +2242,28 @@ index 0000000..b0e6c95
 +    )
 +}
 +
-+fn warm_repeats() -> anyhow::Result<usize> {
-+    match std::env::var_os("PGL_PROFILE_REPEATS") {
-+        Some(n) => Ok(n
-+            .to_str()
-+            .context("PGL_PROFILE_REPEATS must be a number")?
-+            .parse()?),
-+        None => Ok(1),
-+    }
++fn benchmark_input() -> anyhow::Result<String> {
++    use std::io::IsTerminal;
++    let input = std::io::stdin();
++    ensure!(
++        !input.is_terminal(),
++        "launch this benchmark with compare.py"
++    );
++    let mut line = String::new();
++    ensure!(
++        input.read_line(&mut line)? > 0,
++        "incomplete benchmark input"
++    );
++    Ok(line.trim_end().to_owned())
 +}
 +
-+fn await_warm_turn(i: usize) -> anyhow::Result<()> {
-+    if let Some(dir) = std::env::var_os("PGL_PROFILE_GATE_DIR") {
-+        let dir = std::path::Path::new(&dir);
-+        std::fs::write(dir.join(format!("{i}.ready")), [])?;
-+        let gate = dir.join(format!("{i}.go"));
-+        let wait = Instant::now();
-+        while !gate.exists() {
-+            ensure!(wait.elapsed().as_secs() < 600, "timed out on capture {i}");
-+            std::thread::sleep(std::time::Duration::from_millis(20));
-+        }
++fn await_warm_turn(i: usize) -> anyhow::Result<bool> {
++    eprintln!("LIVE_CREATE ready={i}");
++    match benchmark_input()?.as_str() {
++        "warm" => Ok(true),
++        "finish" => Ok(false),
++        _ => anyhow::bail!("expected warm or finish"),
 +    }
-+    Ok(())
 +}
 +
 +#[tokio::test]
@@ -2304,16 +2271,18 @@ index 0000000..b0e6c95
 +async fn benchmark_live_superneo_create() -> anyhow::Result<()> {
 +    let started = Instant::now();
 +    let fixture = CreateFixture::new().await?;
-+    let engine = match std::env::var("PGL_SUPERNEO_ENGINE").as_deref() {
-+        Ok("cpu") | Err(std::env::VarError::NotPresent) => ProofEngine::Optimized,
-+        Ok("metal") => ProofEngine::Metal,
-+        _ => anyhow::bail!("PGL_SUPERNEO_ENGINE must be cpu or metal"),
++    let engine = match benchmark_input()?.as_str() {
++        "cpu" => ProofEngine::Optimized,
++        "metal" => ProofEngine::Metal,
++        _ => anyhow::bail!("expected cpu or metal"),
 +    };
 +    eprintln!("LIVE_CREATE engine={engine:?}");
 +    let mut prover = TransactionProver::new(engine);
 +    let cold = superneo_pass(&fixture, &mut prover, "cold", started).await?;
-+    for i in 1..=warm_repeats()? {
-+        await_warm_turn(i)?;
++    for i in 1.. {
++        if !await_warm_turn(i)? {
++            break;
++        }
 +        let warm =
 +            superneo_pass(&fixture, &mut prover, &format!("warm{i}"), Instant::now()).await?;
 +        ensure!(
@@ -2324,17 +2293,11 @@ index 0000000..b0e6c95
 +    Ok(())
 +}
 +
-+fn package(name: &str) -> anyhow::Result<PathBuf> {
-+    std::env::var_os(name)
-+        .map(PathBuf::from)
-+        .with_context(|| format!("{name} must name a fixed circuit package directory"))
-+}
-+
 +#[tokio::test]
 +#[ignore = "requires the trusted lane package"]
 +async fn switch_wasm_profiles_on_one_prover() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
-+    let mut prover = PglTransactionProver::new(live_packages()?)?;
++    let mut prover = PglTransactionProver::new(live_packages())?;
 +    let (store, call, _) = fixture.capture().await?;
 +    prover.set_wasm_profile(WasmProfile::Micro);
 +    let too_small = prove_pgl(&store, &call.execution, &mut prover, false)
@@ -2387,39 +2350,24 @@ index 0000000..b0e6c95
 +async fn benchmark_live_pgl_create() -> anyhow::Result<()> {
 +    let started = Instant::now();
 +    let fixture = CreateFixture::new().await?;
-+    let packages = live_packages()?;
-+    let budget = std::env::var("PGL_TEST_KEY_BUDGET_BYTES")
-+        .ok()
-+        .map(|n| n.parse::<usize>())
-+        .transpose()?
-+        .unwrap_or(0);
++    let packages = live_packages();
++    let budget = benchmark_input()?.parse::<usize>()?;
 +    let mut prover = PglTransactionProver::with_commitment_key_budget(packages, budget)?;
-+    let schedule = configure_wasm_profile(&fixture, &mut prover)?;
-+    let cold = pgl_pass(&fixture, &mut prover, &schedule, "cold", started, false).await?;
-+    for i in 1..=warm_repeats()? {
-+        await_warm_turn(i)?;
++    let (_, schedule) = configure_wasm_profile(&fixture, &mut prover)?;
++    let cold = pgl_pass(&fixture, &mut prover, &schedule, "cold", started).await?;
++    for i in 1.. {
++        if !await_warm_turn(i)? {
++            break;
++        }
 +        let warm = pgl_pass(
 +            &fixture,
 +            &mut prover,
 +            &schedule,
 +            &format!("warm{i}"),
 +            Instant::now(),
-+            false,
 +        )
 +        .await?;
 +        ensure!(cold == warm, "cold and warm PGL create identities differ");
-+    }
-+    if std::env::var_os("PGL_LIVE_STANDALONE").is_some() {
-+        let diagnostic = pgl_pass(
-+            &fixture,
-+            &mut prover,
-+            &schedule,
-+            "diagnostic",
-+            Instant::now(),
-+            true,
-+        )
-+        .await?;
-+        ensure!(cold == diagnostic, "PGL diagnostic create identity differs");
 +    }
 +    Ok(())
 +}
@@ -2515,20 +2463,24 @@ index 0000000..b0e6c95
 +fn configure_wasm_profile(
 +    fixture: &CreateFixture,
 +    prover: &mut PglTransactionProver,
-+) -> anyhow::Result<PglSchedule> {
-+    let profile = match std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() {
-+        Ok("automatic") | Err(std::env::VarError::NotPresent) => WasmProfile::Automatic,
-+        Ok("small") => WasmProfile::Small,
++) -> anyhow::Result<(WasmProfile, PglSchedule)> {
++    let profile = match benchmark_input()?.as_str() {
++        "automatic" => WasmProfile::Automatic,
++        "small" => WasmProfile::Small,
 +        other => anyhow::bail!("unknown live benchmark WASM profile: {other:?}"),
 +    };
 +    prover.set_wasm_profile(profile);
-+    create_schedule(fixture, profile, &["amount", "spend"])
++    Ok((
++        profile,
++        create_schedule(fixture, profile, &["amount", "spend"])?,
++    ))
 +}
 +
-+fn live_packages() -> anyhow::Result<PglPackages> {
-+    Ok(PglPackages {
-+        fprime: package("PGL_LIVE_FPRIME")?,
-+    })
++fn live_packages() -> PglPackages {
++    PglPackages {
++        fprime: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
++            .join("../../Nightstream/vectors/lane_package"),
++    }
 +}
 +
 +#[tokio::test]
@@ -2575,7 +2527,7 @@ index 0000000..b0e6c95
 +            fixture.create_methods(&["amount"])?,
 +        )?;
 +        let (store, call, mut tx) = fixture.capture_outputs(8).await?;
-+        let mut prover = PglTransactionProver::new(live_packages()?)?;
++        let mut prover = PglTransactionProver::new(live_packages())?;
 +        prover.set_wasm_profile(profile);
 +        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
 +        attach_pgl_proof(
@@ -2590,7 +2542,7 @@ index 0000000..b0e6c95
 +            let range = cbor_item(&tx.proof, &[4, 2, lane, 0])?;
 +            assert_eq!(minicbor::decode::<u32>(&tx.proof[range])?, count);
 +        }
-+        let mut ledger = PglTransactionProver::new(live_packages()?)?;
++        let mut ledger = PglTransactionProver::new(live_packages())?;
 +        verify_pgl_transaction_proof(
 +            &mut ledger,
 +            &schedule,
@@ -2645,7 +2597,7 @@ index 0000000..b0e6c95
 +        WasmProfile::Large,
 +        WasmProfile::Automatic,
 +    ] {
-+        let mut prover = PglTransactionProver::new(live_packages()?)?;
++        let mut prover = PglTransactionProver::new(live_packages())?;
 +        prover.set_wasm_profile(profile);
 +        let (store, call, mut tx) = fixture.capture().await?;
 +        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
@@ -2669,7 +2621,7 @@ index 0000000..b0e6c95
 +            &proof,
 +        )?;
 +        drop(prover);
-+        let mut verifier = PglTransactionProver::new(live_packages()?)?;
++        let mut verifier = PglTransactionProver::new(live_packages())?;
 +        verify_pgl_transaction_proof(
 +            &mut verifier,
 +            &schedule,
@@ -2716,7 +2668,7 @@ index 0000000..b0e6c95
 +    .replace("UNROLLED_INCREMENTS", &"i = i + 1;\n".repeat(40));
 +    let wasm = common::compile_contract(&source)?;
 +    let fixture = CreateFixture::from_wasm(wasm).await?;
-+    let mut prover = PglTransactionProver::new(live_packages()?)?;
++    let mut prover = PglTransactionProver::new(live_packages())?;
 +    prover.set_wasm_profile(WasmProfile::Automatic);
 +    let (store, call, mut tx) = fixture.capture().await?;
 +    let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
@@ -2736,7 +2688,7 @@ index 0000000..b0e6c95
 +        &proof,
 +    )?;
 +    drop(prover);
-+    let mut verifier = PglTransactionProver::new(live_packages()?)?;
++    let mut verifier = PglTransactionProver::new(live_packages())?;
 +    verify_pgl_transaction_proof(
 +        &mut verifier,
 +        &schedule,
@@ -2753,9 +2705,9 @@ index 0000000..b0e6c95
 +#[ignore = "verify a saved live joint proof with a fresh ledger verifier"]
 +async fn verify_exported_joint_create() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
-+    let mut verifier = PglTransactionProver::new(live_packages()?)?;
-+    let schedule = configure_wasm_profile(&fixture, &mut verifier)?;
-+    let wire = std::fs::read(package("PGL_TEST_TRANSACTION")?)?;
++    let mut verifier = PglTransactionProver::new(live_packages())?;
++    let (profile, schedule) = configure_wasm_profile(&fixture, &mut verifier)?;
++    let wire = std::fs::read("create-transaction.cbor")?;
 +    let mut decoder = minicbor::Decoder::new(&wire);
 +    let tx: Transaction = decoder.decode()?;
 +    ensure!(
@@ -2776,7 +2728,7 @@ index 0000000..b0e6c95
 +        verifier.prepared_key_bytes() == 0,
 +        "verifier retained a prover commitment key"
 +    );
-+    if std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() != Ok("small") {
++    if profile == WasmProfile::Automatic {
 +        let mut altered = tx.clone();
 +        let mut proof = altered.proof.to_vec();
 +        let table_index = cbor_item(&proof, &[4, 5, 0, 10])?;
@@ -2916,10 +2868,10 @@ index 0000000..b0e6c95
 +}
 diff --git a/starstream-ledger/tests/proving/live_create/change.rs b/starstream-ledger/tests/proving/live_create/change.rs
 new file mode 100644
-index 0000000..d6d3a18
+index 0000000..129ab0b
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create/change.rs
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,226 @@
 +use super::*;
 +use starstream_proving_runtime::{
 +    ChainTransaction, MethodHash, StarstreamValue, change_histories, coordination_script_identity,
@@ -3081,7 +3033,7 @@ index 0000000..d6d3a18
 +impl Golden {
 +    async fn replay() -> anyhow::Result<Self> {
 +        let (issuance, chain) = captures().await?;
-+        let mut adapter = PglTransactionProver::for_change_chain(live_packages()?)?;
++        let mut adapter = PglTransactionProver::for_change_chain(live_packages())?;
 +        let mut wires = vec![minicbor::to_vec(&issuance)?];
 +        let mut lanes = Vec::new();
 +        for (store, call, tx) in chain {
@@ -3118,18 +3070,19 @@ index 0000000..d6d3a18
 +#[tokio::test]
 +#[ignore = "emit the DR-039 public fixture into a new directory"]
 +async fn emit_change_golden() -> anyhow::Result<()> {
-+    let directory = package("PGL_CHANGE_OUT")?;
++    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/change");
 +    ensure!(!directory.exists(), "choose a new output directory");
 +    let golden = Golden::replay().await?;
 +    let files = golden.artifacts()?;
-+    let package = live_packages()?.fprime;
++    let package = live_packages().fprime;
 +    let proof = prove_change_chain(&package, &golden.lanes)?;
 +    let openings = encode_change_openings(&golden.lanes)?;
 +    let wasm = common::compile_contract(SOURCE)?;
 +    let [issuance, a, b, c] = decode_transactions(&golden.wires)?;
-+    let coin = RegisteredCoin::new(live_packages()?, &wasm, &issuance)?;
++    let coin = RegisteredCoin::new(live_packages(), &wasm, &issuance)?;
 +    let spends = coin.resolve(&[a, b, c])?;
 +    let pp = coin.verifier.verify(&spends, &openings, &proof)?;
++    std::fs::create_dir_all(directory.parent().unwrap())?;
 +    std::fs::create_dir(&directory)?;
 +    std::fs::write(directory.join("layouts.cbor"), coin.verifier.layouts()?)?;
 +    std::fs::write(directory.join("coin.wasm"), wasm)?;
@@ -3548,10 +3501,10 @@ index 41f2b8d..e03e904 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..4d337fb
+index 0000000..6328109
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1166 @@
+@@ -0,0 +1,1151 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -4044,7 +3997,6 @@ index 0000000..4d337fb
 +            instances.len() == coroutines.len(),
 +            "captured instances do not match the transaction"
 +        );
-+        use rayon::prelude::*;
 +        let mut widths = automatic::Widths::default();
 +        let mut sizing = Duration::ZERO;
 +        let profile = self.wasm_profile;
@@ -4161,25 +4113,11 @@ index 0000000..4d337fb
 +                &roots,
 +            )
 +        };
-+        let (wasm, interleaving) =
-+            if inputs.len() == 2 && std::env::var_os("PGL_PARALLEL_RUNS").is_some() {
-+                let (wasm, il) = rayon::join(
-+                    || {
-+                        inputs
-+                            .into_par_iter()
-+                            .map(prepare_wasm)
-+                            .collect::<wasmtime::Result<Vec<_>>>()
-+                    },
-+                    prepare_interleaving,
-+                );
-+                (wasm?, il?)
-+            } else {
-+                let wasm = inputs
-+                    .into_iter()
-+                    .map(prepare_wasm)
-+                    .collect::<wasmtime::Result<Vec<_>>>()?;
-+                (wasm, prepare_interleaving()?)
-+            };
++        let wasm = inputs
++            .into_iter()
++            .map(prepare_wasm)
++            .collect::<wasmtime::Result<Vec<_>>>()?;
++        let interleaving = prepare_interleaving()?;
 +        let (program, steps, statement) = interleaving;
 +        let images = CircuitImages {
 +            wasm: wasm.iter().map(|(_, key, ..)| key.clone()).collect(),

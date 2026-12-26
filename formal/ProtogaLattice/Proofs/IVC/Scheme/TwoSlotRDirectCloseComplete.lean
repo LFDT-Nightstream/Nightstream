@@ -128,7 +128,8 @@ theorem game_complete (complete : S.RegisterComplete)
     ⟨some (honestBody O p), fun batch => ?_⟩⟩
   obtain ⟨lanes, paths, bundled, -, joint⟩ :=
     honest_checks (E := E) S.evaluates accepts systematic point batch
-  refine (S.argument_complete complete (honest O p coeffs steps z0 zn point batch) lanes paths bundled joint).bind _ ?_
+  refine (S.argument_complete complete (honest O p coeffs steps z0 zn point batch) lanes paths
+    bundled joint).bind _ ?_
   rintro _ rfl
   exact ⟨_, rfl, honest_claim O p coeffs steps z0 zn point batch⟩
 

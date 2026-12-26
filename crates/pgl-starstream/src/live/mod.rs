@@ -138,6 +138,8 @@ struct ProverCircuit {
     variables: usize,
     app_in: Range<u32>,
     app_out: Range<u32>,
+    app_aux: Range<u32>,
+    op_slots: Range<u32>,
 }
 
 /// Verifier keys for the trusted WASM and interleaving applications.
@@ -420,6 +422,8 @@ impl ProverCircuit {
             variables: template.variables,
             app_in: template.app_in.clone(),
             app_out: template.app_out.clone(),
+            app_aux: template.app_aux.clone(),
+            op_slots: template.op_slots.clone(),
         };
         (verifier, prover)
     }
@@ -429,6 +433,8 @@ impl ProverCircuit {
             || run.geometry != verifier.geometry
             || run.app_in != self.app_in
             || run.app_out != self.app_out
+            || run.app_aux != self.app_aux
+            || run.op_slots != self.op_slots
             || run.variables != self.variables
         {
             return Err(LiveError::Input(
@@ -471,11 +477,12 @@ impl VerifierCircuit {
         }
     }
 
+    fn max_steps(&self) -> usize {
+        batch_capacity(self.geometry).min(self.key.lane_key().shape().max_folds() as usize)
+    }
+
     fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
-        check_batch_count(self.geometry, steps)?;
-        if steps > self.key.lane_key().shape().max_folds() as usize {
-            return Err(LiveError::Input("invalid joint run length"));
-        }
+        check_complete_batches(steps, self.geometry.n, self.max_steps())?;
         Ok(steps as u32)
     }
 
@@ -518,10 +525,16 @@ impl VerifierCircuit {
     }
 }
 
+fn batch_capacity(geometry: MemoryGeometry) -> usize {
+    geometry.n.saturating_mul(geometry.s_max)
+}
+
 fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveError> {
-    if !(1..=geometry.n.saturating_mul(geometry.s_max)).contains(&steps)
-        || !steps.is_multiple_of(geometry.n)
-    {
+    check_complete_batches(steps, geometry.n, batch_capacity(geometry))
+}
+
+fn check_complete_batches(steps: usize, n: usize, max_steps: usize) -> Result<(), LiveError> {
+    if !(1..=max_steps).contains(&steps) || !steps.is_multiple_of(n) {
         return Err(LiveError::Input("invalid joint run length"));
     }
     Ok(())

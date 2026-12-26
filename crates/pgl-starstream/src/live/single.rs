@@ -148,9 +148,10 @@ impl RunProver {
 }
 
 impl RunFold<'_> {
-    /// Append steps and operations in order. Memory continues from the previous step. Returns an
-    /// error before folding if a step's layout or memory operation is invalid. Discard the fold on
-    /// error because earlier steps may have succeeded.
+    /// Append steps and operations in order. Memory continues from the previous step.
+    /// Returns an error before folding if the run would exceed its step limit or if the
+    /// layout or a memory operation is invalid. If folding fails, discard the fold because
+    /// earlier steps may have succeeded.
     pub fn push(&mut self, part: &Run) -> Result<(), LiveError> {
         let circuit = &self.prover.circuit;
         let verifier = &self.prover.verifier.circuit;
@@ -162,9 +163,10 @@ impl RunFold<'_> {
     }
 
     /// Append the next steps that [`pgl_application::nebula::Run::steps`] returned for this
-    /// circuit's application and program, in order. Returns an error before folding if a step's
-    /// layout or memory operation is invalid, and an error if a step breaks the relation. Discard
-    /// the fold on error because earlier steps may have succeeded.
+    /// circuit's application and program, in order. Returns an error before folding if the run
+    /// would exceed its step limit or if a step's layout or memory operation is invalid.
+    /// If folding fails, including when a step breaks the relation, discard the fold because
+    /// earlier steps may have succeeded.
     pub fn push_steps(&mut self, steps: &[Step]) -> Result<(), LiveError> {
         let circuit = &self.prover.circuit;
         let geometry = self.prover.verifier.circuit.geometry;
@@ -177,11 +179,17 @@ impl RunFold<'_> {
 
     fn fold<'s>(
         &mut self,
-        steps: impl Iterator<Item = Result<PreparedStep<'s>, LiveError>>,
+        steps: impl ExactSizeIterator<Item = Result<PreparedStep<'s>, LiveError>>,
     ) -> Result<(), LiveError> {
         let RunProver {
             verifier, circuit, ..
         } = self.prover;
+        if (self.ivc.steps() as usize)
+            .checked_add(steps.len())
+            .is_none_or(|total| total > verifier.circuit.max_steps())
+        {
+            return Err(LiveError::Input("invalid joint run length"));
+        }
         for step in steps.collect::<Result<Vec<_>, _>>()? {
             let witness = circuit.witness(&verifier.circuit, &self.ram, &step)?;
             self.ivc

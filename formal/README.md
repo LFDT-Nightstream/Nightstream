@@ -665,6 +665,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Basic.lean](ProtogaLattice/Foundations/Field/Fq4/Basic.lean): The executable field `F_{q^4} = F_{q^2}[v]/(v^2 − u)`
 * [Field.lean](ProtogaLattice/Foundations/Field/Fq4/Field.lean): The executable field computes `F_{q^4}`
+* [Tower.lean](ProtogaLattice/Foundations/Field/Fq4/Tower.lean): `F_{q^4}` as a quadratic extension of `F_{q^2}`
 
 `ProtogaLattice/Foundations/Norms/`
 
@@ -1077,6 +1078,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [AccVerifier.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/AccVerifier.lean): The compiled accumulation verifier as a formal circuit
 * [CCS.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CCS.lean): The two-slot step circuits' CCS reads through its link rows
+* [CloseLane.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CloseLane.lean): The closing lane of variant R, as a formal circuit
 * [Layout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Layout.lean): The two-slot step circuits as CCS data, and their layouts
 * [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
 * [RLayout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RLayout.lean): The step circuits of variant R as CCS data, and their layouts
@@ -1672,6 +1674,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Code.lean](ProtogaLattice/Proofs/Accumulation/Hash/Code.lean): Reading a code on the cube keeps its words and its distance
 * [Decider.lean](ProtogaLattice/Proofs/Accumulation/Hash/Decider.lean): The decider accepts exactly the accumulation relation
 * [Degree.lean](ProtogaLattice/Proofs/Accumulation/Hash/Degree.lean): The degree of a CCS's system of polynomial equations
+* [EncodeWeights.lean](ProtogaLattice/Proofs/Accumulation/Hash/EncodeWeights.lean): The claims on a codeword as linear forms in its message
 * [EquationSystem.lean](ProtogaLattice/Proofs/Accumulation/Hash/EquationSystem.lean): Polynomial equation systems: the bundled form
 * [Family.lean](ProtogaLattice/Proofs/Accumulation/Hash/Family.lean): Padded families of instances
 * [Fields.lean](ProtogaLattice/Proofs/Accumulation/Hash/Fields.lean): The two-field accumulation relation and the base code
@@ -2097,8 +2100,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Compression/Game/`
 
 * [Completeness.lean](ProtogaLattice/Proofs/Compression/Game/Completeness.lean): Perfect completeness of finite public-coin verifier games
+* [CoordinateClaim.lean](ProtogaLattice/Proofs/Compression/Game/CoordinateClaim.lean): An evaluation claim over an extension field on the coordinate tables over the base field
 * [OpeningKnowledge.lean](ProtogaLattice/Proofs/Compression/Game/OpeningKnowledge.lean): Transfer of event probabilities under opening knowledge
 * [RestorationDrawBudget.lean](ProtogaLattice/Proofs/Compression/Game/RestorationDrawBudget.lean): Minimum oracle queries for an accepted restoration path
+* [SubfieldSumCheck.lean](ProtogaLattice/Proofs/Compression/Game/SubfieldSumCheck.lean): A sum-check with challenges in a subfield
 * [SumCheck.lean](ProtogaLattice/Proofs/Compression/Game/SumCheck.lean): A sum-check as a game
 
 `ProtogaLattice/Proofs/Compression/Heterogeneous/`
@@ -2192,6 +2197,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccVerifierRead.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierRead.lean): What an assignment names for the compiled verifier's circuit
 * [AccVerifierSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierSound.lean): Soundness of the compiled verifier's circuit
 * [AccVerifierTag.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierTag.lean): The compiled verifier's circuit with its capacity on forms
+* [CloseLane.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/CloseLane.lean): Soundness and completeness of the closing lane of variant R
+* [CloseLaneScheme.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/CloseLaneScheme.lean): The closing lane's predicates in the hashes of variant R
+* [CloseLaneSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/CloseLaneSize.lean): The size of the closing lane of variant R
 * [Complete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Complete.lean): Completeness of the two-slot step circuits for their layouts
 * [RStepCert.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepCert.lean): The two kinds' updates fill their columns
 * [RStepComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepComplete.lean): Completeness of the step circuits of variant R for their layouts
@@ -3943,10 +3951,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
 * [CertificateLongRunAxioms.lean](tests/Meta/CertificateLongRunAxioms.lean): Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L
+* [CloseLaneAxioms.lean](tests/Meta/CloseLaneAxioms.lean): Axiom audit for the closing lane of variant R: its meaning, its size and the variant's hashes
 * [CodeCommitmentAxioms.lean](tests/Meta/CodeCommitmentAxioms.lean): Axiom audit for linear codes, the interleaved code commitment and its extractor
 * [CompileGroundworkAxioms.lean](tests/Meta/CompileGroundworkAxioms.lean): Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
+* [CoordinateClaimAxioms.lean](tests/Meta/CoordinateClaimAxioms.lean): Axiom audit for the coordinate claim: the tower, the subfield sum-check and the reduction
 * [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
+* [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects

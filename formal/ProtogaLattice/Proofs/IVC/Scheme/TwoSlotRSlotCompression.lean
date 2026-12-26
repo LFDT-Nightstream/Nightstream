@@ -149,6 +149,14 @@ theorem limit_eq (K d : ℕ) : Params.TwoSlot.limit K d = (K + 1 + d) * 128 := b
   have : Params.TwoSlot.limit K d = (K + 1) * 128 + 128 * d := rfl
   omega
 
+/-- The honest bound by depth: its value, that it does not shrink with the depth, and that it is
+at most `9600` for at most 10 children at a depth of at most 64. -/
+theorem limit_by_depth (K d : ℕ) :
+    Params.TwoSlot.limit K d = (K + 1 + d) * 128 ∧
+      (∀ cap, d ≤ cap → Params.TwoSlot.limit K d ≤ Params.TwoSlot.limit K cap) ∧
+      (K ≤ 10 → d ≤ 64 → Params.TwoSlot.limit K d ≤ 9600) :=
+  ⟨limit_eq K d, fun _ within => limit_le_cap K within, limit_le_ten⟩
+
 /-- **What the two-slot final check asks of each slot witness.** It accepts exactly when both
 depths are within the cap and each slot's witness is in DR-030's relation `LaneAccRel` for the
 slot's accumulator, private CCS and layout under the commitment key: the opening `A w = cm`, the

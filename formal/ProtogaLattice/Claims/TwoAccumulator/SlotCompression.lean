@@ -37,7 +37,7 @@ theorem slot_bound_by_depth (K d : ℕ) :
     Params.TwoSlot.limit K d = (K + 1 + d) * 128 ∧
       (∀ cap, d ≤ cap → Params.TwoSlot.limit K d ≤ Params.TwoSlot.limit K cap) ∧
       (K ≤ 10 → d ≤ 64 → Params.TwoSlot.limit K d ≤ 9600) :=
-  ⟨limit_eq K d, fun _ within => limit_le_cap K within, limit_le_ten⟩
+  limit_by_depth K d
 
 /-- DR-043, section 2: knowledge of the compressed slot check with ideal Akita openings. The
 check is one compression argument with a running claim and a table for each lattice slot

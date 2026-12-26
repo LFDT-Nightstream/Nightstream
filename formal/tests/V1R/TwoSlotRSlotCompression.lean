@@ -290,6 +290,7 @@ end ProtogaLattice.Tests.TwoSlotRSlotCompression
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.claimOf_slotAt
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_le_cap
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_by_depth
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.finalCheck_iff
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.limit_le_ten
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.slotBound_le

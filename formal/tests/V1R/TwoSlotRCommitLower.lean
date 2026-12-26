@@ -47,8 +47,8 @@ equal, so the nodes over them are one content a level. It asks in addition that 
 zero row's first 12 elements, and no theorem here gives its count without that.
 `V1RCommitTight` is for words of `3^16` rows. Below `3^16` rows `SpongeTree.commitM` also hashes
 the nodes over padding alone, and no theorem here says whether those calls can be saved. No
-theorem here bounds the calls of a computation whose claim the final verifier accepts on a share of the
-permutations.
+theorem here bounds the calls of a computation whose claim the final verifier accepts on a
+share of the permutations.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRCommitLower
@@ -213,7 +213,10 @@ theorem rCommitLowerAll_values :
 /-- Within `2^64` calls a computation of the kind of `V1RCommitLower`, right on every function
 and with forward queries only, returns at most `2^39` commitments to words of `2^25` rows that
 all differ in their first 12 elements: `k · 2^25 ≤ 2^64` gives `k ≤ 2^39`. This is that
-arithmetic and no bound on an adversary of `V1RIdealSound`. -/
+arithmetic, from the one call a row of `V1RCommitLower`, and no bound on an adversary of
+`V1RIdealSound`. `V1RCommitLowerAll` counts more calls a word, 218,103,818 and 50,331,658 at
+`2^25` rows, when the rows also differ from the zero row; no theorem here restates the reach at
+those counts. -/
 theorem rCommitReach {k : ℕ} (h : k * 2 ^ 25 ≤ 2 ^ 64) : k ≤ 2 ^ 39 := by
   omega
 
@@ -300,7 +303,8 @@ theorem countedRow_injective {w r k n : ℕ} (hw : 2 ≤ w) (hr : 2 ≤ r) (hk :
 
 theorem countedRow_ne_zero {w r n : ℕ} (hw : 0 < w) (hr : 0 < r) (hn : n ≤ 3 ^ 16) (i : ℕ)
     (j : Fin n) :
-    (List.ofFn (countedRow w i j)).take r ≠ (List.ofFn (fun _ => 0 : Fin w → ZMod Q)).take r := by
+    (List.ofFn (countedRow w i j)).take r ≠
+      (List.ofFn (fun _ => 0 : Fin w → ZMod Q)).take r := by
   intro h
   have h0 := eq_of_take_ofFn_eq h ⟨0, hw⟩ hr
   rw [countedRow_zero] at h0
@@ -310,7 +314,8 @@ theorem countedRow_ne_zero {w r n : ℕ} (hw : 0 < w) (hr : 0 < r) (hn : n ≤ 3
 
 /-- The statement of `V1RCommitLowerAllMet` at five tags. -/
 def V1RCommitLowerAllMetAt (T : V1Tags) : Prop :=
-  ∀ (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (k n : ℕ), k ≤ 2 ^ 63 → n ≤ 3 ^ 16 →
+  ∀ (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (k n : ℕ), k ≤ 2 ^ 63 →
+    n ≤ 3 ^ 16 →
     (∃ W : Fin k → Fin n → (rCompiled S T).fresh.Leaf,
       Function.Injective (fun ij : Fin k × Fin n => (List.ofFn (W ij.1 ij.2)).take 12) ∧
       ∀ i j, (List.ofFn (W i j)).take 12 ≠
@@ -369,7 +374,8 @@ theorem v1RCommitTightAt (T : V1Tags) (hf : T.freshLeaf ≠ T.freshNode)
     (ha : T.accLeaf ≠ T.accNode) : V1RCommitTightAt T := by
   intro S k hk
   have hk' : k ≤ 2 ^ 200 := hk.trans (Nat.pow_le_pow_right (by norm_num) (by norm_num))
-  obtain ⟨⟨Wf, hWf, hpadf⟩, Wa, hWa, hpada⟩ := v1RCommitLowerAllMetAt T S k (3 ^ 16) hk le_rfl
+  obtain ⟨⟨Wf, hWf, hpadf⟩, Wa, hWa, hpada⟩ :=
+    v1RCommitLowerAllMetAt T S k (3 ^ 16) hk le_rfl
   have hlow := fun m => v1RCommitLowerAllAt T hf ha S k (3 ^ 16) m le_rfl hk'
   refine ⟨⟨Wf, ?_, fun m hm => ?_⟩, Wa, ?_, fun m hm => ?_⟩
   · have hup := Computes.pi (k := k) fun i =>

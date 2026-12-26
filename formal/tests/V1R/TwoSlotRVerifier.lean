@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyTerms
 import tests.V1R.TwoSlotRTen
 
 /-!
@@ -28,6 +28,9 @@ claim, and the `theorem` after it proves it from the library.
   one deployed final verification that computes its key**: the same totals and one call for
   each 12 elements of each kind's parameter digest, which grows with the kind's constraint
   system.
+* `RKeyedVerifierTerms`, `V1RKeyedVerifierTerms`, `V1RKeyedVerifierTermsTen`: **the same calls
+  from the terms of the step circuits' rows**: three digest elements for each term of a kind's
+  rows and of the block's. The terms of a kind's rows have no number.
 * `RProofSize`, `V1RProofSize`, `V1RProofSizeTen`: **the size of an accepted deployed final
   proof**, independent of the run's length.
 -/
@@ -379,6 +382,78 @@ def V1RKeyedVerifierCallsTen : Prop :=
 theorem v1RKeyedVerifierCallsTen : V1RKeyedVerifierCallsTen := fun _ _ =>
   rKeyedVerifierCalls_of 10 ten_children rRefreshCalls_ten (by norm_num) _ _ _
 
+/-- **The calls of one deployed final verification of variant R that computes its key, from the
+terms of the step circuits' rows**, at `children` children. At a parameter list, a seed and five
+tags, take any circuits, block, lane layouts and lane words. For a kind, `terms` is
+`Circuit.cellBound` of the kind's rows (`rRows`) and of the block's: for each row, the terms of
+its four linear forms and one for each form's constant. Then `keyedVerifierM` makes at most
+`(179 + 3 * terms + words) / 12 + 1` calls for each kind and `total` more, on every claim, of
+any number of steps, and on every answer to a query.
+
+The count replaces the words of a kind's constraint system in `RKeyedVerifierCalls` by a bound
+on them. A constraint system's words hold three for each nonzero cell of its four matrices, a
+form's cells are on column `0` and on the columns of its terms, and the 8 link rows have 48
+terms.
+
+`terms` is a formula and not a number. The size theorems of the step circuits count rows and
+columns. A form's terms are not bounded by a constant: a gadget returns sums of its columns
+(`eMul`), and sums of such forms are added with no row (`ELin.add`). -/
+def RKeyedVerifierTerms (children : ℕ) (hK : children + 1 < 2 ^ 32) (total : ℕ)
+    (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)),
+    let R := rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    let terms := fun kind : CircuitKind =>
+      cellBound (rRows (rFolds children hK params seed circuits B kind)
+        (rTags children params seed circuits B T)
+        (rSideGadgets children params seed circuits B T kind)) + cellBound B.rows
+    let key := fun kind : CircuitKind =>
+      (179 + 3 * terms kind + (words.get kind).length) / 12 + 1
+    ∀ claim : Claim R.types
+        (Slots (rSteps children hK params seed circuits B T
+          (rSideGadgets children params seed circuits B T) lays words).shape.AccWitness ×
+          R.Final),
+      (R.keyedVerifierM (rt := 12) claim).QueryBound (key .light + key .refresh + total)
+
+theorem rKeyedVerifierTerms_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fold : ℕ}
+    (hfold : refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold)
+    (hlight : 180 ≤ fold) (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RKeyedVerifierTerms children hK (129152006 + 637 + fold) params seed T := by
+  intro circuits B lays words R terms key claim
+  have h := (rKeyedVerifierCalls_of children hK hfold hlight params seed T circuits B lays
+    words).2.2.1 claim
+  have hl := length_ccsWords_rStepIVC_le (rTwoSlot children params seed circuits B) rColumns
+    (rFolds children hK params seed circuits B) (rTags children params seed circuits B T)
+    (rSideGadgets children params seed circuits B T) lays words .light
+  have hr := length_ccsWords_rStepIVC_le (rTwoSlot children params seed circuits B) rColumns
+    (rFolds children hK params seed circuits B) (rTags children params seed circuits B T)
+    (rSideGadgets children params seed circuits B T) lays words .refresh
+  have step : ∀ a b w : ℕ, a ≤ 170 + 3 * b →
+      (10 + a + w - 1) / 12 + 1 ≤ (179 + 3 * b + w) / 12 + 1 := fun a b w hab => by
+    have := Nat.div_le_div_right (c := 12) (show 10 + a + w - 1 ≤ 179 + 3 * b + w by omega)
+    omega
+  exact h.mono (Nat.add_le_add_right (Nat.add_le_add (step _ _ _ hl) (step _ _ _ hr)) _)
+
+/-- **One deployed final verification of variant R with 9 children, its key computed, makes at
+most 129,153,736 permutation calls and, for each kind, one for each 12 of 179 elements, three
+for each term of the kind's rows and the block's, and the kind's layout words, and one**:
+`RKeyedVerifierTerms` at the total of `V1RVerifierCalls`. -/
+def V1RKeyedVerifierTerms : Prop :=
+  AtDeployed (RKeyedVerifierTerms 9 nine_children 129153736)
+
+theorem v1RKeyedVerifierTerms : V1RKeyedVerifierTerms := fun _ _ =>
+  rKeyedVerifierTerms_of 9 nine_children refreshStepCalls_r (by norm_num) _ _ _
+
+/-- **The same with 10 children, at 129,153,838**: `RKeyedVerifierTerms` at the total of
+`V1RVerifierCallsTen`. -/
+def V1RKeyedVerifierTermsTen : Prop :=
+  AtDeployed (RKeyedVerifierTerms 10 ten_children 129153838)
+
+theorem v1RKeyedVerifierTermsTen : V1RKeyedVerifierTermsTen := fun _ _ =>
+  rKeyedVerifierTerms_of 10 ten_children rRefreshCalls_ten (by norm_num) _ _ _
+
 /-- **The size of an accepted deployed final proof of variant R**, at `children` children. At a
 parameter list, a seed and five tags, take any circuits, block, lane layouts and lane words. For
 every function `O`, every claim that `RAccepts` accepts on `O`, of any number of steps, and its
@@ -456,6 +531,9 @@ end ProtogaLattice.Tests.TwoSlotRVerifier
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rKeyedVerifierCalls_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RKeyedVerifierCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RKeyedVerifierCallsTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rKeyedVerifierTerms_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RKeyedVerifierTerms
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RKeyedVerifierTermsTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofSize_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RProofSize
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RProofSizeTen

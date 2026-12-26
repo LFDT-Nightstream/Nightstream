@@ -19,6 +19,8 @@ opens the symbol of `Enc(w)` at its position under the root, and checks the clai
   operations, the squeezed elements on an oracle, and the positions they name.
 * `SpotAcceptsOn`, `spotOpenings`, `spotDecideM`: **the spot-check decider**, as a predicate on
   an oracle and as a computation whose queries are the permutation's calls.
+* `spotOpen`: **the honest opening** of an accumulator's witness: its message, and the honest
+  path to each position that the oracle gives.
 * `SpotNamed`, `SpotFar`, `spotBad`: the accumulator and message that BackTrack names at a state,
   a message whose codeword is farther than the radius from the word read under the root, and
   **the bad set of the squeeze, fixed at its query**: the lists whose every position is one where
@@ -97,6 +99,14 @@ def SpotAcceptsOn (O : Block F r c → Block F r c) (a : AccInstance Z.acc.Diges
       (Z.coords (Z.step.code.encode W.msg (Z.spotPositions D (Z.spotSqueezeOn D O a W.msg) j)))
       (W.paths j)) ∧
     W.Decides a (Z.spotSqueezeOn D O a W.msg)
+
+/-- **The honest opening** of an accumulator's witness on `O`: the witness's message, and for
+each position that `O` gives the root, the claim and the message, the honest path to that
+position in the tree of the witness's word. -/
+def spotOpen (O : Block F r c → Block F r c) (a : AccInstance Z.acc.Digest K m κ ν)
+    (W : AccWitness K k ν) : Z.SpotOpening D :=
+  ⟨W.msg, fun j => Z.acc.openAt O Z.accHeight (fun i => Z.coords ((cubeWord ν).symm W.word i))
+    (binEquiv ν (Z.spotPositions D (Z.spotSqueezeOn D O a W.msg) j))⟩
 
 section Verifier
 

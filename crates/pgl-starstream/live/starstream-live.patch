@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 7d1ad0f..548bfa3 100644
+index 7d1ad0f..4b4ffd1 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2,6 +2,15 @@
@@ -681,7 +681,7 @@ index 7d1ad0f..548bfa3 100644
   "zeroize",
  ]
 
-@@ -3784,6 +4109,8 @@ dependencies = [
+@@ -3784,8 +4109,11 @@ dependencies = [
   "minicbor",
   "multibase",
   "multihash",
@@ -689,8 +689,11 @@ index 7d1ad0f..548bfa3 100644
 + "nightstream",
   "pin-project-lite",
   "serde",
++ "serde_json",
   "sha2",
-@@ -3896,6 +4223,7 @@ dependencies = [
+  "starstream-compiler",
+  "starstream-proving-runtime",
+@@ -3896,6 +4224,7 @@ dependencies = [
   "neo-math",
   "neo-wasm",
   "nightstream",
@@ -871,7 +874,7 @@ index a1e9eea..36a19d0 100644
          let segment_rows = self.config.geometry.n * self.batch.size;
          for segment in packed.rows.chunks(segment_rows) {
 diff --git a/starstream-ledger/Cargo.toml b/starstream-ledger/Cargo.toml
-index a28300a..28cbad0 100644
+index a28300a..d6300d1 100644
 --- a/starstream-ledger/Cargo.toml
 +++ b/starstream-ledger/Cargo.toml
 @@ -11,6 +11,10 @@ license.workspace = true
@@ -893,12 +896,13 @@ index a28300a..28cbad0 100644
  server = [
      "dep:anyhow",
      "dep:wit-component",
-@@ -101,6 +106,8 @@ wit-component = { workspace = true, optional = true }
+@@ -101,6 +106,9 @@ wit-component = { workspace = true, optional = true }
  wit-parser = { workspace = true, optional = true }
 
  [dev-dependencies]
 +neo-wasm = { workspace = true }
 +nightstream = { workspace = true }
++serde_json = { workspace = true }
  starstream-compiler = { workspace = true }
  starstream-to-wasm = { workspace = true }
  starstream-types = { workspace = true }
@@ -1277,12 +1281,14 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..99b0b3f
+index 0000000..a40697c
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,1043 @@
+@@ -0,0 +1,1045 @@
 +#[path = "live_create/change.rs"]
 +mod change;
++#[path = "live_create/history.rs"]
++mod history;
 +
 +use super::*;
 +
@@ -2762,6 +2768,120 @@ index 0000000..41c79f6
 +    txs.try_into()
 +        .map_err(|_| anyhow::anyhow!("wrong transaction count"))
 +}
+diff --git a/starstream-ledger/tests/proving/live_create/history.rs b/starstream-ledger/tests/proving/live_create/history.rs
+new file mode 100644
+index 0000000..32bd920
+--- /dev/null
++++ b/starstream-ledger/tests/proving/live_create/history.rs
+@@ -0,0 +1,108 @@
++use super::*;
++use serde_json::json;
++use starstream_proving_runtime::ChainTransaction;
++use std::fs::File;
++use std::io::Write;
++
++fn encode(capture: &ChainTransaction) -> anyhow::Result<(Vec<u8>, Vec<u8>)> {
++    let statement = &capture.statement;
++    assert!(statement.inputs.is_empty());
++    let entry = (statement.entry.script, statement.entry.arguments);
++    let outputs = statement
++        .outputs
++        .iter()
++        .map(|o| (o.utxo, o.storage, &o.methods))
++        .collect::<Vec<_>>();
++    let [(coord, coordinator), (utxo, output)] = capture.wasm.as_slice() else {
++        anyhow::bail!("expected two WASM lanes");
++    };
++    assert_eq!((coord.packed(), utxo.packed()), (Some(2), Some(1)));
++
++    let mut lanes = Vec::new();
++    for (name, run) in [
++        ("Coord(1)", coordinator),
++        ("Utxo(0)", output),
++        ("interleaving", &capture.interleaving),
++    ] {
++        assert_eq!(run.statement.steps, 1);
++        assert_eq!(run.steps[0].len(), run.variables);
++        let g = run.geometry;
++        let values = run.steps[0].iter().map(|x| x.get()).collect::<Vec<_>>();
++        let ops = run.ops[0]
++            .iter()
++            .map(|o| {
++                [
++                    o.pad as u64,
++                    o.is_write as u64,
++                    o.is_ram as u64,
++                    o.addr,
++                    o.vr,
++                    o.vw,
++                    o.rt,
++                ]
++            })
++            .collect::<Vec<_>>();
++        lanes.push(json!({
++            "name": name, "circuit_rows": run.circuit_rows,
++            "geometry": [g.r, g.mu, g.w_ts, g.b_ops, g.b_scan, g.n, g.s_max],
++            "rom": run.rom, "ram": run.ram,
++            "app_in": [run.app_in.start, run.app_in.end],
++            "app_out": [run.app_out.start, run.app_out.end],
++            "app_aux": [run.app_aux.start, run.app_aux.end],
++            "op_slots": [run.op_slots.start, run.op_slots.end],
++            "op_fields": run.op_fields, "op_words": run.op_words,
++            "state": run.state, "declared_boolean": run.declared_boolean,
++            "values": values, "ops": ops, "final_ts": run.statement.final_ts,
++            "final_root": run.statement.final_root.map(|x| x.get()),
++        }));
++    }
++    ensure!(coordinator.rows == output.rows, "WASM circuits differ");
++    let mut rows = [Vec::new(), Vec::new()];
++    for (run, circuit) in [coordinator, &capture.interleaving]
++        .into_iter()
++        .zip(&mut rows)
++    {
++        for row in &run.rows {
++            circuit.push([&row.a, &row.b, &row.c].map(|form| {
++                let terms = form
++                    .terms
++                    .iter()
++                    .map(|&(var, c)| (var, c.get()))
++                    .collect::<Vec<_>>();
++                (form.constant.get(), terms)
++            }));
++        }
++    }
++    let input =
++        json!({"digest": capture.digest, "entry": entry, "outputs": outputs, "lanes": lanes});
++    Ok((serde_json::to_vec(&input)?, serde_json::to_vec(&rows)?))
++}
++
++#[tokio::test]
++#[ignore = "emit three identical create captures once in the current directory"]
++async fn emit_create_history() -> anyhow::Result<()> {
++    let fixture = CreateFixture::new().await?;
++    let mut adapter = PglTransactionProver::new(live_packages())?;
++    adapter.set_wasm_profile(WasmProfile::Automatic);
++    let mut golden: Transaction = minicbor::decode(include_bytes!(
++        "../../../../../Nightstream/vectors/starstream/create.bin"
++    ))?;
++    golden.proof = Box::default();
++    let mut first = None;
++    for _ in 0..3 {
++        let (store, call, transaction) = fixture.capture().await?;
++        assert_eq!(transaction, golden);
++        let capture =
++            adapter.capture_create(&store.data().traces, &call.execution, transaction.digest()?)?;
++        let files = encode(&capture)?;
++        if let Some(previous) = &first {
++            ensure!(previous == &files, "create captures differ");
++        } else {
++            first = Some(files);
++        }
++    }
++    let (input, rows) = first.unwrap();
++    File::create_new("input.json")?.write_all(&input)?;
++    File::create_new("rows.json")?.write_all(&rows)?;
++    Ok(())
++}
 diff --git a/starstream-proving-runtime/Cargo.toml b/starstream-proving-runtime/Cargo.toml
 index e3c6435..1a5046a 100644
 --- a/starstream-proving-runtime/Cargo.toml
@@ -2959,10 +3079,10 @@ index 41f2b8d..e03e904 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..f65deea
+index 0000000..5472652
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1147 @@
+@@ -0,0 +1,1167 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3602,12 +3722,32 @@ index 0000000..f65deea
 +            captured.automatic == Some(Shape::CHANGE),
 +            "unregistered change geometry"
 +        );
++        self.one_step_witness(captured, execution, digest)
++    }
++
++    /// Capture the benchmark witness using the same interleaving schedule as `prove`.
++    pub fn capture_create(
++        &mut self,
++        registry: &neo_wasm::WasmtimeTraceRegistry,
++        execution: &CapturedExecution,
++        digest: [u8; 32],
++    ) -> wasmtime::Result<live::ChainTransaction> {
++        let captured = self.capture_transaction(registry, execution, create_interleaving_rows)?;
++        self.one_step_witness(captured, execution, digest)
++    }
++
++    fn one_step_witness(
++        &self,
++        captured: CapturedTransaction,
++        execution: &CapturedExecution,
++        digest: [u8; 32],
++    ) -> wasmtime::Result<live::ChainTransaction> {
 +        let (templates, interleaving) = self.templates(&captured.images)?;
 +        let complete =
 +            |template: &Run, (program, steps, statement): CapturedRun| -> wasmtime::Result<Run> {
 +                ensure!(
 +                    steps.len() == 1,
-+                    "expected one change lane step, got {}",
++                    "expected one lane step, got {}",
 +                    steps.len()
 +                );
 +                let mut run = public_run(template, &program, steps, statement)?;

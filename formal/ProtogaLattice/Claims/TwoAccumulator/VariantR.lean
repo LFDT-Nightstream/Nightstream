@@ -359,17 +359,26 @@ tag, cost two more starting accumulators and certificates, so a run of 66 steps 
 output of an adversary of at most 6,644,395,846,137 queries that the ideal final verifier
 accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
 `V1RIdealHonestExtractsTen`). That run is the only valid run of 66 steps from its initial state,
-so a run that the extractor returns for this adversary is that run itself; the outcome may still
-be a collision of a fixed sponge (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`). For a second
-adversary with the same claim, which also recomputes each fresh commitment of the prover's
-certificates and makes at most 6,681,329,932,689 queries, the extractor returns that run itself on
-all but a share below `2^-54` of the permutations (`VariantR.ideal_honest_explicit`,
-`V1RIdealHonestExact`, `V1RIdealHonestExactTen`).
+so for this adversary a valid outcome of the extractor is that run's own witnesses or a
+collision of a fixed sponge, and the outcome is one of the two on all but a share below `2^-54`
+of the permutations (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`). The collision is not excluded
+for this adversary. For a second adversary with the same claim, which also recomputes each fresh
+commitment of the prover's certificates and makes at most 6,681,329,932,689 queries, the
+extractor returns that run's own witnesses, with no collision branch, on all but a share below
+`2^-54` of the permutations (`VariantR.ideal_honest_explicit`, `V1RIdealHonestExact`,
+`V1RIdealHonestExactTen`).
 
 From below, a computation that returns the commitments to `k` words of `n` rows on every
-function makes every call of every row's hash and one call for every node above a row, when the
-rows differ from each other and from the zero row in their first `r` elements
-(`SpongeTree.le_of_computes_commits_all`, `V1RCommitLowerAll`). -/
+function, with forward queries only, makes every call of every row's hash and one call for every
+node above a row (`SpongeTree.le_of_computes_commits_all`). The hypotheses are: the rows differ
+from each other and from the zero row in their first `r` elements; the tree's leaf capacity
+differs from its node capacity; a digest is at least one element and at most `r`, and a node's
+children fit one block, `arity · digest ≤ r`; the words fit the tree, `n ≤ arity^h`; and the
+capacity and the digest have more values than `k` trees have contents and leaf calls (`hcap`,
+`hdig`). At the
+instance the last holds for `k ≤ 2^200`, and the bound is `V1RCommitLowerAll`. Words that meet
+the hypotheses exist, and at `3^16` rows `SpongeTree.commitM` meets the bound on them
+(`V1RCommitLowerAllMet`, `V1RCommitTight`). -/
 theorem variant_r_honest_queries {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)

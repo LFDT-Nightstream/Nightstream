@@ -714,6 +714,24 @@ Limitations.
 - **εAkita has no number**, Akita's extractor rewinds in the classical random-oracle model, and εAkita is never added to a count of permutation queries. The hypothesis also carries the step from positions drawn from the message to positions drawn from a commitment.
 - **Completeness of the run holds for a complete register.** `TwoAccumulator.direct_game_complete` gives probability 1 for DR-034's direct game on a table that clears the register, and `TwoAccumulator.direct_close_game_complete` for this game and the honest prover, under `RegisterComplete`, the converse of `binds` (`V1RDirectCloseGameComplete`, `V1RDirectCloseGameCompleteTen`). No setup is constructed, so `RegisterComplete` is proved for none.
 - **No zero knowledge, and the lattice fold is not decided.**
+
+#### The compact game
+
+[TwoAccumulator/DirectCloseCompact.lean](TwoAccumulator/DirectCloseCompact.lean) covers the compact game of DR-045, section 9: `DirectCloseCompact.game`, which shows the same five parts of the same two tables with fewer bytes outside the opening. One sum-check runs for every lane of the register and for both kinds' bundled claims, whose coordinates over the opening field are mixed by one challenge; each round sends an encoded message; the verifier reads the evaluation point, the bundling point and the claimed bundled value of each accumulator's instance and nothing else of it; and the prover's two messages are cells from which the two tables are decoded. There are two committed groups, one for everything committed before the challenges and the main table. The reduction to the clear verifier is `direct_close_compression_reduction`, unchanged.
+
+- `TwoAccumulator.direct_close_compact_knowledge_ideal` and `direct_close_compact_knowledge` give Q · ε with ideal openings and Q · ε + εAkita under `OpeningKnowledge` for this game and the event `CloseForged`.
+- `TwoAccumulator.direct_close_compact_composed` and `direct_close_compact_composed_real` compose the game with a bound δ for the clear verifier.
+- `TwoAccumulator.direct_close_compact_complete` is completeness at the level of the claims, and `direct_close_compact_no_accumulator` states that with no hash accumulator no challenge is bad and the side claim is the zero sum from zero.
+- `TwoAccumulator.direct_close_compact_bundle_rounds` proves, with no hypothesis, that the bundled sum of a CCS has true rounds of degree at most one more than its longest term, starting at the bundled sum.
+- `TwoAccumulator.direct_close_compact_output_count`, `direct_close_compact_output_cases` and `direct_close_compact_output_breakdown` count the output outside the commitments and the opening: 479 elements of ℤ_q for one step; 391 + 14·index + 4·main before the first refresh, 601 to 605 at 2^7 slots; 679 + 224a past it, 903 with one accumulator and 1,127 with both. At 8 bytes an element: 3,832, 4,808 to 4,840, 7,224 and 9,016 bytes.
+
+At the deployed instance (`tests/V1R/TwoSlotRDirectCloseCompact.lean`): `V1RDirectCloseCompact` and `V1RDirectCloseCompactTen` give ε ≤ 2^-119 for sizes of at most 300, and `V1RDirectCloseCompactDeployed` states the deployed circuits under the same two named hypotheses and no other. `rCompactField` and `rCompactBundle` prove two parts of the setup there: the generator of the code's points, the coordinates of F_{q^4} over F_{q^2} and 2 ≠ 0; and the true rounds of each kind's bundled sum.
+
+Limitations. Every limitation above holds of the compact game.
+
+- **No setup of the compact game is constructed.** Its batch, the form of each bundled sum at the sum-check's point (`bundle_end`) and the register's binding to the two tables (`DirectCloseCompact.binds`) are hypotheses of every theorem. The counted shapes are a layout of DR-045 and not those of a constructed register.
+- **With measured openings, not every run is inside 80 KB.** One step is about 73.6 KB and runs of up to 7 steps about 78.8 KB. At the cap before the first refresh the total is 79.7 to 81.0 KB. Past the first refresh it is about 82.6 KB with one accumulator and 84.4 KB with both. These totals are computed from the proved count and measured openings; no run longer than one step is measured as a whole.
+- **Under the direct close nothing that the final verifier accepts depends on the lattice commitment.** The compact game compresses the same verifier and adds nothing for the lattice fold.
 - **Sizes.** The bytes of the commitments and the opening are measurements. With them one step is about 77.6 KB, inside 75 to 80 KB; 65 steps are about 88.5 KB as the game sends its messages, and a run past the first refresh about 111.4 KB. The best extrapolation with shared lanes is 83.3 to 84.4 KB, above the target (DR-045, section 6). Runs longer than one step are unmeasured as a whole, and nothing is implemented in Rust.
 
 ### Executable refresh verifier

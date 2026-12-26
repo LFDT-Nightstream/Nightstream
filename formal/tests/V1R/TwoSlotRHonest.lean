@@ -43,8 +43,11 @@ computation that recomputes a commitment for each challenge and each authenticat
 are upper bounds for one way to compute the honest prover's output. The computation is shown to
 exist and is not written out. `rCommitCalls` counts the hashes of `SpongeTree.commitM`, one a
 leaf and one a node. Not every computation of a commitment makes as many: the commitment to the
-zero word takes 22 calls, and a word whose rows differ in their first 12 elements takes at least
-one call a row (`tests.V1R.TwoSlotRCommitLower`).
+zero word takes 22 calls (`V1RCommitZero`), and a word whose rows differ in their first 12
+elements takes at least one call a row (`V1RCommitLower`). When the rows also differ there from
+the zero row, a word takes every call of every row's hash and one call a node above a row
+(`V1RCommitLowerAll`), which at `3^16` rows is the count of `commitM` (`V1RCommitTight`). All
+four are in `tests.V1R.TwoSlotRCommitLower`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRHonest
@@ -705,8 +708,10 @@ of at most 6,644,395,846,137 queries for which
   at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
 
 The three hold of the same `A`. The statement does not say that the extractor returns the run
-on those permutations. `V1RIdealHonestRun` adds that a run it returns is the honest run itself.
-For this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge.
+on those permutations. `V1RIdealHonestRun` adds that a valid outcome is the honest run's own
+witnesses or a collision of a fixed sponge, and that the outcome is one of the two on all but a
+share below `2^-54` of the permutations. It does not exclude the collision:
+for this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge.
 `V1RIdealHonestExact` excludes that for a computation that also recomputes the prover's fresh
 commitments.
 

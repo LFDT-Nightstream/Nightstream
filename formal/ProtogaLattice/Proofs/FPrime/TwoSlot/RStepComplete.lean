@@ -9,6 +9,7 @@ kind's step circuit of variant R is complete for its layout in the sense of
 `VariantR.StepComplete`, with `VariantR.Certified` on Poseidon2.
 
 * `rWriteEnv`: the input columns that a kind's layout writes.
+* `rstep_pre_of`: the circuit's precondition on those columns.
 * `rstep_complete_of`: a kind's circuit over an update that fills its columns with
   `VariantR.next`'s side state is complete for its layout.
 * `r_stmt`: the statement of a certificate of variant R is `certStmt` at the circuits'
@@ -60,12 +61,11 @@ def rWriteEnv (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types →
       inp.proof.1⟩ ⟨out.zNext, out.runningNext.1, out.x⟩)) inp.running.2 (cols kind inp out)
 
 set_option maxHeartbeats 1600000 in
-/-- **A kind's step circuit of variant R is complete for its layout**, with `Checked` what the
-kind's update needs of the exported statement, for a cap below `q` and rows and columns that fit
-with the block's: at every input and output that the circuit binds, the kind's update fills its
+/-- **The precondition of a kind's step circuit of variant R on the columns its layout writes**,
+at every input and output that the circuit binds and serves, when the kind's update fills its
 columns (`SideGadget.Fills`) with a side state that `MidFacts` relates to the exported statement
-past the base step, and the kind's lane layout encodes the prover's assignment. -/
-theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
+past the base step. -/
+theorem rstep_pre_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
     (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
     {Checked : CircuitKind → RStmt Q → Prop}
     (hFill : ∀ (inp : Input 𝐑.types) (out : Output 𝐑.types), 𝐑.Binds kind inp out →
@@ -83,14 +83,13 @@ theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
           (sideVals inp.running.2 inp.running.1.schedule.previous)
           (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
             VariantR.pub inp.fresh))) mv inp.proof.2))
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (Ms kind) + X.app.k ≤ 2 ^ ℓz)
-    (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
-      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
-      (rStepIVC X h8 G 𝐓 Ms lays words).LaneEncodes kind
-        ((rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind).write inp out)) :
-    𝐑.StepComplete kind (rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind) Checked := by
-  intro inp out hb hsucc hkind hchk
+    (inp : Input 𝐑.types) (out : Output 𝐑.types) (hb : 𝐑.Binds kind inp out)
+    (hsucc : inp.iteration + 1 < Q)
+    (hkind : inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind)
+    (hchk : kind = .refresh → 0 < inp.iteration →
+      Checked inp.running.1.schedule.previous inp.proof.2) :
+    (rStepOn (G kind) 𝐓 (Ms kind)).Pre (rStart (G kind) (Ms kind))
+      (rWriteEnv G Ms lays words Z S hold cols kind inp out) := by
   obtain ⟨mv, hfills, hmf⟩ := hFill inp out hb hchk
   have htr := (Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mp
     ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
@@ -180,7 +179,7 @@ theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
     rcases hcase with ⟨h0', -⟩ | ⟨-, hout, hver, -⟩
     · exact absurd h0' h0
     · exact ⟨(scheme_out 𝐁 inp.fresh).symm.trans hout, verify_some 𝐁 hver⟩
-  have hpre := rStepOn_pre hX hcap (G kind) 𝐓 (Ms kind)
+  exact rStepOn_pre hX hcap (G kind) 𝐓 (Ms kind)
     (⟨inp.key, inp.iteration, inp.z0, inp.zi, inp.running.1, inp.fresh, inp.witness,
       inp.proof.1⟩ : Input 𝐁.types) (⟨out.zNext, out.runningNext.1, out.x⟩ : Output 𝐁.types)
     inp.running.2 (𝐑.stateHash inp.prior) hsucc hkind hbase hfoldT hhin hxo hoL hoR hpav
@@ -188,6 +187,43 @@ theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
     (fun j hj => rInputEnv_base _ _ _ _ hj)
     (fun j => (Lin.eval_var _ _).trans (rInputEnv_light _ _ _ _ j))
     (fun j => (Lin.eval_var _ _).trans (rInputEnv_refresh _ _ _ _ j)) hfills
+
+/-- **A kind's step circuit of variant R is complete for its layout**, with `Checked` what the
+kind's update needs of the exported statement, for a cap below `q` and rows and columns that fit
+with the block's: at every input and output that the circuit binds, the kind's update fills its
+columns (`SideGadget.Fills`) with a side state that `MidFacts` relates to the exported statement
+past the base step, and the kind's lane layout encodes the prover's assignment. -/
+theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
+    (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
+    {Checked : CircuitKind → RStmt Q → Prop}
+    (hFill : ∀ (inp : Input 𝐑.types) (out : Output 𝐑.types), 𝐑.Binds kind inp out →
+      (kind = .refresh → 0 < inp.iteration →
+        Checked inp.running.1.schedule.previous inp.proof.2) →
+      ∃ mv, (Ms kind).Fills ((Ms kind).forms ((stepInSlot (G kind)).width + 13 + 13))
+          (rStart (G kind) (Ms kind)) (rWriteEnv G Ms lays words Z S hold cols kind inp out)
+          (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)
+          (if inp.iteration = 0 then 0 else 1)
+          (sideVals inp.running.2 inp.running.1.schedule.previous)
+          (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
+            VariantR.pub inp.fresh))) mv ∧
+        (0 < inp.iteration → MidFacts 𝐓 kind (fun _ _ => True)
+          (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous) 1
+          (sideVals inp.running.2 inp.running.1.schedule.previous)
+          (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
+            VariantR.pub inp.fresh))) mv inp.proof.2))
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (Ms kind) + X.app.k ≤ 2 ^ ℓz)
+    (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
+      (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
+      (rStepIVC X h8 G 𝐓 Ms lays words).LaneEncodes kind
+        ((rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind).write inp out)) :
+    𝐑.StepComplete kind (rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind) Checked := by
+  intro inp out hb hsucc hkind hchk
+  have hpre := rstep_pre_of G Ms lays words Z S hold hX hcap cols kind hFill inp out hb hsucc
+    hkind hchk
+  obtain ⟨hvalid, hzN, -, -⟩ := (Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mp
+    ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
+      ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mp hb.1)
   unfold rWriteEnv at hpre
   obtain ⟨h1, hsat, hxs, hins⟩ := rFill_sat (G kind) 𝐓 (Ms kind) (𝐑.stateHash inp.prior)
     (⟨inp.key, inp.iteration, inp.z0, inp.zi, inp.running.1, inp.fresh, inp.witness,

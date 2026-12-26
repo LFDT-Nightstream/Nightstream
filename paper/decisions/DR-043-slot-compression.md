@@ -19,7 +19,8 @@ The deployed final proof of variant R holds one witness for each lattice slot, `
 | Knowledge, Akita's openings | At most `Q / 2^121 + εAkita`, under `AkitaKnowledge` for this game (Lean, `slot_compression_knowledge`). `εAkita` has no number and is a term of its own |
 | Completeness | At the level of the claims: the honest values satisfy the argument's relation and every check (Lean, `slot_compression_complete`) |
 | What the final proof loses | 134,217,728 of at most 419,573,410 elements with 9 children, which leaves at most 285,355,682, about 2.126 GiB (computed from Lean's `V1RProofSize` and `rSlotWitnessElems`). The rest is the hash accumulators' deciders, which this record does not touch |
-| What it gains | The argument's bytes. Not measured at this shape (section 5) |
+| What it gains | The argument's bytes. Not measured at this shape. Estimated at 92 to 104 KB, above the live benchmark's 75 to 80 KB (section 5) |
+| What else it still holds | The last fold, the instances, pending lists, tail certificates and the hash accumulators with their witnesses (section 6) |
 
 ## Problem
 
@@ -62,7 +63,27 @@ The lattice accumulator of the two-slot IVC is `LaneAccC (RqC q N) (Fq2 q r) …
 - **The setup.** `rSlotSetup`: coefficient slots `binEquiv 6`, 4 lookup challenges, 5 row variables for the key's 17 rows, a column point of 2 variables, and the layout `slotLayout`: the light slot's witness on cells `[0, 2^26)`, the refresh slot's on `[2^26, 2^27)`, each table's counts on `2^15` cells from `2^27`, in a `W` of `2^28` cells, with key blocks of `2^20`. It is well formed for bounds of at most 9,600 and fits at all depths within the cap with error at most `2^−121` (Lean, `slotLayout_wellFormed`, `rSlotSetup_premises`).
 - **The targets.** `V1RSlotCompression` (9 children, bound 9,472) and `V1RSlotCompressionTen` (10 children, bound 9,600), both `AtDeployed`: at the deployed parameter list, seed and tags, for all circuits, blocks, lane layouts and lane words (Lean, `tests/V1R/TwoSlotRSlotCompression.lean`).
 - **What leaves the proof.** 134,217,728 elements, `2^30` bytes (Lean, `rSlotWitnessElems`).
-- **What enters it is not a theorem.** DR-028's argument sizes are measurements: 85,682 B for one run and 96,209 B for three runs in one argument, at a step of `2^20` (measured, DR-028, "Real runs"). The slot argument has two claims of twice that size, a `W` of `2^28` cells and the key of `17 · 2^26` cells, which pads to `2^31` (computed). DR-028's planner ran at key `2^31` with `W` at `2^27` and at key `2^33` with `W` at `2^29`, not at `W = 2^28` (measured, DR-028). So the argument is expected near 100 KB (inferred), and nothing measures it. Lean carries no size for Akita's bytes.
+- **What enters it is not a theorem.** DR-028's argument sizes are measurements: 85,682 B for one run and 96,209 B for three runs in one argument, at a step of `2^20` (measured, DR-028, "Real runs"). The slot argument has two claims of twice that size, a `W` of `2^28` cells and the key of `17 · 2^26` cells, which pads to `2^31` (computed). DR-028's planner ran at key `2^31` with `W` at `2^27` and at key `2^33` with `W` at `2^29`, not at `W = 2^28` (measured, DR-028). Lean carries no size for Akita's bytes.
+- **Estimate: 92 to 104 KB, above the 75 to 80 KB of the live benchmark.** The live Starstream create submits 77,698 B (measured, `crates/pgl-starstream/live/README.md`, "Whole-run smoke sample"; DR-037). That proof takes DR-034's direct path: six one-step lanes, no norm table, and a single-group Akita opening of a `W` of `2^24` cells alone. The slot claims are running claims with an exact norm bound, so they take the general path with `V` and the lookup, which is DR-028's 85,682 B for one claim. A second claim adds between 5.3 KB (computed from DR-028's three runs against one) and 17.5 KB (measured for a run on the general path with its instances, DR-037, "Runs of several steps", so an upper end), and `W` at `2^28` against `2^27` adds under 1 KB (inferred from DR-028's opening, 858 B for doubling the key and `W`). The batched opening of the key, `W` and `V` is 76,567 B of it and does not shrink with the claims (measured, DR-028). So one argument for both slots does not meet 75 to 80 KB as the general path is measured today, and two arguments would be about twice as far (inferred).
+
+### 6. What the final proof still holds
+
+Besides the argument and the public inputs, an accepted deployed final proof holds the following, at 8 bytes an element (Lean, `rProofBound`, `rFinalElems`, `VariantR.latticeBound`, `VariantR.kindElems`; the bytes and the differences computed).
+
+| Part | Elements | Bytes |
+|---|---|---|
+| Two lattice accumulators, 1,980 each (`laneAccLen`) | 3,960 | 31,680 |
+| The schedule: the kind and two depths | 3 | 24 |
+| The last fresh instance: kind, commitment of `17 · 64`, `2w = 8` public elements | 1,097 | 8,776 |
+| The last fold's proof, the longer kind: 9 children, 10 children | at most 11,672, 12,900 | 93,376, 103,200 |
+| The running instance's side state, 26, and the exported statement, 12 | 38 | 304 |
+| Pending public inputs, at most 64 of 8 for each kind | 1,024 | 8,192 |
+| Tail certificates, at most one of 62,360 for each kind | 124,720 | 997,760 |
+| Two hash accumulators of 248 | 496 | 3,968 |
+| Two hash accumulator witnesses of `(2^25 + 2^21) · 4` | 285,212,672 | 2,281,701,376 |
+
+The first five rows are 16,770 elements with 9 children, 134,160 B. The last four are the certificate part, 285,338,912 elements. A light last fold is 6,080 B. This record removes none of them.
+
 
 ## Alternatives
 
@@ -103,10 +124,11 @@ Limitations:
 
 ## Open
 
-1. **Measure the argument at this shape**: an Akita schedule for key `2^31`, `W` `2^28` and the matching `V`, and the proof's bytes and prover memory. DR-028's peak at key `2^31` was 18.1 GB with `W` at `2^27` (measured).
-2. **Rust**: the wire format, the layout and the verifier in the game's order.
-3. **The hash accumulators' deciders**, 285,212,672 elements, remain in the proof. Another record covers them.
-4. **A Lean proof of Akita's knowledge soundness** (DR-028, Open, item 4) would discharge the hypothesis here too.
+1. **The argument's size against the 75 to 80 KB of the live benchmark.** The estimate is above it (section 5), because the slot claims need the norm table and so the three-group opening. No design here closes that gap.
+2. **Measure the argument at this shape**: an Akita schedule for key `2^31`, `W` `2^28` and the matching `V`, and the proof's bytes and prover memory. DR-028's peak at key `2^31` was 18.1 GB with `W` at `2^27` (measured).
+3. **Rust**: the wire format, the layout and the verifier in the game's order.
+4. **Everything in section 6** remains in the proof. Another record covers the hash accumulators' deciders.
+5. **A Lean proof of Akita's knowledge soundness** (DR-028, Open, item 4) would discharge the hypothesis here too.
 
 ## Sources
 

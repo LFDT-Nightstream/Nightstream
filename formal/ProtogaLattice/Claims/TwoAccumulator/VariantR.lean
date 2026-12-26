@@ -508,8 +508,10 @@ constraint system (`ccsWords`) and its layout words.
 
 `keyCalls` is not a term of the instance's sizes alone. The words of a constraint system count
 its matrices' nonzero cells, three words a cell, so the term grows with the step circuits and
-with the application's block. No theorem here counts the cells of a step circuit, so the term
-has no number at the instance (`V1RKeyedVerifierCalls`).
+with the application's block. A step circuit's words are at most 170 and three for each term of
+the kind's rows and of the block's, with one term for each constant of a row's four forms
+(`length_ccsWords_rStepIVC_le`, `V1RKeyedVerifierTerms`). No theorem here counts those terms,
+so the term has no number at the instance (`V1RKeyedVerifierCalls`).
 
 What is still outside the count: the commitment key's derivation with SHAKE128, the lattice
 deciders on both witnesses, the tags' derivation with SHAKE256, the fold verifier's sum-check

@@ -379,10 +379,15 @@ def r_instance(room_at_2_19):
                  "laneStepCalls_r")
           + "; with the key computed and not given, the same totals and (n - 1) // 12 + 1 "
           "calls a kind for the parameter digest of n elements, 10 and the kind's constraint "
-          "system's words and its layout words, a term with no number for the reference block "
-          "because no theorem counts the nonzero entries of a step circuit's matrices"
+          "system's words and its layout words"
           + lean("V1RKeyedVerifierCalls", "V1RKeyedVerifierCallsTen",
                  "queryBound_keyedVerifierM")
+          + "; the constraint system's words are at most 170 and three for each term of the "
+          "kind's rows and of the block's, one term for each constant of a row's four forms, "
+          "so a kind's digest is at most (179 + 3 T + layout words) // 12 + 1 calls for T such "
+          "terms, and T has no number because no theorem counts the terms of a step circuit's "
+          "rows" + lean("length_ccsWords_rStepIVC_le", "V1RKeyedVerifierTerms",
+                        "V1RKeyedVerifierTermsTen")
           + "; the bound counts calls and not the work between them: it leaves out the key's "
           "derivation with SHAKE128, the lattice deciders on both slot witnesses, the tags' "
           "derivation with SHAKE256, the fold verifier's sum-check and recombination checks, "

@@ -8,9 +8,9 @@ import ProtogaLattice.Claims.Security.Open.Security
 Decision record: `paper/decisions/DR-044-direct-close.md`.
 
 `OpenSecurity.two_slot_direct_close_transfer` states knowledge soundness of the deployed step
-circuits of variant R with the clear direct close as final verifier, under the seven hypotheses
+circuits of variant R with the clear direct close as final verifier, under the eight hypotheses
 of `OpenSecurity.two_slot_recursion_transfer` on a family of instances that a seed keys. This
-module proves that the seven hold together for the deployed v1 instance with nine children and
+module proves that the eight hold together for the deployed v1 instance with nine children and
 the spot-check deciders `rSpot` of each seed's parameter words: the family `v1Instance` of
 `tests.V1R.TwoSlotRTransferPremises`.
 
@@ -19,13 +19,13 @@ instance, for every block that fits. It does not prove the open proposition, and
 derives a statement of another kind from it.
 
 * `v1Deciders`: the spot-check deciders of a seed, 134 positions a kind.
-* `V1RDirectCloseTransferPremises`: **the seven hypotheses hold at the deployed instance.**
-* `V1RDirectCloseDeployedKnowledgeSound`: **the conclusion of the open proposition at the
-  deployed instance**, written out.
-* `directTransfer_reads`: the open proposition at the deployed instance is the seven hypotheses
-  and then `V1RDirectCloseDeployedKnowledgeSound`.
+* `V1RDirectCloseTransferPremises`: **the eight hypotheses hold at the deployed instance.**
+* `V1RDirectCloseDeployedKnowledgeSoundStatement`: **the conclusion of the open proposition at
+  the deployed instance**, written out. It is a statement and no theorem proves it.
+* `directTransfer_reads`: the open proposition at the deployed instance is the eight hypotheses
+  and then `V1RDirectCloseDeployedKnowledgeSoundStatement`.
 * `V1RDirectCloseTransferGives`: **at the deployed instance the open proposition holds exactly
-  when `V1RDirectCloseDeployedKnowledgeSound` does**, for every block that fits.
+  when `V1RDirectCloseDeployedKnowledgeSoundStatement` does**, for every block that fits.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseTransfer
@@ -80,12 +80,12 @@ of `E` is neither
   the scheme absorbs: two inputs of the state hash, of the lattice digest, of the pending
   digest, of a kind's accumulator digest, or of the export digest.
 
-The proposition has none of the seven hypotheses of
+The proposition has none of the eight hypotheses of
 `OpenSecurity.two_slot_direct_close_transfer`. `v1RDirectCloseTransferPremises` proves the
-seven at this instance for every block that fits, `1374051 + B.rows.length ≤ 2^26`, and no
+eight at this instance for every block that fits, `1374051 + B.rows.length ≤ 2^26`, and no
 theorem proves them for a block that does not. Nothing proves the proposition for an `ε` below
 one. -/
-def V1RDirectCloseDeployedKnowledgeSound
+def V1RDirectCloseDeployedKnowledgeSoundStatement
     (claim : ∀ seed, Encoding ((𝐑 seed).DirectCloseClaim (𝐃 seed)))
     (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
   ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
@@ -112,11 +112,11 @@ def V1RDirectCloseDeployedKnowledgeSound
                   ∃ kind x y,
                     a = (𝐑 seed).expInput kind x ∧ b = (𝐑 seed).expInput kind y)))) A E ≤ ε
 
-/-- **The open proposition of the direct close at the deployed instance is its seven hypotheses
-and then `V1RDirectCloseDeployedKnowledgeSound`.** Both sides are written out: the left is
+/-- **The open proposition of the direct close at the deployed instance is its eight hypotheses
+and then `V1RDirectCloseDeployedKnowledgeSoundStatement`.** Both sides are written out: the left is
 `OpenSecurity.two_slot_direct_close_transfer` at `v1Instance`, `v1Scheme`, `v1Deciders`, the
 deployed layouts, the code, the corrector and the error of the compiled steps, and the right is
-the implication from the seven hypotheses that `V1RDirectCloseTransferPremises` lists, in
+the implication from the eight hypotheses that `V1RDirectCloseTransferPremises` lists, in
 order, to the named conclusion. The equation holds by unfolding and proves neither side. -/
 theorem directTransfer_reads
     (claim : ∀ seed, Encoding ((𝐑 seed).DirectCloseClaim (𝐃 seed)))
@@ -133,17 +133,19 @@ theorem directTransfer_reads
         (∀ seed, (𝐗 seed).Compiles (𝐑 seed).steps) →
         (∀ seed kind, ((𝐑 seed).steps kind).SoundWithin rStepCode (rStepCorrector RField) 12
           (rStepError kind)) →
-        V1RDirectCloseDeployedKnowledgeSound base circuits B lays words claim depth attackCost
-          extractCost ε) :=
+        (∀ seed kind, directClosePositions ≤ (𝐃 seed kind).queries) →
+        V1RDirectCloseDeployedKnowledgeSoundStatement base circuits B lays words claim depth
+          attackCost extractCost ε) :=
   rfl
 
-/-- **The seven hypotheses of `OpenSecurity.two_slot_direct_close_transfer` hold together at
+/-- **The eight hypotheses of `OpenSecurity.two_slot_direct_close_transfer` hold together at
 the deployed v1 instance of variant R** with nine children, for every base list and every block
 that fits from row 1,374,051, with the one error `rStepError` for the compiled steps of all
-seeds. They are the seven of `OpenSecurity.two_slot_recursion_transfer` on the same family
-`v1Instance`, so this is `V1RTransferPremises`: the direct close changes the final verifier and
-no hypothesis. It says that the hypotheses of the open proposition are met by the deployed
-instance. It does not prove the proposition, and no theorem assumes the proposition. -/
+seeds. The first seven are those of `OpenSecurity.two_slot_recursion_transfer` on the same
+family `v1Instance`, which `V1RTransferPremises` proves, and the eighth is that each decider of
+`v1Deciders` opens at least 134 positions. It says that the hypotheses of the open proposition
+are met by the deployed instance. It does not prove the proposition, and no theorem assumes the
+proposition. -/
 def V1RDirectCloseTransferPremises : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
@@ -161,18 +163,22 @@ def V1RDirectCloseTransferPremises : Prop :=
         (rCertTags (rWords base seed)) lays words kind)) ∧
     (∀ seed, (v1Instance base circuits B lays words seed).Compiles
       (v1Scheme base circuits B lays words seed).steps) ∧
-    ∀ seed kind, ((v1Scheme base circuits B lays words seed).steps kind).SoundWithin
-      rStepCode (rStepCorrector RField) 12 (rStepError kind)
+    (∀ seed kind, ((v1Scheme base circuits B lays words seed).steps kind).SoundWithin
+      rStepCode (rStepCorrector RField) 12 (rStepError kind)) ∧
+    ∀ seed kind, directClosePositions ≤ (v1Deciders base seed kind).queries
 
-theorem v1RDirectCloseTransferPremises : V1RDirectCloseTransferPremises :=
-  v1RTransferPremises
+theorem v1RDirectCloseTransferPremises : V1RDirectCloseTransferPremises := by
+  intro base circuits B lays words hR
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := v1RTransferPremises base circuits B lays words hR
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, fun _ _ => le_rfl⟩
 
 /-- **What the open proposition of the direct close buys at the deployed instance: exactly
-`V1RDirectCloseDeployedKnowledgeSound`.** For every base list, every block that fits from row
-1,374,051, every encoding of claims, bound on the steps, pair of machine profiles and error,
+`V1RDirectCloseDeployedKnowledgeSoundStatement`.** For every base list, every block that fits
+from row 1,374,051, every encoding of claims, bound on the steps, pair of machine profiles and
+error,
 `OpenSecurity.two_slot_direct_close_transfer` at the deployed v1 instance of variant R with
 nine children and the deciders `v1Deciders` holds if and only if
-`V1RDirectCloseDeployedKnowledgeSound` does. From left to right the seven hypotheses are
+`V1RDirectCloseDeployedKnowledgeSoundStatement` does. From left to right the eight hypotheses are
 discharged by `v1RDirectCloseTransferPremises`. From right to left they are not read. This is
 an equivalence of two unproved statements, it proves neither, and no theorem assumes either. -/
 def V1RDirectCloseTransferGives : Prop :=
@@ -190,15 +196,15 @@ def V1RDirectCloseTransferGives : Prop :=
             (rCertTags (rWords base seed)) lays words kind)
           base rStepCode (rStepCorrector RField) rStepError claim depth attackCost extractCost
           ε ↔
-        V1RDirectCloseDeployedKnowledgeSound base circuits B lays words claim depth attackCost
-          extractCost ε
+        V1RDirectCloseDeployedKnowledgeSoundStatement base circuits B lays words claim depth
+          attackCost extractCost ε
 
 theorem v1RDirectCloseTransferGives : V1RDirectCloseTransferGives := by
   intro base circuits B lays words hR claim depth attackCost extractCost ε
   rw [directTransfer_reads]
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ :=
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
     v1RDirectCloseTransferPremises base circuits B lays words hR
-  exact ⟨fun h => h h1 h2 h3 h4 h5 h6 h7, fun h _ _ _ _ _ _ _ => h⟩
+  exact ⟨fun h => h h1 h2 h3 h4 h5 h6 h7 h8, fun h _ _ _ _ _ _ _ _ => h⟩
 
 end ProtogaLattice.Tests.TwoSlotRDirectCloseTransfer
 

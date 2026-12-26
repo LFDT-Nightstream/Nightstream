@@ -36,13 +36,18 @@ soundness outright with a free `ε`, and nothing in it refers to the ideal direc
 its bound. `VariantR.directClose_knowledgeSound_trace` is evidence for it and not a premise.
 
 `X` and `R` give a two-slot instance and variant R's parameters for each seed, `Ds` gives each
-seed's two spot-check deciders, and each `R seed` is the deployed scheme. The seven hypotheses
-are those of `two_slot_recursion_transfer`, the first two and the last four for every seed: the
+seed's two spot-check deciders, and each `R seed` is the deployed scheme. The first seven
+hypotheses are those of `two_slot_recursion_transfer`, the first two and the last four for every
+seed: the
 instance's parameter words are `base` and then the seed's bytes; the state hash has at least
 one output element, `0 < w`; `q ≤ 2^64`; each kind's step circuit is sound for its layout with
 `VariantR.Certified` on Poseidon2; the layouts read depths below `q`; each kind's compiled step
 is on the equation system of that kind's deployed circuit (`Compiles`); and each kind's
 compiled step is sound within `err kind` on a random permutation (`SoundWithin`).
+
+The eighth is on the deciders: each opens at least `directClosePositions = 134` positions.
+Without it the proposition is false for small `ε`: a decider with no opened position accepts
+every accumulator whose claim holds of some message, whatever the root commits to.
 
 The experiment is that of `two_slot_recursion_transfer`. Fixed before the adversary: the
 family, `base`, the deciders, the encodings of claims, `depth`, both profiles and the Poseidon2
@@ -65,7 +70,7 @@ no circuit. The lattice accumulators are not decided, and the proposition asks n
 the ideal theorem reads no property of the lattice fold.
 
 `V1RDirectCloseTransferPremises` (`tests/V1R/TwoSlotRDirectCloseTransfer.lean`) proves that the
-seven hypotheses hold together at the deployed v1 instance with the deciders `rSpot`, with one
+eight hypotheses hold together at the deployed v1 instance with the deciders `rSpot`, with one
 `err` for all seeds, so the proposition is not empty there. `V1RDirectCloseTransferGives` in
 the same file adds that at that instance the proposition holds exactly when its conclusion
 does. That is a fact about the hypotheses. It does not prove the proposition and nothing
@@ -74,9 +79,8 @@ assumes it.
 Scope. The remarks of `two_slot_recursion_transfer` on constant collisions, constant claims,
 the bound on the steps, the free `err` and the encodings hold here word for word; an accepted
 claim of the direct close exists for every number of steps below `q` at v1's sizes
-(`V1RDirectCloseNonVacuous`). Nothing is asked of the deciders: with no opened position a
-decider accepts every accumulator whose claim holds of its message, and no `ε` is tied to the
-number of positions.
+(`V1RDirectCloseNonVacuous`). No `ε` is tied to the number of positions beyond the eighth
+hypothesis.
 
 The proposition is a knowledge assumption and not a falsifiable one: it asserts an extractor
 for every machine. It is unproved for every `ε` below one. -/
@@ -100,6 +104,7 @@ def two_slot_direct_close_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : �
     (∀ seed kind, (R seed).StepRanged kind (lay seed kind)) →
     (∀ seed, (X seed).Compiles (R seed).steps) →
     (∀ seed kind, ((R seed).steps kind).SoundWithin C₀ ec 12 (err kind)) →
+    (∀ seed kind, directClosePositions ≤ (Ds seed kind).queries) →
     ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
       ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
         advantage 32 (fun seed attackOutput extracted =>

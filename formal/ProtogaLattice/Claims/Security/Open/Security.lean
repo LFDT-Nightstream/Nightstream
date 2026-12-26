@@ -92,8 +92,9 @@ The cost of the ideal scheme's extractor is `OpenCost.two_slot_ideal_extractor`.
 
 `two_slot_direct_close_transfer` is the sibling of `two_slot_recursion_transfer` for DR-044's
 direct close, the final verifier with no tail certificate and no lattice witness. It is stated
-in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same seven hypotheses and the same
-experiment, and is unproved for every error below one.
+in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same seven hypotheses, an eighth
+that each spot-check decider opens at least 134 positions, and the same experiment, and is
+unproved for every error below one.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity

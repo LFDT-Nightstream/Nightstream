@@ -1672,6 +1672,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AgreementInstance.lean](ProtogaLattice/Proofs/Accumulation/Hash/AgreementInstance.lean): The v1 agreement hypothesis for the accumulation relation's code
 * [BaseWord.lean](ProtogaLattice/Proofs/Accumulation/Hash/BaseWord.lean): The base-word lemma on the cube
 * [CCS.lean](ProtogaLattice/Proofs/Accumulation/Hash/CCS.lean): A CCS holds exactly when its system of polynomial equations does
+* [CloseConsistency.lean](ProtogaLattice/Proofs/Accumulation/Hash/CloseConsistency.lean): The claims on an accumulator as one linear form in its coefficients and one opening of its message
+* [CloseConsistencyV1.lean](ProtogaLattice/Proofs/Accumulation/Hash/CloseConsistencyV1.lean): The check on the two tables at v1
 * [Code.lean](ProtogaLattice/Proofs/Accumulation/Hash/Code.lean): Reading a code on the cube keeps its words and its distance
 * [Decider.lean](ProtogaLattice/Proofs/Accumulation/Hash/Decider.lean): The decider accepts exactly the accumulation relation
 * [Degree.lean](ProtogaLattice/Proofs/Accumulation/Hash/Degree.lean): The degree of a CCS's system of polynomial equations
@@ -1690,6 +1692,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RoundSound.lean](ProtogaLattice/Proofs/Accumulation/Hash/RoundSound.lean): One round of each sum-check, without probability
 * [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
 * [Step.lean](ProtogaLattice/Proofs/Accumulation/Hash/Step.lean): Completeness of the algebra of one accumulation step
+* [SystematicConsistency.lean](ProtogaLattice/Proofs/Accumulation/Hash/SystematicConsistency.lean): A message and its interpolant's coefficients, tied at one random point
+* [WeightStructure.lean](ProtogaLattice/Proofs/Accumulation/Hash/WeightStructure.lean): The structure of the weight tables: which of them a sum-check can replace
+* [WeightTableCost.lean](ProtogaLattice/Proofs/Accumulation/Hash/WeightTableCost.lean): The verifier's cost of the weight tables, in multiplications
 
 `ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/`
 
@@ -3958,6 +3963,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
 * [CertificateLongRunAxioms.lean](tests/Meta/CertificateLongRunAxioms.lean): Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L
+* [CloseConsistencyAxioms.lean](tests/Meta/CloseConsistencyAxioms.lean): Axiom audit for the accumulator's claims as one form in its coefficients and one opening
+* [CloseConsistencyV1Axioms.lean](tests/Meta/CloseConsistencyV1Axioms.lean): Axiom audit for the check on the two tables at v1
 * [CloseLaneAxioms.lean](tests/Meta/CloseLaneAxioms.lean): Axiom audit for the closing lane of variant R: its meaning, its size and the variant's hashes
 * [CodeCommitmentAxioms.lean](tests/Meta/CodeCommitmentAxioms.lean): Axiom audit for linear codes, the interleaved code commitment and its extractor
 * [CompileGroundworkAxioms.lean](tests/Meta/CompileGroundworkAxioms.lean): Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation
@@ -3985,6 +3992,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepIdealAxioms.lean](tests/Meta/RStepIdealAxioms.lean): Axiom audit for the ideal step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
 * [SpotDeciderAxioms.lean](tests/Meta/SpotDeciderAxioms.lean): Axiom audit for the spot-check decider of a hash accumulator
+* [SystematicConsistencyAxioms.lean](tests/Meta/SystematicConsistencyAxioms.lean): Axiom audit for a message and its interpolant's coefficients, tied at one random point
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
 * [TwoSlotFoldKnowledgeAxioms.lean](tests/Meta/TwoSlotFoldKnowledgeAxioms.lean): Axiom audit for the two-slot fold's special soundness on trees and the open step above it
@@ -4005,6 +4013,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
 * [TwoSlotStepCompleteAxioms.lean](tests/Meta/TwoSlotStepCompleteAxioms.lean): Axiom audit for the completeness, the size and the span layout of the two-slot step circuits
 * [TwoSlotV1ClosureAxioms.lean](tests/Meta/TwoSlotV1ClosureAxioms.lean): Axiom audit for the refresh step circuit's size and the two-slot step circuits at v1
+* [WeightStructureAxioms.lean](tests/Meta/WeightStructureAxioms.lean): Axiom audit for the structure of the weight tables: which of them a sum-check can replace
+* [WeightTableCostAxioms.lean](tests/Meta/WeightTableCostAxioms.lean): Axiom audit for the verifier's cost of the weight tables, in multiplications
 
 `tests/Paper/`
 

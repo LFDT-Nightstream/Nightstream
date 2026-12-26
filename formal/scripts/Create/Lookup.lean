@@ -1,0 +1,92 @@
+import scripts.Create.AkitaCommit
+import scripts.Create.Prove
+
+namespace CreateHistory.Compress
+
+open ProtogaLattice.Exec.Native Prover
+
+def laneSize : Nat := 2^25
+def bound : Nat := 2 * 2 * 64
+def entries : Nat := 2 * bound + 1
+def countStride : Nat := entries.nextPowerOfTwo
+
+structure Witnesses where
+  running : Array (Array Nat)
+  fresh : Array ByteArray
+  counts : Array (Array Nat)
+
+@[inline] def code (x : Nat) : Nat :=
+  if x ≤ bound then x + bound else x + bound - P
+
+def witnesses (running : Array (Array Nat)) (fresh : Array ByteArray) : IO Witnesses := do
+  unless running.size == 3 && fresh.size == 3 && fresh.all (·.size == laneSize) do
+    throw (IO.userError "expected three final witnesses")
+  let mut counts := #[]
+  for ws in running do
+    unless ws.size == laneSize do throw (IO.userError "wrong running witness width")
+    let mut hist := Array.replicate entries 0
+    for x in ws do
+      unless x ≤ bound || (P - bound ≤ x && x < P) do
+        throw (IO.userError "running witness outside the two-fold bound")
+      hist := hist.modify (code x) (· + 1)
+    counts := counts.push hist
+  return ⟨running, fresh, counts⟩
+
+@[inline] def digitWord (x : UInt8) : UInt64 :=
+  if x == 255 then P.toUInt64 - 1 else x.toUInt64
+
+def Witnesses.source (w : Witnesses) : Akita.Source := fun block =>
+  let offset := 64 * block
+  let lane := offset / laneSize
+  let start := offset % laneSize
+  if lane < 3 then
+    let values := w.running[lane]!
+    arrayOf 64 fun j => values[start + j]!.toUInt64
+  else if lane < 6 then
+    let values := w.fresh[lane - 3]!
+    arrayOf 64 fun j => digitWord values[start + j]!
+  else if lane == 6 && start < 3 * countStride then
+    let counts := w.counts[start / countStride]!
+    arrayOf 64 fun j => (counts[start % countStride + j]?.getD 0).toUInt64
+  else Array.replicate 64 0
+
+abbrev Inverses := Array (Array UInt64)
+
+def lookupTable (taus : Array UInt64) : IO Inverses := do
+  let mut tables := #[]
+  for tau in taus do
+    let mut values := #[]
+    for i in [:entries] do
+      let a := submod (addmod tau bound.toUInt64) i.toUInt64
+      if a == 0 then throw (IO.userError "lookup challenge hits a table entry")
+      let mut x := a
+      let mut inverse := 1
+      for bit in [:64] do
+        if (P - 2).testBit bit then inverse := mulmod inverse x
+        x := mulmod x x
+      values := values.push inverse
+    tables := tables.push values
+  return tables
+
+def inverseSource (w : Witnesses) (tables : Inverses) : Akita.Source := fun block =>
+  let lane := 64 * block / laneSize
+  let start := 64 * block % laneSize
+  if lane % 4 == 3 || lane ≥ 16 then Array.replicate 64 0 else
+    let ws := w.running[lane % 4]!
+    let inv := tables[lane / 4]!
+    arrayOf 64 fun j => inv[code ws[start+j]!]!
+
+def inverseAt (w : Witnesses) (inv : Inverses) (rho : Table) : Table := Id.run do
+  let lo := equality (rho.extract 0 12) 4096
+  let hi := equality (rho.extract 12 27) (3 * laneSize / 4096)
+  let mut bins := Array.replicate entries (0 : E)
+  for ws in w.running, lane in [:3] do
+    for j in [:laneSize / 4096] do
+      let mut localBins := Array.replicate entries (0 : E)
+      for i in [:4096] do
+        localBins := localBins.modify (code ws[j * 4096 + i]!) (· + lo[i]!)
+      let scale := hi[lane * (laneSize / 4096) + j]!
+      for v in localBins, k in [:entries] do bins := bins.modify k (· + scale * v)
+  return inv.map fun column => (bins.zipWith E.scale column).foldl (· + ·) 0
+
+end CreateHistory.Compress

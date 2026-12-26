@@ -1,0 +1,132 @@
+import scripts.Create.AkitaPacking
+
+namespace CreateHistory.Akita
+
+open Prover
+open ProtogaLattice.Exec Native IVC.Lane.AkitaRecursiveGroups
+
+example : 512 * 31 * 2^15 < (2^31 : Nat) := by decide
+
+private def narrowOnes (d : Nat) : Nat := (2^(32*d)-1)/(2^32-1)
+
+private def narrow (f : Nat → Nat) : Nat → Nat → Nat
+  | 0, i => f i
+  | n+1, i => narrow f n i + (narrow f n (i+2^n) <<< (32*2^n))
+
+private def expand (n : Nat) : Nat → Array UInt64 → Array UInt64 :=
+  match n with
+  | 0 => fun v a => a.push (submod v.toUInt64 0x80000000)
+  | k+1 => fun v a =>
+    let shift := 32*2^k
+    expand k (v >>> shift) (expand k (v &&& ((1 <<< shift)-1)) a)
+
+private def residue (d : Nat) (sum : Int) : Array UInt64 :=
+  let p := (sum + Int.ofNat (narrowOnes (2*d) <<< 31)).toNat
+  let reduced := (p &&& (2^(32*d)-1)) + (narrowOnes d <<< 31) - (p >>> (32*d))
+  expand d.log2 reduced (Array.emptyWithCapacity d)
+
+private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
+  if g.depth == 4 then
+    let p := digitBlock 32 x 11 0
+    #[p.a,p.b,p.c,p.d]
+  else if g.depth == 6 then
+    let digits := x.map setupDigits
+    arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0
+  else #[narrow (fun k => (addmod x[k]! 4).toNat) g.shape.d.log2 0]
+
+private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
+    (j : Nat) : Array (Array UInt64) := Id.run do
+  let d := g.shape.d
+  let mut values := Array.replicate g.depth (0:Int)
+  let mut sum := (0:Int)
+  for block in [:g.shape.blocks] do
+    let mut x := Array.emptyWithCapacity d
+    for i in [:d/64] do x := x ++ p ((block*g.positions+j)*(d/64)+i)
+    if x.any (· != 0) then
+      let z := planes g x
+      let c := challenges[block]!
+      for plane in [:g.depth] do
+        values := values.modify plane (· + c*Int.ofNat z[plane]!)
+      sum := sum+c
+  let correction := sum * Int.ofNat (narrowOnes d <<< (g.sourceBits-1))
+  return values.map fun x => residue d (x-correction)
+
+private def folded (g : Layout) (p : Source) (supports : Array Support) : Option (Array (Array UInt64)) := do
+  let encoded := supports.map fun s =>
+    s.foldl (fun acc v => acc + v.2 * Int.ofNat (2^(32*g.stride*v.1))) (0:Int)
+  let jobs := arrayOf g.positions fun j => Task.spawn fun _ => foldPosition g p encoded j
+  let z := jobs.flatMap (·.get)
+  let limit := 8^g.foldDepth
+  let bias := (4*(limit-1)/7).toUInt64
+  guard (z.all fun xs => xs.all fun w => addmod w bias < limit.toUInt64)
+  return z
+
+private def shiftHigh (d stride : Nat) (supports : Array Support) (rows : Nat → Array UInt64) :
+    Array UInt64 := Id.run do
+  let mut out := Array.replicate d (0:UInt64)
+  for block in [:supports.size] do
+    let x := rows block
+    for (pos,coeff) in supports[block]! do
+      let step := stride*pos
+      for k in [:step] do
+        let y := x[d-step+k]!
+        let y := if coeff.natAbs == 2 then addmod y y else y
+        let v := if coeff < 0 then submod out[k]! y else addmod out[k]! y
+        out := out.set! k v
+  return out
+
+private def aQuotients (g : Layout) (z : Array (Array UInt64)) : Array (Array UInt64) :=
+  let s := g.shape
+  let matrix := packedMatrix s.d (s.cols*s.rank)
+  let jobs := arrayOf s.cols fun j => Task.spawn fun _ =>
+    pack (fun i => (addmod (z[j]!)[i]! 134217728).toNat) s.d.log2 0
+  let inputs := jobs.map (·.get)
+  arrayOf s.rank fun r => Id.run do
+    let mut pos := 0
+    let mut sum := 0
+    for j in [:s.cols] do
+      let a := matrix[r*s.cols+j]!
+      pos := pos + a*inputs[j]!
+      sum := sum + a
+    return (reduce s.d pos (sum * packedOnes s.d <<< 27)).quotient
+
+structure PackedFold where
+  input : Packed
+  supports : Array Support
+  z : ByteArray
+  quotient : ByteArray
+  deriving Inhabited
+
+private def finishFold (p : Packed) (supports : Array Support) (z : Array (Array UInt64)) : PackedFold :=
+  let g := p.layout
+  let s := g.shape
+  let high := arrayOf 2 fun plane =>
+    shiftHigh g.subring 1 supports fun block =>
+      let i := (2*block+plane)*g.subring
+      p.words.extract i (i+g.subring)
+  let consistency := (arrayOf 22 fun digit =>
+    high.foldl (fun out x =>
+      let digits := digitRows g.subring 3 22 x
+      out ++ digits.extract (digit*g.subring) ((digit+1)*g.subring)) ByteArray.empty).foldl (· ++ ·) ByteArray.empty
+  let a := aQuotients g z
+  let inner := arrayOf s.rank fun r =>
+    let w := shiftHigh s.d g.stride supports fun block => p.cm.inner[block*s.rank+r]!.image
+    digitRows s.d 3 22 (arrayOf s.d fun k => submod w[k]! (a[r]!)[k]!)
+  let outer := digitRows s.outerD 3 22 (p.cm.outer.flatMap (·.quotient))
+  let digits := digitRows s.d 3 g.foldDepth (z.flatMap id)
+  ⟨p,supports,digits,consistency ++ inner.foldl (· ++ ·) ByteArray.empty ++ outer⟩
+
+def foldPacked (groups : Array Packed) : Write (Array PackedFold) := do
+  let shape := groups.toList.map fun p =>
+    let g := p.layout
+    (⟨g.shell,g.shape.blocks,g.shape.d⟩ : Group)
+  let (supports,values) ← selectResponse shape fun draws => do
+    let mut rows := #[]
+    for i in [:groups.size] do
+      let p := groups[i]!
+      let some values := folded p.layout p.cm.source draws[i]! | return none
+      rows := rows.push values
+    return some rows
+  return arrayOf groups.size fun i => finishFold groups[i]! supports[i]! values[i]!
+
+end CreateHistory.Akita

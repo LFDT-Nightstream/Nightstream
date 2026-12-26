@@ -175,3 +175,8 @@ name = "V1Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "CreateHistory"
+roots = ["scripts.Create"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

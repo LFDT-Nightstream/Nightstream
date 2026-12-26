@@ -96,21 +96,20 @@ lake build --wfail
 
 ### Prove a Starstream transaction
 
-This benchmark captures a create transaction from a live Starstream ledger, proves its three executions with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the folder that holds `ProtogaLattice`.
+This benchmark captures a create transaction from a live Starstream ledger, proves its three executions with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the folder that holds `Nightstream`.
 
 Clone Starstream at the pinned revision and apply the adapter:
 
 ```sh
 git clone https://github.com/LFDT-Nightstream/Starstream
 git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
-git -C Starstream apply ../ProtogaLattice/crates/pgl-starstream/live/starstream-live.patch
+git -C Starstream apply ../Nightstream/crates/pgl-starstream/live/starstream-live.patch
 ```
 
 Use the full v1 lane package shipped in this checkout.
 
 ```sh
-export PGL_LIVE_FPRIME="$PWD/ProtogaLattice/vectors/lane_package"
-python3 ProtogaLattice/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
+python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
 ```
 
 The runner writes the proof size, the timings and the peak memory to `measurements.json` in the output folder. The [live integration guide](crates/pgl-starstream/live/README.md) explains each step and the runner's options.

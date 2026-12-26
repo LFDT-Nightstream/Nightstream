@@ -42,15 +42,13 @@ word against the registration and builds the ROM from that registration. See [TR
 
 ## Build the integration
 
-Put the two checkouts side by side. These commands use `ProtogaLattice` as the
-name of the Nightstream directory. Adjust that name for your checkout.
-Run from their parent directory with a clean Starstream checkout.
+The patch expects sibling directories named `Nightstream` and `Starstream`.
+Run these commands from their parent directory with a clean Starstream checkout.
 
 ```sh
 git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
-git -C Starstream apply ../ProtogaLattice/crates/pgl-starstream/live/starstream-live.patch
-export PGL_LIVE_FPRIME="$PWD/ProtogaLattice/vectors/lane_package"
-python3 ProtogaLattice/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
+git -C Starstream apply ../Nightstream/crates/pgl-starstream/live/starstream-live.patch
+python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
 ```
 
 The full v1 lane package ships with this checkout. The adapter builds the joint
@@ -88,9 +86,8 @@ Automatic, Small, Medium and Large. It registers the coordinator, eight
 three-step constructors, one interleaving step and the contract methods
 independently of the proof.
 
-To check the automatic boundary in the patched Starstream checkout, set
-`PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-step ledger
-test. The ledger test compiles a program with 8,192 ROM words, proves it
+Run the geometry tests and the 64-step ledger test in the patched Starstream
+checkout. The ledger test compiles a program with 8,192 ROM words, proves it
 with 4,096 slots per step and checks it with a fresh verifier. The geometry
 tests cover the maximum memory dimensions and reject a 65th step.
 
@@ -103,13 +100,18 @@ cargo test --locked --release -p starstream-ledger --features pgl-proving --test
 
 ## Run the comparison
 
-The command above uses the default CPU preset and a native thin-LTO release
-executable. Choose a new output directory for every invocation. The runner
-verifies a cold create and reuses setup for fresh warm captures. It records
-the actual prepared key payload and budget. Use `--binary` with a matching
-prebuilt test executable or `--pgl-preset m5-ultra` for Apple Silicon tuning.
-The optional `--compare` flag runs SuperNeo. To compare Nightstream revisions,
-run each revision's adapter and executable on the same pinned Starstream source.
+The runner builds one native thin-LTO release executable. Use a new output
+directory for every invocation. The runner verifies a cold create and reuses
+setup for fresh warm captures. It records the prepared key budget and payload.
+Use `--binary` only with an executable built from the same patch and checkout.
+
+Use `--compare` to run SuperNeo in the same executable. SuperNeo uses its CPU
+engine by default. Pass `--superneo-engine metal` to select its Metal engine on
+Apple Silicon. The runner supplies the benchmark inputs and releases each warm
+capture over standard input. Workers and fresh verifiers start with only
+`LC_ALL=C` in their environment. Each process writes its artifacts in its own
+output directory. To compare Nightstream revisions, use each revision's adapter and
+executable with the same pinned Starstream source.
 
 Time one call from before trace capture through first verification
 (`through_first_verify_ns`). Alternate the starting revision between pairs.
@@ -191,29 +193,23 @@ preceding change. The three WASM roles and interleaving each take three
 steps. The single joint proof stays outside the transaction bodies because
 Starstream hashes the proof field into each outpoint.
 
-After applying the patch and setting `PGL_LIVE_FPRIME` above, run from
-the parent of both checkouts. The separate verifier test needs only the
-trusted lane package and seven public files. It derives the initial states
+Run the separate verifier test from the patched Starstream checkout. It needs
+only the trusted lane package and seven public files. It derives the initial states
 from the registered Coin program and resolved input snapshots without
 executing WASM. It rejects a modified snapshot even after the next input
 is relinked, a stale initial balance, changed output storage, altered RAM,
 a substituted transaction ID, trailing opening bytes and a kind-17 header.
 
 ```sh
-export PGL_CHANGE_VECTOR="$PWD/ProtogaLattice/vectors/starstream/change"
-public=$(mktemp -d)
-cp "$PGL_CHANGE_VECTOR"/{tx0.bin,tx1.bin,tx2.bin,tx3.bin,coin.wasm,openings.cbor,joint.bin} "$public"
-cd Starstream
-PGL_CHANGE_VECTOR="$public" cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
 ```
 
 The prover tests execute the three spends, check ledger mutations and
-regenerate the proof. Run them from Starstream. The Lean emitter generates
-`histories.json` separately as described in the [vector guide](../../../vectors/README.md#three-starstream-change-spends-dr-039).
+regenerate the proof. Run them from Starstream with `target/change` absent.
+The Lean emitter generates `histories.json` separately as described in the [vector guide](../../../vectors/README.md#three-starstream-change-spends-dr-039).
 
 ```sh
-export PGL_CHANGE_OUT="$(mktemp -d)/change"
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
-diff -r -x histories.json "$PGL_CHANGE_OUT" "$PGL_CHANGE_VECTOR"
+diff -r -x histories.json target/change ../Nightstream/vectors/starstream/change
 ```

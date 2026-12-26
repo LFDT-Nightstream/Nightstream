@@ -57,8 +57,14 @@ opened positions. Its moves, in order:
   openings and `Q · ε + εAkita` under `OpeningKnowledge` for this game.
 * `honestOpening`, `honestBody`, `honest`, `honest_claim`, `honest_checks`,
   `DirectCloseCompression.honest_off_bad`: **completeness at the level of the claims.**
-* `DirectCloseCompression.argument_of_no_accumulator`, `bad_of_no_accumulator`: with no hash
+* `DirectCloseCompression.argument_of_no_accumulator`, `bad_of_no_accumulator`,
+  `no_accumulator`, `honest_complete`: with no hash
   accumulator the argument is DR-034's direct game and neither challenge has a bad value.
+* `prob_or_le`, `DirectCloseCompression.AcceptsFailing`, `ClearAcceptsFailing`, `composed`,
+  `composed_real`: **composition with a bound for the clear verifier**: the game accepts a
+  failing clear claim with probability at most `Q · ε` plus the clear verifier's, plus `εAkita`
+  with Akita's openings.
+* `DirectCloseCompression.Fits.of_sizes`: the draws fit when every size is at most a bound.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -828,6 +834,125 @@ theorem bad_of_no_accumulator (o : R.CloseOpening) (absent : ∀ kind, o.first k
     exact filter_false_of_mem fun candidate _ ⟨a, w, c, h, _⟩ => by
       rw [absent] at h
       cases h
+
+end DirectCloseCompression
+
+namespace DirectCloseCompression
+
+variable {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} [Fintype E] [DecidableEq E]
+  (S : R.DirectCloseCompression Ds O E)
+
+/-- With no hash accumulator: the argument is the direct game, and neither challenge of the
+transcript has a bad value. -/
+theorem no_accumulator (T : R.CloseTranscript Ds E)
+    (absent : ∀ kind, T.opening.first kind = none) :
+    S.argument T =
+        jointGame (S.batches (T.view O) (bundles ([], 0) ([], 0))) S.owner
+          (S.weights (T.view O) (bundles ([], 0) ([], 0))) (S.table T.opening T.body) S.wVars ∧
+      S.pointBad T.opening = ∅ ∧ S.batchBad T.opening T.point T.body = ∅ :=
+  ⟨S.argument_of_no_accumulator T absent, S.bad_of_no_accumulator T.opening absent _ _⟩
+
+omit [DecidableEq K] in
+/-- **Completeness at the level of the claims, in one statement**: the honest transcript holds
+the accepted claim, has the five parts at every challenge, and no challenge is bad. -/
+theorem honest_complete {p : DirectCloseProof R.types R.shape (SpotOpenings R.steps Ds)}
+    {coeffs : CircuitKind → Fin (2 ^ ℓz) → K} {steps : ℕ} {z0 zn : R.types.State}
+    (accepts : R.DirectCloseAccepts Ds O ⟨steps, z0, zn, some p⟩)
+    (systematic : ∀ kind a W, p.close.acc kind = some (a, W) →
+      W.msg = sysMessage S.generator (coeffs kind)) (point : Fin ℓz → E) (batch : E) :
+    (honest O p coeffs steps z0 zn point batch).claim = ⟨steps, z0, zn, some p⟩ ∧
+      (LaneChecked (honest O p coeffs steps z0 zn point batch) ∧
+        PathsOpen O (honest O p coeffs steps z0 zn point batch) ∧
+        Bundled (honest O p coeffs steps z0 zn point batch) ∧
+        JointClaimed S.generator O (honest O p coeffs steps z0 zn point batch) ∧
+        JointAccepted S.generator O (honest O p coeffs steps z0 zn point batch)) ∧
+      S.pointBad (honestOpening p coeffs steps z0 zn) = ∅ ∧
+      S.batchBad (honestOpening p coeffs steps z0 zn) point (honestBody O p) = ∅ :=
+  ⟨honest_claim O p coeffs steps z0 zn point batch,
+    honest_checks S.evaluates accepts systematic point batch,
+    S.honest_off_bad accepts systematic point⟩
+
+end DirectCloseCompression
+
+/-! ## Composition with a bound for the clear verifier -/
+
+/-- The probability of either of two events is at most the sum of their probabilities. -/
+theorem prob_or_le {α : Type} (st : Strategy α) (g : Game α) (first second : α → Prop) :
+    prob st g (fun a => first a ∨ second a) ≤ prob st g first + prob st g second := by
+  classical
+  induction g with
+  | pure a =>
+      simp only [prob]
+      by_cases hf : first a <;> by_cases hs : second a <;> simp [hf, hs]
+  | draw C bad next ih =>
+      simp only [prob]
+      rw [← Finset.expect_add_distrib]
+      exact Finset.expect_le_expect fun c _ => ih c
+  | recv M next ih => exact ih _
+
+namespace DirectCloseCompression
+
+variable {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} [Fintype E] [DecidableEq E]
+  (S : R.DirectCloseCompression Ds O E)
+
+/-- **The verifier accepts two tables whose clear claim fails**: a result of the game's
+experiment with an accepted transcript whose clear claim has the property `Fails`. -/
+def AcceptsFailing (Fails : R.DirectCloseClaim Ds → Prop)
+    (res : Option (Option (R.CloseTranscript Ds E))) : Prop :=
+  ∃ T, res = some (some T) ∧ Fails T.claim
+
+/-- **The clear verifier accepts the two tables' clear claim, and the claim fails**: as
+`AcceptsFailing`, with `DirectCloseAccepts` on `O` of the clear claim. This is an event of the
+clear verifier's own experiment: a clear claim that it accepts on `O` and that fails. -/
+def ClearAcceptsFailing (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    (Fails : R.DirectCloseClaim Ds → Prop)
+    (res : Option (Option (R.CloseTranscript Ds E))) : Prop :=
+  ∃ T, res = some (some T) ∧ R.DirectCloseAccepts Ds O T.claim ∧ Fails T.claim
+
+/-- **Composition with ideal openings.** For every property `Fails` of a clear claim, such as
+that an extractor returns no valid run from it: the verifier of the game accepts two tables
+whose clear claim fails with probability at most `Q · ε` more than the probability that the
+clear verifier accepts that claim on `O` and it fails. -/
+theorem composed {ε : ℝ} (fits : S.Fits ε) (Fails : R.DirectCloseClaim Ds → Prop)
+    (st : Strategy (Option (Option (R.CloseTranscript Ds E)))) (Q : ℕ) :
+    prob st (restore S.game Q []) (AcceptsFailing Fails) ≤
+      Q * ε + prob st (restore S.game Q []) (ClearAcceptsFailing O Fails) := by
+  classical
+  refine (prob_mono st _ (E' := fun res =>
+    (¬ ∀ a, res = some a → ∀ T, a = some T → R.DirectCloseAccepts Ds O T.claim) ∨
+      ClearAcceptsFailing O Fails res) fun res ⟨T, hres, fails⟩ => ?_).trans
+    ((prob_or_le st _ _ _).trans (add_le_add_left (S.sound fits st Q) _))
+  by_cases clear : R.DirectCloseAccepts Ds O T.claim
+  · exact Or.inr ⟨T, hres, clear, fails⟩
+  · exact Or.inl fun all => clear (all _ hres T rfl)
+
+/-- **Composition with Akita's openings.** Under DR-028's opening knowledge for this game and
+the event `AcceptsFailing Fails`, with the error `εAkita`: if the clear verifier accepts on `O`
+a failing clear claim of the game's two tables with probability at most `δ` for every strategy,
+then each prover with Akita's openings makes the verifier accept a failing claim with
+probability at most `Q · ε + δ + εAkita`. The three terms stay apart: the game's, the clear
+verifier's and the opening's. -/
+theorem composed_real {ε δ : ℝ} (fits : S.Fits ε) (Fails : R.DirectCloseClaim Ds → Prop)
+    {Real : Type} (winsOf : Real → ℝ) (Q : ℕ) (εAkita : ℝ)
+    (akita : OpeningKnowledge S.game winsOf (AcceptsFailing Fails) Q εAkita)
+    (clear : ∀ st, prob st (restore S.game Q []) (ClearAcceptsFailing O Fails) ≤ δ)
+    (real : Real) : winsOf real ≤ Q * ε + δ + εAkita :=
+  OpeningKnowledge.transfer akita
+    (fun st => (S.composed fits Fails st Q).trans (add_le_add_right (clear st) _)) real
+
+omit [DecidableEq K] in
+/-- **The draws fit when every size is at most `bound`** and `bound / |E| ≤ ε`. -/
+theorem Fits.of_sizes {bound : ℕ} {ε : ℝ} (size : (bound : ℝ) / Fintype.card E ≤ ε)
+    (point : 2 * ℓz ≤ bound)
+    (batch : (Ds .light).queries + (Ds .refresh).queries + 2 ≤ bound)
+    (bundle : S.bundleDegree ≤ bound)
+    (fresh : ∀ V β g,
+      (S.batches V β g).n + (S.batches V β g).d + (S.batches V β g).members ≤ bound)
+    (main : S.lanes + S.values + 2 ≤ bound) : S.Fits ε := by
+  have under {x : ℕ} (le : x ≤ bound) : (x : ℝ) / Fintype.card E ≤ ε :=
+    (div_le_div_of_nonneg_right (Nat.cast_le.mpr le) (Nat.cast_nonneg _)).trans size
+  exact ⟨le_trans (by positivity) size, under point, under batch, under bundle,
+    fun V β g => under (fresh V β g), under main⟩
 
 end DirectCloseCompression
 

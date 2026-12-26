@@ -22,7 +22,7 @@ them: every round polynomial with all its coefficients.
   accumulator field of `q^4`.
 * `oneStep`, `beforeRefresh`, `pastRefresh`: the shapes of the three cases at variant R's
   sizes, and `oneStep_elements`, `beforeRefresh_elements`, `pastRefresh_elements`,
-  `closeOutput_bytes`: their counts.
+  `closeOutput_bytes`, `closeOutput_cases`: their counts.
 * `closeTable_cells`: the two tables fit the cells that the three shapes' main sum-checks run
   over.
 -/
@@ -163,6 +163,17 @@ theorem closeOutput_bytes :
     oneStep.elements * 8 = 7880 ∧ (beforeRefresh 65).elements * 8 = 12264 ∧
       (pastRefresh 2 129).elements * 8 = 35992 := by
   decide
+
+/-- **The three cases together**, for `a` accumulators and `m` uncertified steps. -/
+theorem closeOutput_cases (a m : ℕ) :
+    (oneStep.elements = 985 ∧ oneStep.commitments = 1) ∧
+      ((beforeRefresh m).elements = 1013 + 8 * m ∧ (beforeRefresh m).commitments = 1 ∧
+        (beforeRefresh 65).elements = 1533) ∧
+      ((pastRefresh a m).elements = 1019 + 1224 * a + 8 * m ∧
+        (0 < a → (pastRefresh a m).commitments = 2) ∧ (pastRefresh 2 129).elements = 4499) ∧
+      (oneStep.elements * 8 = 7880 ∧ (beforeRefresh 65).elements * 8 = 12264 ∧
+        (pastRefresh 2 129).elements * 8 = 35992) :=
+  ⟨oneStep_elements, beforeRefresh_elements m, pastRefresh_elements a m, closeOutput_bytes⟩
 
 /-- **The two tables fit the main sum-checks' cells.** With an assignment of `2^21` cells for
 each uncertified step, `2^20` for the closing lane and `2^24` base cells for an accumulator's

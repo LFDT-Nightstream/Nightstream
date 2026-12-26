@@ -219,6 +219,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSlotCompression
 import ProtogaLattice.Proofs.IVC.Scheme.DirectClose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompression
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseOutput
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Fold.Agreement
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Registered.Time

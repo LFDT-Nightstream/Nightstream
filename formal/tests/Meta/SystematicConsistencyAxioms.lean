@@ -1,0 +1,16 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.SystematicConsistency
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for a message and its interpolant's coefficients, tied at one random point -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.coeff_coeffPoly
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.degree_coeffPoly_lt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_coeffPoly
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sysMessage_apply
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_coeffPoly_range
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_sysMessage
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_sysMessage_embed
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerWeight_map
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.consistencyHolds_eq_univ
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_consistencyHolds_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.consistency_density_le

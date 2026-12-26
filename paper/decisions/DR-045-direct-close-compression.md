@@ -75,7 +75,7 @@ What is not covered. In the deployed protocol the sponge absorbs the commitment 
 | At most `cap` pending steps a kind | `LaneChecked` | The main table's layout |
 | Each path has the tree's height and runs to its position | `PathsOpen` | The closing lane, with the positions as public inputs |
 | Each path opens its symbol under the root on `O` | `PathsOpen` | The closing lane |
-| The opened symbol is the symbol of the codeword of `w` at the position | `JointClaimed` | The joint claim of `CloseConsistency` on the two tables |
+| The opened symbol is the symbol of the codeword of `w` at the position | `JointClaimed` | The joint claim `JointClaim` on the two tables |
 | The positions are the decider's draw | by definition | `spotPlaces` |
 | The claim's evaluation holds of the codeword of `w` | `JointClaimed` | The joint claim |
 | The claim's bundled-system part holds of `w` | `Bundled` | The bundled sum-check |
@@ -95,7 +95,7 @@ The closing lane `closeLaneFC` checks the digests and the paths. It does not der
 
 - **With a bound for the clear verifier.** For any property `Fails` of a clear claim, such as that an extractor returns no valid run: the game's verifier accepts two tables whose clear claim fails with probability at most `Q · ε` plus the probability that the clear verifier accepts that claim on `O` and it fails (Lean, `composed`). With Akita's openings and a bound `δ` on the second, at most `Q · ε + δ + εAkita` (Lean, `composed_real`).
 - **With the ideal direct close.** For every permutation and certificates within the bound that verify and open the export digests, the ideal final verifier accepts each clear claim that the clear one accepts (Lean, `directCloseIdealAccepts_iff`, as `V1RDirectCloseCompression` restates it). So a transcript that the game accepts on `σ` yields, except on the game's bad paths, a clear claim to which `V1RDirectCloseSound` applies: below a `2^-54` share of the permutations, the extractor returns a valid run or a collision. The two bounds are not one inequality (limitation 2).
-- **The deployed circuits.** Under `OpenSecurity.two_slot_direct_close_transfer` at the deployed instance and `OpeningKnowledge` for the game on Poseidon2, and no other hypothesis: the conclusion `V1RDirectCloseDeployedKnowledgeSoundStatement` holds at the transfer's error, and each prover with Akita's openings makes the verifier accept a statement with no accepted clear claim with probability at most `Q/2^119 + εAkita` (Lean, `V1RDirectCloseCompressionDeployed`). The proposition now asks that each decider opens at least 134 positions; without that it is false for a decider with no position.
+- **The deployed circuits.** Under `two_slot_direct_close_transfer` at the deployed instance and `OpeningKnowledge` for the game on Poseidon2, and no other hypothesis: the conclusion `V1RDirectCloseDeployedKnowledgeSoundStatement` holds at the transfer's error, and each prover with Akita's openings makes the verifier accept a statement with no accepted clear claim with probability at most `Q/2^119 + εAkita` (Lean, `V1RDirectCloseCompressionDeployed`). The proposition now asks that each decider opens at least 134 positions; without that it is false for a decider with no position.
 
 ### 6. The final output and its size
 

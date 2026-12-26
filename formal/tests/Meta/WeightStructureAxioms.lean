@@ -34,5 +34,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.extLoopC_length
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExtC_muls
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExt_muls_21
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExt_muls_25
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotExt_muls_132
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotExt_muls_140

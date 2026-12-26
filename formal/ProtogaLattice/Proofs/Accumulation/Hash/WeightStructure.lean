@@ -22,17 +22,18 @@ is an affine combination of the constant table and one table that is a product o
   of one-variable factors.
 * `mleVal_powerWeight_symm`: its multilinear extension is the symmetric form
   `T̃_ρ(r) = T̃_r(ρ) = ∑_j eq(ρ, j) · T_r(j)`, a sum over all `k` cells.
-* `powerExt g ρ`: the polynomial `∏_a (1 − ρ_a + ρ_a · ∏_b (1 + (G_(a+b) − 1) X_b))`. It is the
-  table on the cube (`eval_cube_powerExt`) and it has degree at most `κ` in each variable
-  (`degreeOf_powerExt_le`).
+* `powerExt g ρ`: the polynomial `∏_a (1 − ρ_a + ρ_a · ∏_b (1 + (G_(a+b) − 1) X_b))` in the
+  `κ` bits of `m`, for a point `ρ` of `ν` coordinates: `ν = κ` for the consistency form and
+  `ν = log n` for the evaluation claim. It is the table on the cube (`eval_cube_powerExt`) and
+  it has degree at most `ν` in each variable (`degreeOf_powerExt_le`).
 * `sum_powerWeight_eq_cubeSum`, `degreeOf_powerSummand_le`, `powerForm_sumcheck_count`: the form
-  `∑_m c_m · T_ρ(m)` is the sum over the cube of `c̃ · powerExt g ρ`, of degree at most `κ + 1`
+  `∑_m c_m · T_ρ(m)` is the sum over the cube of `c̃ · powerExt g ρ`, of degree at most `ν + 1`
   in each variable. A sum-check of a false value of the form, with challenges in a sampling set
-  `S`, passes on at most `κ (κ + 1) |S|^(κ−1)` of the `|S|^κ` paths, and it ends in the opening
+  `S`, passes on at most `κ (ν + 1) |S|^(κ−1)` of the `|S|^κ` paths, and it ends in the opening
   `c̃(r)` and the value `powerExt g ρ` at `r`.
 * `powerExtC`, `powerExtC_val`, `powerExtC_muls`: that value in
-  `(2κ − 2) + κ · 2κ + (κ − 1)` multiplications for `κ ≥ 1`, which is `942` at `κ = 21`
-  (`powerExt_muls_21`).
+  `(ν + κ − 2) + ν · 2κ + (ν − 1)` multiplications for `κ, ν ≥ 1`, which at `κ = 21` is `942`
+  for `ν = 21` and `1118` for `ν = 25` (`powerExt_muls_21`, `powerExt_muls_25`).
 
 ## The spot check's weights
 
@@ -55,7 +56,7 @@ namespace ProtogaLattice.Protocols.HashAccumulation
 
 open Finset MvPolynomial ProtogaLattice.RoK ProtogaLattice.RoK.Code ProtogaLattice.Exec
 
-variable {K : Type u} [Field K] {κ t : ℕ}
+variable {K : Type u} [Field K] {κ ν t : ℕ}
 
 /-! ## The product weights are not a product over the bits -/
 
@@ -112,22 +113,22 @@ theorem mleVal_powerWeight_symm (g : K) (ρ r : Fin κ → K) :
   exact sum_congr rfl fun y _ => sum_congr rfl fun x _ => by
     rw [mul_comm (binEquiv κ x : ℕ), mul_comm (eqVal (cube x) r)]
 
-/-! ## The polynomial of degree `κ` in each variable -/
+/-! ## The polynomial of degree `ν` in each variable -/
 
 /-- `∏_a (1 − ρ_a + ρ_a · ∏_b (1 + (g^(2^(a+b)) − 1) X_b))`: the product weights as a polynomial
 in the bits of the exponent. -/
-noncomputable def powerExt (g : K) (ρ : Fin κ → K) : MvPolynomial (Fin κ) K :=
-  ∏ a : Fin κ, (C (1 - ρ a) + C (ρ a) *
+noncomputable def powerExt (g : K) (ρ : Fin ν → K) : MvPolynomial (Fin κ) K :=
+  ∏ a : Fin ν, (C (1 - ρ a) + C (ρ a) *
     ∏ b : Fin κ, (1 + C (g ^ 2 ^ ((a : ℕ) + (b : ℕ)) - 1) * X b))
 
-theorem eval_powerExt (g : K) (ρ r : Fin κ → K) :
+theorem eval_powerExt (g : K) (ρ : Fin ν → K) (r : Fin κ → K) :
     eval r (powerExt g ρ) =
-      ∏ a : Fin κ,
+      ∏ a : Fin ν,
         (1 - ρ a + ρ a * ∏ b : Fin κ, (1 + (g ^ 2 ^ ((a : ℕ) + (b : ℕ)) - 1) * r b)) := by
   simp [powerExt]
 
 /-- **On the cube the polynomial is the table of the product weights.** -/
-theorem eval_cube_powerExt (g : K) (ρ : Fin κ → K) (x : Fin κ → Bool) :
+theorem eval_cube_powerExt (g : K) (ρ : Fin ν → K) (x : Fin κ → Bool) :
     eval (cube x) (powerExt g ρ) = powerWeight g ρ (binEquiv κ x) := by
   rw [eval_powerExt, powerWeight]
   refine prod_congr rfl fun a _ => ?_
@@ -136,51 +137,51 @@ theorem eval_cube_powerExt (g : K) (ρ : Fin κ → K) (x : Fin κ → Bool) :
   refine prod_congr rfl fun b _ => ?_
   cases hx : x b <;> simp [cube, hx, pow_add, pow_mul]
 
-/-- The polynomial has degree at most `κ` in each variable. -/
-theorem degreeOf_powerExt_le (g : K) (ρ : Fin κ → K) (j : Fin κ) :
-    (powerExt g ρ).degreeOf j ≤ κ := by
+/-- The polynomial has degree at most `ν`, the number of coordinates of `ρ`, in each variable. -/
+theorem degreeOf_powerExt_le (g : K) (ρ : Fin ν → K) (j : Fin κ) :
+    (powerExt g ρ).degreeOf j ≤ ν := by
   classical
   have hlin : ∀ (e : K) (b : Fin κ),
       (1 + C e * X b : MvPolynomial (Fin κ) K).degreeOf j ≤ if j = b then 1 else 0 := fun e b =>
     (degreeOf_add_le _ _ _).trans (max_le (by rw [degreeOf_one]; exact Nat.zero_le _)
       ((degreeOf_C_mul_le _ _ _).trans (degreeOf_X j b).le))
-  have hinner : ∀ a : Fin κ,
+  have hinner : ∀ a : Fin ν,
       (∏ b : Fin κ, (1 + C (g ^ 2 ^ ((a : ℕ) + (b : ℕ)) - 1) * X b :
         MvPolynomial (Fin κ) K)).degreeOf j ≤ 1 := fun a =>
     calc _ ≤ ∑ b : Fin κ, (1 + C (g ^ 2 ^ ((a : ℕ) + (b : ℕ)) - 1) * X b :
           MvPolynomial (Fin κ) K).degreeOf j := degreeOf_prod_le _ _ _
       _ ≤ ∑ b : Fin κ, if j = b then 1 else 0 := sum_le_sum fun b _ => hlin _ b
       _ = 1 := by simp
-  have hfactor : ∀ a : Fin κ, (C (1 - ρ a) + C (ρ a) *
+  have hfactor : ∀ a : Fin ν, (C (1 - ρ a) + C (ρ a) *
       ∏ b : Fin κ, (1 + C (g ^ 2 ^ ((a : ℕ) + (b : ℕ)) - 1) * X b) :
         MvPolynomial (Fin κ) K).degreeOf j ≤ 1 := fun a =>
     (degreeOf_add_le _ _ _).trans (max_le (by rw [degreeOf_C]; exact Nat.zero_le _)
       ((degreeOf_C_mul_le _ _ _).trans (hinner a)))
-  calc (powerExt g ρ).degreeOf j ≤ ∑ a : Fin κ, (C (1 - ρ a) + C (ρ a) *
+  calc (powerExt g ρ).degreeOf j ≤ ∑ a : Fin ν, (C (1 - ρ a) + C (ρ a) *
         ∏ b : Fin κ, (1 + C (g ^ 2 ^ ((a : ℕ) + (b : ℕ)) - 1) * X b) :
           MvPolynomial (Fin κ) K).degreeOf j := degreeOf_prod_le _ _ _
-    _ ≤ ∑ _a : Fin κ, 1 := sum_le_sum fun a _ => hfactor a
-    _ = κ := by simp
+    _ ≤ ∑ _a : Fin ν, 1 := sum_le_sum fun a _ => hfactor a
+    _ = ν := by simp
 
 /-- The summand of the form on the cube: the extension of `c` times the polynomial. -/
-noncomputable def powerSummand (g : K) (ρ : Fin κ → K) (c : Fin (2 ^ κ) → K) :
+noncomputable def powerSummand (g : K) (ρ : Fin ν → K) (c : Fin (2 ^ κ) → K) :
     MvPolynomial (Fin κ) K :=
   Protocols.mle (E := K) (cubeWord κ c) * powerExt g ρ
 
 /-- At a point the summand is the opening of `c` times the polynomial's value. -/
-theorem eval_powerSummand (g : K) (ρ : Fin κ → K) (c : Fin (2 ^ κ) → K) (r : Fin κ → K) :
+theorem eval_powerSummand (g : K) (ρ : Fin ν → K) (c : Fin (2 ^ κ) → K) (r : Fin κ → K) :
     eval r (powerSummand g ρ c) = mleVal (cubeWord κ c) r * eval r (powerExt g ρ) := by
   rw [powerSummand, map_mul, ← mleVal_eq_eval_mle]
 
 /-- **The form in the coefficients is a sum over the cube.** -/
-theorem sum_powerWeight_eq_cubeSum (g : K) (ρ : Fin κ → K) (c : Fin (2 ^ κ) → K) :
+theorem sum_powerWeight_eq_cubeSum (g : K) (ρ : Fin ν → K) (c : Fin (2 ^ κ) → K) :
     ∑ m : Fin (2 ^ κ), c m * powerWeight g ρ m = cubeSum (powerSummand g ρ c) := by
   rw [cubeSum, ← Equiv.sum_comp (binEquiv κ)]
   refine sum_congr rfl fun x _ => ?_
   rw [eval_powerSummand, mleVal_cube, cubeWord_apply, eval_cube_powerExt]
 
-theorem degreeOf_powerSummand_le (g : K) (ρ : Fin κ → K) (c : Fin (2 ^ κ) → K) (j : Fin κ) :
-    (powerSummand g ρ c).degreeOf j ≤ κ + 1 :=
+theorem degreeOf_powerSummand_le (g : K) (ρ : Fin ν → K) (c : Fin (2 ^ κ) → K) (j : Fin κ) :
+    (powerSummand g ρ c).degreeOf j ≤ ν + 1 :=
   (degreeOf_mul_le _ _ _).trans (by
     have h1 := Protocols.degreeOf_mle_le (E := K) (cubeWord κ c) j
     have h2 := degreeOf_powerExt_le g ρ j
@@ -189,11 +190,11 @@ theorem degreeOf_powerSummand_le (g : K) (ρ : Fin κ → K) (c : Fin (2 ^ κ) �
 open Classical in
 /-- **The form as a claim inside a sum-check.** For a false value `v` of the form, every prover
 passes the round checks with the output `c̃(r) · powerExt g ρ (r)` on at most
-`κ (κ + 1) |S|^(κ−1)` of the paths `r` of `S^κ`. -/
-theorem powerForm_sumcheck_count (g : K) (ρ : Fin κ → K) (c : Fin (2 ^ κ) → K) (S : Finset K)
+`κ (ν + 1) |S|^(κ−1)` of the paths `r` of `S^κ`. -/
+theorem powerForm_sumcheck_count (g : K) (ρ : Fin ν → K) (c : Fin (2 ^ κ) → K) (S : Finset K)
     {v : K} (hv : v ≠ ∑ m : Fin (2 ^ κ), c m * powerWeight g ρ m) (P : SumcheckProver K κ) :
     #{r ∈ Fintype.piFinset (fun _ : Fin κ => S) |
-      SumcheckPasses (κ + 1) (powerSummand g ρ c) v P r} ≤ κ * (κ + 1) * #S ^ (κ - 1) :=
+      SumcheckPasses (ν + 1) (powerSummand g ρ c) v P r} ≤ κ * (ν + 1) * #S ^ (κ - 1) :=
   sumcheck_count (Protocols.sampling_field S) (degreeOf_powerSummand_le g ρ c)
     (by rwa [← sum_powerWeight_eq_cubeSum]) P
 
@@ -389,9 +390,9 @@ theorem prod_extFactors (h : ℕ → K) (r : Fin κ → K) : ∀ {n : ℕ} (ρ :
       simp only [Fin.val_succ, show s + 1 + (a : ℕ) = s + ((a : ℕ) + 1) by omega]
 
 /-- The program computes `powerExt g ρ` at `r`. -/
-theorem powerExtC_val (g : K) (ρ r : Fin κ → K) :
+theorem powerExtC_val (g : K) (ρ : Fin ν → K) (r : Fin κ → K) :
     (powerExtC g (List.ofFn ρ) (List.ofFn r)).val = eval r (powerExt g ρ) := by
-  have hloop := extLoopC_val (fun j => g ^ 2 ^ j) r (List.ofFn ρ) (κ + κ - 1) 0 fun hne => by
+  have hloop := extLoopC_val (fun j => g ^ 2 ^ j) r (List.ofFn ρ) (ν + κ - 1) 0 fun hne => by
     have hpos := List.length_pos_of_ne_nil hne
     simp only [List.length_ofFn] at hpos ⊢
     omega
@@ -430,12 +431,12 @@ theorem extLoopC_length (r : List K) : ∀ ρs G : List K,
       simp only [extLoopC, Counted.bind_val, Counted.pure_val, List.length_cons,
         extLoopC_length r ρs G.tail]
 
-/-- **The count for `powerExt g ρ` at a point**: `2κ − 2` squarings, `2κ` multiplications for
-each of the `κ` factors, and `κ − 1` for their product. -/
-theorem powerExtC_muls (g : K) (ρ r : Fin κ → K) :
+/-- **The count for `powerExt g ρ` at a point**: `ν + κ − 2` squarings, `2κ` multiplications
+for each of the `ν` factors, and `ν − 1` for their product. -/
+theorem powerExtC_muls (g : K) (ρ : Fin ν → K) (r : Fin κ → K) :
     (powerExtC g (List.ofFn ρ) (List.ofFn r)).muls =
-      (κ + κ - 1 - 1) + κ * (κ + (κ - 1) + 1) + (κ - 1) := by
-  have hloop := extLoopC_muls (List.ofFn r) (List.ofFn ρ) (sqChain g (κ + κ - 1)) fun hne => by
+      (ν + κ - 1 - 1) + ν * (κ + (κ - 1) + 1) + (ν - 1) := by
+  have hloop := extLoopC_muls (List.ofFn r) (List.ofFn ρ) (sqChain g (ν + κ - 1)) fun hne => by
     have hpos := List.length_pos_of_ne_nil hne
     simp only [List.length_ofFn, sqChain_length] at hpos ⊢
     omega
@@ -448,6 +449,10 @@ theorem powerExtC_muls (g : K) (ρ r : Fin κ → K) :
 
 theorem powerExt_muls_21 (g : K) (ρ r : Fin 21 → K) :
     (powerExtC g (List.ofFn ρ) (List.ofFn r)).muls = 942 := by
+  rw [powerExtC_muls]
+
+theorem powerExt_muls_25 (g : K) (α : Fin 25 → K) (r : Fin 21 → K) :
+    (powerExtC g (List.ofFn α) (List.ofFn r)).muls = 1118 := by
   rw [powerExtC_muls]
 
 theorem spotExt_muls_132 (γ : K) (r : Fin 21 → K) (x : Fin 132 → K) :

@@ -31,7 +31,10 @@ that `rootCalls` is not that bound.
 What is not counted. On the oracle of the lower bound every node hashes the same children, so
 the nodes' calls are one point and the bound has none of them. The second and later calls of a
 leaf's hash are in the bound of `card_le_of_computes_roots` and not in that of
-`le_of_computes_commits`.
+`le_of_computes_commits`. `SpongeTree.le_of_computes_commits_all`
+(`Proofs.Transcript.HashTree.RootCount`) counts every call of a row's hash and one call for
+every node above a row, on another oracle and under further hypotheses: the rows differ from
+the zero row, and the capacity and the digest have room for a code of every content.
 -/
 
 namespace ProtogaLattice.RoK

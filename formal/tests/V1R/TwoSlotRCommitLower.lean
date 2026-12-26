@@ -29,6 +29,12 @@ alone, or on a share of them, or that asks the inverse, is outside it.
   that pads a word and `k ≤ 2^200`. That is every call of every row's hash and one call a node.
   At `n = 3^16` the two bounds are 279,803,686 and 64,570,081 a word, the counts of
   `rCommitCalls`, and at `n = 2^25` they are 218,103,818 and 50,331,658 (`rCommitLowerAll_values`).
+* `V1RCommitLowerAllMet`: **the hypotheses of `V1RCommitLowerAll` hold together for some
+  words**, at every `k ≤ 2^63` and `n ≤ 3^16` and in both trees. Row `j` of word `i` is `j + 1`,
+  then `i`, then zeros.
+* `V1RCommitTight`: **at `3^16` rows the bound is met**: for every `k ≤ 2^63` the commitments
+  to those `k` words are computed within `k · 279,803,686` calls in the fresh tree and
+  `k · 64,570,081` in an accumulator's, by `SpongeTree.commitM`, and within no fewer.
 * `V1RCommitZero`: the commitment to the zero word of any length is computed within 22 calls in
   the fresh tree and 17 in an accumulator's tree, against the 279,803,686 and 64,570,081 of
   `rCommitCalls`.
@@ -38,9 +44,10 @@ elements, a hypothesis on the words and not a property of every run: `V1RCommitZ
 the count of `rCommitCalls` is no lower bound without one. `V1RCommitLowerAll` counts the rows' calls and the
 calls of the nodes above a row and no call of a node over padding alone: the padding rows are
 equal, so the nodes over them are one content a level. It asks in addition that no row has the
-zero row's first 12 elements, and no theorem here gives its count without that. No theorem here
-bounds
-the calls of a computation whose claim the final verifier accepts on a share of the
+zero row's first 12 elements, and no theorem here gives its count without that.
+`V1RCommitTight` is for words of `3^16` rows. Below `3^16` rows `SpongeTree.commitM` also hashes
+the nodes over padding alone, and no theorem here says whether those calls can be saved. No
+theorem here bounds the calls of a computation whose claim the final verifier accepts on a share of the
 permutations.
 -/
 
@@ -192,8 +199,9 @@ theorem v1RCommitLowerAll : V1RCommitLowerAll := fun _ _ =>
     (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
 
 /-- The bounds of `V1RCommitLowerAll` for one word. At `3^16` rows they are the counts of
-`SpongeTree.commitM` (`rCommitCalls`), so that computation makes no call that it could save on
-such a word. At `2^25` rows they are 218,103,818 and 50,331,658. -/
+`SpongeTree.commitM` (`rCommitCalls`), so on `3^16` rows that meet the hypotheses of
+`V1RCommitLowerAll` that computation makes no call that it could save (`V1RCommitTight`). At
+`2^25` rows they are 218,103,818 and 50,331,658. -/
 theorem rCommitLowerAll_values :
     (3 ^ 16 * 6 + ∑ l ∈ Finset.range 16, (3 ^ 16 + 3 ^ (l + 1) - 1) / 3 ^ (l + 1) = 279803686 ∧
       3 ^ 16 * 1 + ∑ l ∈ Finset.range 16, (3 ^ 16 + 3 ^ (l + 1) - 1) / 3 ^ (l + 1) =
@@ -247,6 +255,157 @@ def V1RCommitZero : Prop :=
 theorem v1RCommitZero : V1RCommitZero := fun _ _ =>
   v1RCommitZeroAt _
 
+theorem eq_of_take_ofFn_eq {w r : ℕ} {f g : Fin w → ZMod Q}
+    (h : (List.ofFn f).take r = (List.ofFn g).take r) (t : Fin w) (ht : t.val < r) :
+    f t = g t := by
+  have e := congrArg (fun l : List (ZMod Q) => l[t.val]?) h
+  simpa [List.getElem?_take, ht, List.getElem?_ofFn] using e
+
+theorem natCast_inj_of_le {a b : ℕ} (ha : a ≤ 2 ^ 63) (hb : b ≤ 2 ^ 63)
+    (h : (a : ZMod Q) = (b : ZMod Q)) : a = b := by
+  have hQ : 2 ^ 63 < Q := by
+    rw [Params.v1Modulus_eq]
+    norm_num
+  have e := congrArg ZMod.val h
+  rwa [ZMod.val_natCast_of_lt (lt_of_le_of_lt ha hQ),
+    ZMod.val_natCast_of_lt (lt_of_le_of_lt hb hQ)] at e
+
+/-- Row `j` of word `i` of the witness of `V1RCommitLowerAllMet`: the row's index plus one, then
+the word's index, then zeros. -/
+def countedRow (w i j : ℕ) : Fin w → ZMod Q :=
+  fun t => if t.val = 0 then ((j + 1 : ℕ) : ZMod Q) else if t.val = 1 then (i : ZMod Q) else 0
+
+theorem countedRow_zero {w : ℕ} (hw : 0 < w) (i j : ℕ) :
+    countedRow w i j ⟨0, hw⟩ = ((j + 1 : ℕ) : ZMod Q) :=
+  rfl
+
+theorem countedRow_one {w : ℕ} (hw : 1 < w) (i j : ℕ) :
+    countedRow w i j ⟨1, hw⟩ = (i : ZMod Q) :=
+  rfl
+
+theorem countedRow_injective {w r k n : ℕ} (hw : 2 ≤ w) (hr : 2 ≤ r) (hk : k ≤ 2 ^ 63)
+    (hn : n ≤ 3 ^ 16) :
+    Function.Injective fun ij : Fin k × Fin n =>
+      (List.ofFn (countedRow w ij.1 ij.2)).take r := by
+  rintro ⟨i, j⟩ ⟨i', j'⟩ h
+  have h' : (List.ofFn (countedRow w i j)).take r = (List.ofFn (countedRow w i' j')).take r := h
+  have h0 := eq_of_take_ofFn_eq h' ⟨0, by omega⟩ (by show 0 < r; omega)
+  have h1 := eq_of_take_ofFn_eq h' ⟨1, by omega⟩ (by show 1 < r; omega)
+  rw [countedRow_zero, countedRow_zero] at h0
+  rw [countedRow_one, countedRow_one] at h1
+  have hj := natCast_inj_of_le (by have := j.isLt; omega) (by have := j'.isLt; omega) h0
+  have hi := natCast_inj_of_le (by have := i.isLt; omega) (by have := i'.isLt; omega) h1
+  have hj' : j.val = j'.val := by omega
+  exact Prod.ext (Fin.ext hi) (Fin.ext hj')
+
+theorem countedRow_ne_zero {w r n : ℕ} (hw : 0 < w) (hr : 0 < r) (hn : n ≤ 3 ^ 16) (i : ℕ)
+    (j : Fin n) :
+    (List.ofFn (countedRow w i j)).take r ≠ (List.ofFn (fun _ => 0 : Fin w → ZMod Q)).take r := by
+  intro h
+  have h0 := eq_of_take_ofFn_eq h ⟨0, hw⟩ hr
+  rw [countedRow_zero] at h0
+  have hj := natCast_inj_of_le (b := 0) (by have := j.isLt; omega) (by norm_num)
+    (h0.trans Nat.cast_zero.symm)
+  omega
+
+/-- The statement of `V1RCommitLowerAllMet` at five tags. -/
+def V1RCommitLowerAllMetAt (T : V1Tags) : Prop :=
+  ∀ (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (k n : ℕ), k ≤ 2 ^ 63 → n ≤ 3 ^ 16 →
+    (∃ W : Fin k → Fin n → (rCompiled S T).fresh.Leaf,
+      Function.Injective (fun ij : Fin k × Fin n => (List.ofFn (W ij.1 ij.2)).take 12) ∧
+      ∀ i j, (List.ofFn (W i j)).take 12 ≠
+        (List.ofFn (fun _ => 0 : (rCompiled S T).fresh.Leaf)).take 12) ∧
+    ∃ W : Fin k → Fin n → (rCompiled S T).acc.Leaf,
+      Function.Injective (fun ij : Fin k × Fin n => W ij.1 ij.2) ∧
+      ∀ i j, W i j ≠ fun _ => 0
+
+theorem v1RCommitLowerAllMetAt (T : V1Tags) : V1RCommitLowerAllMetAt T := by
+  intro S k n hk hn
+  have hwf : 2 ≤ (rCompiled S T).fresh.width := by
+    show 2 ≤ 65
+    norm_num
+  have hwa : 2 ≤ (rCompiled S T).acc.width := by
+    show 2 ≤ 4
+    norm_num
+  refine ⟨⟨fun i j => countedRow _ i j, countedRow_injective hwf (by norm_num) hk hn,
+    fun i j => countedRow_ne_zero (by omega) (by norm_num) hn i j⟩,
+    fun i j => countedRow _ i j, fun ij ij' h => ?_, fun i j h => ?_⟩
+  · exact countedRow_injective (r := 12) hwa (by norm_num) hk hn
+      (congrArg (fun x : (rCompiled S T).acc.Leaf => (List.ofFn x).take 12) h)
+  · exact countedRow_ne_zero (r := 12) (by omega) (by norm_num) hn i j
+      (congrArg (fun x : (rCompiled S T).acc.Leaf => (List.ofFn x).take 12) h)
+
+/-- **The hypotheses of `V1RCommitLowerAll` hold together for some words**: for every
+`k ≤ 2^63` and every `n ≤ 3^16` there are `k` words of `n` rows of the fresh tree, and `k` of an
+accumulator's tree, whose rows all differ in their first 12 elements and differ there from the
+zero row. Row `j` of word `i` is `j + 1`, then `i`, then zeros (`countedRow`). So the bound of
+`V1RCommitLowerAll` is a bound on some words at every such `k` and `n`, `k = 1` and `n = 3^16`
+among them. The range `k ≤ 2^63` is what this witness covers and is below the `2^200` of
+`V1RCommitLowerAll`. -/
+def V1RCommitLowerAllMet : Prop :=
+  AtDeployed fun _ _ T => V1RCommitLowerAllMetAt T
+
+theorem v1RCommitLowerAllMet : V1RCommitLowerAllMet := fun _ _ =>
+  v1RCommitLowerAllMetAt _
+
+/-- The statement of `V1RCommitTight` at five tags, with no hypothesis on the tags. -/
+def V1RCommitTightAt (T : V1Tags) : Prop :=
+  ∀ (S : EquationSystem (ZMod Q) 26 (4 + 4) (2 ^ 21)) (k : ℕ), k ≤ 2 ^ 63 →
+    (∃ W : Fin k → Fin (3 ^ 16) → (rCompiled S T).fresh.Leaf,
+      Computes (k * 279803686) (fun (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) i =>
+        (rCompiled S T).fresh.commit O (rCompiled S T).freshHeight (W i)) ∧
+      ∀ m, Computes m (fun (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) i =>
+        (rCompiled S T).fresh.commit O (rCompiled S T).freshHeight (W i)) →
+          k * 279803686 ≤ m) ∧
+    ∃ W : Fin k → Fin (3 ^ 16) → (rCompiled S T).acc.Leaf,
+      Computes (k * 64570081) (fun (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) i =>
+        (rCompiled S T).acc.commit O (rCompiled S T).accHeight (W i)) ∧
+      ∀ m, Computes m (fun (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) i =>
+        (rCompiled S T).acc.commit O (rCompiled S T).accHeight (W i)) →
+          k * 64570081 ≤ m
+
+/-- `V1RCommitTightAt` holds at any five tags whose leaf and node tags differ in each tree. -/
+theorem v1RCommitTightAt (T : V1Tags) (hf : T.freshLeaf ≠ T.freshNode)
+    (ha : T.accLeaf ≠ T.accNode) : V1RCommitTightAt T := by
+  intro S k hk
+  have hk' : k ≤ 2 ^ 200 := hk.trans (Nat.pow_le_pow_right (by norm_num) (by norm_num))
+  obtain ⟨⟨Wf, hWf, hpadf⟩, Wa, hWa, hpada⟩ := v1RCommitLowerAllMetAt T S k (3 ^ 16) hk le_rfl
+  have hlow := fun m => v1RCommitLowerAllAt T hf ha S k (3 ^ 16) m le_rfl hk'
+  refine ⟨⟨Wf, ?_, fun m hm => ?_⟩, Wa, ?_, fun m hm => ?_⟩
+  · have hup := Computes.pi (k := k) fun i =>
+      (Computes.of _ ((rCompiled S T).fresh.queryBound_commitM (r := 12)
+        (rCompiled S T).freshHeight (Wf i))).congr
+          fun O => (rCompiled S T).fresh.run_commitM O _ _
+    rwa [(v1RCommitZeroAt T S 0).2.2.1] at hup
+  · have key := (hlow m).1 Wf hWf hpadf hm
+    rwa [rCommitLowerAll_values.1.1] at key
+  · have hup := Computes.pi (k := k) fun i =>
+      (Computes.of _ ((rCompiled S T).acc.queryBound_commitM (r := 12)
+        (rCompiled S T).accHeight (Wa i))).congr
+          fun O => (rCompiled S T).acc.run_commitM O _ _
+    rwa [(v1RCommitZeroAt T S 0).2.2.2] at hup
+  · have key := (hlow m).2 Wa hWa hpada hm
+    rwa [rCommitLowerAll_values.1.2] at key
+
+/-- **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are
+`k` words of `3^16` rows of the fresh tree whose commitments are computed within
+`k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose
+commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate
+tags of the parameter words. The words are those of `V1RCommitLowerAllMet`. The upper count is
+`SpongeTree.commitM` once a word (`SpongeTree.queryBound_commitM`), and the lower is
+`V1RCommitLowerAll`. Both are over computations that are right on every function on the
+sponge's states with forward queries only. The equality is for words of `3^16` rows that meet
+the hypotheses of `V1RCommitLowerAll`; below `3^16` rows `commitM` also hashes the nodes over
+padding alone, which the lower bound does not count, and no theorem here says whether those
+calls can be saved. -/
+def V1RCommitTight : Prop :=
+  AtDeployed fun _ _ T => V1RCommitTightAt T
+
+theorem v1RCommitTight : V1RCommitTight := fun _ _ =>
+  v1RCommitTightAt _
+    (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
+    (fun h => absurd (certRoot_injective five_lt_modulus _ h) (by decide))
+
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.card_capacity
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLowerAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLower
@@ -257,5 +416,15 @@ theorem v1RCommitZero : V1RCommitZero := fun _ _ =>
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.rCommitReach
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitZeroAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitZero
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.eq_of_take_ofFn_eq
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.natCast_inj_of_le
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.countedRow_zero
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.countedRow_one
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.countedRow_injective
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.countedRow_ne_zero
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLowerAllMetAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitLowerAllMet
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitTightAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCommitLower.v1RCommitTight
 
 end ProtogaLattice.Tests.TwoSlotRCommitLower

@@ -75,6 +75,7 @@ roots = [
   "tests.Meta.AccumulationCompiledParseAxioms",
   "tests.Meta.CertificateLongRunAxioms",
   "tests.Meta.SpotDeciderAxioms",
+  "tests.Meta.EncodeWeightsAxioms",
   "tests.Meta.TwoSlotIdealAxioms",
   "tests.Meta.TwoSlotIdealNonVacuity",
   "tests.Meta.TwoSlotRAxioms",

@@ -1,0 +1,32 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.EncodeWeights
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the claims on a codeword as linear forms in its message -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_sum_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.encode_apply_eq_sum
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_encode_eq_sum
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_geomPowers
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_eq_sum_range_of_degree_lt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_eval_geomPoints
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.geomPoints_injOn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.degree_rsPoly_lt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.rsEncode_eq_eval
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.rsEncode_eval
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_rsEncode_coeffs
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.coeff_rsPoly
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_rsEncode_eq_sum
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evalClaim_iff_sum
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerWeight_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.productForm_ne_systematic
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_extend_rsEncode_eq_sum
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_batchWeights
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_batchWeights_of_forall
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_batch_bad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.batch_bad_density_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_spotWeights_of_symbols
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_spot_bad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_closeForms
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_closeWeights_of_claims
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_close_bad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spot_coeffs_eq_sum

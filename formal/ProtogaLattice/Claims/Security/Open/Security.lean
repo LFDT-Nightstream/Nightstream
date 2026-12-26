@@ -172,7 +172,8 @@ and a table of collisions pays one entry a tag. A machine that guesses may win, 
 claimed at `δ = 0`. For a family that does not meet the first hypothesis the proposition says
 nothing: with tags that do not depend on the seed, one collision in the control wins on every
 seed. The deployed v1 instance is a family of this form: its parameter words are a base list
-and then its seed's bytes (`AtDeployed` in `tests/V1R/CertTagsR.lean`). A deployment that fixes
+and then its seed's bytes (`v1Instance_params` and `V1RTransferPremises` in
+`tests/V1R/TwoSlotRTransferPremises.lean`). A deployment that fixes
 its seed is one seed of this experiment, so the bound is an average over seeds and not a
 statement about that deployment. The proposition is unproved for every profile
 and every `δ` below one, and no theorem derives from it the hypothesis of

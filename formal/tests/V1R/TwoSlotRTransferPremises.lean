@@ -16,9 +16,9 @@ certificate tags are those of the words (`rCertTags`). The compiled steps of all
 error, `(N + 5,922) · 2^-120` at `N` queries.
 
 This is non-vacuity of the hypotheses, and it says what the proposition is at the deployed
-instance: the knowledge soundness `V1RDeployedKnowledgeSound`, with no hypothesis left. It does
-not prove the open proposition. `v1RTransferGives` has it on one side of an equivalence, and no
-theorem derives a statement of another kind from it.
+instance, for every block that fits: the knowledge soundness `V1RDeployedKnowledgeSound`, with
+none of the seven hypotheses left. It does not prove the open proposition. `v1RTransferGives`
+has it on one side of an equivalence, and no theorem derives a statement of another kind from it.
 
 * `v1Instance`, `v1Scheme`: **the deployed instance of variant R at v1 and its scheme**, for a
   seed.
@@ -98,8 +98,10 @@ Poseidon2, and the output of `E` is neither
   the scheme absorbs: two inputs of the state hash, of the lattice digest, of the pending
   digest, of a kind's accumulator digest, or of the export digest.
 
-The proposition has no hypothesis: the seven of `OpenSecurity.two_slot_recursion_transfer` are
-proved at this instance (`v1RTransferPremises`). Nothing proves it for an `ε` below one. -/
+The proposition has none of the seven hypotheses of
+`OpenSecurity.two_slot_recursion_transfer`. `v1RTransferPremises` proves the seven at this
+instance for every block that fits, `1374051 + B.rows.length ≤ 2^26`, and no theorem proves them
+for a block that does not. Nothing proves the proposition for an `ε` below one. -/
 def V1RDeployedKnowledgeSound
     (claim : ∀ seed, Encoding (Claim (𝐑 seed).types
       (Slots (𝐗 seed).shape.AccWitness × (𝐑 seed).Final)))
@@ -191,7 +193,16 @@ theorem v1RTransferPremises : V1RTransferPremises := by
     norm_num
 
 
-/-- The statement of `V1RTransferGives`. -/
+/-- **What the open proposition buys at the deployed instance: exactly
+`V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 1,374,051,
+every encoding of claims, bound on the steps, pair of machine profiles and error,
+`OpenSecurity.two_slot_recursion_transfer` at the deployed v1 instance of variant R with nine
+children holds if and only if `V1RDeployedKnowledgeSound` does. From left to right the seven
+hypotheses are discharged by `v1RTransferPremises`. From right to left they are not read. So at
+this instance the open proposition is the knowledge soundness of the deployed scheme up to
+collisions of its fixed sponges, with none of the seven hypotheses left, and it stays unproved:
+this is an equivalence of two unproved statements, it proves neither, and no theorem assumes
+either. -/
 def V1RTransferGives : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
@@ -210,15 +221,6 @@ def V1RTransferGives : Prop :=
         V1RDeployedKnowledgeSound base circuits B lays words claim depth attackCost
           extractCost ε
 
-/-- **What the open proposition buys at the deployed instance: exactly
-`V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 1,374,051,
-every encoding of claims, bound on the steps, pair of machine profiles and error,
-`OpenSecurity.two_slot_recursion_transfer` at the deployed v1 instance of variant R with nine
-children holds if and only if `V1RDeployedKnowledgeSound` does. From left to right the seven
-hypotheses are discharged by `v1RTransferPremises`. From right to left they are not read. So at
-this instance the open proposition is the knowledge soundness of the deployed scheme up to
-collisions of its fixed sponges, with no hypothesis left, and it stays unproved: this is an
-equivalence of two unproved statements, and no theorem assumes either. -/
 theorem v1RTransferGives : V1RTransferGives := by
   intro base circuits B lays words hR claim depth attackCost extractCost ε
   rw [transfer_reads]

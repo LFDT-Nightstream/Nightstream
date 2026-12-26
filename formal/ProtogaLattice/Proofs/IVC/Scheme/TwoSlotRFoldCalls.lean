@@ -27,19 +27,21 @@ computation whose queries are the calls of both permutations.
 * `stateHashWithM`, `spongeM`, `run_spongeM`, `spongeCalls`, `queryBound_spongeM`: every read of
   the fixed sponge by the deployed final verifier, the fold verifier on the digest that the
   state hash computed.
-* `Query`, `verifierM`, `rAccepts_iff_verifierM`, `queryBound_verifierM`: **the whole deployed
-  final verifier as one computation of at most `spongeCalls + finalCalls` permutation calls
-  that agrees with `RAccepts` on every claim.**
+* `Query`, `verifierWithM`, `verifierM`, `rAccepts_iff_verifierM`, `queryBound_verifierWithM`,
+  `queryBound_verifierM`: **the whole deployed final verifier as one computation of at most
+  `spongeCalls + finalCalls` permutation calls that agrees with `RAccepts` on every claim**,
+  once it holds the key.
 
 Why the count of a proof's operation list is that of the circuit's. The fold verifiers decode
 the proof into its typed fields before any call, so every payload has the length of its type,
 and a proof of another length or one that does not decode is rejected with no call.
 
-Not counted. The key `ppElems` is a constant of the parameter set: a Poseidon2 digest of the
-seed, each kind's constraint system and its layout words (`ppDigest`), whose calls no theorem
-bounds. The side state's update
-`VariantR.next` hashes a pending or an export digest; `RAccepts` does not read it, since the lattice final
-check reads the lattice part of the fold verifier's output alone.
+Not counted here. The key `ppElems` is a constant of the parameter set: a Poseidon2 digest of
+the seed, each kind's constraint system and its layout words (`ppDigest`).
+`Proofs.IVC.Scheme.TwoSlotRKeyCalls` computes it in counted calls and puts it before
+`verifierWithM`. The side state's update `VariantR.next` hashes a pending or an export digest.
+`RAccepts` does not read it, since the lattice final check reads the lattice part of the fold
+verifier's output alone.
 -/
 
 namespace ProtogaLattice.RoK
@@ -559,29 +561,29 @@ theorem queryBound_stateHashWithM (h : HashInput R.types) :
 /-- **Every read of the fixed sponge by the deployed final verifier, as one computation**: the
 state hash with both lattice accumulators' digests, both pending chains, the digest of the hash
 accumulator read for each kind, and the last fold's verifier on the digest that the state hash
-computed. It returns the digests and the fold verifier's output. -/
-def spongeM (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
+computed, under the key `key`. It returns the digests and the fold verifier's output. -/
+def spongeM (key : X.shape.Key) (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
     (p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)) :
     SpongeComp q (R.Digests × Option (Running X.shape.Acc)) :=
-  (R.stateHashWithM ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩).bind fun a =>
+  (R.stateHashWithM ⟨key, claim.steps, claim.z0, claim.zn, p.running⟩).bind fun a =>
     (R.pendChainM (p.decider.2.pending .light)).bind fun pl =>
       (R.pendChainM (p.decider.2.pending .refresh)).bind fun pr =>
         (R.readM p.decider.2 .light).bind fun al =>
           (R.readM p.decider.2 .refresh).bind fun ar =>
-            (X.foldM R.scheme.key p.running.1 p.fresh p.proof.1 a.1).bind fun U =>
+            (X.foldM key p.running.1 p.fresh p.proof.1 a.1).bind fun U =>
               .pure (⟨a.2, fun kind => match kind with | .light => pl | .refresh => pr,
                 fun kind => match kind with | .light => al | .refresh => ar⟩, U)
 
 /-- **On DR-008's sponge the computation returns the digests that `RAccepts` reads and the
 two-slot fold verifier's output.** -/
 theorem run_spongeM (hX : X.sponge = Duplex.v1) (hq : q ≤ 2 ^ 64) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32)
-    (hℓ₂ : ℓ₂ < 2 ^ 32) (hK : X.K + 1 < 2 ^ 32)
+    (hℓ₂ : ℓ₂ < 2 ^ 32) (hK : X.K + 1 < 2 ^ 32) (key : X.shape.Key)
     (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
     (p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)) :
-    (R.spongeM claim p).run X.sponge.permute =
-      ((R.digestsM ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩
+    (R.spongeM key claim p).run X.sponge.permute =
+      ((R.digestsM ⟨key, claim.steps, claim.z0, claim.zn, p.running⟩
           p.decider.2).run X.sponge.permute,
-        TwoSlot.verify X.cap X.folds R.scheme.key p.running.1 p.fresh p.proof.1) := by
+        TwoSlot.verify X.cap X.folds key p.running.1 p.fresh p.proof.1) := by
   simp only [spongeM, OracleComp.run_bind, OracleComp.run_pure', R.run_stateHashWithM,
     R.run_pendChainM, R.run_readM, R.run_digestsM, X.run_foldM hX hq hℓ hℓ₂ hK]
   congr 2 <;> funext kind <;> cases kind <;> rfl
@@ -593,22 +595,23 @@ def spongeCalls : ℕ :=
 
 /-- **The deployed final verifier's reads of the fixed sponge take at most `spongeCalls` calls
 of its permutation**, for a final proof whose pending lists are within the cap, on every claim
-and every answer of the permutation. -/
-theorem queryBound_spongeM (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
+every key and every answer of the permutation. -/
+theorem queryBound_spongeM (key : X.shape.Key)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final))
     {p : FinalProof R.types (Slots X.shape.AccWitness × R.Final)} (hf : p.decider.2.Short R) :
-    (R.spongeM claim p).QueryBound R.spongeCalls := by
+    (R.spongeM key claim p).QueryBound R.spongeCalls := by
   have triv : ∀ {α : Type} (A : SpongeComp q α), A.Ensures fun _ => True := fun A =>
     OracleComp.Ensures.of_forall (fun _ => trivial) A
   have pend : ∀ kind, (R.pendChainM (p.decider.2.pending kind)).QueryBound
       ((X.cap + 1) * RoK.Duplex.hashCalls 12 (1 + 4 + (X.w + X.w)) 4) := fun kind =>
     (R.queryBound_pendChainM _).mono (Nat.mul_le_mul_right _ (Nat.succ_le_succ (hf kind)))
   have h := (R.queryBound_stateHashWithM _).1.bind (R.queryBound_stateHashWithM
-      ⟨R.scheme.key, claim.steps, claim.z0, claim.zn, p.running⟩).2 fun a ha =>
+      ⟨key, claim.steps, claim.z0, claim.zn, p.running⟩).2 fun a ha =>
     (pend .light).bind (triv _) fun pl _ =>
       (pend .refresh).bind (triv _) fun pr _ =>
         (R.queryBound_readM p.decider.2 .light).bind (triv _) fun al _ =>
           (R.queryBound_readM p.decider.2 .refresh).bind (triv _) fun ar _ =>
-            (X.queryBound_foldM R.scheme.key p.running.1 p.fresh p.proof.1 ha.1 ha.2).bind
+            (X.queryBound_foldM key p.running.1 p.fresh p.proof.1 ha.1 ha.2).bind
               (triv _) fun U _ => .pure (((⟨a.2, fun kind => match kind with
                 | .light => pl | .refresh => pr, fun kind => match kind with
                 | .light => al | .refresh => ar⟩ : R.Digests), U)) 0
@@ -620,10 +623,10 @@ state of the certificates' permutation. -/
 abbrev Query (_ : X.VariantR K cp ν lam l₂ sp tq ρ) (rt : ℕ) : Type :=
   Block (Fin q) Duplex.rate Duplex.capacity ⊕ Block (ZMod q) rt cp
 
-/-- **The whole deployed final verifier of variant R as one counted computation.** Its queries
-are calls of the fixed sponge's permutation (`Sum.inl`) and of the certificates' permutation
-(`Sum.inr`), and its result is the proposition that the remaining checks hold, which read
-neither.
+/-- **The whole final verifier of variant R under the key `key` as one counted computation.**
+Its queries are calls of the fixed sponge's permutation (`Sum.inl`) and of the certificates'
+permutation (`Sum.inr`), and its result is the proposition that the remaining checks hold, which
+read neither.
 
 * A claim with no proof makes no call: it is accepted when it is of no step.
 * A claim with a proof whose pending lists exceed the cap is rejected with no call.
@@ -632,19 +635,26 @@ neither.
   carries the state hash, the fold verifier's output passes the lattice final check, the
   certificate checks pass, the final proof matches the digests, and the claim has fewer than `q`
   steps. -/
-noncomputable def verifierM (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+noncomputable def verifierWithM (key : X.shape.Key)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
     OracleComp (R.Query rt) (R.Query rt) Prop :=
   match claim.proof with
   | none => .pure (claim.steps = 0 ∧ claim.zn = claim.z0 ∧ claim.steps < q)
   | some p =>
     if (p.decider.2.pending .light).length ≤ X.cap ∧
         (p.decider.2.pending .refresh).length ≤ X.cap then
-      ((R.spongeM claim p).embed Sum.inl (Sum.elim id fun _ => 0)).bind fun a =>
+      ((R.spongeM key claim p).embed Sum.inl (Sum.elim id fun _ => 0)).bind fun a =>
         ((R.finalCheckM (rt := rt) p.decider.2).embed Sum.inr (Sum.elim (fun _ => 0) id)).bind
           fun ok => .pure (0 < claim.steps ∧ R.scheme.out p.fresh = a.1.state ∧
             (∃ U, a.2 = some U ∧ X.finalCheck claim.steps U p.decider.1) ∧ ok = true ∧
             p.decider.2.Matches R p.running p.fresh a.1 ∧ claim.steps < q)
     else .pure False
+
+/-- **The whole deployed final verifier of variant R as one counted computation**:
+`verifierWithM` under the scheme's key, a constant of the parameter set. -/
+noncomputable def verifierM (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+    OracleComp (R.Query rt) (R.Query rt) Prop :=
+  R.verifierWithM R.scheme.key claim
 
 /-- **The deployed final verifier accepts a claim on `O` exactly when the counted verifier
 returns a true proposition**, with DR-008's sponge answering its calls of the fixed sponge and
@@ -655,7 +665,7 @@ theorem rAccepts_iff_verifierM (hX : X.sponge = Duplex.v1) (hq : q ≤ 2 ^ 64)
     (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
     R.RAccepts O claim ↔ (R.verifierM claim).run (Sum.map X.sponge.permute O) := by
   rw [R.rAccepts_iff O claim]
-  unfold verifierM
+  unfold verifierM verifierWithM
   cases claim.proof with
   | none => exact Iff.rfl
   | some p =>
@@ -680,19 +690,19 @@ theorem rAccepts_iff_verifierM (hX : X.sponge = Duplex.v1) (hq : q ≤ 2 ^ 64)
       rw [show (fun t => Sum.elim id (fun _ => 0) (Sum.map X.sponge.permute O (Sum.inl t))) =
           X.sponge.permute from rfl,
         show (fun t => Sum.elim (fun _ => 0) id (Sum.map X.sponge.permute O (Sum.inr t))) = O
-          from rfl, R.run_spongeM hX hq hℓ hℓ₂ hK, hverify, hshort]
+          from rfl, R.run_spongeM hX hq hℓ hℓ₂ hK R.scheme.key, hverify, hshort]
       tauto
     · rw [ite_eq_right hs]
       exact iff_of_false (fun h => hs (hshort.mp h.2.2.2.2.2.1)) id
 
-/-- **One deployed final verification makes at most `spongeCalls + finalCalls` permutation
+/-- **One final verification under any key makes at most `spongeCalls + finalCalls` permutation
 calls**, of the fixed sponge and of the certificates' permutation together, on every claim, of
 any number of steps, and on every answer of either permutation. -/
-theorem queryBound_verifierM (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
-    (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+theorem queryBound_verifierWithM (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
+    (hmid : ∀ kind, 0 < (R.steps kind).midSize) (key : X.shape.Key)
     (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
-    (R.verifierM (rt := rt) claim).QueryBound (R.spongeCalls + R.finalCalls rt) := by
-  unfold verifierM
+    (R.verifierWithM (rt := rt) key claim).QueryBound (R.spongeCalls + R.finalCalls rt) := by
+  unfold verifierWithM
   cases claim.proof with
   | none => exact .pure _ _
   | some p =>
@@ -701,13 +711,21 @@ theorem queryBound_verifierM (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).ac
         (p.decider.2.pending .refresh).length ≤ X.cap
     · rw [ite_eq_left hs]
       have hf : p.decider.2.Short R := fun kind => by cases kind; exacts [hs.1, hs.2]
-      exact ((R.queryBound_spongeM claim hf).embed _ _).bind
+      exact ((R.queryBound_spongeM key claim hf).embed _ _).bind
         (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun a _ =>
           (Nat.add_zero (R.finalCalls rt) ▸
             ((R.finalCheckM_queryBound hr hw hmid p.decider.2).embed _ _).bind
               (OracleComp.Ensures.of_forall (fun _ => trivial) _) fun ok _ => .pure _ 0)
     · rw [ite_eq_right hs]
       exact .pure _ _
+
+/-- **One deployed final verification makes at most `spongeCalls + finalCalls` permutation
+calls** once it holds the key. -/
+theorem queryBound_verifierM (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
+    (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+    (R.verifierM (rt := rt) claim).QueryBound (R.spongeCalls + R.finalCalls rt) :=
+  R.queryBound_verifierWithM hr hw hmid R.scheme.key claim
 
 end VariantR
 

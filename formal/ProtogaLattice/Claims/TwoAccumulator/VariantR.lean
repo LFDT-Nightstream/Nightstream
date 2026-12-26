@@ -2,7 +2,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdeal
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverQueries
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyCalls
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepIdealSound
 
 /-! # Two-slot IVC with a certificate at each refresh, variant R: the ideal scheme's knowledge soundness, and what is proved of the deployed scheme -/
@@ -463,8 +463,9 @@ commitment key from the seed with SHAKE128, `κ · 2^ℓ₁` ring elements, 17 �
 full: the commitment equation `A w = cm`, the claim rows and the norm bound. It computes each
 kind's parameter digest, a Poseidon2 hash of the seed, the kind's whole constraint system and
 its layout words (`ppDigest`, read as the key `ppElems`): these are calls of the fixed sponge's
-permutation outside the count, the digest is a constant of the parameter set that a verifier
-can compute once and keep, and no theorem bounds its calls. It derives the sponges' tags with
+permutation outside this count, and the digest is a constant of the parameter set that a
+verifier can compute once and keep. `variant_r_keyed_verifier_calls` counts them. It derives
+the sponges' tags with
 SHAKE256 (`Duplex.tag`). It runs the fold verifier's sum-check and recombination checks
 (`laneHolds`, `laneRefreshHolds`). It does the algebra of the compiled verifier and of the two
 hash deciders between their calls. And it compares the fresh instance's output with the state
@@ -496,6 +497,49 @@ theorem variant_r_accepts_iff_verifier {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t
     (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
     R.RAccepts O claim ↔ (R.verifierM claim).run (Sum.map X.sponge.permute O) :=
   Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_verifierM R hX hq hℓ hℓ₂ hK O claim
+
+/-- DR-041, section 7, variant R: the calls of the deployed final verifier that computes its
+key. `keyedVerifierM` computes each kind's key digest on the fixed sponge (`keyM`) and runs the
+final verifier under the computed key. On every claim, of any number of steps, and on every
+answer to a query, it makes at most `keyCalls + (spongeCalls + finalCalls rt)` queries, at a
+positive rate, accumulator width and mid squeeze. `keyCalls` is one hash of `keyLen` elements a
+kind at rate 12: 8 for the seed, 2 for the rank and the key's length, the words of the kind's
+constraint system (`ccsWords`) and its layout words.
+
+`keyCalls` is not a term of the instance's sizes alone. The words of a constraint system count
+its matrices' nonzero cells, three words a cell, so the term grows with the step circuits and
+with the application's block. No theorem here counts the cells of a step circuit, so the term
+has no number at the instance (`V1RKeyedVerifierCalls`).
+
+What is still outside the count: the commitment key's derivation with SHAKE128, the lattice
+deciders on both witnesses, the tags' derivation with SHAKE256, the fold verifier's sum-check
+and recombination checks, the algebra between calls and the final comparisons
+(`variant_r_verifier_calls`). -/
+theorem variant_r_keyed_verifier_calls {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
+    [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    [Fact (NonSquare q r)] [NeZero N] (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+    (R.keyedVerifierM (rt := rt) claim).QueryBound
+      (X.keyCalls + (R.spongeCalls + R.finalCalls rt)) :=
+  Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_keyedVerifierM R hr hw hmid claim
+
+/-- DR-041, section 7, variant R: the verifier that computes its key is the deployed final
+verifier. It takes DR-008's sponge as the fixed sponge, `q ≤ 2^64` and lengths below `2^32`. On
+every function `O` on the certificates' sponge's states and every claim, `RAccepts` holds on `O`
+exactly when the proposition that `keyedVerifierM` returns holds, with the fixed sponge's
+permutation answering the calls of the fixed sponge, the key's among them, and `O` the calls of
+the certificates' permutation. -/
+theorem variant_r_accepts_iff_keyed_verifier {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
+    [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    [Fact (NonSquare q r)] [NeZero N] (hX : X.sponge = Duplex.v1) (hq : q ≤ 2 ^ 64)
+    (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32) (hK : X.K + 1 < 2 ^ 32)
+    (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)) :
+    R.RAccepts O claim ↔ (R.keyedVerifierM claim).run (Sum.map X.sponge.permute O) :=
+  Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_keyedVerifierM R hX hq hℓ hℓ₂ hK O claim
 
 /-- DR-041, section 7, variant R: the size of an accepted deployed final proof. For every
 function `O` on the sponge's states and every claim that `RAccepts` accepts on `O`, of any

@@ -35,7 +35,8 @@ this module. `Proofs.IVC.Scheme.TwoSlotRFoldCalls` writes it as a computation, b
 by `stackStepCalls` and `refreshStepCalls`, and puts it with the digests in one computation. The
 statement it absorbs holds the digest of one lattice accumulator. The key `X.ppElems` is a
 constant of the parameter set. It is itself a Poseidon2 digest, of the seed, each kind's
-constraint system and its layout words (`ppDigest`), and its calls are in no count here.
+constraint system and its layout words (`ppDigest`). `Proofs.IVC.Scheme.TwoSlotRKeyCalls`
+counts its calls.
 -/
 
 namespace ProtogaLattice.RoK.Duplex

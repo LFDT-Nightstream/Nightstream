@@ -187,6 +187,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRBridge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRCalls
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRVerifierCalls
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyCalls
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverQueries
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.ProverQueries

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyCalls
 import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
 import tests.Meta.AxiomAudit
 
@@ -28,7 +28,16 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.run_spongeM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_spongeM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_verifierM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_verifierWithM
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_verifierM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.length_keyInput
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.run_keyElemsM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.queryBound_keyElemsM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.run_keyM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.queryBound_keyM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.run_keyedVerifierM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.rAccepts_iff_keyedVerifierM
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.queryBound_keyedVerifierM
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.extendOnCube_eq
 #audit_axioms ProtogaLattice.RoK.OracleComp.Computes.card_le_of_sensitive
 #audit_axioms ProtogaLattice.RoK.Duplex.gate_of

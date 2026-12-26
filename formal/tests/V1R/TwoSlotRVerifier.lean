@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFoldCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRKeyCalls
 import tests.V1R.TwoSlotRTen
 
 /-!
@@ -24,6 +24,10 @@ claim, and the `theorem` after it proves it from the library.
 * `RVerifierCalls`, `V1RVerifierCalls`, `V1RVerifierCallsTen`: **the calls of one deployed final
   verification**, independent of the run's length. `RVerifierCalls` lists what a verifier does
   beyond those calls.
+* `RKeyedVerifierCalls`, `V1RKeyedVerifierCalls`, `V1RKeyedVerifierCallsTen`: **the calls of
+  one deployed final verification that computes its key**: the same totals and one call for
+  each 12 elements of each kind's parameter digest, which grows with the kind's constraint
+  system.
 * `RProofSize`, `V1RProofSize`, `V1RProofSizeTen`: **the size of an accepted deployed final
   proof**, independent of the run's length.
 -/
@@ -206,9 +210,9 @@ does the following, and none of it is a counted query.
   commitment equation `A w = cm`, the claim rows and the norm bound.
 * It computes each kind's parameter digest, a Poseidon2 hash of the seed, the kind's whole
   constraint system and its layout words (`ppDigest`, read as the key `ppElems`). These are
-  calls of the fixed sponge's permutation outside the count. The digest is a constant of the
-  parameter set, so a verifier can compute it once and keep it. No theorem bounds its calls,
-  which grow with the constraint system and so with the application's block.
+  calls of the fixed sponge's permutation outside `total`. The digest is a constant of the
+  parameter set, so a verifier can compute it once and keep it. `RKeyedVerifierCalls` counts
+  them: they grow with the constraint system and so with the application's block.
 * It derives the sponges' tags with SHAKE256 (`Duplex.tag`).
 * It runs the fold verifier's sum-check and recombination checks (`laneHolds`,
   `laneRefreshHolds`).
@@ -286,6 +290,95 @@ def V1RVerifierCallsTen : Prop :=
 theorem v1RVerifierCallsTen : V1RVerifierCallsTen := fun _ _ =>
   rVerifierCalls_of 10 ten_children rRefreshCalls_ten (by norm_num) _ _ _
 
+/-- **The calls of one deployed final verification of variant R that computes its key**, at
+`children` children, where `total` is the count of `RVerifierCalls` for a verifier that holds
+the key. At a parameter list, a seed and five tags, take any circuits, block, lane layouts and
+lane words. A kind's parameter digest absorbs `len kind` elements: 8 for the seed, 2 for the
+rank and the key's length, the words of the kind's constraint system (`ccsWords`: its sizes,
+its terms, and for each of the four matrices its number of cells and each cell's row, column
+and value) and the kind's lane words.
+
+* **The key is a counted computation.** `keyM` makes at most
+  `(len light - 1) / 12 + 1 + ((len refresh - 1) / 12 + 1)` calls of the fixed sponge's
+  permutation, and on the fixed sponge it returns the scheme's key.
+* **The whole verifier, its key computed, is one counted computation.** `keyedVerifierM`
+  computes the key and runs the final verifier under it. It makes at most that many calls and
+  `total` more, on every claim, of any number of steps, and on every answer to a query.
+* **It is the deployed final verifier.** On every function `O` and every claim, `RAccepts`
+  holds exactly when the proposition that `keyedVerifierM` returns holds, with the fixed
+  sponge's permutation answering its calls of the fixed sponge and `O` its calls of the
+  certificates' permutation.
+
+The key's term is a formula in the constraint systems' words and not a number. The words of a
+kind's constraint system count the nonzero cells of its four matrices, three words a cell, and
+no theorem here counts the cells of the step circuits, for the reference block or any other.
+
+What is still outside the count: the commitment key's derivation with SHAKE128, the lattice
+deciders on both witnesses, the tags' derivation with SHAKE256, the fold verifier's sum-check
+and recombination checks, the algebra between calls and the final comparisons, as
+`RVerifierCalls` lists them. -/
+def RKeyedVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (total : ℕ)
+    (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)),
+    let X := rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    let R := rScheme children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words
+    let len := fun kind : CircuitKind =>
+      10 + (ccsWords (X.cs kind)).length + (words.get kind).length
+    let key := (len .light - 1) / 12 + 1 + ((len .refresh - 1) / 12 + 1)
+    X.keyM.QueryBound key ∧ X.keyM.run X.sponge.permute = R.scheme.key ∧
+    (∀ claim : Claim R.types (Slots X.shape.AccWitness × R.Final),
+      (R.keyedVerifierM (rt := 12) claim).QueryBound (key + total)) ∧
+    (∀ (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
+      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)),
+      R.RAccepts O claim ↔ (R.keyedVerifierM claim).run (Sum.map X.sponge.permute O))
+
+theorem rKeyedVerifierCalls_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fold : ℕ}
+    (hfold : refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold)
+    (hlight : 180 ≤ fold) (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RKeyedVerifierCalls children hK (129152006 + 637 + fold) params seed T := by
+  intro circuits B lays words X R len key
+  have hkey : X.keyCalls = key := by
+    show RoK.Duplex.hashCalls 12 (8 + 2 + (ccsWords (X.cs .light)).length + words.light.length) 4 +
+      RoK.Duplex.hashCalls 12 (8 + 2 + (ccsWords (X.cs .refresh)).length +
+        words.refresh.length) 4 = _
+    rw [hashCalls_twelve, hashCalls_twelve]
+    rfl
+  have hcalls : X.foldCalls = fold :=
+    (rFoldCalls children hK params seed circuits B T _ lays words).trans
+      (hfold ▸ max_eq_right (hfold ▸ hlight))
+  have hsponge : R.spongeCalls + R.finalCalls 12 = 129152006 + 637 + fold := by
+    rw [VariantR.spongeCalls, rDigestCalls, hcalls,
+      rFinalCalls_deployed children hK params seed circuits B T _ lays words]
+    omega
+  exact ⟨hkey ▸ X.queryBound_keyM, X.run_keyM,
+    fun claim => hkey ▸ hsponge ▸ R.queryBound_keyedVerifierM (by norm_num)
+      (fun _ => by show 0 < 4; norm_num) (fun _ => by show 0 < 164; norm_num) claim,
+    fun O claim => R.rAccepts_iff_keyedVerifierM rfl modulus_le_pow64 (by norm_num)
+      (by norm_num) hK O claim⟩
+
+/-- **One deployed final verification of variant R with 9 children, its key computed, makes at
+most 129,153,736 permutation calls and the key's**: `RKeyedVerifierCalls` at the total of
+`V1RVerifierCalls`. The key's calls are one for each 12 elements of each kind's parameter
+digest. -/
+def V1RKeyedVerifierCalls : Prop :=
+  AtDeployed (RKeyedVerifierCalls 9 nine_children 129153736)
+
+theorem v1RKeyedVerifierCalls : V1RKeyedVerifierCalls := fun _ _ =>
+  rKeyedVerifierCalls_of 9 nine_children refreshStepCalls_r (by norm_num) _ _ _
+
+/-- **One deployed final verification of variant R with 10 children, its key computed, makes at
+most 129,153,838 permutation calls and the key's**: `RKeyedVerifierCalls` at the total of
+`V1RVerifierCallsTen`. -/
+def V1RKeyedVerifierCallsTen : Prop :=
+  AtDeployed (RKeyedVerifierCalls 10 ten_children 129153838)
+
+theorem v1RKeyedVerifierCallsTen : V1RKeyedVerifierCallsTen := fun _ _ =>
+  rKeyedVerifierCalls_of 10 ten_children rRefreshCalls_ten (by norm_num) _ _ _
+
 /-- **The size of an accepted deployed final proof of variant R**, at `children` children. At a
 parameter list, a seed and five tags, take any circuits, block, lane layouts and lane words. For
 every function `O`, every claim that `RAccepts` accepts on `O`, of any number of steps, and its
@@ -360,6 +453,9 @@ end ProtogaLattice.Tests.TwoSlotRVerifier
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rVerifierCalls_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RVerifierCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RVerifierCallsTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rKeyedVerifierCalls_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RKeyedVerifierCalls
+#audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RKeyedVerifierCallsTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.rProofSize_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RProofSize
 #audit_axioms ProtogaLattice.Tests.TwoSlotRVerifier.v1RProofSizeTen

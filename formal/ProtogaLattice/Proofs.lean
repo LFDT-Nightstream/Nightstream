@@ -81,6 +81,7 @@ import ProtogaLattice.Proofs.Compression.Transcript.Total
 import ProtogaLattice.Proofs.Compression.Transfer.AdmittedTransfer
 import ProtogaLattice.Proofs.Compression.Transfer.OpeningTransfer
 import ProtogaLattice.Proofs.Compression.Verifier.Complete
+import ProtogaLattice.Proofs.Compression.Verifier.GameComplete
 import ProtogaLattice.Proofs.Compression.Verifier.Run
 import ProtogaLattice.Proofs.Compression.Verifier.Sum
 import ProtogaLattice.Proofs.Cost.Update
@@ -216,10 +217,13 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotHonestRun
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotKnowledge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSlotCompression
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSlotCompressionRun
 import ProtogaLattice.Proofs.IVC.Scheme.DirectClose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCalls
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompression
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComposed
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseOutput
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Fold.Agreement

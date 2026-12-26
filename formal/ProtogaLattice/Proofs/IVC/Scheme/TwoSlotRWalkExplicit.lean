@@ -14,6 +14,8 @@ certificate holds (`Recovers`).
 
 * `StepReadsWith`: a layout reads back what the layout of given certificates writes.
 * `trailWith`, `runWith_mem_trailWith`: the honest prover's states along a run.
+* `exports_fold`, `exports_advanceWith`, `exports_runWith`, `certify_mem_exports`: a book keeps
+  its certificates along a run, and a refresh fold adds its certificate.
 * `walk_firstWith`, `walk_advanceWith`, `walk_runWith`: the walk at the base step, below a step
   of the honest prover and along a run.
 * `extractionWith_honest`: **the extraction of the honest prover's claim is the run's
@@ -77,6 +79,64 @@ theorem runWith_mem_trailWith (H : TwoSlot.Prover X.shape) (G : R.Certifier)
   | [], _, _ => List.mem_singleton.mpr rfl
   | _ :: ωs, i, _ => List.mem_cons_of_mem _ (runWith_mem_trailWith H G lay D O z0 ωs (i + 1) _)
 
+section Exports
+
+variable {H : TwoSlot.Prover X.shape} {G : R.Certifier}
+  {lay : (∀ k, R.Cert k) → ∀ kind, R.Layout kind} {D : ∀ k, R.Cert k} {z0 : X.shape.State}
+
+omit [Fact (NonSquare q r)] [NeZero N] in
+/-- A fold keeps every certificate of a book. -/
+theorem exports_fold (ps : R.ProverState) {kind : CircuitKind} {C : R.Cert kind}
+    (hC : C ∈ (ps.book kind).exports) : C ∈ ((R.fold G O ps).2 kind).exports := by
+  cases h : ps.running.1.schedule.kind X.cap with
+  | light =>
+    rw [R.fold_light G O h]
+    dsimp only
+    by_cases hk : kind = ps.running.1.schedule.previous
+    · subst hk
+      rw [Function.update_self]
+      exact hC
+    · rw [Function.update_of_ne hk]
+      exact hC
+  | refresh =>
+    rw [R.fold_refresh G O h]
+    dsimp only
+    by_cases hk : kind = ps.running.1.schedule.previous
+    · subst hk
+      rw [Function.update_self]
+      exact List.mem_append_left _ hC
+    · rw [Function.update_of_ne hk]
+      exact hC
+
+omit [Fact (NonSquare q r)] [NeZero N] in
+/-- A refresh fold adds the certificate over the uncertified step instances of the folded
+instance's kind to that kind's book. -/
+theorem certify_mem_exports {ps : R.ProverState}
+    (h : ps.running.1.schedule.kind X.cap = .refresh) :
+    ((ps.book ps.running.1.schedule.previous).certify G O
+        (R.tailSet ps ps.running.1.schedule.previous)).1 ∈
+      ((R.fold G O ps).2 ps.running.1.schedule.previous).exports := by
+  rw [R.fold_refresh G O h, R.tailSet_previous]
+  dsimp only
+  rw [Function.update_self]
+  exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
+
+/-- A step of the honest prover keeps every certificate of a book. -/
+theorem exports_advanceWith (i : ℕ) (ps : R.ProverState) (ω : X.shape.Witness)
+    {kind : CircuitKind} {C : R.Cert kind} (hC : C ∈ (ps.book kind).exports) :
+    C ∈ ((R.advanceWith H G lay D O z0 i ps ω).book kind).exports :=
+  R.exports_fold ps hC
+
+/-- A run of the honest prover keeps every certificate of a book. -/
+theorem exports_runWith {kind : CircuitKind} {C : R.Cert kind} :
+    ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState), C ∈ (ps.book kind).exports →
+      C ∈ ((R.runWith H G lay D O z0 i ps ωs).book kind).exports
+  | [], _, _, hC => hC
+  | ω :: ωs, i, ps, hC =>
+    exports_runWith ωs (i + 1) _ (R.exports_advanceWith i ps ω hC)
+
+end Exports
+
 section Run
 
 variable [DecidableEq K] {H : TwoSlot.Prover X.shape} {G : R.Certifier}
@@ -84,7 +144,7 @@ variable [DecidableEq K] {H : TwoSlot.Prover X.shape} {G : R.Certifier}
   {Good : ∀ k, R.Cert k → Prop} {rd : ∀ kind, R.Layout kind}
   {lat : ∀ kind, X.Layout kind} {z0 : X.shape.State}
   {ext : ∀ kind, R.Cert kind → R.Word → List (Fin (2 ^ ℓz) → ZMod q) × R.Word}
-  {Rel : ∀ kind, R.Acc kind → R.Word → Prop}
+  {Rel : ∀ kind, R.Acc kind → R.Word → Prop} {Chk : ∀ kind, R.Cert kind → Prop}
 
 variable (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
   (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
@@ -124,11 +184,12 @@ theorem walk_firstWith (hq : 1 < q) (ω : X.shape.Witness) (valid : X.valid z0 �
 include hb hsys hG hwidth hlay hgood hD correct hcapq hread in
 /-- **The walk below a step of the honest prover**: from a position that follows the state
 after step `i ≥ 1`, the walk from step `i + 1` is the walk from step `i` at a position that
-follows the state before, with the step's witness found, when the extractor of one certificate
-recovers the certificate over the folded instance's kind. -/
+follows the state before, with the step's witness found, when at a refresh fold the extractor
+of one certificate recovers the certificate over the folded instance's kind. -/
 theorem walk_advanceWith {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 i)
     (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.valid ps.zi ω)
-    (hrec : R.Recovers ext Rel G O ps ps.running.1.schedule.previous)
+    (hrec : ps.running.1.schedule.kind X.cap = .refresh →
+      R.Recovers ext Rel G O ps ps.running.1.schedule.previous)
     (w : IdealWalk R.shape) (ws : List X.shape.Witness)
     (hF : R.Follows Rel (R.advanceWith H G lay D O z0 i ps ω) w) :
     ∃ w', R.Follows Rel ps w' ∧
@@ -142,7 +203,7 @@ theorem walk_advanceWith {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ 
     (fun slot => lt_of_le_of_lt (h.tracks.within slot) hcapq)
   refine R.walk_back hG hwidth rd (Nat.pos_iff_ne_zero.mp hi) rfl ?_ rfl h'.one rnext rzi rrun
     rwit rpub (fun hk => rst hk hi) h.tracks h.books
-    (R.tailSet_sat hsys h.tracks h.books h.one h.sat _) (fun _ => hrec) w ws hF
+    (R.tailSet_sat hsys h.tracks h.books h.one h.sat _) hrec w ws hF
   show (R.latticeFold H ps).2.1.schedule.previous = _
   rw [R.latticeFold_schedule H ps]
   rfl
@@ -151,10 +212,13 @@ include hb hsys hG hwidth hlay hgood hD correct hcapq hread in
 /-- **The walk along the honest run**: from a position that follows the run's last state, the
 walk from the last step is the walk from step `i` at a position that follows the state after
 step `i`, with the run's witnesses found, when the extractor of one certificate recovers the
-certificate of every state on the trail. -/
+certificate of every state on the trail and kind whose certificate meets `Chk`, which every
+certificate of the last state's books does. -/
 theorem walk_runWith : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState),
     ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.scheme.ValidRun ps.zi ωs →
+    (∀ kind, ∀ C ∈ ((R.runWith H G lay D O z0 i ps ωs).book kind).exports, Chk kind C) →
     (∀ p ∈ R.trailWith H G lay D O z0 i ps ωs, ∀ kind, R.tailSet p kind ≠ [] →
+      Chk kind ((p.book kind).certify G O (R.tailSet p kind)).1 →
       R.Recovers ext Rel G O p kind) →
     ∀ (w : IdealWalk R.shape) (ws : List X.shape.Witness),
       R.Follows Rel (R.runWith H G lay D O z0 i ps ωs) w →
@@ -162,19 +226,20 @@ theorem walk_runWith : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.Prover
         (R.ideal rd).walk ext (i + ωs.length) z0 (R.runWith H G lay D O z0 i ps ωs).zi
             (R.runWith H G lay D O z0 i ps ωs).running w ws =
           (R.ideal rd).walk ext i z0 ps.zi ps.running w' (ωs ++ ws)
-  | [], _, _, _, _, _, _, _, w, _, hF => ⟨w, hF, rfl⟩
-  | ω :: ωs, i, ps, h, hi, fits, ⟨valid, later⟩, hrec, w, ws, hF => by
+  | [], _, _, _, _, _, _, _, _, w, _, hF => ⟨w, hF, rfl⟩
+  | ω :: ωs, i, ps, h, hi, fits, ⟨valid, later⟩, hexp, hrec, w, ws, hF => by
     have hlt : i + 1 < q := by
       simp only [List.length_cons] at fits
       omega
     have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi hlt ω valid
     obtain ⟨w₁, hF₁, e₁⟩ := walk_runWith ωs (i + 1) _ next (by omega)
-      (by simp only [List.length_cons] at fits; omega) later
+      (by simp only [List.length_cons] at fits; omega) later hexp
       (fun p hp => hrec p (List.mem_cons_of_mem _ hp)) w ws hF
     obtain ⟨w₂, hF₂, e₂⟩ := R.walk_advanceWith hb hsys hG hwidth hlay hgood hD correct hcapq
-      hread h hi hlt ω valid (hrec ps (List.mem_cons_self ..) _ (by
+      hread h hi hlt ω valid (fun hk => hrec ps (List.mem_cons_self ..) _ (by
         rw [R.tailSet_previous]
-        exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))) w₁ (ωs ++ ws) hF₁
+        exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
+        (hexp _ _ (R.exports_runWith ωs (i + 1) _ (R.certify_mem_exports hk)))) w₁ (ωs ++ ws) hF₁
     refine ⟨w₂, hF₂, ?_⟩
     rw [show i + (ω :: ωs).length = i + 1 + ωs.length by
       simp only [List.length_cons]
@@ -186,16 +251,22 @@ include hb hsys hG hwidth hlay hgood hD correct hcapq hread in
 hypotheses under which the run of the honest prover as a function satisfies its step circuits
 (`proveWith_honest`), a cap below `q` and a reading layout that reads back what the layouts of
 given certificates write (`StepReadsWith`). Let `ext` recover, for accumulator witnesses `Rel`,
-the honest certificate of every state on the run's trail and kind with uncertified step
-instances (`Recovers`); let the decider's witnesses of the final proof be in `Rel`; and let no
-kind's uncertified step instances at the end repeat a public input. Then the extractor of the
-ideal scheme with `ext`, on the honest prover's claim of a valid run of `n ≥ 1` steps with
-`n < q`, returns the run's witnesses: no check of its walk fails, so it returns no two inputs
-of a hash. -/
+the honest certificate of every state on the run's trail and kind whose certificate the final
+verifier checks (`Recovers`); let the decider's witnesses of the final proof be in `Rel`; and
+let no kind's uncertified step instances at the end repeat a public input. Then the extractor
+of the ideal scheme with `ext`, on the honest prover's claim of a valid run of `n ≥ 1` steps
+with `n < q`, returns the run's witnesses: no check of its walk fails, so it returns no two
+inputs of a hash. -/
 theorem extractionWith_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness)
     (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     (hrec : ∀ p ∈ R.trailWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs, ∀ kind,
-      R.tailSet p kind ≠ [] → R.Recovers ext Rel G O p kind)
+      R.tailSet p kind ≠ [] →
+      ((p.book kind).certify G O (R.tailSet p kind)).1 ∈
+        ((R.final G O (R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs)).withExports R
+          fun kind =>
+            ((R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs).book kind).exports).checked
+          kind →
+      R.Recovers ext Rel G O p kind)
     (hlast : ∀ kind aW,
       (R.final G O (R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs)).last kind =
         some aW → Rel kind aW.1 aW.2)
@@ -213,9 +284,14 @@ theorem extractionWith_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness
     valid short
   have hF := R.start_follows (ext := ext) (Rel := Rel) hsys hG hwidth rd honest.tracks
     honest.books honest.one honest.sat hnodup
-    (fun kind => hrec _ (R.runWith_mem_trailWith H G lay D O z0 ωs 1 _) kind) hlast
+    (fun kind hne => hrec _ (R.runWith_mem_trailWith H G lay D O z0 ωs 1 _) kind hne
+      (List.mem_append_right _ (by
+        show _ ∈ (if R.tailSet _ kind = [] then none else some _ : Option (R.Cert kind)).toList
+        rw [ite_eq_right hne]
+        exact List.mem_singleton.mpr rfl))) hlast
   obtain ⟨w₁, hF₁, e₁⟩ := R.walk_runWith hb hsys hG hwidth hlay hgood hD correct hcapq hread ωs
-    1 _ start le_rfl (by omega) valid.2 hrec _ [] hF
+    1 _ start le_rfl (by omega) valid.2
+    (fun kind C hC => List.mem_append_left _ hC) hrec _ [] hF
   show (R.ideal rd).walk ext (ω :: ωs).length z0 ((ω :: ωs).foldl R.scheme.step z0)
     (R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs).running _ [] = _
   rw [← state, hlen, e₁,

@@ -197,6 +197,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSize
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverQueries
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.ProverQueries
 import ProtogaLattice.Proofs.Security.Oracle.Computes
+import ProtogaLattice.Proofs.Security.Oracle.Warm
 import ProtogaLattice.Proofs.Transcript.HashTree.RootCount
 import ProtogaLattice.Proofs.Transcript.HashTree.RootDistinct
 import ProtogaLattice.Proofs.Transcript.HashTree.RootLower
@@ -204,6 +205,8 @@ import ProtogaLattice.Proofs.Transcript.HashTree.RootSensitive
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalk
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalkExplicit
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealHonest
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonestExtract
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete

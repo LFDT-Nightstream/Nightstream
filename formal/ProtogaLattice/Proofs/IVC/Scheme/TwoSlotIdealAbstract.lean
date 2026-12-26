@@ -52,6 +52,8 @@ on every one of them, and failure on the adversary's longer trace is failure on 
 * `run_kindCheckM`, `run_idealCheckM`, `kindCalls`, `idealCalls`, `idealCalls_eq`,
   `queryBound_idealCheckM` and the `mem_trace` lemmas: the result and the calls of the minimal final verifier.
 * `idealPicks`: the certificates of a kind that the final verifier checks.
+* `checked_good_of_not_picksFirstBad`: off both kinds' bad events every checked certificate is
+  good and the decider's witnesses are near their accumulators.
 * `idealExtractionOf_valid`: off both kinds' bad events the extraction of an accepted claim is
   valid.
 * `idealError`, `idealError_eq`, `ideal_knowledgeSound_trace`, `ideal_knowledgeSound_plain`: **knowledge
@@ -746,6 +748,57 @@ variable [DecidableEq PD] [DecidableEq AD] [DecidableEq ED]
   {A : OracleComp (PermQuery (Block F r c)) (Block F r c)
     (Claim T (P × IdealFinal (idealShape Zs PD AD ED hl)))}
 
+omit [Fintype K] [DecidableEq PD] [DecidableEq AD] [DecidableEq ED] in
+/-- **Off both kinds' bad events every checked certificate is good and the decider's witnesses
+are near their accumulators**, on a permutation where the calls of the minimal final verifier
+accept the adversary's claim, on the trace of the adversary followed by those calls. An accepted
+final check has run the compiled verifier on every exported certificate and on the tail
+certificate of each kind (`mem_trace_kindCheckM_checked`), so that trace holds the calls on
+every certificate the first-fail adversary ranges over, which is what
+`CompiledStep.extracts_of_not_firstFail` needs. -/
+theorem checked_good_of_not_picksFirstBad
+    (hfl : ∀ kind, (Zs kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (Zs kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (Zs kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (Zs kind).acc.nodeRoot ∈ roots)
+    (had : ∀ kind, 0 < (Zs kind).acc.digest) (har : ∀ kind, (Zs kind).acc.digest ≤ r)
+    {bound : CircuitKind → ℕ} {σ : Perm (Block F r c)}
+    (hrun : (idealClaimCheckM bound (A.run (answer σ))).run σ = true)
+    (hgood : ∀ kind, ¬ (Zs kind).PicksFirstBad C₀ ec roots A (idealClaimCheckM bound)
+      (idealPicks kind) (bound kind + 1) σ) :
+    (∀ kind, ∀ C ∈ (idealFinal (A.run (answer σ))).checked kind,
+      (Zs kind).EntryGood C₀ ec σ ((logGame A (idealClaimCheckM bound)).trace (answer σ)) C) ∧
+      ∀ kind a W, (idealFinal (A.run (answer σ))).last kind = some (a, W) →
+        (Zs kind).AccNear ((logGame A (idealClaimCheckM bound)).trace (answer σ)) a W := by
+  have htr : ∀ e ∈ (logGame A (idealClaimCheckM bound)).trace (answer σ),
+      e.2 = answer σ e.1 := fun e he => OracleComp.eq_of_mem_trace he
+  have hEa : ∀ kind, ¬ TraceEscapes (treeEsc roots (digestOf (r := r) (Zs kind).acc.digest)) []
+      ((logGame A (idealClaimCheckM bound)).trace (answer σ)) := fun kind h =>
+    hgood kind (Or.inr (Or.inr h))
+  obtain ⟨hlen, hkind⟩ := (run_idealCheckM σ bound _).mp hrun
+  have hin : ∀ q ∈ (idealCheckM bound (idealFinal (A.run (answer σ)))).trace σ,
+      ((Sum.inl q.1, q.2) : PermQuery (Block F r c) × Block F r c) ∈
+        (logGame A (idealClaimCheckM bound)).trace (answer σ) := fun q hq =>
+    mem_trace_logGame (answer σ) hq
+  have htake : ∀ kind, (idealPicks kind (A.run (answer σ))).take (bound kind + 1) =
+      (idealFinal (A.run (answer σ))).checked kind := fun kind => by
+    rw [idealPicks]
+    refine List.take_of_length_le ?_
+    simp only [IdealFinal.checked, List.length_append]
+    have : ((idealFinal (A.run (answer σ))).tail kind).toList.length ≤ 1 := by
+      cases (idealFinal (A.run (answer σ))).tail kind <;> simp
+    have := hlen kind
+    omega
+  refine ⟨fun kind C hC => ?_, fun kind a W hW => ?_⟩
+  · refine entryGood_of_not_picksFirstBad (hfl kind) (hfn kind) (hal kind) (han kind)
+      (hgood kind) (fun o ho q hq => ?_) (by rw [htake]; exact hC)
+      (((run_kindCheckM σ _ kind).mp (hkind kind)).1 C hC)
+    rw [htake] at ho
+    exact hin q (mem_trace_idealCheckM_kind σ hlen kind (mem_trace_kindCheckM_checked σ ho hq))
+  · exact accNear_of_decideM (hal kind) (han kind) (had kind) (har kind) htr (hEa kind)
+      (((run_kindCheckM σ _ kind).mp (hkind kind)).2 a W hW) fun q hq =>
+        hin q (mem_trace_idealCheckM_kind σ hlen kind (mem_trace_kindCheckM_last σ hW hq))
+
 omit [Fintype K] in
 /-- **Off both kinds' bad events the extraction of an accepted claim is valid.** Let every
 satisfying assignment of a step circuit read as `IdealScheme.Binds` says. On a permutation
@@ -755,11 +808,7 @@ extractor on the trace of the adversary followed by the final verifier's calls r
 witnesses of a valid run, two hash inputs that `Col` relates, or two different inputs with one
 hash for the pending hash, the accumulator hash of a kind or the export hash of a kind.
 
-The bad event and the extractor read one trace. An accepted final check has run the compiled
-verifier on every exported certificate and on the tail certificate of each kind
-(`mem_trace_kindCheckM_checked`), so that trace holds the calls on every certificate the
-first-fail adversary ranges over, which is what `CompiledStep.extracts_of_not_firstFail`
-needs. -/
+The bad event and the extractor read one trace (`checked_good_of_not_picksFirstBad`). -/
 theorem idealExtractionOf_valid (Col : HashInput T → HashInput T → Prop) (G : T.Running → Prop)
     {limit : ℕ}
     (hbind : ∀ kind (x : Fin κ → F) (w : Fin k → F),
@@ -790,9 +839,7 @@ theorem idealExtractionOf_valid (Col : HashInput T → HashInput T → Prop) (G 
   obtain ⟨accepted, hrun, hopens, hshort⟩ := hacc
   have htr : ∀ e ∈ (logGame A (idealClaimCheckM bound)).trace (answer σ),
       e.2 = answer σ e.1 := fun e he => OracleComp.eq_of_mem_trace he
-  have hEa : ∀ kind, ¬ TraceEscapes (treeEsc roots (digestOf (r := r) (Zs kind).acc.digest)) []
-      ((logGame A (idealClaimCheckM bound)).trace (answer σ)) := fun kind h =>
-    hgood kind (Or.inr (Or.inr h))
+  obtain ⟨hC, hL⟩ := checked_good_of_not_picksFirstBad hfl hfn hal han had har hrun hgood
   refine R.extraction_valid
     (Sat := fun kind (x : Fin κ → F) (w : Fin k → F) => (Zs kind).step.system.Sat x w)
     (Rel := fun kind => (Zs kind).AccNear ((logGame A (idealClaimCheckM bound)).trace (answer σ)))
@@ -803,34 +850,8 @@ theorem idealExtractionOf_valid (Col : HashInput T → HashInput T → Prop) (G 
     accepted fun p proof => ?_
   have hfin : idealFinal (A.run (answer σ)) = p.decider.2 := by
     simp only [idealFinal, proof]
-  have hrun' : (idealCheckM bound p.decider.2).run σ = true := by
-    rw [← hfin]
-    exact hrun
-  obtain ⟨hlen, hkind⟩ := (run_idealCheckM σ bound _).mp hrun'
-  have hin : ∀ q ∈ (idealCheckM bound p.decider.2).trace σ,
-      ((Sum.inl q.1, q.2) : PermQuery (Block F r c) × Block F r c) ∈
-        (logGame A (idealClaimCheckM bound)).trace (answer σ) := fun q hq =>
-    mem_trace_logGame (answer σ) (by
-      rw [idealClaimCheckM, hfin]
-      exact hq)
-  have htake : ∀ kind, (idealPicks kind (A.run (answer σ))).take (bound kind + 1) =
-      p.decider.2.checked kind := fun kind => by
-    rw [idealPicks, hfin]
-    refine List.take_of_length_le ?_
-    simp only [IdealFinal.checked, List.length_append]
-    have : (p.decider.2.tail kind).toList.length ≤ 1 := by
-      cases p.decider.2.tail kind <;> simp
-    have := hlen kind
-    omega
-  refine ⟨top _ p accepted proof, hopens p proof, fun kind C hC => ?_, fun kind a W hW => ?_⟩
-  · refine entryGood_of_not_picksFirstBad (hfl kind) (hfn kind) (hal kind) (han kind)
-      (hgood kind) (fun o ho q hq => ?_) (by rw [htake]; exact hC)
-      (((run_kindCheckM σ _ kind).mp (hkind kind)).1 C hC)
-    rw [htake] at ho
-    exact hin q (mem_trace_idealCheckM_kind σ hlen kind (mem_trace_kindCheckM_checked σ ho hq))
-  · exact accNear_of_decideM (hal kind) (han kind) (had kind) (har kind) htr (hEa kind)
-      (((run_kindCheckM σ _ kind).mp (hkind kind)).2 a W hW) fun q hq =>
-        hin q (mem_trace_idealCheckM_kind σ hlen kind (mem_trace_kindCheckM_last σ hW hq))
+  rw [hfin] at hC hL
+  exact ⟨top _ p accepted proof, hopens p proof, hC, hL⟩
 
 variable (Zs) in
 /-- **The error of the minimal final verifier at `n` queries**: for each kind,

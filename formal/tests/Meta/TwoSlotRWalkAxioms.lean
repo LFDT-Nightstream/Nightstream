@@ -24,3 +24,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_advanceWith
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.walk_runWith
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.extractionWith_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.exports_fold
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.certify_mem_exports
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.exports_advanceWith
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.exports_runWith

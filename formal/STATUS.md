@@ -16,12 +16,12 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 647 targets in 97 test modules.
-- 620 depend on: choice, Quot.sound, propext.
+- 649 targets in 98 test modules.
+- 622 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 8 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
@@ -125,6 +125,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRSlotCompression.RSlotCompression` (tests.V1R.TwoSlotRSlotCompression)
 - `TwoSlotRTransferPremises.V1RDeployedKnowledgeSound` (tests.V1R.TwoSlotRTransferPremises)
 - `TwoSlotRVerifier.RKeyedVerifierCalls` (tests.V1R.TwoSlotRVerifier)
 - `TwoSlotRVerifier.RKeyedVerifierTerms` (tests.V1R.TwoSlotRVerifier)
@@ -155,6 +156,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRSlotCompression.rSlotCompression_of` states `TwoSlotRSlotCompression.RSlotCompression` given `hK (LT.lt), few (LE.le), hbound (Eq)`.
 - `TwoSlotRSteps.RStepFits.mono` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), hr (LE.le), hc (LE.le)`.
 - `TwoSlotRVerifier.rKeyedVerifierCalls_of` states `TwoSlotRVerifier.RKeyedVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
 - `TwoSlotRVerifier.rKeyedVerifierTerms_of` states `TwoSlotRVerifier.RKeyedVerifierTerms` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
@@ -1252,6 +1254,13 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RBridgeAt` | `v1RBridgeAt`, for its parameters | choice, Quot.sound, propext |  | `6a60906bc60b5be1` | The statement of `V1RBridge` at a parameter list, a seed and any five tags. |
 | `V1RComplete` | `v1RComplete` | choice, Quot.sound, propext |  | `cce2909319ca4d2f` | **Completeness of deployed variant R with 9 children on Poseidon2.** The instance is rank 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a certificate on Poseidon2. |
 | `V1RCompleteAt` | `v1RCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `6c5b14bd73ff503b` | The statement of `V1RComplete` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRSlotCompression`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RSlotCompression` | `v1RSlotCompression` | choice, Quot.sound, propext | Akita | `cb6b6fbdee15dedc` | **The compressed slot check of variant R with 9 children**: each slot's table bound is at most `9472`, and the argument's error is at most `2^−121`. |
+| `V1RSlotCompressionTen` | `v1RSlotCompressionTen` | choice, Quot.sound, propext | Akita | `488ddcdd37e41647` | **The compressed slot check of variant R with 10 children**: each slot's table bound is at most `9600`, and the argument's error is at most `2^−121`. |
 
 ## `tests.V1R.TwoSlotRSteps`
 

@@ -189,6 +189,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseGameComplete",
   "tests.V1R.TwoSlotRDirectCloseComposed",
   "tests.V1R.TwoSlotRSlotCompressionRun",
+  "tests.V1R.TwoSlotRDirectCloseCompact",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

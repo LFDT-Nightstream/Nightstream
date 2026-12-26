@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompact
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactOutput
 import ProtogaLattice.Implementation.Folding.Merged.Computation.Verifier
+import ProtogaLattice.Proofs.Accumulation.Hash.BundleRounds
 import tests.V1R.TwoSlotRDirectCloseCompression
 
 /-!
@@ -12,6 +13,9 @@ challenges in `F_q[u]/(u^2 − 2)` and the spot-check deciders `rSpot` of 134 po
 
 * `rCompactField`: **the field part of the setup at the deployed instance**: the generator `2`
   of the code's points, the two coordinates of `F_{q^4}` over `F_{q^2}`, and `2 ≠ 0`.
+* `rCompactBundle`: **each kind's bundled sum has true rounds at the deployed instance**, of
+  degree one more than the longest term of the kind's CCS (`DirectCloseCompact.bundle_rounds`
+  and `bundle_start`).
 * `RDirectCloseCompact`, `rDirectCloseCompact_of`: **the game at any number of children**, for
   the deployed and for the ideal step circuits and on every permutation.
 * `V1RDirectCloseCompact`, `V1RDirectCloseCompactTen`: at the deployed instance with 9 and with
@@ -64,6 +68,28 @@ theorem rCompactField (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : Li
   exact (Fq4.towerBasis (q := Q) (r := 2)).ext_elem_iff.mpr fun i => by
     rw [map_zero, Finsupp.zero_apply]
     exact zero i
+
+/-- **Each kind's bundled sum has true rounds at the deployed instance.** For variant R at any
+number of children, each kind, bundling point, public input and message: there are a sum over
+the cube `{0,1}^26` and round polynomials over `F_{q^4}` that are its true rounds
+(`DirectCloseCompact.bundle_rounds`), of degree at most one more than the longest term of the
+kind's CCS, and before any challenge the sum is the kind's bundled sum on the message
+(`DirectCloseCompact.bundle_start`). -/
+theorem rCompactBundle (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ)
+    (seed : List UInt8) (T : V1Tags) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (Ms : CircuitKind → SideGadget)
+    (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (kind : CircuitKind)
+    (τ : Fin (6 + 20) → RField) (x : Fin (4 + 4) → RField) (w : Fin (2 ^ 21) → RField) :
+    ∃ (truth : List RField → RField) (round : List RField → Polynomial RField),
+      Lib.RoundTruth
+        (((rSteps children hK params seed circuits B T Ms lays words).cs kind).longest + 1)
+        (6 + 20) truth round ∧
+      truth [] = ((rScheme children hK params seed circuits B T Ms lays words).steps
+        kind).step.system.bundle τ x w := by
+  obtain ⟨truth, round, rounds, start, -⟩ :=
+    ((rSteps children hK params seed circuits B T Ms lays words).cs kind).bundle_roundTruth
+      (K := RField) τ x w
+  exact ⟨truth, round, rounds, start⟩
 
 /-- **The compact compression game of the direct close of variant R** at `children` children.
 At a parameter list, a seed and five tags, take any circuits, block, side gadgets, lane layouts
@@ -251,6 +277,7 @@ theorem v1RDirectCloseCompactDeployed : V1RDirectCloseCompactDeployed := by
 end ProtogaLattice.Tests.TwoSlotRDirectCloseCompact
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompact.rCompactField
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompact.rCompactBundle
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompact.rDirectCloseCompact_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompact.v1RDirectCloseCompact
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompact.v1RDirectCloseCompactTen
@@ -308,3 +335,15 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseCompact
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compactOutput_cases
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compactOutput_saving
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compactSlots
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.bundleComb_degree
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.bundle_rounds
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.cubeSum_onIndex
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_bundleComb
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.bundle_start
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.bundle_final
+#audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_list_sum_le
+#audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_list_X_prod_le
+#audit_axioms ProtogaLattice.Exec.FqCCS.termComb_degree
+#audit_axioms ProtogaLattice.Exec.FqCCS.rowVal_toSystem
+#audit_axioms ProtogaLattice.Exec.FqCCS.length_le_longest
+#audit_axioms ProtogaLattice.Exec.FqCCS.bundle_roundTruth

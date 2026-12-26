@@ -4,6 +4,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Family
 import ProtogaLattice.Proofs.Accumulation.Hash.Relation
 import ProtogaLattice.Proofs.Accumulation.Hash.Decider
 import ProtogaLattice.Proofs.Accumulation.Hash.Step
+import ProtogaLattice.Proofs.Accumulation.Hash.BundleRounds
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.OnSystem
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Prover
 import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Trace
@@ -69,6 +70,7 @@ import ProtogaLattice.Proofs.Compression.Files.Budget
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaim
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
@@ -221,6 +223,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSlotCompressionRun
 import ProtogaLattice.Proofs.IVC.Scheme.DirectClose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCalls
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompact
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactOutput
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompression
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComposed

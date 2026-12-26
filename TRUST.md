@@ -287,10 +287,9 @@ It does not cover compression, which copies the witnesses into plain buffers for
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
 Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
-On Apple Silicon, the default build uses Metal when the key opens the commitment device and Akita kernels.
-This assumes a trusted local GPU and driver. Both masked operands and their masks reside
-on that device. Build `protogalattice` with `--no-default-features --features prover,compress`
-to keep compression on the CPU. GPU timings and the Akita
+Compression uses the CPU by default. Enabling the `metal` feature on Apple Silicon
+assumes a trusted local GPU and driver. Both masked operands and their masks reside
+on that device when Metal is active. GPU timings and the Akita
 prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 `.github/workflows/rust.yml` runs the Rust tests, the IVC's tests at v1's `2^19` in release (the

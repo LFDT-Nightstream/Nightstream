@@ -101,7 +101,7 @@ pub enum CompressError {
     Challenge,
     /// Akita refused, with its message.
     Akita(String),
-    /// The GPU did not open, or did not finish a kernel, with its reason. The CPU does not take over.
+    /// A GPU operation failed during proving. The CPU does not repeat the operation.
     Metal(String),
 }
 

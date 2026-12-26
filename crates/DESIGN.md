@@ -550,7 +550,7 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 Keys and verifiers use one shared pool for Akita and the direct one-step batch. The pool has at most 16 workers.
 
-On Apple Silicon with the `metal` feature, a key tries to open both the masked commitment device and Akita's kernels before setup. If either is unavailable, the key uses the CPU. Otherwise it uses Metal for supported sizes of masked commitments, key folds and openings. Once a GPU operation starts, a failure returns `CompressError::Metal`. The prover never retries a failed operation on the CPU.
+Compression uses the CPU by default. On Apple Silicon with the `metal` feature, a key tries to open both the masked commitment device and Akita's kernels before setup. If either is unavailable, the key uses the CPU. Otherwise it uses Metal for supported sizes of masked commitments, key folds and openings. Once a GPU operation starts, a failure returns `CompressError::Metal`. The prover never retries a failed operation on the CPU.
 
 The sum-checks run on the CPU. `pgl_metal::ProductSumcheck` gives the same messages, is slower and does not detect a failed command buffer. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
 

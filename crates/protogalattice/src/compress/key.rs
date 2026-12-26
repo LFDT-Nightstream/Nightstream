@@ -195,6 +195,10 @@ pub(crate) struct ExpandedKey {
 }
 
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
+///
+/// By default the key uses the CPU. With the `metal` feature on Apple Silicon it uses Metal
+/// for supported operations if initialization succeeds. Device errors during a proof return
+/// [`CompressError::Metal`].
 #[cfg(feature = "prover")]
 pub struct ProverKey {
     pub(crate) akita: Prover,

@@ -100,8 +100,9 @@ cargo test --locked --release -p starstream-ledger --features pgl-proving --test
 
 ## Run the comparison
 
-The runner builds one native thin-LTO release executable. Use a new output
-directory for every invocation. The runner verifies a cold create and reuses
+The runner builds one native thin-LTO release executable. Nightstream runs
+on the CPU. Use a new output directory for every invocation.
+The runner verifies a cold create and reuses
 setup for fresh warm captures. It records the prepared key budget and payload.
 Use `--binary` only with an executable built from the same patch and checkout.
 

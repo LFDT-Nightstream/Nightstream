@@ -194,30 +194,6 @@ pub(crate) struct ExpandedKey {
     row_source: Option<akita_pcs::DensePoly<Base>>,
 }
 
-/// What a [`ProverKey`] proves on. The key chooses when it is built and keeps its choice.
-#[cfg(feature = "prover")]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Engine {
-    /// The fastest engine that opens on this host: [`Engine::Metal`], or else [`Engine::Cpu`].
-    #[default]
-    Auto,
-    /// The masked commitments, the key's fold and the opening run on the GPU, at the sizes its
-    /// kernels serve. A key whose GPU does not open and a proof whose kernel does not finish are
-    /// each [`CompressError::Metal`].
-    Metal,
-    Cpu,
-}
-
-/// How a [`ProverKey`] uses its host. The proof's bytes do not depend on these choices.
-#[cfg(feature = "prover")]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ProverOptions {
-    /// Threads of the key's own for Akita and the direct one-step batch, or `None` for the
-    /// process's shared ones: the available cores, at most 16.
-    pub workers: Option<core::num::NonZeroUsize>,
-    pub engine: Engine,
-}
-
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
 #[cfg(feature = "prover")]
 pub struct ProverKey {
@@ -233,20 +209,20 @@ pub struct ProverKey {
 
 #[cfg(feature = "prover")]
 impl ProverKey {
-    /// Commits `seed`'s Ajtai key of `blocks` blocks, with the default [`ProverOptions`]. At v1's
+    /// Commits `seed`'s Ajtai key of `blocks` blocks. At v1's
     /// `2^19` the key's cells are 4.6 GB (computed, `17 · 2^25` words).
     pub fn new(seed: &[u8; 32], blocks: usize) -> Result<Self, CompressError> {
-        Self::new_with_shared_key(seed, blocks, ProverOptions::default()).map(|(key, _)| key)
+        Self::new_with_shared_key(seed, blocks).map(|(key, _)| key)
     }
 
     /// Commit the DR-011 polynomial and share its canonical words with lane prover setups.
-    /// Returns an error for a size without a schedule, or if the host cannot meet `options`.
-    pub fn new_with_shared_key(seed: &[u8; 32], blocks: usize, options: ProverOptions) -> Result<(Self, SharedCommitmentKey), CompressError> {
+    /// Returns an error for a size without a schedule.
+    pub fn new_with_shared_key(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
         let schedules = Schedules::of_blocks(blocks).ok_or(CompressError::Layout(
             "no Akita schedule has a key of this many blocks",
         ))?;
-        let akita = Prover::new(schedules, options)?;
-        let shared = SharedCommitmentKey::new(*seed, blocks, akita.workers.clone());
+        let akita = Prover::new(schedules)?;
+        let shared = SharedCommitmentKey::new(*seed, blocks);
         let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(shared.words()))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
         let expanded = OnceLock::from(Ok(ExpandedKey { committed, row_source }));
@@ -256,15 +232,14 @@ impl ProverKey {
 
     /// A pinned key with its Ajtai polynomial expanded and committed on the first general opening.
     /// Direct-fresh proofs use only the pinned verification-key bytes and the Akita setup.
-    /// Returns an error for an unpinned seed or size, if the general-opening Akita setup prefixes differ from their pin,
-    /// or if the host cannot meet `options`.
-    pub fn deferred_pinned(seed: &[u8; 32], blocks: usize, options: ProverOptions) -> Result<(Self, SharedCommitmentKey), CompressError> {
+    /// Returns an error for an unpinned seed or size, or if the Akita setup prefixes differ from their pin.
+    pub fn deferred_pinned(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
         let verification = VerificationKey::new(seed, blocks)?;
-        let akita = Prover::new(verification.schedules, options)?;
+        let akita = Prover::new(verification.schedules)?;
         if akita.setup_prefixes(verification.schedules)? != verification.setup_prefixes {
             return Err(CompressError::Key("the Akita setup differs from the pinned verification key"));
         }
-        let shared = SharedCommitmentKey::new(*seed, blocks, akita.workers.clone());
+        let shared = SharedCommitmentKey::new(*seed, blocks);
         Ok((Self::from_parts(*seed, akita, verification, shared.clone(), OnceLock::new()), shared))
     }
 
@@ -281,11 +256,6 @@ impl ProverKey {
             fresh_g_pool: Default::default(),
             fresh_pair_pool: Default::default(),
         }
-    }
-
-    /// The engine that this key proves on, [`Engine::Metal`] or [`Engine::Cpu`].
-    pub fn engine(&self) -> Engine {
-        if self.akita.gpu.is_some() { Engine::Metal } else { Engine::Cpu }
     }
 
     pub(crate) fn masked_committer(&self) -> Option<&MaskedCommitter> {

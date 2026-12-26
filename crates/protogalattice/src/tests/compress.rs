@@ -19,7 +19,7 @@ use crate::compress::akita::verifier::Opening;
 use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
 use crate::compress::layout::{CAPACITY, Layout};
-use crate::compress::{CompressError, ProverOptions, place_runs};
+use crate::compress::{CompressError, place_runs};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -246,7 +246,7 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
     use alloc::sync::Arc;
 
     let blocks = SMALL.blocks();
-    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks, ProverOptions::default()).unwrap();
+    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks).unwrap();
     assert_eq!(
         prover.verification_key(),
         &VerificationKey::new(&SEED, blocks).unwrap()
@@ -300,7 +300,7 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
 #[test]
 fn prover_key_fold_matches_reference_across_edge_challenges() {
     let blocks = SMALL.blocks();
-    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks, ProverOptions::default()).unwrap();
+    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks).unwrap();
     let width = blocks * D;
     let words = shared.words();
     let omegas = [
@@ -586,7 +586,7 @@ pub(super) fn seeded_prefix(seed: [u8; 32], kappa: usize, columns: usize) -> cra
 fn deferred_evaluation_budget_is_materialized_on_demand_and_can_be_released() {
     use crate::support::commitment::{CommitKey, KeySource};
     use pgl_arith::rq::evaluations::Evaluations;
-    let (_, mut shared) = ProverKey::deferred_pinned(&SEED, SMALL.blocks(), ProverOptions::default()).unwrap();
+    let (_, mut shared) = ProverKey::deferred_pinned(&SEED, SMALL.blocks()).unwrap();
     let mut attached = CommitKey::new(KAPPA, SMALL.blocks(), KeySource::Seed(SEED)).unwrap();
     assert!(attached.share(&shared));
     let column = KAPPA * size_of::<Evaluations>();

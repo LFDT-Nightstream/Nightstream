@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use pgl_arith::D;
 
 use super::{CompressedFinalProof, RunPart};
-use crate::compress::{self, CompressError, Phases, ProverKey, Run};
+use crate::compress::{self, CompressError, ProverKey, Run};
 use crate::compress::layout::Layout;
 use crate::compress::prover::PreparedRun;
 use crate::folding::LaneFresh;
@@ -71,7 +71,6 @@ fn compress_final(
     key: &ProverKey,
     runs: &mut [(&LaneIvcKey, CompressRun<'_, '_>)],
 ) -> Result<CompressedFinalProof, CompressError> {
-    let mut phases = Phases::start("prover");
     let counts: Vec<_> = runs.iter().map(|(ivc, run)| (*ivc, run.steps())).collect();
     let layout = key.lane_layout(&counts)?;
     if layout.chunk_vars > 0 {
@@ -87,7 +86,7 @@ fn compress_final(
             prepared_inputs.push((setup, z));
             states.push((setup, run.accumulator().clone()));
         }
-        let instances: Vec<_> = key.akita.workers.run(|| {
+        let instances: Vec<_> = crate::support::par::on_large_stacks(|| {
             use rayon::prelude::*;
             prepared_inputs
                 .into_par_iter()
@@ -109,7 +108,6 @@ fn compress_final(
             .zip(&publics)
             .map(|(((ivc, run), part), public)| Run::new(ivc, run.steps(), &part.running, &[], public))
             .collect::<Result<Vec<_>, _>>()?;
-        phases.end("the last fresh instances");
         let sources: Vec<_> = instances.iter().map(|instance| compress::prover::Source::Field(instance.z_priv())).collect();
         let argument = compress::prover::commit(key, layout, &sources)?.prove_fresh_only(&statements, instances)?;
         return Ok(CompressedFinalProof { runs: parts, argument });
@@ -184,7 +182,6 @@ fn compress_final(
                 Ok::<_, CompressError>(result)
             })?
         };
-        phases.end("fresh assignments encoded");
         let encoded: Vec<_> = instances.iter().map(|ins| ins.witness()).collect();
         let (committed, rows) = if let Some(packed) = packed {
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
@@ -241,7 +238,6 @@ fn compress_final(
             .map(|(((ivc, run), part), state)| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), state))
             .collect::<Result<Vec<_>, _>>()?;
         let witnesses = instances.into_iter().map(|instance| PreparedRun { carried: None, instance }).collect();
-        phases.end("every Ajtai commitment and W ready");
         let argument = committed.prove_prepared(&statements, witnesses)?;
         return Ok(CompressedFinalProof { runs: parts, argument });
     }
@@ -321,7 +317,6 @@ fn compress_final(
         .zip(&parts)
         .map(|((ivc, run), (part, public))| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), public))
         .collect::<Result<Vec<_>, _>>()?;
-    phases.end("the last fresh instances");
     let layout = compress::layout(&statements, key.verification_key().blocks())?;
     let committed = {
         let running = statements.iter().enumerate().filter_map(|(i, run)| {

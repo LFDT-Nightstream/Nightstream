@@ -517,7 +517,7 @@ the key's sum-check, and opens everything with Akita.
 - With ideal openings, the argument's error is at most `2^−120` for up to 64 runs and 128 claims (Lean's
   `error_le_v1` and `v1_error_128`; `layout::error_bits` computes it for a given set of runs). Akita's
   own error and the errors of the fresh sum-checks are separate terms.
-- Compression runs on rayon's threads. `PGL_COMPRESS_PHASES=1` prints the time of each phase.
+- Compression runs on rayon's threads.
 
 ### The key and the schedules
 
@@ -548,17 +548,11 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 ### Metal and concurrent final checks
 
-**Prover options.** `ProverOptions` holds the two choices a caller makes. Neither changes the proof. `workers` gives a key threads of its own for Akita and the direct one-step batch. Without a count, keys and verifiers share one pool of at most 16 threads. `engine` is one of three values:
+Keys and verifiers use one shared pool for Akita and the direct one-step batch. The pool has at most 16 workers.
 
-- `Auto`, the default, is the fastest engine that opens on the host: Metal, or else the CPU.
-- `Metal` runs the masked commitments, the key's fold and the opening on the GPU. A build or a host without Metal is an error.
-- `Cpu` keeps every phase on the CPU.
+On Apple Silicon with the `metal` feature, a key tries to open both the masked commitment device and Akita's kernels before setup. If either is unavailable, the key uses the CPU. Otherwise it uses Metal for supported sizes of masked commitments, key folds and openings. Once a GPU operation starts, a failure returns `CompressError::Metal`. The prover never retries a failed operation on the CPU.
 
-A key chooses once, before Akita setup or key expansion, and `ProverKey::engine` returns its choice. No proof changes it. A GPU kernel that does not finish ends the proof with `CompressError::Metal`, under `Auto` too, and the CPU does not repeat its work. The next proof opens a new device for its commitments. A kernel serves only some sizes, so the CPU computes the others. The public shape decides that, never a failure.
-
-The sum-checks run on the CPU with every engine. `pgl_metal::ProductSumcheck` gives the same messages, is slower and does not detect a failed command buffer. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
-
-`RunProver::load` and `CreateCircuits::into_prover_with` take the same options. The verifier uses the same proof format and verification key for all of them.
+The sum-checks run on the CPU. `pgl_metal::ProductSumcheck` gives the same messages, is slower and does not detect a failed command buffer. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
 
 **Concurrent final checks in the compression verifier.** After replaying the transcript, the verifier evaluates the matrices' part and checks the Akita opening at the same time. The direct-fresh verifier checks each fresh round while it replays the transcript, since a factored round is expanded from the running claim, and evaluates the batched fresh values alongside them. Each result is then examined in the original order, so a rejected proof reports the same reason as before. On the live Small create this takes first verification from 21 ms to 15 ms on a 30-core M5 Ultra (two warm samples each).
 
@@ -788,7 +782,7 @@ Each ported file names its source file and revision in its module docstring, and
 
 [`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
 
-`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. `push` and `push_steps` check the layout and the memory operations of every step they receive before they fold the first. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits with the same `ProverOptions` share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements.
+`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. `push` and `push_steps` check the layout and the memory operations of every step they receive before they fold the first. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits with the same pinned key can share a deferred prover key and its commitment key. The public-trace and registered change adapters keep their DR-038 and DR-039 statements.
 
 ## Secrets and constant time
 
@@ -934,7 +928,7 @@ commitment batches, behind the `metal` feature.
 - **Threads.** `support::par::split` runs a sum over scoped threads and `par::chunks` writes a table in
   pieces on them, with the `std` feature, on every core by default. Without `std` both run on the
   calling thread. The bytes are the same for any number of threads. `Cpu::with_threads(1)` runs on
-  the calling thread. The key uses `support::par::Workers` for Akita and the direct one-step batch.
+  the calling thread. Akita and the direct one-step batch run on the shared pool in `support::par`.
   Each worker has a 64 MiB stack for Akita's NTT loops under fat LTO.
   Compression runs the general path's sum-checks, fold and weights on the caller's rayon pool. A
   proof may start on any thread, a rayon worker included. The threads a proof starts itself use the
@@ -944,9 +938,9 @@ commitment batches, behind the `metal` feature.
   `pgl-starstream/tests/only_global_worker.rs`, `proofs_that_share_a_fresh_key_finish` and
   `one_rayon_worker_finishes_two_metal_commitments` check these rules.
 - **State across calls.** No result depends on state kept between calls. The setup, the package and the
-  compression key cache derived public data in `OnceLock`s. `PGL_COMPRESS_PHASES` is the only environment
-  variable `protogalattice` and `pgl-starstream` read. It prints phase times and changes no computation. The pinned Akita fork
-  reads variables of its own.
+  compression key cache derived public data in `OnceLock`s. The pinned Akita fork reads environment
+  variables in the caller's process. The live runner starts each worker and fresh verifier with
+  only `LC_ALL=C` and sends benchmark inputs and sample order over standard input.
 
 ## What callers see
 
@@ -1011,11 +1005,11 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
   proving. The prover fork batches the recursive openings and uses signed witness digits. Both use
   Jolt's field at `25d87ba`, and Akita runs on `rayon`.
 - **The `metal` feature** builds `pgl-metal` with wgpu 30.0.2 on Apple Silicon macOS. A key
-  whose engine is Metal uses it for batched commitments. The prover sends each masked operand and its
+  that opens Metal uses it for batched commitments. The prover sends each masked operand and its
   mask to the same local device, subtracts the products on the host, and clears the device buffers
   after each batch. wgpu-hal reports a Metal command buffer that failed as finished. So a tile's kernels
   share one compute pass, whose last dispatch counts the tile, and the host refuses a batch with a missing
-  tile or an uncleared count. `Engine::Cpu` keeps the commitments on the CPU.
+  tile or an uncleared count.
 - **The test-only dependencies** are `serde_json`, `sha2` and `lzma-rs`. `pgl-starstream` also reads its
   JSON and xz inputs with `serde_json` and `lzma-rs`.
 - **Proc macros.** The verifier and the prover build none. The compression builds four,

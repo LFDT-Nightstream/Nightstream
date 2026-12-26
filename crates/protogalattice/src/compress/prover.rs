@@ -8,7 +8,7 @@
 //! commits `V`, runs the two sum-checks and opens the key, `W` and `V` in one Akita proof. What
 //! differs: the witnesses are ring elements, the fresh sum-check is the lane cube's on each run's
 //! kernels (`crate::folding`), the named values and the statement are our claims' (`claim`), the
-//! transcript is ours (`transcript`), and [`Phases`] times it. The commitment and opening share a compact source for `V` across lookup bounds.
+//! transcript is ours (`transcript`). The commitment and opening share a compact source for `V` across lookup bounds.
 
 use alloc::sync::Arc;
 use alloc::vec;
@@ -28,7 +28,7 @@ use super::transcript::{self, Statement};
 use super::weights::{self, Challenges, Uses};
 #[cfg(test)]
 use super::RunWitness;
-use super::{CompressError, Named, Phases, Proof, Run, claimed_sum, claims, inverse_point};
+use super::{CompressError, Named, Proof, Run, claimed_sum, claims, inverse_point};
 use crate::support::backend::{Reason, ResidentWitness, Secret};
 use crate::support::prover::ProveError;
 
@@ -41,7 +41,6 @@ pub(crate) struct Committed<'k> {
     pub(crate) witness: WitnessCells,
     pub(crate) codes: Arc<Vec<u16>>,
     pub(crate) committed: akita::prover::Committed,
-    phases: Phases,
 }
 
 /// The same base cells consumed by the Akita commitment and the first sum-check.
@@ -90,7 +89,6 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
     {
         return Err(CompressError::Statement("witness shape"));
     }
-    let mut phases = Phases::start("prover");
     macro_rules! export {
         ($value:expr) => {
             ($value).declassify(Reason::Export)
@@ -101,15 +99,13 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
         for (cells, source) in layout.cells.iter().zip(witnesses) {
             let Source::Field(entries) = source else { unreachable!() };
             let slice = &mut witness[cells.witness.offset..cells.witness.offset + entries.len()];
-            key.akita.workers.run(|| {
+            crate::support::par::on_large_stacks(|| {
                 slice.par_iter_mut().zip(entries.par_iter()).for_each(|(dst, src)| *dst = export!(src).get());
             });
         }
-        phases.end("W's cells and codes");
         let witness = Arc::new(witness);
         let committed = key.akita.commit_fresh_witness_words(layout.witness_vars, Arc::clone(&witness))?;
-        phases.end("W committed");
-        return Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::default(), committed, phases });
+        return Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::default(), committed });
     }
     if layout.tables().next().is_none() && witnesses.iter().all(|source| matches!(source, Source::Host(_))) {
         let mut digits = vec![0i8; layout.witness_len];
@@ -124,7 +120,6 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             }).is_ok()
         });
         if fits {
-            phases.end("W's cells and codes");
             // Akita zero-extends its source. Only copy the occupied rows of each padded claim.
             let live: Vec<_> = witnesses.iter().map(Source::len).collect();
             let ranges = layout.cells.iter().zip(&live).map(|(cells, &blocks)| {
@@ -142,8 +137,7 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             } else {
                 key.akita.commit_signed_witness(layout.shape(), source)?
             };
-            phases.end("W committed");
-            return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, phases });
+            return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed });
         }
     }
     let mut witness = vec![0u64; layout.witness_len.next_multiple_of(akita::prover::SHARED_WORDS_ALIGN)];
@@ -200,15 +194,13 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             *cell = Fq::reduce(count).get();
         }
     }
-    phases.end("W's cells and codes");
     let witness = Arc::new(witness);
     let committed = if layout.inverse_vars == 0 {
         key.akita.commit_fresh_witness_words(layout.witness_vars, Arc::clone(&witness))?
     } else {
         key.akita.commit_words(layout.shape(), Polynomial::Witness, Arc::clone(&witness))?
     };
-    phases.end("W committed");
-    Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed, phases })
+    Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed })
 }
 
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
@@ -222,10 +214,8 @@ pub(crate) fn commit_compact<'k>(key: &'k ProverKey, layout: Layout, digits: Arc
         return Err(CompressError::Statement("signed witness shape"));
     }
     let prefix = live.iter().zip(&layout.cells).filter(|(n, _)| **n != 0).map(|(&n, c)| c.witness.offset + n * D).max().unwrap_or(0);
-    let mut phases = Phases::start("prover");
     let committed = key.akita.commit_shared_witness(layout.shape(), Arc::clone(&digits), prefix)?;
-    phases.end("W committed");
-    Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, phases })
+    Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed })
 }
 
 /// Each table's slice of `W` and its inverses, with the claim's index.
@@ -564,12 +554,10 @@ impl Committed<'_> {
         let named: Vec<Named> = running_named.chain(fresh_named).collect();
         let claims = claims(runs, &rho);
         let named_words: Vec<Vec<Fq>> = named.iter().map(claim::named_words).collect();
-        self.phases.end("the fresh sum-checks and the named values");
         let (taus, phase) = phase.named(&named_words);
         let tables = table_inverses(&self.layout, &taus)?;
         let inverse_committed = self.commit_inverse(&tables)?;
         let inverse_commitment = inverse_committed.bytes.clone();
-        self.phases.end("V committed");
         let (challenges, mut main) = phase.inverse(&inverse_commitment);
         let (row_point, scale) = key::row_point(challenges.omega)?;
 
@@ -578,7 +566,6 @@ impl Committed<'_> {
         let prepare = || weights::prepare(&claims, &self.layout, &challenges, &mut columns, &live);
         let (folded, prepared) = rayon::join(fold, prepare);
         let folded = folded?;
-        self.phases.end("the key folded and column weights prepared");
         let signed = match &self.witness {
             WitnessCells::Signed { digits, .. } if self.codes.is_empty() => Some(digits.as_slice()),
             _ => None,
@@ -587,7 +574,6 @@ impl Committed<'_> {
         let lookup_tails = self.lookup_tails(&tables, &challenges, &tails);
         let deferred = !tails.is_empty();
         let restore = |point: &[E], entries: &mut [[E; 2]]| weights::restore_tails(&tails, challenges.delta, &folded, point, entries);
-        self.phases.end("G");
         let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Arc::default()));
         let sum = claimed_sum(&claims, &named, &challenges);
         let (rounds, rho, witness_value) = match witness {
@@ -604,15 +590,12 @@ impl Committed<'_> {
                 sumcheck::prove_structured(&mut main, &witness[..self.layout.witness_len], weights, lookup, sum, self.layout.witness_vars, deferred, restore, &lookup_tails)
             }
         };
-        self.phases.end("the sum-check");
         let inverse_values = self.inverse_values(&tables, &rho);
-        self.phases.end("V at ρ");
 
         let uses = Uses::new(&self.layout, &challenges, &rho);
         let block_weights = key::block_weights(&uses);
         let weighted_lanes = sumcheck::weighted_lanes(&folded, &block_weights);
         let key_part = super::ring::dot(&uses.form, &weighted_lanes);
-        self.phases.end("the key's part");
         let (column, mut key_phase) = main.values(witness_value, &inverse_values, key_part);
         let product = |values, weights, claim, rounds| sumcheck::prove_product(&mut key_phase, values, weights, claim, rounds);
         let (key_rounds, mut key_point, folded_value) = sumcheck::prove_key_product(product, folded, &weighted_lanes, &uses.form, block_weights, key_part, key_rounds);
@@ -620,7 +603,6 @@ impl Committed<'_> {
         let key_value = folded_value * inverse(scale).ok_or(CompressError::Challenge)?;
         let session = key_phase.value(key_value);
         transcript::finish(sponge)?;
-        self.phases.end("the key sum-check");
 
         let inverse_value = weights::equality(&column, LOOKUPS).iter().zip(&inverse_values).fold(E::ZERO, |sum, (&weight, &value)| sum + weight * value);
         let witness_commitment = self.committed.bytes.clone();
@@ -632,7 +614,6 @@ impl Committed<'_> {
             ],
             &session,
         )?;
-        self.phases.end("the opening");
         Ok(Proof {
             witness_commitment,
             fresh,
@@ -684,7 +665,7 @@ impl Committed<'_> {
                 rounds.push(quotient_tail.to_vec());
                 phase.round(coefficients)
             };
-            let (point, raw_values) = self.key.akita.workers.run(|| {
+            let (point, raw_values) = crate::support::par::on_large_stacks(|| {
                 crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
             })
             .map_err(|error| match error {
@@ -712,7 +693,6 @@ impl Committed<'_> {
         }
         drop(instances);
         let named_words: Vec<Vec<Fq>> = named.iter().map(|v| claim::scalar_named_words(v)).collect();
-        self.phases.end("the fresh sum-checks and the named values");
         let (omega, mu, mut main) = phase.named(&named_words);
 
         let mu_powers = weights::powers(mu, runs.len());
@@ -736,26 +716,22 @@ impl Committed<'_> {
             .into_iter()
             .map(|spec| {
                 let buf = g_pool.pop().unwrap_or_default();
-                let g = self.key.akita.workers.run(|| weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, buf));
+                let g = crate::support::par::on_large_stacks(|| weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, buf));
                 sumcheck::FreshGroup { g, num_chunks: spec.num_chunks, members: spec.members }
             })
             .collect();
-        self.phases.end("G");
         let claimed = weights::fresh_only_claimed_sum(&named, omega, mu);
         let pool = self.key.take_fresh_pair_pool();
         let (rounds, rho_main, witness_value, recycled_g, pool) =
-            self.key.akita.workers.run(|| sumcheck::prove_fresh_only(&mut main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pool));
+            crate::support::par::on_large_stacks(|| sumcheck::prove_fresh_only(&mut main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pool));
         self.key.return_fresh_pair_pool(pool);
         self.witness = WitnessCells::Field(Arc::default());
         self.key.return_fresh_g_pool(recycled_g);
-        self.phases.end("the sum-check");
         let session = main.value(witness_value);
         transcript::finish(sponge)?;
 
         let witness_commitment = self.committed.bytes.clone();
         let opening = self.key.akita.open_fresh(self.committed, &rho_main, witness_value, &session)?;
-        self.phases.end("the opening");
-        self.phases.direct_opening(runs.len(), self.layout.witness_vars);
         let rounds = super::FreshMainRounds::Factored(rounds.into_iter().map(|[constant, _, quadratic]| [constant, quadratic]).collect());
         Ok(Proof::from_fresh_only(super::FreshOnlyProof { witness_commitment, fresh, named, rounds, witness_value, opening }))
     }

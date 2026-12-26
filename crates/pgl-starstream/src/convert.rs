@@ -440,7 +440,7 @@ mod tests {
             initial: vec![k(3), k(4)],
         };
         let cpu = Cpu::default();
-        let prover = RunProver::load(&package, &part, Default::default(), None).unwrap();
+        let prover = RunProver::load(&package, &part, None).unwrap();
         let mut fold = prover.start(&cpu, &start).unwrap();
         fold.push(&part).unwrap();
         part.steps[0] = witness(4, 0);

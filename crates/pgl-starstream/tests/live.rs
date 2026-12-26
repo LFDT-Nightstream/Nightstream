@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use pgl_starstream::{
     Coroutine, EntryCall, Fq, Run, TransactionReject, TransactionStatement,
-    live::{CreateContext, CreateVerifier, LiveError, ProverOptions, RunProver, RunStart},
+    live::{CreateContext, CreateVerifier, LiveError, RunProver, RunStart},
     transaction_commitment,
 };
 use synthetic::{INTERLEAVING_STATE, run};
@@ -173,7 +173,7 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
 fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
     let (_, _, good) = create();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = RunProver::load(&fprime, &good, ProverOptions::default(), None).unwrap();
+    let prover = RunProver::load(&fprime, &good, None).unwrap();
     let cpu = protogalattice::Cpu::default();
     let start = start(&good);
     let mut fold = prover.start(&cpu, &start).unwrap();

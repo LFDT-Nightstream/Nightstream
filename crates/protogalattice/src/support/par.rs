@@ -16,7 +16,7 @@ mod workers;
 #[cfg(feature = "compress")]
 pub(crate) use workers::on_large_stacks;
 #[cfg(all(feature = "compress", feature = "prover"))]
-pub(crate) use workers::{Workers, run_without_stealing};
+pub(crate) use workers::run_without_stealing;
 
 /// The threads to use: every core `std::thread::available_parallelism` reports, or 1 without
 /// `std`.

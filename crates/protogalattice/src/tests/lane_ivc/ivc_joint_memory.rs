@@ -155,7 +155,7 @@ fn every_prefix_on_one_lane() {
     let assembly = LaneAssembly::new(super::lane_v1().clone(), block, &spans).unwrap();
     let seed = core::array::from_fn(|i| i as u8);
     let key = LaneIvcKey::new(assembly.clone(), seed);
-    let (pk, shared) = compress::ProverKey::new_with_shared_key(&seed, 1 << 19, Default::default()).unwrap();
+    let (pk, shared) = compress::ProverKey::new_with_shared_key(&seed, 1 << 19).unwrap();
     let mut setup = key.prover_setup();
     assert!(setup.share_commitment_key(&shared));
     let cpu = Cpu::default();

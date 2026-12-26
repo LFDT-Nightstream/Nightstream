@@ -30,7 +30,7 @@ use pgl_hash::{Hash, Record, Role};
 
 use crate::circuit::ccs::Ccs;
 #[cfg(all(feature = "prover", feature = "compress"))]
-use crate::support::par::{Workers, run_without_stealing};
+use crate::support::par::run_without_stealing;
 use crate::folding::Layout;
 use crate::support::par;
 use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
@@ -171,7 +171,6 @@ pub struct SharedCommitmentKey {
     pub(crate) words: Arc<OnceLock<Arc<Vec<u64>>>>,
     kappa: usize,
     evaluations: Arc<RwLock<PreparedColumns>>,
-    workers: Workers,
 }
 
 #[cfg(all(feature = "prover", feature = "compress"))]
@@ -191,18 +190,18 @@ impl core::ops::Deref for PreparedColumns {
 
 #[cfg(all(feature = "prover", feature = "compress"))]
 impl SharedCommitmentKey {
-    pub(crate) fn new(seed: [u8; 32], blocks: usize, workers: Workers) -> Self {
-        Self { seed, blocks, kappa: Profile::V1.kappa as usize, words: Arc::default(), evaluations: Arc::default(), workers }
+    pub(crate) fn new(seed: [u8; 32], blocks: usize) -> Self {
+        Self { seed, blocks, kappa: Profile::V1.kappa as usize, words: Arc::default(), evaluations: Arc::default() }
     }
 
     #[cfg(test)]
     pub(crate) fn of_words(seed: [u8; 32], blocks: usize, words: Vec<u64>) -> Self {
         let kappa = words.len() / D / blocks;
-        Self { kappa, words: Arc::new(OnceLock::from(Arc::new(words))), ..Self::new(seed, blocks, Workers::shared().clone()) }
+        Self { kappa, words: Arc::new(OnceLock::from(Arc::new(words))), ..Self::new(seed, blocks) }
     }
 
     pub(crate) fn words(&self) -> &Arc<Vec<u64>> {
-        self.words.get_or_init(|| run_without_stealing(|| Arc::new(self.workers.run(|| crate::compress::key_words(&self.seed, self.blocks)))))
+        self.words.get_or_init(|| run_without_stealing(|| Arc::new(par::on_large_stacks(|| crate::compress::key_words(&self.seed, self.blocks)))))
     }
 
     /// Prepare whole columns of the public key, up to `live_columns` and `byte_budget`.

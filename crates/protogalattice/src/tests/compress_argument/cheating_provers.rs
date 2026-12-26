@@ -791,7 +791,7 @@ fn factored_fresh_wire_reencodes_to_direct_fresh_without_witness() {
     let z0 = [1, 2, 3, 4].map(Fq::reduce);
     let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).unwrap();
     ivc.step(&[]).unwrap();
-    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS, compress::ProverOptions::default()).unwrap();
+    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS).unwrap();
     let vk = prover.verification_key();
     let statements = [RunStatement { key: &key, steps: 1, z0: &z0, zn: ivc.state() }];
     let kind17_bytes = compress_lane_ivc(&prover, &[(&key, &ivc)]).unwrap().to_bytes();

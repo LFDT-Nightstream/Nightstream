@@ -5,7 +5,7 @@ use protogalattice::{SharedCommitmentKey, compress_finished_runs};
 
 use super::{
     Cpu, Fq, JointBlock, JointMemoryShape, JointTransition, LaneAssembly, LaneIvc, LiveError,
-    ProverCircuit, ProverKey, ProverOptions, Run, RunStart, RunStatement, SEED, VerificationKey,
+    ProverCircuit, ProverKey, Run, RunStart, RunStatement, SEED, VerificationKey,
     VerifierCircuit, check_joint_kind, packages, prove::PreparedStep, verify_lane_ivc_compressed,
 };
 
@@ -26,7 +26,6 @@ pub struct RunVerifier {
 struct Compression {
     prover: ProverKey,
     commitment: SharedCommitmentKey,
-    options: ProverOptions,
 }
 
 pub struct RunProver {
@@ -97,30 +96,24 @@ impl RunVerifier {
 
 impl RunProver {
     /// Supply the same trusted inputs as [`RunVerifier::load`]. A shared prover may use
-    /// another ROM but must have the same options and pinned key. Returns an error if the host
-    /// cannot meet `options`.
+    /// another ROM but must have the same pinned key. A key mismatch returns an error.
     pub fn load(
         fprime_dir: &Path,
         template: &Run,
-        options: ProverOptions,
         shared: Option<&Self>,
     ) -> Result<Self, LiveError> {
         let (assembly, shape, inputs) = assemble(fprime_dir, template)?;
         let (key, mut circuit) = ProverCircuit::build(assembly, shape, inputs, template);
         let verifier = RunVerifier::new(key)?;
         let compression = if let Some(other) = shared {
-            if options != other.compression.options {
-                return Err(LiveError::Input("compression options differ"));
-            }
             Arc::clone(&other.compression)
         } else {
             let (prover, commitment) =
-                ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks(), options)
+                ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
                     .map_err(LiveError::Compression)?;
             Arc::new(Compression {
                 prover,
                 commitment,
-                options,
             })
         };
         if compression.prover.verification_key() != &verifier.pinned

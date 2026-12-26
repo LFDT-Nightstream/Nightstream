@@ -9,7 +9,7 @@
 //! replays it to its draws ([`draws`]) before it checks anything at them, so a replay in another
 //! order meets the same checks. Then each run's fresh sum-check and its fresh claim's final value
 //! (`claim::fresh_value`), each running claim against its `U_n` (`claim::check`), and the argument
-//! ([`checks`]). [`Phases`] times it.
+//! ([`checks`]).
 
 use alloc::vec::Vec;
 
@@ -23,7 +23,7 @@ use super::layout::{LOOKUPS, Layout};
 use super::sumcheck;
 use super::transcript::{self, Counts, Statement};
 use super::weights::{self, Challenges, Uses};
-use super::{Claim, CompressError, FreshMainRounds, Phases, Proof, Run, claimed_sum, claims, inverse_point, layout};
+use super::{Claim, CompressError, FreshMainRounds, Proof, Run, claimed_sum, claims, inverse_point, layout};
 
 /// Every challenge of a proof's transcript, as the verifier drew them.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,7 +46,6 @@ pub(crate) fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> 
     if runs.iter().any(|run| run.commitment().len() != run.setup().verifier_key().shape().kappa()) {
         return Err(CompressError::Statement("a run's fresh commitment does not fit its shape"));
     }
-    let mut phases = Phases::start("verifier");
     let layout = layout(runs, key.blocks())?;
     if runs.iter().any(|run| *run.seed() != SEED) {
         return Err(CompressError::Statement("a run's key is not of the pinned key's seed"));
@@ -63,7 +62,6 @@ pub(crate) fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> 
         return Err(CompressError::Rejected("the named values do not have the claims' shape"));
     }
     let commitments = commitments(key, &layout)?;
-    phases.end("Akita's row");
     let counts = super::counts(runs, &layout, commitments);
     if [proof.witness_commitment.len(), proof.inverse_commitment.len()] != counts.commitments {
         return Err(CompressError::Rejected("a commitment does not have its profile's length"));
@@ -71,7 +69,6 @@ pub(crate) fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> 
     let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::run_words).collect();
     let key_bytes = key.to_bytes();
     let draws = draws(&Statement { key: &key_bytes, runs: &run_words }, counts, proof)?;
-    phases.end("the transcript");
     let rho: Vec<Vec<E>> = draws.fresh.iter().map(|(_, _, rho)| rho.clone()).collect();
     let claims = claims(runs, &rho);
     if claims.iter().zip(&proof.named).any(|(claim, named)| named.eval_a.len() != claim.matrices()) {
@@ -102,7 +99,6 @@ pub(crate) fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> 
     if !ran.zip(&proof.named).all(|((run, u), named)| claim::check(run.setup(), u, run.scale(u), named)) {
         return Err(CompressError::Rejected("a run's named values fail its accumulator's check"));
     }
-    phases.end("the fresh sum-checks and the named values checked");
     checks(key, &claims, &layout, proof, &draws)
 }
 
@@ -140,7 +136,6 @@ pub(crate) fn draws(statement: &Statement<'_>, counts: Counts, proof: &Proof) ->
 /// Lean's `Accepts` at these draws: the two sum-checks, the key's weight, `G(ρ)` and the lookup's
 /// tables at `ρ`, then the Akita opening of the key, `W` and `V`.
 pub(crate) fn checks(key: &VerificationKey, claims: &[Claim<'_>], layout: &Layout, proof: &Proof, draws: &Draws) -> Result<(), CompressError> {
-    let mut phases = Phases::start("verifier");
     let Draws { challenges, rho, column, zeta, session, .. } = draws;
     let (row_point, scale) = key::row_point(challenges.omega)?;
     let value = sumcheck::check(&proof.rounds, rho, claimed_sum(claims, &proof.named, challenges))?;
@@ -164,7 +159,6 @@ pub(crate) fn checks(key: &VerificationKey, claims: &[Claim<'_>], layout: &Layou
         sum += challenges.lambda[claim] * selector;
     }
     let closed = weights::closed_part(claims, layout, challenges, &uses, rho)?;
-    phases.end("the sum-checks, the lookup and the closed part");
     let inverse_value = weights::equality(column, LOOKUPS).iter().zip(&proof.inverse_values).fold(E::ZERO, |sum, (&weight, &value)| sum + weight * value);
     let inverse_point = inverse_point(layout, rho, column);
     let open = || {
@@ -179,7 +173,6 @@ pub(crate) fn checks(key: &VerificationKey, claims: &[Claim<'_>], layout: &Layou
         )
     };
     let (matrices, opened) = crate::support::par::on_large_stacks(|| rayon::join(|| weights::matrix_part(claims, challenges, &uses), open));
-    phases.end("the matrices' part and the opening");
     let weights = proof.key_part + matrices + closed;
     if value != proof.witness_value * (weights - check * inverse) + check * scaled + sum * inverse {
         return Err(CompressError::Rejected("the sum-check ends in another value"));
@@ -196,7 +189,6 @@ struct FreshDraw {
 }
 
 fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::FreshOnlyProof) -> Result<(), CompressError> {
-    let mut phases = Phases::start("verifier");
     if !super::all_fresh(runs) {
         return Err(CompressError::Rejected("fresh-only proof requires one-step runs"));
     }
@@ -226,7 +218,6 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     }
     let akita = key.akita_fresh(layout.witness_vars)?;
     let commitment_len = akita.fresh_commitment_len()?;
-    phases.end("Akita's row");
     if proof.witness_commitment.len() != commitment_len {
         return Err(CompressError::Rejected("a commitment does not have its profile's length"));
     }
@@ -273,7 +264,6 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     }
     let session = main.value(proof.witness_value);
     transcript::finish(sponge)?;
-    phases.end("the transcript and the sum-checks' rounds");
 
     let fresh_checks = || {
         for ((_, members), draw) in batches.iter().zip(&fresh_draws) {
@@ -289,7 +279,6 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     let g_at_rho = || weights::fresh_only_g_at_rho(runs, &batch_of, &rho_fresh, &layout, omega, mu, &rho_main);
     let open = || akita.verify_fresh(Opening { commitment: &proof.witness_commitment, point: &rho_main, value: proof.witness_value }, &proof.opening, &session);
     let (fresh_checked, (g_at_rho, opened)) = crate::support::par::on_large_stacks(|| rayon::join(fresh_checks, || rayon::join(g_at_rho, open)));
-    phases.end("the fresh values, the matrices' part and the opening");
     fresh_checked?;
     if value != proof.witness_value * g_at_rho {
         return Err(CompressError::Rejected("the sum-check ends in another value"));

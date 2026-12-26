@@ -17,12 +17,12 @@ use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
 
 use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed};
-use crate::support::par::Workers;
+use crate::support::par::on_large_stacks;
 #[allow(clippy::duplicate_mod, reason = "Akita’s prover fork and upstream verifier must instantiate their own schedule types.")]
 #[path = "schedule.rs"]
 mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
-use crate::compress::{CompressError, Engine, ProverOptions};
+use crate::compress::CompressError;
 use crate::support::backend::MaskedCommitter;
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
@@ -34,10 +34,8 @@ pub(crate) struct Prover {
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
     pub(crate) gpu: Option<Gpu>,
-    pub(crate) workers: Workers,
 }
 
-/// The GPU of a key whose engine is [`Engine::Metal`].
 pub(crate) struct Gpu {
     pub(crate) committer: MaskedCommitter,
     pub(crate) kernels: MetalKernels,
@@ -67,14 +65,9 @@ pub(crate) struct Committed {
 }
 
 impl Prover {
-    pub(crate) fn new(schedules: &Schedules, options: ProverOptions) -> Result<Self, CompressError> {
-        let gpu = match options.engine {
-            Engine::Auto => Gpu::open().ok(),
-            Engine::Metal => Some(Gpu::open()?),
-            Engine::Cpu => None,
-        };
-        let workers = Workers::new(options.workers).map_err(failed)?;
-        workers.clone().run(|| {
+    pub(crate) fn new(schedules: &Schedules) -> Result<Self, CompressError> {
+        let gpu = Gpu::open().ok();
+        on_large_stacks(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
             let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
@@ -85,7 +78,6 @@ impl Prover {
                 backend,
                 empty_lookup: Default::default(),
                 gpu,
-                workers,
             })
         })
     }
@@ -122,7 +114,7 @@ impl Prover {
                 out.copy_from_slice(&self.0[start..start + out.len()]);
             }
         }
-        self.workers.run(|| {
+        on_large_stacks(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::decoded_i8(Arc::new(Shared(digits)), prefix, shape.witness).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             self.commit_source(shape, Polynomial::Witness, source)
@@ -130,7 +122,7 @@ impl Prover {
     }
 
     pub(crate) fn commit_signed_witness(&self, shape: Shape, digits: Vec<i8>) -> Result<Committed, CompressError> {
-        self.workers.run(|| {
+        on_large_stacks(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::i8(digits, shape.witness).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             self.commit_source(shape, Polynomial::Witness, source)
@@ -138,7 +130,7 @@ impl Prover {
     }
 
     pub(crate) fn commit_fresh_signed_witness(&self, witness_vars: usize, digits: Vec<i8>) -> Result<Committed, CompressError> {
-        self.workers.run(|| {
+        on_large_stacks(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::i8(digits, witness_vars).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
@@ -149,7 +141,7 @@ impl Prover {
     }
 
     pub(crate) fn commit_fresh_witness_words(&self, witness_vars: usize, words: Arc<Vec<u64>>) -> Result<Committed, CompressError> {
-        self.workers.run(|| {
+        on_large_stacks(|| {
             let poly = DensePoly::from_shared_canonical_u64_prefix(witness_vars, words).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
@@ -174,7 +166,7 @@ impl Prover {
     fn prove_opening(&self, opening: SelectedProverOpeningData<'_, Extension, CommitmentHandle<Base, Extension>, Base>, session: &[u8]) -> Result<Vec<u8>, CompressError> {
         let metal = self.gpu.as_ref().map(|gpu| self.backend.with_metal_kernels(gpu.kernels));
         let backend = metal.as_ref().unwrap_or(&self.backend);
-        self.workers.run(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(kernel_failed))
+        on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(kernel_failed))
     }
 
     pub(crate) fn commit_key_words(
@@ -196,7 +188,7 @@ impl Prover {
     ) -> Result<(Committed, Option<DensePoly<Base>>), CompressError> {
         let schedules = self.scheme.schedules();
         let profile = profile(row(schedules, shape)?, polynomial);
-        self.workers.run(|| {
+        on_large_stacks(|| {
             let poly = make()?;
             let key = polynomial == Polynomial::Key && profile.inner.matrix.ring_dimension() == 2048 && profile.inner_digits() == params::GadgetDigits::new(16, 4);
             let poly = if key {
@@ -218,7 +210,7 @@ impl Prover {
         {
             return Ok(cached.clone());
         }
-        let committed = self.workers.run(|| {
+        let committed = on_large_stacks(|| {
             let poly = if empty {
                 FieldRunPoly::new(shape.inverse, vec![])
             } else {

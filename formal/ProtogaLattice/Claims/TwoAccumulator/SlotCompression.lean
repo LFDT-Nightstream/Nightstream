@@ -82,7 +82,11 @@ is the deployed final verifier `RAccepts` of variant R with the result of the sl
 place of the two slot witnesses. A claim that it accepts on a function `O` on the sponge's
 states either has slot witnesses `W` with which `RAccepts` accepts it on `O`, so the witnesses
 pass the original two-slot final check, or its proof holds a slot result that is `SlotForged`.
-`slot_compression_knowledge` bounds the probability of the second for the game's provers.
+This is a case split on the slot result that the claim holds, and it has no probability:
+`CompressedAccepts` reads the result as a field of the proof and does not run the game's
+verifier. `slot_compression_knowledge` bounds the event `SlotForged` of the game's own
+experiment, for a prover of the game. No theorem bounds the chance that an adversary of
+`CompressedAccepts` writes a forged result into a claim.
 
 Nothing here bounds the chance of accepting a false claim: no probability is proved for the
 deployed scheme with or without the argument, and the ideal scheme's theorem

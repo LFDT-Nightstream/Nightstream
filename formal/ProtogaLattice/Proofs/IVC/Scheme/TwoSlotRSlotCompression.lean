@@ -41,7 +41,8 @@ table bound, and `slot_error` its number for the two slots.
   bridge to the deployed final verifier.** A claim that `CompressedAccepts` accepts with an
   outcome that has slot witnesses is a claim that `RAccepts` accepts with those witnesses; so an
   accepted compressed claim has slot witnesses that pass the original final check, or its
-  outcome is `SlotForged`.
+  outcome is `SlotForged`. It is a case split with no probability: the slot result is a
+  field of the claim, and `CompressedAccepts` does not run the game's verifier.
 * `error_le_shapes`, `slot_error`, `SlotCompression.premises_of_shapes`: at `q = 2^64 − 59`,
   `F_{q^2}`, `κ = 17`, `ℓ₀ = 6`, `s = 4`, 4 lookup challenges and a column point of 2 variables,
   two claims of at most `2^26` cells with bounds of at most `9600` below a span of `2^27` cells
@@ -419,8 +420,14 @@ theorem rAccepts_of_clear (S : X.SlotCompression)
 /-- **Acceptance gives slot witnesses or a forged slot argument.** A claim that the compressed
 final verifier accepts either has slot witnesses with which the deployed final verifier
 `RAccepts` accepts it, or its proof holds a slot result that is `SlotForged`: an accepted outcome
-whose running instance no slot witnesses make pass the two-slot final check. `real_sound` bounds
-the probability of the second. -/
+whose running instance no slot witnesses make pass the two-slot final check.
+
+This is a case split on the result that the claim holds, and it has no probability.
+`CompressedAccepts` reads the slot result as a field of the proof and does not run the game's
+verifier. `real_sound` bounds the event `SlotForged` of the game's own experiment, for a prover
+of the game. No theorem bounds the chance that an adversary of `CompressedAccepts` writes a
+forged result into a claim: that needs a final verifier defined by running the argument's
+verifier, which is not stated. -/
 theorem compressedAccepts_witnessed {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
     {claim : Claim R.types (SlotResult X × R.Final)} (accepts : R.CompressedAccepts O claim) :
     (∃ W, R.RAccepts O (R.withSlots W claim)) ∨

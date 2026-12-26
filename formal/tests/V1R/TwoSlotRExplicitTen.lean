@@ -26,6 +26,8 @@ deployed circuits and 332,901 and 350,616 for the ideal ones. The certificates a
 * `V1RIdealHonestTen`: **an adversary of `V1RIdealSoundTen` within its query bound whose claim
   is accepted on every permutation.**
 * `V1RIdealHonestExtractsTen`: `V1RIdealSoundTen` at that adversary.
+* `V1RIdealHonestRunTen`: the extractor's outcome there is the honest run itself or a collision
+  of a fixed sponge.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRExplicitTen
@@ -362,8 +364,9 @@ of at most 6,644,395,846,137 queries for which
   at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
 
 The three hold of the same `A`. The statement does not say that the extractor returns the run
-on those permutations: for this honest claim too its outcome may be a collision of a fixed
-Poseidon2 sponge, and no theorem excludes that.
+on those permutations. `V1RIdealHonestRunTen` adds that a run it returns is the honest run itself.
+For this honest claim too the outcome may be a collision of a fixed Poseidon2 sponge, and no
+theorem excludes that.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -372,6 +375,92 @@ def V1RIdealHonestExtractsTen : Prop :=
 
 theorem v1RIdealHonestExtractsTen : V1RIdealHonestExtractsTen := fun _ _ =>
   v1RIdealHonestExtractsTenAt _ _ _
+
+open Classical in
+/-- The statement of `V1RIdealHonestRunTen` at a parameter list, a seed and any five tags. -/
+def V1RIdealHonestRunTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (words : Slots (List ℕ)),
+    let X := rSteps 10 ten_children params seed circuits chainApp.block T
+      (rIdealSides 10 params seed circuits chainApp.block T)
+      (rIdealLaysTen chainApp.block.fields) words
+    let R := rScheme 10 ten_children params seed circuits chainApp.block T
+      (rIdealSides 10 params seed circuits chainApp.block T)
+      (rIdealLaysTen chainApp.block.fields) words
+    let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
+      (rIdealLaysTen chainApp.block.fields) words
+    ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
+      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧
+      (∀ ws : List X.shape.Witness, ws.length = 66 → R.scheme.ValidRun z0 ws → ws = ωs) ∧
+      ∀ lat : ∀ kind, X.Layout kind,
+      ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
+        A.QueryBound 6644395846137 ∧
+        (∀ σ : Perm (Block (ZMod Q) 12 4),
+          A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+            rProveIdealAt 10 ten_children params seed circuits chainApp.block T
+              (rIdealLaysTen chainApp.block.fields) words σ lat z0 ωs⟩ ∧
+          R.IdealAccepts σ (fun _ => 2 ^ 49) (A.run (answer σ))) ∧
+        let E := fun σ : Perm (Block (ZMod Q) 12 4) =>
+          R.idealExtractionOf L rStepCode (rStepCorrector RField)
+            ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField)
+              fun _ => 2 ^ 49)).trace (answer σ))
+            (A.run (answer σ))
+        (∀ σ, R.IdealValid (A.run (answer σ)) (E σ) →
+          E σ = .history ωs ∨ R.IsCollision (E σ)) ∧
+        (#{σ | ¬ (E σ = .history ωs ∨ R.IsCollision (E σ))} : ℝ) ≤
+          ((rIdealError (2 ^ 49) (2 ^ 49)
+            (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
+            (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
+        rIdealError (2 ^ 49) (2 ^ 49) (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
+          1 / 2 ^ 54
+
+open Classical in
+
+theorem v1RIdealHonestRunTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealHonestRunTenAt params seed T :=
+  fun circuits words =>
+    rIdealHonestRun_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
+      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rIdealFits_chain_ten
+
+/-- **`V1RIdealSoundTen` at the honest adversary: the extractor returns the honest run itself, or a
+collision of a fixed sponge, on all but a `2^-54` share of the permutations.** For every base
+list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`)
+there are an initial state `z0` and the witnesses `ωs` of a valid run of 66 steps of the
+reference application, with ten children, such that
+
+* `ωs` is the only valid run of 66 steps from `z0`: the reference block has one valid witness
+  at each state (`chainApp_witness_unique`), so every list of 66 witnesses that is valid from
+  `z0` is `ωs`, with the same witness, the same state before and the same state after at each
+  step;
+* for every choice of lattice layouts, one computation `A` of at most 6,644,395,846,137 queries
+  returns the honest claim of that run on every permutation `σ` and the ideal final verifier
+  accepts it on every `σ`, as in `V1RIdealHonestExtractsTen`;
+* on every `σ` on which the outcome of the extractor of `V1RIdealSoundTen` is valid for the claim, the
+  outcome is the list `ωs` itself or a collision of a fixed sponge;
+* the permutations on which the outcome is neither `ωs` nor such a collision are at most an
+  `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`.
+
+What is equal. A run that the extractor returns is `ωs`: the application's witnesses, and with
+them every state of the chain from `z0` to the claim's last state.
+
+What is not stated. The extractor's outcome is the application's witnesses alone. The
+assignments of the step circuits that it decodes from the certificates on its way are not part
+of the outcome and are not compared with the honest prover's. The statement does not exclude
+the collision outcome on the honest claim: it is two different inputs with one digest under a
+fixed Poseidon2 sponge, which the extractor returns when a decoded assignment hashes to the
+digest that the claim binds without being the input the extractor expects. No theorem here
+shows that the decoded assignments are the honest ones.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealHonestRunTen : Prop :=
+  AtDeployed V1RIdealHonestRunTenAt
+
+theorem v1RIdealHonestRunTen : V1RIdealHonestRunTen := fun _ _ =>
+  v1RIdealHonestRunTenAt _ _ _
 
 end ProtogaLattice.Tests.TwoSlotRExplicitTen
 
@@ -387,3 +476,5 @@ end ProtogaLattice.Tests.TwoSlotRExplicitTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestExtractsTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestExtractsTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestRunTenAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRExplicitTen.v1RIdealHonestRunTen

@@ -15,8 +15,10 @@ then the seed's bytes (`rWords`), whose commitment key is derived from that seed
 certificate tags are those of the words (`rCertTags`). The compiled steps of all seeds have one
 error, `(N + 5,922) · 2^-120` at `N` queries.
 
-This is non-vacuity of the hypotheses and nothing more. It does not prove the open proposition,
-it is not an assumption, and no theorem takes the open proposition as a premise.
+This is non-vacuity of the hypotheses, and it says what the proposition is at the deployed
+instance: the knowledge soundness `V1RDeployedKnowledgeSound`, with no hypothesis left. It does
+not prove the open proposition. `v1RTransferGives` has it on one side of an equivalence, and no
+theorem derives a statement of another kind from it.
 
 * `v1Instance`, `v1Scheme`: **the deployed instance of variant R at v1 and its scheme**, for a
   seed.
@@ -24,7 +26,12 @@ it is not an assumption, and no theorem takes the open proposition as a premise.
   bytes.
 * `V1RTransferPremises`, `v1RTransferPremises`: **the seven hypotheses hold at the deployed
   instance**, with the error `rStepError` of `tests.V1R.TwoSlotRIdeal` for all seeds.
-* `transfer_reads`: the seven hypotheses are the ones of the open proposition as it is written.
+* `V1RDeployedKnowledgeSound`: **the conclusion of the open proposition at the deployed
+  instance**, written out.
+* `transfer_reads`: the open proposition at the deployed instance is the seven hypotheses and
+  then `V1RDeployedKnowledgeSound`.
+* `V1RTransferGives`, `v1RTransferGives`: **at the deployed instance the open proposition holds
+  exactly when `V1RDeployedKnowledgeSound` does**, for every block that fits.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRTransferPremises
@@ -75,27 +82,75 @@ local notation "𝐋" => fun (seed : List UInt8) (kind : CircuitKind) =>
   rDeployedLayout 9 nine_children (rWords base seed) seed circuits B (rCertTags (rWords base seed))
     lays words kind
 
-open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame in
-/-- `V1RTransferPremises` lists the hypotheses of the open proposition as it is written: at the
-deployed instance the proposition is these seven hypotheses, in order, and then a conclusion.
-The equation holds by unfolding. It proves nothing of the proposition. -/
+open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame
+
+/-- **What the open proposition concludes at the deployed v1 instance of variant R**: knowledge
+soundness of the deployed scheme with nine children up to collisions of its fixed sponges, at
+the error `ε`, written out. Every machine `A` that `attackCost` admits has a machine `E` that
+`extractCost` admits such that, over a uniform 32-byte seed and the two machines' tapes, the
+chance of this event is at most `ε`: the output of `A` decodes by `claim seed` to a claim of at
+most `depth` steps that the deployed final verifier of the seed's instance accepts on
+Poseidon2, and the output of `E` is neither
+
+* the 8-byte code of the witnesses of a valid run of the claim's length from its first state to
+  its last, nor
+* the 8-byte code of two lists of equal length that collide under the seed's sponge and that
+  the scheme absorbs: two inputs of the state hash, of the lattice digest, of the pending
+  digest, of a kind's accumulator digest, or of the export digest.
+
+The proposition has no hypothesis: the seven of `OpenSecurity.two_slot_recursion_transfer` are
+proved at this instance (`v1RTransferPremises`). Nothing proves it for an `ε` below one. -/
+def V1RDeployedKnowledgeSound
+    (claim : ∀ seed, Encoding (Claim (𝐑 seed).types
+      (Slots (𝐗 seed).shape.AccWitness × (𝐑 seed).Final)))
+    (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
+  ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
+    ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
+      advantage 32 (fun seed attackOutput extracted =>
+        ∃ c, (claim seed).decode attackOutput = some c ∧ c.steps ≤ depth ∧
+          (𝐑 seed).RAccepts (Duplex.poseidonZ Q) c ∧
+          ¬ ((∃ ws : List (Fin (𝐗 seed).ww → Fin Q),
+              extracted = seedBits (Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
+                ws.length = c.steps ∧ (𝐑 seed).scheme.ValidRun c.z0 ws ∧
+                ws.foldl (𝐑 seed).scheme.step c.z0 = c.zn) ∨
+            ∃ a b : List (Fin Q), extracted = seedBits (Duplex.bytesOfElems (a ++ b)) ∧
+              a.length = b.length ∧
+              ((Duplex.HashCollision (𝐗 seed).sponge (𝐑 seed).stateTag (𝐗 seed).w a b ∧
+                  ∃ x y, a = (𝐑 seed).stateElems x ∧ b = (𝐑 seed).stateElems y) ∨
+                (Duplex.HashCollision (𝐗 seed).sponge (𝐗 seed).digestTag 4 a b ∧
+                  ∃ x y, a = (𝐗 seed).digestInput x ∧ b = (𝐗 seed).digestInput y) ∨
+                (Duplex.HashCollision (𝐗 seed).sponge (𝐑 seed).pendTag 4 a b ∧
+                  ∃ x y, a = (𝐑 seed).pendInput x ∧ b = (𝐑 seed).pendInput y) ∨
+                (∃ kind,
+                  Duplex.HashCollision (𝐗 seed).sponge ((𝐑 seed).accTag kind) 4 a b ∧
+                    ∃ x y, a = (𝐑 seed).accInput kind x ∧ b = (𝐑 seed).accInput kind y) ∨
+                (Duplex.HashCollision (𝐗 seed).sponge (𝐑 seed).expTag 4 a b ∧
+                  ∃ kind x y,
+                    a = (𝐑 seed).expInput kind x ∧ b = (𝐑 seed).expInput kind y)))) A E ≤ ε
+
+/-- **The open proposition at the deployed instance is its seven hypotheses and then
+`V1RDeployedKnowledgeSound`.** Both sides are written out: the left is
+`OpenSecurity.two_slot_recursion_transfer` at `v1Instance`, `v1Scheme`, the deployed layouts,
+the code, the corrector and the error of the compiled steps, and the right is the implication
+from the seven hypotheses that `V1RTransferPremises` lists, in order, to the named conclusion.
+The equation holds by unfolding and proves neither side. -/
 theorem transfer_reads (claim : ∀ seed, Encoding (Claim (𝐑 seed).types
       (Slots (𝐗 seed).shape.AccWitness × (𝐑 seed).Final)))
     (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ) :
-    ∃ conclusion : Prop,
-      OpenSecurity.two_slot_recursion_transfer (fun seed => 𝐗 seed) (fun seed => 𝐑 seed) 𝐋 base
-          rStepCode (rStepCorrector RField) rStepError claim depth attackCost extractCost ε =
-        ((∀ seed, (𝐗 seed).params = base ++ seed.map UInt8.toNat) →
-          (∀ seed, 0 < (𝐗 seed).w) →
-          Q ≤ 2 ^ 64 →
-          (∀ seed kind, (𝐑 seed).StepSound kind (𝐋 seed kind)
-            ((𝐑 seed).Certified (Duplex.poseidonZ Q))) →
-          (∀ seed kind, (𝐑 seed).StepRanged kind (𝐋 seed kind)) →
-          (∀ seed, (𝐗 seed).Compiles (𝐑 seed).steps) →
-          (∀ seed kind, ((𝐑 seed).steps kind).SoundWithin rStepCode (rStepCorrector RField) 12
-            (rStepError kind)) →
-          conclusion) :=
-  ⟨_, rfl⟩
+    OpenSecurity.two_slot_recursion_transfer (fun seed => 𝐗 seed) (fun seed => 𝐑 seed) 𝐋 base
+        rStepCode (rStepCorrector RField) rStepError claim depth attackCost extractCost ε =
+      ((∀ seed, (𝐗 seed).params = base ++ seed.map UInt8.toNat) →
+        (∀ seed, 0 < (𝐗 seed).w) →
+        Q ≤ 2 ^ 64 →
+        (∀ seed kind, (𝐑 seed).StepSound kind (𝐋 seed kind)
+          ((𝐑 seed).Certified (Duplex.poseidonZ Q))) →
+        (∀ seed kind, (𝐑 seed).StepRanged kind (𝐋 seed kind)) →
+        (∀ seed, (𝐗 seed).Compiles (𝐑 seed).steps) →
+        (∀ seed kind, ((𝐑 seed).steps kind).SoundWithin rStepCode (rStepCorrector RField) 12
+          (rStepError kind)) →
+        V1RDeployedKnowledgeSound base circuits B lays words claim depth attackCost
+          extractCost ε) :=
+  rfl
 
 /-- **The seven hypotheses of `OpenSecurity.two_slot_recursion_transfer` hold together at the
 deployed v1 instance of variant R** with nine children, for every base list and every block
@@ -135,8 +190,44 @@ theorem v1RTransferPremises : V1RTransferPremises := by
   · rw [Params.v1Modulus_eq]
     norm_num
 
+
+/-- The statement of `V1RTransferGives`. -/
+def V1RTransferGives : Prop :=
+  ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    ∀ (claim : ∀ seed, Encoding (Claim (v1Scheme base circuits B lays words seed).types
+        (Slots (v1Instance base circuits B lays words seed).shape.AccWitness ×
+          (v1Scheme base circuits B lays words seed).Final)))
+      (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ),
+      OpenSecurity.two_slot_recursion_transfer
+          (fun seed => v1Instance base circuits B lays words seed)
+          (fun seed => v1Scheme base circuits B lays words seed)
+          (fun seed kind => rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
+            (rCertTags (rWords base seed)) lays words kind)
+          base rStepCode (rStepCorrector RField) rStepError claim depth attackCost extractCost
+          ε ↔
+        V1RDeployedKnowledgeSound base circuits B lays words claim depth attackCost
+          extractCost ε
+
+/-- **What the open proposition buys at the deployed instance: exactly
+`V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 1,374,051,
+every encoding of claims, bound on the steps, pair of machine profiles and error,
+`OpenSecurity.two_slot_recursion_transfer` at the deployed v1 instance of variant R with nine
+children holds if and only if `V1RDeployedKnowledgeSound` does. From left to right the seven
+hypotheses are discharged by `v1RTransferPremises`. From right to left they are not read. So at
+this instance the open proposition is the knowledge soundness of the deployed scheme up to
+collisions of its fixed sponges, with no hypothesis left, and it stays unproved: this is an
+equivalence of two unproved statements, and no theorem assumes either. -/
+theorem v1RTransferGives : V1RTransferGives := by
+  intro base circuits B lays words hR claim depth attackCost extractCost ε
+  rw [transfer_reads]
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := v1RTransferPremises base circuits B lays words hR
+  exact ⟨fun h => h h1 h2 h3 h4 h5 h6 h7, fun h _ _ _ _ _ _ _ => h⟩
+
 end ProtogaLattice.Tests.TwoSlotRTransferPremises
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTransferPremises.v1Instance_params
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTransferPremises.transfer_reads
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTransferPremises.v1RTransferPremises
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTransferPremises.v1RTransferGives

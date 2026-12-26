@@ -36,7 +36,8 @@ open ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
   ProtogaLattice.Exec ProtogaLattice.Exec.IVC
   ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
   ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
-  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.CertTagsR
+  ProtogaLattice.Tests.AccumulationCompiledR
   ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
   ProtogaLattice.Tests.AccVerifierCount
   ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepCountTen
@@ -172,8 +173,8 @@ theorem rProofBound_values :
 /-! ## The claims -/
 
 /-- **The calls of one deployed final verification of variant R**, at `children` children with
-`fold` calls for the last fold's transcript. Take any parameter list, seed, circuits, block,
-tags, lane layouts and lane words.
+`fold` calls for the last fold's transcript. At a parameter list, a seed and five tags, take any
+circuits, block, lane layouts and lane words.
 
 * **The whole verifier is one counted computation.** `verifierM` makes at most `total` queries
   on every claim, of any number of steps, and on every answer to a query. Its queries are the
@@ -218,9 +219,10 @@ does the following, and none of it is a counted query.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
-def RVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (fold total : ℕ) : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+def RVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (fold total : ℕ)
+    (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
     (words : Slots (List ℕ)),
     let X := rSteps children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T) lays words
@@ -243,8 +245,9 @@ def RVerifierCalls (children : ℕ) (hK : children + 1 < 2 ^ 32) (fold total : �
 
 theorem rVerifierCalls_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fold : ℕ}
     (hfold : refreshStepCalls 64 17 6 20 (mergedKh 2 7) (4 + 2) 3 1 4 children = fold)
-    (hlight : 180 ≤ fold) : RVerifierCalls children hK fold (129152006 + 637 + fold) := by
-  intro params seed circuits B T lays words X R
+    (hlight : 180 ≤ fold) (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RVerifierCalls children hK fold (129152006 + 637 + fold) params seed T := by
+  intro circuits B lays words X R
   have hcalls : X.foldCalls = fold :=
     (rFoldCalls children hK params seed circuits B T _ lays words).trans
       (hfold ▸ max_eq_right (hfold ▸ hlight))
@@ -269,23 +272,24 @@ derivation, the lattice deciders on both witnesses, the parameter digest, the ta
 verifier's checks, the algebra between calls and the final comparisons, which `RVerifierCalls`
 lists. -/
 def V1RVerifierCalls : Prop :=
-  RVerifierCalls 9 nine_children 1093 129153736
+  AtDeployed (RVerifierCalls 9 nine_children 1093 129153736)
 
-theorem v1RVerifierCalls : V1RVerifierCalls :=
-  rVerifierCalls_of 9 nine_children refreshStepCalls_r (by norm_num)
+theorem v1RVerifierCalls : V1RVerifierCalls := fun _ _ =>
+  rVerifierCalls_of 9 nine_children refreshStepCalls_r (by norm_num) _ _ _
 
 /-- **One deployed final verification of variant R with 10 children makes at most 129,153,838
 permutation calls**: `RVerifierCalls` with 1,195 calls for the last fold. What the number
 leaves out is listed at `RVerifierCalls`. -/
 def V1RVerifierCallsTen : Prop :=
-  RVerifierCalls 10 ten_children 1195 129153838
+  AtDeployed (RVerifierCalls 10 ten_children 1195 129153838)
 
-theorem v1RVerifierCallsTen : V1RVerifierCallsTen :=
-  rVerifierCalls_of 10 ten_children rRefreshCalls_ten (by norm_num)
+theorem v1RVerifierCallsTen : V1RVerifierCallsTen := fun _ _ =>
+  rVerifierCalls_of 10 ten_children rRefreshCalls_ten (by norm_num) _ _ _
 
-/-- **The size of an accepted deployed final proof of variant R**, at `children` children. Take
-any parameter list, seed, circuits, block, tags, lane layouts and lane words. For every function
-`O`, every claim that `RAccepts` accepts on `O`, of any number of steps, and its proof `p`:
+/-- **The size of an accepted deployed final proof of variant R**, at `children` children. At a
+parameter list, a seed and five tags, take any circuits, block, lane layouts and lane words. For
+every function `O`, every claim that `RAccepts` accepts on `O`, of any number of steps, and its
+proof `p`:
 
 * the certificate part holds at most 285,338,912 elements of `ℤ_q` (`Final.elems`): for each
   kind at most 64 pending public inputs of 8 elements, one tail certificate of 62,360 elements
@@ -302,9 +306,10 @@ fixes. No encoding of the whole proof is given.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
-def RProofSize (children : ℕ) (hK : children + 1 < 2 ^ 32) (bound : ℕ) : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+def RProofSize (children : ℕ) (hK : children + 1 < 2 ^ 32) (bound : ℕ)
+    (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
     (words : Slots (List ℕ)),
     let X := rSteps children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T) lays words
@@ -318,8 +323,9 @@ def RProofSize (children : ℕ) (hK : children + 1 < 2 ^ 32) (bound : ℕ) : Pro
 
 theorem rProofSize_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {bound : ℕ}
     (hbound : 134222826 + (max 6080 (laneRefreshProofLen 64 17 6 20 8 6 1 children) + 7) / 8 +
-      285338912 = bound) : RProofSize children hK bound :=
-  fun params seed circuits B T lays words _ _ _ h hp =>
+      285338912 = bound) (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    RProofSize children hK bound params seed T :=
+  fun circuits B lays words _ _ _ h hp =>
     ⟨rFinalElems children hK params seed circuits B T _ lays words ▸
         VariantR.elems_le_of_rAccepts _ h hp,
       hbound ▸ rProofBound children hK params seed circuits B T _ lays words ▸
@@ -328,18 +334,18 @@ theorem rProofSize_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {bound : ℕ
 /-- **An accepted deployed final proof of variant R with 9 children holds at most 419,573,410
 elements of `ℤ_q`**, whatever the number of steps. -/
 def V1RProofSize : Prop :=
-  RProofSize 9 nine_children 419573410
+  AtDeployed (RProofSize 9 nine_children 419573410)
 
-theorem v1RProofSize : V1RProofSize :=
-  rProofSize_of 9 nine_children rProofBound_values.1
+theorem v1RProofSize : V1RProofSize := fun _ _ =>
+  rProofSize_of 9 nine_children rProofBound_values.1 _ _ _
 
 /-- **An accepted deployed final proof of variant R with 10 children holds at most 419,574,638
 elements of `ℤ_q`**, whatever the number of steps. -/
 def V1RProofSizeTen : Prop :=
-  RProofSize 10 ten_children 419574638
+  AtDeployed (RProofSize 10 ten_children 419574638)
 
-theorem v1RProofSizeTen : V1RProofSizeTen :=
-  rProofSize_of 10 ten_children rProofBound_values.2
+theorem v1RProofSizeTen : V1RProofSizeTen := fun _ _ =>
+  rProofSize_of 10 ten_children rProofBound_values.2 _ _ _
 
 end ProtogaLattice.Tests.TwoSlotRVerifier
 

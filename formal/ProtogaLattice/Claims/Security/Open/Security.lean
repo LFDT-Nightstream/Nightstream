@@ -62,8 +62,8 @@ fixed instance. It is unproved for every profile and every bound below one.
 adversary followed by the extractor, and no theorem derives that bound from
 `two_slot_sponge_collision`. No proposition here states a succinct final verifier.
 
-`two_slot_recursion_transfer`, `two_slot_ideal_sponge_collision` and `two_slot_tag_separation`
-are the obligations of variant R. Knowledge soundness is proved for the ideal scheme of variant
+`two_slot_recursion_transfer` and `two_slot_ideal_sponge_collision` are the obligations of
+variant R. Knowledge soundness is proved for the ideal scheme of variant
 R alone, whose refresh circuit checks no certificate and whose final verifier is given every
 exported certificate, in the random permutation model of the certificates
 (`VariantR.ideal_knowledgeSound_trace`). No probability is proved for the deployed scheme, whose
@@ -83,9 +83,11 @@ collision on every string. Both take that the state hash has an output element a
 `q ≤ 2^64`, and both name collisions between inputs that the scheme's sponges absorb.
 `two_slot_sponge_collision` of variant L is still stated for a fixed
 instance and has that defect. No theorem composes the two into a bound with no collision
-outcome. `two_slot_tag_separation` states that the five tags of a certificate are different
-from each other and from the tags of the scheme's other hashes. The cost of the ideal scheme's
-extractor is `OpenCost.two_slot_ideal_extractor`.
+outcome. The separation of a certificate's five capacities from each other and from the tags of
+the scheme's other hashes is not listed here: it is the condition `VariantR.TagsSeparated`
+(`Spec.IVC.Scheme.TwoSlotRTags`), which `V1RTagSeparation`
+(`tests/V1R/TwoSlotRTagSeparation.lean`) proves at the v1 instance with its certificate tags.
+The cost of the ideal scheme's extractor is `OpenCost.two_slot_ideal_extractor`.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -314,42 +316,6 @@ def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
                   (Exec.Duplex.HashCollision (X seed).sponge (R seed).expTag 4 a b ∧
                     ∃ kind x y,
                       a = (R seed).expInput kind x ∧ b = (R seed).expInput kind y)))) A E ≤ ε
-
-/-- Separation of the certificates' tags from each other and from the scheme's other hashes in
-variant R. For each kind the five roots of the compiled step are pairwise different: the
-transcript's `tag`, and the leaf and node roots of the fresh tree and of the accumulator's
-tree. And none of them is the root (`Duplex.rootOf`) of a tag of another hash of the scheme: the
-state hash, the lattice accumulator's digest, the pending hash, either kind's accumulator hash,
-the export hash, or the transcript of the light fold or of the refresh fold on either kind's
-CCS.
-
-This is a condition on one instance and no probability. It is here because no theorem of
-variant R's soundness or completeness takes it or proves it: the five roots are free in every
-theorem (`V1Tags` at v1's sizes) and no instance fixes them. Two of its inequalities, a tree's
-leaf root against its node root, are hypotheses of the lower bound on the calls of computing
-commitments (`V1RCommitLower`), which `V1Tags` does not give. The ideal scheme's theorem needs none, since its
-certificates call a sampled permutation and its other hashes a fixed one. In the deployed
-scheme all of these are calls of one Poseidon2, and nothing is proved about a call of a
-certificate that is also a call of another hash. The key digest's tag and the tags of other
-protocols on the same permutation are not in the list. The proposition is unproved for every
-instance. -/
-def two_slot_tag_separation {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
-    {X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} [Fact (Exec.NonSquare q r)]
-    [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K] {ν lam l₂ sp tq ρ : ℕ}
-    (R : X.VariantR K 4 ν lam l₂ sp tq ρ) : Prop :=
-  ∀ kind,
-    [(R.steps kind).tag, (R.steps kind).fresh.leafRoot, (R.steps kind).fresh.nodeRoot,
-      (R.steps kind).acc.leafRoot, (R.steps kind).acc.nodeRoot].Nodup ∧
-    ∀ c ∈ [(R.steps kind).tag, (R.steps kind).fresh.leafRoot, (R.steps kind).fresh.nodeRoot,
-        (R.steps kind).acc.leafRoot, (R.steps kind).acc.nodeRoot],
-      ∀ other,
-        ∀ tag ∈ [R.stateTag, X.digestTag, R.pendTag, R.accTag other, R.expTag,
-          Exec.Duplex.tag Exec.domainLabel X.params (Exec.stackStepPattern N κ ℓ₀ ℓ₁
-            (Exec.mergedKh X.b (X.cs other).degree) (Exec.mergedKh X.b (X.cs other).degree)
-            (s + 2) ℓ₂ t X.w),
-          Exec.Duplex.tag Exec.refreshDomainLabel X.params (Exec.laneRefreshStepPattern N κ ℓ₀ ℓ₁
-            (Exec.mergedKh X.b (X.cs other).degree) (s + 2) ℓ₂ t X.w X.K)],
-          c ≠ fun j => Exec.toZ (Exec.Duplex.rootOf tag j)
 
 /-- A3 at the chain's Module-SIS bound. A solver that sees the seed may choose its application.
 [Paper 2, Theorem 10.2](https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/PaperDefs/P02.lean#L437-L447)

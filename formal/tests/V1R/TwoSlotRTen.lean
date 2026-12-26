@@ -44,7 +44,8 @@ open ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
   ProtogaLattice.Exec ProtogaLattice.Exec.IVC
   ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
   ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
-  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.CertTagsR
+  ProtogaLattice.Tests.AccumulationCompiledR
   ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
   ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepCountTen
   ProtogaLattice.Tests.TwoSlotRInstance ProtogaLattice.Tests.TwoSlotRSteps
@@ -166,11 +167,37 @@ theorem rDeployedCompleteTen : RDeployedCompleteTen :=
 
 /-! ## The claims with 10 children -/
 
-/-- **Completeness of deployed variant R with 10 children on Poseidon2.** The instance is rank
-17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
-`rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit
-verifies a certificate on Poseidon2. Take any parameter list, seed and tags, and a block that
-fits with its spans from row 1,392,643 and column 1,465,654.
+/-- The statement of `V1RCompleteTen` at a parameter list, a seed and any five tags. -/
+def V1RCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
+    RStepFits 1392643 1465654 B spans →
+    let X := rSteps 10 ten_children params seed circuits B T
+      (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
+    let R := rScheme 10 ten_children params seed circuits B T
+      (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
+    let lay := rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words
+    (∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+        R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
+          (Duplex.poseidonZ Q) z0 ωs⟩) ∧
+      ∀ claim : Claim R.types (Slots X.shape.AccWitness × R.Final),
+        (R.claimCheckM (rt := 12) claim).QueryBound 129152006
+
+theorem v1RCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RCompleteTenAt params seed T := fun circuits B spans words fits =>
+  ⟨fun lat z0 ωs valid short =>
+      (rScheme_run 10 ten_children params seed circuits B T _ (rLaysTen spans) words
+        Params.TwoSlot.fits_ten (Duplex.poseidonZ Q) lat _
+        (rDeployedCompleteTen params seed circuits B T spans words fits) z0 ωs valid short).1,
+    rClaimCalls 10 ten_children params seed circuits B T _ (rLaysTen spans) words⟩
+
+/-- **Completeness of deployed variant R with 10 children on Poseidon2.** The instance is rank 17, a
+key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
+`rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a
+certificate on Poseidon2. Take any parameter list and seed, with the certificate tags of the list
+(`rCertTags`), and a block that fits with its spans from row 1,392,643 and column 1,465,654.
 
 * For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
   the honest prover's claim. The honest prover's certificates are those of the compiled step's
@@ -190,28 +217,47 @@ not a statement on a random permutation.
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def V1RCompleteTen : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
+  AtDeployed V1RCompleteTenAt
+
+theorem v1RCompleteTen : V1RCompleteTen := fun _ _ =>
+  v1RCompleteTenAt _ _ _
+
+/-- The statement of `V1RBridgeTen` at a parameter list, a seed and any five tags. -/
+def V1RBridgeTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
     let X := rSteps 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let lay := rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words
-    (∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
-      R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
-        R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
-          (Duplex.poseidonZ Q) z0 ωs⟩) ∧
-      ∀ claim : Claim R.types (Slots X.shape.AccWitness × R.Final),
-        (R.claimCheckM (rt := 12) claim).QueryBound 129152006
+    (∀ (bound : CircuitKind → ℕ) (E : ∀ kind, List (R.Cert kind))
+      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)),
+      R.IdealAccepts (Duplex.poseidonZ Q) bound (R.withExports E claim) ↔
+        R.RAccepts (Duplex.poseidonZ Q) claim ∧ ∀ p, claim.proof = some p →
+          (∀ kind, (E kind).length ≤ bound kind) ∧
+            (∀ kind, ∀ C ∈ E kind, R.Verified (Duplex.poseidonZ Q) kind C) ∧
+            ∀ kind, chainDigest (R.expHash kind) ((E kind).map R.stmt) =
+              p.running.2.exp.get kind) ∧
+      (RStepFits 1392643 1465654 B spans →
+        ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+          R.scheme.ValidRun z0 ωs → ωs.length < Q →
+          ∀ bound : CircuitKind → ℕ,
+            (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
+            R.IdealAccepts (Duplex.poseidonZ Q) bound ⟨ωs.length, z0,
+              ωs.foldl R.scheme.step z0,
+              R.proveIdeal (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
+                (Duplex.poseidonZ Q) z0 ωs⟩)
 
-theorem v1RCompleteTen : V1RCompleteTen := fun params seed circuits B T spans words fits =>
-  ⟨fun lat z0 ωs valid short =>
+theorem v1RBridgeTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RBridgeTenAt params seed T := fun circuits B spans words =>
+  ⟨fun bound E claim => VariantR.idealAccepts_withExports_iff _ (Duplex.poseidonZ Q) bound E
+      claim,
+    fun fits lat z0 ωs valid short bound hbound =>
       (rScheme_run 10 ten_children params seed circuits B T _ (rLaysTen spans) words
         Params.TwoSlot.fits_ten (Duplex.poseidonZ Q) lat _
-        (rDeployedCompleteTen params seed circuits B T spans words fits) z0 ωs valid short).1,
-    rClaimCalls 10 ten_children params seed circuits B T _ (rLaysTen spans) words⟩
+        (rDeployedCompleteTen params seed circuits B T spans words fits) z0 ωs valid short).2
+        bound hbound⟩
 
 /-- **The certificate-checking final verifier on the deployed scheme with 10 children, at
 Poseidon2.** The verifier `VariantR.IdealAccepts` reads, beside a deployed final proof, the
@@ -236,54 +282,16 @@ event of the ideal scheme's soundness theorem and gives no bound for the deploye
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def V1RBridgeTen : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
-    let X := rSteps 10 ten_children params seed circuits B T
-      (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
-    let R := rScheme 10 ten_children params seed circuits B T
-      (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
-    let lay := rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words
-    (∀ (bound : CircuitKind → ℕ) (E : ∀ kind, List (R.Cert kind))
-      (claim : Claim R.types (Slots X.shape.AccWitness × R.Final)),
-      R.IdealAccepts (Duplex.poseidonZ Q) bound (R.withExports E claim) ↔
-        R.RAccepts (Duplex.poseidonZ Q) claim ∧ ∀ p, claim.proof = some p →
-          (∀ kind, (E kind).length ≤ bound kind) ∧
-            (∀ kind, ∀ C ∈ E kind, R.Verified (Duplex.poseidonZ Q) kind C) ∧
-            ∀ kind, chainDigest (R.expHash kind) ((E kind).map R.stmt) =
-              p.running.2.exp.get kind) ∧
-      (RStepFits 1392643 1465654 B spans →
-        ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-          R.scheme.ValidRun z0 ωs → ωs.length < Q →
-          ∀ bound : CircuitKind → ℕ,
-            (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
-            R.IdealAccepts (Duplex.poseidonZ Q) bound ⟨ωs.length, z0,
-              ωs.foldl R.scheme.step z0,
-              R.proveIdeal (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
-                (Duplex.poseidonZ Q) z0 ωs⟩)
+  AtDeployed V1RBridgeTenAt
 
-theorem v1RBridgeTen : V1RBridgeTen := fun params seed circuits B T spans words =>
-  ⟨fun bound E claim => VariantR.idealAccepts_withExports_iff _ (Duplex.poseidonZ Q) bound E
-      claim,
-    fun fits lat z0 ωs valid short bound hbound =>
-      (rScheme_run 10 ten_children params seed circuits B T _ (rLaysTen spans) words
-        Params.TwoSlot.fits_ten (Duplex.poseidonZ Q) lat _
-        (rDeployedCompleteTen params seed circuits B T spans words fits) z0 ωs valid short).2
-        bound hbound⟩
+theorem v1RBridgeTen : V1RBridgeTen := fun _ _ =>
+  v1RBridgeTenAt _ _ _
 
-/-- **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The
-reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for
-every parameter list, seed, circuits, lane words and tags, and every `n < q`, the deployed final
-verifier of variant R with 10 children accepts on Poseidon2 the claim of the honest prover of
-`V1RCompleteTen` for a valid run of `n` steps, which the statement names with its initial
-state and witnesses, on every choice of lattice layouts. A run of 66 steps has one refresh fold
-(`refreshCount_r`).
-
-The binder `circuits` is not read: the instance is the same at any two values of it
-(`rSteps_circuits`). -/
-def V1RCompleteNonVacuousTen : Prop :=
+/-- The statement of `V1RCompleteNonVacuousTen` at a parameter list, a seed and any five tags. -/
+def V1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
-    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-      (words : Slots (List ℕ)) (T : V1Tags) (n : ℕ), n < Q →
+    ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (n : ℕ), n < Q →
       let X := rSteps 10 ten_children params seed circuits chainApp.block T
         (rSideGadgets 10 params seed circuits chainApp.block T)
         (rLaysTen chainApp.block.fields) words
@@ -298,17 +306,34 @@ def V1RCompleteNonVacuousTen : Prop :=
             R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
               (Duplex.poseidonZ Q) z0 ωs⟩
 
-theorem v1RCompleteNonVacuousTen : V1RCompleteNonVacuousTen := by
-  refine ⟨rStepFits_chain_ten.1, fun params seed circuits words T n hn => ?_⟩
+theorem v1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RCompleteNonVacuousTenAt params seed T := by
+  refine ⟨rStepFits_chain_ten.1, fun circuits words n hn => ?_⟩
   obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
     (rScheme 10 ten_children params seed circuits chainApp.block T
       (rSideGadgets 10 params seed circuits chainApp.block T) (rLaysTen chainApp.block.fields)
       words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
-  have h := fun lat => (v1RCompleteTen params seed circuits chainApp.block T chainApp.block.fields words
+  have h := fun lat => (v1RCompleteTenAt params seed T circuits chainApp.block chainApp.block.fields words
     rStepFits_chain_ten.1).1
     lat (fun _ => 0) ωs hrun
     (hlen ▸ hn)
   exact ⟨_, ωs, hlen, hrun, h⟩
+
+/-- **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The
+reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
+parameter list, seed, circuits and lane words, with the certificate tags of the list (`rCertTags`),
+and every `n < q`, the deployed final verifier of variant R with 10 children accepts on Poseidon2
+the claim of the honest prover of `V1RCompleteTen` for a valid run of `n` steps, which the statement
+names with its initial state and witnesses, on every choice of lattice layouts. A run of 66 steps
+has one refresh fold (`refreshCount_r`).
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RCompleteNonVacuousTen : Prop :=
+  AtDeployed V1RCompleteNonVacuousTenAt
+
+theorem v1RCompleteNonVacuousTen : V1RCompleteNonVacuousTen := fun _ _ =>
+  v1RCompleteNonVacuousTenAt _ _ _
 
 end ProtogaLattice.Tests.TwoSlotRTen
 
@@ -317,6 +342,9 @@ end ProtogaLattice.Tests.TwoSlotRTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rStepFits_chain_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedSoundTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedCompleteTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RCompleteTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RCompleteTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RBridgeTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RBridgeTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RCompleteNonVacuousTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.v1RCompleteNonVacuousTen

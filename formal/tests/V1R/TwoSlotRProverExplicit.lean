@@ -48,7 +48,8 @@ open Finset ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocol
   ProtogaLattice.RoK.HashTree ProtogaLattice.Exec ProtogaLattice.Exec.IVC
   ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
   ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
-  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.CertTagsR
+  ProtogaLattice.Tests.AccumulationCompiledR
   ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
   ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepIdealCount
   ProtogaLattice.Tests.TwoSlotRInstance ProtogaLattice.Tests.TwoSlotRSteps
@@ -546,11 +547,33 @@ noncomputable def rProveIdeal (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
 
 end Claims
 
-/-- **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as
-a function.** The instance is that of `V1RComplete`. Take any parameter list, seed and tags,
-and a block that fits with its spans from row 1,374,051 and column 1,445,848. For every valid
-run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts the claim with the
-final proof `rProve` of the run.
+/-- The statement of `V1RCompleteExplicit` at a parameter list, a seed and any five tags. -/
+def V1RCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
+    RStepFits 1374051 1445848 B spans →
+    let X := rSteps 9 nine_children params seed circuits B T
+      (rSideGadgets 9 params seed circuits B T) (rLays spans) words
+    let R := rScheme 9 nine_children params seed circuits B T
+      (rSideGadgets 9 params seed circuits B T) (rLays spans) words
+    ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
+      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
+        rProve params seed circuits B T spans words lat z0 ωs⟩
+
+theorem v1RCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RCompleteExplicitAt params seed T :=
+  fun circuits B spans words fits lat z0 ωs valid short =>
+    rCompleteExplicit_at 9 nine_children params seed circuits B T words Params.TwoSlot.fits_nine
+      (rDeployed_refresh params seed circuits B T).2
+      (rDeployed_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits lat
+      z0 ωs valid short
+
+/-- **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as a
+function.** The instance is that of `V1RComplete`. Take any parameter list and seed, with the
+certificate tags of the list (`rCertTags`), and a block that fits with its spans from row 1,374,051
+and column 1,445,848. For every valid run of fewer than `q` steps, the deployed final verifier on
+Poseidon2 accepts the claim with the final proof `rProve` of the run.
 
 `rProve` picks no certificate and no witness column among those that exist: each certificate is
 the output of `CompiledStep.prove`, whose round messages are interpolated at the nodes
@@ -565,43 +588,15 @@ not a statement on a random permutation.
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def V1RCompleteExplicit : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1374051 1445848 B spans →
-    let X := rSteps 9 nine_children params seed circuits B T
-      (rSideGadgets 9 params seed circuits B T) (rLays spans) words
-    let R := rScheme 9 nine_children params seed circuits B T
-      (rSideGadgets 9 params seed circuits B T) (rLays spans) words
-    ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
-      R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
-        rProve params seed circuits B T spans words lat z0 ωs⟩
+  AtDeployed V1RCompleteExplicitAt
 
-theorem v1RCompleteExplicit : V1RCompleteExplicit :=
-  fun params seed circuits B T spans words fits lat z0 ωs valid short =>
-    rCompleteExplicit_at 9 nine_children params seed circuits B T words Params.TwoSlot.fits_nine
-      (rDeployed_refresh params seed circuits B T).2
-      (rDeployed_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits lat
-      z0 ωs valid short
+theorem v1RCompleteExplicit : V1RCompleteExplicit := fun _ _ =>
+  v1RCompleteExplicitAt _ _ _
 
-/-- **The ideal final verifier of variant R with 9 children accepts the honest prover as a
-function, on every function on the sponge's states**, so on every permutation. The instance is
-that of `V1RIdealComplete`. Take any parameter list, seed and tags, and a block that fits the
-ideal circuits with its spans from row 314,309 and column 330,810. For every valid run of fewer
-than `q` steps and every function `O`, the ideal final verifier accepts on `O` the claim with
-the final proof `rProveIdeal` of the run, at every bound that is at least each kind's number of
-refresh folds among the run's `n − 1` folds.
-
-`rProveIdeal` picks no certificate and no opening among those that exist: each certificate is
-the output of `CompiledStep.prove` on `O`, and a refresh circuit's opening columns hold what the
-certificate of its fold opens. The lattice prover's layouts `lat` are an argument. No hypothesis
-is left on a step circuit, a fold, a certificate or a system's degree.
-
-The binder `circuits` is not read: the instance is the same at any two values of it
-(`rSteps_circuits`). -/
-def V1RIdealCompleteExplicit : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
+/-- The statement of `V1RIdealCompleteExplicit` at a parameter list, a seed and any five tags. -/
+def V1RIdealCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
     RStepFits 314309 330810 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words
@@ -615,12 +610,34 @@ def V1RIdealCompleteExplicit : Prop :=
         R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
           rProveIdeal params seed circuits B T spans words O lat z0 ωs⟩
 
-theorem v1RIdealCompleteExplicit : V1RIdealCompleteExplicit :=
-  fun params seed circuits B T spans words fits O lat z0 ωs valid short bound hbound =>
+theorem v1RIdealCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealCompleteExplicitAt params seed T :=
+  fun circuits B spans words fits O lat z0 ωs valid short bound hbound =>
     rIdealCompleteExplicit_at 9 nine_children params seed circuits B T words
       Params.TwoSlot.fits_nine (rIdeal_refresh params seed circuits B T).2
       (rIdeal_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits O lat
       z0 ωs valid short bound hbound
+
+/-- **The ideal final verifier of variant R with 9 children accepts the honest prover as a function,
+on every function on the sponge's states**, so on every permutation. The instance is that of
+`V1RIdealComplete`. Take any parameter list and seed, with the certificate tags of the list
+(`rCertTags`), and a block that fits the ideal circuits with its spans from row 314,309 and column
+330,810. For every valid run of fewer than `q` steps and every function `O`, the ideal final
+verifier accepts on `O` the claim with the final proof `rProveIdeal` of the run, at every bound that
+is at least each kind's number of refresh folds among the run's `n − 1` folds.
+
+`rProveIdeal` picks no certificate and no opening among those that exist: each certificate is
+the output of `CompiledStep.prove` on `O`, and a refresh circuit's opening columns hold what the
+certificate of its fold opens. The lattice prover's layouts `lat` are an argument. No hypothesis
+is left on a step circuit, a fold, a certificate or a system's degree.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealCompleteExplicit : Prop :=
+  AtDeployed V1RIdealCompleteExplicitAt
+
+theorem v1RIdealCompleteExplicit : V1RIdealCompleteExplicit := fun _ _ =>
+  v1RIdealCompleteExplicitAt _ _ _
 
 end ProtogaLattice.Tests.TwoSlotRProverExplicit
 
@@ -636,7 +653,9 @@ end ProtogaLattice.Tests.TwoSlotRProverExplicit
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealStep_complete_with
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rCompleteExplicit_at
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.rIdealCompleteExplicit_at
+#audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.v1RCompleteExplicitAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.v1RCompleteExplicit
+#audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.v1RIdealCompleteExplicitAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRProverExplicit.v1RIdealCompleteExplicit
 
 #audit_explicit ProtogaLattice.RoK.Code.extendEnc
@@ -652,7 +671,8 @@ end ProtogaLattice.Tests.TwoSlotRProverExplicit
 /-! The provers decide by the excluded middle only where Mathlib builds a finitely supported
 function: whether two exponents are equal and whether a coefficient is zero. -/
 
-/-- info: classical decisions reached: Finsupp.onFinsetSupport names Classical.decEq, Finsupp.single names Classical.decEq, Finsupp.zipWith names Classical.decEq -/
+/-- info: classical decisions reached: Finsupp.onFinsetSupport names Classical.decEq, Finsupp.single
+names Classical.decEq, Finsupp.zipWith names Classical.decEq -/
 #guard_msgs in #audit_classical_arithmetic
   ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveAt
   ProtogaLattice.Tests.TwoSlotRProverExplicit.rProveIdealAt
@@ -660,18 +680,28 @@ function: whether two exponents are equal and whether a coefficient is zero. -/
 /-! The provers of `V1RComplete` and `V1RIdealComplete` are refused: the audit names what each
 chooses. -/
 
-/-- error: ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.certifier is not explicit: ProtogaLattice.Protocols.HashAccumulation.CompiledStep.certify names Classical.propDecidable, ProtogaLattice.Protocols.HashAccumulation.CompiledStep.certify names Exists.choose -/
+/-- error: ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.certifier is not explicit:
+ProtogaLattice.Protocols.HashAccumulation.CompiledStep.certify names Classical.propDecidable,
+ProtogaLattice.Protocols.HashAccumulation.CompiledStep.certify names Exists.choose -/
 #guard_msgs in #audit_explicit ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.certifier
 
-/-- error: ProtogaLattice.Tests.TwoSlotRSteps.rDeployedLayout is not explicit: ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert names Classical.choose, ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert names Classical.propDecidable, ProtogaLattice.Tests.TwoSlotRInstance.rDefaultCert names Exists.choose -/
+/-- error: ProtogaLattice.Tests.TwoSlotRSteps.rDeployedLayout is not explicit:
+ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert names Classical.choose,
+ProtogaLattice.Exec.Circuit.TwoSlotStep.rCert names Classical.propDecidable,
+ProtogaLattice.Tests.TwoSlotRInstance.rDefaultCert names Exists.choose -/
 #guard_msgs in #audit_explicit ProtogaLattice.Tests.TwoSlotRSteps.rDeployedLayout
 
-/-- error: ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealLayout is not explicit: ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening names Classical.choose, ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening names Classical.propDecidable -/
+/-- error: ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealLayout is not explicit:
+ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening names Classical.choose,
+ProtogaLattice.Exec.Circuit.TwoSlotStep.idealOpening names Classical.propDecidable -/
 #guard_msgs in #audit_explicit ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealLayout
 
-/-- error: ProtogaLattice.Protocols.HashAccumulation.fnPoly is not explicit: ProtogaLattice.Protocols.HashAccumulation.fnPoly names Classical.propDecidable, ProtogaLattice.Protocols.HashAccumulation.fnPoly names Exists.choose -/
+/-- error: ProtogaLattice.Protocols.HashAccumulation.fnPoly is not explicit:
+ProtogaLattice.Protocols.HashAccumulation.fnPoly names Classical.propDecidable,
+ProtogaLattice.Protocols.HashAccumulation.fnPoly names Exists.choose -/
 #guard_msgs in #audit_explicit ProtogaLattice.Protocols.HashAccumulation.fnPoly
 
-/-- error: ProtogaLattice.RoK.Code.LinearCode.extend is not explicit: ProtogaLattice.RoK.Code.LinearCode.extend names Function.invFun -/
+/-- error: ProtogaLattice.RoK.Code.LinearCode.extend is not explicit:
+ProtogaLattice.RoK.Code.LinearCode.extend names Function.invFun -/
 #guard_msgs in #audit_explicit ProtogaLattice.RoK.Code.LinearCode.extend
 #audit_explicit ProtogaLattice.RoK.Code.LinearCode.extendOnCube

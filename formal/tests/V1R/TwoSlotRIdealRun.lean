@@ -44,7 +44,8 @@ open Finset Equiv ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Pr
   ProtogaLattice.Exec ProtogaLattice.Exec.IVC
   ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.Circuit
   ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
-  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.CertTagsR
+  ProtogaLattice.Tests.AccumulationCompiledR
   ProtogaLattice.Tests.AccumulationStepR ProtogaLattice.Tests.AccVerifierR
   ProtogaLattice.Tests.RStepCount ProtogaLattice.Tests.RStepIdealCount
   ProtogaLattice.Tests.TwoSlotRInstance ProtogaLattice.Tests.TwoSlotRSteps
@@ -214,6 +215,56 @@ theorem rIdealFits_chain : RStepFits 314309 330810 chainApp.block chainApp.block
   rStepFits_chain.1.mono (by norm_num) (by norm_num)
 
 open Classical in
+/-- The statement of `V1RIdealSound` at a parameter list, a seed and any five tags. -/
+def V1RIdealSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 314309 + B.rows.length ≤ 2 ^ 26 →
+    let X := rSteps 9 nine_children params seed circuits B T
+      (rIdealSides 9 params seed circuits B T) lays words
+    let R := rScheme 9 nine_children params seed circuits B T
+      (rIdealSides 9 params seed circuits B T) lays words
+    let L := rIdealLayout 9 nine_children params seed circuits B T lays words
+    ∀ (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal))) (n : ℕ),
+      A.QueryBound n → n ≤ 2 ^ 64 →
+      ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
+        (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+            ¬ R.IdealValid (A.run (answer σ)) (R.idealExtractionOf L rStepCode
+              (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+          ((rIdealError (bound .light) (bound .refresh)
+            (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) *
+            (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
+        rIdealError (bound .light) (bound .refresh)
+          (n + rIdealCalls (bound .light) (bound .refresh)) < 1 / 2 ^ 54 ∧
+        ∀ ε : ℝ,
+          (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+            R.IsCollision (R.idealExtractionOf L rStepCode (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+            ε * (Fintype.card (Block (ZMod Q) 12 4)).factorial →
+          (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+            ¬ R.IsHistory (A.run (answer σ)) (R.idealExtractionOf L rStepCode
+              (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+            (((rIdealError (bound .light) (bound .refresh)
+              (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) + ε) *
+              (Fintype.card (Block (ZMod Q) 12 4)).factorial
+
+theorem v1RIdealSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealSoundAt params seed T := by
+  intro circuits B lays words hR X R L A n hA hn bound hb
+  have sound := fun kind => rIdealStep_sound 9 nine_children params seed circuits B T lays words
+    (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind
+  have ranged := rIdealStep_ranged 9 nine_children params seed circuits B T lays words
+  have h := rIdeal_sound 9 nine_children params seed circuits B T _ lays words L sound ranged A
+    hA hn bound hb
+  exact ⟨h.1, h.2, fun ε hcol => rIdeal_history 9 nine_children params seed circuits B T _ lays
+    words L sound ranged A hA hn bound hb hcol⟩
+
 /-- **Knowledge soundness of the ideal scheme of variant R with 9 children**, in the random
 permutation model of the certificates. The instance is rank 17, a key of `2^20` ring elements,
 `2^26` rows, `2^21` columns, a cap of 64 and certificates of `rCompiled` over `RField`. The step
@@ -222,9 +273,9 @@ checks none. The final verifier `IdealAccepts` is given each kind's certificates
 their statements open the kind's export digest, and checks each of at most `bound kind` of them
 and the tail certificate on the permutation `σ`.
 
-Take any parameter list, seed, tags and lane layouts, and a block whose rows from row 314,309
-end within `2^26`. For every adversary of at most `n ≤ 2^64` forward and backward queries to
-`σ` and every bound of at most `2^49` exported certificates a kind:
+Take any parameter list, seed and lane layouts, with the certificate tags of the list (`rCertTags`),
+and a block whose rows from row 314,309 end within `2^26`. For every adversary of at most `n ≤ 2^64`
+forward and backward queries to `σ` and every bound of at most `2^49` exported certificates a kind:
 
 * the permutations `σ` on which the verifier accepts the adversary's claim and the extractor, on
   the trace of the adversary and the verifier, returns neither the witnesses of a valid run of
@@ -262,79 +313,24 @@ The verifier reads every certificate, so its work grows with the run: this is th
 security argument, not the deployed one, whose refresh circuit checks certificates on Poseidon2.
 No hypothesis is left on a step circuit, a compiled step or a system's degree.
 
-The proof uses no property of the lattice fold: the fold verifier and the lattice final check
-are part of `IdealAccepts`, and soundness of the fold is not used. The extractor is a function
-of the trace, and no bound on its running time is stated. The five tags of `V1Tags` are any
-values: nothing asks that they differ from each other, or from the capacities of the state,
-pending, accumulator and export sponges and of the fold's transcript.
+The proof uses no property of the lattice fold: the fold verifier and the lattice final check are
+part of `IdealAccepts`, and soundness of the fold is not used. The extractor is a function of the
+trace, and no bound on its running time is stated. The certificates' five tags are those of
+`rCertTags`. The proof reads no property of them: the statement holds at any five tags, and
+`V1RTagSeparation` (`tests.V1R.TwoSlotRTagSeparation`) proves the separation of the deployed ones.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
 def V1RIdealSound : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 314309 + B.rows.length ≤ 2 ^ 26 →
-    let X := rSteps 9 nine_children params seed circuits B T
-      (rIdealSides 9 params seed circuits B T) lays words
-    let R := rScheme 9 nine_children params seed circuits B T
-      (rIdealSides 9 params seed circuits B T) lays words
-    let L := rIdealLayout 9 nine_children params seed circuits B T lays words
-    ∀ (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
-        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal))) (n : ℕ),
-      A.QueryBound n → n ≤ 2 ^ 64 →
-      ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
-        (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
-            ¬ R.IdealValid (A.run (answer σ)) (R.idealExtractionOf L rStepCode
-              (rStepCorrector RField)
-              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
-              (A.run (answer σ)))} : ℝ) ≤
-          ((rIdealError (bound .light) (bound .refresh)
-            (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) *
-            (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
-        rIdealError (bound .light) (bound .refresh)
-          (n + rIdealCalls (bound .light) (bound .refresh)) < 1 / 2 ^ 54 ∧
-        ∀ ε : ℝ,
-          (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
-            R.IsCollision (R.idealExtractionOf L rStepCode (rStepCorrector RField)
-              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
-              (A.run (answer σ)))} : ℝ) ≤
-            ε * (Fintype.card (Block (ZMod Q) 12 4)).factorial →
-          (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
-            ¬ R.IsHistory (A.run (answer σ)) (R.idealExtractionOf L rStepCode
-              (rStepCorrector RField)
-              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
-              (A.run (answer σ)))} : ℝ) ≤
-            (((rIdealError (bound .light) (bound .refresh)
-              (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) + ε) *
-              (Fintype.card (Block (ZMod Q) 12 4)).factorial
+  AtDeployed V1RIdealSoundAt
 
-theorem v1RIdealSound : V1RIdealSound := by
-  intro params seed circuits B T lays words hR X R L A n hA hn bound hb
-  have sound := fun kind => rIdealStep_sound 9 nine_children params seed circuits B T lays words
-    (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind
-  have ranged := rIdealStep_ranged 9 nine_children params seed circuits B T lays words
-  have h := rIdeal_sound 9 nine_children params seed circuits B T _ lays words L sound ranged A
-    hA hn bound hb
-  exact ⟨h.1, h.2, fun ε hcol => rIdeal_history 9 nine_children params seed circuits B T _ lays
-    words L sound ranged A hA hn bound hb hcol⟩
+theorem v1RIdealSound : V1RIdealSound := fun _ _ =>
+  v1RIdealSoundAt _ _ _
 
-/-- **The ideal final verifier of variant R with 9 children accepts the honest prover on every
-function on the sponge's states**, so on every permutation. Take any parameter list, seed and
-tags, and a block that fits the ideal circuits with its spans from row 314,309 and column
-330,810. For every valid run of fewer than `q` steps and every function `O`, the ideal final
-verifier accepts on `O` the honest prover's claim with its certificates, at every bound that is
-at least each kind's number of refresh folds among the run's `n − 1` folds.
-
-The honest prover's certificates are those of the compiled step's completeness on `O`, chosen
-among the accepted ones that exist (`VariantR.certifier`), and the opening that a refresh
-circuit holds is chosen among the exported statement's openings; neither is an algorithm. No
-hypothesis is left on a step circuit, a fold, a certificate or a system's degree.
-
-The binder `circuits` is not read: the instance is the same at any two values of it
-(`rSteps_circuits`). -/
-def V1RIdealComplete : Prop :=
-  ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-    (B : Block Q 4) (T : V1Tags) (spans : List Span) (words : Slots (List ℕ)),
+/-- The statement of `V1RIdealComplete` at a parameter list, a seed and any five tags. -/
+def V1RIdealCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
     RStepFits 314309 330810 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words
@@ -349,31 +345,41 @@ def V1RIdealComplete : Prop :=
         R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
           R.proveIdeal (X.prover lat) (R.certifier O rStepCode) L O z0 ωs⟩
 
-theorem v1RIdealComplete : V1RIdealComplete :=
-  fun params seed circuits B T spans words fits O lat z0 ωs valid short bound hbound =>
+theorem v1RIdealCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealCompleteAt params seed T :=
+  fun circuits B spans words fits O lat z0 ωs valid short bound hbound =>
     (rScheme_run 9 nine_children params seed circuits B T _ (rIdealLays spans) words
       Params.TwoSlot.fits_nine O lat _
       (rIdealStep_complete 9 nine_children params seed circuits B T
         (rIdeal_refresh params seed circuits B T).2 (rIdeal_refresh params seed circuits B T).1
         (by norm_num) (by norm_num) spans words fits O) z0 ωs valid short).2 bound hbound
 
-/-- **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.**
-The reference block fits the ideal circuits on its `field` spans from row 314,309 and column
-330,810, and for every parameter list, seed, circuits, lane words and tags, every permutation `σ` of
-the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 9
-children accepts on `σ`, at the bound of `2^49` exported certificates a kind, the claim of the
-honest prover of `V1RIdealComplete` for a valid run of `n` steps, which the statement names with
-its initial state and witnesses, on every choice of lattice layouts. The prover's certificates
-are chosen among those that exist. `tests.V1R.TwoSlotRHonest` states the same for the prover as a function, with
-the number of certificates it exports, and gives an adversary of `V1RIdealSound` within its
-query bound.
+/-- **The ideal final verifier of variant R with 9 children accepts the honest prover on every
+function on the sponge's states**, so on every permutation. Take any parameter list and seed, with
+the certificate tags of the list (`rCertTags`), and a block that fits the ideal circuits with its
+spans from row 314,309 and column 330,810. For every valid run of fewer than `q` steps and every
+function `O`, the ideal final verifier accepts on `O` the honest prover's claim with its
+certificates, at every bound that is at least each kind's number of refresh folds among the run's `n
+− 1` folds.
+
+The honest prover's certificates are those of the compiled step's completeness on `O`, chosen
+among the accepted ones that exist (`VariantR.certifier`), and the opening that a refresh
+circuit holds is chosen among the exported statement's openings; neither is an algorithm. No
+hypothesis is left on a step circuit, a fold, a certificate or a system's degree.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
-def V1RIdealNonVacuous : Prop :=
+def V1RIdealComplete : Prop :=
+  AtDeployed V1RIdealCompleteAt
+
+theorem v1RIdealComplete : V1RIdealComplete := fun _ _ =>
+  v1RIdealCompleteAt _ _ _
+
+/-- The statement of `V1RIdealNonVacuous` at a parameter list, a seed and any five tags. -/
+def V1RIdealNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   RStepFits 314309 330810 chainApp.block chainApp.block.fields ∧
-    ∀ (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-      (words : Slots (List ℕ)) (T : V1Tags) (σ : Perm (Block (ZMod Q) 12 4)) (n : ℕ),
+    ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+      (words : Slots (List ℕ)) (σ : Perm (Block (ZMod Q) 12 4)) (n : ℕ),
       n ≤ 65 * 2 ^ 49 →
       let X := rSteps 9 nine_children params seed circuits chainApp.block T
         (rIdealSides 9 params seed circuits chainApp.block T)
@@ -388,18 +394,38 @@ def V1RIdealNonVacuous : Prop :=
           R.IdealAccepts σ (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             R.proveIdeal (X.prover lat) (R.certifier σ rStepCode) L σ z0 ωs⟩
 
-theorem v1RIdealNonVacuous : V1RIdealNonVacuous := by
-  refine ⟨rIdealFits_chain, fun params seed circuits words T σ n hn => ?_⟩
+theorem v1RIdealNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealNonVacuousAt params seed T := by
+  refine ⟨rIdealFits_chain, fun circuits words σ n hn => ?_⟩
   obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
     (rScheme 9 nine_children params seed circuits chainApp.block T
       (rIdealSides 9 params seed circuits chainApp.block T) (rIdealLays chainApp.block.fields)
       words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
   have hq : n < Q := lt_of_le_of_lt hn (by rw [Params.v1Modulus_eq]; norm_num)
-  have h := fun lat => v1RIdealComplete params seed circuits chainApp.block T chainApp.block.fields words
+  have h := fun lat => v1RIdealCompleteAt params seed T circuits chainApp.block chainApp.block.fields words
     rIdealFits_chain σ
     lat (fun _ => 0) ωs hrun
     (hlen ▸ hq) (fun _ => 2 ^ 49) fun kind => refreshCount_run kind (hlen ▸ hn)
   exact ⟨_, ωs, hlen, hrun, h⟩
+
+/-- **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.** The
+reference block fits the ideal circuits on its `field` spans from row 314,309 and column 330,810,
+and for every parameter list, seed, circuits and lane words, with the certificate tags of the list
+(`rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal
+final verifier of variant R with 9 children accepts on `σ`, at the bound of `2^49` exported
+certificates a kind, the claim of the honest prover of `V1RIdealComplete` for a valid run of `n`
+steps, which the statement names with its initial state and witnesses, on every choice of lattice
+layouts. The prover's certificates are chosen among those that exist. `tests.V1R.TwoSlotRHonest`
+states the same for the prover as a function, with the number of certificates it exports, and gives
+an adversary of `V1RIdealSound` within its query bound.
+
+The binder `circuits` is not read: the instance is the same at any two values of it
+(`rSteps_circuits`). -/
+def V1RIdealNonVacuous : Prop :=
+  AtDeployed V1RIdealNonVacuousAt
+
+theorem v1RIdealNonVacuous : V1RIdealNonVacuous := fun _ _ =>
+  v1RIdealNonVacuousAt _ _ _
 
 example (params : List ℕ) (seed : List UInt8)
     (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (words : Slots (List ℕ)) (T : V1Tags)
@@ -414,8 +440,8 @@ example (params : List ℕ) (seed : List UInt8)
             (rIdealSides 9 params seed circuits chainApp.block T)
             (rIdealLays chainApp.block.fields) words).IdealFinal)))
     (n : ℕ) (hA : A.QueryBound n) (hn : n ≤ 2 ^ 64) : True :=
-  (fun _ => trivial) (v1RIdealSound params seed circuits chainApp.block T
-    (rIdealLays chainApp.block.fields) words v1RIdealNonVacuous.1.1 A n hA hn (fun _ => 2 ^ 49)
+  (fun _ => trivial) (v1RIdealSoundAt params seed T circuits chainApp.block
+    (rIdealLays chainApp.block.fields) words rIdealFits_chain.1 A n hA hn (fun _ => 2 ^ 49)
     fun _ => le_rfl)
 
 end ProtogaLattice.Tests.TwoSlotRIdealRun
@@ -426,6 +452,9 @@ end ProtogaLattice.Tests.TwoSlotRIdealRun
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealStep_ranged
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealStep_complete
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.rIdealFits_chain
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealSoundAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealSound
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealCompleteAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealComplete
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealNonVacuousAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealNonVacuous

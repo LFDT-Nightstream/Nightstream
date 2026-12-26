@@ -5,6 +5,7 @@ import ProtogaLattice.Proofs.Circuits.Gadgets.Tower4
 import ProtogaLattice.Proofs.Circuits.Assembly.ChainApp
 import tests.V1.AccumulationCompiledSound
 import tests.V1R.AccumulationStepR
+import tests.V1R.CertTagsR
 import tests.Meta.AxiomAudit
 
 /-!

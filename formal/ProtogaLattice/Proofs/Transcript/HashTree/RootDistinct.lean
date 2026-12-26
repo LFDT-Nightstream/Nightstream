@@ -2,7 +2,7 @@ import ProtogaLattice.Proofs.Transcript.HashTree.RootSensitive
 import ProtogaLattice.Proofs.Transcript.Code.Extract
 
 /-!
-# Every leaf call and every node call of a commitment is counted
+# A commitment's leaf calls and node calls, counted once for each content
 
 `SpongeTree.card_le_of_computes_roots_on` (`Proofs.Transcript.HashTree.RootSensitive`) needs an
 oracle on which the calls of the roots are distinct. This module builds one from the trees'

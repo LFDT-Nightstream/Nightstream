@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 632 targets in 96 test modules.
-- 605 depend on: choice, Quot.sound, propext.
+- 634 targets in 96 test modules.
+- 607 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -124,6 +124,7 @@ These targets have no test theorem closing them without additional premises.
 - `CertTagsR.AtDeployed` (tests.V1R.CertTagsR)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRVerifier.RKeyedVerifierCalls` (tests.V1R.TwoSlotRVerifier)
+- `TwoSlotRVerifier.RKeyedVerifierTerms` (tests.V1R.TwoSlotRVerifier)
 - `TwoSlotRVerifier.RProofSize` (tests.V1R.TwoSlotRVerifier)
 - `TwoSlotRVerifier.RVerifierCalls` (tests.V1R.TwoSlotRVerifier)
 
@@ -151,6 +152,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRSteps.RStepFits.mono` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), hr (LE.le), hc (LE.le)`.
 - `TwoSlotRVerifier.rKeyedVerifierCalls_of` states `TwoSlotRVerifier.RKeyedVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
+- `TwoSlotRVerifier.rKeyedVerifierTerms_of` states `TwoSlotRVerifier.RKeyedVerifierTerms` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
 - `TwoSlotRVerifier.rProofSize_of` states `TwoSlotRVerifier.RProofSize` given `hK (LT.lt), hbound (Eq)`.
 - `TwoSlotRVerifier.rVerifierCalls_of` states `TwoSlotRVerifier.RVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
@@ -1273,6 +1275,8 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `V1RKeyedVerifierCalls` | `v1RKeyedVerifierCalls` | choice, Quot.sound, propext |  | `dfa6c9e56fbe29f8` | **One deployed final verification of variant R with 9 children, its key computed, makes at most 129,153,736 permutation calls and the key's**: `RKeyedVerifierCalls` at the total of `V1RVerifierCalls`. |
 | `V1RKeyedVerifierCallsTen` | `v1RKeyedVerifierCallsTen` | choice, Quot.sound, propext |  | `56ddb0885361625b` | **One deployed final verification of variant R with 10 children, its key computed, makes at most 129,153,838 permutation calls and the key's**: `RKeyedVerifierCalls` at the total of `V1RVerifierCallsTen`. |
+| `V1RKeyedVerifierTerms` | `v1RKeyedVerifierTerms` | choice, Quot.sound, propext |  | `e8d5d7350aa137ea` | **One deployed final verification of variant R with 9 children, its key computed, makes at most 129,153,736 permutation calls and, for each kind, one for each 12 of 179 elements, three for each term of the kind's rows and the block's, and the kind's layout words, and one**: `RKeyedVerifierTerms` at the total of `V1RVerifierCalls`. |
+| `V1RKeyedVerifierTermsTen` | `v1RKeyedVerifierTermsTen` | choice, Quot.sound, propext |  | `e6643ca3a0fadd92` | **The same with 10 children, at 129,153,838**: `RKeyedVerifierTerms` at the total of `V1RVerifierCallsTen`. |
 | `V1RProofSize` | `v1RProofSize` | choice, Quot.sound, propext |  | `1083c6885003bf38` | **An accepted deployed final proof of variant R with 9 children holds at most 419,573,410 elements of `ℤ_q`**, whatever the number of steps. |
 | `V1RProofSizeTen` | `v1RProofSizeTen` | choice, Quot.sound, propext |  | `ad65d973477b8558` | **An accepted deployed final proof of variant R with 10 children holds at most 419,574,638 elements of `ℤ_q`**, whatever the number of steps. |
 | `V1RVerifierCalls` | `v1RVerifierCalls` | choice, Quot.sound, propext |  | `210471456adfb1ff` | **One deployed final verification of variant R with 9 children makes at most 129,153,736 permutation calls**, on every claim of any number of steps: `RVerifierCalls` with 1,093 calls for the last fold. |

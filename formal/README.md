@@ -1739,6 +1739,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Circuits/Assembly/`
 
 * [Bridge.lean](ProtogaLattice/Proofs/Circuits/Assembly/Bridge.lean): The bridge from a program's rows to v1's CCS
+* [CellBound.lean](ProtogaLattice/Proofs/Circuits/Assembly/CellBound.lean): A compiled CCS's words from the terms of its rows
 * [ChainApp.lean](ProtogaLattice/Proofs/Circuits/Assembly/ChainApp.lean): v1's reference application
 
 `ProtogaLattice/Proofs/Circuits/Gadgets/`
@@ -3189,6 +3190,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
 * [TwoSlotRKeyCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRKeyCalls.lean): Variant R: the key digest inside the final verifier's count
+* [TwoSlotRKeyTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRKeyTerms.lean): Variant R: the key digest's calls from the terms of the step circuits' rows
 * [TwoSlotRProverExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverExplicit.lean): Completeness of variant R for the honest prover as a function
 * [TwoSlotRProverQueries.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverQueries.lean): Variant R: the honest prover as a function, within a number of calls
 * [TwoSlotRSize.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSize.lean): Variant R: the certificate part of the deployed final proof, counted by its type

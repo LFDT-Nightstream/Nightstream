@@ -879,8 +879,8 @@ Open question 8 gives their cost, their effect and what remains.
 
 `src/tests/ct_timing.rs` is an ignored dudect test on the lane prover's kernels at `κ = 17`, all-zero
 against random inputs, in release: the commitment, the encoding, the digits at one lane, the scaled
-sums, `dot` and the twisted reads. It fails at `|t| ≥ 4.5`. Its header gives the method and the counts,
-and `PGL_CT_ROUNDS` overrides them. CI's `ct-timing` job runs it nightly and by manual dispatch, not on
+sums, `dot` and the twisted reads. It fails at `|t| ≥ 4.5`. Its header gives the method and the counts.
+CI's `ct-timing` job runs it nightly and by manual dispatch, not on
 a push, when the self-hosted runner is busiest. `timing/` holds the probes that locate a gap.
 
 Reading the release assembly for jumps that depend on a secret stays a manual step, on x86_64 and

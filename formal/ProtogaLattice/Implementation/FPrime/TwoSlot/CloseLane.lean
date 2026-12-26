@@ -24,6 +24,24 @@ their size.
 * `closeHashFC`, `closeStateFC`: the state hash of both running accumulators and the side
   state, equal to the lane's hash.
 * `closeKindFC`, `closeLaneFC`: **the closing lane**.
+
+## What the lane does not check
+
+The lane is one part of the clear final verifier of the direct close
+(`VariantR.DirectCloseAccepts`), and by itself it shows none of the following. The compression
+game of `Proofs.IVC.Scheme.TwoSlotRDirectCloseCompression` supplies each of them, and
+`VariantR.directCloseAccepts_of_checks` names the part that does.
+
+* The squeezed elements `draws` and the opened `leaves` are free inputs. The lane does not
+  compute the sponge that draws the positions, so it does not show that a position is the one
+  that the spot-check decider draws from the root, the claim and the message.
+* It does not show that an opened leaf is the symbol of the message's codeword at its position.
+* It does not check the accumulator's claim: neither the evaluation of the codeword nor the
+  bundled-system part.
+* It checks no step circuit, so no uncertified step's assignment.
+* It does not compare the last public input's output half with the state hash, and it has no
+  input for the step count, so it checks neither `n ≥ 1` nor `n < q`.
+* It does not check that the depths are within the cap.
 -/
 
 namespace ProtogaLattice.Exec.Circuit.TwoSlotStep

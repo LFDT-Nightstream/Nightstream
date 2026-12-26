@@ -28,6 +28,8 @@ prover of `Spec.IVC.Scheme.TwoSlotRDirectClose` is shown to be accepted by both 
 * `directClose_complete_explicit`, `directClose_ideal_complete_explicit`,
   `directClose_complete_poseidon`: **completeness for the honest prover as a function**, on
   every function `O`, with the certificates for the ideal verifier, and on DR-008's Poseidon2.
+* `directExportsWith_length`, `directClose_exports_explicit`: the honest prover hands the
+  ideal verifier one certificate for each refresh fold.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -426,6 +428,37 @@ theorem directClose_ideal_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (
       hnA)
     hcode hnA hwidth hlay hgood hD
     (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ωs valid short bound hbound
+
+/-- **`directExportsWith` of the honest certifier holds one certificate for each refresh
+fold**: under the hypotheses of `directClose_ideal_complete_explicit`, after a valid run of
+`n ≥ 1` steps with `n < q`, each kind's certificates are as many as the refresh folds of that
+kind among the run's `n − 1` folds. -/
+theorem directClose_exports_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M)
+    (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
+    (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)
+    (hcap : X.cap ≤ Params.TwoSlot.cap) (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K)
+    (lat : ∀ kind, X.Layout kind) (lay : (∀ k, R.Cert k) → ∀ kind, R.Layout kind)
+    (D : ∀ k, R.Cert k) (Good : ∀ k, R.Cert k → Prop)
+    (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
+    (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
+    (hsys : X.Compiles R.steps) (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (R.steps kind).step.degree)
+    (hnodes : ∀ kind, Function.Injective
+      fun j : Fin ((R.steps kind).step.roundDegree + 1) => (j.val : K))
+    (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (z0 : X.shape.State) (ω : X.shape.Witness) (ωs : List X.shape.Witness)
+    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (kind : CircuitKind) :
+    (R.directExportsWith (X.prover lat) (R.honestCertifier O C₀) lay D O z0 (ω :: ωs)
+      kind).length = refreshCount X.cap kind ((ω :: ωs).length - 1) :=
+  R.directExportsWith_length hb hsys
+    (R.honestCertifier_correct hcode (fun kind => by rw [hsys kind]; exact hdeg kind) hnodes hnF
+      hnA)
+    hwidth hlay hgood hD (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ω ωs valid
+    short kind
 
 /-- **Completeness of the clear direct close of variant R on DR-008's Poseidon2 for the honest
 prover as a function**: `directClose_complete_explicit` at `O := Duplex.poseidonZ q`, the

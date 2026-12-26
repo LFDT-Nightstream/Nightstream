@@ -48,6 +48,7 @@ import ProtogaLattice.Spec.IVC.Scheme.TwoSlotHonestLog
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotV1
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotRSlotCompression
 import ProtogaLattice.Spec.IVC.Scheme.DirectClose
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotRDirectClose
 import ProtogaLattice.Spec.Nebula.Memory.Setup
 import ProtogaLattice.Spec.Nebula.Memory.MemoryTrace
 import ProtogaLattice.Spec.Nebula.Memory.Records

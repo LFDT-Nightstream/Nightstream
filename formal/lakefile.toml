@@ -80,6 +80,7 @@ roots = [
   "tests.Meta.SystematicConsistencyAxioms",
   "tests.Meta.CloseConsistencyAxioms",
   "tests.Meta.WeightTableCostAxioms",
+  "tests.Meta.WeightStructureAxioms",
   "tests.Meta.CloseLaneAxioms",
   "tests.Meta.DirectCloseAxioms",
   "tests.Meta.TwoSlotIdealAxioms",

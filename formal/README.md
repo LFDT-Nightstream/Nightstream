@@ -1741,6 +1741,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Bridge.lean](ProtogaLattice/Proofs/Circuits/Assembly/Bridge.lean): The bridge from a program's rows to v1's CCS
 * [CellBound.lean](ProtogaLattice/Proofs/Circuits/Assembly/CellBound.lean): A compiled CCS's words from the terms of its rows
 * [ChainApp.lean](ProtogaLattice/Proofs/Circuits/Assembly/ChainApp.lean): v1's reference application
+* [ChainAppUnique.lean](ProtogaLattice/Proofs/Circuits/Assembly/ChainAppUnique.lean): The reference application has one witness a state
 
 `ProtogaLattice/Proofs/Circuits/Gadgets/`
 
@@ -3548,7 +3549,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Game.lean](ProtogaLattice/Proofs/Transcript/HashTree/Game.lean): The reader's error over a uniform permutation
 * [Reader.lean](ProtogaLattice/Proofs/Transcript/HashTree/Reader.lean): Reading a hash tree's leaves out of a trace of permutation queries
 * [Root.lean](ProtogaLattice/Proofs/Transcript/HashTree/Root.lean): Recomputing the root of a hash tree: its result, its calls and its trace
+* [RootCount.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootCount.lean): A commitment's leaf calls and node calls, counted
+* [RootDistinct.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootDistinct.lean): Every leaf call and every node call of a commitment is counted
 * [RootLower.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootLower.lean): How few calls compute a tree's root
+* [RootSensitive.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootSensitive.lean): A root is sensitive at every call it makes on a collision-free oracle
 * [Stable.lean](ProtogaLattice/Proofs/Transcript/HashTree/Stable.lean): The word under a root does not change once the root is fixed
 * [StableBound.lean](ProtogaLattice/Proofs/Transcript/HashTree/StableBound.lean): The word under a root is stable over a uniform permutation
 * [Unqueried.lean](ProtogaLattice/Proofs/Transcript/HashTree/Unqueried.lean): The reader on the adversary's queries alone
@@ -3955,6 +3959,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRCompleteAxioms.lean](tests/Meta/TwoSlotRCompleteAxioms.lean): Axiom audit for the completeness of variant R
 * [TwoSlotRGapsAxioms.lean](tests/Meta/TwoSlotRGapsAxioms.lean): Audit of variant R's counted final verifier, encoder-only code and commitment bounds
 * [TwoSlotRProverExplicitAxioms.lean](tests/Meta/TwoSlotRProverExplicitAxioms.lean): Audit of the explicit honest prover of variant R
+* [TwoSlotRResidualsAxioms.lean](tests/Meta/TwoSlotRResidualsAxioms.lean): Audit of variant R's honest run and commitment lower bounds
 * [TwoSlotRStatementAxioms.lean](tests/Meta/TwoSlotRStatementAxioms.lean): Audit of variant R's whole-verifier calls, proof size and honest prover's calls
 * [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds

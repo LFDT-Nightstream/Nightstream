@@ -377,11 +377,22 @@ def r_instance(room_at_2_19):
           f"fold proof, the refresh fold's transcript, against {fold_light} for a light fold"
           + lean("queryBound_foldM", "rFoldCalls", "refreshStepCalls_r", "rRefreshCalls_ten",
                  "laneStepCalls_r")
+          + "; with the key computed and not given, the same totals and (n - 1) // 12 + 1 "
+          "calls a kind for the parameter digest of n elements, 10 and the kind's constraint "
+          "system's words and its layout words, a term with no number for the reference block "
+          "because no theorem counts the nonzero entries of a step circuit's matrices"
+          + lean("V1RKeyedVerifierCalls", "V1RKeyedVerifierCallsTen",
+                 "queryBound_keyedVerifierM")
           + "; the bound counts calls and not the work between them: it leaves out the key's "
-          "derivation with SHAKE128, the lattice deciders on both slot witnesses, the parameter "
-          "digest inside the key, a Poseidon2 hash of each kind's whole constraint system with "
-          "no proved bound, the tags' derivation with SHAKE256, the fold verifier's sum-check "
-          "and recombination checks, the algebra between calls and the final comparisons")
+          "derivation with SHAKE128, the lattice deciders on both slot witnesses, the tags' "
+          "derivation with SHAKE256, the fold verifier's sum-check and recombination checks, "
+          "the algebra between calls and the final comparisons")
+    print("  the five capacities of a kind's certificate hashes differ from each other and from "
+          "the capacity of every hash that starts from a tag of two elements, by the hash's "
+          "index in the third capacity element, and each kind's transcript starts from its own "
+          "capacity, with the kind in the fourth; this is of the first state of each hash, the "
+          "tree capacities are shared by both kinds, and no row or column is added"
+          + lean("V1RTagSeparation", "rRefresh_sized"))
     print("  one certificate fails on at most (N + 5,922) * 2^-120 of the permutations at N "
           "queries" + lean("rCompiled_sound") + ", linear up to 2^123 queries"
           + lean("rSoundError_le_work", "rSoundError_exceeds"))
@@ -488,8 +499,8 @@ def r_instance(room_at_2_19):
           f"fresh tree and {zero_acc} in an accumulator's tree" + lean("V1RCommitZero")
           + "; a computation that returns, on every function and with forward queries only, "
           "the commitments to k words of n rows that all differ in their "
-          f"first {RATE} elements makes at least k * n calls when the tree's leaf and node tags "
-          "differ" + lean("V1RCommitLower", "le_of_computes_commits")
+          f"first {RATE} elements makes at least k * n calls at the deployed tags, where a "
+          "tree's leaf and node tags differ" + lean("V1RCommitLower", "le_of_computes_commits")
           + ", so 2^64 calls of such a computation return at most 2^39 such commitments of "
           "2^25 rows" + lean("rCommitReach")
           + "; this is not a bound on the adversaries of the ideal bound, which query a "
@@ -551,8 +562,8 @@ def r_instance(room_at_2_19):
     print("  no probability is proved for the deployed scheme; its knowledge soundness up to "
           "sponge collisions is the open proposition" + lean("two_slot_recursion_transfer")
           + ", which states it outright over a sampled seed and inherits nothing from the ideal "
-          "bound; its hypotheses hold together at the seed-keyed instance, which is "
-          "non-vacuity and no proof of it" + lean("V1RTransferPremises"))
+          "bound; its hypotheses hold together at the deployed instance, whose "
+          "parameter words end with the seed, which is non-vacuity and no proof of it" + lean("V1RTransferPremises"))
 
 
 def main():

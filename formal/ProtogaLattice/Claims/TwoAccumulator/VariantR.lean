@@ -604,10 +604,12 @@ accepts on DR-008's Poseidon2 permutation. It takes DR-008's sponge, a compiled 
 the verifier's block fits, equation systems with the dummy claim of `Z`'s system, and rows that
 fit with the block's.
 
-The one compiled step `Z` and its one set of tags serve both kinds: the certificate of a kind
-is `Z` read on that kind's system, and the verifier's block reads the system through the dummy
-claim alone, so a certificate that the block accepts for one kind it accepts for the other. The
-certificate is in the circuit's witness and in no digest. -/
+The one compiled step `Z` serves both kinds: the certificate of a kind is `Z` read on that
+kind's system at that kind's transcript tag (`kindTag`), and the verifier's block reads the
+system through the dummy claim alone. The block starts its transcript from the tag of the kind
+that the circuit's bit names, so its rows give acceptance by that kind's compiled verifier. Both
+kinds share `Z`'s tree capacities. The certificate is in the circuit's witness and in no
+digest. -/
 theorem variant_r_step_sound {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (NonSquare Params.v1Modulus r)]
     [Fact (TowerNonSquare Params.v1Modulus r)]
     (X : LaneTwoSlotIVC Params.v1Modulus r 64 M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t) (h8 : 4 + 4 < 2 ^ ℓz)

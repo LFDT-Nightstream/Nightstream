@@ -67,7 +67,8 @@ def directCloseDeciders (q : ℕ) [NeZero q] (params : List ℕ) (positions : �
   fun kind => ⟨directCloseRoot q params kind, positions⟩
 
 /-- **The positions that a spot-check decider of the direct close opens at v1**: the least
-number for which the bound of `tests.V1R.DirectCloseNumbers` is below `2^-54`. -/
+number for which the closed form of the bound in `tests.V1R.DirectCloseNumbers` is below
+`2^-54`. The step-error terms of that bound set the level, not the spot term. -/
 def directClosePositions : ℕ := 134
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

@@ -138,7 +138,8 @@ exported certificates a kind:
 * that share is below `2^-54`, and at `2^64` queries of the adversary the bound is above
   `2^-55` at every export bound. At 133 positions the bound at `2^49` exported certificates a
   kind is above `2^-54` (`rDirectError_values`): 134 is the least number of positions for which
-  this bound is below `2^-54`. These are values of the bound, and no attack is shown;
+  this closed form of the bound is below `2^-54`. These are values of the bound, and no attack
+  is shown;
 * for every `ε` that bounds the share on which the verifier accepts and the extractor returns
   such a collision, the share on which the verifier accepts and the extractor does not return
   the witnesses of a valid run is at most `rDirectError + ε`.
@@ -156,10 +157,11 @@ circuit, a compiled step or a system's degree.
 
 The final verifier does not run the last lattice fold and does not decide the lattice
 accumulators, and the statement has no hypothesis on them: the proof uses no property of the
-lattice fold. The lattice fold is verified inside every step circuit, and the uncertified
-steps' circuits are checked in the clear. The extractor is a function of the trace, and no
-bound on its running time is stated. Nothing here is zero knowledge: the final proof holds the
-assignments in the clear.
+lattice fold. Every step circuit runs the lattice fold's verifier, but an accumulator that is
+never decided binds nothing: nothing that the final verifier accepts depends on the lattice
+commitment. The uncertified steps' circuits are checked in the clear. The extractor is a
+function of the trace, and no bound on its running time is stated. Nothing here is zero
+knowledge: the final proof holds the assignments in the clear.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/

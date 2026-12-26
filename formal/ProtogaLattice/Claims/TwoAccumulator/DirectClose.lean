@@ -48,8 +48,10 @@ claim. No claim bounds its running time or the share on which it returns a colli
 The final verifier does not run the last lattice fold and decides no lattice accumulator. No
 hypothesis is on the lattice accumulators of the last running instance, on the soundness of the
 lattice fold, on the commitment key or on Module-SIS, and the outcome has no Module-SIS branch.
-A lattice fold is checked by the step circuit of the next step. DR-043's compression argument
-is the optional full check of the two lattice accumulators. -/
+The step circuit of the next step runs a lattice fold's verifier, but an accumulator that is
+never decided binds nothing: nothing that the final verifier accepts depends on the lattice
+commitment, and the security rests on the hash certificates and Poseidon2 alone. DR-043's
+compression argument is the optional full check of the two lattice accumulators. -/
 theorem direct_close_ideal_knowledge_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
     [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
     [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)

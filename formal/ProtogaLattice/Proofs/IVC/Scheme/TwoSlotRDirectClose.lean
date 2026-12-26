@@ -144,8 +144,9 @@ Scope. Collisions are outcomes, never excluded. The verifier reads every exporte
 so its work grows with the run: this is the scheme of the proof, not the deployed one, and
 `directCloseIdealAccepts_iff` needs the certificates as a hypothesis. Nothing is concluded of
 the lattice accumulators of the last running instance: the theorem has no hypothesis on them
-and the verifier decides none. A lattice fold is checked by the step circuit of the next step,
-and the extractor reads steps, not lattice witnesses. -/
+and the verifier decides none. The step circuit of the next step runs a lattice fold's
+verifier, which binds nothing while no accumulator is decided, and the extractor reads steps,
+not lattice witnesses. -/
 theorem directClose_knowledgeSound_trace {lay : ∀ kind, R.Layout kind}
     (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
     (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)

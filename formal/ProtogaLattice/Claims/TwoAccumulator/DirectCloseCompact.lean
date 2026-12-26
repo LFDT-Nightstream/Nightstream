@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompact
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactOutput
 import ProtogaLattice.Proofs.Accumulation.Hash.BundleRounds
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactComposed
 
 /-! # Two-slot IVC, variant R: the compact compression game of the direct close -/
 
@@ -117,6 +118,37 @@ theorem direct_close_compact_no_accumulator (S : R.DirectCloseCompact Ds Shown O
       (S.side (S.transcript f point m batch) ζ).claim = 0 ∧
       ∀ at', (S.side (S.transcript f point m batch) ζ).truth at' = 0 :=
   S.bad_of_no_accumulator f absent point m batch ζ
+
+open Classical ProtogaLattice.Compression.Game.Interaction ProtogaLattice.RoK.PermQuery
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep in
+/-- DR-045, section 9: the compact game and the ideal direct close in one experiment, over a
+uniform permutation and the verifier's coins. For a setup of the compact game on each
+permutation whose draws fit `ε`, and a bound `δ` on the share of the permutations on which the
+ideal direct close accepts a computation of at most `n` queries and its extractor fails: an
+experiment of at most `n` permutation queries that is a run of the state-restoration experiment
+of the game has `ExtractionFails` with probability at most `queries · ε + δ`. The event names
+the exported certificates, which the game does not bind. -/
+theorem direct_close_compact_composed_extraction [DecidableEq K] {Y : Type}
+    {lay : ∀ kind, R.Layout kind} {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {n : ℕ} {ε δ : ℝ}
+    (ideal : ∀ A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+        (R.DirectCloseIdealClaim Ds), A.QueryBound n →
+      (#{σ : Equiv.Perm (Block (ZMod q) rt cp) |
+        R.DirectCloseIdealAccepts Ds σ bound (A.run (answer σ)) ∧
+        ¬ R.IdealValid (A.run (answer σ)).1.statement (R.directExtractionOf Ds lay C₀ ec
+          ((logGame A (directCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+        δ * (Fintype.card (Block (ZMod q) rt cp)).factorial)
+    (S : ∀ σ : Equiv.Perm (Block (ZMod q) rt cp), R.DirectCloseCompact Ds Shown σ E)
+    (fits : ∀ σ, (S σ).Fits ε)
+    (res : Y → Option (Option (R.CloseTranscript Ds E)))
+    (claimOf : Y → R.DirectCloseIdealClaim Ds)
+    (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
+    (hI : I.QueryBound n) (queries : ℕ)
+    (plays : ∀ σ, Plays (answer σ) res I (restore (S σ).game queries [])) :
+    share (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ) I
+        (R.ExtractionFails lay C₀ ec bound res claimOf) ≤ queries * ε + δ :=
+  DirectCloseCompact.composed_extraction bound ideal S fits res claimOf I hI queries plays
 
 omit [NeZero q] in
 /-- DR-045, section 9: the bundled sum of a CCS has true rounds, with no hypothesis. For a CCS

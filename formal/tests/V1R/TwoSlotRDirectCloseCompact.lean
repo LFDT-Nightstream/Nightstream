@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompact
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactOutput
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactComposed
 import ProtogaLattice.Implementation.Folding.Merged.Computation.Verifier
 import ProtogaLattice.Proofs.Accumulation.Hash.BundleRounds
 import tests.V1R.TwoSlotRDirectCloseCompression
@@ -347,3 +348,4 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseCompact
 #audit_axioms ProtogaLattice.Exec.FqCCS.rowVal_toSystem
 #audit_axioms ProtogaLattice.Exec.FqCCS.length_le_longest
 #audit_axioms ProtogaLattice.Exec.FqCCS.bundle_roundTruth
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact.composed_extraction

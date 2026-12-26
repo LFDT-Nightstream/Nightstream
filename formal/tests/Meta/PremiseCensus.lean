@@ -725,6 +725,7 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_knowledge
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_composed
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_composed_real
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_composed_extraction
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_complete
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_no_accumulator
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_bundle_rounds

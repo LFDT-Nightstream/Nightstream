@@ -637,6 +637,20 @@ Every limitation of variant R, once, with the Lean name that shows it or the ope
 
 **Variant L's collision item is degenerate.** `OpenSecurity.two_slot_sponge_collision` of variant L is stated for a fixed instance with no seed. A machine that holds one collision in its control wins on every tape, so the proposition can hold only for profiles that allow no such machine, and no theorem says which those are.
 
+### Compressed slot check, variant R
+
+[TwoAccumulator/SlotCompression.lean](TwoAccumulator/SlotCompression.lean) puts DR-028's compression argument in place of the two lattice slot witnesses of variant R's final proof (DR-043). It is one argument with a running claim and a table for each slot.
+
+- `TwoAccumulator.slot_final_check_relation` states what the two-slot final check asks of each slot witness: the opening under the key, the linear equation at the accumulator's carried point, which is in the quadratic extension, and the infinity norm at most `limit K d` at the slot's depth d, exactly.
+- `TwoAccumulator.slot_bound_by_depth` gives the bound, (K + 1 + d) · 128, at most 9,600 for at most 10 children at a depth of at most 64. At the cap it is 9,472 with 9 children and 9,600 with 10 (`V1RSlotCompression`, `V1RSlotCompressionTen`).
+- `TwoAccumulator.slot_compression_knowledge_ideal` bounds by Q · ε, with ideal Akita openings, the probability that a prover with Q queries makes the verifier accept a running instance whose slices of W fail the two-slot final check.
+- `TwoAccumulator.slot_compression_knowledge` gives Q · ε + εAkita with Akita's openings, under DR-028's `AkitaKnowledge` stated for this game as the hypothesis `akita`.
+- `TwoAccumulator.slot_compression_accepts_witnessed` shows that a claim accepted by `VariantR.CompressedAccepts` has slot witnesses with which `VariantR.RAccepts` accepts it, or holds a slot result that is `SlotForged`.
+- `TwoAccumulator.slot_compression_complete` is completeness at the level of the claims.
+- `TwoAccumulator.slot_compression_error` gives ε = 2^-121 at v1's shapes for a well-formed layout. DR-028's number `CompressLaneError` does not cover a slot's 2^26 cells and bound of up to 9,600.
+
+Limitations. The hypothesis `akita` is an assumption and εAkita has no number: Akita's extractor rewinds in the classical random-oracle model, so εAkita is a term of its own and no claim adds it to a count of permutation queries. `V1RIdealSound` does not read the lattice final check, so this argument is defence in depth and changes no probability proved of variant R. No claim says that the game accepts an honest prover, and none bounds the size of a compressed proof: the two witnesses that leave are 134,217,728 elements (`rSlotWitnessElems`), and the argument's bytes are not measured at this shape (DR-043, section 5).
+
 ### Executable refresh verifier
 
 [TwoAccumulator/RefreshVerifier.lean](TwoAccumulator/RefreshVerifier.lean) ties `laneRefreshFsVerify`, the verifier on proof bytes, to the refresh step.

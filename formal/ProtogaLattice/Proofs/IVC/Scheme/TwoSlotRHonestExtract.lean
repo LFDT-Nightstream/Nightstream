@@ -27,8 +27,9 @@ them has no failing check (`extractionWith_honest`).
   recomputing the fresh commitment of every state and kind of the trail.**
 * `idealExtractionOf_honest`: **off both kinds' bad events the extractor returns the honest
   run.**
-* `ideal_honest_trace`: **the permutations on which the extractor does not return the honest
-  run are at most an `idealError` share.**
+* `ideal_honest_trace`, `ideal_honest_explicit`: **the permutations on which the extractor
+  does not return the honest run are at most an `idealError` share**, and the same for the
+  prover `X.prover lat` with the certifier `honestCertifier`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -393,6 +394,79 @@ theorem ideal_honest_trace
   refine R.nodup_tailSet honest.tracks kind ?_
   rw [honest.schedule]
   exact hend kind
+
+open Classical in
+/-- **`ideal_honest_trace` for the honest prover as a function**, with the lattice prover
+`X.prover lat` and the certifier `honestCertifier`: under the hypotheses of
+`ideal_complete_explicit` with step circuits that ask nothing of the certificates they are
+given, the ideal final verifier accepts the honest claim on every permutation, so for an
+adversary of at most `Q` queries that returns that claim and whose trace holds the calls of
+recomputing the fresh commitments of the run's trail, the permutations on which the extractor
+returns anything but the run's own witnesses are at most `idealError` at
+`Q + idealCalls rt bound` queries times the number of permutations. -/
+theorem ideal_honest_explicit
+    {D : (Block (ZMod q) rt cp → Block (ZMod q) rt cp) → ∀ k, R.Cert k} (hq : q ≤ 2 ^ 64)
+    (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
+    (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)
+    (hcap : X.cap ≤ Params.TwoSlot.cap)
+    (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K) (lat : ∀ kind, X.Layout kind)
+    (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) fun _ _ => True)
+    (hsys : X.Compiles R.steps)
+    (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (R.steps kind).step.degree)
+    (hnodes : ∀ kind, Function.Injective
+      fun j : Fin ((R.steps kind).step.roundDegree + 1) => (j.val : K))
+    (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (hcapq : X.cap < q) (hread : ∀ kind, R.StepReadsWith kind (fun C => lay C kind) (rd kind))
+    {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfd : ∀ kind, 0 < (R.steps kind).fresh.digest)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
+    (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    {dist : ℕ} (hdist : HasDist (C₀.words : Set (Fin (2 ^ ν) → ZMod q)) dist)
+    (hrad : ∀ kind, (R.steps kind).step.radius < dist)
+    (ω : X.shape.Witness) (ωs : List X.shape.Witness)
+    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (hend : ∀ kind, (afterFolds X.cap ((ω :: ωs).length - 1)).depths.get kind +
+      (if kind = (afterFolds X.cap ((ω :: ωs).length - 1)).previous then 1 else 0) ≤ 1)
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount X.cap kind ((ω :: ωs).length - 1) ≤ bound kind)
+    (hclaim : ∀ σ : Perm (Block (ZMod q) rt cp),
+      A.run (answer σ) = ⟨(ω :: ωs).length, z0, (ω :: ωs).foldl R.scheme.step z0,
+        R.proveIdealWith (X.prover lat) (R.honestCertifier σ C₀) lay (D σ) σ z0 (ω :: ωs)⟩)
+    (hwarm : ∀ σ : Perm (Block (ZMod q) rt cp),
+      ∀ p ∈ R.trailWith (X.prover lat) (R.honestCertifier σ C₀) lay (D σ) σ z0 1
+        (R.firstWith (X.prover lat) lay (D σ) z0 ω) ωs,
+      ∀ kind, ∀ c ∈ ((R.steps kind).fresh.commitM (R.steps kind).freshHeight
+        (C₀.encodeRows (family _ ((R.tailSet p kind).map Prod.snd) 0))).trace σ,
+        ((Sum.inl c.1, c.2) : PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp) ∈
+          A.trace (answer σ)) :
+    (∀ σ : Perm (Block (ZMod q) rt cp), R.IdealAccepts σ bound (A.run (answer σ))) ∧
+    (#{σ : Perm (Block (ZMod q) rt cp) |
+        R.idealExtractionOf rd C₀ ec ((logGame A (idealClaimCheckM bound)).trace (answer σ))
+          (A.run (answer σ)) ≠ .history (ω :: ωs)} : ℝ) ≤
+      idealError R.steps rt roots err bound (Q + idealCalls R.steps rt bound) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial := by
+  have hacc : ∀ σ : Perm (Block (ZMod q) rt cp), R.IdealAccepts σ bound (A.run (answer σ)) :=
+    fun σ => by
+      rw [hclaim σ]
+      exact R.ideal_complete_explicit hq h5 hM hb Ch hC hT hcap fits lat lay (D σ)
+        (fun _ _ => True) hlay (fun _ _ _ => trivial) (fun _ => trivial) hsys C₀ hcode hdeg
+        hnodes hnF hnA hwidth z0 (ω :: ωs) valid short bound hbound
+  exact ⟨hacc, R.ideal_honest_trace (G := fun O => R.honestCertifier O C₀) hb hsys
+    (fun σ => R.honestCertifier_correct hcode (fun kind => by rw [hsys kind]; exact hdeg kind)
+      hnodes hnF hnA)
+    hwidth hlay (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) hcapq hread hstep hfl hfn
+    hal han hfd hfr had har hr hw hmid hnF hdist hrad ω ωs valid short hend hA bound hclaim
+    hwarm hacc⟩
 
 end Extract
 

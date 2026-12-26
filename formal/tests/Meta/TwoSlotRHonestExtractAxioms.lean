@@ -20,3 +20,4 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.exists_honest_adversary
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.idealExtractionOf_honest
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_honest_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_honest_explicit

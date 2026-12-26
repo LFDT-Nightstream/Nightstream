@@ -1,13 +1,15 @@
-import ProtogaLattice.Claims.Security.Open.Security
+import ProtogaLattice.Proofs.History.Extraction.Physical.RecursiveStage
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
+import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotRDirectClose
 
 /-!
-# Open security obligation of the direct close of variant R
+# The direct close of variant R: its open security obligation
 
 Decision record: `paper/decisions/DR-044-direct-close.md`.
 
 `two_slot_direct_close_transfer` is the obligation of variant R with the direct close as its
-final verifier. Knowledge soundness is proved for the ideal direct close alone, whose refresh
+final verifier. `Claims.OpenSecurity` exports it beside `two_slot_recursion_transfer`. Knowledge soundness is proved for the ideal direct close alone, whose refresh
 circuit checks no certificate and whose final verifier is given every exported certificate, in
 the random permutation model of the certificates and of the spot-check deciders
 (`VariantR.directClose_knowledgeSound_trace`). No probability is proved for the deployed step
@@ -21,7 +23,7 @@ of `two_slot_ideal_sponge_collision`: the direct close hashes the digests that t
 verifier with tail certificates hashes.
 -/
 
-namespace ProtogaLattice.Claims.OpenSecurity
+namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
 
 open ProtogaLattice.Protocols.IVC ProtogaLattice.Exec.IVC.AdaptiveFoldGame
 
@@ -122,4 +124,4 @@ def two_slot_direct_close_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : �
                     ∃ kind x y,
                       a = (R seed).expInput kind x ∧ b = (R seed).expInput kind y)))) A E ≤ ε
 
-end ProtogaLattice.Claims.OpenSecurity
+end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

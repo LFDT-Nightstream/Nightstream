@@ -10,6 +10,7 @@ import ProtogaLattice.Spec.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -88,6 +89,11 @@ the scheme's other hashes is not listed here: it is the condition `VariantR.Tags
 (`Spec.IVC.Scheme.TwoSlotRTags`), which `V1RTagSeparation`
 (`tests/V1R/TwoSlotRTagSeparation.lean`) proves at the v1 instance with its certificate tags.
 The cost of the ideal scheme's extractor is `OpenCost.two_slot_ideal_extractor`.
+
+`two_slot_direct_close_transfer` is the sibling of `two_slot_recursion_transfer` for DR-044's
+direct close, the final verifier with no tail certificate and no lattice witness. It is stated
+in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same seven hypotheses and the same
+experiment, and is unproved for every error below one.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -99,6 +105,7 @@ export Exec.IVC.AdaptiveFoldGame.FoldEvidence (adaptive_fold adaptive_evidence_r
 export Exec.IVC.AdaptiveFoldGame.PhysicalRecursiveStage (recursive_closure)
 export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_fold_tree_coverage two_slot_additive_fold_knowledge)
+export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_transfer)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to
 the specified depth. The attacker chooses the fitting block and statement after seeing setup. -/

@@ -1,6 +1,6 @@
 import tests.V1R.TwoSlotRTransferPremises
 import tests.V1R.TwoSlotRDirectClose
-import ProtogaLattice.Claims.Security.Open.DirectClose
+import ProtogaLattice.Claims.Security.Open.Security
 
 /-!
 # The direct close at v1: the deployed instance meets the hypotheses of its open proposition

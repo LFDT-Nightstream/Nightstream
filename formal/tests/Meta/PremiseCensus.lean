@@ -697,6 +697,14 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_certified_accepts_iff
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_step_sound
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_step_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_ideal_knowledge_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_ideal_history_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_ideal_accepts_iff
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_complete_explicit
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_ideal_complete_explicit
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_accepts_iff_verifier
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_verifier_calls
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_proof_size
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.covariance
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_law
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_single

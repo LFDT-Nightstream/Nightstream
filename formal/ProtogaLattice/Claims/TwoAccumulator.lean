@@ -2,6 +2,7 @@ import ProtogaLattice.Claims.TwoAccumulator.AccumulationStep
 import ProtogaLattice.Claims.TwoAccumulator.Certificate
 import ProtogaLattice.Claims.TwoAccumulator.Chain
 import ProtogaLattice.Claims.TwoAccumulator.Coverage
+import ProtogaLattice.Claims.TwoAccumulator.DirectClose
 import ProtogaLattice.Claims.TwoAccumulator.FoldKnowledge
 import ProtogaLattice.Claims.TwoAccumulator.Instance
 import ProtogaLattice.Claims.TwoAccumulator.LongRun

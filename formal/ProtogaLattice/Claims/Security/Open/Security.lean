@@ -239,7 +239,9 @@ with `w = 0` every two different inputs of the state hash collide, and an extrac
 prints two of them is right on every seed. `V1RTransferPremises`
 (`tests/V1R/TwoSlotRTransferPremises.lean`) proves that the seven hypotheses hold together at
 the deployed v1 instance, which its seed keys, with one `err` for all seeds, so the proposition
-is not empty there.
+is not empty there. `V1RTransferGives` in the same file adds that at that instance the
+proposition holds exactly when its conclusion does, and writes the conclusion out as
+`V1RDeployedKnowledgeSound`.
 That is a fact about the hypotheses. It does not prove the proposition and nothing assumes it.
 
 This is the standard heuristic step of recursive proof composition. It cannot be proved in the

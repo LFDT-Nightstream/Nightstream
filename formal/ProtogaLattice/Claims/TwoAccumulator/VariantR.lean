@@ -358,7 +358,14 @@ tag, cost two more starting accumulators and certificates, so a run of 66 steps 
 10 the honest claim of a run of 66 steps is the
 output of an adversary of at most 6,644,395,846,137 queries that the ideal final verifier
 accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
-`V1RIdealHonestExtractsTen`). -/
+`V1RIdealHonestExtractsTen`). That run is the only valid run of 66 steps from its initial state,
+so a run that the extractor returns for this adversary is that run itself; the outcome may still
+be a collision of a fixed sponge (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`).
+
+From below, a computation that returns the commitments to `k` words of `n` rows on every
+function makes every call of every row's hash and one call for every node above a row, when the
+rows differ from each other and from the zero row in their first `r` elements
+(`SpongeTree.le_of_computes_commits_all`, `V1RCommitLowerAll`). -/
 theorem variant_r_honest_queries {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
     {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)

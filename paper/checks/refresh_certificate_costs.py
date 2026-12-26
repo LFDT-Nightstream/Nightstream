@@ -498,6 +498,17 @@ def r_instance(room_at_2_19):
     word_rows = 2**25
     assert word_rows <= ARITY**height and word_rows == 33_554_432
     reach = 2**64 // word_rows
+
+    def nodes_above(rows):
+        return sum(-(-rows // ARITY**(level + 1)) for level in range(height))
+
+    all_fresh = leaf_hash_fresh * word_rows + nodes_above(word_rows)
+    all_acc = leaf_hash_acc * word_rows + nodes_above(word_rows)
+    all_fresh_full = leaf_hash_fresh * ARITY**height + nodes_above(ARITY**height)
+    all_acc_full = leaf_hash_acc * ARITY**height + nodes_above(ARITY**height)
+    assert (all_fresh, all_acc) == (218_103_818, 50_331_658)
+    assert (all_fresh_full, all_acc_full) == (fresh, decider)
+    assert 2**200 * ((ARITY**(height + 1) - 1) // (ARITY - 1)) * (leaf_hash_fresh + 1) + 3 <= Q**4
     assert reach == 2**39 and (reach + 1) * word_rows > 2**64
     assert word_rows < decider < honest
     print(f"  the commitment to the zero word of any length within {zero_fresh} calls in the "
@@ -508,6 +519,11 @@ def r_instance(room_at_2_19):
           "tree's leaf and node tags differ" + lean("V1RCommitLower", "le_of_computes_commits")
           + ", so 2^64 calls of such a computation return at most 2^39 such commitments of "
           "2^25 rows" + lean("rCommitReach")
+          + f"; when the rows also differ from the zero row in their first {RATE} elements "
+          "and k <= 2^200 it makes every call of every row's hash and one call for every "
+          f"node above a row, {all_fresh_full:,} and {all_acc_full:,} a word of 3^16 rows, "
+          f"the counts of commitM, and {all_fresh:,} and {all_acc:,} a word of 2^25 rows"
+          + lean("V1RCommitLowerAll", "rCommitLowerAll_values", "le_of_computes_commits_all")
           + "; this is not a bound on the adversaries of the ideal bound, which query a "
           "permutation in both directions and need a share of the permutations only; no "
           "theorem bounds the certificates of an accepted claim, and the 2^49 a kind of "

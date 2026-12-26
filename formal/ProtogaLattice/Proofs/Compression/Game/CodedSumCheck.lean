@@ -25,8 +25,9 @@ The bad set of a draw is the set of roots of the decoded polynomial minus the tr
 * `codedSumcheck`, `codedSumcheck_ends`, `codedSumcheck_avoids`, `codedSumcheck_densityLe`:
   the verifier; an end extends the point by the rounds; on a path that avoids the bad sets a
   false claim ends in a false final claim; each draw has density at most `d / |K|`.
-* `RoundTruth.zero`, `RoundTruth.add`, `RoundTruth.const_mul`, `RoundTruth.mono`: true rounds
-  of a zero sum, of a sum of two sums and of a multiple, and at a larger degree.
+* `RoundTruth.zero`, `RoundTruth.add`, `RoundTruth.const_mul`, `RoundTruth.sum`,
+  `RoundTruth.mono`: true rounds of a zero sum, of a sum of two sums, of a multiple and of a
+  finite sum, and at a larger degree.
 * `padTruth`, `padRound`, `roundTruth_pad`: **a sum over fewer variables as a sum over more.**
   The summand does not read the later variables, so each later round is a constant.
 * `mapCoeffs`, `RoundTruth.restrict`: **true rounds over a field `K`, read through a linear
@@ -258,17 +259,17 @@ section Truth
 variable {K : Type} [Field K]
 
 /-- The zero sum has the zero round polynomials. -/
-theorem RoundTruth.zero (d bound : ℕ) :
+theorem _root_.ProtogaLattice.Compression.Lib.RoundTruth.zero (d bound : ℕ) :
     RoundTruth (K := K) d bound (fun _ => 0) (fun _ => 0) :=
   ⟨fun _ _ => by simp, fun _ _ => by simp, fun _ _ _ => by simp⟩
 
 /-- True rounds at a degree are true rounds at a larger one. -/
-theorem RoundTruth.mono {d d' bound : ℕ} {truth : List K → K} {round : List K → K[X]}
+theorem _root_.ProtogaLattice.Compression.Lib.RoundTruth.mono {d d' bound : ℕ} {truth : List K → K} {round : List K → K[X]}
     (h : RoundTruth d bound truth round) (le : d ≤ d') : RoundTruth d' bound truth round :=
   ⟨fun point inside => (h.degree point inside).trans le, h.halves, h.binds⟩
 
 /-- The true rounds of a sum of two sums. -/
-theorem RoundTruth.add {d bound : ℕ} {truth truth' : List K → K} {round round' : List K → K[X]}
+theorem _root_.ProtogaLattice.Compression.Lib.RoundTruth.add {d bound : ℕ} {truth truth' : List K → K} {round round' : List K → K[X]}
     (h : RoundTruth d bound truth round) (h' : RoundTruth d bound truth' round') :
     RoundTruth d bound (fun point => truth point + truth' point)
       (fun point => round point + round' point) where
@@ -281,7 +282,7 @@ theorem RoundTruth.add {d bound : ℕ} {truth truth' : List K → K} {round roun
     rw [eval_add, h.binds point c inside, h'.binds point c inside]
 
 /-- The true rounds of a multiple of a sum. -/
-theorem RoundTruth.const_mul {d bound : ℕ} {truth : List K → K} {round : List K → K[X]}
+theorem _root_.ProtogaLattice.Compression.Lib.RoundTruth.const_mul {d bound : ℕ} {truth : List K → K} {round : List K → K[X]}
     (h : RoundTruth d bound truth round) (a : K) :
     RoundTruth d bound (fun point => a * truth point) (fun point => C a * round point) where
   degree point inside := (natDegree_C_mul_le _ _).trans (h.degree point inside)
@@ -290,6 +291,20 @@ theorem RoundTruth.const_mul {d bound : ℕ} {truth : List K → K} {round : Lis
     rw [← mul_add, h.halves point inside]
   binds point c inside := by
     rw [eval_mul, eval_C, h.binds point c inside]
+
+/-- The true rounds of a finite sum of sums. -/
+theorem _root_.ProtogaLattice.Compression.Lib.RoundTruth.sum {ι : Type} (s : Finset ι)
+    {d bound : ℕ} {truth : ι → List K → K} {round : ι → List K → K[X]}
+    (h : ∀ i ∈ s, RoundTruth d bound (truth i) (round i)) :
+    RoundTruth d bound (fun point => ∑ i ∈ s, truth i point)
+      (fun point => ∑ i ∈ s, round i point) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using RoundTruth.zero (K := K) d bound
+  | insert a s absent ih =>
+    simp only [Finset.sum_insert absent]
+    exact (h a (Finset.mem_insert_self a s)).add
+      (ih fun i inside => h i (Finset.mem_insert_of_mem inside))
 
 /-- A sum over `r` variables as a sum over `n`: the partial sum at a point is that of the first
 `r` coordinates, once for each value of the variables that remain past them. -/
@@ -372,7 +387,7 @@ theorem mapCoeffs_eval (ψ : K →ₗ[E] E) (p : K[X]) (c : E) :
     map_smul, smul_eq_mul, mul_comm]
 
 /-- **True rounds over `K`, read through a linear form to `E` at points of `E`.** -/
-theorem RoundTruth.restrict {d bound : ℕ} {truth : List K → K} {round : List K → K[X]}
+theorem _root_.ProtogaLattice.Compression.Lib.RoundTruth.restrict {d bound : ℕ} {truth : List K → K} {round : List K → K[X]}
     (h : RoundTruth d bound truth round) (ψ : K →ₗ[E] E) :
     RoundTruth d bound (fun point : List E => ψ (truth (embed point)))
       (fun point : List E => mapCoeffs ψ (round (embed point))) where

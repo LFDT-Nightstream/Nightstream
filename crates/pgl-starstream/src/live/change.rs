@@ -427,3 +427,7 @@ mod tests {
         assert_eq!(words[7].get(), 0x1f1e1d1c);
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/create_history.rs"]
+mod create_history;

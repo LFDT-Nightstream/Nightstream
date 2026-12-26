@@ -1531,6 +1531,78 @@ python3 -B vectors/starstream_check.py --emit
 python3 vectors/manifest.py
 ```
 
+## Three Starstream creates with two folds
+
+[The create history](starstream/create_history/) runs the Automatic benchmark's
+`authorized_amount.create()` three times. Each invocation has a coordinator,
+a UTXO and an interleaving step. Each lane starts with zero history. The
+second invocation folds the first assignment, the third folds the second,
+and one kind-15 proof covers all three running accumulators and their last
+fresh assignments.
+
+The live emitter checks that all three calls match [create.bin](starstream/create.bin)
+with its proof removed, and that the witnesses and circuits match byte for
+byte. The fixture stores the identical input once. Each call starts with its
+own initial memory. Only the history and IVC state carry across calls. The
+three calls repeat one transaction ID. For distinct ledger outpoints, use
+[the change fixture](#three-starstream-change-spends-dr-039).
+
+| Artifact | Producer | Contents |
+| --- | --- | --- |
+| `input.json.xz` | Starstream | Transaction digest, statement, geometry, layout, images, witness columns and operation slots in coordinator, UTXO, interleaving order |
+| `rows.json.xz` | Starstream | Shared WASM application rows and interleaving rows. Each row contains three affine forms, each a constant and pairs of column and coefficient. |
+| `parameters.json` | Rust | History circuit parameter digests and application input widths |
+| `messages.bin` | Rust | Per lane, two pairs of an 8,704-byte commitment and a 5,952-byte fold message, then the last fresh commitment. The joint compression argument follows the three lanes. |
+| `history.json.xz` | Lean | Replayed operation slots, terminal RAM and application words, initial and terminal roots, and all nine history states |
+| `folds.json.xz` | Lean | Input and output hashes, challenges, all 1,978 accumulator words and their digest at each fold, three final fresh output hashes and the opening session |
+| `joint.bin` | Lean | Complete 195,686-byte joint proof assembled from the computed accumulators and states, fresh commitments and canonical compression argument |
+
+[The Lean emitter](../formal/scripts/create_history.lean) checks all 1,901,608
+application rows across the three captured lanes, reads the outputs from
+the rows linking auxiliary columns to the state, and checks the operation
+bits against reference memory. It computes the roots and history from the
+images, application words and proofless transaction digest. For the v1
+lane verifier with the original parameter digest, the public link rows
+suffice for the fold check as specified by
+[VerifierCompact.check_fold](../formal/ProtogaLattice/Implementation/Folding/Lane/Verifier/Compact/Verifier.lean).
+Lean starts from the initial accumulator, checks six folds, replays the
+compression transcript and encodes the proof. Starstream supplies the
+execution witness and Rust supplies the prover messages. Rust checks the
+terminal equations and Akita opening.
+
+[Python](create_history_check.py) independently recomputes the registered
+boundaries, histories, fold challenges, accumulators, state hashes and
+joint prefix. It compares the opening session with the four words recorded
+from Rust's verifier. [Rust](../crates/pgl-starstream/tests/unit/create_history.rs)
+rebuilds the three-step runs, checks each intermediate state and compares
+its fold outputs and verified joint proof with Lean's files.
+
+Run from Nightstream. Omit `--emit` to regenerate in a temporary directory
+and check the committed outputs without writing them.
+
+```sh
+python3 -B vectors/create_history_check.py --emit
+python3 vectors/manifest.py
+cargo test --locked --release -p pgl-starstream --lib create_history_matches_lean -- --ignored
+```
+
+To reproduce the raw inputs, use the [patched Starstream checkout](../crates/pgl-starstream/live/README.md#build-the-integration).
+The capture test creates new files in `Starstream/starstream-ledger` and
+refuses to overwrite them. From the parent of the two repositories, run
+
+```sh
+(cd Starstream && cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::history::emit_create_history -- --ignored --exact)
+(cd Starstream/starstream-ledger && xz -k -6 input.json rows.json)
+cp Starstream/starstream-ledger/{input,rows}.json.xz Nightstream/vectors/starstream/create_history/
+cd Nightstream
+cargo test --locked --release -p pgl-starstream --lib export_create_history_inputs -- --ignored --nocapture
+```
+
+The exporter prints a new temporary directory. Copy its `parameters.json`
+and `messages.bin` into `vectors/starstream/create_history/`, then run
+the Lean and Rust checks above. Use `python3 vectors/manifest.py --write`
+after reviewing any intentional changes to the artifacts.
+
 ## Three Starstream change spends (DR-039)
 
 [The live emitter and verifier](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)

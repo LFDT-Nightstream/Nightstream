@@ -32,7 +32,9 @@ The [IVC prover](../../protogalattice/src/lifecycle/run.rs) keeps the latest
 assignment fresh. A continuous three-step lane has two folds before
 compression. Each benchmark capture starts a new transaction and new lanes.
 The cold create and two warm creates check the same [golden transaction](../../../vectors/README.md#starstream-create-golden-transcript-dr-038)
-independently.
+independently. The [two-fold golden vector](../../../vectors/README.md#three-starstream-creates-with-two-folds)
+uses the same three-lane capture in a continuous history. Lean computes the
+expected fold results and assembles the joint proof that Rust must reproduce.
 
 Use public traces and images only. The proof includes final RAM. The ledger
 rebuilds WASM programs and entry states from trusted inputs. The benchmark derives

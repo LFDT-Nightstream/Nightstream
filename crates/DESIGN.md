@@ -733,6 +733,13 @@ resolving the storage setter. Each WASM role uses the registered 181-row
 geometry. The 20 active interleaving rows fit one 32-row batch. The original
 create benchmark keeps its 16-row batch.
 
+The [create history test](pgl-starstream/tests/unit/create_history.rs) uses
+the same history transition for three independent calls to the benchmark.
+Each call resets application memory. The test finishes the one- and two-step
+prefixes to obtain the fold messages, then checks the three-step run against
+[Lean’s trace and joint proof](../vectors/README.md#three-starstream-creates-with-two-folds).
+This keeps the diagnostic data out of the live prover API.
+
 ## Compact lane packages (DR-035)
 
 Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. Each package's public-parameter digest binds the regenerated circuit and layout.

@@ -79,6 +79,7 @@ roots = [
   "tests.Meta.CoordinateClaimAxioms",
   "tests.Meta.SystematicConsistencyAxioms",
   "tests.Meta.CloseConsistencyAxioms",
+  "tests.Meta.CloseConsistencyV1Axioms",
   "tests.Meta.WeightTableCostAxioms",
   "tests.Meta.WeightStructureAxioms",
   "tests.Meta.CloseLaneAxioms",

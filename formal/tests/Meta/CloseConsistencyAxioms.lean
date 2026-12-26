@@ -13,4 +13,3 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.jointAccepting_density_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.jointExceptions_density_le
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.jointClaim_of_accepts
-#audit_axioms ProtogaLattice.Protocols.HashAccumulation.joint_v1_error_lt

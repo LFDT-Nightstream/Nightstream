@@ -32,8 +32,6 @@ batching challenge `γ` of `E` are drawn, for a subfield `E` of `K`. The check i
   fraction `(κ + t + 1) / |E|`.
 * `jointClaim_of_accepts`: outside `jointExceptions`, a set of that density, acceptance gives the
   claim.
-* `joint_v1_error_lt`: with `|E| = q^2` at v1, `κ = 21` and `t = 140`, the fraction is below
-  `2^(−120)`.
 -/
 
 namespace ProtogaLattice.Protocols.HashAccumulation
@@ -245,11 +243,5 @@ theorem jointClaim_of_accepts {ρ : Fin κ → E} {γ : E}
   exact hx ⟨mem_univ _, hacc⟩
 
 end Forms
-
-/-- At v1 the challenge field has `q^2` elements. With `κ = 21` and `t = 140` the error of the
-check is below `2^(−120)`. -/
-theorem joint_v1_error_lt :
-    ((21 + 140 + 1 : ℕ) : ℚ) / ((2 ^ 64 - 59 : ℚ) ^ 2) < 1 / 2 ^ 120 := by
-  norm_num
 
 end ProtogaLattice.Protocols.HashAccumulation

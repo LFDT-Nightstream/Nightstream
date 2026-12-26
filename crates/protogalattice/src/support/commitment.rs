@@ -352,11 +352,6 @@ impl CommitKey {
             .is_some_and(|(a, b)| Arc::ptr_eq(&a.evaluations, &b.evaluations))
     }
 
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn probe_key_words(&self) -> Option<(&Arc<Vec<u64>>, usize)> {
-        let shared = self.shared.as_ref()?;
-        Some((shared.words(), shared.blocks))
-    }
     #[cfg(all(feature = "prover", feature = "compress"))]
     pub(crate) fn prepared(&self) -> Option<RwLockReadGuard<'_, PreparedColumns>> {
         Some(self.shared.as_ref()?.prepared())

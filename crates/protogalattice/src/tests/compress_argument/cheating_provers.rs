@@ -217,11 +217,11 @@ fn forged_key_part_with_honest_commitments_is_refused() {
     let forged_key_part = base.key_part + E::ONE;
     let (column, mut key_phase) = main.values(base.witness_value, &base.inverse_values, forged_key_part);
     let (row_point, scale) = row_point(challenges.omega).expect("row point");
-    let folded = key.fold_for_proof(challenges.omega).expect("fold key");
+    let folded = key.fold(challenges.omega);
     let uses = Uses::new(&layout, &challenges, &rho);
     let block_weights = key::block_weights(&uses);
     let key_rounds_count = LANE_VARS + layout.key_block_vars();
-    let full_values: Vec<E> = folded.as_ref().iter().map(|&v| key::extension(v)).collect();
+    let full_values: Vec<E> = folded.iter().map(|&v| key::extension(v)).collect();
     let full_weights: Vec<E> = block_weights
         .iter()
         .flat_map(|&b| uses.form.iter().map(move |&f| b * f))
@@ -242,7 +242,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
         .akita
         .open(
             [
-                (key.expanded().expect("expanded key").committed.clone(), &key_point, key_value),
+                (key.expanded().expect("expanded key").clone(), &key_point, key_value),
                 (committed.committed, &rho, base.witness_value),
                 (inverse_committed, &inverse_point(&layout, &rho, &column), inverse_value),
             ],
@@ -835,7 +835,7 @@ fn a_challenge_without_a_proof_gives_no_proof_and_no_acceptance() {
     let fresh_points: Vec<Vec<E>> = runs.iter().map(|run| rng.es(run.fresh_counts().rounds)).collect();
     let claims_of = compress::claims(&runs, &fresh_points);
     let outside = Fq::reduce(2177);
-    let folded = small_key().fold(rng.e()).unwrap();
+    let folded = small_key().fold(rng.e());
     let rho = rng.es(layout.witness_vars);
     let run = |tau: Fq, rng: &mut Rng| {
         let mut taus = [outside; 4];

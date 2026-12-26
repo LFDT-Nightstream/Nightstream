@@ -180,12 +180,7 @@ pub(crate) fn failed(error: impl core::fmt::Display) -> CompressError {
 /// Under fat LTO, Akita's NTT loops need more than rayon's default 2 MB stack.
 pub(crate) fn on_large_stacks<R: Send>(work: impl FnOnce() -> R + Send) -> R {
     static POOL: OnceLock<Option<ThreadPool>> = OnceLock::new();
-    let pool = POOL.get_or_init(|| {
-        let builder = ThreadPoolBuilder::new().stack_size(64 << 20);
-        let workers = std::env::var("PGL_AKITA_WORKERS").ok().and_then(|n| n.parse::<usize>().ok());
-        let builder = if let Some(n) = workers { builder.num_threads(n) } else { builder };
-        builder.build().ok()
-    });
+    let pool = POOL.get_or_init(|| ThreadPoolBuilder::new().stack_size(64 << 20).build().ok());
     match pool {
         Some(pool) => pool.install(work),
         None => work(),

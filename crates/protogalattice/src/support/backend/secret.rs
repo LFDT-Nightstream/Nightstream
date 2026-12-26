@@ -208,25 +208,6 @@ impl<T: Ring> Ring for Secret<T> {
 
 // --- The value-shaped operations, written branchless once ----------------------------------------
 
-#[derive(Default)]
-pub(crate) struct ResidualBits(u64);
-
-impl ResidualBits {
-    #[inline(always)]
-    pub(crate) fn include(&mut self, residual: Secret<Fq>) {
-        self.0 |= residual.0.get();
-    }
-
-    #[inline(always)]
-    pub(crate) fn include_bit(&mut self, value: Secret<Fq>) {
-        self.0 |= value.0.get() >> 1;
-    }
-
-    pub(crate) fn satisfied(self) -> Secret<Choice> {
-        Secret(self.0.ct_eq(&0))
-    }
-}
-
 impl Secret<Fq> {
     /// Apply the fixed-round native permutation without releasing any sponge lanes.
     pub(crate) fn permute_sponge(state: &mut [Self; pgl_hash::poseidon2::WIDTH]) {
@@ -474,13 +455,14 @@ impl Secret<BaseProduct> {
     }
 }
 
+#[cfg(feature = "compress")]
 #[derive(Clone, Copy, Default)]
 pub(crate) struct RangeProduct {
     lo: [u128; 2],
     carry: [u64; 2],
 }
+#[cfg(feature = "compress")]
 impl RangeProduct {
-    #[cfg(all(feature = "prover", feature = "compress"))]
     #[inline(always)]
     pub(crate) fn weight(h: E) -> [u64; 3] {
         [h.re.get(), h.im.get(), (h.im + h.im).get()]
@@ -509,147 +491,6 @@ impl Secret<RangeProduct> {
     }
     pub(crate) fn value(self) -> Secret<E> {
         self.0.value()
-    }
-}
-
-impl Secret<Rq> {
-    pub(crate) fn early_range_terms(rings: &[Self], signed: &[[i8; D]], hi: &[E], first_bind: bool, threads: usize) -> SecretVec<E> {
-        let (pairs, terms) = if first_bind { (D / 4, 4) } else { (D / 2, 1) };
-        let count = pairs * 2 * terms;
-        let work = |part: &mut SecretVec<E>, rows: core::ops::Range<usize>| {
-            let mut sums = [[0i128; 2]; D * 2];
-            for p in rows {
-                let digits = signed.get(p).map_or_else(|| rings[p].0.centred(), |row| row.map(i64::from));
-                let weight = [i128::from(hi[p].re.centre()), i128::from(hi[p].im.centre())];
-                if first_bind {
-                    for (d, sums) in digits.as_chunks::<4>().0.iter().zip(sums.as_chunks_mut::<8>().0.iter_mut()) {
-                        for (x, out) in (2..=3).zip(sums.as_chunks_mut::<4>().0.iter_mut()) {
-                            let u = d[0] + x * (d[2] - d[0]);
-                            let v = d[1] + x * (d[3] - d[1]) - u;
-                            for (sum, c) in out.iter_mut().zip([u * (u * u - 1), v * (3 * u * u - 1), 3 * u * v * v, v * v * v]) {
-                                sum[0] += i128::from(c) * weight[0];
-                                sum[1] += i128::from(c) * weight[1];
-                            }
-                        }
-                    }
-                } else {
-                    for (d, sums) in digits.as_chunks::<2>().0.iter().zip(sums.as_chunks_mut::<2>().0.iter_mut()) {
-                        for (x, sum) in (2..=3).zip(sums) {
-                            let u = d[0] + x * (d[1] - d[0]);
-                            let c = i128::from(u * (u * u - 1));
-                            sum[0] += c * weight[0];
-                            sum[1] += c * weight[1];
-                        }
-                    }
-                }
-            }
-            for (v, sum) in part.iter_mut().zip(sums) {
-                *v = *v + Secret(E { re: reduce_i128(sum[0]), im: reduce_i128(sum[1]) });
-            }
-        };
-        super::split(threads, rings.len().max(signed.len()), || SecretVec::zeros(count), work, crate::folding::claims::merged::prover::add)
-    }
-}
-
-pub(crate) struct WordDot<const N: usize> {
-    pub(crate) limbs: [[[i32; N]; 2]; 2],
-}
-impl<const N: usize> WordDot<N> {
-    pub(crate) fn new(weights: impl Fn(usize) -> [i64; 2]) -> Self {
-        Self {
-            limbs: core::array::from_fn(|a| {
-                [core::array::from_fn(|i| (weights(i)[a] as i32) ^ i32::MIN), core::array::from_fn(|i| (weights(i)[a] >> 32) as i32)]
-            }),
-        }
-    }
-    #[inline(always)]
-    pub(crate) fn dot(&self, c: &[i16; N]) -> [i128; 2] {
-        let bias = i128::from(c.iter().map(|&x| i32::from(x)).sum::<i32>()) << 31;
-        self.limbs.each_ref().map(|axis| {
-            let [lo, hi] = axis.each_ref().map(|w| c.iter().zip(w).map(|(&a, &b)| i64::from(a) * i64::from(b)).sum::<i64>());
-            (i128::from(hi) << 32) + i128::from(lo) + bias
-        })
-    }
-}
-#[inline(always)]
-pub(crate) fn one_bound(digits: &[i8; 64], x: i16) -> [i16; 64] {
-    let mut out = [0i16; 64];
-    for (d, terms) in digits.as_chunks::<4>().0.iter().zip(out.as_chunks_mut::<4>().0) {
-        let [a, b, c, d] = d.map(i16::from);
-        let u = a + x * (c - a);
-        let v = b + x * (d - b) - u;
-        let u2 = u * u;
-        let v2 = v * v;
-        *terms = [u * (u2 - 1), v * (3 * u2 - 1), 3 * u * v2, v * v2];
-    }
-    out
-}
-
-#[inline(always)]
-pub(crate) fn zero_bound(digits: &[i8; 64], x: i16) -> [i16; 32] {
-    core::array::from_fn(|j| {
-        let a = i16::from(digits[2 * j]);
-        let b = i16::from(digits[2 * j + 1]);
-        let u = a + x * (b - a);
-        u * (u * u - 1)
-    })
-}
-
-pub(crate) enum DigitLines {
-    First(Vec<WordDot<32>>),
-    Second(Vec<WordDot<64>>),
-}
-impl DigitLines {
-    pub(crate) fn prepare(lines: &crate::folding::claims::merged::prover::Lines) -> Option<Self> {
-        use crate::folding::claims::merged::prover::Lines;
-        fn centre(lo: u32, hi: u32) -> i64 {
-            Fq::reduce(u64::from(lo) | (u64::from(hi) << 32)).centre()
-        }
-        match lines {
-            Lines::Digits(v) if v.len() <= 5 => Some(Self::First(v.iter().map(|w| WordDot::new(|i| w[i])).collect())),
-            Lines::DigitsTernary(lines) => {
-                let points = (0..4)
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            if x < 2 {
-                                return [0; 2];
-                            }
-                            let k = x - 2;
-                            [centre(lines.re_lo[k][i], lines.re_hi[k][i]), centre(lines.im_lo[k][i], lines.im_hi[k][i])]
-                        })
-                    })
-                    .collect();
-                Some(Self::First(points))
-            }
-            Lines::OneBound { re_lo, re_hi, im_lo, im_hi, .. } => {
-                let points = (0..re_lo.len())
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            let (k, y) = (i % 4, i / 4);
-                            [centre(re_lo[x][k][y], re_hi[x][k][y]), centre(im_lo[x][k][y], im_hi[x][k][y])]
-                        })
-                    })
-                    .collect();
-                Some(Self::Second(points))
-            }
-            _ => None,
-        }
-    }
-    #[inline(always)]
-    pub(crate) fn evaluate(&self, digits: &[i8; D], out: &mut [Secret<E>]) {
-        let make = |[re, im]: [i128; 2]| Secret(E { re: reduce_i128(re), im: reduce_i128(im) });
-        match self {
-            Self::First(points) => {
-                for (x, (dst, weights)) in out.iter_mut().zip(points).enumerate() {
-                    *dst = if x < 2 { Secret::new(E::ZERO) } else { make(weights.dot(&zero_bound(digits, x as i16))) };
-                }
-            }
-            Self::Second(points) => {
-                for (x, (dst, weights)) in out.iter_mut().zip(points).enumerate() {
-                    *dst = make(weights.dot(&one_bound(digits, x as i16)));
-                }
-            }
-        }
     }
 }
 
@@ -728,13 +569,6 @@ impl ClaimScale for TernaryScaled {
 
 #[cfg(feature = "compress")]
 impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
-    pub(crate) fn add_public_product(
-        &mut self,
-        public: &pgl_arith::rq::evaluations::Evaluations,
-        secret: &Secret<pgl_arith::rq::evaluations::Evaluations>,
-    ) {
-        self.0.add(public, &secret.0);
-    }
     pub(crate) fn add_evaluations<const N: usize>(
         &mut self, mask: &mut Self, public: [&pgl_arith::rq::evaluations::Evaluations; N],
         masked_words: &[Secret<pgl_arith::rq::evaluations::Evaluations>; N], mask_words: &[Secret<pgl_arith::rq::evaluations::Evaluations>; N],
@@ -854,16 +688,6 @@ impl Secret<Rq> {
     pub fn from_coeffs(c: [Secret<Fq>; D]) -> Secret<Rq> {
         Secret(Rq::from_coeffs(c.map(|x| x.0)))
     }
-    pub(crate) fn add_scaled_coefficient(&mut self, slot: usize, witness: Secret<Fq>, scale: Fq) {
-        let value = &mut self.0.coeffs_mut()[slot];
-        if scale == Fq::ONE {
-            *value += witness.0;
-        } else if scale == -Fq::ONE {
-            *value -= witness.0;
-        } else {
-            *value += witness.0 * scale;
-        }
-    }
 
     /// Coefficient `i` (a structural index).
     pub fn coeff(&self, i: usize) -> Secret<Fq> {
@@ -921,10 +745,6 @@ impl Secret<Rq> {
         Secret(Rq::from_coeffs(sum.map(|s| Fq::from_i64(s.into()))))
     }
 
-    #[inline(always)]
-    pub(crate) fn from_signed(digits: &[i8; D]) -> Self {
-        Secret(Rq::from_coeffs(digits.map(|x| Fq::from_i64(i64::from(x)))))
-    }
     /// Round 0's range term of the merged sum-check on a digit element (Lean's
     /// `coord_roundZero`): at each point `x`, `out[x] = Σ_y NC(d_{2y} + x(d_{2y+1} − d_{2y})) · e_{x,y}`
     /// with `NC(v) = ∏_{|a| < b} (v − a)`, the digits `d = centre(self)` and `eq[x][y]` the centred
@@ -937,10 +757,7 @@ impl Secret<Rq> {
     /// `32 · 336 · 2^63 < 2^77`, so no step wraps. Branchless: `centre`, multiplications and
     /// additions, at public indices.
     pub(crate) fn range_round0(&self, b: usize, eq: &[[[i64; 2]; D / 2]], out: &mut [Secret<E>]) {
-        Self::range_signed_zero(&self.0.centred(), b, eq, out)
-    }
-    #[inline(always)]
-    pub(crate) fn range_signed_zero(d: &[i64; D], b: usize, eq: &[[[i64; 2]; D / 2]], out: &mut [Secret<E>]) {
+        let d = self.0.centred();
         if b == 2 {
             for (x, (o, line)) in out.iter_mut().zip(eq).enumerate() {
                 // The encoder emits ternary digits even when a source column overflows its span.
@@ -1137,10 +954,7 @@ impl Secret<Rq> {
     /// Bind the first two bits of each group of four ternary digits. Each signed coordinate sum
     /// has magnitude at most four times 2^63, within the signed reduction's bound.
     pub(crate) fn bind_four_digits(&self, weights: &[[i64; 2]; 4]) -> [Secret<E>; D / 4] {
-        Self::bind_signed_four(&self.0.centred(), weights)
-    }
-    #[inline(always)]
-    pub(crate) fn bind_signed_four(digits: &[i64; D], weights: &[[i64; 2]; 4]) -> [Secret<E>; D / 4] {
+        let digits = self.0.centred();
         core::array::from_fn(|i| {
             let mut sum = [0i128; 2];
             for (&digit, weight) in digits[4 * i..4 * i + 4].iter().zip(weights) {
@@ -1343,22 +1157,6 @@ impl<T: Copy + Default + Send> SecretVec<T> {
 }
 impl<T: Copy + Default> Drop for SecretVec<T> {
     fn drop(&mut self) {
-        #[cfg(feature = "std")]
-        if self.0.capacity().saturating_mul(core::mem::size_of::<T>()) >= 1024 * 1024 {
-            let flags = |name: &str| std::env::var_os(name).is_some();
-            let sample = flags("PGL_WIPE_PROFILE").then(std::time::Instant::now);
-            let (size, len, cap) = (core::mem::size_of::<T>(), self.0.len(), self.0.capacity());
-            if flags("PGL_SLICE_WIPE") {
-                self.0.as_mut_slice().zeroize();
-                self.0.spare_capacity_mut().zeroize();
-            } else {
-                self.0.zeroize();
-            }
-            if let Some(begin) = sample {
-                std::eprintln!("SCRUB element={size} len={len} capacity={cap} us={}", begin.elapsed().as_micros());
-            }
-            return;
-        }
         self.0.zeroize();
     }
 }

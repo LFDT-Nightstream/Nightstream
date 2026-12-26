@@ -44,11 +44,7 @@ impl Batch {
             ..Default::default()
         }))
         .map_err(|e| e.to_string())?;
-        let tile = std::env::var("PGL_PROBE_TILE")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .filter(|n| matches!(n, 1024 | 2048 | 4096))
-            .unwrap_or(2048);
+        let tile = 2048;
         let operands = 2 * witnesses;
         let shader = device.create_shader_module(g::ShaderModuleDescriptor {
             label: Some("PGL masked commitment"),

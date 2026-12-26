@@ -8,10 +8,8 @@
 //! the honest prover's words make every row of the step block and of the close hold, and the run's
 //! claim passes `whole_run_checks`. With the store's value changed and every word rebuilt from it,
 //! the step block still holds and the close fails a product equation.
-//!
-//! `PGL_MEMORY_SMALL` names the directory that holds both commands' `step/` and `close/`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use pgl_testvec::Value;
 use protogalattice::{AppShape, CloseWords, FinalScan, Fq, IvcRun, LeanBlock, MemoryGeometry, MemoryPlan, OpRecords, OpSlot, PackageError, RunStep, RunWitness, RunWords, ScanSlot, Span, WholeRunClaim, whole_run_checks};
@@ -53,9 +51,8 @@ fn total(v: &Value) -> usize {
     v.as_array().map_or_else(|| num(v), |sizes| sizes.iter().map(num).sum())
 }
 
-/// Lean's Small block `kind`, `step` or `close`, from `PGL_MEMORY_SMALL`, with its metadata.
 fn small(kind: &str) -> (Value, LeanBlock) {
-    let dir = PathBuf::from(std::env::var("PGL_MEMORY_SMALL").expect("PGL_MEMORY_SMALL names the Small blocks' directory")).join(kind);
+    let dir = pgl_testvec::memory_run_dir("small").join(kind);
     let meta: Value = String::from_utf8(read(&dir, &format!("{kind}_small.json"))).expect("UTF-8").parse().expect("JSON");
     assert_eq!(meta["schema"].as_str(), Some(format!("pgl-vectors/memory_run/{kind}/v1").as_str()), "{kind}: the schema");
     assert_eq!(geometry(&meta), SMALL, "{kind}: Small's geometry");
@@ -82,7 +79,7 @@ fn small(kind: &str) -> (Value, LeanBlock) {
 }
 
 #[test]
-#[ignore = "reads Lean's Small step and close blocks from the directory PGL_MEMORY_SMALL names"]
+#[ignore = "reads Lean's Small step and close blocks from target/memory/small"]
 fn memory_run_small_is_leans() {
     for (kind, own_columns, used_rows) in SIZES {
         let (meta, block) = small(kind);
@@ -137,7 +134,7 @@ fn final_memory(rom: &[u32], ram: &[u32], ops: &[OpSlot]) -> Vec<ScanSlot> {
 }
 
 #[test]
-#[ignore = "reads Lean's Small step and close blocks from the directory PGL_MEMORY_SMALL names"]
+#[ignore = "reads Lean's Small step and close blocks from target/memory/small"]
 fn memory_run_small_rows_hold() {
     let rom: Vec<u32> = (0..1 << SMALL.r).collect();
     let ram = vec![0; 1 << SMALL.mu];

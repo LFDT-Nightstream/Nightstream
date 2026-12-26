@@ -42,15 +42,13 @@
 //! in their secret inputs: no branch, index or early exit may depend on a secret value.
 
 mod cpu;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-mod metal_probe;
 #[cfg(test)]
 pub(crate) use cpu::commit_blinded;
 pub(crate) use cpu::{CpuWitness, chunks, split};
 mod secret;
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub(crate) use secret::BaseProduct;
-#[cfg(feature = "prover")]
+#[cfg(feature = "compress")]
 pub(crate) use secret::RangeProduct;
 
 use alloc::boxed::Box;
@@ -324,9 +322,6 @@ impl<'a> LaneInputs<'a> {
 /// One step on the lane cube's job: its inputs and the run's resident witness `w₀`, lent for the
 /// step.
 pub struct LaneJob<'a> {
-    pub(crate) prepared_rows: Option<Vec<crate::folding::MatrixRows>>,
-    pub(crate) signed: &'a [i8],
-    pub(crate) projected: bool,
     pub(crate) encoding: Option<(&'a Witness, Secret<Fq>)>,
     inputs: LaneInputs<'a>,
     w0: &'a mut (dyn ResidentWitness + 'static),
@@ -486,7 +481,7 @@ pub(crate) fn lane_job<'a>(
         used_rows: setup.used_rows(),
         live: setup.live_elements(),
     };
-    Ok(LaneJob { prepared_rows: None, inputs, w0, signed: &[], projected: false, encoding: None })
+    Ok(LaneJob { inputs, w0, encoding: None })
 }
 
 /// Load a final check on the lane cube into `backend`: the accumulator's whole carried point and
@@ -508,7 +503,3 @@ pub(crate) fn open_lane_decide<'a>(
     let inputs = LaneDecideInputs { shape, private: setup.private_matrices(), columns: setup.columns(), owners: setup.owners(), layout: setup.layout(), key: setup.key(), point, slack, used_rows: setup.used_rows() };
     backend.open_lane_decide(LaneDecideJob { inputs, w })
 }
-
-pub(crate) use secret::DigitLines;
-
-pub(crate) use secret::ResidualBits;

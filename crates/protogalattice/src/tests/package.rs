@@ -205,33 +205,6 @@ fn row_check_sums_a_rows_cells_out_of_order() {
     assert_eq!(package(vec![cell(2, one)]).assignment(&[]), Err(PackageError::Row { row: 0 }), "the lowest failing row");
 }
 
-#[test]
-fn initial_package_matches_assignment_and_first_rejected_row() {
-    let meta = pgl_testvec::lane_package_meta();
-    let package = super::lane_ivc::lane_v1();
-    let wire = words(&package_file(&meta, "assignment"));
-    let offset = 1 + 2 * package.state_width();
-    let input: Vec<_> = wire[offset..offset + package.inputs()].iter().map(|&v| Fq::from_canonical(v).unwrap()).collect();
-    let head = crate::lifecycle::slot_head(package.state_width());
-    let end = head + 3 * package.state_width();
-    let cache = std::sync::OnceLock::new();
-    let run = |v: &[Fq]| package.initial_assignment(&cache, v, head, end);
-    let expected = package.assignment(&input).unwrap();
-    assert_eq!(run(&input).unwrap(), expected);
-    for i in [0, 1, 2 * package.state_width(), head - 1, head, end - 1, end, input.len() - 1] {
-        let mut changed = input.clone();
-        changed[i] += Fq::ONE;
-        assert_eq!(run(&changed), package.assignment(&changed), "input {i}");
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        if std::env::var_os("PGL_FIXED_COMMIT_TILES").is_some() {
-            let public = 2 * package.state_width();
-            assert_eq!(cache.get().unwrap().covers_slot(&changed, public, head, end), i < public || (head..end).contains(&i));
-        }
-    }
-    assert_eq!(run(&input[1..]), package.assignment(&input[1..]));
-    assert_eq!(run(&input).unwrap(), expected);
-}
-
 /// A block of state width 1 and one private word: local columns `1`, `z_i`, `z_{i+1}`, the word,
 /// then the program's one column, in a batch that starts at column 4.
 fn load_block(program: &[u64]) -> Result<LeanBlock, PackageError> {

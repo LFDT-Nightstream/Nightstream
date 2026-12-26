@@ -11,17 +11,10 @@
 //! **Provenance.** Every `load` first checks the file's SHA-256 against `vectors/MANIFEST.sha256`
 //! (written by `vectors/manifest.py`). A file missing from the manifest, or with another hash, is
 //! a test failure naming the file: a stale or hand-edited vector cannot pass silently.
-//!
-//! `PGL_VECTORS` overrides the directory. The default is the repository's `vectors/`: the nearest
-//! `vectors/MANIFEST.sha256` at or above the crate being run, from the `CARGO_MANIFEST_DIR` that
-//! cargo sets when it runs a test or a binary (`<repo>/crates/<crate>`, or `<repo>/fuzz` under
-//! `cargo run` and `cargo fuzz`). This crate's own `CARGO_MANIFEST_DIR`, fixed when it was
-//! compiled, is only the fallback: a build reused from another checkout, as CI's shared cache
-//! does, would otherwise read that checkout's vectors.
 #![forbid(unsafe_code)]
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 pub use serde_json::Value;
@@ -75,15 +68,28 @@ pub struct RawTerm {
     pub mats: Vec<u32>,
 }
 
+fn repository_root() -> PathBuf {
+    let cwd = std::env::current_dir().expect("test working directory");
+    cwd.ancestors()
+        .chain(Path::new(env!("CARGO_MANIFEST_DIR")).ancestors())
+        .find(|dir| dir.join("vectors/MANIFEST.sha256").is_file())
+        .expect("test checkout with vectors/MANIFEST.sha256")
+        .to_owned()
+}
+
+/// The checkout's manifest-backed test vectors.
 pub fn vectors_dir() -> PathBuf {
-    std::env::var_os("PGL_VECTORS").map(PathBuf::from).unwrap_or_else(|| {
-        let crate_dir = std::env::var_os("CARGO_MANIFEST_DIR").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")), PathBuf::from);
-        crate_dir
-            .ancestors()
-            .map(|dir| dir.join("vectors"))
-            .find(|vectors| vectors.join("MANIFEST.sha256").is_file())
-            .unwrap_or_else(|| panic!("no vectors/MANIFEST.sha256 at or above {}", crate_dir.display()))
-    })
+    repository_root().join("vectors")
+}
+
+/// The directory where `pgl-memory-run` writes a geometry's step and close blocks.
+pub fn memory_run_dir(geometry: &str) -> PathBuf {
+    repository_root().join("target/memory").join(geometry)
+}
+
+/// The transaction exports prepared according to `crates/pgl-starstream/export/FORMAT.md`.
+pub fn starstream_export_dir() -> PathBuf {
+    repository_root().join("target/starstream/export")
 }
 
 /// `MANIFEST.sha256`: `<hex sha256>  <relative path>` per line.

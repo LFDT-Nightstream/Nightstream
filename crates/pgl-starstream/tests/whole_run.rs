@@ -11,26 +11,6 @@
 //! under v1's pinned verification key, as a node verifies it (`compress`), so they take the seed of
 //! Lean's golden assembly, the pinned key's (`seed`).
 //!
-//! The tests read the export at `PGL_STARSTREAM_EXPORT` (H7a's `export/`: a directory a
-//! transaction, `create/`, `spend/`, `counter/`, `micro/`, `medium/` and `large/`, each with its
-//! `transaction.json` and a directory a run, `export/FORMAT.md`) and Lean's blocks of each geometry
-//! at `PGL_MEMORY_<NAME>`, `PGL_MEMORY_MICRO` to `PGL_MEMORY_LARGE` and `PGL_MEMORY_INTERLEAVING`,
-//! each a directory holding the `step/` and `close/` of `pgl-memory-run` (`vectors/README.md`):
-//!
-//! ```sh
-//! lake exe pgl-memory-run step small 47 DIR 1
-//! lake exe pgl-memory-run close small 47 DIR
-//! lake exe pgl-memory-run step interleaving 32 DIR 8
-//! lake exe pgl-memory-run close interleaving 32 DIR
-//! ```
-//!
-//! with `micro`, `medium` and `large` as Small, 47 state words and a step block of one step. They
-//! are not in `vectors/` (Small's is about a gigabyte). Each test runs only on request and fails,
-//! naming the variable, when one of its variables is unset. In release, one test a process, under
-//! `/usr/bin/time -l` for the peak:
-//!
-//! `PGL_MEMORY_SMALL=<dir> PGL_MEMORY_INTERLEAVING=<dir> PGL_STARSTREAM_EXPORT=<h7>/export cargo test --release -p pgl-starstream --test whole_run -- --ignored --nocapture --test-threads 1 wasm_small`
-//!
 //! One flow a run (`prove_run`), of either kind, on one circuit a geometry and its step block's `n`
 //! (`runs_of`), which the transactions run too:
 //!
@@ -65,11 +45,6 @@
 //!   and Large transactions' `Coord(1)` on their size's circuit and their interleaving the same
 //!   way, and each one's root changed is refused. Every phase prints its time and the 1-minute
 //!   load.
-//!
-//! With `PGL_COMPRESS_PHASES` set, the compression's prover and verifier print each phase's time
-//! and the Unix time at its end to stderr (`compress::Phases`), and `compress` prints the Unix
-//! time at the end of each of its own phases, so a sampler of the process's memory reads against
-//! them (DR-030's unit H10).
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -83,17 +58,6 @@ use serde_json::Value;
 /// The words of the run's carry (Lean `runVector`'s 23): a step's words hold its carry in at 0 and
 /// its carry out at `CARRY`.
 const CARRY: usize = 23;
-
-/// The directory the variable `var` names. `test` runs only on request, so an unset variable fails
-/// it.
-fn env_dir(var: &str, test: &str) -> PathBuf {
-    std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| panic!("{var} is unset: {test} reads its fixture from the directory it names (this file's module comment)"))
-}
-
-/// The variable that names the directory of Lean's blocks of the geometry `name`.
-fn memory_var(name: &str) -> String {
-    format!("PGL_MEMORY_{}", name.to_uppercase())
-}
 
 /// The 1-minute load average (`sysctl -n vm.loadavg`), for the timings' labels.
 fn load() -> String {
@@ -115,7 +79,7 @@ fn num(v: &Value) -> usize {
 }
 
 fn read(dir: &Path, name: &str) -> Vec<u8> {
-    std::fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
+    std::fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{}: {e}", dir.join(name).display()))
 }
 
 /// Read and convert the run whose export directories are under `dir`, timed, named by its
@@ -217,11 +181,12 @@ fn block_of(dir: &Path, meta: &Value, kind: &str, words: usize) -> LeanBlock {
     LeanBlock::from_bytes(&file("ccs"), &file("witness"), &file("next"), words, &spans(&meta[kind])).expect("Lean's block loads")
 }
 
-/// Lean's blocks of the geometry `name` under `dir` on their spans, as `live::packages` loads them:
+/// Lean's blocks of the geometry `name` on their spans:
 /// `step/step_<name>.json` and `close/close_<name>.json`, each beside its block's files, timed. The
 /// step block's words are its steps' chained (`RunWords.chainCount`) and the close block's the
 /// final memory's and the final state's (`CloseWords.count`).
-fn memory_blocks(dir: &Path, name: &str) -> Lean {
+fn memory_blocks(name: &str) -> Lean {
+    let dir = pgl_testvec::memory_run_dir(name);
     let t = Instant::now();
     let (step_dir, close_dir) = (dir.join("step"), dir.join("close"));
     let meta: Value = serde_json::from_slice(&read(&step_dir, &format!("step_{name}.json"))).expect("the step block's metadata");
@@ -655,27 +620,19 @@ fn steps_of(name: &str) -> usize {
     }
 }
 
-/// Lean's blocks of the geometry `name` from `dir`, the step block of the steps `steps_of` gives,
-/// and the circuits of `block`, a run's rows, joined to it.
-fn circuit_of(test: &str, name: &str, dir: &Path, block: Block) -> (Lean, Circuit) {
-    let lean = memory_blocks(dir, name);
+fn circuit_of(test: &str, name: &str, block: Block) -> (Lean, Circuit) {
+    let lean = memory_blocks(name);
     assert_eq!(lean.n, steps_of(name), "{name}: Lean's step block of {} steps", steps_of(name));
     let c = circuit(test, block, &lean);
     (lean, c)
 }
 
-/// The export's runs `runs`, each its transaction, its run's directory and its statement's steps
-/// and final timestamp, all of one kind at the geometry `name`, each proved whole as one IVC step a
-/// block of `n` steps with its close, then compressed, on one circuit, a run's rows joined to
-/// Lean's step block of the geometry from `PGL_MEMORY_<NAME>` (Starstream's circuit is one a size).
-/// `counts` checks the first run's conversion. Every phase prints its time and the 1-minute load.
 fn runs_of(test: &str, name: &str, kind: Kind, runs: &[(&str, &str, (u64, u64))], counts: impl FnOnce(&Run, &Block)) {
-    let root = env_dir("PGL_STARSTREAM_EXPORT", test);
-    let lean_dir = env_dir(&memory_var(name), test);
+    let root = pgl_testvec::starstream_export_dir();
     let dirs: Vec<(&str, PathBuf, (u64, u64))> = runs.iter().map(|&(tx, run, statement)| (tx, run_dir(&root, tx, run), statement)).collect();
     let (first, block) = convert(&dirs[0].1);
     counts(&first, &block);
-    let (lean, c) = circuit_of(test, name, &lean_dir, block);
+    let (lean, c) = circuit_of(test, name, block);
     let cpu = Cpu::default();
     let mut first = Some(first);
     for (tx, dir, (steps, final_ts)) in &dirs {
@@ -694,7 +651,7 @@ fn runs_of(test: &str, name: &str, kind: Kind, runs: &[(&str, &str, (u64, u64))]
 /// unreferenced private words, the S-boxes, and the 403,200 slot words the rows read, offsets 0 to
 /// 46 of every slot and the written value of 4,704.
 #[test]
-#[ignore = "two setups, twelve steps, eight folds and four compressions at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's Small blocks (PGL_MEMORY_SMALL): run in release"]
+#[ignore = "two setups, twelve steps, eight folds and four compressions at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn wasm_small() {
     let runs = [("create", "wasm3_utxo0_small", (1, 854)), ("create", "wasm1_coord1_small", (1, 191)), ("counter", "wasm3_utxo0_small", (3, 7_542)), ("counter", "wasm1_coord1_small", (3, 8_109))];
     runs_of("wasm_small", "small", Kind::Wasm, &runs, |run, block| {
@@ -711,7 +668,7 @@ fn wasm_small() {
 /// state words. The circuit's counts are the converter's, its bits the export's bit rows less their
 /// repeats and its S-boxes those of the export's application rows (H7a's checker, `h7-check`).
 #[test]
-#[ignore = "two setups, four steps, two folds and a compression at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's Micro blocks (PGL_MEMORY_MICRO): run in release"]
+#[ignore = "two setups, four steps, two folds and a compression at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn wasm_micro() {
     runs_of("wasm_micro", "micro", Kind::Wasm, &[("micro", "wasm1_coord1_micro", (3, 8_327))], |run, block| {
         let s = block.stats();
@@ -730,7 +687,7 @@ fn wasm_micro() {
 /// export's bit rows less their repeats and its S-boxes those of the export's application rows
 /// (H7a's checker, `h7-check`).
 #[test]
-#[ignore = "two setups, three steps, two folds and a compression at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's Medium blocks (PGL_MEMORY_MEDIUM): run in release"]
+#[ignore = "two setups, three steps, two folds and a compression at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn wasm_medium() {
     runs_of("wasm_medium", "medium", Kind::Wasm, &[("medium", "wasm1_coord1_medium", (2, 76))], |run, block| medium_large_counts(run, block, 76));
 }
@@ -740,7 +697,7 @@ fn wasm_medium() {
 /// (`large_transaction_prove_and_verify`), a step an IVC step on Lean's Large step block of one
 /// step and 47 state words (`pgl-memory-run step large 47 DIR 1`), as Medium.
 #[test]
-#[ignore = "two setups, five steps, two folds and a compression at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's Large blocks (PGL_MEMORY_LARGE): run in release"]
+#[ignore = "two setups, five steps, two folds and a compression at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn wasm_large() {
     runs_of("wasm_large", "large", Kind::Wasm, &[("large", "wasm1_coord1_large", (4, 76))], |run, block| medium_large_counts(run, block, 77));
 }
@@ -762,7 +719,7 @@ fn medium_large_counts(run: &Run, block: &Block, per_slot: usize) {
 /// steps with its 164 active ports on the first and the other 7 padding, and the counter
 /// transaction's, 16 steps of 160 packed rows and 96 of padding (read from the export).
 #[test]
-#[ignore = "two setups, five steps, four folds and two compressions on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's interleaving blocks (PGL_MEMORY_INTERLEAVING): run in release"]
+#[ignore = "two setups, five steps, four folds and two compressions on the exported traces and Lean blocks, run in release"]
 fn interleaving() {
     runs_of("interleaving", "interleaving", Kind::Interleaving, &[("create", "interleaving", (8, 164)), ("counter", "interleaving", (16, 2_289))], |run, block| {
         assert_eq!(block.stats().sboxes, 5_664, "the native S-boxes of a step");
@@ -838,13 +795,9 @@ fn prove_runs<'a>(dirs: TxDirs, wasm: (&'a Circuit, &Lean, Run), il: (&'a Circui
     ProvedTx { tx, wasm: proved, il: interleaving }
 }
 
-/// What a transaction's negatives take: the export, its WASM size and Lean's blocks' directories,
-/// the circuits, the proved runs, their compressed final proof and v1's keys.
 struct Whole<'a> {
     root: &'a Path,
     size: &'a str,
-    wasm_dir: &'a Path,
-    il_dir: &'a Path,
     wasm: &'a Circuit,
     il: &'a Circuit,
     proved: &'a ProvedTx<'a>,
@@ -859,14 +812,13 @@ struct Whole<'a> {
 /// their kinds' flows, one compressed final proof of all their IVC runs, timed, and its
 /// verification with Starstream's checks across the runs, twice, timed. Then `negatives`.
 fn transaction_whole(name: &str, size: &str, negatives: impl FnOnce(&Whole<'_>)) {
-    let root = env_dir("PGL_STARSTREAM_EXPORT", name);
-    let (wasm_dir, il_dir) = (env_dir(&memory_var(size), name), env_dir("PGL_MEMORY_INTERLEAVING", name));
+    let root = pgl_testvec::starstream_export_dir();
     let dirs = tx_dirs(&root, name);
     let cpu = Cpu::default();
     let (wasm_first, block) = convert(&dirs.wasm[0].1);
-    let (wasm_lean, wasm) = circuit_of(&format!("wasm_{size}"), size, &wasm_dir, block);
+    let (wasm_lean, wasm) = circuit_of(&format!("wasm_{size}"), size, block);
     let (il_first, block) = convert(&dirs.il);
-    let (il_lean, il) = circuit_of("interleaving", "interleaving", &il_dir, block);
+    let (il_lean, il) = circuit_of("interleaving", "interleaving", block);
     let proved = prove_runs(dirs, (&wasm, &wasm_lean, wasm_first), (&il, &il_lean, il_first), &cpu);
     drop((wasm_lean, il_lean));
 
@@ -891,7 +843,7 @@ fn transaction_whole(name: &str, size: &str, negatives: impl FnOnce(&Whole<'_>))
         assert_eq!(verify_transaction(&pinned, &proved.tx.statement, &statements, &proof), Ok(()), "the {name} transaction");
         println!("{name}: verification, {pass}: {:.3} s (measured, the claims, the links and the argument), load {}", secs(t), load());
     }
-    negatives(&Whole { root: &root, size, wasm_dir: &wasm_dir, il_dir: &il_dir, wasm: &wasm, il: &il, proved: &proved, proof: &proof, prover: &prover, pinned: &pinned, cpu: &cpu });
+    negatives(&Whole { root: &root, size, wasm: &wasm, il: &il, proved: &proved, proof: &proof, prover: &prover, pinned: &pinned, cpu: &cpu });
     println!("{name}: 1-minute load {} at the end", load());
 }
 
@@ -927,7 +879,7 @@ fn changed_root(w: &Whole<'_>) {
 /// runs' coroutines swapped, the runs in another order, and two runs of one coroutine. Every phase
 /// prints its time and the 1-minute load.
 #[test]
-#[ignore = "four setups, six steps and a compression of six IVC runs at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's blocks (PGL_MEMORY_SMALL, PGL_MEMORY_INTERLEAVING): run in release"]
+#[ignore = "four setups, six steps and a compression of six IVC runs at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn transaction() {
     transaction_whole("create", "small", |w| {
         let (runs, tx, pinned, proof) = (w.proved.runs(w.wasm, w.il), &w.proved.tx, w.pinned, w.proof);
@@ -974,18 +926,18 @@ fn transaction() {
 /// run, which the argument accepts and Starstream's checks refuse, `Utxo(0)` not terminal and the
 /// interleaving not a finished transaction. Every phase prints its time and the 1-minute load.
 #[test]
-#[ignore = "four setups, sixteen steps and two compressions of six IVC runs at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's blocks (PGL_MEMORY_SMALL, PGL_MEMORY_INTERLEAVING): run in release"]
+#[ignore = "four setups, sixteen steps and two compressions of six IVC runs at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn counter_transaction() {
     transaction_whole("counter", "small", |w| {
         let (runs, tx, pinned) = (w.proved.runs(w.wasm, w.il), &w.proved.tx, w.pinned);
         assert_eq!(w.proved.all().iter().map(|r| r.ivc.steps()).collect::<Vec<_>>(), [3, 3, 2], "Coord(1), Utxo(0) and the interleaving, of several blocks each");
         assert_eq!(runs.wasm.iter().map(|(co, _)| *co).collect::<Vec<_>>(), [Coroutine::Coord(1), Coroutine::Utxo(0)], "the proof's order");
 
-        let lean = memory_blocks(w.wasm_dir, w.size);
+        let lean = memory_blocks(w.size);
         let short = without_last(&run_of(&run_dir(w.root, "counter", "wasm3_utxo0_small"), w.wasm), w.wasm.n);
         let utxo = prove_run("counter, shorter,", Kind::Wasm, &short, w.wasm, &lean, w.cpu);
         drop((lean, short));
-        let lean = memory_blocks(w.il_dir, "interleaving");
+        let lean = memory_blocks("interleaving");
         let short = without_last(&run_of(&run_dir(w.root, "counter", "interleaving"), w.il), w.il.n);
         let il = prove_run("counter, shorter,", Kind::Interleaving, &short, w.il, &lean, w.cpu);
         drop((lean, short));
@@ -1012,7 +964,7 @@ fn counter_transaction() {
 /// root is the only one in the commitment, and changed it is refused. Every phase prints its time
 /// and the 1-minute load.
 #[test]
-#[ignore = "four setups, six steps and a compression of four IVC runs at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's blocks (PGL_MEMORY_MICRO, PGL_MEMORY_INTERLEAVING): run in release"]
+#[ignore = "four setups, six steps and a compression of four IVC runs at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn micro_transaction() {
     one_coordinator("micro", [3, 1]);
 }
@@ -1025,7 +977,7 @@ fn micro_transaction() {
 /// `Coord(1)`'s root is the only one in the commitment, and changed it is refused. Every phase
 /// prints its time and the 1-minute load.
 #[test]
-#[ignore = "four setups, five steps and a compression of four IVC runs at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's blocks (PGL_MEMORY_MEDIUM, of one step, and PGL_MEMORY_INTERLEAVING): run in release"]
+#[ignore = "four setups, five steps and a compression of four IVC runs at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn medium_transaction() {
     one_coordinator("medium", [2, 1]);
 }
@@ -1034,7 +986,7 @@ fn medium_transaction() {
 /// (`large_transaction_prove_and_verify`), its `Coord(1)` of four Large steps proved a step an IVC
 /// step, with a block dropped refused too, and its interleaving of one block.
 #[test]
-#[ignore = "four setups, seven steps and a compression of four IVC runs at 2^19 elements on H7a's export (PGL_STARSTREAM_EXPORT) and Lean's blocks (PGL_MEMORY_LARGE, of one step, and PGL_MEMORY_INTERLEAVING): run in release"]
+#[ignore = "four setups, seven steps and a compression of four IVC runs at 2^19 elements on the exported traces and Lean blocks, run in release"]
 fn large_transaction() {
     one_coordinator("large", [4, 1]);
 }

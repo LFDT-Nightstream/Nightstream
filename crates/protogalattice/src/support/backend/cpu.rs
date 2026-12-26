@@ -32,6 +32,7 @@
 
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
+#[cfg(feature = "compress")]
 use alloc::vec::Vec;
 use core::cell::OnceCell;
 use core::ops::Range;
@@ -406,8 +407,6 @@ pub struct Cpu {
     memory_limit: u64,
     /// 0 means every core `std::thread::available_parallelism` reports.
     threads: usize,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    metal_probe: bool,
 }
 
 impl Cpu {
@@ -423,86 +422,12 @@ impl Cpu {
         Cpu {
             memory_limit: if bytes < addressable { bytes } else { addressable },
             threads: 0,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            metal_probe: true,
         }
     }
 
     /// The same budget on `threads` threads; 1 runs every kernel on the calling thread.
     pub const fn with_threads(self, threads: usize) -> Cpu {
         Cpu { threads, ..self }
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn for_compression(self, require_metal: bool) -> Self {
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        return Self { metal_probe: self.metal_probe && !require_metal, ..self };
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        {
-            let _ = require_metal;
-            self
-        }
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn fresh_workers(&self) -> [usize; 2] {
-        let cores = self.threads();
-        if cores < 2 {
-            return [1, 1];
-        }
-        let rounds = (cores - cores.div_ceil(3)).min(20);
-        let mut claims = (cores.saturating_mul(2) / 5).clamp(1, 12);
-        if self.threads != 0 { claims = claims.min(cores - rounds); }
-        [rounds, claims]
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn limited_threads(self, maximum: usize) -> Cpu {
-        self.with_threads(self.threads().min(maximum))
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn fresh_claim_values<'s>(
-        &self,
-        setup: &'s crate::folding::LaneSetup,
-        witness: &Witness,
-        signed: &[i8],
-        point: &[E],
-        budget: usize,
-        workers: usize,
-    ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
-        let threads = self.threads().min(workers);
-        let start = std::time::Instant::now();
-        let mut columns = folding::SparseColumnWeights::new(setup, point, budget, threads);
-        let count = 1 << setup.verifier_key().shape().ellz();
-        let prepared = start.elapsed();
-        let digits = signed.as_chunks::<D>().0;
-        let claims = folding::secret_claims::<1, TernaryScaled>(
-            setup.private_matrices(),
-            setup.columns(),
-            setup.owners(),
-            count,
-            &[Rq::ONE],
-            |j| [digits.get(j).map_or_else(|| witness[j], Secret::<Rq>::from_signed)],
-            witness.len().max(digits.len()),
-            setup.used_rows(),
-            point,
-            threads,
-            columns.as_ref(),
-        );
-        if std::env::var_os("PGL_RETAIN_DICTIONARY").is_some()
-            && let Some(table) = &mut columns
-        {
-            table.compact_for_g(setup, budget);
-        }
-        if std::env::var_os("PGL_ROUND_TIMINGS").is_some() {
-            std::eprintln!(
-                "FRESH_NAMED workers={threads} weights_us={} claims_us={}",
-                prepared.as_micros(),
-                (start.elapsed() - prepared).as_micros()
-            );
-        }
-        (claims, columns)
     }
 
     pub(crate) fn threads(&self) -> usize {
@@ -524,24 +449,6 @@ impl Cpu {
 impl Cpu {
     /// Evaluate independent blinded commitments while a stripe of their common key is in cache.
     /// Each witness receives fresh randomness. Its public live prefix determines all work.
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn commit_digit_batch(
-        &self,
-        key: &commitment::CommitKey,
-        digits: &[&[i8]],
-        fixed: Option<&[&crate::folding::FixedTileSum]>,
-    ) -> Vec<SecretVec<Rq>> {
-        let mut seeds = zeroize::Zeroizing::new(alloc::vec![[0u8;32];digits.len()]);
-        for seed in seeds.iter_mut() {
-            getrandom::fill(seed).expect("operating system randomness");
-        }
-        if let Some(result) = super::metal_probe::digits(key, &seeds, digits, fixed) {
-            return result;
-        }
-        let full: Vec<_> = digits.iter().map(|slice| crate::folding::LaneFresh::expand_digits(slice)).collect();
-        self.commit_batch(key, &full.iter().collect::<Vec<_>>())
-    }
-
     pub(crate) fn commit_batch(&self, key: &commitment::CommitKey, witnesses: &[&Witness]) -> Vec<SecretVec<Rq>> {
         const STRIPE: usize = 8;
         let kappa = key.kappa();
@@ -572,14 +479,6 @@ impl Cpu {
         let mut seeds = alloc::vec![[0u8; 32]; witnesses.len()];
         for seed in &mut seeds {
             getrandom::fill(seed).expect("the operating system provides randomness");
-        }
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        if self.metal_probe && std::env::var_os("PGL_GPU_PROBE").is_some()
-            && (quartet.is_some() || witnesses.len() == 5 && std::env::var_os("PGL_FIVE_GPU").is_some())
-            && let Some(result) = super::metal_probe::commit(key, &seeds, witnesses)
-        {
-            seeds.zeroize();
-            return result;
         }
         let products = split(threads, live.div_ceil(STRIPE), || SecretVec::<EvaluationProducts>::zeros(rows),
             |sums, range| {
@@ -726,12 +625,9 @@ impl Backend for Cpu {
         Ok(Box::new(CpuWitness { live: w.len(), m: w.len(), w: OnceCell::from(w) }))
     }
 
-    fn open_lane_step<'a>(&'a self, mut job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {
+    fn open_lane_step<'a>(&'a self, job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {
         self.fits("lane step", lane_step_bytes(&job.inputs()))?;
-        let prepared_rows = job.prepared_rows.take();
         let encoded = job.encoding;
-        let projected = job.projected;
-        let signed = job.signed.as_chunks::<D>().0;
         let (inputs, w0) = job.into_parts::<CpuWitness>()?;
         let threads = self.threads();
         let (w1, outside) = if let Some((w, count)) = encoded {
@@ -741,7 +637,7 @@ impl Backend for Cpu {
             (Cow::Owned(w), count)
         };
         let zbar = OnceCell::new();
-        Ok(Box::new(CpuLane { inputs, w0, w1, signed, prepared_rows, outside, zbar, projected, threads }))
+        Ok(Box::new(CpuLane { inputs, w0, w1, outside, zbar, threads }))
     }
 
     fn open_lane_decide<'a>(&'a self, job: LaneDecideJob<'a>) -> Result<Box<dyn DecideKernels + 'a>, BackendError> {
@@ -756,9 +652,6 @@ impl Backend for Cpu {
 /// value of `z`), the count of columns that do not fit their spans, and the assignment as `F`
 /// reads it.
 struct CpuLane<'a> {
-    prepared_rows: Option<Vec<folding::MatrixRows>>,
-    signed: &'a [[i8; D]],
-    projected: bool,
     inputs: LaneInputs<'a>,
     w0: &'a mut CpuWitness,
     w1: Cow<'a, Witness>,
@@ -793,7 +686,6 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
     fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Box<dyn RoundOracle + '_> {
         let i = self.inputs;
         let inputs = folding::LaneTableInputs {
-            prepared_rows: self.prepared_rows.take(),
             terms: i.terms(),
             private: i.private_matrices(),
             public: i.public_cells(),
@@ -805,8 +697,8 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
             slack: i.slack(),
             weights: i.weights(),
             claims: i.claims(),
-            zbar: if self.projected { i.assignment() } else { self.zbar.get_or_init(|| folding::pub_z(i.layout(), i.shape().state_width(), i.assignment())) },
-            w1: &self.w1,signed:self.signed,
+            zbar: self.zbar.get_or_init(|| folding::pub_z(i.layout(), i.shape().state_width(), i.assignment())),
+            w1: &self.w1,
             w0: self.w0.entries(),
             w0_live: self.w0.live,
             used_rows: i.used_rows(),
@@ -831,13 +723,8 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
         setup: &'s crate::folding::LaneSetup,
         budget: usize,
     ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
-        let start = std::time::Instant::now();
         let columns = folding::SparseColumnWeights::new(setup, point, budget, self.threads);
-        let built = start.elapsed();
         let claims = self.read_claims(point, columns.as_ref());
-        if std::env::var_os("PGL_FRESH_PROFILE").is_some() {
-            std::eprintln!("fresh-claims weights {} us, contraction {} us", built.as_micros(), (start.elapsed() - built).as_micros());
-        }
         (claims, columns)
     }
 

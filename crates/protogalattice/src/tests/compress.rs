@@ -5,7 +5,6 @@
 //! The Small create's direct layout is checked against Lean's.
 
 use std::format;
-use std::path::PathBuf;
 use std::string::String;
 use std::sync::OnceLock;
 use std::vec;
@@ -162,9 +161,9 @@ fn the_small_creates_direct_chunks_are_leans() {
 }
 
 /// Rust's setup, on the compact `F'`, of the close block that `pgl-memory-run close` writes.
-fn close_setup(dir_var: &str, geometry_name: &str) -> LaneSetup {
-    let dir = PathBuf::from(std::env::var_os(dir_var).unwrap_or_else(|| panic!("{dir_var} is unset"))).join("close");
-    let read = |file: &str| std::fs::read(dir.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
+fn close_setup(geometry_name: &str) -> LaneSetup {
+    let dir = pgl_testvec::memory_run_dir(geometry_name).join("close");
+    let read = |file: &str| std::fs::read(dir.join(file)).unwrap_or_else(|e| panic!("{}: {e}", dir.join(file).display()));
     let meta: Value = String::from_utf8(read(&format!("close_{geometry_name}.json"))).expect("UTF-8").parse().expect("JSON");
     let num = |v: &Value| v.as_u64().unwrap_or_else(|| panic!("{v} is not a count")) as usize;
     let g = |k: &str| num(&meta["geometry"][k]);
@@ -186,10 +185,10 @@ fn close_setup(dir_var: &str, geometry_name: &str) -> LaneSetup {
 /// Rust's setups of Lean's Small and interleaving close blocks, the Small create's lanes 1, 3 and
 /// 5, have Lean's direct columns and rounds, degree 8 and no uncovered width-one column.
 #[test]
-#[ignore = "sets up Lean's Small and interleaving close blocks, from the directories PGL_MEMORY_SMALL and PGL_MEMORY_INTERLEAVING name, on the compact F': run in release"]
+#[ignore = "sets up Lean's Small and interleaving close blocks from target/memory on the compact F': run in release"]
 fn the_small_creates_close_lanes_are_leans() {
-    for (dir_var, geometry_name, lanes) in [("PGL_MEMORY_SMALL", "small", &[1, 3][..]), ("PGL_MEMORY_INTERLEAVING", "interleaving", &[5])] {
-        let setup = close_setup(dir_var, geometry_name);
+    for (geometry_name, lanes) in [("small", &[1, 3][..]), ("interleaving", &[5])] {
+        let setup = close_setup(geometry_name);
         let rust = (setup.direct_cols(), setup.direct_fresh_rounds(), setup.direct_fresh_degree(), !setup.lane_ranges().is_empty());
         for &c in lanes {
             let lean = &SMALL_CREATE[c];
@@ -287,7 +286,7 @@ fn the_key_two_elements_at_a_time_is_the_key_one_at_a_time() {
             lanes
         })
         .collect();
-    assert_eq!(small_key().fold(omega).unwrap(), one_at_a_time.into_iter().map(crate::compress::key::coordinates).collect::<Vec<_>>(), "the fold");
+    assert_eq!(small_key().fold(omega), one_at_a_time.into_iter().map(crate::compress::key::coordinates).collect::<Vec<_>>(), "the fold");
     let polynomial: Vec<_> = key_polynomial(SMALL.blocks(), KAPPA * SMALL.blocks() * D).into_iter().map(base).collect();
     assert!(key_cells(&SEED, SMALL.blocks()) == polynomial, "the key's cells");
 }
@@ -305,7 +304,7 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
         &VerificationKey::new(&SEED, blocks).unwrap()
     );
     for omega in [E::ZERO, E::ONE, E { re: -Fq::ONE, im: Fq::reduce(11) }] {
-        assert_eq!(prover.fold(omega).unwrap(), small_key().fold(omega).unwrap());
+        assert_eq!(prover.fold(omega), small_key().fold(omega));
     }
     assert!(Arc::strong_count(&shared.words) >= 2);
     let seeded = CommitKey::new(KAPPA, blocks + 2, KeySource::Seed(SEED)).unwrap();
@@ -370,7 +369,7 @@ fn prover_key_fold_matches_reference_across_edge_challenges() {
         let expected: Vec<[u64; 2]> = (0..width)
             .map(|lane| crate::compress::key::coordinates(E::weighted_words(&weights, |row| words[row * width + lane])))
             .collect();
-        assert_eq!(prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
+        assert_eq!(prover.fold(omega), expected, "omega = {omega:?}");
     }
 }
 
@@ -449,7 +448,7 @@ impl Openings {
         let commitments = [key.verification_key().commitment().to_vec(), witness.bytes.clone(), inverse.bytes.clone()];
         let proof = key
             .akita
-            .open([(key.expanded().unwrap().committed.clone(), &points[0], values[0]), (witness, &points[1], values[1]), (inverse, &points[2], values[2])], SESSION)
+            .open([(key.expanded().unwrap().clone(), &points[0], values[0]), (witness, &points[1], values[1]), (inverse, &points[2], values[2])], SESSION)
             .expect("opening");
         Openings { schedules, shape, points, values, commitments, proof }
     }

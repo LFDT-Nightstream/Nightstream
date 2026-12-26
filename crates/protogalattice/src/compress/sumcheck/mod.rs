@@ -288,9 +288,6 @@ fn lines<const N: usize>(low: [E; N], high: [E; N]) -> [Line; N] {
 #[cfg(feature = "prover")]
 pub(crate) trait WitnessCell: Copy + Send + Sync {
     fn field(self) -> Fq;
-    fn signed_slice(_: &[Self]) -> Option<&[i8]> {
-        None
-    }
 }
 
 #[cfg(feature = "prover")]
@@ -306,9 +303,6 @@ impl WitnessCell for u64 {
 
 #[cfg(feature = "prover")]
 impl WitnessCell for i8 {
-    fn signed_slice(digits: &[Self]) -> Option<&[i8]> {
-        Some(digits)
-    }
     fn field(self) -> Fq { Fq::from_i64(i64::from(self)) }
 }
 
@@ -322,17 +316,17 @@ pub(super) struct SignedPairSums {
 #[cfg(feature = "prover")]
 impl SignedPairSums {
     #[inline]
-    pub(super) fn accumulate<const LOOKUP: bool>(&mut self, cells: &[E], digits: &[i8]) {
+    pub(super) fn accumulate(&mut self, cells: &[E], digits: &[i8]) {
         let (pairs, _) = cells.as_chunks::<2>();
         let digits = &digits[..digits.len().min(2 * pairs.len())];
         let (whole, tail) = digits.as_chunks::<2>();
         let mut add = |[low, high]: [E; 2], [a, b]: [i8; 2]| {
             let (a, b) = (i128::from(a), i128::from(b));
-            let witness = if LOOKUP { 2 * b - a } else { b - a };
+            let witness = b - a;
             for (i, (lo, hi)) in [(low.re, high.re), (low.im, high.im)].into_iter().enumerate() {
                 let (lo, hi) = (i128::from(lo.get()), i128::from(hi.get()));
                 self.zero[i] += a * lo;
-                self.next[i] += witness * if LOOKUP { 2 * hi - lo } else { hi - lo };
+                self.next[i] += witness * (hi - lo);
             }
         };
         for (&cells, &digits) in pairs.iter().zip(whole) {
@@ -354,13 +348,6 @@ impl SignedPairSums {
 }
 
 #[cfg(feature = "prover")]
-pub(crate) fn signed_pair_sums<const LOOKUP: bool>(cells: &[E], digits: &[i8]) -> [E; 3] {
-    let mut sums = SignedPairSums::default();
-    sums.accumulate::<LOOKUP>(cells, digits);
-    sums.values()
-}
-
-#[cfg(feature = "prover")]
 impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
     fn witness_line(&self, pair: usize) -> Line {
         let at = |index: usize| self.witness.get(index).map_or(E::ZERO, |&cell| E::from_base(cell.field()));
@@ -374,14 +361,10 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
     }
 
     fn round<const LOOKUP: bool>(&self) -> [E; 3] {
-        let signed = std::env::var_os("PGL_SIGNED_FIRST_ROUND").and_then(|_| W::signed_slice(self.witness));
         self.weights.par_iter().enumerate()
             .map(|(task, weights)| {
                 weights.chunks(2 * PAIRS_PER_TASK).enumerate().map(|(half, cells)| {
                     let start = task * (WEIGHT_CHUNK / 2) + half * PAIRS_PER_TASK;
-                    if let Some(digits) = signed && (!LOOKUP || 2 * start >= self.span) {
-                        return signed_pair_sums::<LOOKUP>(cells, digits.get(2 * start..).unwrap_or_default());
-                    }
                     if !LOOKUP {
                         let mut s0 = BaseProductSum::default();
                         let mut s1 = BaseProductSum::default();
@@ -762,7 +745,7 @@ pub(crate) fn prove_fresh_only(
 
     let member_sum = |members: &[(usize, E)], chunk_k: usize, local_idx: usize| -> E {
         match witness {
-            super::prover::WitnessCells::Signed { digits, .. } => {
+            super::prover::WitnessCells::Signed(digits) => {
                 let mut acc = E::ZERO;
                 for &(chunk_offset, mu) in members {
                     let idx = ((chunk_offset + chunk_k) << chunk_vars) + local_idx;
@@ -950,7 +933,7 @@ pub(crate) fn prove_fresh_only(
             .map(|&(slot, flat_idx, mu)| {
                 let start = slot << chunk_vars;
                 let w_val = match witness {
-                    super::prover::WitnessCells::Signed { digits, .. } => {
+                    super::prover::WitnessCells::Signed(digits) => {
                         let end = (start + chunk_len).min(digits.len());
                         let mut sum = E::ZERO;
                         if start < end {
@@ -1079,26 +1062,23 @@ mod signed_pair_tests {
         };
         let mut weights: Vec<_> = (0..2 * PAIRS_PER_TASK).map(|_| E { re: word(), im: word() }).collect();
         weights[0] = E { re: -Fq::ONE, im: Fq::ONE };
-        let digits: Vec<_> = (0..weights.len()).map(|i| i as i8).collect();
+        let mut digits: Vec<_> = (0..weights.len()).map(|i| i as i8).collect();
+        digits[..4].copy_from_slice(&[i8::MIN, i8::MAX, i8::MAX, i8::MIN]);
         for len in [0, 1, 2, 11, digits.len() - 1, digits.len()] {
             let d = &digits[..len];
-            let mut expected = [[E::ZERO; 3]; 2];
+            let mut expected = [E::ZERO; 3];
             for (p, &[lo, hi]) in weights.as_chunks::<2>().0.iter().enumerate() {
                 let x = |j: usize| Fq::from_i64(i64::from(d.get(j).copied().unwrap_or(0)));
                 let a = x(p * 2);
                 let b = x(p * 2 + 1);
-                expected[0][0] += lo.scale(a);
-                expected[0][1] += (hi - lo).scale(b - a);
-                expected[1][1] += (hi + hi - lo).scale(b + b - a);
+                expected[0] += lo.scale(a);
+                expected[1] += (hi - lo).scale(b - a);
             }
-            expected[1][0] = expected[0][0];
-            assert_eq!(signed_pair_sums::<false>(&weights, d), expected[0]);
-            assert_eq!(signed_pair_sums::<true>(&weights, d), expected[1]);
             let mut tiled = SignedPairSums::default();
             for (block, lanes) in weights.chunks(pgl_arith::D).enumerate() {
-                tiled.accumulate::<false>(lanes, d.get(block * pgl_arith::D..).unwrap_or_default());
+                tiled.accumulate(lanes, d.get(block * pgl_arith::D..).unwrap_or_default());
             }
-            assert_eq!(tiled.values(), expected[0]);
+            assert_eq!(tiled.values(), expected);
         }
     }
 }

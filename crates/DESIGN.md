@@ -44,7 +44,7 @@ fails the machine's own rows of that step (its store writes its register) and a 
 of the close. A load of a value never written, with the machine's register following it, fails
 only that product equation, since no step row relates a write to a later read (measured). Each
 block's cells reversed check the same assignment. `tests/memory_run_small.rs` (ignored, on the
-blocks `PGL_MEMORY_SMALL` names) checks Small's step and close blocks against Lean's
+blocks in `target/memory/small`) checks Small's step and close blocks against Lean's
 `RunBlock.small_sized` and `CloseBlock.small_sized` and holds on an honest one-step Small run.
 `src/tests/assembly.rs` joins the cells on the golden run, and
 `src/tests/lane_ivc.rs::ivc_lane_memory_run` (ignored, in release) proves and verifies the golden
@@ -2260,10 +2260,13 @@ did not choose to write.
   - The `compress` feature uses upstream Akita at `d50f700` for verification and
     `nicarq/akita` at `bee78ecd` for proving. The prover batches the recursive openings and
     uses signed witness digits. Both revisions use Jolt's field at `25d87ba`.
-  - On Apple Silicon, the `metal` feature builds `pgl-metal` with wgpu 30.0.2. The live
-    M5 Ultra preset enables it for batched commitments. The prover sends each masked operand
-    and its mask to the same local device, subtracts the products on the host, and clears
-    the device buffers after each batch. Use the CPU preset on hosts without Metal.
+  - On Apple Silicon, the `metal` feature builds `pgl-metal` with wgpu 30.0.2.
+    `ProverKey::require_metal` selects supported compression kernels explicitly.
+  - Nightstream uses the former defaults for folding and compression. The pinned
+    Akita prover still reads environment variables in a caller's process. The live
+    runner starts each worker and fresh verifier with only `LC_ALL=C`. It sends
+    the workload, key budget and sample order over standard input. Earlier
+    measurements describe the code at the cited revisions.
   - The first list, the verifier's and the prover's, was not a limit. Claude sessions wrote it as
     a rule during the hardening of 2026-10-31 and 2026-11-01; the handoff's design asked only for
     well-known dependencies. The owner allowed more on 2026-11-18 ("we definitely can do more than
@@ -2296,8 +2299,8 @@ did not choose to write.
     explicit random key) and `ccs::encode_entry` (256 entries): all-zero against random inputs in
     a random order, cropped Welch t-tests, |t| < 4.5, in release. Per class it takes 2·10^4
     commit calls (5.9 ms each, so dudect's 10^6 would take 3.6 hours) and 10^6 encodes (21 to
-    29 µs each), about 5.5 minutes in all (computed from those times). `PGL_CT_ROUNDS` overrides
-    both counts. CI's `ct-timing` job runs it nightly and by manual dispatch, not on a push, when
+    29 µs each), about 5.5 minutes in all (computed from those times).
+    CI's `ct-timing` job runs it nightly and by manual dispatch, not on a push, when
     the self-hosted runner is busiest.
   - On DR-022's ring (measured 2026-11-13, Apple M5 Pro, release, no other job): a commit call
     takes 11.2 ms and an encode 37.4 µs (medians), and the test takes 9 min 39 s. It passes:

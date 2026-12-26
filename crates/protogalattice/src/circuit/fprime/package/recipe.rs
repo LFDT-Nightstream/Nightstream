@@ -192,19 +192,6 @@ impl Expr {
     }
 }
 
-#[cfg(feature = "prover")]
-impl Expr {
-    pub(super) fn uses_dynamic(&self, columns: &[bool]) -> bool {
-        match self {
-            Self::Const(_) => false,
-            Self::Form(f) => f.terms.iter().any(|(i, _)| columns[*i as usize]),
-            Self::Add(v) | Self::Sub(v) | Self::Mul(v) => v.iter().any(|e| e.uses_dynamic(columns)),
-            Self::Pow(e, _) | Self::OfNat(_, e) => e.uses_dynamic(columns),
-            Self::Sum(v) | Self::OfLimbs(_, v) => v.iter().any(|e| e.uses_dynamic(columns)),
-        }
-    }
-}
-
 /// Reads one batch at a time; `start` is the current batch's first column.
 pub(super) struct Parser<'b> {
     pub(super) r: Reader<'b>,

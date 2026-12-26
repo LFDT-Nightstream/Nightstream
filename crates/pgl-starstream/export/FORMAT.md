@@ -199,7 +199,13 @@ cp -R <h7>/export_raw_counter/tx0 <h7>/export/counter
 cp -R <h7>/export_raw_<size>/tx0 <h7>/export/<size>
 ```
 
-and set `PGL_STARSTREAM_EXPORT=<h7>/export` for the tests.
+The Nightstream tests read `target/starstream/export`. From the Nightstream root, link the
+prepared directory there. Replace `/path/to/h7` with the absolute path to the export workspace.
+
+```sh
+mkdir -p target/starstream
+test ! -e target/starstream/export && ln -s /path/to/h7/export target/starstream/export
+```
 
 The ledger test proves and verifies both its transactions as usual and exports each, `tx0` the
 create and `tx1` the spend. With `H7_EXPORT_ONLY` set a test stops with an error after its first

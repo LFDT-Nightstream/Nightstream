@@ -82,7 +82,6 @@ impl LeanBlock {
     ) -> Secret<Choice> {
         let all = || Secret::new(Choice::from(1));
         let threads = crate::support::par::threads_for(crate::support::par::threads(), self.rows, 1024);
-        let batch = std::env::var_os("PGL_APP_ROW_CHECK").is_some();
         crate::support::backend::split(threads, self.rows, all, |ok, range| {
             let general = |ok: &mut Secret<Choice>, rows: core::ops::Range<usize>| {
                 if rows.is_empty() { return; }
@@ -103,12 +102,8 @@ impl LeanBlock {
                     general(ok, range.start..start);
                     let first = bits.first_cell + (start - bits.rows.start);
                     let cells = &matrices[0][first..first + (end - start)];
-                    if batch {
-                        let mut residual=crate::support::backend::ResidualBits::default();
-                        for cell in cells { residual.include_bit(assignment[local_column(cell.col as usize)]); }
-                        *ok=*ok & residual.satisfied();
-                    } else {
-                        for cell in cells { *ok=*ok & assignment[local_column(cell.col as usize)].is_bit(); }
+                    for cell in cells {
+                        *ok = *ok & assignment[local_column(cell.col as usize)].is_bit();
                     }
                     general(ok, end..range.end);
                     return;
@@ -119,41 +114,6 @@ impl LeanBlock {
     }
 }
 
-pub(crate) fn check_application_rows(
-    matrices: &[Vec<Cell>],
-    terms: &[crate::circuit::ccs::Term],
-    assignment: &[Secret<Fq>],
-    rows: usize,
-    workers: usize,
-) -> Secret<Choice> {
-    crate::support::backend::split(
-        workers,
-        rows,
-        || Secret::new(Choice::from(1)),
-        |ok, range| {
-            let slices: Vec<_> = matrices
-                .iter()
-                .map(|matrix| {
-                    let bounds = |row| matrix.partition_point(|c| (c.row as usize) < row);
-                    &matrix[bounds(range.start)..bounds(range.end)]
-                })
-                .collect();
-            let mut residual = crate::support::backend::ResidualBits::default();
-            visit_rows(
-                terms,
-                assignment,
-                |col| col,
-                &slices,
-                |_, v| {
-                    residual.include(v);
-                    true
-                },
-            );
-            *ok = *ok & residual.satisfied();
-        },
-        |l, r| l & r,
-    )
-}
 /// A block's program has no natural-number step ([`LeanBlock::from_bytes`]), so the prover
 /// never reaches these. The zero they would give fails a row.
 impl Value for Secret<Fq> {
@@ -177,7 +137,7 @@ mod tests {
     use crate::circuit::fprime::package::rows::failing_row;
 
     #[test]
-    fn batched_application_rows_reject_all_nonzero_residuals() {
+    fn application_rows_reject_all_nonzero_residuals() {
         let cell = |row, col, val| Cell { row, col, val };
         let matrices = vec![
             vec![cell(1, 1, Fq::ONE), cell(13, 2, -Fq::ONE), cell(21, 4, Fq::reduce(5))],
@@ -202,13 +162,14 @@ mod tests {
         valid[3] = Fq::reduce(3);
         valid[5] = Fq::reduce(2187);
         cases.push(valid);
+        let block = LeanBlock {
+            ccs: BlockMatrices::Local(Arc::new(ccs)), words: 0, columns: 8, rows: 32, rows_sorted: true,
+            boolean_rows: None, recipes: Vec::new().into(), next: Vec::new().into(), spans: Vec::new().into(),
+        };
         for mut z in cases {
             z[0] = Fq::ONE;
-            let expected = failing_row(&ccs, &z).is_none();
-            for workers in [1, 3] {
-                let actual = check_application_rows(ccs.matrices(), ccs.summary().terms(), &z.map(Secret::new), 32, workers);
-                assert_eq!(actual.verdict(), expected);
-            }
+            let expected = failing_row(block.ccs(), &z).is_none();
+            assert_eq!(block.check_rows(&z.map(Secret::new)).verdict(), expected);
         }
     }
 

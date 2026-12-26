@@ -1389,6 +1389,26 @@ its close block into `DIR/close/`, the cells compiled one row at a time
 the third: the geometry, the word layout and regions, the runs of the block's own columns by span,
 the checks' columns and rows and the block's sizes.
 
+The ignored Rust tests read blocks from `target/memory/<geometry>` in the checkout.
+Generate the blocks you need from `formal/`. For Micro, Medium or Large, replace
+`small` in both the command and the path.
+
+```sh
+lake exe pgl-memory-run step small 47 ../target/memory/small 1
+lake exe pgl-memory-run close small 47 ../target/memory/small
+lake exe pgl-memory-run step interleaving 32 ../target/memory/interleaving 8
+lake exe pgl-memory-run close interleaving 32 ../target/memory/interleaving
+```
+
+The Small memory test needs only the first two commands. The Starstream test also needs
+the [transaction exports](../crates/pgl-starstream/export/FORMAT.md#reproduce) in
+`target/starstream/export`. Run the tests from the Nightstream root.
+
+```sh
+cargo test --locked --release -p protogalattice --test memory_run_small -- --ignored
+cargo test --locked --release -p pgl-starstream --test whole_run -- --ignored --nocapture --test-threads 1 wasm_small
+```
+
 The span runs are those of Lean's spans of the block from local column 9 (`RunBlock.spans`,
 `CloseBlock.spans`): a `lane` run for each step's operation slots and timestamp bits, and one for
 the close's initial and final scans, each column a bit in every valid witness (Lean

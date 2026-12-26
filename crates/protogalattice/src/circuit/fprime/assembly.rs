@@ -588,8 +588,6 @@ impl Attached {
 /// its own copy of the application and its spans.
 #[derive(Clone, Debug)]
 pub struct LaneAssembly {
-    #[cfg(feature = "prover")]
-    pub(crate) initial_program: Arc<std::sync::OnceLock<crate::circuit::fprime::package::InitialProgram>>,
     attached: Attached,
     layout: Arc<Layout>,
 }
@@ -676,8 +674,6 @@ impl LaneAssembly {
         Ok(LaneAssembly {
             attached,
             layout: Arc::new(layout),
-            #[cfg(feature = "prover")]
-            initial_program: Default::default(),
         })
     }
 

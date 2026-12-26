@@ -40,9 +40,9 @@ use super::akita::prover::{Committed, Prover};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
-use super::akita::{Base, on_large_stacks};
+use super::akita::{Polynomial, on_large_stacks};
 #[cfg(all(test, feature = "prover"))]
-use super::akita::base;
+use super::akita::{Base, base};
 use super::ring::{dot, inverse};
 use super::weights::{Uses, equality, prefix_equality};
 #[cfg(feature = "prover")]
@@ -184,18 +184,11 @@ impl fmt::Debug for VerificationKey {
     }
 }
 
-#[cfg(feature = "prover")]
-pub(crate) struct ExpandedKey {
-    pub(crate) committed: Committed,
-    row_source: Option<akita_pcs::DensePoly<Base>>,
-}
-
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
 #[cfg(feature = "prover")]
 pub struct ProverKey {
     pub(crate) akita: Prover,
-    expanded: OnceLock<Result<ExpandedKey, CompressError>>,
-    folded_buffer: std::sync::Mutex<Vec<[u64;2]>>,
+    expanded: OnceLock<Result<Committed, CompressError>>,
     shared: SharedCommitmentKey,
     fresh_g_pool: std::sync::Mutex<Vec<Vec<E>>>,
     fresh_pair_pool: std::sync::Mutex<Vec<Vec<[E; 2]>>>,
@@ -220,10 +213,10 @@ impl ProverKey {
         ))?;
         let words = Arc::new(key_words(seed, blocks));
         let akita = Prover::new(schedules)?;
-        let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(&words))?;
+        let committed = akita.commit_words(schedules.first(), Polynomial::Key, Arc::clone(&words))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
         let shared = SharedCommitmentKey::new(*seed, blocks, words);
-        let expanded = OnceLock::from(Ok(ExpandedKey { committed, row_source }));
+        let expanded = OnceLock::from(Ok(committed));
         let key = Self::from_parts(*seed, akita, verification, shared.clone(), expanded);
         Ok((key, shared))
     }
@@ -241,10 +234,9 @@ impl ProverKey {
         Ok((Self::from_parts(*seed, akita, verification, shared.clone(), OnceLock::new()), shared))
     }
 
-    fn from_parts(seed: [u8; 32], akita: Prover, verification: VerificationKey, shared: SharedCommitmentKey, expanded: OnceLock<Result<ExpandedKey, CompressError>>) -> Self {
+    fn from_parts(seed: [u8; 32], akita: Prover, verification: VerificationKey, shared: SharedCommitmentKey, expanded: OnceLock<Result<Committed, CompressError>>) -> Self {
         Self {
             akita, verification, shared, expanded, seed,
-            folded_buffer: Default::default(),
             fresh_g_pool: Default::default(),
             fresh_pair_pool: Default::default(),
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
@@ -272,20 +264,13 @@ impl ProverKey {
         self.metal_sumcheck.as_ref()
     }
 
-    pub(crate) fn requires_metal(&self) -> bool {
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        return self.metal_sumcheck.is_some();
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        false
-    }
-
-    pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
+    pub(crate) fn expanded(&self) -> Result<&Committed, CompressError> {
         self.expanded.get_or_init(|| {
-            let (committed, row_source) = self.akita.commit_key_words(self.verification.schedules.first(), Arc::clone(self.shared.words()))?;
+            let committed = self.akita.commit_words(self.verification.schedules.first(), Polynomial::Key, Arc::clone(self.shared.words()))?;
             if committed.bytes != self.verification.commitment {
                 return Err(CompressError::Key("the Ajtai polynomial differs from the pinned verification key"));
             }
-            Ok(ExpandedKey { committed, row_source })
+            Ok(committed)
         }).as_ref().map_err(Clone::clone)
     }
 
@@ -315,49 +300,10 @@ impl ProverKey {
         &self.seed
     }
 
-    pub(crate) fn fold_for_proof(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
-        if !self.requires_metal()
-            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
-            && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
-            && let Some(poly) = &self.expanded()?.row_source
-        {
-            let clock = std::time::Instant::now();
-            let width = self.verification.blocks() * D;
-            let weights: Vec<_> = powers(omega, KAPPA).into_iter().map(coordinates).collect();
-            let mut data = core::mem::take(&mut *self.folded_buffer.lock().unwrap_or_else(|e| e.into_inner()));
-            let reused = data.len() == width;
-            if !reused {
-                data = vec![[0; 2]; width];
-            }
-            if poly.metal_weighted_rows_into(&weights, &mut data) {
-                std::eprintln!("PUBLIC_KEY_FOLD backend=metal_workspace reused={reused} cells={width} us={}", clock.elapsed().as_micros());
-                return Ok(FoldedRows { data, slot: Some(&self.folded_buffer) });
-            }
-        }
-        Ok(FoldedRows { data: self.fold(omega)?, slot: None })
-    }
-
     /// `F = Σ_{i < κ} ω^i A_i` on the shared public key's cells `h + 64 j` (Lean `folded`).
-    pub(crate) fn fold(&self, omega: E) -> Result<Vec<[u64; 2]>, CompressError> {
-        let start = std::time::Instant::now();
-        let powers = powers(omega, KAPPA);
-        if !self.requires_metal()
-            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
-            && let Some(poly) = &self.expanded()?.row_source
-        {
-            let weights: Vec<_> = powers.iter().map(|p| [p.re.get(), p.im.get()]).collect();
-            if let Some(words) = poly.metal_weighted_rows(&weights) {
-                if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() { std::eprintln!("PUBLIC_KEY_FOLD backend=metal cells={} us={}", words.len(),start.elapsed().as_micros()); }
-                return Ok(words);
-            }
-        }
+    pub(crate) fn fold(&self, omega: E) -> Vec<[u64; 2]> {
         let width = self.verification.blocks() * D;
-        let words = self.shared.words();
-        let folded = fold_rows(words, width, &powers);
-        if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() {
-            std::eprintln!("PUBLIC_KEY_FOLD backend=cpu cells={} us={}", folded.len(), start.elapsed().as_micros());
-        }
-        Ok(folded)
+        fold_rows(self.shared.words(), width, &powers(omega, KAPPA))
     }
 }
 
@@ -450,8 +396,7 @@ pub(crate) fn fold_rows(words: &[u64], width: usize, weights: &[E]) -> Vec<[u64;
     folded
 }
 
-/// The CPU and Metal key folds both produce the two canonical coordinates in this order.
-#[cfg(feature = "prover")]
+#[cfg(all(test, feature = "prover"))]
 pub(crate) fn coordinates(value: E) -> [u64; 2] {
     [value.re.get(), value.im.get()]
 }
@@ -532,34 +477,4 @@ pub(crate) fn weight_at(uses: &Uses<'_>, point: &[E]) -> E {
     let (lanes, blocks) = point.split_at(LANE_VARS);
     let by_block = uses.claims.iter().fold(E::ZERO, |sum, claim| sum + claim.coefficient * prefix_equality(claim.point, claim.blocks, blocks));
     dot(&equality(lanes, D), &uses.form) * by_block
-}
-
-#[cfg(feature = "prover")]
-pub(crate) struct FoldedRows<'a> {
-    data: Vec<[u64; 2]>,
-    slot: Option<&'a std::sync::Mutex<Vec<[u64; 2]>>>,
-}
-#[cfg(feature = "prover")]
-impl core::ops::Deref for FoldedRows<'_> {
-    type Target = [[u64; 2]];
-    fn deref(&self) -> &Self::Target {
-        &self.data
-    }
-}
-#[cfg(feature = "prover")]
-impl AsRef<[[u64; 2]]> for FoldedRows<'_> {
-    fn as_ref(&self) -> &[[u64; 2]] {
-        &self.data
-    }
-}
-#[cfg(feature = "prover")]
-impl Drop for FoldedRows<'_> {
-    fn drop(&mut self) {
-        if let Some(slot) = self.slot {
-            let mut buffer = slot.lock().unwrap_or_else(|e| e.into_inner());
-            if buffer.is_empty() {
-                *buffer = core::mem::take(&mut self.data);
-            }
-        }
-    }
 }

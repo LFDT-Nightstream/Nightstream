@@ -1,18 +1,7 @@
-use std::{
-    env,
-    path::{Path, PathBuf},
-};
-
 use pgl_starstream::{
     Fq, Run, Transaction, TransactionReject,
     live::{CreateContext, CreateVerifier, LiveError, RunStart},
 };
-
-fn fixture(name: &str) -> PathBuf {
-    env::var_os(name)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| panic!("{name} must name the fixture directory"))
-}
 
 fn start(run: &Run) -> RunStart {
     let columns = run.app_in.start as usize..run.app_in.end as usize;
@@ -27,7 +16,7 @@ fn start(run: &Run) -> RunStart {
 #[test]
 #[ignore = "needs the create transaction fixture"]
 fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
-    let root = fixture("PGL_STARSTREAM_EXPORT").join("create");
+    let root = pgl_testvec::starstream_export_dir().join("create");
     let tx = Transaction::read(&root.join("transaction.json")).unwrap();
     let wasm: Vec<_> = tx
         .runs
@@ -39,7 +28,7 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
         .collect();
     let il = tx.runs.iter().find(|r| r.coroutine.is_none()).unwrap();
     let interleaving = Run::read(&root.join(&il.name)).unwrap();
-    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let fprime = pgl_testvec::vectors_dir().join("lane_package");
     let mut templates: Vec<&Run> = Vec::new();
     for (_, run) in &wasm {
         if !templates

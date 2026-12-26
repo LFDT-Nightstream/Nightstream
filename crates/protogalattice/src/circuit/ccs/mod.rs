@@ -479,112 +479,11 @@ pub(crate) struct Columns {
 pub(crate) struct ColumnGroups {
     #[cfg(feature = "compress")]
     plan: std::sync::OnceLock<Vec<u32>>,
-    #[cfg(feature = "compress")]
-    patterns: std::sync::OnceLock<ColumnPatterns>,
-    #[cfg(feature = "compress")]
-    dictionary: std::sync::OnceLock<(Vec<u32>, usize)>,
     pub(crate) masks: Vec<u8>,
     pub(crate) offsets: Vec<u32>,
 }
 
-#[cfg(all(feature = "prover", feature = "compress"))]
-#[derive(Debug, Clone)]
-pub(crate) struct ColumnPatterns {
-    pub(crate) codes: Vec<u32>,
-    patterns: Vec<Vec<(u8, Fq)>>,
-    pub(crate) bytes: usize,
-}
-
-#[cfg(all(feature = "prover", feature = "compress"))]
-impl ColumnPatterns {
-    pub(crate) const RAW: u32 = u32::MAX;
-    const POS: u32 = 1 << 31;
-    const NEG: u32 = 3 << 30;
-    const ROW_MASK: u32 = (1 << 30) - 1;
-    fn unit(row: u32, positive: bool) -> u32 {
-        if row > Self::ROW_MASK {
-            return Self::RAW;
-        }
-        row | if positive { Self::POS } else { Self::NEG }
-    }
-
-    fn compile(columns: &Columns, groups: &ColumnGroups, private: &[Vec<Cell>]) -> Self {
-        use std::collections::HashMap;
-        let mut dict = HashMap::<Vec<(u8, Fq)>, u32>::new();
-        let mut codes = Vec::with_capacity(*groups.offsets.last().unwrap() as usize);
-        let mut key = Vec::new();
-        let mut terms = 0usize;
-        let mut saved = 0usize;
-        for (column, &mask) in groups.masks.iter().enumerate() {
-            for mut cells in columns.occupied(private, column, mask) {
-                let first = cells.next().expect("occupied matrix column");
-                let second = cells.next();
-                if second.is_none() && (first.val == Fq::ONE || first.val == -Fq::ONE) {
-                    codes.push(Self::unit(first.row, first.val == Fq::ONE));
-                    continue;
-                }
-                let block = first.row >> 6;
-                key.clear();
-                key.push(((first.row % 64) as u8, first.val));
-                let compatible = column != 0
-                    && block < 1 << 15
-                    && second.into_iter().chain(cells).all(|cell| {
-                        if cell.row >> 6 != block || key.len() >= 64 {
-                            return false;
-                        }
-                        key.push(((cell.row % 64) as u8, cell.val));
-                        true
-                    });
-                if compatible && key.len() >= 3 {
-                    let index = dict.get(key.as_slice()).copied().or_else(|| {
-                        if terms + key.len() > 1 << 20 || dict.len() > u16::MAX as usize {
-                            return None;
-                        }
-                        let index = dict.len() as u32;
-                        dict.insert(key.clone(), index);
-                        terms += key.len();
-                        Some(index)
-                    });
-                    if let Some(index) = index {
-                        codes.push((block << 16) | index);
-                        saved += key.len() - 1;
-                        continue;
-                    }
-                }
-                codes.push(Self::RAW);
-            }
-        }
-        let mut patterns = vec![Vec::new(); dict.len()];
-        for (key, i) in dict {
-            patterns[i as usize] = key;
-        }
-        let bytes = terms * size_of::<(u8, Fq)>() + codes.len() * size_of::<u32>() + patterns.len() * size_of::<Vec<(u8, Fq)>>();
-        if std::env::var_os("PGL_GEOMETRY").is_some() {
-            std::eprintln!("COLUMN_PATTERNS patterns={} terms={terms} reduced_terms={saved} bytes={bytes}", patterns.len());
-        }
-        Self { codes, patterns, bytes }
-    }
-    pub(crate) fn weights(&self, low: &[E]) -> Vec<E> {
-        use rayon::prelude::*;
-        self.patterns.par_iter().map(|terms| terms.iter().fold(E::ZERO, |s, &(row, v)| s + low[row as usize].scale(v))).collect()
-    }
-    pub(crate) fn read(code: u32, rows: &[E], high: &[E], values: &[E]) -> Option<[Fq; 2]> {
-        let value = if code < Self::POS {
-            values[(code & 0xffff) as usize] * high[(code >> 16) as usize]
-        } else if code == Self::RAW {
-            return None;
-        } else {
-            let v = rows[(code & Self::ROW_MASK) as usize];
-            if code & (1 << 30) == 0 { v } else { -v }
-        };
-        Some([value.re, value.im])
-    }
-}
 impl Columns {
-    #[cfg(all(feature = "prover", feature = "compress"))]
-    pub(crate) fn patterns<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>]) -> &'a ColumnPatterns {
-        groups.patterns.get_or_init(|| ColumnPatterns::compile(self, groups, private))
-    }
     #[cfg(all(feature = "compress", feature = "prover"))]
     pub(crate) fn groups(&self, private: &[Vec<Cell>]) -> Option<&ColumnGroups> {
         if private.len() > u8::BITS as usize {
@@ -603,54 +502,8 @@ impl Columns {
                 // Each set bit represents at least one distinct cell in the u32 cell index.
                 offsets.push(offsets.last().unwrap() + mask.count_ones());
             }
-            if std::env::var_os("PGL_GEOMETRY").is_some() {
-                let mut single = 0usize;
-                let mut repeats = 0usize;
-                for (col, &mask) in masks.iter().enumerate() {
-                    let mut seen = [None; 8];
-                    for (index, mut cells) in self.occupied(private, col, mask).enumerate() {
-                        let head = cells.next().unwrap();
-                        if cells.next().is_none() && (head.val == Fq::ONE || head.val == -Fq::ONE) {
-                            single += 1;
-                            let key = Some((head.row, head.val));
-                            repeats += usize::from(seen[..index].contains(&key));
-                            seen[index] = key;
-                        }
-                    }
-                }
-                std::eprintln!("public-column-geometry columns={} groups={} unit={} duplicates={}",masks.len(),offsets.last().unwrap(),single,repeats);
-            }
-            ColumnGroups { masks, offsets, plan: Default::default(), patterns:Default::default(), dictionary: Default::default() }
+            ColumnGroups { masks, offsets, plan: Default::default() }
         }))
-    }
-
-    #[cfg(all(feature = "compress", feature = "prover"))]
-    pub(crate) fn weight_dictionary<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>], rows: usize) -> &'a (Vec<u32>, usize) {
-        groups.dictionary.get_or_init(|| {
-            let mut next = 0u32;
-            let mut seen = vec![[u32::MAX; 2]; rows];
-            let mut map = Vec::with_capacity(*groups.offsets.last().unwrap() as usize);
-            for (column, &mask) in groups.masks.iter().enumerate() {
-                for mut cells in self.occupied(private, column, mask) {
-                    let head = cells.next().expect("occupied group");
-                    if cells.next().is_none() && (head.val == Fq::ONE || head.val == -Fq::ONE) {
-                        let index = &mut seen[head.row as usize][usize::from(head.val != Fq::ONE)];
-                        if *index == u32::MAX {
-                            *index = next;
-                            next += 1;
-                        }
-                        map.push(*index);
-                    } else {
-                        map.push(next);
-                        next += 1;
-                    }
-                }
-            }
-            if std::env::var_os("PGL_GEOMETRY").is_some() {
-                std::eprintln!("PUBLIC_WEIGHT_DICTIONARY groups={} unique={next} rows={rows}", map.len());
-            }
-            (map, next as usize)
-        })
     }
 
     #[cfg(all(feature = "compress", feature = "prover"))]
@@ -824,12 +677,8 @@ mod prover_side {
 
         /// Matrix `l`'s cells in row `j`, in the matrix's order: none from the indexed rows on.
         pub(crate) fn row<'c>(&'c self, private: &'c [Vec<Cell>], l: usize, j: usize) -> impl Iterator<Item = &'c Cell> {
-            self.interval(private, l, j, j.saturating_add(1))
-        }
-
-        pub(crate) fn interval<'c>(&'c self, private: &'c [Vec<Cell>], l: usize, start: usize, end: usize) -> impl Iterator<Item = &'c Cell> {
             let starts = &self.starts[l];
-            let range = starts[start.min(self.size)]..starts[end.min(self.size)];
+            let range = starts[j.min(self.size)]..starts[j.saturating_add(1).min(self.size)];
             let cells = &private[l];
             let permutation = &self.permutations[l];
             range.map(move |i| &cells[permutation.as_ref().map_or(i, |indices| indices[i as usize]) as usize])
@@ -863,48 +712,6 @@ mod prover_side {
         /// One past the last row with a private cell.
         pub(crate) fn used(&self) -> usize {
             self.used
-        }
-    }
-}
-
-#[cfg(all(test, feature = "prover", feature = "compress"))]
-mod column_pattern_tests {
-    use super::*;
-    use crate::support::sumcheck::eq_prefix;
-    #[test]
-    fn repeated_row_patterns_match_direct_sparse_evaluation() {
-        let word = |n| Fq::reduce(n);
-        let cell = |row, col, val| Cell { row, col, val };
-        let mut a = vec![cell(0, 0, word(7)), cell(5, 1, word(1)), cell(12, 2, -Fq::ONE), cell(1, 3, word(3)), cell(74, 3, word(4))];
-        for (block, column) in [(0, 4), (1, 5), (3, 6)] {
-            for (row, value) in [(1, 4), (5, 19), (13, 2), (60, 31)] {
-                a.push(cell(64 * block + row, column, word(value)));
-            }
-        }
-        a.sort_by_key(|c| c.row);
-        let b = vec![cell(1, 5, word(6)), cell(5, 5, word(7)), cell(8, 5, word(8))];
-        let private = [a, b];
-        let columns = Columns::new(&private, 8);
-        let groups = columns.groups(&private).unwrap();
-        let plan = columns.patterns(groups, &private);
-        assert_eq!(plan.patterns.len(), 2);
-        assert_eq!(ColumnPatterns::unit(1 << 30, true), ColumnPatterns::RAW);
-        assert_eq!(ColumnPatterns::unit(ColumnPatterns::ROW_MASK, false), ColumnPatterns::RAW);
-        assert!(plan.codes.contains(&ColumnPatterns::RAW));
-        for point in [vec![E::ZERO; 8], vec![E::ONE; 8], (0..8).map(|n| E { re: word(n * 5 + 1), im: word(n * 13 + 7) }).collect()] {
-            let rows = eq_prefix(&point, 256, 1);
-            let hi = eq_prefix(&point[6..], 4, 1);
-            let low = eq_prefix(&point[..6], 64, 1);
-            let weights = plan.weights(&low);
-            for col in 0..8 {
-                let codes = &plan.codes[groups.offsets[col] as usize..groups.offsets[col + 1] as usize];
-                for (cells, &code) in columns.occupied(&private, col, groups.masks[col]).zip(codes) {
-                    let reference = cells.fold(E::ZERO, |total, c| total + rows[c.row as usize].scale(c.val));
-                    if let Some(v) = ColumnPatterns::read(code, &rows, &hi, &weights) {
-                        assert_eq!(v, [reference.re, reference.im]);
-                    }
-                }
-            }
         }
     }
 }

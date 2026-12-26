@@ -1,15 +1,10 @@
-//! The sum-checks' main, key, compact fresh and signed first rounds against dense tables.
-
 use std::vec;
 use std::vec::Vec;
 
 use pgl_arith::{D, E, Fq};
 
-use super::{Rng, assignment, toy_setup};
-use crate::support::backend::{Cpu, Reason};
-use crate::compress::key::SEED;
+use super::Rng;
 use crate::compress::weights::equality;
-use crate::folding::LaneFresh;
 
 /// Compare each polynomial sent by the blocked prover against the six dense multilinear tables.
 #[test]
@@ -132,58 +127,6 @@ fn separable_key_weights_match_every_dense_round_and_the_full_opening() {
         let product = |v, w, claim, rounds| Ok(prove_product(&mut transcript, v, w, claim, rounds));
         assert_eq!(prove_key_product(product, words, &lanes, &form, blocks, claim, rounds).unwrap(), expected);
     }
-}
-
-#[test]
-fn compact_fresh_rounds_and_claims_match_the_field_witness() {
-    let (setup, original) = toy_setup(19, SEED);
-    let cpu = Cpu::default().with_threads(2);
-    let rounds = setup.verifier_key().shape().ell();
-    let mut rng = Rng(111);
-    let alpha = rng.es(rounds);
-    let gamma = rng.e();
-    let challenges = rng.es(rounds);
-    for invalid in [false, true] {
-        let mut z = original.clone();
-        if invalid {
-            z[9] = Fq::reduce(1 << 40);
-        }
-        let (field, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
-        let (mut small, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
-        let mut digits = vec![0; field.witness().len() * D];
-        small.move_ternary_digits(&mut digits).unwrap();
-        let execute = |instance: &LaneFresh<'_>, bytes: &[i8]| {
-            let mut coefficients = Vec::new();
-            let value = instance.fresh_rounds(bytes, 20, None, &alpha, gamma, &mut |round| {
-                coefficients.push(round.to_vec());
-                challenges[coefficients.len() - 1]
-            });
-            (value, coefficients)
-        };
-        let reference = execute(&field, &[]);
-        assert_eq!(execute(&small, &digits), reference);
-        assert_eq!(reference.0.is_err(), invalid);
-        if !invalid {
-            let point = reference.0.unwrap();
-            let a = cpu.fresh_claim_values(&setup, field.witness(), &[], &point, 1 << 20, 12).0;
-            let b = cpu.fresh_claim_values(&setup, small.witness(), &digits, &point, 1 << 20, 12).0;
-            assert_eq!(a.declassify(Reason::Claims), b.declassify(Reason::Claims));
-        }
-    }
-}
-
-#[test]
-fn signed_first_round_matches_dense_products_at_both_i8_limits() {
-    let digits = [-128i8, 127, 127, -128, -2, 2, 2, 0, 0, 0];
-    let mut rng = Rng(431);
-    let weights = rng.es(digits.len());
-    let mut expected = [E::ZERO; 2];
-    for (&[a, b], &[low, high]) in digits.as_chunks::<2>().0.iter().zip(weights.as_chunks::<2>().0) {
-        let (a, b) = (Fq::from_i64(i64::from(a)), Fq::from_i64(i64::from(b)));
-        expected[0] += low.scale(a);
-        expected[1] += (high - low).scale(b - a);
-    }
-    assert_eq!(&crate::compress::sumcheck::signed_pair_sums::<false>(&weights, &digits)[..2], &expected);
 }
 
 #[test]

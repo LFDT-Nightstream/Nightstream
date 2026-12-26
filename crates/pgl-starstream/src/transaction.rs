@@ -11,7 +11,7 @@
 //! final IO words must equal (`check_transaction_claim`). No state, memory root or timestamp of one
 //! run enters another: each run has its own program, memory and carry.
 //!
-//! DR-038's [live verifier](crate::live::CreateVerifier) checks a single joint lane per
+//! DR-038's [live verifier](crate::live::TransactionVerifier) checks a single joint lane per
 //! WASM run followed by the interleaving lane. It reconstructs both digests from the
 //! trusted program, initial state and terminal opening.
 //!

@@ -598,7 +598,7 @@ This section describes the adapter in
 [`starstream-live.patch`](pgl-starstream/live/starstream-live.patch), which the live benchmark builds.
 [Joint transactions](#joint-transactions) describes the API that Starstream uses without the patch.
 
-`CreateContext::prove_public` builds one joint lane per WASM instance and one for
+`TransactionProver::prove_public` builds one joint lane per WASM instance and one for
 the interleaving. Each step uses the application rows of its trusted template.
 `JointBlock` substitutes the input state and the ordered port variables directly
 into these rows. It maps the captured pad bit to `1 - active` and rejects references
@@ -642,7 +642,7 @@ eight words per method and address `8 * i + j` holds registered limb `j` of
 method `i` for all valid indices.
 
 A claim carries the step count, final RAM and final application state.
-`CreateVerifier` recomputes the initial and terminal digests with the same trusted
+`TransactionVerifier` recomputes the initial and terminal digests with the same trusted
 ROM and checks the transaction commitment and terminal conditions before verifying
 the compressed argument. The trusted lane package is `vectors/lane_package`.
 The verifier reads no caller-provided endpoint digest. This adapter requires public
@@ -686,14 +686,14 @@ uses the same memory constraints for automatic and fixed profiles.
 
 ### Joint transactions
 
-`CreateContext::prove_executions` proves several captured runs and their interleaving
+`TransactionProver::prove_executions` proves several captured runs and their interleaving
 in one argument. It takes each run's public start and the steps that
 `pgl_application::nebula::Run::steps` returned. Both this method and `prove_public`
 match each run to its loaded circuit and check the batch capacity before reading
 the witnesses. They pair each row with its memory operations in a `PreparedRun`.
 All runs must match their circuit layouts before any worker starts folding.
 
-`CreateVerifier::verify` pairs each authenticated start with one claim. For proofs
+`TransactionVerifier::verify` pairs each authenticated start with one claim. For proofs
 from either method, it checks the [transaction rules](pgl-starstream/src/transaction.rs)
 before verifying the joint proof. The DR-038 statement includes the number and
 order of runs. Each claim opens the final RAM.

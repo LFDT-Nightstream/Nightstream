@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use pgl_starstream::{Coroutine, Fq, live::CreateContext};
+use pgl_starstream::{Coroutine, Fq, live::TransactionProver};
 use synthetic::{INTERLEAVING_STATE, run};
 
 mod synthetic;
@@ -21,8 +21,8 @@ fn prove(wasm_runs: u32, interleaving_steps: usize) {
     let interleaving = run(&INTERLEAVING_STATE, &states(interleaving_steps), [3, 4]);
     let templates: Vec<_> = wasm.iter().take(1).map(|(_, run)| run).collect();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let context = CreateContext::load_sizes(&fprime, &templates, &interleaving).unwrap();
-    let joint = || context.prove_public(&wasm, &interleaving, false).unwrap().joint;
+    let prover = TransactionProver::load_sizes(&fprime, &templates, &interleaving).unwrap();
+    let joint = || prover.prove_public(&wasm, &interleaving, false).unwrap().joint;
     let on_the_worker = || {
         assert_eq!(rayon::current_thread_index(), Some(0));
         joint()

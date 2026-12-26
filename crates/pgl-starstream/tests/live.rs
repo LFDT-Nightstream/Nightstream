@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use pgl_starstream::{
     Coroutine, EntryCall, Fq, Run, TransactionReject, TransactionStatement,
-    live::{CreateContext, CreateVerifier, LiveError, RunProver, RunStart},
+    live::{LiveError, RunProver, RunStart, TransactionProver, TransactionVerifier},
     transaction_commitment,
 };
 use synthetic::{INTERLEAVING_STATE, run};
@@ -70,40 +70,40 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
     let (statement, wasm, interleaving) = create();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let templates = [&wasm[0].1];
-    let context = CreateContext::load_sizes(&fprime, &templates, &interleaving).unwrap();
+    let prover = TransactionProver::load_sizes(&fprime, &templates, &interleaving).unwrap();
     let starts: Vec<_> = wasm.iter().map(|(id, run)| (*id, start(run))).collect();
     let il_start = start(&interleaving);
 
-    let proof = context.prove_public(&wasm, &interleaving, true).unwrap();
+    let proof = prover.prove_public(&wasm, &interleaving, true).unwrap();
     assert_eq!(proof.runs.len(), 3, "a claim a run");
     assert!(proof.joint.starts_with(b"PGL\x0f\x01"));
     assert_eq!(proof.standalone.len(), 3, "one joint lane per run");
     assert_eq!(
-        context
+        prover
             .verify(&statement, &starts, &il_start, &proof)
             .unwrap()
             .standalone
             .len(),
         3
     );
-    let joint = context.prove_public(&wasm, &interleaving, false).unwrap();
+    let joint = prover.prove_public(&wasm, &interleaving, false).unwrap();
     assert_eq!(proof.joint, joint.joint);
     assert!(joint.standalone.is_empty());
     let mut rom_store = interleaving.clone();
     rom_store.ops[1][0].is_ram = false;
     assert!(matches!(
-        context.prove_public(&wasm, &rom_store, false),
+        prover.prove_public(&wasm, &rom_store, false),
         Err(LiveError::Input("store to ROM"))
     ));
     assert!(
-        context
+        prover
             .verify(&statement, &starts, &il_start, &joint)
             .unwrap()
             .standalone
             .is_empty()
     );
-    drop(context);
-    let verifier = CreateVerifier::load_sizes(&fprime, &templates, &interleaving).unwrap();
+    drop(prover);
+    let verifier = TransactionVerifier::load_sizes(&fprime, &templates, &interleaving).unwrap();
     verifier
         .verify(&statement, &starts, &il_start, &proof)
         .unwrap();

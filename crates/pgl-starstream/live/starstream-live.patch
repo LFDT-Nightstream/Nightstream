@@ -2959,10 +2959,10 @@ index 41f2b8d..e03e904 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..6328109
+index 0000000..f65deea
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1151 @@
+@@ -0,0 +1,1147 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2970,10 +2970,7 @@ index 0000000..6328109
 +use nightstream::PrimeField64;
 +use nightstream::application::Affine;
 +use nightstream::nebula::live as capture;
-+use pgl_starstream::live::{
-+    CreateContext, CreateVerifier, LiveProof, ProveTimings, RunClaim, RunStart, SetupTimings,
-+    VerifyTimings,
-+};
++use pgl_starstream::live::{self, ProveTimings, RunClaim, RunStart, SetupTimings, VerifyTimings};
 +use pgl_starstream::{Coroutine, Form, Fq, MemoryGeometry, OpSlot, R1csRow, Run, Statement};
 +use starstream_interleaving_prover::proving::LiveInterleaving;
 +
@@ -3082,7 +3079,7 @@ index 0000000..6328109
 +    verifying_application: Option<automatic::Application>,
 +    interleaving: BTreeMap<usize, LiveInterleaving>,
 +    prover: Option<ProverCache>,
-+    verifier: Option<(CircuitImages, CreateVerifier)>,
++    verifier: Option<(CircuitImages, live::TransactionVerifier)>,
 +}
 +
 +type CapturedRun = (nebula::Program, Vec<capture::Step>, capture::Statement);
@@ -3107,14 +3104,14 @@ index 0000000..6328109
 +struct ProverCache {
 +    images: CircuitImages,
 +    prepared_key_bytes: usize,
-+    context: CreateContext,
++    prover: live::TransactionProver,
 +    wasm: BTreeMap<WasmImage, Run>,
 +    interleaving: Run,
 +}
 +
 +#[derive(Clone)]
 +pub struct PglProof {
-+    proof: LiveProof,
++    proof: live::TransactionProof,
 +    headers: Vec<WasmHeader>,
 +    automatic: Option<Shape>,
 +    pub sizing: Duration,
@@ -3201,8 +3198,7 @@ index 0000000..6328109
 +                && methods.eq(self.methods.iter().map(|method| method.0)),
 +            "unregistered PGL schedule"
 +        );
-+        pgl_starstream::live::check_joint_kind(self.counts.iter().copied(), joint)
-+            .map_err(pgl_error)
++        live::check_joint_kind(self.counts.iter().copied(), joint).map_err(pgl_error)
 +    }
 +}
 +
@@ -3336,7 +3332,7 @@ index 0000000..6328109
 +            automatic: self.automatic,
 +            sizing: Duration::ZERO,
 +            methods: self.methods.into_iter().map(MethodHash).collect(),
-+            proof: LiveProof {
++            proof: live::TransactionProof {
 +                joint: self.joint,
 +                standalone: self.standalone.into_iter().map(Into::into).collect(),
 +                runs,
@@ -3599,7 +3595,7 @@ index 0000000..6328109
 +        registry: &neo_wasm::WasmtimeTraceRegistry,
 +        execution: &CapturedExecution,
 +        digest: [u8; 32],
-+    ) -> wasmtime::Result<pgl_starstream::live::ChainTransaction> {
++    ) -> wasmtime::Result<live::ChainTransaction> {
 +        let captured =
 +            self.capture_transaction(registry, execution, |_| CHANGE_INTERLEAVING_ROWS)?;
 +        ensure!(
@@ -3629,7 +3625,7 @@ index 0000000..6328109
 +                ))
 +            })
 +            .collect::<wasmtime::Result<_>>()?;
-+        Ok(pgl_starstream::live::ChainTransaction {
++        Ok(live::ChainTransaction {
 +            digest,
 +            statement: pgl_statement(&execution.transaction.statement),
 +            wasm,
@@ -3662,7 +3658,7 @@ index 0000000..6328109
 +            self.prover = None;
 +            let setup_start = Instant::now();
 +            let (mut wasm, mut interleaving) = self.templates(&images)?;
-+            let circuits = pgl_starstream::live::CreateCircuits::load(
++            let circuits = live::TransactionCircuits::load(
 +                &self.packages.fprime,
 +                &wasm.values().collect::<Vec<_>>(),
 +                &interleaving,
@@ -3672,34 +3668,34 @@ index 0000000..6328109
 +                template.rows = Vec::new();
 +                template.declared_boolean = Vec::new();
 +            }
-+            let mut context = circuits.into_prover().map_err(pgl_error)?;
-+            let prepared_key_bytes = context.prepare_commitment_key(self.commitment_key_budget);
-+            setup = Some(context.setup_timings().clone());
++            let mut prover = circuits.into_prover().map_err(pgl_error)?;
++            let prepared_key_bytes = prover.prepare_commitment_key(self.commitment_key_budget);
++            setup = Some(prover.setup_timings().clone());
 +            setup_wall = setup_start.elapsed();
 +            self.prover = Some(ProverCache {
 +                images,
 +                prepared_key_bytes,
-+                context,
++                prover,
 +                wasm,
 +                interleaving,
 +            });
 +        }
 +        let prepare_start = Instant::now();
-+        let context = self.prover.as_ref().expect("initialized above");
++        let cache = self.prover.as_ref().expect("initialized above");
 +        let (headers, wasm): (Vec<_>, Vec<_>) = wasm
 +            .into_iter()
 +            .map(|(header, image, (program, steps, statement))| {
 +                let id = Coroutine::from_packed(header.coroutine);
-+                let run = public_run(&context.wasm[&image], &program, steps, statement)?;
++                let run = public_run(&cache.wasm[&image], &program, steps, statement)?;
 +                Ok((header, (id, run)))
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?
 +            .into_iter()
 +            .unzip();
-+        let interleaving = public_run(&context.interleaving, &program, steps, statement)?;
++        let interleaving = public_run(&cache.interleaving, &program, steps, statement)?;
 +        prepare += prepare_start.elapsed();
-+        let proof = context
-+            .context
++        let proof = cache
++            .prover
 +            .prove_public(&wasm, &interleaving, standalone)
 +            .map_err(pgl_error)?;
 +        let joint_wall = started.elapsed() - proof.timings.standalone.iter().sum::<Duration>();
@@ -3833,13 +3829,13 @@ index 0000000..6328109
 +            interleaving: interleaving.rom.clone(),
 +            interleaving_rows,
 +        };
-+        let verify = |verifier: &CreateVerifier| {
++        let verify = |verifier: &live::TransactionVerifier| {
 +            verifier
 +                .verify(&statement, &wasm, &interleaving, &proof.proof)
 +                .map_err(pgl_error)
 +        };
-+        if let Some(prover) = self.prover.as_ref().filter(|cache| cache.images == images) {
-+            return verify(prover.context.verifier());
++        if let Some(cache) = self.prover.as_ref().filter(|cache| cache.images == images) {
++            return verify(cache.prover.verifier());
 +        }
 +        if let Some((_, verifier)) = self
 +            .verifier
@@ -3849,7 +3845,7 @@ index 0000000..6328109
 +            return verify(verifier);
 +        }
 +        let (templates, il_template) = self.templates(&images)?;
-+        let verifier = CreateVerifier::load_sizes(
++        let verifier = live::TransactionVerifier::load_sizes(
 +            &self.packages.fprime,
 +            &templates.values().collect::<Vec<_>>(),
 +            &il_template,

@@ -11,8 +11,8 @@ use pgl_application::{
 use protogalattice::{Cpu, ExecuteError, JointTransition};
 
 use super::super::{
-    CreateContext, CreateVerifier, JointBlock, LiveProof, RunClaim, RunProof, RunProver,
-    RunVerifier, operation,
+    JointBlock, RunClaim, RunProof, RunProver, RunVerifier, TransactionProof, TransactionProver,
+    TransactionVerifier, operation,
 };
 use super::*;
 use crate::TransactionReject;
@@ -347,11 +347,11 @@ fn execution(rom: [u32; 4]) -> Execution {
 fn all_layouts_are_checked_before_the_first_fold() {
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let template = relation(&program(ROM, RAM));
-    let context = CreateContext::load_sizes(&fprime, &[&template], &template).unwrap();
+    let prover = TransactionProver::load_sizes(&fprime, &[&template], &template).unwrap();
     let prove = |interleaving| {
         let mut wasm = execution(ROM);
         wasm.steps[0].values[template.app_aux.start as usize + WORD] += Fq::ONE;
-        context
+        prover
             .prove_executions(vec![wasm], interleaving)
             .unwrap_err()
     };
@@ -383,31 +383,32 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
     const ROMS: [[u32; 4]; 3] = [ROM, [9, 6, 7, 8], [11, 6, 7, 8]];
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let [first, second, interleaving] = ROMS.map(|rom| relation(&program(rom, RAM)));
-    let context = CreateContext::load_sizes(&fprime, &[&first, &second], &interleaving).unwrap();
+    let prover = TransactionProver::load_sizes(&fprime, &[&first, &second], &interleaving).unwrap();
 
     let mut other_start = execution(ROMS[0]);
     other_start.start.initial[1] += Fq::ONE;
     assert!(matches!(
-        context.prove_executions(vec![other_start], execution(ROMS[2])),
+        prover.prove_executions(vec![other_start], execution(ROMS[2])),
         Err(LiveError::Input(
             "the first step differs from the run's initial state"
         ))
     ));
     assert!(matches!(
-        context.prove_executions(vec![execution(ROMS[2])], execution(ROMS[2])),
+        prover.prove_executions(vec![execution(ROMS[2])], execution(ROMS[2])),
         Err(LiveError::Input(
             "the WASM program image and geometry have no trusted circuit"
         ))
     ));
 
-    let LiveProof { joint, runs, .. } = context
+    let TransactionProof { joint, runs, .. } = prover
         .prove_executions(
             ROMS[..2].iter().map(|&rom| execution(rom)).collect(),
             execution(ROMS[2]),
         )
         .unwrap();
-    drop(context);
-    let verifier = CreateVerifier::load_sizes(&fprime, &[&first, &second], &interleaving).unwrap();
+    drop(prover);
+    let verifier =
+        TransactionVerifier::load_sizes(&fprime, &[&first, &second], &interleaving).unwrap();
     let [first_start, second_start, last_start] = ROMS.map(|rom| execution(rom).start);
     let starts = [first_start, second_start];
     let verify = |starts: &[RunStart], claims: &[RunClaim]| {
@@ -470,8 +471,8 @@ fn joint_and_independent_arguments_do_not_replace_each_other() {
     let Execution { start, steps } = execution(ROM);
     let last = canonical_state(&FINAL).unwrap();
 
-    let context = CreateContext::load_sizes(&fprime, &[], &relation).unwrap();
-    let joint = context
+    let joint_prover = TransactionProver::load_sizes(&fprime, &[], &relation).unwrap();
+    let joint = joint_prover
         .prove_executions(Vec::new(), execution(ROM))
         .unwrap();
     let mut export = relation.clone();
@@ -481,10 +482,10 @@ fn joint_and_independent_arguments_do_not_replace_each_other() {
         export.steps.push(step.values.clone());
         export.ops.push(step.ops.iter().map(|&op| op_slot(op).unwrap()).collect());
     }
-    let public = context.prove_public(&[], &export, false).unwrap();
+    let public = joint_prover.prove_public(&[], &export, false).unwrap();
     assert_eq!(joint.joint, public.joint);
 
-    let joint_verifier = context.verifier();
+    let joint_verifier = joint_prover.verifier();
     let registered = joint_verifier
         .register_runs(std::iter::empty(), &start, &joint.runs)
         .unwrap();

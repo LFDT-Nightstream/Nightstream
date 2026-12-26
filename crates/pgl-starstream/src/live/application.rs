@@ -3,7 +3,8 @@
 //! [`template`] is the trusted relation that [`RunProver::load`] and [`RunVerifier::load`] take.
 //! [`run_start`] is the public start that both sides supply. [`RunFold::push_steps`] takes the
 //! steps of a [`pgl_application::nebula::Run`], and [`canonical_state`] its final state.
-//! [`super::CreateContext::prove_executions`] proves several complete [`Execution`]s in one argument.
+//! [`super::TransactionProver::prove_executions`] proves several complete [`Execution`]s
+//! in one argument.
 //!
 //! Ported from Starstream at commit `228a86e6`,
 //! `starstream-interleaving-prover/src/batch/proving/capture_inputs.rs`.

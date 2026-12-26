@@ -1,7 +1,7 @@
 //! Prove live Starstream transactions from public traces and verify their public boundaries.
 //! Each application step constrains the memory ports on the same lane.
 //! [`RunProof`] opens the final application state and a RAM commitment.
-//! [`LiveProof`] and change openings disclose final RAM.
+//! [`TransactionProof`] and change openings disclose final RAM.
 
 pub mod application;
 mod change;
@@ -117,7 +117,7 @@ pub struct VerifyTimings {
 /// One claim per WASM instance, followed by the interleaving. If present, standalone
 /// proofs are per-lane diagnostics in the same order.
 #[derive(Clone, Debug)]
-pub struct LiveProof {
+pub struct TransactionProof {
     pub joint: Vec<u8>,
     pub runs: Vec<RunClaim>,
     pub standalone: Vec<Vec<u8>>,
@@ -141,22 +141,22 @@ struct ProverCircuit {
 }
 
 /// Verifier keys for the trusted WASM and interleaving applications.
-pub struct CreateVerifier {
+pub struct TransactionVerifier {
     wasm: Vec<VerifierCircuit>,
     interleaving: VerifierCircuit,
     pinned: VerificationKey,
 }
 
-/// Prover and verifier setups shared across creates using the same applications.
-pub struct CreateContext {
-    verifier: CreateVerifier,
+/// Prover and verifier setups shared across transactions using the same applications.
+pub struct TransactionProver {
+    verifier: TransactionVerifier,
     wasm: Vec<ProverCircuit>,
     interleaving: ProverCircuit,
-    prover: ProverKey,
+    compression_key: ProverKey,
     commitment_key: protogalattice::SharedCommitmentKey,
     timings: SetupTimings,
     cpu: Cpu,
-    create_cpus: Option<[Cpu; 3]>,
+    run_cpus: Option<[Cpu; 3]>,
 }
 
 struct Circuits<T> {
@@ -231,9 +231,9 @@ impl<T> Circuits<T> {
 
 /// Verified circuit relations and execution data ready for a shared commitment key.
 /// Their source templates can be released before the public key is expanded.
-pub struct CreateCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
+pub struct TransactionCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
 
-impl CreateCircuits {
+impl TransactionCircuits {
     /// Compile one circuit per distinct WASM geometry and ROM and one for interleaving.
     /// Each template must include its full padded ROM from the trusted program.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
@@ -259,16 +259,16 @@ impl CreateCircuits {
 
     /// Set up compression for these circuits. Returns an error if a circuit or the setup
     /// differs from the pinned key.
-    pub fn into_prover(self) -> Result<CreateContext, LiveError> {
+    pub fn into_prover(self) -> Result<TransactionProver, LiveError> {
         let Circuits {
             wasm,
             interleaving: (il_key, mut interleaving),
             mut timings,
         } = self.0;
         let (keys, mut wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
-        let verifier = CreateVerifier::from_keys(keys, il_key)?;
+        let verifier = TransactionVerifier::from_keys(keys, il_key)?;
         let start = Instant::now();
-        let (prover, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
+        let (compression_key, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
             .map_err(LiveError::Compression)?;
         for circuit in wasm.iter_mut().chain(std::iter::once(&mut interleaving)) {
             if !circuit.setup.share_commitment_key(&key) {
@@ -277,21 +277,21 @@ impl CreateCircuits {
                 ));
             }
         }
-        if prover.verification_key() != &verifier.pinned {
+        if compression_key.verification_key() != &verifier.pinned {
             return Err(LiveError::Input(
                 "the compression setup differs from the pinned verification key",
             ));
         }
         timings.compression_key = start.elapsed();
-        Ok(CreateContext {
+        Ok(TransactionProver {
             verifier,
             wasm,
             interleaving,
-            prover,
+            compression_key,
             commitment_key: key,
             timings,
             cpu: Cpu::default(),
-            create_cpus: {
+            run_cpus: {
                 let threads = std::thread::available_parallelism().map_or(1, usize::from);
                 (threads >= 3).then(|| {
                     let interleaving = threads.div_ceil(6);
@@ -304,7 +304,7 @@ impl CreateCircuits {
     }
 }
 
-impl CreateContext {
+impl TransactionProver {
     /// Load the lane F′ package and build joint circuits from the trusted application templates.
     /// Each template supplies its application's static relation, layout, names and padded ROM.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
@@ -313,7 +313,7 @@ impl CreateContext {
         wasm: &[&Run],
         il_template: &Run,
     ) -> Result<Self, LiveError> {
-        CreateCircuits::load(fprime_dir, wasm, il_template)?.into_prover()
+        TransactionCircuits::load(fprime_dir, wasm, il_template)?.into_prover()
     }
 
     /// Prepare the canonical CPU commitment key within one total byte budget. All WASM
@@ -361,7 +361,7 @@ impl CreateContext {
         &self.timings
     }
 
-    pub fn verifier(&self) -> &CreateVerifier {
+    pub fn verifier(&self) -> &TransactionVerifier {
         &self.verifier
     }
 
@@ -370,7 +370,7 @@ impl CreateContext {
         statement: &TransactionStatement,
         wasm: &[(Coroutine, RunStart)],
         interleaving: &RunStart,
-        proof: &LiveProof,
+        proof: &TransactionProof,
     ) -> Result<VerifyTimings, LiveError> {
         self.verifier.verify(statement, wasm, interleaving, proof)
     }
@@ -553,7 +553,7 @@ pub fn check_joint_kind(steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Resul
     Ok(())
 }
 
-impl CreateVerifier {
+impl TransactionVerifier {
     fn from_keys(
         wasm: Vec<VerifierCircuit>,
         interleaving: VerifierCircuit,
@@ -647,7 +647,7 @@ impl CreateVerifier {
         statement: &TransactionStatement,
         wasm: &[(Coroutine, RunStart)],
         interleaving: &RunStart,
-        proof: &LiveProof,
+        proof: &TransactionProof,
     ) -> Result<VerifyTimings, LiveError> {
         let time = Instant::now();
         if !proof.standalone.is_empty() && proof.standalone.len() != proof.runs.len() {

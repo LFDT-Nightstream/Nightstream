@@ -3,10 +3,9 @@ use std::path::Path;
 use protogalattice::{JointTransition, Secret, compress_finished_runs};
 
 use super::{
-    Boundaries, Coroutine, CreateCircuits, CreateVerifier, Fq, JointMemoryShape, LaneIvc,
-    LiveError, MemoryOperation, Run, RunClaim, RunStart, RunStatement, TransactionReject,
-    TransactionStatement, check_boundaries, check_joint_kind, operation,
-    verify_lane_ivc_compressed,
+    Boundaries, Coroutine, Fq, JointMemoryShape, LaneIvc, LiveError, MemoryOperation, Run,
+    RunClaim, RunStart, RunStatement, TransactionCircuits, TransactionReject, TransactionStatement,
+    TransactionVerifier, check_boundaries, check_joint_kind, operation, verify_lane_ivc_compressed,
 };
 use crate::convert::joint::JointLayout;
 
@@ -267,23 +266,23 @@ pub fn prove_change_chain(
     txs: &[ChainTransaction; 3],
 ) -> Result<Vec<u8>, LiveError> {
     let chain = Chain::check_change(txs)?;
-    let context = CreateCircuits::load_with_transition(
+    let prover = TransactionCircuits::load_with_transition(
         fprime_dir,
         &chain.wasm,
         chain.interleaving,
         JointTransition::History,
     )?
     .into_prover()?;
-    let circuits: Vec<_> = context
+    let circuits: Vec<_> = prover
         .wasm
         .iter()
-        .chain([&context.interleaving])
+        .chain([&prover.interleaving])
         .zip(
-            context
+            prover
                 .verifier
                 .wasm
                 .iter()
-                .chain([&context.verifier.interleaving]),
+                .chain([&prover.verifier.interleaving]),
         )
         .collect();
     let counts = chain
@@ -291,15 +290,15 @@ pub fn prove_change_chain(
         .iter()
         .map(|lane| (&circuits[lane.program].1.key, STEPS))
         .collect::<Vec<_>>();
-    context
-        .prover
+    prover
+        .compression_key
         .check_lane_layout(&counts)
         .map_err(LiveError::Compression)?;
     let mut runs = Vec::with_capacity(chain.lanes.len());
     let mut histories = Vec::with_capacity(chain.lanes.len());
     for lane in &chain.lanes {
         let (circuit, verifier) = circuits[lane.program];
-        let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &context.cpu, &ZERO)
+        let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &prover.cpu, &ZERO)
             .map_err(LiveError::Ivc)?;
         runs.push((&verifier.key, ivc));
         histories.push(lane.history(&verifier.shape, &chain.ids)?);
@@ -320,7 +319,7 @@ pub fn prove_change_chain(
             }
         }
     }
-    let proof = compress_finished_runs(&context.prover, runs)
+    let proof = compress_finished_runs(&prover.compression_key, runs)
         .map_err(LiveError::Compression)?
         .to_bytes();
     check_joint_kind([STEPS].into_iter(), &proof)?;
@@ -328,7 +327,7 @@ pub fn prove_change_chain(
 }
 
 /// Verification keys for three change spends sharing one WASM program.
-pub struct ChangeVerifier(CreateVerifier);
+pub struct ChangeVerifier(TransactionVerifier);
 
 impl ChangeVerifier {
     /// Build history keys from the trusted lane package and static application templates
@@ -344,7 +343,7 @@ impl ChangeVerifier {
                 return Err(LiveError::Input("expected a static change template"));
             }
         }
-        CreateVerifier::load_with_transition(
+        TransactionVerifier::load_with_transition(
             fprime_dir,
             &[wasm],
             interleaving,

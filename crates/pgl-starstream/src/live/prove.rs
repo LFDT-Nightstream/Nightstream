@@ -4,9 +4,8 @@ use pgl_application::nebula::live::Step;
 use protogalattice::compress_lane_ivc;
 
 use super::{
-    Coroutine, Cpu, CreateContext, Fq, LaneIvc, LiveError, LiveProof, MemoryGeometry,
-    MemoryOperation, OpSlot, ProveTimings, ProverCircuit, Run, RunClaim, RunTimings,
-    VerifierCircuit,
+    Coroutine, Cpu, Fq, LaneIvc, LiveError, MemoryGeometry, MemoryOperation, OpSlot, ProveTimings,
+    ProverCircuit, Run, RunClaim, RunTimings, TransactionProof, TransactionProver, VerifierCircuit,
     application::{Execution, op_slot},
     operation,
 };
@@ -196,7 +195,7 @@ impl<'a> PreparedRun<'a> {
     }
 }
 
-impl CreateContext {
+impl TransactionProver {
     /// Prove the WASM instances and the interleaving in one compressed argument.
     /// All traces, application inputs and memory images must be public. Witness generation
     /// uses data-dependent addresses and sorting. Each claim exposes the final RAM.
@@ -205,7 +204,7 @@ impl CreateContext {
         wasm: &[(Coroutine, Run)],
         interleaving: &Run,
         standalone: bool,
-    ) -> Result<LiveProof, LiveError> {
+    ) -> Result<TransactionProof, LiveError> {
         let wasm = wasm.iter().map(|(_, run)| Trace::Export(run));
         self.prove_runs(wasm, Trace::Export(interleaving), standalone)
     }
@@ -218,7 +217,7 @@ impl CreateContext {
         &self,
         wasm: Vec<Execution>,
         interleaving: Execution,
-    ) -> Result<LiveProof, LiveError> {
+    ) -> Result<TransactionProof, LiveError> {
         self.prove_runs(
             wasm.iter().map(Trace::Application),
             Trace::Application(&interleaving),
@@ -231,9 +230,9 @@ impl CreateContext {
         wasm: impl Iterator<Item = Trace<'a>>,
         interleaving: Trace<'a>,
         standalone: bool,
-    ) -> Result<LiveProof, LiveError> {
+    ) -> Result<TransactionProof, LiveError> {
         let prepared = self.prepare_runs(wasm, interleaving)?;
-        let completed = if let (Some(cpus), [_, _, _]) = (&self.create_cpus, prepared.as_slice()) {
+        let completed = if let (Some(cpus), [_, _, _]) = (&self.run_cpus, prepared.as_slice()) {
             std::thread::scope(|scope| {
                 let handles: Vec<_> = prepared
                     .iter()
@@ -289,7 +288,7 @@ impl CreateContext {
             .iter()
             .map(|(_, verifier, trace)| Ok((&verifier.key, verifier.check_count(trace.len())?)))
             .collect::<Result<Vec<_>, LiveError>>()?;
-        self.prover
+        self.compression_key
             .check_lane_layout(&lanes)
             .map_err(LiveError::Compression)?;
         inputs
@@ -304,14 +303,14 @@ impl CreateContext {
         claims: Vec<RunClaim>,
         mut timings: ProveTimings,
         standalone: bool,
-    ) -> Result<LiveProof, LiveError> {
+    ) -> Result<TransactionProof, LiveError> {
         if !standalone {
             let start = Instant::now();
-            let joint = protogalattice::compress_finished_runs(&self.prover, runs)
+            let joint = protogalattice::compress_finished_runs(&self.compression_key, runs)
                 .map_err(LiveError::Compression)?
                 .to_bytes();
             timings.joint = start.elapsed();
-            return Ok(LiveProof {
+            return Ok(TransactionProof {
                 joint,
                 runs: claims,
                 standalone: Vec::new(),
@@ -320,19 +319,20 @@ impl CreateContext {
         }
         let pairs: Vec<_> = runs.iter().map(|(key, ivc)| (*key, ivc)).collect();
         let start = Instant::now();
-        let joint = prove_transaction(&self.prover, &pairs).map_err(LiveError::Compression)?;
+        let joint =
+            prove_transaction(&self.compression_key, &pairs).map_err(LiveError::Compression)?;
         timings.joint = start.elapsed();
         let mut proofs = Vec::with_capacity(pairs.len());
         for run in &pairs {
             let start = Instant::now();
             proofs.push(
-                compress_lane_ivc(&self.prover, std::slice::from_ref(run))
+                compress_lane_ivc(&self.compression_key, std::slice::from_ref(run))
                     .map_err(LiveError::Compression)?
                     .to_bytes(),
             );
             timings.standalone.push(start.elapsed());
         }
-        Ok(LiveProof {
+        Ok(TransactionProof {
             joint,
             runs: claims,
             standalone: proofs,

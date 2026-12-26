@@ -408,7 +408,7 @@ Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
 
-`CreateVerifier::verify` takes the starts from its caller and the step counts from
+`TransactionVerifier::verify` takes the starts from its caller and the step counts from
 the proof. The caller must authenticate each start. If the proof selects the
 method dictionary or step counts, only the bound for proof-selected statements
 above applies. Starstream's joint and independent verifiers read these from

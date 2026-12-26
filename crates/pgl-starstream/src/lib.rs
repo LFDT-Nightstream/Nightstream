@@ -1,8 +1,8 @@
 //! # Starstream transaction proving
 //!
-//! [`live::CreateContext::prove_public`] folds each public application and its ordered
+//! [`live::TransactionProver::prove_public`] folds each public application and its ordered
 //! memory accesses together under DR-038. The proof includes each final RAM image.
-//! [`live::CreateVerifier`] reconstructs the lane statements from trusted circuit templates,
+//! [`live::TransactionVerifier`] reconstructs the lane statements from trusted circuit templates,
 //! authenticated programs, initial states and terminal openings.
 //!
 //! What it is not:

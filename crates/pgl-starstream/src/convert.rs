@@ -301,16 +301,22 @@ mod tests {
     #[test]
     #[ignore = "builds a v1 live prover from the lane package"]
     fn live_batch_rejects_a_ninth_running_claim_before_reading_witnesses() {
-        use crate::{Coroutine, live::{CreateContext, LiveError}};
+        use crate::{
+            Coroutine,
+            live::{LiveError, TransactionProver},
+        };
         use protogalattice::compress::CompressError;
 
         let package = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
         let no_witness = || run(false, vec![Vec::new(); GEOMETRY.n]);
         let interleaving = no_witness();
         let wasm: Vec<_> = (0..8).map(|i| (Coroutine::Utxo(i), no_witness())).collect();
-        let context = CreateContext::load_sizes(&package, &[&wasm[0].1], &interleaving).unwrap();
-        assert!(matches!(context.prove_public(&wasm[..7], &interleaving, false), Err(LiveError::Input(_))));
-        let excess = context.prove_public(&wasm, &interleaving, false);
+        let prover = TransactionProver::load_sizes(&package, &[&wasm[0].1], &interleaving).unwrap();
+        assert!(matches!(
+            prover.prove_public(&wasm[..7], &interleaving, false),
+            Err(LiveError::Input(_))
+        ));
+        let excess = prover.prove_public(&wasm, &interleaving, false);
         assert!(matches!(excess, Err(LiveError::Compression(CompressError::Layout(_)))), "{:?}", excess.err());
     }
 

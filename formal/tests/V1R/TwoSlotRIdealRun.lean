@@ -300,9 +300,12 @@ the count of one computation and no bound on every prover. For a computation tha
 every function on the sponge's states and asks forward queries only, commitments to words whose
 rows all differ in their first 12 elements take at least one call a row, so `2^64` calls return
 at most `2^39` of them at `2^25` rows, and the commitment to the zero word takes 22 calls
-(`V1RCommitLower`, `rCommitReach`, `V1RCommitZero` in `tests.V1R.TwoSlotRCommitLower`). That
-lower bound is not on the adversaries of this statement, which query a permutation in both
-directions and need a share of the permutations only. No theorem bounds the certificates of an
+(`V1RCommitLower`, `rCommitReach`, `V1RCommitZero` in `tests.V1R.TwoSlotRCommitLower`). When
+the rows also differ in their first 12 elements from the zero row, a word takes every call of
+every row's hash and one call a node above a row, which at `3^16` rows is the count of
+`commitM` (`V1RCommitLowerAll`, `V1RCommitTight`, same module). That lower bound is not on the
+adversaries of this statement, which query a permutation in both directions and need a share of
+the permutations only. No theorem bounds the certificates of an
 accepted claim within `2^64` calls below `2^49` a kind.
 `V1RIdealHonest` in `tests.V1R.TwoSlotRHonest` is an adversary with 9 children within the query
 bound that the verifier accepts on every permutation.

@@ -10,7 +10,10 @@ use pgl_application::{
 };
 use protogalattice::{Cpu, ExecuteError, JointTransition};
 
-use super::super::{CreateContext, JointBlock, LiveProof, RunProof, RunProver, RunVerifier, operation};
+use super::super::{
+    CreateContext, CreateVerifier, JointBlock, LiveProof, RunClaim, RunProof, RunProver,
+    RunVerifier, operation,
+};
 use super::*;
 use crate::TransactionReject;
 
@@ -408,7 +411,8 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
     let [first_start, second_start, last_start] = ROMS.map(|rom| execution(rom).start);
     let starts = [first_start, second_start];
     let verify = |starts: &[RunStart], claims: &[RunClaim]| {
-        verifier.verify_executions(starts, &last_start, claims, &joint)
+        let registered = verifier.register_runs(starts.iter(), &last_start, claims)?;
+        verifier.verify_joint(&registered, &joint)
     };
     verify(&starts, &runs).unwrap();
 
@@ -481,9 +485,11 @@ fn joint_and_independent_arguments_do_not_replace_each_other() {
     assert_eq!(joint.joint, public.joint);
 
     let joint_verifier = context.verifier();
-    let claims = &joint.runs;
+    let registered = joint_verifier
+        .register_runs(std::iter::empty(), &start, &joint.runs)
+        .unwrap();
     joint_verifier
-        .verify_executions(&[], &start, claims, &joint.joint)
+        .verify_joint(&registered, &joint.joint)
         .unwrap();
 
     let prover = RunProver::load(&fprime, &relation, Default::default(), None).unwrap();
@@ -492,10 +498,10 @@ fn joint_and_independent_arguments_do_not_replace_each_other() {
     fold.push_steps(&steps).unwrap();
     let independent = fold.compress(&last).unwrap();
     prover.verifier().verify(&start, &independent).unwrap();
-    assert_eq!(claims[0].final_state, independent.final_state);
+    assert_eq!(joint.runs[0].final_state, independent.final_state);
 
     assert!(matches!(
-        joint_verifier.verify_executions(&[], &start, claims, &independent.bytes),
+        joint_verifier.verify_joint(&registered, &independent.bytes),
         Err(LiveError::Transaction(TransactionReject::Proof(_)))
     ));
     let disguised = RunProof {

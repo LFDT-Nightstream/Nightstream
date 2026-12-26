@@ -120,10 +120,14 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
         verifier.verify(&statement, &starts, &il_start, &invalid_diagnostic),
         Err(LiveError::Standalone { run: 0, .. })
     ));
-    let public_starts: Vec<_> = starts.iter().map(|(_, start)| start.clone()).collect();
-    verifier
-        .verify_executions(&public_starts, &il_start, &proof.runs, &proof.joint)
-        .unwrap();
+    let mut duplicate = starts.clone();
+    duplicate[1].0 = duplicate[0].0;
+    assert!(matches!(
+        verifier.verify(&statement, &duplicate, &il_start, &proof),
+        Err(LiveError::Transaction(TransactionReject::Coroutine {
+            run: 1
+        }))
+    ));
 
     let refused = |starts: &[_], proof: &_| {
         assert!(matches!(

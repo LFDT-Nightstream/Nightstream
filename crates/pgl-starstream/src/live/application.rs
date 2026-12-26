@@ -18,7 +18,7 @@ use pgl_application::ColumnRegistry;
 use pgl_application::application::Affine;
 use pgl_application::nebula::{Application, Geometry, Program, R1csApplication, live};
 
-use super::{CreateVerifier, Fq, LiveError, MemoryGeometry, OpSlot, RunClaim, RunStart};
+use super::{Fq, LiveError, MemoryGeometry, OpSlot, RunStart};
 use crate::{Form, R1csRow, Run, Statement};
 
 /// The relation, witness layout, memory geometry and ROM of `application` on `program`, without
@@ -98,36 +98,6 @@ pub fn canonical_state(words: &[u64]) -> Result<Vec<Fq>, LiveError> {
 pub struct Execution {
     pub start: RunStart,
     pub steps: Vec<live::Step>,
-}
-
-impl CreateVerifier {
-    /// Check one argument of [`super::CreateContext::prove_executions`] against the authenticated starts,
-    /// with one claim per WASM run and the interleaving's claim last. It binds the runs' number,
-    /// order, programs, starts, step counts, final states and final RAM (DR-038,
-    /// `v1JointLiveSound` under its assumptions).
-    ///
-    /// It checks no rule across the runs. The caller must check that:
-    /// - each WASM run belongs to a different coroutine of the transaction;
-    /// - each WASM run's final state is terminal and not trapped;
-    /// - the interleaving starts at the verifier's own initial state;
-    /// - the interleaving's final state is a finished transaction;
-    /// - the interleaving's final IO words equal the transaction's commitment.
-    ///
-    /// [`crate::transaction`] lists these checks, and [`CreateVerifier::verify`] makes them for a
-    /// create.
-    ///
-    /// The step counts come from `claims`, and no registered schedule fixes them. `TRUST.md`
-    /// states what this leaves to the caller.
-    pub fn verify_executions(
-        &self,
-        wasm: &[RunStart],
-        interleaving: &RunStart,
-        claims: &[RunClaim],
-        joint: &[u8],
-    ) -> Result<(), LiveError> {
-        let runs = self.register_runs(wasm.iter(), interleaving, claims)?;
-        self.verify_joint(&runs, joint)
-    }
 }
 
 pub(super) fn op_slot(

@@ -699,14 +699,10 @@ match each run to its loaded circuit and check the batch capacity before reading
 the witnesses. They pair each row with its memory operations in a `PreparedRun`.
 All runs must match their circuit layouts before any worker starts folding.
 
-`CreateVerifier::verify_executions` and `CreateVerifier::verify` share registration
-and joint proof verification against the caller's starts and one claim per run.
-The DR-038 statement includes the number and order of runs. Each claim opens
-the final RAM.
-
-`verify_executions` checks no rule across the runs. Starstream owns its transaction rules
-and applies them to the opened final states. `CreateVerifier::verify` keeps the rules of
-the exported fixtures.
+`CreateVerifier::verify` pairs each authenticated start with one claim. For proofs
+from either method, it checks the [transaction rules](pgl-starstream/src/transaction.rs)
+before verifying the joint proof. The DR-038 statement includes the number and
+order of runs. Each claim opens the final RAM.
 
 Independent proofs commit to the final RAM (DR-040) and joint proofs open it (DR-038).
 The boundary digests use different domains, so neither verifier accepts the other's

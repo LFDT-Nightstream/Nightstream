@@ -54,6 +54,7 @@ columns of the certificate `C k` of the kind `k` that the input's fold refreshes
 update has no column. -/
 def certCols (C : ∀ k, 𝐑.Cert k) : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q :=
   fun _ inp _ => (certRaw Z).coord (certVals
+    (Z := Z.withTag (kindTag Z.tag (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)))
     (C inp.running.1.schedule.previous).1.offSystem
     (C inp.running.1.schedule.previous).2.1
     (C inp.running.1.schedule.previous).2.2.offSystem)
@@ -120,8 +121,9 @@ theorem rstep_complete_with (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (H : 
   cases kind with
   | light => exact ⟨_, lightSide_fills _ _ _ _ _ _, fun _ => rfl⟩
   | refresh =>
-    have hacc := (acceptsOn_offSystem (hS _) (Duplex.poseidonZ Q) _ _ _).mpr
-      (hgood inp.running.1.schedule.previous)
+    have hacc := (acceptsOn_offSystem (Z := Z.withTag (kindTag Z.tag
+      (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous))) (hS _) (Duplex.poseidonZ Q)
+      _ _ _).mpr (hgood inp.running.1.schedule.previous)
     have hSt : 0 < inp.iteration →
         certStmt 𝐓 hold (C inp.running.1.schedule.previous).1.offSystem
           (C inp.running.1.schedule.previous).2.1 = inp.proof.2 := fun hp =>
@@ -133,7 +135,7 @@ theorem rstep_complete_with (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (H : 
       (certStmt 𝐓 hold (C inp.running.1.schedule.previous).1.offSystem
         (C inp.running.1.schedule.previous).2.1),
       refreshSide_fills 𝐓 A H hold (c := (stepInSlot (G .refresh)).width + 13 + 13)
-        (le_refl _) hacc (fun j _ => rInputEnv_mid _ _ _ _ j) ?_ ?_, fun hp => ?_⟩
+        (le_refl _) rfl hacc (fun j _ => rInputEnv_mid _ _ _ _ j) ?_ ?_, fun hp => ?_⟩
     · by_cases h0 : inp.iteration = 0
       · exact Or.inl (ite_eq_left h0)
       · refine Or.inr ?_

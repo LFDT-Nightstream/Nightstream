@@ -33,8 +33,10 @@ state of the kind of the fresh instance. Definitions only;
 * `refreshCoreFC`: **the refresh kind's update without a check of a certificate**: the chain
   digest of public inputs, the digests of an old and a new accumulator, the export digest, the
   two checks of `VariantR.RefreshChecks`, and then the rows of a circuit `V`.
+* `kindTag`, `kindCap`: the transcript's tag of a kind's certificates, and on forms.
 * `refreshMidFC`: **the deployed refresh kind's update**: `refreshCoreFC` on a certificate's
-  parts, with the compiled verifier on the certificate as `V`.
+  parts, with the compiled verifier on the certificate as `V`, at the tag of the kind that the
+  circuit's bit names.
 * `certRaw`, `certOf`: a certificate on columns as the compiled verifier's input.
 -/
 
@@ -269,14 +271,25 @@ attribute [local instance] fact_five_lt_v1
 variable [Fact (TowerNonSquare Q r)] {m' κ' k' ν lam l₂ sp tq ρ : ℕ}
   {Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 m' κ' k' ν lam l₂ sp tq ρ}
 
+/-- **The transcript's tag of a kind's certificates**: `τ` with the kind's element `a` added to
+its last capacity element. -/
+def kindTag (τ : Fin 4 → ZMod Q) (a : Fin Q) : Fin 4 → ZMod Q :=
+  fun j => if j = 3 then τ j + toZ a else τ j
+
+/-- `kindTag` on forms, with the kind's element on the form `p`. It adds no row. -/
+def kindCap (τ : Fin 4 → ZMod Q) (p : Lin Q) : Fin 4 → Lin Q :=
+  fun j => if j = 3 then Lin.ofConst (ofZ (τ j)) + p else Lin.ofConst (ofZ (τ j))
+
 /-- **The refresh kind's update of the selected side state**, on a certificate `I`:
 `refreshCoreFC` on the certificate's public inputs, its first old and its new accumulator, with
-the compiled verifier's rows on the certificate last. So the compiled verifier accepts the
-certificate whose statement the update exports. -/
+the compiled verifier's rows on the certificate last. The verifier's transcript starts from the
+tag of the kind that the bit `p` names (`kindCap`). So the compiled verifier of that kind accepts
+the certificate whose statement the update exports. -/
 def refreshMidFC (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
     (I : AccVerifierIn Z) (p e : Lin Q) (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
     FormalCircuit Q ((Fin 13 → Lin Q) × StmtForms) :=
-  refreshCoreFC T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC A η₀ I) p e sel pa
+  refreshCoreFC T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC (kindCap Z.tag p) A η₀ I) p e sel
+    pa
 
 /-- An element of `K` on its four coordinates' columns. -/
 def kRaw : Slot (Fin 4 → Fin Q) (Fin 4 → Lin Q) :=

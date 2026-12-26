@@ -1,14 +1,16 @@
 import ProtogaLattice.Spec.Accumulation.Hash.Compiled
 
 /-!
-# A compiled step on another equation system
+# A compiled step on another equation system, and with another transcript tag
 
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R). The two
 step circuits of variant R have different equation systems and one compiled accumulation step
-otherwise: the same trees, tag, heights, coordinates and parameters. The refresh circuit runs
-one verifier for both.
+otherwise: the same trees, heights, coordinates and parameters. Their transcripts' tags differ
+in one capacity element. The refresh circuit runs one verifier for both, with that element on a
+column.
 
 * `CompiledStep.onSystem`: a compiled step with its equation system replaced.
+* `CompiledStep.withTag`: a compiled step with its transcript's tag replaced.
 * `Statement.onSystem`, `Statement.offSystem`, `Proof.onSystem`, `Proof.offSystem`: a statement
   and a proof of a step as those of the step on another system, and back.
 -/
@@ -23,6 +25,10 @@ variable {F K : Type} [Field F] [Field K] [Algebra F K] {c m κ k ν lam l₂ s 
 /-- The compiled step on the equation system `S`, with nothing else changed. -/
 def onSystem : CompiledStep F K c m κ k ν lam l₂ s t ρ :=
   { Z with step := { Z.step with system := S } }
+
+/-- The compiled step with the transcript's tag `τ`, with nothing else changed. -/
+def withTag (τ : Fin c → F) : CompiledStep F K c m κ k ν lam l₂ s t ρ :=
+  { Z with tag := τ }
 
 variable {Z}
 

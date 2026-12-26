@@ -145,21 +145,23 @@ theorem rBase_proved (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) :
 /-- **The certificate of each kind for the base step, as a function of `O`**: the honest
 statement of the zero public inputs and witnesses with the old accumulator `rBaseOlds`, and the
 new accumulator and the proof that `CompiledStep.prove` outputs for them with the dummy witness,
-read as a certificate of the kind's compiled step. -/
+read as a certificate of the kind's compiled step, at the kind's tags (`rKindTags`). -/
 noncomputable def rBaseCert (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (kind : CircuitKind) : (𝐑).Cert kind :=
-  ⟨((rVerifierStep T).honestStatement O rStepCode 0 0 (rBaseOlds T O)).onSystem _,
-    ((rVerifierStep T).prove O rStepCode 0 0 (rBaseOlds T O) fun _ => dummyWitness).1,
-    ((rVerifierStep T).prove O rStepCode 0 0 (rBaseOlds T O) fun _ => dummyWitness).2.1.onSystem
-      _⟩
+  let Z := rVerifierStep (rKindTags T kind)
+  ⟨(Z.honestStatement O rStepCode 0 0 (rBaseOlds (rKindTags T kind) O)).onSystem _,
+    (Z.prove O rStepCode 0 0 (rBaseOlds (rKindTags T kind) O) fun _ => dummyWitness).1,
+    (Z.prove O rStepCode 0 0 (rBaseOlds (rKindTags T kind) O)
+      fun _ => dummyWitness).2.1.onSystem _⟩
 
 /-- **The compiled verifier of each kind accepts `rBaseCert` on `O`**, for every function `O` on
 the sponge's states. -/
 theorem rBaseCert_verified (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (kind : CircuitKind) :
     (𝐑).Verified O kind (rBaseCert children hK params seed circuits B T Ms lays words O kind) :=
-  (acceptsOn_onSystem _ (rSystems_dummy children hK params seed circuits B T Ms lays words kind) O
-    _ _ _).mpr (rBase_proved T O)
+  (acceptsOn_onSystem (Z := rVerifierStep (rKindTags T kind)) _
+    (rSystems_dummy children hK params seed circuits B T Ms lays words kind) O
+    _ _ _).mpr (rBase_proved (rKindTags T kind) O)
 
 /-! ## The run -/
 
@@ -189,8 +191,9 @@ theorem rScheme_runWith (fits : limit children Params.TwoSlot.cap ≤ digitRange
     fits lat lay D hlay hD (rSteps_compiles children hK params seed circuits B T Ms lays words)
     rStepCode (fun _ => rfl)
     (fun kind => (rSystems_degree children hK params seed circuits B T Ms lays words kind).2)
-    (fun _ => rNodes_injective _ T) (fun _ => rCompiled_freshLeaves _ T)
-    (fun _ => rCompiled_accLeaves _ T) (fun _ => rfl) z0 ωs valid short
+    (fun kind => rNodes_injective _ (rKindTags T kind))
+    (fun kind => rCompiled_freshLeaves _ (rKindTags T kind))
+    (fun kind => rCompiled_accLeaves _ (rKindTags T kind)) (fun _ => rfl) z0 ωs valid short
 
 set_option maxRecDepth 100000 in
 /-- The ideal final verifier accepts on `O` the prover as a function with its certificates, at
@@ -218,8 +221,10 @@ theorem rScheme_idealRunWith (fits : limit children Params.TwoSlot.cap ≤ digit
     (rSteps_compiles children hK params seed circuits B T Ms lays words) rStepCode
     (fun _ => rfl)
     (fun kind => (rSystems_degree children hK params seed circuits B T Ms lays words kind).2)
-    (fun _ => rNodes_injective _ T) (fun _ => rCompiled_freshLeaves _ T)
-    (fun _ => rCompiled_accLeaves _ T) (fun _ => rfl) z0 ωs valid short bound hbound
+    (fun kind => rNodes_injective _ (rKindTags T kind))
+    (fun kind => rCompiled_freshLeaves _ (rKindTags T kind))
+    (fun kind => rCompiled_accLeaves _ (rKindTags T kind)) (fun _ => rfl) z0 ωs valid short bound
+    hbound
 
 end Instance
 

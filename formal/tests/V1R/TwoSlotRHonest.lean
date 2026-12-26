@@ -16,7 +16,7 @@ from the library.
   computed within 96,231,021,892 calls, and the two commitments of one certificate are
   279,803,686 and 64,570,081 calls when recomputed leaf by leaf.
 * `rComputes_startAcc`, `rComputes_certifier`, `rComputes_baseCert`, `rComputes_proveIdeal`:
-  the honest ideal claim of a run of `n` steps is computed within `(n + 2) · 96,295,591,973`
+  the honest ideal claim of a run of `n` steps is computed within `(n + 3) · 96,295,591,973`
   calls.
 * `rScheme_idealExports`: the honest ideal final proof holds one certificate a refresh fold.
 * `rIdealExplicitNonVacuous_at`, `rCompleteExplicitNonVacuous_at`, `rIdealHonest_at`,
@@ -116,7 +116,7 @@ local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays wo
 theorem rComputes_startAcc (kind : CircuitKind) :
     Computes 64570081 fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
       (𝐑).startAcc O kind :=
-  ((𝐑).computes_startAcc kind).mono (le_of_eq (rCompiled_decideCalls _ T).1)
+  ((𝐑).computes_startAcc kind).mono (le_of_eq (rCompiled_decideCalls _ (rKindTags T kind)).1)
 
 theorem rComputes_certifier (kind : CircuitKind)
     (xs : Fin ((𝐑).steps kind).fresh.width → (𝐒).Pub)
@@ -127,28 +127,43 @@ theorem rComputes_certifier (kind : CircuitKind)
   ((𝐑).computes_honestCertifier (by norm_num) (fun _ => by show 0 < 4; norm_num)
     (fun _ => by show 0 < 164; norm_num) (fun _ => by show 2 ≤ 3; norm_num)
     (fun _ => by show 2 ≤ 3; norm_num) rStepCode kind xs ws a W).mono
-    (le_of_eq (rProveCalls _ T))
+    (le_of_eq (rProveCalls _ (rKindTags T kind)))
 
-/-- The base step's certificates `rBaseCert` are computed within 96,295,591,973 calls. -/
-theorem rComputes_baseCert :
+/-- A kind's certificate of the base step is computed within 96,295,591,973 calls. -/
+theorem rComputes_baseCertAt (kind : CircuitKind) :
     Computes (64570081 + 96231021892) fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
-      rBaseCert children hK params seed circuits B T Ms lays words O :=
-  (((computes_treeCommit (rVerifierStep T).acc (rVerifierStep T).accHeight
-      (rVerifierStep T).coords (0 : (Fin 25 → Bool) → RField)).bind fun root =>
-    ((rVerifierStep T).computes_prove (by norm_num) (by show 0 < 4; norm_num)
+      rBaseCert children hK params seed circuits B T Ms lays words O kind :=
+  (((computes_treeCommit (rVerifierStep (rKindTags T kind)).acc
+      (rVerifierStep (rKindTags T kind)).accHeight (rVerifierStep (rKindTags T kind)).coords
+      (0 : (Fin 25 → Bool) → RField)).bind fun root =>
+    ((rVerifierStep (rKindTags T kind)).computes_prove (by norm_num) (by show 0 < 4; norm_num)
       (by show 0 < 164; norm_num) (by show 2 ≤ 3; norm_num) (by show 2 ≤ 3; norm_num) rStepCode
       0 0 (fun _ => ⟨root, dummyClaim rBaseSystem⟩) fun _ => dummyWitness).map fun p =>
-        fun kind => ((⟨p.1.onSystem _, p.2.1, p.2.2.1.onSystem _⟩ : (𝐑).Cert kind))).mono
-    (Nat.add_le_add (le_of_eq (rCompiled_decideCalls rBaseSystem T).1)
-      (le_of_eq (rProveCalls rBaseSystem T)))).congr fun _ => rfl
+        ((⟨p.1.onSystem _, p.2.1, p.2.2.1.onSystem _⟩ : (𝐑).Cert kind))).mono
+    (Nat.add_le_add (le_of_eq (rCompiled_decideCalls rBaseSystem (rKindTags T kind)).1)
+      (le_of_eq (rProveCalls rBaseSystem (rKindTags T kind))))).congr fun _ => rfl
 
-/-- **The honest ideal claim of a run of `n` steps is computed within `(n + 2) · 96,295,591,973`
+/-- The base step's certificates `rBaseCert` are computed within `2 · 96,295,591,973` calls:
+each kind's certificate is a proof at that kind's tags. -/
+theorem rComputes_baseCert :
+    Computes (2 * (64570081 + 96231021892))
+      fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
+        rBaseCert children hK params seed circuits B T Ms lays words O :=
+  ((((rComputes_baseCertAt children hK params seed circuits B T Ms lays words .light).pair
+      (rComputes_baseCertAt children hK params seed circuits B T Ms lays words .refresh)).map
+      fun p (kind : CircuitKind) =>
+        (match kind with
+          | .light => p.1
+          | .refresh => p.2 : (𝐑).Cert kind)).mono (le_of_eq (two_mul _).symm)).congr
+    fun _ => funext fun kind => by cases kind <;> rfl
+
+/-- **The honest ideal claim of a run of `n` steps is computed within `(n + 3) · 96,295,591,973`
 calls**, for any layouts that are given certificates: the claim with the final proof
 `proveIdealWith` of the certifier `honestCertifier` and the default certificates `rBaseCert`. -/
 theorem rComputes_proveIdeal (lat : ∀ kind, (𝐒).Layout kind)
     (lay : (∀ k, (𝐑).Cert k) → ∀ kind, (𝐑).Layout kind) (z0 : (𝐒).shape.State)
     (ωs : List (𝐒).shape.Witness) :
-    Computes (64570081 + 96231021892 + (ωs.length + 1) * (64570081 + 96231021892))
+    Computes (2 * (64570081 + 96231021892) + (ωs.length + 1) * (64570081 + 96231021892))
       fun O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4 =>
         (⟨ωs.length, z0, ωs.foldl (𝐑).scheme.step z0,
           (𝐑).proveIdealWith ((𝐒).prover lat) ((𝐑).honestCertifier O rStepCode) lay
@@ -189,8 +204,9 @@ theorem rScheme_idealExports (fits : limit children Params.TwoSlot.cap ≤ digit
     (rSteps_compiles children hK params seed circuits B T Ms lays words) rStepCode
     (fun _ => rfl)
     (fun kind => (rSystems_degree children hK params seed circuits B T Ms lays words kind).2)
-    (fun _ => rNodes_injective _ T) (fun _ => rCompiled_freshLeaves _ T)
-    (fun _ => rCompiled_accLeaves _ T) (fun _ => rfl) z0 ωs valid short hp kind
+    (fun kind => rNodes_injective _ (rKindTags T kind))
+    (fun kind => rCompiled_freshLeaves _ (rKindTags T kind))
+    (fun kind => rCompiled_accLeaves _ (rKindTags T kind)) (fun _ => rfl) z0 ωs valid short hp kind
 
 end Instance
 
@@ -281,7 +297,7 @@ theorem rCompleteExplicitNonVacuous_at
 include fitsK hrow hcol in
 /-- **The honest claim of a run of 66 steps as an adversary of the ideal scheme**: for every
 choice of lattice layouts, a
-computation of at most 6,548,100,254,164 forward queries that returns, on every permutation `σ`,
+computation of at most 6,644,395,846,137 forward queries that returns, on every permutation `σ`,
 the claim with `rProveIdealAt` on `σ`, which the ideal final verifier accepts at the bound
 `2^49` and which holds one exported certificate of the light kind and none of the refresh kind.
 At any number of children whose honest bound fits its digits, when the reference block fits
@@ -296,11 +312,11 @@ theorem rIdealHonest_at
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6548100254164 < 2 ^ 43 ∧
+      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6644395846137 < 2 ^ 43 ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
-        A.QueryBound 6548100254164 ∧
+        A.QueryBound 6644395846137 ∧
         ∀ σ : Perm (Block (ZMod Q) 12 4),
           A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdealAt children hK params seed circuits chainApp.block T 𝐋 words σ lat z0
@@ -335,7 +351,7 @@ theorem rIdealHonest_at
 include fitsK hrow hcol in
 open Classical in
 /-- **The ideal scheme's soundness at the honest adversary**: for the run of `rIdealHonest_at`
-and every choice of lattice layouts, one computation of at most 6,548,100,254,164 queries
+and every choice of lattice layouts, one computation of at most 6,644,395,846,137 queries
 returns the honest claim of 66 steps on every permutation, the ideal final verifier accepts it
 on every permutation, and on its trace the extractor returns a valid run or a collision of a
 fixed sponge on all but an `rIdealError` share of the permutations, below `2^-54`. At any
@@ -356,7 +372,7 @@ theorem rIdealHonestExtracts_at
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
-        A.QueryBound 6548100254164 ∧
+        A.QueryBound 6644395846137 ∧
         (∀ σ : Perm (Block (ZMod Q) 12 4),
           A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdealAt children hK params seed circuits chainApp.block T 𝐋 words σ lat z0
@@ -369,9 +385,9 @@ theorem rIdealHonestExtracts_at
                 fun _ => 2 ^ 49)).trace (answer σ))
               (A.run (answer σ)))} : ℝ) ≤
           ((rIdealError (2 ^ 49) (2 ^ 49)
-            (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
+            (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
             (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
-        rIdealError (2 ^ 49) (2 ^ 49) (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
+        rIdealError (2 ^ 49) (2 ^ 49) (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
           1 / 2 ^ 54 := by
   subst hrow hcol
   intro X R L
@@ -496,11 +512,11 @@ def V1RIdealHonestAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop
       (rIdealSides 9 params seed circuits chainApp.block T)
       (rIdealLays chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6548100254164 < 2 ^ 43 ∧
+      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6644395846137 < 2 ^ 43 ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
-        A.QueryBound 6548100254164 ∧
+        A.QueryBound 6644395846137 ∧
         ∀ σ : Perm (Block (ZMod Q) 12 4),
           A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdeal params seed circuits chainApp.block T chainApp.block.fields words σ lat
@@ -525,7 +541,7 @@ steps of the reference application such that, for every choice of lattice layout
 computation `A` of the type that `V1RIdealSound` quantifies over, with forward and backward queries
 to the permutation, such that
 
-* `A` makes at most 6,548,100,254,164 queries, which is below `2^43` and so within `2^64`;
+* `A` makes at most 6,644,395,846,137 queries, which is below `2^43` and so within `2^64`;
 * on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as
   a function, `rProveIdeal` on `σ`, for that run;
 * on every `σ` the ideal final verifier of variant R with 9 children accepts that claim at the
@@ -564,7 +580,7 @@ def V1RIdealHonestExtractsAt (params : List ℕ) (seed : List UInt8) (T : V1Tags
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
-        A.QueryBound 6548100254164 ∧
+        A.QueryBound 6644395846137 ∧
         (∀ σ : Perm (Block (ZMod Q) 12 4),
           A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdeal params seed circuits chainApp.block T chainApp.block.fields words σ lat
@@ -577,9 +593,9 @@ def V1RIdealHonestExtractsAt (params : List ℕ) (seed : List UInt8) (T : V1Tags
                 fun _ => 2 ^ 49)).trace (answer σ))
               (A.run (answer σ)))} : ℝ) ≤
           ((rIdealError (2 ^ 49) (2 ^ 49)
-            (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
+            (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
             (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
-        rIdealError (2 ^ 49) (2 ^ 49) (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
+        rIdealError (2 ^ 49) (2 ^ 49) (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
           1 / 2 ^ 54
 
 open Classical in
@@ -597,7 +613,7 @@ extractor returns a valid run or a collision of a fixed sponge, and the verifier
 them.** For every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`) there are an initial state and witnesses of a valid run of 66 steps of the
 reference application such that, for every choice of lattice layouts, there is one computation `A`
-of at most 6,548,100,254,164 queries for which
+of at most 6,644,395,846,137 queries for which
 
 * on every permutation `σ`, `A` returns the claim of the honest prover as a function,
   `rProveIdeal` on `σ`, for that run, as the computation of `V1RIdealHonest` does;
@@ -625,6 +641,7 @@ end ProtogaLattice.Tests.TwoSlotRHonest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rCommitCalls
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_startAcc
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_certifier
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_baseCertAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_baseCert
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rComputes_proveIdeal
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rScheme_idealExports

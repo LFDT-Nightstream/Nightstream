@@ -23,6 +23,8 @@ for this: the tag binds the parameter words, and the index separates.
   scheme's other hashes.
 * `VariantR.TagsSeparated`: the five capacities of each kind are pairwise different and none is
   `Duplex.rootOf` of a tag of another hash of the scheme.
+* `VariantR.KindsSeparated`: the transcript's capacity of one kind is none of the five capacities
+  of the other kind.
 * `VariantR.TagsOffRoots`: none of the five capacities of a kind is `Duplex.rootOf` of any tag.
 -/
 
@@ -109,6 +111,13 @@ def TagsSeparated : Prop :=
   ∀ kind, (R.certRoots kind).Nodup ∧
     ∀ c ∈ R.certRoots kind, ∀ other, ∀ tag ∈ R.otherTags other,
       c ≠ fun j => toZ (Duplex.rootOf tag j)
+
+omit [Fact (NonSquare q r)] [NeZero N] in
+/-- **The kinds' transcripts are separated**: the capacity that the transcript of one kind's
+certificates starts from is none of the five capacities of the other kind's certificates. The
+trees' capacities are not in the statement, and two kinds may share them. -/
+def KindsSeparated : Prop :=
+  ∀ kind other, kind ≠ other → (R.steps kind).tag ∉ R.certRoots other
 
 omit [Fact (NonSquare q r)] [NeZero N] in
 /-- **No capacity of a certificate is the capacity of a tagged hash**: for each kind none of the

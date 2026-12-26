@@ -99,10 +99,10 @@ theorem rArities (h : RSizes Z) : AccArities Z := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [h.freshArity, h.accArity, Q_val] <;> norm_num
 
 /-- **The compiled accumulation verifier at variant R's sizes**: 1,053,694 columns and 1,059,742
-rows, from any start and for any input forms. -/
-theorem rAccVerifier_sized (h : RSizes Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z) :
-    (accVerifierFC (rArities h) η₀ I).Sized 1053694 1059742 :=
-  (accVerifierFC_sized (rArities h) η₀ I h.accWidth rMid_pos).congr (rAccVerifierColumns h)
+rows, from any start, for any capacity forms and any input forms. -/
+theorem rAccVerifier_sized (h : RSizes Z) (cap : Fin 4 → Lin Q) (η₀ : Fq4 Q r)
+    (I : AccVerifierIn Z) : (accVerifierFC cap (rArities h) η₀ I).Sized 1053694 1059742 :=
+  (accVerifierFC_sized cap (rArities h) η₀ I h.accWidth rMid_pos).congr (rAccVerifierColumns h)
     (rAccVerifierRows h)
 
 end ProtogaLattice.Tests.AccVerifierCount

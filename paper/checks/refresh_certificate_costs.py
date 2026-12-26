@@ -503,14 +503,14 @@ def r_instance(room_at_2_19):
              + QUERIES * (2 * fresh + OLD_ACCUMULATORS * 2 * decider))
     assert (messages, challenges) == (3_293_125_215, 1_678_848_422)
     assert prove == 96_231_021_892
-    adversary = (66 + 2) * (decider + prove)
-    assert adversary == 6_548_100_254_164 < 2**43 and decider + prove == 96_295_591_973
+    adversary = (66 + 3) * (decider + prove)
+    assert adversary == 6_644_395_846_137 < 2**43 and decider + prove == 96_295_591_973
     print(f"  the output of the honest prover of one certificate is computed within {prove:,} "
           "calls, recomputing a commitment for each challenge and each path"
           + lean("rProveCalls") + f"; the honest ideal claim of a run of 66 steps within "
-          f"{adversary:,} queries, {66 + 2} * {decider + prove:,}, one starting accumulator and "
-          "one certificate charged to each step, to the final proof and to the default "
-          "certificates" + lean("rComputes_proveIdeal")
+          f"{adversary:,} queries, {66 + 3} * {decider + prove:,}, one starting accumulator and "
+          "one certificate charged to each step, to the final proof and to each kind's default "
+          "certificate" + lean("rComputes_proveIdeal")
           + ", below 2^43, by an adversary that the ideal final verifier "
           "accepts on every permutation, with one exported certificate of the light kind and "
           "none of the refresh kind" + lean("V1RIdealHonest", "V1RIdealHonestExtracts")

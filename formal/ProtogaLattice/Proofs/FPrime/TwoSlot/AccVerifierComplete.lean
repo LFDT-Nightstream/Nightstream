@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierSound
 
 Roadmap of variant R, unit U5c. For a statement, a new accumulator's instance and a proof that
 the specification's compiled verifier accepts on Poseidon2, the prover's assignment
-`fill ((accVerifierFC A η₀ I).main.ops n) env` satisfies the rows of `accVerifierFC` and agrees
+`fill ((accVerifierFC cap A η₀ I).main.ops n) env` satisfies the rows of `accVerifierFC` and agrees
 with `env` outside the circuit's columns, for input forms that name them at `env`.
 
 * `forFC_pre_of`: the precondition of one circuit per index from each index's at every later
@@ -124,24 +124,35 @@ theorem AccVerifierIn.DependsBelow.accepts {I : AccVerifierIn Z} {n : ℕ} (hI :
 
 /-! ## The transcript's challenges -/
 
-/-- The squeezes of the transcript's circuit give the specification's challenges. -/
-theorem challenges_of_transcript {η₀ : Fq4 Q r} (H : AccFits Z η₀) (I : AccVerifierIn Z) {n : ℕ}
-    {env : Env Q} (hT : (transcriptFC (capForms Z.tag) I.ops).Spec n env) :
-    Z.challengesOf (((transcriptFC (capForms Z.tag) I.ops).main.output n).map
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+/-- A capacity that depends only on the columns below `n` has one value at assignments that
+agree there. -/
+theorem zval_cap_agrees {cap : Fin 4 → Lin Q} {n : ℕ} (hcap : ∀ j, (cap j).DependsBelow n)
+    {env env' : Env Q} (hag : ∀ a < n, env' a = env a) :
+    (fun j => (cap j).zval env') = fun j => (cap j).zval env :=
+  funext fun j => congrArg toZ (hcap j env' env hag)
+
+/-- The squeezes of the transcript's circuit give the specification's challenges, where the
+capacity's forms hold the step's tag. -/
+theorem challenges_of_transcript {η₀ : Fq4 Q r} (H : AccFits Z η₀) (I : AccVerifierIn Z)
+    {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hcap : (fun j => (cap j).zval env) = Z.tag)
+    (hT : (transcriptFC cap I.ops).Spec n env) :
+    Z.challengesOf (((transcriptFC cap I.ops).main.output n).map
       (·.map (·.zval env))) =
         Z.challengesOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env) := by
-  have hrun := transcriptFC_run (capForms Z.tag) I.ops n env hT
-  rw [zval_capForms, H.coords.map_ops I env (I.shift env)] at hrun
+  have hrun := transcriptFC_run cap I.ops n env hT
+  rw [hcap, H.coords.map_ops I env (I.shift env)] at hrun
   rw [hrun]
   exact CompiledStep.challengesOf_squeezesM Z _ _ _ _
 
 /-- The transcript's shift query is the position that the specification reads. -/
-theorem shift_of_transcript {η₀ : Fq4 Q r} (H : AccFits Z η₀) (I : AccVerifierIn Z) {n : ℕ}
-    {env : Env Q} (hT : (transcriptFC (capForms Z.tag) I.ops).Spec n env) (j : Fin t) :
+theorem shift_of_transcript {η₀ : Fq4 Q r} (H : AccFits Z η₀) (I : AccVerifierIn Z)
+    {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hcap : (fun j => (cap j).zval env) = Z.tag)
+    (hT : (transcriptFC cap I.ops).Spec n env) (j : Fin t) :
     I.shift env j = (binEquiv ν).symm (IndexDraw.position ZMod.val (2 ^ ν)
-      ((AccSqueezes.shift (Z := Z) ⟨(transcriptFC (capForms Z.tag) I.ops).main.output n⟩ j).zval
+      ((AccSqueezes.shift (Z := Z) ⟨(transcriptFC cap I.ops).main.output n⟩ j).zval
         env)) := by
-  rw [← H.val, ← AccSqueezes.shift_eq, challenges_of_transcript H I hT]
+  rw [← H.val, ← AccSqueezes.shift_eq, challenges_of_transcript H I hcap hT]
   rfl
 
 /-! ## One query -/
@@ -258,34 +269,36 @@ theorem accQueryFC_pre (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀
 /-! ## The circuit's precondition -/
 
 /-- **The precondition of the circuit before its zero rows**, from acceptance of what the input
-names. -/
+names, for a capacity below the start that holds the step's tag. -/
 theorem accPreFC_pre (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀) {I : AccVerifierIn Z}
-    {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag)
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
-    (accPreFC A η₀ I).Pre n env := by
-  obtain ⟨hTA, hTD⟩ := transcriptFC_assume (fun j => capForms_depends Z.tag n j) hI.ops
+    (accPreFC cap A η₀ I).Pre n env := by
+  obtain ⟨hTA, hTD⟩ := transcriptFC_assume hcapD hI.ops
   unfold accPreFC
   refine FormalCircuit.andThen_pre_of hTA (transcriptFC_noPre _ _ n env) fun env₁ hT hag₁ => ?_
-  have hle₁ := (transcriptFC (capForms Z.tag) I.ops).le_next n
-  have hq : ∀ (j : Fin t) m', (transcriptFC (capForms Z.tag) I.ops).main.next n ≤ m' →
-      ∀ env' : Env Q, (∀ a < (transcriptFC (capForms Z.tag) I.ops).main.next n,
+  have hle₁ := (transcriptFC cap I.ops).le_next n
+  have hq : ∀ (j : Fin t) m', (transcriptFC cap I.ops).main.next n ≤ m' →
+      ∀ env' : Env Q, (∀ a < (transcriptFC cap I.ops).main.next n,
         env' a = env₁ a) →
         (accQueryFC A I (AccSqueezes.shift (Z := Z)
-          ⟨(transcriptFC (capForms Z.tag) I.ops).main.output n⟩ j) j).Assumptions m' ∧
+          ⟨(transcriptFC cap I.ops).main.output n⟩ j) j).Assumptions m' ∧
         (accQueryFC A I (AccSqueezes.shift (Z := Z)
-          ⟨(transcriptFC (capForms Z.tag) I.ops).main.output n⟩ j) j).Pre m' env' := by
+          ⟨(transcriptFC cap I.ops).main.output n⟩ j) j).Pre m' env' := by
     intro j m' hm' env' hag'
     have hxd : (AccSqueezes.shift (Z := Z)
-        ⟨(transcriptFC (capForms Z.tag) I.ops).main.output n⟩ j).DependsBelow
-          ((transcriptFC (capForms Z.tag) I.ops).main.next n) :=
+        ⟨(transcriptFC cap I.ops).main.output n⟩ j).DependsBelow
+          ((transcriptFC cap I.ops).main.next n) :=
       Lin.getD_depends (fun f hf => getD_nil_depends hTD _ f hf) _
     have hag : ∀ a < n, env' a = env a := fun a ha => (hag' a (by omega)).trans (hag₁ a ha)
     have hacc' := hI.accepts hag hacc
     have hsh : I.shift env' j = (binEquiv ν).symm (IndexDraw.position ZMod.val (2 ^ ν)
-        ((AccSqueezes.shift (Z := Z) ⟨(transcriptFC (capForms Z.tag) I.ops).main.output n⟩
+        ((AccSqueezes.shift (Z := Z) ⟨(transcriptFC cap I.ops).main.output n⟩
           j).zval env')) := by
       rw [show I.shift env' = I.shift env₁ from
-        (hI.shift_eq hag).trans (hI.shift_eq hag₁).symm, shift_of_transcript H I hT j,
+        (hI.shift_eq hag).trans (hI.shift_eq hag₁).symm,
+        shift_of_transcript H I ((zval_cap_agrees hcapD hag₁).trans hcap) hT j,
         show Lin.zval _ env' = Lin.zval _ env₁ from congrArg toZ (hxd env' env₁ hag')]
     refine ⟨(accQueryFC_assume A j H.bits (hxd.mono hm') (hI.mono (hle₁.trans hm'))).1,
       accQueryFC_pre A H j (hxd.mono hm') (hI.mono (hle₁.trans hm')) ?_ fun i => ?_⟩
@@ -304,18 +317,19 @@ theorem accPreFC_pre (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀) 
 /-- **Acceptance makes every formula of the decision vanish**: at an assignment with the meaning
 of the circuit before its zero rows, each result that the zero rows read is `0`. -/
 theorem accPreFC_zero (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀) (I : AccVerifierIn Z)
-    {n : ℕ} {env : Env Q} (hpre : (accPreFC A η₀ I).Spec n env)
+    {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hcap : (fun j => (cap j).zval env) = Z.tag)
+    (hpre : (accPreFC cap A η₀ I).Spec n env)
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
-    ∀ d ∈ (accPreFC A η₀ I).main.output n, (d.eval env : Fq4 Q r) = 0 := by
+    ∀ d ∈ (accPreFC cap A η₀ I).main.output n, (d.eval env : Fq4 Q r) = 0 := by
   intro d hd
   rw [accPreFC, andThen_output, andThen_output, andThen_output, andThen_output,
     andThen_output] at hd
   obtain ⟨hT, hQ, hTg, hTt, hTx, hD⟩ := hpre
-  have hch := challenges_of_transcript H I hT
+  have hch := challenges_of_transcript H I hcap hT
   have hbits := forFC_sound 0 _ (fun (b : ℕ) (c : Fin ν) => env (b + c))
     (fun j c => if I.shift env j c then (1 : Fin Q) else 0)
     (fun j m' hm' => funext fun c => by
-      rw [shift_of_transcript H I hT j]
+      rw [shift_of_transcript H I hcap hT j]
       exact (accQueryFC_sound A I _ j H.bits H.fresh_lt H.acc_lt hm').2.2 c) hQ
   have R := accReads_of H I env _ _ _ _ _ hch (eqTabFC_sound r _ _ _ env hTg)
     (eqTabFC_sound r _ _ _ env hTt) (eqTabFC_sound r _ _ _ env hTx)
@@ -327,41 +341,48 @@ theorem accPreFC_zero (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
   rw [← hed]
   exact hz e he
 
-/-- **The circuit's precondition**, from acceptance of what the input names. -/
+/-- **The circuit's precondition**, from acceptance of what the input names, for a capacity
+below the start that holds the step's tag. -/
 theorem accVerifierFC_pre (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    {I : AccVerifierIn Z} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    {I : AccVerifierIn Z} {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag)
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
-    (accVerifierFC A η₀ I).Pre n env :=
-  FormalCircuit.andThen_pre_of (accPreFC_assume A η₀ H.bits hI).1 (accPreFC_pre A H hI hacc)
-    fun _ hs hag => zerosFC_pre (r := r) (accPreFC_zero A H I hs (hI.accepts hag hacc))
+    (accVerifierFC cap A η₀ I).Pre n env :=
+  FormalCircuit.andThen_pre_of (accPreFC_assume A η₀ H.bits hI hcapD).1
+    (accPreFC_pre A H hI hcapD hcap hacc)
+    fun _ hs hag => zerosFC_pre (r := r) (accPreFC_zero A H I
+      ((zval_cap_agrees hcapD hag).trans hcap) hs (hI.accepts hag hacc))
 
 /-! ## Completeness -/
 
 /-- **Completeness of the compiled verifier's circuit.** For an input that depends only on the
 columns below the start and names, at `env`, a statement, a new accumulator's instance and a
-proof that the specification's compiled verifier accepts on Poseidon2, the prover's assignment
-agrees with `env` outside the circuit's columns and satisfies the circuit's rows. -/
+proof that the specification's compiled verifier accepts on Poseidon2, and a capacity below the
+start that holds the step's tag at `env`, the prover's assignment agrees with `env` outside the
+circuit's columns and satisfies the circuit's rows. -/
 theorem accVerifierFC_complete (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    {I : AccVerifierIn Z} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    {I : AccVerifierIn Z} {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag)
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
-    AgreesOutside env (fill ((accVerifierFC A η₀ I).main.ops n) env) n
-        (width ((accVerifierFC A η₀ I).main.ops n)) ∧
-      RowsHold (fill ((accVerifierFC A η₀ I).main.ops n) env)
-        (rows ((accVerifierFC A η₀ I).main.ops n)) :=
-  (accVerifierFC A η₀ I).complete n env (accVerifierFC_assume A η₀ H.bits hI)
-    (accVerifierFC_pre A H hI hacc)
+    AgreesOutside env (fill ((accVerifierFC cap A η₀ I).main.ops n) env) n
+        (width ((accVerifierFC cap A η₀ I).main.ops n)) ∧
+      RowsHold (fill ((accVerifierFC cap A η₀ I).main.ops n) env)
+        (rows ((accVerifierFC cap A η₀ I).main.ops n)) :=
+  (accVerifierFC cap A η₀ I).complete n env (accVerifierFC_assume A η₀ H.bits hI hcapD)
+    (accVerifierFC_pre A H hI hcapD hcap hacc)
 
 /-- **Completeness with the closed count**: the prover's assignment changes only the
 `accVerifierColumns` columns from the start. -/
 theorem accVerifierFC_complete_sized (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    {I : AccVerifierIn Z} {n : ℕ} {env : Env Q} (hw : Z.acc.width = 4) (hmid : 0 < Z.midSize)
-    (hI : I.DependsBelow n)
+    {I : AccVerifierIn Z} {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hw : Z.acc.width = 4)
+    (hmid : 0 < Z.midSize) (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag)
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
-    AgreesOutside env (fill ((accVerifierFC A η₀ I).main.ops n) env) n (accVerifierColumns Z) ∧
-      RowsHold (fill ((accVerifierFC A η₀ I).main.ops n) env)
-        (rows ((accVerifierFC A η₀ I).main.ops n)) := by
-  have h := accVerifierFC_complete A H hI hacc
-  rwa [(accVerifierFC_sized A η₀ I hw hmid n).1] at h
+    AgreesOutside env (fill ((accVerifierFC cap A η₀ I).main.ops n) env) n (accVerifierColumns Z) ∧
+      RowsHold (fill ((accVerifierFC cap A η₀ I).main.ops n) env)
+        (rows ((accVerifierFC cap A η₀ I).main.ops n)) := by
+  have h := accVerifierFC_complete A H hI hcapD hcap hacc
+  rwa [(accVerifierFC_sized cap A η₀ I hw hmid n).1] at h
 
 /-! ## Any accepted statement, instance and proof -/
 
@@ -429,14 +450,15 @@ and the parts of a proof that the specification's compiled verifier accepts on P
 prover's assignment agrees with `env` outside the circuit's `accVerifierColumns` columns and
 satisfies the circuit's rows. -/
 theorem accVerifier_complete (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    {I : AccVerifierIn Z} {n : ℕ} {env : Env Q} (hw : Z.acc.width = 4) (hmid : 0 < Z.midSize)
-    (hI : I.DependsBelow n) {x : Z.Statement} {new : AccInstance Z.acc.Digest (Fq4 Q r) m κ ν}
+    {I : AccVerifierIn Z} {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hw : Z.acc.width = 4)
+    (hmid : 0 < Z.midSize) (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag) {x : Z.Statement} {new : AccInstance Z.acc.Digest (Fq4 Q r) m κ ν}
     {π : Z.Proof} (hN : I.Names env x new π)
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) x new π) :
-    AgreesOutside env (fill ((accVerifierFC A η₀ I).main.ops n) env) n (accVerifierColumns Z) ∧
-      RowsHold (fill ((accVerifierFC A η₀ I).main.ops n) env)
-        (rows ((accVerifierFC A η₀ I).main.ops n)) :=
-  accVerifierFC_complete_sized A H hw hmid hI (by
+    AgreesOutside env (fill ((accVerifierFC cap A η₀ I).main.ops n) env) n (accVerifierColumns Z) ∧
+      RowsHold (fill ((accVerifierFC cap A η₀ I).main.ops n) env)
+        (rows ((accVerifierFC cap A η₀ I).main.ops n)) :=
+  accVerifierFC_complete_sized A H hw hmid hI hcapD hcap (by
     rw [hN.statement, hN.newInst, hN.proof_eq hacc]
     exact hacc)
 
@@ -547,11 +569,12 @@ theorem accVerifier_complete_const (A : AccArities Z) {η₀ : Fq4 Q r} (H : Acc
     {new : AccInstance Z.acc.Digest (Fq4 Q r) m κ ν} {π : Z.Proof}
     (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) x new π) (n : ℕ) (env : Env Q) :
     AgreesOutside env
-        (fill ((accVerifierFC A η₀ (AccVerifierIn.const x new π)).main.ops n) env) n
+        (fill ((accVerifierFC (capForms Z.tag) A η₀ (AccVerifierIn.const x new π)).main.ops n) env) n
         (accVerifierColumns Z) ∧
-      RowsHold (fill ((accVerifierFC A η₀ (AccVerifierIn.const x new π)).main.ops n) env)
-        (rows ((accVerifierFC A η₀ (AccVerifierIn.const x new π)).main.ops n)) :=
+      RowsHold (fill ((accVerifierFC (capForms Z.tag) A η₀ (AccVerifierIn.const x new π)).main.ops n) env)
+        (rows ((accVerifierFC (capForms Z.tag) A η₀ (AccVerifierIn.const x new π)).main.ops n)) :=
   accVerifier_complete A H hw hmid (AccVerifierIn.const_depends x new π n)
+    (fun j => capForms_depends Z.tag n j) (zval_capForms env Z.tag)
     (AccVerifierIn.const_names x new hacc.1 env) hacc
 
 end ProtogaLattice.Exec.Circuit

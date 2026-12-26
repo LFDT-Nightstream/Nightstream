@@ -573,16 +573,18 @@ theorem r_chain (hX : X.sponge = Duplex.v1) (l : List (Pub (rStepIVC X h8 G 𝐓
 
 /-- **The refresh kind's update gives `MidFacts` with a certified statement**: the certificate
 on the circuit's columns, read on each kind's equation system, has the exported statement, and
-the compiled verifier accepts it on Poseidon2. Both kinds' systems have the dummy claim of
-`Z`'s. -/
+the compiled verifier of the kind that the circuit's bit names accepts it on Poseidon2. Both
+kinds' systems have the dummy claim of `Z`'s. -/
 theorem refreshSide_gives (hX : X.sponge = Duplex.v1) (A : AccArities Z) {η₀ : Fq4 Q r}
     (H : AccFits Z η₀)
     (hS : ∀ kind, (dummyClaim (S kind) : Claim (Fq4 Q r) (ℓ₀ + ℓ₁) (4 + 4) ν) =
       dummyClaim Z.step.system) :
     (refreshSide 𝐓 A η₀ hold H.bits).Gives 𝐓 .refresh (𝐑.Certified (Duplex.poseidonZ Q)) := by
-  intro F p e sel pa m env _ hspec
+  intro F p e sel pa m env hbit hspec
   obtain ⟨hpend, hold', hnew, ⟨ex, hout, hex⟩, hchk1, hchk2, hacc⟩ :=
     refreshMidFC_sound 𝐓 A H hold F p e sel pa hspec
+  have hacc' := hacc (kindTag Z.tag (LaneTwoSlotIVC.kindElem (kindOf (p.eval env))))
+    (by rw [kindElem_kindOf hbit])
   show MidFacts _ _ _ _ _ _ _
     (fun j => (((refreshMidFC 𝐓 A η₀ hold F p e sel pa).main.output m).1 j).eval env)
     (((refreshMidFC 𝐓 A η₀ hold F p e sel pa).main.output m).2.eval env)
@@ -596,9 +598,13 @@ theorem refreshSide_gives (hX : X.sponge = Duplex.v1) (A : AccArities Z) {η₀ 
     · exact Lin.eval_ofConst _ _
     · rfl
     · exact congrFun hex _
-  · refine ⟨((F.statement env).onSystem (S (kindOf (p.eval env))), F.newInst env,
-      (F.proof env).onSystem (S (kindOf (p.eval env)))), ?_,
-      (acceptsOn_onSystem (S (kindOf (p.eval env))) (hS _) _ _ _ _).mpr hacc⟩
+  · refine ⟨(((F.onTag (kindTag Z.tag (LaneTwoSlotIVC.kindElem
+          (kindOf (p.eval env))))).statement env).onSystem (S (kindOf (p.eval env))),
+        F.newInst env,
+        ((F.onTag (kindTag Z.tag (LaneTwoSlotIVC.kindElem (kindOf (p.eval env))))).proof
+          env).onSystem (S (kindOf (p.eval env)))), ?_,
+      (acceptsOn_onSystem (Z := Z.withTag (kindTag Z.tag (LaneTwoSlotIVC.kindElem
+        (kindOf (p.eval env))))) (S (kindOf (p.eval env))) (hS _) _ _ _ _).mpr hacc'⟩
     unfold VariantR.stmt VariantR.certInputs VariantR.certOld VariantR.certNew
     rw [r_chain G Ms lays words Z S hold hX, r_accHash G Ms lays words Z S hold hX,
       r_accHash G Ms lays words Z S hold hX, List.map_ofFn]

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierComplete
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierTag
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the completeness of the compiled accumulation verifier's circuit -/
@@ -11,6 +11,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.AccVerifierIn.DependsBelow.shift_eq
 #audit_axioms ProtogaLattice.Exec.Circuit.AccVerifierIn.DependsBelow.proof_eq
 #audit_axioms ProtogaLattice.Exec.Circuit.AccVerifierIn.DependsBelow.accepts
+#audit_axioms ProtogaLattice.Exec.Circuit.zval_cap_agrees
 #audit_axioms ProtogaLattice.Exec.Circuit.challenges_of_transcript
 #audit_axioms ProtogaLattice.Exec.Circuit.shift_of_transcript
 #audit_axioms ProtogaLattice.Exec.Circuit.accOldPaths_pre
@@ -32,3 +33,11 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.AccVerifierIn.const_depends
 #audit_axioms ProtogaLattice.Exec.Circuit.AccVerifierIn.const_names
 #audit_axioms ProtogaLattice.Exec.Circuit.accVerifier_complete_const
+#audit_axioms ProtogaLattice.Exec.Circuit.AccArities.onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.AccFits.onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.AccVerifierIn.DependsBelow.onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.accCtxK_onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.accCtxF_onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.accVerifierFC_onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.accVerifierFC_sound_onTag
+#audit_axioms ProtogaLattice.Exec.Circuit.accVerifierFC_pre_onTag

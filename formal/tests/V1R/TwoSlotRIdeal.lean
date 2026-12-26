@@ -148,7 +148,7 @@ system of that kind's step circuit, whose degree is at most 7. -/
 theorem rScheme_stepSound (kind : CircuitKind) :
     ((𝐑).steps kind).SoundWithin rStepCode (rStepCorrector RField) 12 (rStepError kind) := by
   have h := rCompiled_sound (κ := 4 + 4)
-    (rSystems children hK params seed circuits B T Ms lays words kind) T
+    (rSystems children hK params seed circuits B T Ms lays words kind) (rKindTags T kind)
     (rSystems_degree children hK params seed circuits B T Ms lays words kind).2
   have e : (69 * (4 + 4) + 479) / 12 + 5837 = 5922 := by norm_num
   simp only [e] at h
@@ -221,10 +221,10 @@ theorem rIdeal_sound (L : ∀ kind, (𝐑).Layout kind)
     (rSteps_compiles children hK params seed circuits B T Ms lays words) cap_lt
     (by norm_num [Params.v1Modulus])
     (rScheme_stepSound children hK params seed circuits B T Ms lays words)
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
     (fun _ => by show 4 ≤ 12; norm_num) (fun _ => by show 0 < 4; norm_num)
     (fun _ => by show 4 ≤ 12; norm_num) (by norm_num) (fun _ => by show 0 < 4; norm_num)
     (fun _ => by show 0 < 164; norm_num) hA bound
@@ -273,10 +273,10 @@ theorem rIdeal_history (L : ∀ kind, (𝐑).Layout kind)
     (rSteps_compiles children hK params seed circuits B T Ms lays words) cap_lt
     (by norm_num [Params.v1Modulus])
     (rScheme_stepSound children hK params seed circuits B T Ms lays words)
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
-    (fun _ => by simp [rRoots, rScheme_steps, rCompiled])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
+    (fun _ => by simp [rRoots, rScheme_steps, rCompiled, rKindTags])
     (fun _ => by show 4 ≤ 12; norm_num) (fun _ => by show 0 < 4; norm_num)
     (fun _ => by show 4 ≤ 12; norm_num) (by norm_num) (fun _ => by show 0 < 4; norm_num)
     (fun _ => by show 0 < 164; norm_num) hA bound hcol

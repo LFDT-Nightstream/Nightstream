@@ -175,7 +175,7 @@ theorem refreshCoreFC_pre {w κ' d m' ν : ℕ} (T : RConsts) {xs : Fin w → Fi
 /-- **The precondition of the refresh update**: when `e ≠ 0` the chain digest of the
 certificate's public inputs is `pa`, when `e` and the selected flag are not `0` the digest of
 the certificate's old accumulator is the selected accumulator digest, and the compiled verifier
-accepts the certificate that the input names. -/
+at the tag `τ` of the bit `p` (`kindTag`) accepts the certificate that the input names. -/
 theorem refreshMidFC_pre (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
     (hold : 0 < l₂) {I : AccVerifierIn Z} {p e : Lin Q} {sel : Fin 13 → Lin Q}
     {pa : Fin 4 → Lin Q} {m : ℕ} {env : Env Q} (hI : I.DependsBelow m) (hp : p.DependsBelow m)
@@ -187,12 +187,18 @@ theorem refreshMidFC_pre (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H :
       Duplex.digestOf (Duplex.hash Duplex.v1 T.acc
         ((Z.encAcc ((I.olds ⟨0, hold⟩).read env)).map ofZ) 4) =
         fun j => (sideHacc sel j).eval env)
-    (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env)) :
+    {τ : Fin 4 → ZMod Q} (hτ : kindTag Z.tag (p.eval env) = τ)
+    (hacc : (Z.withTag τ).AcceptsOn (Duplex.poseidonZ Q) ((I.onTag τ).statement env)
+      ((I.onTag τ).newInst env) ((I.onTag τ).proof env)) :
     (refreshMidFC T A η₀ hold I p e sel pa).Pre m env :=
   refreshCoreFC_pre T hI.xs (hI.olds ⟨0, hold⟩) hI.new
-    (fun _ hk => accVerifierFC_assume A η₀ H.bits (hI.mono hk)) hp he hsel hpa h1
+    (fun _ hk => accVerifierFC_assume A η₀ H.bits (hI.mono hk)
+      fun j => kindCap_depends Z.tag (hp.mono hk) j) hp he hsel hpa h1
     (by rw [accInst_map_eval H.coords]; exact h2)
-    fun _ _ hk hE => accVerifierFC_pre A H (hI.mono hk) (hI.accepts hE hacc)
+    fun _ E hk hE => accVerifierFC_pre_onTag A H (hI.mono hk)
+      (fun j => kindCap_depends Z.tag (hp.mono hk) j) τ
+      ((zval_kindCap Z.tag p E).trans (by rw [hp E env hE]; exact hτ))
+      ((hI.onTag τ).accepts hE hacc)
 
 /-! ## A certificate's values on its columns -/
 
@@ -376,24 +382,29 @@ def refreshMv (T : RConsts) (pv : Fin Q) (selv : Fin 13 → Fin Q) (St : RStmt Q
 
 /-- **The refresh update fills its columns from an accepted certificate**: with the
 certificate's values on its columns, a certificate that the specification's compiled verifier
-accepts on Poseidon2, and a statement that passes the update's two checks when `ev ≠ 0`, the
-update has its precondition and leaves `refreshMv` of the certificate's statement. -/
+accepts on Poseidon2 at the tag `τ` of the bit `pv` (`kindTag`), and a statement that passes the
+update's two checks when `ev ≠ 0`, the update has its precondition and leaves `refreshMv` of the
+certificate's statement. -/
 theorem refreshSide_fills (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
     (hold : 0 < l₂) {c m : ℕ} {env : Env Q} (hc : c + (certRaw Z).width ≤ m)
-    {x : Z.Statement} {new : AccInstance Z.acc.Digest (Fq4 Q r) m' κ' ν} {π : Z.Proof}
-    (hacc : Z.AcceptsOn (Duplex.poseidonZ Q) x new π)
-    (hcol : ∀ j < (certRaw Z).width, env (c + j) = (certRaw Z).coord (certVals x new π) j)
-    {pv ev : Fin Q} {selv : Fin 13 → Fin Q} {pav : Fin 4 → Fin Q}
+    {pv ev : Fin Q} {τ : Fin 4 → ZMod Q} (hτ : kindTag Z.tag pv = τ)
+    {x : (Z.withTag τ).Statement} {new : AccInstance Z.acc.Digest (Fq4 Q r) m' κ' ν}
+    {π : (Z.withTag τ).Proof}
+    (hacc : (Z.withTag τ).AcceptsOn (Duplex.poseidonZ Q) x new π)
+    (hcol : ∀ j < (certRaw Z).width,
+      env (c + j) = (certRaw (Z.withTag τ)).coord (certVals x new π) j)
+    {selv : Fin 13 → Fin Q} {pav : Fin 4 → Fin Q}
     (h1 : ev = 0 ∨ (certStmt T hold x new).pend = pav)
     (h2 : ev * sideFlag selv = 0 ∨ (certStmt T hold x new).old = sideHacc selv) :
     (refreshSide T A η₀ hold H.bits).Fills (certOf Z c) m env pv ev selv pav
       (refreshMv T pv selv (certStmt T hold x new)) := by
   intro p e sel pa n E hE hp he hsel hpa
   subst hp he hsel hpa
-  have hN : (certOf Z c).Names E x new π :=
-    certOf_names hacc.1 fun j hj => (hE _ (by omega)).trans (hcol j hj)
-  have hacc' : Z.AcceptsOn (Duplex.poseidonZ Q) ((certOf Z c).statement E)
-      ((certOf Z c).newInst E) ((certOf Z c).proof E) := by
+  have hN : ((certOf Z c).onTag τ).Names E x new π :=
+    certOf_names (Z := Z.withTag τ) hacc.1 fun j (hj : j < (certRaw Z).width) =>
+      (hE _ (by omega)).trans (hcol j hj)
+  have hacc' : (Z.withTag τ).AcceptsOn (Duplex.poseidonZ Q) (((certOf Z c).onTag τ).statement E)
+      (((certOf Z c).onTag τ).newInst E) (((certOf Z c).onTag τ).proof E) := by
     rw [hN.statement, hN.newInst, hN.proof_eq hacc]
     exact hacc
   have hxs : (fun j => List.ofFn fun c' => ((certOf Z c).xs j c').eval E) =
@@ -403,12 +414,12 @@ theorem refreshSide_fills (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H 
       exact (ofZ_toZ _).symm)
   have hrd : (((certOf Z c).olds ⟨0, hold⟩).read E :
       AccInstance (Fin Z.acc.digest → ZMod Q) (Fq4 Q r) m' κ' ν) = x.olds ⟨0, hold⟩ :=
-    congrArg (fun s : Z.Statement => s.olds ⟨0, hold⟩) hN.statement
+    congrArg (fun s : (Z.withTag τ).Statement => s.olds ⟨0, hold⟩) hN.statement
   have hnw : ((certOf Z c).new.read E :
       AccInstance (Fin Z.acc.digest → ZMod Q) (Fq4 Q r) m' κ' ν) = new := hN.newInst
   refine ⟨fun hn hpD heD hselD hpaD => ?_, fun _ hspec => ?_⟩
   · exact refreshMidFC_pre T A H hold ((certOf_depends Z c).mono (le_trans hc hn)) hpD heD hselD
-      hpaD (by rw [hxs]; exact h1) (by rw [hrd]; exact h2) hacc'
+      hpaD (by rw [hxs]; exact h1) (by rw [hrd]; exact h2) hτ hacc'
   · obtain ⟨hpend, hold', hnew, ⟨ex, hout, hex⟩, -, -, -⟩ :=
       refreshMidFC_sound T A H hold (certOf Z c) p e sel pa hspec
     rw [hxs] at hpend

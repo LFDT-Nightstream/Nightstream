@@ -352,11 +352,11 @@ has to be accepted on a share of the permutations only.
 
 The certifier `honestCertifier` meets the hypothesis at `b = proveCalls`
 (`computes_honestCertifier`). At the instance one certificate is within 96,231,021,892 calls
-(`rProveCalls`). The instance's default certificates `rBaseCert` cost one more starting
-accumulator and certificate, so a run of 66 steps is within (66 + 2) · (64,570,081 +
-96,231,021,892) = 68 · 96,295,591,973 calls (`rComputes_proveIdeal`): with 9 children and with
+(`rProveCalls`). The instance's default certificates `rBaseCert`, one a kind at that kind's
+tag, cost two more starting accumulators and certificates, so a run of 66 steps is within
+(66 + 3) · (64,570,081 + 96,231,021,892) = 69 · 96,295,591,973 calls (`rComputes_proveIdeal`): with 9 children and with
 10 the honest claim of a run of 66 steps is the
-output of an adversary of at most 6,548,100,254,164 queries that the ideal final verifier
+output of an adversary of at most 6,644,395,846,137 queries that the ideal final verifier
 accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
 `V1RIdealHonestExtractsTen`). -/
 theorem variant_r_honest_queries {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]

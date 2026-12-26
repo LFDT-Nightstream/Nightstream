@@ -122,6 +122,7 @@ import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierComplete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierMath
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierRead
 import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierSound
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierTag
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Ranged
 import ProtogaLattice.Proofs.FPrime.TwoSlot.RStepCert

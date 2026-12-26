@@ -305,7 +305,7 @@ theorem refreshMidFC_sized (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (h
     (hwd : Z.acc.width = 4) (hmid : 0 < Z.midSize) (I : AccVerifierIn Z) (p e : Lin Q)
     (sel : Fin 13 → Lin Q) (pa : Fin 4 → Lin Q) :
     (refreshMidFC T A η₀ hold I p e sel pa).Sized (refreshMidWidth Z) (refreshMidHeight Z) :=
-  refreshCoreFC_sized T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC_sized A η₀ I hwd hmid) p e
+  refreshCoreFC_sized T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC_sized (kindCap Z.tag p) A η₀ I hwd hmid) p e
     sel pa
 
 variable (Z) in

@@ -193,6 +193,11 @@ noncomputable def rVerifierStep (T : V1Tags) :
     CompiledStep (ZMod Q) RField 4 (6 + 20) (4 + 4) (2 ^ 21) 25 7 1 123 132 8 :=
   rCompiled rBaseSystem T
 
+/-- **A kind's certificate tags**: `T` with the kind's element added to the last capacity element
+of the transcript's tag (`TwoSlotStep.kindTag`). Both kinds share the four tree capacities. -/
+def rKindTags (T : V1Tags) (kind : CircuitKind) : V1Tags :=
+  { T with transcript := TwoSlotStep.kindTag T.transcript (LaneTwoSlotIVC.kindElem kind) }
+
 section Instance
 
 variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8)
@@ -244,10 +249,11 @@ noncomputable def rScheme :
 local notation "𝐒" => rSteps children hK params seed circuits B T Ms lays words
 local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays words
 
-/-- Each kind's compiled step is `rCompiled` on that kind's system. -/
+/-- Each kind's compiled step is `rCompiled` on that kind's system, at that kind's tags. -/
 theorem rScheme_steps (kind : CircuitKind) :
     (𝐑).steps kind =
-      rCompiled (rSystems children hK params seed circuits B T Ms lays words kind) T :=
+      rCompiled (rSystems children hK params seed circuits B T Ms lays words kind)
+        (rKindTags T kind) :=
   rfl
 
 /-- **The compiled steps accumulate the step circuits**: each kind's compiled step has the
@@ -294,12 +300,13 @@ theorem rBase_accepted (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) :
   exact ⟨_, new, π, h⟩
 
 /-- **A certificate of each kind for the base step**, on the function `O`: the certificate of
-`rBase_accepted`, chosen among those that exist, read as a certificate of the kind's compiled
-step. -/
+`rBase_accepted` at the kind's tags, chosen among those that exist, read as a certificate of the
+kind's compiled step. -/
 noncomputable def rDefaultCert (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (kind : CircuitKind) : (𝐑).Cert kind :=
-  ⟨(rBase_accepted T O).choose.onSystem _, (rBase_accepted T O).choose_spec.choose,
-    (rBase_accepted T O).choose_spec.choose_spec.choose.onSystem _⟩
+  ⟨(rBase_accepted (rKindTags T kind) O).choose.onSystem _,
+    (rBase_accepted (rKindTags T kind) O).choose_spec.choose,
+    (rBase_accepted (rKindTags T kind) O).choose_spec.choose_spec.choose.onSystem _⟩
 
 /-- **The compiled verifier of each kind accepts `rDefaultCert` on `O`**, for every function `O`
 on the sponge's states: the verifier reads its system through the dummy claim alone, and each
@@ -308,8 +315,9 @@ theorem rDefaultCert_verified (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (kind : CircuitKind) :
     (𝐑).Verified O kind
       (rDefaultCert children hK params seed circuits B T Ms lays words O kind) :=
-  (acceptsOn_onSystem _ (rSystems_dummy children hK params seed circuits B T Ms lays words kind) O
-    _ _ _).mpr (rBase_accepted T O).choose_spec.choose_spec.choose_spec
+  (acceptsOn_onSystem (Z := rVerifierStep (rKindTags T kind)) _
+    (rSystems_dummy children hK params seed circuits B T Ms lays words kind) O
+    _ _ _).mpr (rBase_accepted (rKindTags T kind) O).choose_spec.choose_spec.choose_spec
 
 end Instance
 

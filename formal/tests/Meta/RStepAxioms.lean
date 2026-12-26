@@ -42,6 +42,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.instOf_depends
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.certOf_depends
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accInst_depends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindTag_injective
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.zval_kindCap
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindCap_depends
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshMidFC_assume
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accInst_map_eval
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.refreshMidFC_sound

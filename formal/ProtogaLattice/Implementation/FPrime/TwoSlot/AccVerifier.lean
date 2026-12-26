@@ -1,3 +1,4 @@
+import ProtogaLattice.Spec.Accumulation.Hash.OnSystem
 import ProtogaLattice.Implementation.Circuits.Gadgets.KExpr
 import ProtogaLattice.Implementation.Circuits.Gadgets.Ternary
 
@@ -105,6 +106,12 @@ structure AccVerifierIn where
   oldKids : Fin t → Fin l₂ → Fin Z.accHeight → Fin Z.acc.arity → Fin Z.acc.digest → Lin Q
 
 variable {Z}
+
+/-- The input of a step as the input of the step with the transcript's tag `τ`. -/
+def AccVerifierIn.onTag (I : AccVerifierIn Z) (τ : Fin 4 → ZMod Q) :
+    AccVerifierIn (Z.withTag τ) :=
+  ⟨I.xs, I.freshRoot, I.olds, I.new, I.μs, I.first, I.ν₀, I.second, I.freshLeaf, I.freshKids,
+    I.oldLeaf, I.oldKids⟩
 
 /-- The statement on forms as the absorbed list: the public inputs, the fresh root, and each old
 accumulator's root and claim (`CompiledStep.encStatement`). -/
@@ -514,11 +521,14 @@ theorem AccVerifierIn.calls_ops (I : AccVerifierIn Z) (hw : Z.acc.width = 4)
 
 end Calls
 
-/-- **The verifier up to its differences**: the transcript, the `t` shift queries, the tables of
-`eq(·, γ)`, `eq(·, τ)` and `eq(·, ξ)`, and the decision's differences as elements of `K`. -/
+variable (cap : Fin 4 → Lin Q)
+
+/-- **The verifier up to its differences**, with the transcript's capacity on the forms `cap`:
+the transcript, the `t` shift queries, the tables of `eq(·, γ)`, `eq(·, τ)` and `eq(·, ξ)`, and
+the decision's differences as elements of `K`. -/
 def accPreFC (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z) :
     FormalCircuit Q (List (KLin Q)) :=
-  (transcriptFC (capForms Z.tag) I.ops).andThen fun outs =>
+  (transcriptFC cap I.ops).andThen fun outs =>
     (forFC 0 fun j => accQueryFC A I (AccSqueezes.shift (Z := Z) ⟨outs⟩ j) j).andThen fun bits =>
       (eqTabFC r lam (AccSqueezes.γ (Z := Z) ⟨outs⟩)).andThen fun tg =>
         (eqTabFC r lam (AccSqueezes.τ (Z := Z) ⟨outs⟩)).andThen fun tt =>
@@ -527,11 +537,11 @@ def accPreFC (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z) :
               (accChecks Z.fresh.width m κ ν lam l₂ s t ρ Z.step.roundDegree)
 
 /-- **The compiled accumulation verifier as a formal circuit**, on the statement, the new
-accumulator's instance and the proof of `I`, with `η₀` the constant `η` of the dummy claim: the
-transcript in the specification's order, the openings of the fresh tree and of each old
+accumulator's instance and the proof of `I`, with `η₀` the constant `η` of the dummy claim and
+the transcript's capacity on the forms `cap`: the transcript in the specification's order, the openings of the fresh tree and of each old
 accumulator's tree at the `t` shift queries, and every equality of `CompiledStep.Decides`. -/
 def accVerifierFC (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z) : FormalCircuit Q Unit :=
-  (accPreFC A η₀ I).andThen zerosFC
+  (accPreFC cap A η₀ I).andThen zerosFC
 
 variable (Z)
 
@@ -554,15 +564,15 @@ def accVerifierRows : ℕ :=
 variable {Z}
 
 theorem accPreFC_length (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z) (n : ℕ) :
-    ((accPreFC A η₀ I).main.output n).length = ν + m + κ + (lam + 1) + (ν + 1) := by
+    ((accPreFC cap A η₀ I).main.output n).length = ν + m + κ + (lam + 1) + (ν + 1) := by
   rw [accPreFC, andThen_output, andThen_output, andThen_output, andThen_output, andThen_output,
     diffsFC_length, accChecks_length]
 
 theorem accPreFC_sized (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z)
     (hw : Z.acc.width = 4) (hmid : 0 < Z.midSize) :
-    (accPreFC A η₀ I).Sized (accVerifierColumns Z)
+    (accPreFC cap A η₀ I).Sized (accVerifierColumns Z)
       (150 * Z.transcriptCalls 12 + (t * accQueryRows Z + accArithColumns Z)) := by
-  have hT := transcriptFC_sized (capForms Z.tag) I.ops
+  have hT := transcriptFC_sized cap I.ops
   rw [I.calls_ops hw hmid] at hT
   unfold accPreFC accVerifierColumns accArithColumns
   rw [← accChecks_cost Z.fresh.width m κ ν lam l₂ s t ρ Z.step.roundDegree]
@@ -575,9 +585,9 @@ theorem accPreFC_sized (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z
 start and for any input forms, for an accumulator leaf of four elements. -/
 theorem accVerifierFC_sized (A : AccArities Z) (η₀ : Fq4 Q r) (I : AccVerifierIn Z)
     (hw : Z.acc.width = 4) (hmid : 0 < Z.midSize) :
-    (accVerifierFC A η₀ I).Sized (accVerifierColumns Z) (accVerifierRows Z) :=
-  ((accPreFC_sized A η₀ I hw hmid).andThen fun n => by
-    have h := zerosFC_sized ((accPreFC A η₀ I).main.output n)
+    (accVerifierFC cap A η₀ I).Sized (accVerifierColumns Z) (accVerifierRows Z) :=
+  ((accPreFC_sized cap A η₀ I hw hmid).andThen fun n => by
+    have h := zerosFC_sized ((accPreFC cap A η₀ I).main.output n)
     rwa [accPreFC_length] at h).congr (Nat.add_zero _) rfl
 
 /-- The verifier's columns by the specification's count of calls: `150` for each of

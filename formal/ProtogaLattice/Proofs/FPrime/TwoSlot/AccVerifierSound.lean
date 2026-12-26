@@ -196,25 +196,27 @@ theorem accReads_of {η₀ : Fq4 Q r} (H : AccFits Z η₀) (I : AccVerifierIn Z
   leaf _ _ := rfl
   bit j c := (Lin.eval_var _ _).trans (hbits j c)
 
-/-- **Soundness of the compiled verifier's circuit.** Where its rows' meaning holds, the
-specification's compiled verifier accepts on Poseidon2 the statement, the new accumulator's
-instance and the proof that the input names at the assignment. -/
+/-- **Soundness of the compiled verifier's circuit.** Where its rows' meaning holds and the
+capacity's forms hold the step's tag, the specification's compiled verifier accepts on Poseidon2
+the statement, the new accumulator's instance and the proof that the input names at the
+assignment. -/
 theorem accVerifierFC_sound (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    (I : AccVerifierIn Z) {n : ℕ} {env : Env Q} (hs : (accVerifierFC A η₀ I).Spec n env) :
+    (I : AccVerifierIn Z) {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q}
+    (hcap : (fun j => (cap j).zval env) = Z.tag) (hs : (accVerifierFC cap A η₀ I).Spec n env) :
     Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env) := by
   obtain ⟨hpre, hzero⟩ := hs
   rw [accPreFC, andThen_output, andThen_output, andThen_output, andThen_output,
     andThen_output] at hzero
   obtain ⟨hT, hQ, hTg, hTt, hTx, hD⟩ := hpre
-  have hrun := transcriptFC_run (capForms Z.tag) I.ops n env hT
-  rw [zval_capForms, H.coords.map_ops I env (I.shift env)] at hrun
-  have hch : Z.challengesOf (((transcriptFC (capForms Z.tag) I.ops).main.output n).map
+  have hrun := transcriptFC_run cap I.ops n env hT
+  rw [hcap, H.coords.map_ops I env (I.shift env)] at hrun
+  have hch : Z.challengesOf (((transcriptFC cap I.ops).main.output n).map
       (·.map (·.zval env))) =
         Z.challengesOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env) := by
     rw [hrun]
     exact CompiledStep.challengesOf_squeezesM Z _ _ _ _
   have hshift : ∀ j, I.shift env j = (binEquiv ν).symm (IndexDraw.position ZMod.val (2 ^ ν)
-      ((AccSqueezes.shift (Z := Z) ⟨(transcriptFC (capForms Z.tag) I.ops).main.output n⟩ j).zval
+      ((AccSqueezes.shift (Z := Z) ⟨(transcriptFC cap I.ops).main.output n⟩ j).zval
         env)) := fun j => by
     rw [← H.val, ← AccSqueezes.shift_eq, hch]
     rfl
@@ -241,10 +243,11 @@ theorem accVerifierFC_sound (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z 
 /-- **The specification's verifier returns `true`** on Poseidon2 at what the input names, where
 the circuit's meaning holds. -/
 theorem accVerifierFC_verify (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    (I : AccVerifierIn Z) {n : ℕ} {env : Env Q} (hs : (accVerifierFC A η₀ I).Spec n env) :
+    (I : AccVerifierIn Z) {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q}
+    (hcap : (fun j => (cap j).zval env) = Z.tag) (hs : (accVerifierFC cap A η₀ I).Spec n env) :
     (Z.verify (r := 12) (I.statement env) (I.newInst env) (I.proof env)).run
       (Duplex.poseidonZ Q) = true :=
-  (CompiledStep.verify_run Z _ _ _ _).mpr (accVerifierFC_sound A H I hs)
+  (CompiledStep.verify_run Z _ _ _ _).mpr (accVerifierFC_sound A H I hcap hs)
 
 /-! ## The circuit's assumptions -/
 
@@ -475,15 +478,16 @@ theorem accQueryFC_assume (A : AccArities Z) {I : AccVerifierIn Z} {x : Lin Q} (
       (I.freshLeaf j) (List.ofFn (I.freshKids j))).main.next n)
   exact le_trans (by omega) this
 
-theorem accPreFC_assume (A : AccArities Z) (η₀ : Fq4 Q r) {I : AccVerifierIn Z} {n : ℕ}
-    (hν : ν ≤ 64) (hI : I.DependsBelow n) :
-    (accPreFC A η₀ I).Assumptions n ∧
-      ∀ d ∈ (accPreFC A η₀ I).main.output n,
-        d.DependsBelow ((accPreFC A η₀ I).main.next n) := by
+theorem accPreFC_assume (A : AccArities Z) (η₀ : Fq4 Q r) {I : AccVerifierIn Z}
+    {cap : Fin 4 → Lin Q} {n : ℕ} (hν : ν ≤ 64) (hI : I.DependsBelow n)
+    (hcap : ∀ j, (cap j).DependsBelow n) :
+    (accPreFC cap A η₀ I).Assumptions n ∧
+      ∀ d ∈ (accPreFC cap A η₀ I).main.output n,
+        d.DependsBelow ((accPreFC cap A η₀ I).main.next n) := by
   unfold accPreFC
   refine andThen_assume (D₂ := fun (ds : List (KLin Q)) m' => ∀ d ∈ ds, d.DependsBelow m')
     (D₁ := fun (outs : List (List (Lin Q))) m' => ∀ l ∈ outs, ∀ f ∈ l, f.DependsBelow m')
-    (transcriptFC_assume (fun j => capForms_depends Z.tag n j) hI.ops) fun outs m₁ h₁ ho => ?_
+    (transcriptFC_assume hcap hI.ops) fun outs m₁ h₁ ho => ?_
   refine andThen_assume (D₂ := fun (ds : List (KLin Q)) m' => ∀ d ∈ ds, d.DependsBelow m')
     (D₁ := fun (bits : Fin t → ℕ) m' => ∀ j, bits j + 64 ≤ m')
     (forFC_assume 0 _ (fun (b : ℕ) m' => b + 64 ≤ m') (fun _ _ _ h hm => h.trans hm)
@@ -510,29 +514,33 @@ theorem accPreFC_assume (A : AccArities Z) (η₀ : Fq4 Q r) {I : AccVerifierIn 
     (fun e he => (hg e he).mono (h₄.trans h₅)) (fun e he => (ht e he).mono h₅) hx
   exact diffsFC_assume r _ _ _ hK hF
 
-/-- **The circuit assumes only that its input depends on the columns below its start.** -/
-theorem accVerifierFC_assume (A : AccArities Z) (η₀ : Fq4 Q r) {I : AccVerifierIn Z} {n : ℕ}
-    (hν : ν ≤ 64) (hI : I.DependsBelow n) : (accVerifierFC A η₀ I).Assumptions n :=
-  have h := accPreFC_assume A η₀ hν hI
+/-- **The circuit assumes only that its input and its capacity's forms depend on the columns
+below its start.** -/
+theorem accVerifierFC_assume (A : AccArities Z) (η₀ : Fq4 Q r) {I : AccVerifierIn Z}
+    {cap : Fin 4 → Lin Q} {n : ℕ} (hν : ν ≤ 64) (hI : I.DependsBelow n)
+    (hcap : ∀ j, (cap j).DependsBelow n) : (accVerifierFC cap A η₀ I).Assumptions n :=
+  have h := accPreFC_assume A η₀ hν hI hcap
   ⟨h.1, zerosFC_assume h.2⟩
 
-/-- **Soundness from the rows.** For an input that depends only on the columns below the
-circuit's start, an assignment at which the circuit's rows hold names a statement, a new
-accumulator's instance and a proof that the specification's compiled verifier accepts on
-Poseidon2. -/
+/-- **Soundness from the rows.** For an input and a capacity that depend only on the columns
+below the circuit's start, an assignment at which the circuit's rows hold and the capacity is
+the step's tag names a statement, a new accumulator's instance and a proof that the
+specification's compiled verifier accepts on Poseidon2. -/
 theorem accVerifier_rows_sound (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    {I : AccVerifierIn Z} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
-    (hrows : RowsHold env (rows ((accVerifierFC A η₀ I).main.ops n))) :
+    {I : AccVerifierIn Z} {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag)
+    (hrows : RowsHold env (rows ((accVerifierFC cap A η₀ I).main.ops n))) :
     Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env) :=
-  accVerifierFC_sound A H I
-    ((accVerifierFC A η₀ I).sound n env (accVerifierFC_assume A η₀ H.bits hI) hrows)
+  accVerifierFC_sound A H I hcap
+    ((accVerifierFC cap A η₀ I).sound n env (accVerifierFC_assume A η₀ H.bits hI hcapD) hrows)
 
 /-- **The rows make the specification's verifier return `true`** on Poseidon2. -/
 theorem accVerifier_rows_verify (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
-    {I : AccVerifierIn Z} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
-    (hrows : RowsHold env (rows ((accVerifierFC A η₀ I).main.ops n))) :
+    {I : AccVerifierIn Z} {cap : Fin 4 → Lin Q} {n : ℕ} {env : Env Q} (hI : I.DependsBelow n)
+    (hcapD : ∀ j, (cap j).DependsBelow n) (hcap : (fun j => (cap j).zval env) = Z.tag)
+    (hrows : RowsHold env (rows ((accVerifierFC cap A η₀ I).main.ops n))) :
     (Z.verify (r := 12) (I.statement env) (I.newInst env) (I.proof env)).run
       (Duplex.poseidonZ Q) = true :=
-  (CompiledStep.verify_run Z _ _ _ _).mpr (accVerifier_rows_sound A H hI hrows)
+  (CompiledStep.verify_run Z _ _ _ _).mpr (accVerifier_rows_sound A H hI hcapD hcap hrows)
 
 end ProtogaLattice.Exec.Circuit

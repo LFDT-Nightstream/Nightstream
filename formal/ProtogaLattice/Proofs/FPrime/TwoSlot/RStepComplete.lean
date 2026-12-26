@@ -238,6 +238,7 @@ update has no column. -/
 noncomputable def rCols (C₀ : ∀ k, 𝐑.Cert k) :
     CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q :=
   fun _ inp _ => (certRaw Z).coord (certVals
+    (Z := Z.withTag (kindTag Z.tag (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)))
     (rCert G Ms lays words Z S hold C₀ inp).1.offSystem
     (rCert G Ms lays words Z S hold C₀ inp).2.1
     (rCert G Ms lays words Z S hold C₀ inp).2.2.offSystem)
@@ -303,7 +304,9 @@ theorem rstep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (H : AccFi
   | light => exact ⟨_, lightSide_fills _ _ _ _ _ _, fun _ => rfl⟩
   | refresh =>
     obtain ⟨hver, hst⟩ := rCert_spec G 𝐌 lays words Z S hold C₀ hC₀ inp
-    have hacc := (acceptsOn_offSystem (hS _) (Duplex.poseidonZ Q) _ _ _).mpr hver
+    have hacc := (acceptsOn_offSystem (Z := Z.withTag (kindTag Z.tag
+      (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous))) (hS _) (Duplex.poseidonZ Q)
+      _ _ _).mpr hver
     have hSt : 0 < inp.iteration →
         certStmt 𝐓 hold (rCert G 𝐌 lays words Z S hold C₀ inp).1.offSystem
           (rCert G 𝐌 lays words Z S hold C₀ inp).2.1 = inp.proof.2 := fun hp =>
@@ -315,7 +318,7 @@ theorem rstep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (H : AccFi
       (certStmt 𝐓 hold (rCert G 𝐌 lays words Z S hold C₀ inp).1.offSystem
         (rCert G 𝐌 lays words Z S hold C₀ inp).2.1),
       refreshSide_fills 𝐓 A H hold (c := (stepInSlot (G .refresh)).width + 13 + 13)
-        (le_refl _) hacc (fun j _ => rInputEnv_mid _ _ _ _ j) ?_ ?_, fun hp => ?_⟩
+        (le_refl _) rfl hacc (fun j _ => rInputEnv_mid _ _ _ _ j) ?_ ?_, fun hp => ?_⟩
     · by_cases h0 : inp.iteration = 0
       · exact Or.inl (ite_eq_left h0)
       · refine Or.inr ?_

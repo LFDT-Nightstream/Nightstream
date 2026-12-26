@@ -98,19 +98,21 @@ accepts on Poseidon2. -/
 theorem rAccVerifier_rows_sound {I : AccVerifierIn (rCompiled S T)} {n : ℕ} {env : Env Q}
     (hI : I.DependsBelow n)
     (hrows : RowsHold env
-      (rows ((accVerifierFC (rCompiled_arities S T) (rEta S) I).main.ops n))) :
+      (rows ((accVerifierFC (capForms T.transcript) (rCompiled_arities S T) (rEta S) I).main.ops n))) :
     (rCompiled S T).AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env)
       (I.proof env) :=
-  accVerifier_rows_sound (rCompiled_arities S T) (rCompiled_fits S T) hI hrows
+  accVerifier_rows_sound (rCompiled_arities S T) (rCompiled_fits S T) hI
+    (fun j => capForms_depends T.transcript n j) (zval_capForms env T.transcript) hrows
 
 /-- **The rows make `rCompiled`'s verifier return `true`** on Poseidon2. -/
 theorem rAccVerifier_rows_verify {I : AccVerifierIn (rCompiled S T)} {n : ℕ} {env : Env Q}
     (hI : I.DependsBelow n)
     (hrows : RowsHold env
-      (rows ((accVerifierFC (rCompiled_arities S T) (rEta S) I).main.ops n))) :
+      (rows ((accVerifierFC (capForms T.transcript) (rCompiled_arities S T) (rEta S) I).main.ops n))) :
     ((rCompiled S T).verify (r := 12) (I.statement env) (I.newInst env) (I.proof env)).run
       (Duplex.poseidonZ Q) = true :=
-  accVerifier_rows_verify (rCompiled_arities S T) (rCompiled_fits S T) hI hrows
+  accVerifier_rows_verify (rCompiled_arities S T) (rCompiled_fits S T) hI
+    (fun j => capForms_depends T.transcript n j) (zval_capForms env T.transcript) hrows
 
 /-- **Completeness of the verifier's circuit at variant R.** For any statement, new accumulator's
 instance and proof that the compiled verifier of `rCompiled` accepts on Poseidon2, from any
@@ -120,13 +122,13 @@ theorem rAccVerifier_complete {x : (rCompiled S T).Statement}
     {new : AccInstance (rCompiled S T).acc.Digest RField 26 κ 25} {π : (rCompiled S T).Proof}
     (hacc : (rCompiled S T).AcceptsOn (Duplex.poseidonZ Q) x new π) (n : ℕ) (env : Env Q) :
     AgreesOutside env
-        (fill ((accVerifierFC (rCompiled_arities S T) (rEta S)
+        (fill ((accVerifierFC (capForms T.transcript) (rCompiled_arities S T) (rEta S)
           (AccVerifierIn.const x new π)).main.ops n) env) n
         (accVerifierColumns (rCompiled S T)) ∧
       RowsHold
-        (fill ((accVerifierFC (rCompiled_arities S T) (rEta S)
+        (fill ((accVerifierFC (capForms T.transcript) (rCompiled_arities S T) (rEta S)
           (AccVerifierIn.const x new π)).main.ops n) env)
-        (rows ((accVerifierFC (rCompiled_arities S T) (rEta S)
+        (rows ((accVerifierFC (capForms T.transcript) (rCompiled_arities S T) (rEta S)
           (AccVerifierIn.const x new π)).main.ops n)) :=
   accVerifier_complete_const (rCompiled_arities S T) (rCompiled_fits S T) (rCompiled_width S T)
     (by rw [rCompiled_midSize]; norm_num) hacc n env
@@ -150,8 +152,8 @@ variable (S₈ : EquationSystem (ZMod Q) 26 8 (2 ^ 21))
 /-- **The verifier's circuit at `rCompiled` with 8 public inputs**: 1,053,694 columns and
 1,059,742 rows, from any start and for any input forms. -/
 theorem rAccVerifier_sized (I : AccVerifierIn (rCompiled S₈ T)) :
-    (accVerifierFC (rCompiled_arities S₈ T) (rEta S₈) I).Sized 1053694 1059742 :=
-  AccVerifierCount.rAccVerifier_sized (rCompiled_rSizes S₈ T) (rEta S₈) I
+    (accVerifierFC (capForms T.transcript) (rCompiled_arities S₈ T) (rEta S₈) I).Sized 1053694 1059742 :=
+  AccVerifierCount.rAccVerifier_sized (rCompiled_rSizes S₈ T) (capForms T.transcript) (rEta S₈) I
 
 /-- **Completeness at 8 public inputs, with the count**: the prover's assignment for an accepted
 statement, new accumulator and proof changes only the 1,053,694 columns from the start. -/
@@ -159,12 +161,12 @@ theorem rAccVerifier_complete_state {x : (rCompiled S₈ T).Statement}
     {new : AccInstance (rCompiled S₈ T).acc.Digest RField 26 8 25} {π : (rCompiled S₈ T).Proof}
     (hacc : (rCompiled S₈ T).AcceptsOn (Duplex.poseidonZ Q) x new π) (n : ℕ) (env : Env Q) :
     AgreesOutside env
-        (fill ((accVerifierFC (rCompiled_arities S₈ T) (rEta S₈)
+        (fill ((accVerifierFC (capForms T.transcript) (rCompiled_arities S₈ T) (rEta S₈)
           (AccVerifierIn.const x new π)).main.ops n) env) n 1053694 ∧
       RowsHold
-        (fill ((accVerifierFC (rCompiled_arities S₈ T) (rEta S₈)
+        (fill ((accVerifierFC (capForms T.transcript) (rCompiled_arities S₈ T) (rEta S₈)
           (AccVerifierIn.const x new π)).main.ops n) env)
-        (rows ((accVerifierFC (rCompiled_arities S₈ T) (rEta S₈)
+        (rows ((accVerifierFC (capForms T.transcript) (rCompiled_arities S₈ T) (rEta S₈)
           (AccVerifierIn.const x new π)).main.ops n)) := by
   have h := rAccVerifier_complete S₈ T hacc n env
   rwa [rAccVerifierColumns (rCompiled_rSizes S₈ T)] at h

@@ -14,7 +14,7 @@ proves it from the theorems of those files at any number of children.
 What the tenth child changes is the first block row and column: 1,392,643 and 1,465,654 for the
 deployed circuits and 332,901 and 350,616 for the ideal ones. The certificates are those of
 `rCompiled`, whose sizes do not read the number of children, so the honest adversary's
-6,548,100,254,164 queries, its one exported certificate over 66 steps and the bound below
+6,644,395,846,137 queries, its one exported certificate over 66 steps and the bound below
 `2^-54` are those with 9 children.
 
 * `V1RCompleteExplicitTen`: **completeness of deployed variant R with 10 children on Poseidon2
@@ -251,11 +251,11 @@ def V1RIdealHonestTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : P
       (rIdealSides 10 params seed circuits chainApp.block T)
       (rIdealLaysTen chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6548100254164 < 2 ^ 43 ∧
+      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6644395846137 < 2 ^ 43 ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
-        A.QueryBound 6548100254164 ∧
+        A.QueryBound 6644395846137 ∧
         ∀ σ : Perm (Block (ZMod Q) 12 4),
           A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdealAt 10 ten_children params seed circuits chainApp.block T
@@ -280,7 +280,7 @@ steps of the reference application such that, for every choice of lattice layout
 computation `A` of the type that `V1RIdealSoundTen` quantifies over, with forward and backward
 queries to the permutation, such that
 
-* `A` makes at most 6,548,100,254,164 queries, which is below `2^43` and so within `2^64`;
+* `A` makes at most 6,644,395,846,137 queries, which is below `2^43` and so within `2^64`;
 * on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as
   a function, `rProveIdealAt` on `σ`, for that run;
 * on every `σ` the ideal final verifier of variant R with 10 children accepts that claim at the
@@ -318,7 +318,7 @@ def V1RIdealHonestExtractsTenAt (params : List ℕ) (seed : List UInt8) (T : V1T
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
-        A.QueryBound 6548100254164 ∧
+        A.QueryBound 6644395846137 ∧
         (∀ σ : Perm (Block (ZMod Q) 12 4),
           A.run (answer σ) = ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdealAt 10 ten_children params seed circuits chainApp.block T
@@ -331,9 +331,9 @@ def V1RIdealHonestExtractsTenAt (params : List ℕ) (seed : List UInt8) (T : V1T
                 fun _ => 2 ^ 49)).trace (answer σ))
               (A.run (answer σ)))} : ℝ) ≤
           ((rIdealError (2 ^ 49) (2 ^ 49)
-            (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
+            (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) : ℚ) : ℝ) *
             (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
-        rIdealError (2 ^ 49) (2 ^ 49) (6548100254164 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
+        rIdealError (2 ^ 49) (2 ^ 49) (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
           1 / 2 ^ 54
 
 open Classical in
@@ -351,7 +351,7 @@ extractor returns a valid run or a collision of a fixed sponge, and the verifier
 them.** For every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`) there are an initial state and witnesses of a valid run of 66 steps of the
 reference application such that, for every choice of lattice layouts, there is one computation `A`
-of at most 6,548,100,254,164 queries for which
+of at most 6,644,395,846,137 queries for which
 
 * on every permutation `σ`, `A` returns the claim of the honest prover as a function,
   `rProveIdealAt` on `σ`, for that run, as the computation of `V1RIdealHonestTen` does;

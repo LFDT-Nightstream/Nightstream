@@ -106,13 +106,13 @@ theorem rScheme_run (fits : limit children Params.TwoSlot.cap ≤ digitRange chi
     fun kind => (rSystems_degree children hK params seed circuits B T Ms lays words kind).2
   exact ⟨(𝐑).r_complete hq h5 le_rfl (le_refl 2) Params.nega64ChallengeSet hC hT le_rfl fits
       lat lay hlay (rSteps_compiles children hK params seed circuits B T Ms lays words)
-      rStepCode (fun _ => rfl) hdeg (fun _ => rCompiled_freshLeaves _ T)
-      (fun _ => rCompiled_accLeaves _ T) (fun _ => rfl) z0 ωs valid short,
+      rStepCode (fun _ => rfl) hdeg (fun kind => rCompiled_freshLeaves _ (rKindTags T kind))
+      (fun kind => rCompiled_accLeaves _ (rKindTags T kind)) (fun _ => rfl) z0 ωs valid short,
     fun bound hbound => (𝐑).ideal_complete hq h5 le_rfl (le_refl 2) Params.nega64ChallengeSet hC
       hT le_rfl fits lat lay hlay
       (rSteps_compiles children hK params seed circuits B T Ms lays words)
-      rStepCode (fun _ => rfl) hdeg (fun _ => rCompiled_freshLeaves _ T)
-      (fun _ => rCompiled_accLeaves _ T) (fun _ => rfl) z0 ωs valid short bound hbound⟩
+      rStepCode (fun _ => rfl) hdeg (fun kind => rCompiled_freshLeaves _ (rKindTags T kind))
+      (fun kind => rCompiled_accLeaves _ (rKindTags T kind)) (fun _ => rfl) z0 ωs valid short bound hbound⟩
 
 end Run
 

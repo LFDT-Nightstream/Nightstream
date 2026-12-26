@@ -1,6 +1,6 @@
 import ProtogaLattice.Implementation.FPrime.TwoSlot.RStep
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Transition
-import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierComplete
+import ProtogaLattice.Proofs.FPrime.TwoSlot.AccVerifierTag
 
 /-!
 # The meaning of the parts of variant R's step circuit
@@ -1052,6 +1052,31 @@ theorem certOf_depends (c : ℕ) : (certOf Z c).DependsBelow (c + (certRaw Z).wi
       oldLeaf := h11
       oldKids := h12 }
 
+omit [Fact (TowerNonSquare Q r)] in
+/-- **Different kind elements give different transcript tags**: `kindTag τ` is injective. -/
+theorem kindTag_injective (τ : Fin 4 → ZMod Q) : Function.Injective (kindTag τ) := fun a b h => by
+  have h3 := congrFun h 3
+  simp only [kindTag, ite_true] at h3
+  exact toZ_injective (add_left_cancel h3)
+
+omit [Fact (TowerNonSquare Q r)] in
+/-- The kind's capacity on forms holds the kind's tag at the value of its bit's form. -/
+theorem zval_kindCap (τ : Fin 4 → ZMod Q) (p : Lin Q) (env : Env Q) :
+    (fun j => (kindCap τ p j).zval env) = kindTag τ (p.eval env) := by
+  funext j
+  unfold kindCap kindTag
+  split_ifs
+  · rw [Lin.zval, Lin.eval_add, Lin.eval_ofConst, toZ_add, toZ_ofZ]
+  · rw [Lin.zval, Lin.eval_ofConst, toZ_ofZ]
+
+omit [Fact (TowerNonSquare Q r)] in
+theorem kindCap_depends (τ : Fin 4 → ZMod Q) {p : Lin Q} {n : ℕ} (hp : p.DependsBelow n)
+    (j : Fin 4) : (kindCap τ p j).DependsBelow n := by
+  unfold kindCap
+  split_ifs
+  · exact (Lin.dependsBelow_ofConst _ n).add hp
+  · exact Lin.dependsBelow_ofConst _ n
+
 set_option maxRecDepth 20000 in
 theorem refreshMidFC_assume (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (hold : 0 < l₂)
     (hν : ν ≤ 64) {I : AccVerifierIn Z} {p e : Lin Q} {sel : Fin 13 → Lin Q}
@@ -1062,7 +1087,8 @@ theorem refreshMidFC_assume (T : RConsts) (A : AccArities Z) (η₀ : Fq4 Q r) (
       MidOutDepends ((refreshMidFC T A η₀ hold I p e sel pa).main.output m)
         ((refreshMidFC T A η₀ hold I p e sel pa).main.next m) :=
   refreshCoreFC_assume T hI.xs (hI.olds ⟨0, hold⟩) hI.new
-    (fun _ hk => accVerifierFC_assume A η₀ hν (hI.mono hk)) hp he hsel hpa
+    (fun _ hk => accVerifierFC_assume A η₀ hν (hI.mono hk)
+      fun j => kindCap_depends Z.tag (hp.mono hk) j) hp he hsel hpa
 
 /-- **The refresh kind's update of the side state** on a certificate of the compiled step `Z`,
 whose columns are its input. -/
@@ -1094,7 +1120,8 @@ certificate's public inputs and the accumulator hashes of its first old and its 
 accumulator; the side state after the fold has the empty pending digest, the flag `1` with the
 new digest, and the export hash of the statement after the selected export digest; with `e = 1`
 the statement's pending digest is `pa` and, with the selected flag `1`, its old digest is the
-selected accumulator digest; and the compiled verifier accepts the certificate on Poseidon2. -/
+selected accumulator digest; and the compiled verifier at the tag of the bit `p` (`kindTag`)
+accepts the certificate on Poseidon2. -/
 theorem refreshMidFC_sound (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H : AccFits Z η₀)
     (hold : 0 < l₂) (I : AccVerifierIn Z) (p e : Lin Q) (sel : Fin 13 → Lin Q)
     (pa : Fin 4 → Lin Q) {m : ℕ} {env : Env Q}
@@ -1124,11 +1151,15 @@ theorem refreshMidFC_sound (T : RConsts) (A : AccArities Z) {η₀ : Fq4 Q r} (H
       (e.eval env = 1 → (sideFlag sel).eval env = 1 → ∀ j,
         (((refreshMidFC T A η₀ hold I p e sel pa).main.output m).2.old j).eval env =
           (sideHacc sel j).eval env) ∧
-      Z.AcceptsOn (Duplex.poseidonZ Q) (I.statement env) (I.newInst env) (I.proof env) := by
+      ∀ τ, kindTag Z.tag (p.eval env) = τ →
+        (Z.withTag τ).AcceptsOn (Duplex.poseidonZ Q) ((I.onTag τ).statement env)
+          ((I.onTag τ).newInst env) ((I.onTag τ).proof env) := by
   obtain ⟨e1, e2, e3, hex, hc1, hc2, k, hV⟩ :=
-    refreshCoreFC_sound T I.xs (I.olds ⟨0, hold⟩) I.new (accVerifierFC A η₀ I) p e sel pa h
+    refreshCoreFC_sound T I.xs (I.olds ⟨0, hold⟩) I.new
+      (accVerifierFC (kindCap Z.tag p) A η₀ I) p e sel pa h
   rw [accInst_map_eval H.coords] at e2 e3
-  exact ⟨e1, e2, e3, hex, hc1, hc2, accVerifierFC_sound A H I hV⟩
+  exact ⟨e1, e2, e3, hex, hc1, hc2, fun τ hτ =>
+    accVerifierFC_sound_onTag A H I τ ((zval_kindCap Z.tag p env).trans hτ) hV⟩
 
 end Refresh
 

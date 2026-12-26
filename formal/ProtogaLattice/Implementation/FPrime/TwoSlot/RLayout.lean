@@ -15,7 +15,8 @@ refresh kind's side state on 13 columns each, then the columns of its kind's upd
 the light kind and a certificate for the refresh kind.
 
 Both kinds' certificates are read by one compiled step `Z`, and the variant's compiled step of a
-kind is `Z` on that kind's equation system (`CompiledStep.onSystem`).
+kind is `Z` on that kind's equation system (`CompiledStep.onSystem`) at that kind's tag
+(`CompiledStep.withTag`, `kindTag`).
 
 * `haccVal`, `sideState`, `sideVals`: a side state's values on 13 places as a side state, and
   back.
@@ -130,14 +131,15 @@ variable [Fact (TowerNonSquare Q r)] {ν lam l₂ sp tq ρ : ℕ}
 
 variable (X h8) in
 /-- **Variant R over the IVC of its step circuits**: each kind's compiled step is `Z` on the
-equation system `S kind`. -/
+equation system `S kind`, with the kind's element added to the last capacity element of its
+transcript's tag (`kindTag`). -/
 def rVariant (G : ∀ kind, FoldGadget (stepShape X h8) kind) (T : RConsts)
     (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64))
     (words : Slots (List ℕ))
     (Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz) ν lam l₂ sp tq ρ)
     (S : CircuitKind → EquationSystem (ZMod Q) (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz)) (hold : 0 < l₂) :
     (rStepIVC X h8 G T Ms lays words).VariantR (Fq4 Q r) 4 ν lam l₂ sp tq ρ :=
-  ⟨fun kind => Z.onSystem (S kind), hold⟩
+  ⟨fun kind => (Z.withTag (kindTag Z.tag (LaneTwoSlotIVC.kindElem kind))).onSystem (S kind), hold⟩
 
 end Variant
 

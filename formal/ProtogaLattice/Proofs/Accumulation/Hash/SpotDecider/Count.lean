@@ -4,7 +4,8 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Parse
 /-!
 # The spot-check decider: one named input, its bad lists and its escape sets, counted
 
-Decision record: `paper/decisions/DR-042-spot-check-decider.md`.
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R), whose
+final decider this one relaxes.
 
 * `spotInput_injective`, `SpotNamed.unique`: the absorbed list fixes the accumulator and the
   message, so BackTrack names at most one of them at a state.

@@ -1,0 +1,37 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.SpotDecider.Sound
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the spot-check decider of a hash accumulator -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotInput_injective
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.SpotNamed.unique
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_agree_add_hammingDist
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_agreeLists_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_spotBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_spotTargets_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_spotEsc_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_spotEscapes_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.capEsc_subset_spotEsc
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.chainsUnique_of_spotEsc
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.SpotNamed.append
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotNamed_target
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.readWord_spot_fixed
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.readAcc_eq_of_spotAcceptsOn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spot_visits
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.near_of_spotDecideM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_spotBadOn_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotEscSum_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotError_le_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotDecide_sound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.relaxedAcc_of_spotDecideM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotDecide_relaxed
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.run_spotDecideM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.trace_spotDecideM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.trace_spotDecideM_of_not_shaped
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.mem_trace_spotDecideM_sponge
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.mem_trace_spotDecideM_path
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.length_spotInput
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.calls_spotOps
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.queryBound_spotDecideM
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotAcceptsOn_spotOpen
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.spotDecideM_complete

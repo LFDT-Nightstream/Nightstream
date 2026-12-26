@@ -4,7 +4,8 @@ import ProtogaLattice.Spec.Accumulation.Hash.CompiledPath
 /-!
 # A spot-check decider for a hash accumulator
 
-Decision record: `paper/decisions/DR-042-spot-check-decider.md`. Paper: ePrint 2025/753,
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R), whose
+final decider this one relaxes. Paper: ePrint 2025/753,
 Definition 10.2, which asks for a relaxed decider and does not define one. Specification only.
 
 The decider of `Spec.Accumulation.Hash.CertificateLog` (`decideM`) reads the accumulated word and

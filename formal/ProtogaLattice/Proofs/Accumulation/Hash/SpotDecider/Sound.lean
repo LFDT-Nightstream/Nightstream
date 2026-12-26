@@ -5,7 +5,8 @@ import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Bound
 /-!
 # Soundness of the spot-check decider over one permutation
 
-Decision record: `paper/decisions/DR-042-spot-check-decider.md`. Paper: Chiesa and Orrù,
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R), whose
+final decider this one relaxes. Paper: Chiesa and Orrù,
 ePrint 2025/536, Theorem 6.2, for the shape of the bound.
 
 The probability bound. `near_of_spotDecideM` (`Proofs.Accumulation.Hash.SpotDecider.Event`)
@@ -202,5 +203,44 @@ theorem spotDecide_sound {roots : Finset (Fin c → F)} (htag : D.tag ∈ roots)
   simp only [SpotBadOn, not_or] at hbad
   exact hσ.2 (near_of_spotDecideM htag hal han had har haa hr hn hσ.1
     (fun p hp => mem_trace_logGame (answer σ) hp) hbad.1 hbad.2)
+
+/-- **Off its bad event an accepted accumulator has the relaxed decider's relation**, with the
+opening's message as the witness: `near_of_spotDecideM` as `RelaxedAcc` on the trace of a
+computation that holds the decider's calls. -/
+theorem relaxedAcc_of_spotDecideM {roots : Finset (Fin c → F)} {σ : Perm (Block F r c)}
+    {a : AccInstance Z.acc.Digest K m κ ν} {β : Type}
+    {B : OracleComp (PermQuery (Block F r c)) (Block F r c) β} (htag : D.tag ∈ roots)
+    (hal : Z.acc.leafRoot ∈ roots) (han : Z.acc.nodeRoot ∈ roots) (had : 0 < Z.acc.digest)
+    (har : Z.acc.digest ≤ r) (haa : Z.acc.arity * Z.acc.digest ≤ r) (hr : 0 < r)
+    (hn : 0 < D.queries) {W : Z.SpotOpening D} (hrun : (Z.spotDecideM D a W).run σ = true)
+    (hin : ∀ p ∈ (Z.spotDecideM D a W).trace σ,
+      ((Sum.inl p.1, p.2) : PermQuery (Block F r c) × Block F r c) ∈ B.trace (answer σ))
+    (hbad : ¬ Z.SpotBadOn D roots B σ) : Z.RelaxedAcc (B.trace (answer σ)) a := by
+  simp only [SpotBadOn, not_or] at hbad
+  exact ⟨W.msg, near_of_spotDecideM htag hal han had har haa hr hn hrun hin hbad.1 hbad.2⟩
+
+open Classical in
+/-- **Soundness of the spot-check decider for the relaxed decider's relation.** With the
+hypotheses of `spotDecide_sound`, against an adversary of at most `Q` forward and backward
+queries that outputs an accumulator and an opening, the share of the permutations on which the
+decider accepts and the accumulator does not have `RelaxedAcc`, on the trace of the adversary
+followed by the decider's calls, is at most `spotError` at `Q + spotCalls r` queries. -/
+theorem spotDecide_relaxed {roots : Finset (Fin c → F)} (htag : D.tag ∈ roots)
+    (hal : Z.acc.leafRoot ∈ roots) (han : Z.acc.nodeRoot ∈ roots) (had : 0 < Z.acc.digest)
+    (har : Z.acc.digest ≤ r) (haa : Z.acc.arity * Z.acc.digest ≤ r) (hr : 0 < r)
+    (hn : 0 < D.queries) (hval : Function.Injective Z.val)
+    (hlt : ∀ x, Z.val x < Fintype.card F)
+    {A : OracleComp (PermQuery (Block F r c)) (Block F r c)
+      (AccInstance Z.acc.Digest K m κ ν × Z.SpotOpening D)} {Q : ℕ} (hA : A.QueryBound Q) :
+    (#{σ : Perm (Block F r c) |
+        (Z.spotDecideM D (A.run (answer σ)).1 (A.run (answer σ)).2).run σ = true ∧
+          ¬ Z.RelaxedAcc ((logGame A fun o => Z.spotDecideM D o.1 o.2).trace (answer σ))
+            (A.run (answer σ)).1} : ℚ) ≤
+      Z.spotError D r #roots (Q + Z.spotCalls D r) *
+        (Fintype.card (Block F r c)).factorial := by
+  refine le_trans (Nat.cast_le.mpr (card_le_card fun σ hσ => ?_))
+    (spotDecide_sound htag hal han had har haa hr hn hval hlt hA)
+  simp only [mem_filter, mem_univ, true_and] at hσ ⊢
+  exact ⟨hσ.1, fun h => hσ.2 ⟨_, h⟩⟩
 
 end ProtogaLattice.Protocols.HashAccumulation.CompiledStep

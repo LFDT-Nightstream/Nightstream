@@ -4,7 +4,8 @@ import ProtogaLattice.Proofs.Accumulation.Hash.CertificateLog.Chain
 /-!
 # The spot-check decider: its run, its calls and its completeness
 
-Decision record: `paper/decisions/DR-042-spot-check-decider.md`. The oracle `O` that answers the
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R), whose
+final decider this one relaxes. The oracle `O` that answers the
 permutation's calls is any function: nothing here uses that it is a permutation.
 
 * `run_spotDecideM`: the decider accepts on `O` exactly when `SpotAcceptsOn O` holds.

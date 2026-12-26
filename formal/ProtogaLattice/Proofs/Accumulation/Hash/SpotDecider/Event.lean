@@ -4,7 +4,8 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Event
 /-!
 # The spot-check decider: an accepted far message is a squeeze event
 
-Decision record: `paper/decisions/DR-042-spot-check-decider.md`. The deterministic part of the
+Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R), whose
+final decider this one relaxes. The deterministic part of the
 decider's soundness, on one permutation `σ` and one trace. It follows the compiled step's
 (`Proofs.Accumulation.Hash.Compiled.Fixed`, `Proofs.Accumulation.Hash.Compiled.Event`) for a
 transcript of one absorb and one squeeze.

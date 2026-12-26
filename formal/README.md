@@ -1732,6 +1732,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Shift.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Shift.lean): The shift queries
 * [ZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/ZeroCheck.lean): A non-zero family folds to zero at few challenges
 
+`ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/`
+
+* [Count.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Count.lean): The spot-check decider: one named input, its bad lists and its escape sets, counted
+* [Event.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Event.lean): The spot-check decider: an accepted far message is a squeeze event
+* [Sound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Sound.lean): Soundness of the spot-check decider over one permutation
+* [Verifier.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Verifier.lean): The spot-check decider: its run, its calls and its completeness
+
 `ProtogaLattice/Proofs/CCS/Computation/`
 
 * [Fresh.lean](ProtogaLattice/Proofs/CCS/Computation/Fresh.lean): An honest fresh witness is in the fresh relation
@@ -3587,6 +3594,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Prover.lean](ProtogaLattice/Spec/Accumulation/Hash/Prover.lean): The honest prover of one accumulation step, as a function
 * [Relation.lean](ProtogaLattice/Spec/Accumulation/Hash/Relation.lean): The accumulation relation of hash-based accumulation
 * [Rounds.lean](ProtogaLattice/Spec/Accumulation/Hash/Rounds.lean): The rounds of the two sum-checks of hash-based accumulation
+* [SpotDecider.lean](ProtogaLattice/Spec/Accumulation/Hash/SpotDecider.lean): A spot-check decider for a hash accumulator
 * [Step.lean](ProtogaLattice/Spec/Accumulation/Hash/Step.lean): The algebra of one step of hash-based accumulation
 * [Verifier.lean](ProtogaLattice/Spec/Accumulation/Hash/Verifier.lean): The interactive verifier of one step of hash-based accumulation
 
@@ -3957,6 +3965,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepAxioms.lean](tests/Meta/RStepAxioms.lean): Axiom audit for the step circuits of variant R
 * [RStepIdealAxioms.lean](tests/Meta/RStepIdealAxioms.lean): Axiom audit for the ideal step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
+* [SpotDeciderAxioms.lean](tests/Meta/SpotDeciderAxioms.lean): Axiom audit for the spot-check decider of a hash accumulator
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
 * [TwoSlotFoldKnowledgeAxioms.lean](tests/Meta/TwoSlotFoldKnowledgeAxioms.lean): Axiom audit for the two-slot fold's special soundness on trees and the open step above it

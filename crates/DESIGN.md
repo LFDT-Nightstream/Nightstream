@@ -500,7 +500,7 @@ carries `U_n` and the last fresh instance `u_n`, and it has one argument for all
 - **All the runs of one proof share one lane protocol.** The proof takes at most 64 runs
   (`MAX_RUNS`).
 - **Wire kinds.** Kind 15 is the general proof, and kind 17 the direct proof of
-  [one-step runs](#direct-proofs-for-one-step-runs). No decoder reads kind 16, which DR-034's first direct proofs used. `SPEC.md`
+  [one-step runs](#direct-proofs-for-one-step-runs). The decoder still reads kind 16. `SPEC.md`
   section 4.7 gives the bytes.
 
 ### The claims and the argument
@@ -542,7 +542,7 @@ For the registered seed and schedule, the live prover loads the pinned verificat
 When every run has one step, each running accumulator is the public initial one, and the prover opens
 the packed assignments directly. At most 64 such runs fit, if their packed width fits a pinned row.
 
-**Direct-assignment final proofs (DR-034).** The prover emits wire kind 17 for a single-group proof over the packed private assignments. Kind 16, the same proof with every round coefficient written out, is retired. Anyone could compute it from a kind 17 proof, so one statement had two accepted encodings. The decoder dispatches on the kind before reading the run parts, checks one-step eligibility for every direct run and derives the Akita row from the registered layouts. Kind 15 still requires a full fresh commitment for every run, including previously issued one-step proofs.
+**Direct-assignment final proofs (DR-034).** The prover emits wire kind 17 for a single-group proof over the packed private assignments. Kind 16 reads previously issued direct proofs with full round coefficients. The decoder dispatches on the kind before reading the run parts, checks one-step eligibility for every direct run and derives the Akita row from the registered layouts. Kind 15 still requires a full fresh commitment for every run, including previously issued one-step proofs.
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
@@ -624,7 +624,8 @@ For the one-step base case every running accumulator is the public initial
 accumulator. The existing DR-034 prover opens the packed assignments directly.
 A longer lane requires the general opening for the entire transaction.
 The live verifier enforces kind 17 for all-one counts and kind 15 otherwise,
-including each standalone diagnostic proof. It rejects mismatched encodings.
+including each standalone diagnostic proof. It rejects kind 16 and mismatched
+encodings. The generic library decoder still reads historical proofs.
 
 `LaneAssembly::batch` takes the maximum column exponent required by the trusted
 templates. Each lane uses that exponent. Padding leaves the cells and occupied

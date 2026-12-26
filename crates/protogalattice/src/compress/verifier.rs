@@ -23,7 +23,7 @@ use super::layout::{LOOKUPS, Layout};
 use super::sumcheck;
 use super::transcript::{self, Counts, Statement};
 use super::weights::{self, Challenges, Uses};
-use super::{Claim, CompressError, Phases, Proof, Run, claimed_sum, claims, inverse_point, layout};
+use super::{Claim, CompressError, FreshMainRounds, Phases, Proof, Run, claimed_sum, claims, inverse_point, layout};
 
 /// Every challenge of a proof's transcript, as the verifier drew them.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -208,13 +208,15 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
         return Err(CompressError::Rejected("a sum-check has another number of rounds"));
     }
     let (batches, batch_of) = super::fresh_batches(runs);
+    let factored = matches!(proof.rounds, FreshMainRounds::Factored(_));
+    let omitted = if factored { 2 } else { 0 };
     if proof.fresh.len() != batches.len()
         || batches
             .iter()
             .zip(&proof.fresh)
             .any(|((counts, _), rounds)| {
                 rounds.len() != counts.rounds
-                    || rounds.iter().any(|round| counts.coefficients.checked_sub(2) != Some(round.len()))
+                    || rounds.iter().any(|round| counts.coefficients.checked_sub(omitted) != Some(round.len()))
             })
     {
         return Err(CompressError::Rejected("a fresh sum-check does not have its run's shape"));
@@ -240,9 +242,15 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
         let mut rho = Vec::with_capacity(counts.rounds);
         let mut value = E::ZERO;
         for (message, &coordinate) in rounds.iter().zip(&alpha) {
-            let round = super::factored::unpack(message, coordinate, value);
-            let challenge = phase.round(&round);
-            value = sumcheck::check_round(&round, challenge, value)?;
+            let expanded;
+            let round = if factored {
+                expanded = super::factored::unpack(message, coordinate, value);
+                &expanded
+            } else {
+                message
+            };
+            let challenge = phase.round(round);
+            value = sumcheck::check_round(round, challenge, value)?;
             rho.push(challenge);
         }
         fresh_draws.push(FreshDraw { alpha, gamma, beta, rho, value });
@@ -251,8 +259,14 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     let (omega, mu, mut main) = phase.named(&named_words);
     let mut value = weights::fresh_only_claimed_sum(&proof.named, omega, mu);
     let mut rho_main = Vec::with_capacity(layout.witness_vars);
-    for &[constant, quadratic] in &proof.rounds {
-        let coefficients = [constant, value - (constant + constant) - quadratic, quadratic];
+    for index in 0..layout.witness_vars {
+        let coefficients = match &proof.rounds {
+            FreshMainRounds::Full(rounds) => rounds[index],
+            FreshMainRounds::Factored(rounds) => {
+                let [constant, quadratic] = rounds[index];
+                [constant, value - (constant + constant) - quadratic, quadratic]
+            }
+        };
         let challenge = transcript::Rounds::round(&mut main, &coefficients);
         value = sumcheck::check_round(&coefficients, challenge, value)?;
         rho_main.push(challenge);

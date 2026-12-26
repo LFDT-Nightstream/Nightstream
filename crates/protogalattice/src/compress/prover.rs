@@ -756,7 +756,7 @@ impl Committed<'_> {
         let opening = self.key.akita.open_fresh(self.committed, &rho_main, witness_value, &session)?;
         self.phases.end("the opening");
         self.phases.direct_opening(runs.len(), self.layout.witness_vars);
-        let rounds = rounds.into_iter().map(|[constant, _, quadratic]| [constant, quadratic]).collect();
+        let rounds = super::FreshMainRounds::Factored(rounds.into_iter().map(|[constant, _, quadratic]| [constant, quadratic]).collect());
         Ok(Proof::from_fresh_only(super::FreshOnlyProof { witness_commitment, fresh, named, rounds, witness_value, opening }))
     }
 }

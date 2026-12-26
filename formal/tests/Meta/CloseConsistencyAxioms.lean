@@ -1,7 +1,7 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CloseConsistency
 import tests.Meta.AxiomAudit
 
-/-! # Axiom audit for the claims on an accumulator as one linear form in its coefficients and one opening of its message -/
+/-! # Axiom audit for the accumulator's claims as one form in its coefficients and one opening -/
 
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.evaluatesOn_rs
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.evaluatesOn_extend

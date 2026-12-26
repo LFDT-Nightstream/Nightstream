@@ -1,5 +1,6 @@
 import ProtogaLattice.Spec.IVC.Scheme.DirectClose
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotRProverExplicit
+import ProtogaLattice.Spec.IVC.Scheme.TwoSlotRTags
 
 /-!
 # Variant R: the direct close, its two final verifiers and its honest prover
@@ -12,6 +13,9 @@ the fold verifier and the step circuits are those of `Spec.IVC.Scheme.TwoSlotR`.
 holds the last running instance, each kind's pending steps and the last step with their
 assignments, and each kind's hash accumulator with a spot opening.
 
+* `directCloseLabel`, `directCloseIndex`, `directCloseRoot`, `directCloseDeciders`,
+  `directClosePositions`: **the capacity that each kind's spot-check decider starts from**, the
+  deciders over the parameter words, and the 134 positions of v1.
 * `VariantR.DirectClose`, `VariantR.DirectCloseClaim`, `VariantR.DirectCloseIdealClaim`: the
   final proof and the claims of the direct close of variant R.
 * `VariantR.DirectClose.Short`: each kind has at most `cap` pending steps.
@@ -23,6 +27,50 @@ assignments, and each kind's hash accumulator with a spot opening.
 * `VariantR.directClose`, `VariantR.proveDirectWith`, `VariantR.directExportsWith`: **the honest
   prover**, on the run of `VariantR.runWith`.
 -/
+
+namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
+
+open ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.TwoSlot
+  ProtogaLattice.Protocols.HashAccumulation
+
+/-- The label of the hash of a kind's spot-check decider of the direct close. -/
+def directCloseLabel : CircuitKind → String
+  | .light => "certificate/direct-close/light"
+  | .refresh => "certificate/direct-close/refresh"
+
+/-- The index of the hash of a kind's spot-check decider: `6` and `7`, after the five of a
+certificate (`CertRole.index`). No hash has the index `0`, the third element of
+`Duplex.rootOf`. -/
+def directCloseIndex : CircuitKind → ℕ
+  | .light => 6
+  | .refresh => 7
+
+/-- **The capacity that a kind's spot-check decider starts from** over the parameter words, in
+the form of `certRoot`: DR-008's tag of the hash under the certificates' domain in the first
+two elements, the hash's index in the third, and `0` in the fourth. -/
+def directCloseRoot (q : ℕ) [NeZero q] (params : List ℕ) (kind : CircuitKind) :
+    Fin 4 → ZMod q :=
+  fun j =>
+    if j.val = 0 then
+      toZ (Duplex.tag (q := q) certDomainLabel params
+        [Duplex.absorbPattern (directCloseLabel kind) 0]).1
+    else if j.val = 1 then
+      toZ (Duplex.tag (q := q) certDomainLabel params
+        [Duplex.absorbPattern (directCloseLabel kind) 0]).2
+    else if j.val = 2 then (directCloseIndex kind : ZMod q)
+    else 0
+
+/-- **The spot-check deciders of the direct close** over the parameter words, with `positions`
+opened positions a kind. -/
+def directCloseDeciders (q : ℕ) [NeZero q] (params : List ℕ) (positions : ℕ) :
+    CircuitKind → SpotDecider (ZMod q) 4 :=
+  fun kind => ⟨directCloseRoot q params kind, positions⟩
+
+/-- **The positions that a spot-check decider of the direct close opens at v1**: the least
+number for which the bound of `tests.V1R.DirectCloseNumbers` is below `2^-54`. -/
+def directClosePositions : ℕ := 134
+
+end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
 

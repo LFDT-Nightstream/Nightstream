@@ -332,11 +332,11 @@ jobs:
 
       - name: Install the workspace's rust-version
         run: |
-          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal --component clippy
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: The workspace builds at its rust-version
-        run: cargo check --locked --workspace --all-targets
+      - name: The workspace builds at its rust-version, with the CUDA engine, which only x86-64 Linux compiles
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
   dependencies:
     needs: changes

@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 /// round's evaluations cross as its coefficients, the step's and the compression's fresh
 /// sum-check's. The compression names each claim's values from the claims at its point, which
 /// cross there (`claim::at_zero`), and its witnesses, `U_n`'s and the last fresh instance's, cross
-/// as it writes them into `W` for Akita (`prover::commit`). The fresh commitment, the public
+/// as it writes them into `W` for Akita (`prover::commit`), or into the GPU's cells of `W`
+/// (`GpuWitness::gather`). The fresh commitment, the public
 /// state, a run's witness written out for storage, and a run's witness moved into an IVC's final
 /// proof, which v1 reveals (DR-002), cross in `support/prover.rs` (`LaneRunState::into_rings`). The IVC crosses at the application's next state, in the block's
 /// run. Each kind of application block reveals one bit, whether its rows hold.
@@ -25,6 +26,7 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Claims", "folding/prove.rs", "prove_on"),
     ("Claims", "folding/prove.rs", "prove_on"),
     ("Commitment", "support/prover.rs", "commitment"),
+    ("Export", "compress/gpu_witness/cuda.rs", "gather"),
     ("Export", "compress/prover.rs", "commit"),
     ("Export", "folding/claims/prover.rs", "encode_signed"),
     ("Export", "folding/prove.rs", "move_ternary_digits"),

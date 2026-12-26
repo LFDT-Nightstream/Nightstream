@@ -52,6 +52,8 @@
 pub(crate) mod akita;
 pub(crate) mod claim;
 pub(crate) mod factored;
+#[cfg(feature = "prover")]
+mod gpu_witness;
 pub(crate) mod key;
 #[cfg(feature = "prover")]
 pub(crate) use key::key_words;
@@ -131,7 +133,7 @@ pub enum CompressError {
     /// Akita refused, with its message.
     Akita(String),
     /// The GPU did not open, or did not finish a kernel, with its reason. The CPU does not take over.
-    Metal(String),
+    Gpu(String),
 }
 
 /// One run's public data: its circuit on the lane cube, its steps `n`, its `U_n` after `n − 1`
@@ -423,13 +425,13 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
             .zip(witnesses)
             .map(|(run, w)| crate::folding::sumcheck::direct::DirectFresh::new(run.setup(), w.instance.into_assignment()))
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
+            .map_err(prover::fresh_failed)?;
         let sources: Vec<prover::Source<'_>> = instances.iter().map(|i| prover::Source::Field(i.z_priv())).collect();
         return prover::commit(key, layout, &sources)?.prove_fresh_only(runs, instances);
     }
     let layout = layout(runs, key.verification_key().blocks())?;
     let running = runs.iter().zip(&witnesses).filter_map(|(run, w)| w.running.map(|(witness, _)| prover::Source::Resident(witness, run.setup().live_elements())));
-    let sources: Vec<prover::Source<'_>> = running.chain(witnesses.iter().map(|w| prover::Source::Host(w.instance.witness()))).collect();
+    let sources: Vec<prover::Source<'_>> = running.chain(witnesses.iter().map(|w| w.instance.source())).collect();
     prover::commit(key, layout, &sources)?.prove(runs, witnesses)
 }
 

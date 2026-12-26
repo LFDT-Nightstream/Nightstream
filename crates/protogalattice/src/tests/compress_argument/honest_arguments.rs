@@ -2,6 +2,7 @@
 
 use std::boxed::Box;
 use std::num::NonZeroUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::vec;
 use std::vec::Vec;
 
@@ -9,7 +10,7 @@ use pgl_arith::{E, Fq, Rq};
 
 use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs_on};
 use crate::tests::compress::{assert_finishes, small_key};
-use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
+use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, MaskedCommitter, ResidentWitness, Secret, StepKernels, Upload};
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::support::par::Workers;
 use crate::compress::key::SEED;
@@ -78,52 +79,70 @@ fn proofs_that_share_a_fresh_key_finish() {
     }
 }
 
-struct DeviceBackend(Cpu);
+struct DeviceBackend {
+    cpu: Cpu,
+    /// The steps that it opens before it is lost.
+    steps: AtomicUsize,
+}
 
 impl Backend for DeviceBackend {
     fn name(&self) -> &'static str {
         "device"
     }
     fn zero_witness(&self, m: usize) -> Result<Box<dyn ResidentWitness>, BackendError> {
-        self.0.zero_witness(m)
+        self.cpu.zero_witness(m)
     }
     fn upload_witness(&self, w: Upload) -> Result<Box<dyn ResidentWitness>, BackendError> {
-        self.0.upload_witness(w)
+        self.cpu.upload_witness(w)
     }
     fn open_lane_step<'a>(&'a self, job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {
-        self.0.open_lane_step(job)
+        if self.steps.try_update(Ordering::Relaxed, Ordering::Relaxed, |steps| steps.checked_sub(1)).is_err() {
+            return Err(BackendError::Device("lost".into()));
+        }
+        self.cpu.open_lane_step(job)
     }
     fn open_lane_decide<'a>(&'a self, job: LaneDecideJob<'a>) -> Result<Box<dyn DecideKernels + 'a>, BackendError> {
-        self.0.open_lane_decide(job)
+        self.cpu.open_lane_decide(job)
     }
 }
 
 #[test]
 fn a_backend_without_a_reference_cpu_gives_the_same_proof() {
-    let backend = DeviceBackend(Cpu::default());
+    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(usize::MAX) };
     assert!(backend.reference_cpu().is_none());
     assert_eq!(&prove_runs_on(&backend, small_key(), &fixture().runs(&[0, 1]), &[0, 1]).unwrap(), honest());
 }
 
-#[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
 #[test]
-fn a_build_without_metal_refuses_it_and_auto_is_the_cpu() {
-    let required = ProverOptions { engine: Engine::Metal, ..Default::default() };
-    for build in [ProverKey::new_with_shared_key, ProverKey::deferred_pinned] {
-        assert!(matches!(build(&SEED, 0, required), Err(CompressError::Layout(_))));
-        assert!(matches!(build(&SEED, pinned().blocks(), required), Err(CompressError::Metal(_))));
-    }
-    assert!(matches!(ProverKey::deferred_pinned(&[0; 32], pinned().blocks(), required), Err(CompressError::Key(_))));
-    let (auto, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), ProverOptions::default()).unwrap();
-    assert_eq!(auto.engine(), Engine::Cpu);
+fn a_lost_device_ends_the_proof() {
+    let instances = 2;
+    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(instances) };
+    let proof = prove_runs_on(&backend, small_key(), &fixture().runs(&[0, 1]), &[0, 1]);
+    assert!(matches!(proof, Err(CompressError::Gpu(why)) if why == "lost"));
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 #[test]
-#[ignore = "requires an Apple GPU"]
-fn metal_folded_argument_matches_the_cpu_proof() {
+fn an_engine_that_the_build_lacks_is_an_error_and_auto_takes_what_opens() {
+    for engine in [Engine::Metal, Engine::Cuda].into_iter().filter(|&engine| engine != MaskedCommitter::ENGINE) {
+        let required = ProverOptions { engine, ..Default::default() };
+        for build in [ProverKey::new_with_shared_key, ProverKey::deferred_pinned] {
+            assert!(matches!(build(&SEED, 0, required), Err(CompressError::Layout(_))));
+            assert!(matches!(build(&SEED, pinned().blocks(), required), Err(CompressError::Gpu(_))));
+        }
+        assert!(matches!(ProverKey::deferred_pinned(&[0; 32], pinned().blocks(), required), Err(CompressError::Key(_))));
+        assert!(matches!(engine.folding_backend(Cpu::default()), Err(CompressError::Gpu(_))));
+    }
+    let fastest = if MaskedCommitter::is_default() && MaskedCommitter::open().is_ok() { MaskedCommitter::ENGINE } else { Engine::Cpu };
+    let (auto, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), ProverOptions::default()).unwrap();
+    assert_eq!(auto.engine(), fastest);
+}
+
+#[test]
+#[ignore = "requires a GPU that the build has kernels for"]
+fn a_gpu_gives_the_cpu_proof() {
+    let gpu = MaskedCommitter::ENGINE;
     let runs = fixture().runs(&[0, 1]);
-    for (chosen, engine) in [(Engine::Auto, Engine::Metal), (Engine::Metal, Engine::Metal), (Engine::Cpu, Engine::Cpu)] {
+    for (chosen, engine) in [(Engine::Auto, gpu), (gpu, gpu), (Engine::Cpu, Engine::Cpu)] {
         let options = ProverOptions { engine: chosen, ..Default::default() };
         let (prover, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), options).unwrap();
         assert_eq!(prover.engine(), engine, "{chosen:?}");

@@ -287,9 +287,11 @@ It does not cover compression, which copies the witnesses into plain buffers for
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
 Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
-On Apple Silicon, compression with `Engine::Auto`, the default, or `Engine::Metal` assumes a
-trusted local Metal device and driver. Both masked operands and their masks reside on that device.
-`Engine::Cpu` keeps them on the CPU. GPU timings and the Akita
+With `Engine::Auto`, the default, `Engine::Metal` or `Engine::Cuda`, the prover assumes a trusted local
+GPU and driver. Both masked operands and their masks reside on that device. The CUDA folding backend keeps
+unmasked witnesses there and erases them before it frees their memory. The compression's copy of `W` is not erased, like its
+buffers on the host. `Engine::Cpu` keeps all of these on the CPU. CI has no NVIDIA GPU: it compiles the CUDA
+engine, and its tests against the CPU's values run by hand. GPU timings and the Akita
 prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 `.github/workflows/rust.yml` runs the Rust tests, the IVC's tests at v1's `2^19` in release (the

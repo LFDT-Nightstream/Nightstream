@@ -1,38 +1,55 @@
-//! Blinded Ajtai commitments on Metal. Upload each masked witness beside its independent
+//! Blinded Ajtai commitments on a GPU. Upload each masked witness beside its independent
 //! mask, multiply both by the same public key, then subtract their ring products on the host.
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
+use crate::compress::Engine;
 use crate::folding::FixedTileSum;
 use crate::support::commitment::{CommitKey, key_elements};
-use crate::support::par::{on_large_stacks, run_without_stealing};
+use crate::support::par::run_without_stealing;
 use alloc::{string::String, vec, vec::Vec};
 use pgl_arith::{D, Rq, rq::evaluations::EvaluationProducts};
-use pgl_metal::{Batch, MappedTile, TILE_RINGS};
 use rayon::prelude::*;
-use std::sync::{Mutex, PoisonError};
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
+#[cfg_attr(all(feature = "metal", target_os = "macos", target_arch = "aarch64"), path = "masked/metal.rs")]
+#[cfg_attr(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"), path = "masked/cuda.rs")]
+#[cfg_attr(
+    not(any(
+        all(feature = "metal", target_os = "macos", target_arch = "aarch64"),
+        all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu")
+    )),
+    path = "masked/none.rs"
+)]
+mod device;
+use device::Device;
+
+/// Ring elements of each witness in one upload.
+pub(crate) const TILE_RINGS: usize = 4096;
 const ROWS: usize = 17;
 const PRODUCT_SLOTS: usize = 2 * (D - 1);
 const MASK_GROUP: usize = 128;
 const _: () = assert!(TILE_RINGS.is_multiple_of(MASK_GROUP));
 
-/// The kernels of each batch size from one witness to five. A size opens on its first batch, and
-/// again on the first batch after a failure.
-pub(crate) struct MaskedCommitter([Mutex<Option<Batch>>; 5]);
+/// The masked commitments of a key that proves on a GPU.
+pub(crate) struct MaskedCommitter(Device);
+
+const MAX_WITNESSES: usize = 5;
 
 /// The commitments, or `None` for a batch whose public shape the kernels do not serve.
 type Commitments = Result<Option<Vec<SecretVec<Rq>>>, String>;
 
 impl MaskedCommitter {
-    /// Opens the kernels of one witness, so a host that cannot run them is an error here.
+    /// The engine of this build's GPU kernels, or [`Engine::Cpu`] if it has none.
+    pub(crate) const ENGINE: Engine = Device::ENGINE;
+
+    /// Opens the GPU, so a host that cannot run the kernels is an error here.
     pub(crate) fn open() -> Result<Self, String> {
-        let single = Batch::new(1)?;
-        let committer = Self(Default::default());
-        *committer.0[0]
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner) = Some(single);
-        Ok(committer)
+        Device::open().map(Self)
+    }
+
+    /// Whether [`Engine::Auto`] takes the GPU, if it opens.
+    pub(crate) fn is_default() -> bool {
+        Device::is_default()
     }
 
     pub(super) fn commit(
@@ -60,13 +77,9 @@ impl MaskedCommitter {
         run_without_stealing(|| with_dit(|| self.batch(key, seeds, &lengths, fixed, read)))
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn lose_devices(&self) {
-        for size in &self.0 {
-            if let Some(batch) = size.lock().unwrap().as_ref() {
-                batch.close();
-            }
-        }
+        self.0.lose();
     }
 
     fn batch(
@@ -79,13 +92,11 @@ impl MaskedCommitter {
     ) -> Commitments {
         let live = lengths.iter().copied().max().unwrap_or(0);
         let total = live.div_ceil(TILE_RINGS);
-        let (Some(device), Some((words, blocks))) = (
-            lengths.len().checked_sub(1).and_then(|i| self.0.get(i)),
-            key.probe_key_words(),
-        ) else {
+        let Some((words, blocks)) = key.probe_key_words() else {
             return Ok(None);
         };
         if key.kappa() != ROWS
+            || !(1..=MAX_WITNESSES).contains(&lengths.len())
             || seeds.len() != lengths.len()
             || live < TILE_RINGS
             || total > blocks / TILE_RINGS
@@ -108,35 +119,9 @@ impl MaskedCommitter {
         let operands = 2 * lengths.len();
         let mut sums = Zeroizing::new(vec![0; ROWS * operands * PRODUCT_SLOTS]);
         if !tiles.is_empty() {
-            let mut open = device.lock().unwrap_or_else(PoisonError::into_inner);
-            let mut gpu = match open.take() {
-                Some(gpu) => gpu,
-                None => Batch::new(lengths.len())?,
-            };
-            let tile_words = TILE_RINGS * D;
-            let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
-            let fill = |index: usize, output: &MappedTile| {
-                let start = tiles[index] * TILE_RINGS;
-                let write_public = || {
-                    (0..ROWS).into_par_iter().for_each(|row| {
-                        let from = (row * blocks + start) * D;
-                        output.write(row * tile_words, &words[from..from + tile_words]);
-                    });
-                };
-                let write_masked = || {
-                    fill_masks(&mut staging, TILE_RINGS, start, lengths, seeds, &read);
-                    staging
-                        .par_chunks_exact_mut(tile_words)
-                        .enumerate()
-                        .for_each(|(i, part)| {
-                            output.write((ROWS + i) * tile_words, part);
-                            part.zeroize();
-                        });
-                };
-                on_large_stacks(|| rayon::join(write_public, write_masked));
-            };
-            gpu.compute(tiles.len(), fill, |out| sums.copy_from_slice(out))?;
-            *open = Some(gpu);
+            let mut staging = Zeroizing::new(vec![0; operands * TILE_RINGS * D]);
+            let fill = |start: usize, staging: &mut [u64]| fill_masks(staging, TILE_RINGS, start, lengths, seeds, &read);
+            self.0.products(words, blocks, &tiles, &mut staging, fill, &mut sums)?;
         }
         let value = |r: usize, op: usize| {
             let i = (r * operands + op) * PRODUCT_SLOTS;

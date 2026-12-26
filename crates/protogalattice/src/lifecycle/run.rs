@@ -45,7 +45,7 @@ use crate::support::prover::ProveError;
 use crate::circuit::ccs::shape::{Profile, StepShape};
 
 /// Why the IVC prover stopped ([`LaneIvc`]). Never about a secret value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum IvcError {
     /// The setup's profile is not the package's ([`Package::profile`](crate::Package::profile)),
@@ -166,7 +166,7 @@ pub struct LaneIvc<'a> {
     i: u32,
     run: LaneRunState,
     last: Option<Pending>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    #[cfg(feature = "compress")]
     fixed_program: bool,
 }
 
@@ -208,7 +208,7 @@ impl<'a> LaneIvc<'a> {
             i: 0,
             run,
             last: None,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            #[cfg(feature = "compress")]
             fixed_program: false,
         })
     }
@@ -265,7 +265,7 @@ impl<'a> LaneIvc<'a> {
         } else {
             package.assignment(&slot)?
         };
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        #[cfg(feature = "compress")]
         {
             let head = slot_head(shape.state_width());
             self.fixed_program = self.i == 0
@@ -310,12 +310,10 @@ impl<'a> LaneIvc<'a> {
 
 #[cfg(feature = "compress")]
 pub(super) struct CompressRun<'r, 'a> {
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     assembly: &'a LaneAssembly,
     setup: &'a LaneSetup,
     backend: &'a dyn Backend,
     steps: u32,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     fixed_program: bool,
     state: CompressState<'r>,
 }
@@ -338,12 +336,10 @@ enum CompressState<'r> {
 impl<'r, 'a> CompressRun<'r, 'a> {
     pub(super) fn borrowed(ivc: &'r LaneIvc<'a>) -> Self {
         Self {
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             assembly: ivc.assembly,
             setup: ivc.setup,
             backend: ivc.backend,
             steps: ivc.i,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             fixed_program: ivc.fixed_program,
             state: CompressState::Borrowed { run: &ivc.run, last: ivc.last.as_ref() },
         }
@@ -354,12 +350,10 @@ impl<'r, 'a> CompressRun<'r, 'a> {
         let last = ivc.last.map(|pending| pending.assignment(shape));
         let (acc, witness, claims) = ivc.run.into_parts();
         Self {
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             assembly: ivc.assembly,
             setup: ivc.setup,
             backend: ivc.backend,
             steps: ivc.i,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             fixed_program: ivc.fixed_program,
             state: CompressState::Owned { acc: Box::new(acc), claims, witness: Some(witness), last },
         }
@@ -373,7 +367,6 @@ impl<'r, 'a> CompressRun<'r, 'a> {
         (self.setup, self.backend)
     }
 
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(super) fn fixed_tiles(&self) -> Option<&crate::folding::FixedTileSum> {
         if self.steps != 1 || !self.fixed_program {
             return None;

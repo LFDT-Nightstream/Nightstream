@@ -651,8 +651,7 @@ pub(super) fn assert_finishes(work: impl FnOnce() + Send + 'static) {
     worker.join().unwrap();
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-fn metal_batches(columns: usize) -> impl Fn(Option<&crate::support::backend::MaskedCommitter>) -> Result<Vec<Vec<Rq>>, String> {
+fn batches(columns: usize) -> impl Fn(Option<&crate::support::backend::MaskedCommitter>) -> Result<Vec<Vec<Rq>>, String> {
     use crate::support::backend::{Cpu, Reason, Secret, Witness};
     use crate::support::commitment::{CommitKey, KeySource};
 
@@ -663,12 +662,12 @@ fn metal_batches(columns: usize) -> impl Fn(Option<&crate::support::backend::Mas
     move |gpu| Ok(Cpu::default().commit_batch(gpu, &key, &[&witness; 4])?.into_iter().map(|rows| rows.declassify(Reason::Export)).collect())
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 #[test]
-fn one_rayon_worker_finishes_two_metal_commitments() {
-    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+fn one_rayon_worker_finishes_two_gpu_commitments() {
+    use crate::support::backend::{MaskedCommitter, TILE_RINGS};
+    let Ok(gpu) = MaskedCommitter::open() else { return };
     assert_finishes(move || {
-        let commit = metal_batches(pgl_metal::TILE_RINGS);
+        let commit = batches(TILE_RINGS);
         let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
         let (first, second) = pool.install(|| rayon::join(|| commit(Some(&gpu)), || commit(Some(&gpu))));
         let expected = commit(None);
@@ -681,7 +680,7 @@ fn one_rayon_worker_finishes_two_metal_commitments() {
 #[test]
 fn a_lost_device_fails_its_batch_and_the_next_one_opens_another() {
     let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
-    let commit = metal_batches(pgl_metal::TILE_RINGS);
+    let commit = batches(pgl_metal::TILE_RINGS);
     let expected = commit(None);
     assert_eq!(commit(Some(&gpu)), expected);
     gpu.lose_devices();

@@ -1,9 +1,8 @@
 use super::LaneSetup;
-use crate::support::backend::SecretVec;
+use crate::support::backend::{SecretVec, TILE_RINGS};
 use alloc::{vec, vec::Vec};
 use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
 use pgl_arith::{D, Fq, Rq};
-use pgl_metal::TILE_RINGS;
 use rayon::prelude::*;
 use std::sync::{Arc, Weak};
 

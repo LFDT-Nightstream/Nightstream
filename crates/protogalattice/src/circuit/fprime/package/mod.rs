@@ -219,13 +219,13 @@ pub(crate) struct InitialProgram {
     template: Vec<Fq>,
     operations: Vec<(usize, usize, usize)>,
     row_windows: Option<Vec<Vec<core::ops::Range<usize>>>>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    #[cfg(feature = "compress")]
     tile_plan: std::sync::OnceLock<Option<crate::folding::FixedTileSum>>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    #[cfg(feature = "compress")]
     varying_columns: Vec<bool>,
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[cfg(all(feature = "prover", feature = "compress"))]
 impl InitialProgram {
     pub(crate) fn covers_slot(&self, slot: &[Fq], public: usize, head: usize, end: usize) -> bool {
         let Some(base) = self.template.get(1 + public..).and_then(|c| c.get(..slot.len())) else { return false };
@@ -383,7 +383,7 @@ impl Package {
                 })
                 .collect()
         });
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        #[cfg(feature = "compress")]
         let varying_columns = core::iter::once(false).chain(core::iter::repeat_n(true, public)).chain(dynamic).collect();
         InitialProgram {
             template,
@@ -391,9 +391,9 @@ impl Package {
             head,
             dynamic_end,
             row_windows,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            #[cfg(feature = "compress")]
             tile_plan: Default::default(),
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            #[cfg(feature = "compress")]
             varying_columns,
         }
     }

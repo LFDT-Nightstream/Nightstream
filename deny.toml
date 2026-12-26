@@ -144,6 +144,7 @@ allow = [
     "akita-challenges@0.1.0",
     "akita-config@0.1.0",
     "akita-cpu-backend@0.1.0",
+    "akita-cuda@0.1.0",
     "akita-error@0.1.0",
     "akita-params@0.1.0",
     "akita-pcs@0.1.0",

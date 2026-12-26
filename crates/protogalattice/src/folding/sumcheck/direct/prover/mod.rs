@@ -70,7 +70,7 @@ impl<'s> DirectFresh<'s> {
         alpha: &[E],
         gamma: E,
         beta: E,
-        round: &mut dyn FnMut(&[E], &[E]) -> E,
+        round: &mut (dyn FnMut(&[E], &[E]) -> E + Send),
     ) -> Result<(Vec<E>, Vec<SecretVec<E>>), ProveError> {
         let first = instances.first().ok_or(ProveError::Backend(BackendError::WrongLength { what: "direct fresh batch" }))?;
         let rounds_n = first.setup.direct_fresh_rounds();
@@ -316,7 +316,7 @@ impl<'a> DirectFreshTables<'a> {
             }
         }
 
-        let results: Vec<(usize, usize, BaseChunk, SecretVec<E>)> = crate::compress::akita::on_large_stacks(|| {
+        let results: Vec<(usize, usize, BaseChunk, SecretVec<E>)> = crate::support::par::on_large_stacks(|| {
             chunk_tasks
                 .into_par_iter()
                 .map(|(run_idx, ci, first, clen)| {
@@ -570,7 +570,7 @@ impl<'a> DirectFreshTables<'a> {
                     }
                 }
             }
-            let lane_sums = crate::compress::akita::on_large_stacks(|| {
+            let lane_sums = crate::support::par::on_large_stacks(|| {
                 lane_work
                     .into_par_iter()
                     .fold(

@@ -17,11 +17,10 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use pgl_arith::ring::pow;
-use pgl_arith::{DRAW, Fq};
+use pgl_arith::{DRAW, Fq, Q, U320};
 use pgl_hash::poseidon2::{self, CONSTANT_COUNT, WIDTH};
 
 use super::{BatchError, PackageError};
-use super::rows::Value;
 use crate::support::wire::Reader;
 
 /// How deep an expression may nest. v1's program reaches 5 (measured, 2026-11-05). The bound
@@ -80,7 +79,7 @@ pub(super) enum Recipe {
 impl Recipe {
     /// Write the batch's values into the circuit's columns `c` from column `at`, every column
     /// before it filled, and return the column after them.
-    pub(super) fn run<V: Value>(&self, c: &mut [V], mut at: usize) -> usize {
+    pub(super) fn run(&self, c: &mut [Fq], mut at: usize) -> usize {
         match self {
             Recipe::Exprs(exprs) => {
                 for e in exprs {
@@ -101,22 +100,6 @@ impl Recipe {
         }
         at
     }
-
-    pub(super) fn columns(&self) -> usize {
-        match self {
-            Recipe::Exprs(exprs) => exprs.len(),
-            Recipe::Trace(_) => TRACE_COLUMNS,
-        }
-    }
-
-    /// The first rule of [`LeanBlock::from_bytes`](super::LeanBlock::from_bytes) the batch
-    /// breaks: a natural-number step, or a read of a column of `z_next`.
-    pub(super) fn unfit_for_secrets(&self, z_next: &core::ops::Range<usize>) -> Option<BatchError> {
-        match self {
-            Recipe::Exprs(exprs) => exprs.iter().find_map(|e| e.unfit_for_secrets(z_next)),
-            Recipe::Trace(forms) => forms.iter().find_map(|f| f.read_of(z_next)),
-        }
-    }
 }
 
 /// `c + Σ a_i · z_{col_i}` over the columns before its batch.
@@ -127,8 +110,8 @@ pub(super) struct Form {
 }
 
 impl Form {
-    pub(super) fn eval<V: Value>(&self, c: &[V]) -> V {
-        self.terms.iter().fold(V::from(self.constant), |acc, &(col, a)| {
+    pub(super) fn eval(&self, c: &[Fq]) -> Fq {
+        self.terms.iter().fold(self.constant, |acc, &(col, a)| {
             let x = c[col as usize];
             if a == Fq::ONE {
                 acc + x
@@ -138,10 +121,6 @@ impl Form {
                 acc + x * a
             }
         })
-    }
-
-    fn read_of(&self, cols: &core::ops::Range<usize>) -> Option<BatchError> {
-        self.terms.iter().map(|&(col, _)| col as usize).find(|col| cols.contains(col)).map(|column| BatchError::ReadsNextState { column })
     }
 }
 
@@ -166,28 +145,17 @@ pub(super) enum NatStep {
 }
 
 impl Expr {
-    pub(super) fn eval<V: Value>(&self, c: &[V]) -> V {
+    pub(super) fn eval(&self, c: &[Fq]) -> Fq {
         match self {
-            Expr::Const(v) => V::from(*v),
+            Expr::Const(v) => *v,
             Expr::Form(f) => f.eval(c),
             Expr::Add(ab) => ab[0].eval(c) + ab[1].eval(c),
             Expr::Sub(ab) => ab[0].eval(c) - ab[1].eval(c),
             Expr::Mul(ab) => ab[0].eval(c) * ab[1].eval(c),
             Expr::Pow(base, k) => pow(&base.eval(c), *k),
-            Expr::Sum(es) => es.iter().fold(V::zero(), |acc, e| acc + e.eval(c)),
-            Expr::OfNat(steps, base) => V::of_nat(steps, base.eval(c)),
-            Expr::OfLimbs(steps, limbs) => V::of_limbs(steps, &limbs.iter().map(|e| e.eval(c)).collect::<Vec<_>>()),
-        }
-    }
-
-    fn unfit_for_secrets(&self, z_next: &core::ops::Range<usize>) -> Option<BatchError> {
-        match self {
-            Expr::Const(_) => None,
-            Expr::Form(f) => f.read_of(z_next),
-            Expr::Add(ab) | Expr::Sub(ab) | Expr::Mul(ab) => ab.iter().find_map(|e| e.unfit_for_secrets(z_next)),
-            Expr::Pow(base, _) => base.unfit_for_secrets(z_next),
-            Expr::Sum(es) => es.iter().find_map(|e| e.unfit_for_secrets(z_next)),
-            Expr::OfNat(..) | Expr::OfLimbs(..) => Some(BatchError::NaturalNumber),
+            Expr::Sum(es) => es.iter().fold(Fq::ZERO, |acc, e| acc + e.eval(c)),
+            Expr::OfNat(steps, base) => of_nat(steps, base.eval(c)),
+            Expr::OfLimbs(steps, limbs) => of_limbs(steps, &limbs.iter().map(|e| e.eval(c)).collect::<Vec<_>>()),
         }
     }
 }
@@ -205,11 +173,33 @@ impl Expr {
     }
 }
 
+/// `Expr.ofNat`: `Fin.ofNat` of the base's natural number after `steps`.
+fn of_nat(steps: &[NatStep], base: Fq) -> Fq {
+    Fq::reduce(steps.iter().fold(base.get(), |v, s| match *s {
+        NatStep::Div(d) => v.checked_div(d).unwrap_or(0),
+        NatStep::Mod(d) => v.checked_rem(d).unwrap_or(v),
+    }))
+}
+
+/// `Expr.ofLimbs`: the same of the natural number whose base-q digits are `limbs`.
+fn of_limbs(steps: &[NatStep], limbs: &[Fq]) -> Fq {
+    let mut draw = [Fq::ZERO; DRAW];
+    draw[..limbs.len()].copy_from_slice(limbs);
+    let mut n = U320::from_limbs(&draw);
+    for s in steps {
+        match *s {
+            NatStep::Div(d) => _ = n.div_rem(d),
+            NatStep::Mod(d) => n = U320::from_u64(n.div_rem(d)),
+        }
+    }
+    Fq::reduce(n.div_rem(Q))
+}
+
 /// Reads one batch at a time; `start` is the current batch's first column.
-pub(super) struct Parser<'b> {
-    pub(super) r: Reader<'b>,
-    pub(super) start: usize,
-    pub(super) batch: usize,
+struct Parser<'b> {
+    r: Reader<'b>,
+    start: usize,
+    batch: usize,
 }
 
 impl Parser<'_> {
@@ -221,7 +211,7 @@ impl Parser<'_> {
         usize::try_from(self.r.word()?.get()).map_err(|_| self.bad(BatchError::Index))
     }
 
-    pub(super) fn form(&mut self) -> Result<Form, PackageError> {
+    fn form(&mut self) -> Result<Form, PackageError> {
         let constant = self.r.word()?;
         let mut terms = Vec::new();
         for _ in 0..self.index()? {

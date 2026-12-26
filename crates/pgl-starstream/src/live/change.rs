@@ -3,10 +3,9 @@ use std::path::Path;
 use protogalattice::{JointTransition, Secret, compress_finished_runs};
 
 use super::{
-    Boundaries, Coroutine, CreateCircuits, CreateVerifier, Fq, JointMemoryShape, LaneIvc,
-    LiveError, MemoryOperation, Registered, Run, RunClaim, RunStart, TransactionReject,
-    TransactionStatement, check_boundaries, check_joint_kind, operation,
-    verify_lane_ivc_compressed,
+    Boundaries, Coroutine, Fq, JointMemoryShape, LaneIvc, LiveError, MemoryOperation, Run,
+    RunClaim, RunStart, RunStatement, TransactionCircuits, TransactionReject, TransactionStatement,
+    TransactionVerifier, check_boundaries, check_joint_kind, operation, verify_lane_ivc_compressed,
 };
 use crate::convert::joint::JointLayout;
 
@@ -186,10 +185,7 @@ fn opening(run: &Run, state: Boundaries<'_>) -> Result<RunClaim, LiveError> {
     let mut ram = run.ram.clone();
     for slot in &run.ops[0] {
         if let MemoryOperation::Store { address, value } = operation(run.geometry, slot)? {
-            let index = address
-                .checked_sub(run.rom.len())
-                .ok_or(LiveError::Input("store to ROM"))?;
-            ram[index] = value;
+            ram[address - run.rom.len()] = value;
         }
     }
     Ok(RunClaim {
@@ -270,23 +266,23 @@ pub fn prove_change_chain(
     txs: &[ChainTransaction; 3],
 ) -> Result<Vec<u8>, LiveError> {
     let chain = Chain::check_change(txs)?;
-    let context = CreateCircuits::load_with_transition(
+    let prover = TransactionCircuits::load_with_transition(
         fprime_dir,
         &chain.wasm,
         chain.interleaving,
         JointTransition::History,
     )?
     .into_prover()?;
-    let circuits: Vec<_> = context
+    let circuits: Vec<_> = prover
         .wasm
         .iter()
-        .chain([&context.interleaving])
+        .chain([&prover.interleaving])
         .zip(
-            context
+            prover
                 .verifier
                 .wasm
                 .iter()
-                .chain([&context.verifier.interleaving]),
+                .chain([&prover.verifier.interleaving]),
         )
         .collect();
     let counts = chain
@@ -294,15 +290,15 @@ pub fn prove_change_chain(
         .iter()
         .map(|lane| (&circuits[lane.program].1.key, STEPS))
         .collect::<Vec<_>>();
-    context
-        .prover
+    prover
+        .compression_key
         .check_lane_layout(&counts)
         .map_err(LiveError::Compression)?;
     let mut runs = Vec::with_capacity(chain.lanes.len());
     let mut histories = Vec::with_capacity(chain.lanes.len());
     for lane in &chain.lanes {
         let (circuit, verifier) = circuits[lane.program];
-        let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &context.cpu, &ZERO)
+        let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &prover.cpu, &ZERO)
             .map_err(LiveError::Ivc)?;
         runs.push((&verifier.key, ivc));
         histories.push(lane.history(&verifier.shape, &chain.ids)?);
@@ -311,7 +307,9 @@ pub fn prove_change_chain(
         for ((lane, (_, ivc)), frames) in chain.lanes.iter().zip(&mut runs).zip(&histories) {
             let (circuit, verifier) = circuits[lane.program];
             let run = lane.runs[step];
-            let mut witness = circuit.witness(verifier, &run.ram, &run.steps[0], &run.ops[0])?;
+            let input =
+                circuit.prepare_exported_step(verifier.geometry, &run.steps[0], &run.ops[0])?;
+            let mut witness = circuit.witness(verifier, &run.ram, &input)?;
             witness.private_inputs.extend(id.map(Secret::new));
             ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
             if ivc.state() != frames[step][2] {
@@ -321,7 +319,7 @@ pub fn prove_change_chain(
             }
         }
     }
-    let proof = compress_finished_runs(&context.prover, runs)
+    let proof = compress_finished_runs(&prover.compression_key, runs)
         .map_err(LiveError::Compression)?
         .to_bytes();
     check_joint_kind([STEPS].into_iter(), &proof)?;
@@ -329,7 +327,7 @@ pub fn prove_change_chain(
 }
 
 /// Verification keys for three change spends sharing one WASM program.
-pub struct ChangeVerifier(CreateVerifier);
+pub struct ChangeVerifier(TransactionVerifier);
 
 impl ChangeVerifier {
     /// Build history keys from the trusted lane package and static application templates
@@ -345,7 +343,7 @@ impl ChangeVerifier {
                 return Err(LiveError::Input("expected a static change template"));
             }
         }
-        CreateVerifier::load_with_transition(
+        TransactionVerifier::load_with_transition(
             fprime_dir,
             &[wasm],
             interleaving,
@@ -379,40 +377,38 @@ impl ChangeVerifier {
         let wasm = &self.0.wasm[0];
         let il = &self.0.interleaving;
         let circuits = [wasm, wasm, wasm, il];
-        let mut histories = circuits.map(|circuit| Registered {
-            key: &circuit.key,
-            steps: STEPS,
-            initial: ZERO,
-            terminal: ZERO,
-        });
+        let mut histories = [ZERO; 4];
         for (tx, claims) in txs.iter().zip(openings) {
             let id = digest_words(&tx.digest);
-            for (i, start) in tx.wasm.iter().chain([&tx.interleaving]).enumerate() {
-                if claims[i].steps != 1 {
-                    return Err(LiveError::Input("expected a one-step change opening"));
-                }
-                let run = circuits[i].register(start, &claims[i])?;
-                histories[i].terminal = JointMemoryShape::advance_history(
-                    histories[i].terminal,
-                    id,
-                    run.initial,
-                    run.terminal,
-                );
+            if claims.iter().any(|claim| claim.steps != 1) {
+                return Err(LiveError::Input("expected a one-step change opening"));
+            }
+            let runs = self
+                .0
+                .register_runs(tx.wasm.iter(), &tx.interleaving, claims)?;
+            for (history, run) in histories.iter_mut().zip(&runs) {
+                *history =
+                    JointMemoryShape::advance_history(*history, id, run.initial, run.terminal);
             }
             check_boundaries(
                 &tx.statement,
                 WASM_ROLES
                     .into_iter()
-                    .enumerate()
-                    .map(|(i, role)| (role, wasm.boundaries(&tx.wasm[i], &claims[i]))),
-                il.boundaries(&tx.interleaving, &claims[3]),
+                    .zip(&runs)
+                    .map(|(role, run)| (role, run.boundaries)),
+                runs[3].boundaries,
             )
             .map_err(LiveError::Transaction)?;
         }
-        let statements = histories.each_ref().map(Registered::statement);
+        let statements: [_; 4] = std::array::from_fn(|i| RunStatement {
+            key: &circuits[i].key,
+            steps: STEPS,
+            z0: &ZERO,
+            zn: &histories[i],
+        });
         verify_lane_ivc_compressed(&self.0.pinned, &statements, proof)
             .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
-        Ok(histories
+        Ok(circuits
             .iter()
             .map(|lane| lane.key.lane_key().pp().words().map(Fq::get))
             .collect())

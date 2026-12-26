@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Write or check the module index in README.md: every Lean module, grouped by folder, with the
+"""Write or check MODULES.md, the module index: every Lean module, grouped by folder, with the
 title of its module docstring. A module without a `# Title` docstring is an error.
 
-Usage:  python3 scripts/module_index.py            rewrite the index in README.md
-        python3 scripts/module_index.py --check    fail if the index is stale
+Usage:  python3 scripts/module_index.py            rewrite MODULES.md
+        python3 scripts/module_index.py --check    fail if MODULES.md is stale
 """
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = ROOT / "README.md"
-BEGIN, END = "<!-- module-index -->", "<!-- /module-index -->"
+MODULES = ROOT / "MODULES.md"
+HEADER = """\
+# Lean modules
+
+Every Lean module of the package by folder, with the title of its module docstring.
+`python3 scripts/module_index.py` generates this file, so do not edit it by hand.
+"""
 DOC = re.compile(r"/-!\s*#\s+(.+?)(?:\s*-/)?\s*$", re.M)
 
 
@@ -33,18 +38,13 @@ def index():
 
 
 def main():
-    text = README.read_text(encoding="utf-8")
-    if text.count(BEGIN) != 1 or text.count(END) != 1:
-        sys.exit(f"module_index: README.md needs one {BEGIN} … {END} block")
-    head, rest = text.split(BEGIN)
-    _, tail = rest.split(END)
-    new = f"{head}{BEGIN}\n{index()}\n{END}{tail}"
+    new = f"{HEADER}\n{index()}\n"
     if "--check" in sys.argv[1:]:
-        if new != text:
-            sys.exit("module_index: README.md's module index is stale; run python3 scripts/module_index.py")
+        if not MODULES.is_file() or new != MODULES.read_text(encoding="utf-8"):
+            sys.exit("module_index: MODULES.md is stale; run python3 scripts/module_index.py")
         print("module_index: up to date")
     else:
-        README.write_text(new, encoding="utf-8")
+        MODULES.write_text(new, encoding="utf-8")
         print("module_index: written")
 
 

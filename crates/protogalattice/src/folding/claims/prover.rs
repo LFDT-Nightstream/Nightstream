@@ -82,10 +82,7 @@ pub struct SparseColumnWeights<'a> {
     groups: &'a crate::circuit::ccs::ColumnGroups,
     values: Vec<[Fq; 2]>,
     #[cfg(feature = "compress")]
-    plan_bytes: usize,
-    #[cfg(feature = "compress")]
     pattern_bytes: usize,
-    dictionary: Option<&'a [u32]>,
 }
 
 impl<'a> SparseColumnWeights<'a> {
@@ -108,14 +105,10 @@ impl<'a> SparseColumnWeights<'a> {
         let columns = setup.columns();
         let groups = columns.groups(private)?;
         let entries = groups.offsets[count] as usize;
-        let planned = std::env::var_os("PGL_WEIGHT_PLAN").is_some() && entries <= remaining / (size_of::<[Fq; 2]>() + size_of::<u32>());
-        let plan = planned.then(|| columns.weight_plan(groups, private));
-        let plan_width = if planned { size_of::<u32>() } else { 0 };
         const TILE: usize = 256;
         let rows = eq_prefix(point, setup.rows().used(), threads);
         let patterns = (point.len() >= 6
-            && std::env::var_os("PGL_COLUMN_PATTERNS").is_some()
-            && entries.saturating_mul(20 + plan_width).saturating_add(32 << 20) <= remaining)
+            && entries.saturating_mul(20).saturating_add(32 << 20) <= remaining)
             .then(|| {
                 let plan = columns.patterns(groups, private);
                 let low = eq_prefix(&point[..6], 64, threads);
@@ -142,39 +135,21 @@ impl<'a> SparseColumnWeights<'a> {
         crate::support::par::chunks(threads, &mut tiles, |first_tile, tiles| {
             for (tile, index) in tiles.iter_mut().zip(first_tile..) {
                 let first = 1 + TILE * index;
-                if let Some((plan,high,weights))=&patterns{
+                if let Some((plan, high, weights)) = &patterns {
                     use crate::circuit::ccs::ColumnPatterns;
-                    let offset=groups.offsets[first] as usize;
-                    for c in first..(first+TILE).min(count){
-                        let start=groups.offsets[c] as usize;
-                        let end=groups.offsets[c+1] as usize;
-                        let codes=&plan.codes[start..end];let dst=&mut tile[start-offset..end-offset];
-                        if !codes.contains(&ColumnPatterns::RAW){
-                            for (out,&code) in dst.iter_mut().zip(codes){*out=ColumnPatterns::read(code,&rows,high,weights).unwrap();}
-                        }else{
-                            for ((out,&code),cells) in dst.iter_mut().zip(codes).zip(columns.occupied(private,c,groups.masks[c])){
-                                *out=ColumnPatterns::read(code,&rows,high,weights).unwrap_or_else(||column_sum(cells,&rows));
-                            }
-                        }
-                    }
-                    continue;
-                }
-                if let Some(plan) = plan {
                     let offset = groups.offsets[first] as usize;
                     for c in first..(first + TILE).min(count) {
                         let start = groups.offsets[c] as usize;
-                        let end = groups.offsets[c+1] as usize;
-                        let output = &mut tile[start-offset..end-offset];
-                        let reads = &plan[start..end];
-                        if reads.contains(&u32::MAX) {
-                            for (dst, cells) in output.iter_mut().zip(columns.occupied(private, c, groups.masks[c])) {
-                                *dst = column_sum(cells, &rows);
+                        let end = groups.offsets[c + 1] as usize;
+                        let codes = &plan.codes[start..end];
+                        let dst = &mut tile[start - offset..end - offset];
+                        if !codes.contains(&ColumnPatterns::RAW) {
+                            for (out, &code) in dst.iter_mut().zip(codes) {
+                                *out = ColumnPatterns::read(code, &rows, high, weights).unwrap();
                             }
                         } else {
-                            for (dst, &code) in output.iter_mut().zip(reads) {
-                                let entry = rows[(code >> 1) as usize];
-                                let entry = if code & 1 == 0 { entry } else { -entry };
-                                *dst = [entry.re, entry.im];
+                            for ((out, &code), cells) in dst.iter_mut().zip(codes).zip(columns.occupied(private, c, groups.masks[c])) {
+                                *out = ColumnPatterns::read(code, &rows, high, weights).unwrap_or_else(|| column_sum(cells, &rows));
                             }
                         }
                     }
@@ -192,10 +167,7 @@ impl<'a> SparseColumnWeights<'a> {
             groups,
             values,
             #[cfg(feature = "compress")]
-            plan_bytes: entries * plan_width + pattern_bytes,
-            #[cfg(feature = "compress")]
             pattern_bytes,
-            dictionary: None,
         })
     }
 
@@ -206,30 +178,7 @@ impl<'a> SparseColumnWeights<'a> {
 
     #[cfg(feature = "compress")]
     pub(crate) fn bytes(&self) -> usize {
-        // Charge the shared index on each use so independent setups and repeated ones both fit.
-        core::mem::size_of_val(&self.values[..]) + core::mem::size_of_val(&self.groups.offsets[..]) + self.groups.masks.len() + self.plan_bytes
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn compact_for_g(&mut self, setup: &'a crate::folding::LaneSetup, budget: usize) {
-        let (map, unique) = setup.columns().weight_dictionary(self.groups, setup.private_matrices(), setup.rows().used());
-        let plan_bytes = core::mem::size_of_val(&map[..]);
-        let needed = self.bytes() - self.values.len() * size_of::<[Fq; 2]>() + unique * size_of::<[Fq; 2]>() + plan_bytes;
-        if needed > budget || *unique >= map.len() {
-            return;
-        }
-        let mut written = 0;
-        for (source, &dest) in map.iter().enumerate() {
-            if dest as usize == written {
-                self.values[written] = self.values[source];
-                written += 1;
-            }
-        }
-        assert_eq!(written, *unique);
-        self.values.truncate(written);
-        self.values.shrink_to_fit();
-        self.dictionary = Some(map);
-        self.plan_bytes += plan_bytes;
+        core::mem::size_of_val(&self.values[..]) + self.shared_index_bytes()
     }
 
     /// The matrix and its two base-field coordinates for each occupied group of this column.
@@ -240,8 +189,7 @@ impl<'a> SparseColumnWeights<'a> {
         (start..end).map(move |i| {
             let matrix = mask.trailing_zeros() as usize;
             mask &= mask - 1;
-            let slot = self.dictionary.map_or(i, |map| map[i] as usize);
-            (matrix, &self.values[slot])
+            (matrix, &self.values[i])
         })
     }
 
@@ -252,11 +200,6 @@ impl<'a> SparseColumnWeights<'a> {
             constant[matrix] = E { re, im };
         }
         constant
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn projection_entries(&self, column: usize) -> Option<(&[[Fq; 2]], u8)> {
-        self.dictionary.is_none().then(|| self.parts(column))
     }
 
     fn parts(&self, column: usize) -> (&[[Fq; 2]], u8) {
@@ -339,31 +282,14 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
     // A thread's sums, unreduced: the witness claim of each instance, each block's products, and
     // each pattern's `Σ μ_{l,a}(c) w_k` of each instance, at `(p · K + k) · 2s + 2l + a`.
     let by_pattern = K * 2 * s;
-    #[cfg(feature = "compress")]
-    use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
-    #[cfg(feature = "compress")]
-    let evaluated = K == 1 && std::env::var_os("PGL_EVALUATED_CLAIMS").is_some();
     struct Sums<S: ClaimScale> {
         wit: SecretVec<S>,
         blocks: SecretVec<Products>,
-        #[cfg(feature = "compress")]
-        evaluated: Option<SecretVec<EvaluationProducts>>,
         pattern: SecretVec<S>,
     }
     let zero = || Sums::<S> {
         wit: SecretVec::zeros(K * 2),
-        blocks: SecretVec::zeros({
-            #[cfg(feature = "compress")]
-            {
-                if evaluated { 0 } else { by_pattern }
-            }
-            #[cfg(not(feature = "compress"))]
-            {
-                by_pattern
-            }
-        }),
-        #[cfg(feature = "compress")]
-        evaluated: evaluated.then(|| SecretVec::zeros(by_pattern)),
+        blocks: SecretVec::zeros(by_pattern),
         pattern: SecretVec::zeros(patterns.len() * by_pattern),
     };
     let work = |sums: &mut Sums<S>, elements: Range<usize>| {
@@ -416,16 +342,6 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
                     }
                 });
             }
-            #[cfg(feature="compress")]
-            if let Some(acc)=&mut sums.evaluated {
-                let mut witness=[Secret::new(Evaluations::ZERO);K];
-                for (x,p) in wj.iter().zip(&mut witness) { x.evaluations(p); }
-                for (i,block) in blocks.iter().enumerate().filter(|(_,b)|**b!=Rq::ZERO) {
-                    let mut public=Evaluations::ZERO;block.evaluations(&mut public);
-                    for (k,x) in witness.iter().enumerate() { acc[k*2*s+i].add_public_product(&public,x); }
-                }
-                continue;
-            }
             for (x, p) in wj.iter().zip(&mut wp) {
                 x.pieces(p);
             }
@@ -447,11 +363,6 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
                     out[k * n + a] = S::finish(&sums.wit[2 * k + a]);
                 }
                 for i in 0..2 * s {
-                    #[cfg(feature="compress")]
-                    if let Some(values)=&sums.evaluated {
-                        out[k*n+2+i]=values[k*2*s+i].evaluation_value();
-                        continue;
-                    }
                     out[k * n + 2 + i] = sums.blocks[k * 2 * s + i].value();
                 }
             }

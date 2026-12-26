@@ -43,7 +43,7 @@ def needs(paths):
 def self_test():
     cases = [
         ([], False, False),
-        (["AGENTS.md", "CLAUDE.md", "crates/DESIGN.md"], False, False),
+        (["AGENTS.md", "CLAUDE.md", "crates/DESIGN.md", "crates/DESIGN-HISTORY.md"], False, False),
         (["README.md"], False, True),
         (["SPEC.md", "AGENTS.md"], False, True),
         (["formal/STATUS.md"], False, True),

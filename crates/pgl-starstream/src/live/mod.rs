@@ -1,10 +1,12 @@
 //! Prove live Starstream transactions from public traces and verify their public boundaries.
 //! Each application step constrains the memory ports on the same lane.
 //! [`RunProof`] opens the final application state and a RAM commitment.
-//! [`LiveProof`] and change openings disclose final RAM.
+//! [`TransactionProof`] and change openings disclose final RAM.
 
+pub mod application;
 mod change;
 mod packages;
+mod prove;
 mod single;
 
 pub use single::{RunFold, RunProof, RunProver, RunVerifier};
@@ -22,16 +24,14 @@ use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
 use protogalattice::{
     AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape,
     JointTransition, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError,
-    RunStatement, compress_lane_ivc, verify_lane_ivc_compressed,
+    RunStatement, verify_lane_ivc_compressed,
 };
 
-pub use protogalattice::{Fq, MemoryGeometry, MemoryPlan, OpSlot, ScanSlot};
+pub use protogalattice::{Fq, MemoryGeometry, OpSlot};
 
 use crate::convert::joint::JointBlock;
 use crate::transaction::{Boundaries, check_boundaries};
-use crate::{
-    ConvertError, Coroutine, Run, TransactionReject, TransactionStatement, prove_transaction,
-};
+use crate::{ConvertError, Coroutine, Run, TransactionReject, TransactionStatement};
 
 const SEED: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
@@ -117,7 +117,7 @@ pub struct VerifyTimings {
 /// One claim per WASM instance, followed by the interleaving. If present, standalone
 /// proofs are per-lane diagnostics in the same order.
 #[derive(Clone, Debug)]
-pub struct LiveProof {
+pub struct TransactionProof {
     pub joint: Vec<u8>,
     pub runs: Vec<RunClaim>,
     pub standalone: Vec<Vec<u8>>,
@@ -138,25 +138,27 @@ struct ProverCircuit {
     variables: usize,
     app_in: Range<u32>,
     app_out: Range<u32>,
+    app_aux: Range<u32>,
+    op_slots: Range<u32>,
 }
 
 /// Verifier keys for the trusted WASM and interleaving applications.
-pub struct CreateVerifier {
+pub struct TransactionVerifier {
     wasm: Vec<VerifierCircuit>,
     interleaving: VerifierCircuit,
     pinned: VerificationKey,
 }
 
-/// Prover and verifier setups shared across creates using the same applications.
-pub struct CreateContext {
-    verifier: CreateVerifier,
+/// Prover and verifier setups shared across transactions using the same applications.
+pub struct TransactionProver {
+    verifier: TransactionVerifier,
     wasm: Vec<ProverCircuit>,
     interleaving: ProverCircuit,
-    prover: ProverKey,
+    compression_key: ProverKey,
     commitment_key: protogalattice::SharedCommitmentKey,
     timings: SetupTimings,
     cpu: Cpu,
-    create_cpus: Option<[Cpu; 3]>,
+    run_cpus: Option<[Cpu; 3]>,
 }
 
 struct Circuits<T> {
@@ -231,9 +233,9 @@ impl<T> Circuits<T> {
 
 /// Verified circuit relations and execution data ready for a shared commitment key.
 /// Their source templates can be released before the public key is expanded.
-pub struct CreateCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
+pub struct TransactionCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
 
-impl CreateCircuits {
+impl TransactionCircuits {
     /// Compile one circuit per distinct WASM geometry and ROM and one for interleaving.
     /// Each template must include its full padded ROM from the trusted program.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
@@ -257,16 +259,18 @@ impl CreateCircuits {
         .map(Self)
     }
 
-    pub fn into_prover(self) -> Result<CreateContext, LiveError> {
+    /// Set up compression for these circuits. Returns an error if a circuit or the setup
+    /// differs from the pinned key.
+    pub fn into_prover(self) -> Result<TransactionProver, LiveError> {
         let Circuits {
             wasm,
             interleaving: (il_key, mut interleaving),
             mut timings,
         } = self.0;
         let (keys, mut wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
-        let verifier = CreateVerifier::from_keys(keys, il_key)?;
+        let verifier = TransactionVerifier::from_keys(keys, il_key)?;
         let start = Instant::now();
-        let (prover, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
+        let (compression_key, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
             .map_err(LiveError::Compression)?;
         for circuit in wasm.iter_mut().chain(std::iter::once(&mut interleaving)) {
             if !circuit.setup.share_commitment_key(&key) {
@@ -275,21 +279,21 @@ impl CreateCircuits {
                 ));
             }
         }
-        if prover.verification_key() != &verifier.pinned {
+        if compression_key.verification_key() != &verifier.pinned {
             return Err(LiveError::Input(
                 "the compression setup differs from the pinned verification key",
             ));
         }
         timings.compression_key = start.elapsed();
-        Ok(CreateContext {
+        Ok(TransactionProver {
             verifier,
             wasm,
             interleaving,
-            prover,
+            compression_key,
             commitment_key: key,
             timings,
             cpu: Cpu::default(),
-            create_cpus: {
+            run_cpus: {
                 let threads = std::thread::available_parallelism().map_or(1, usize::from);
                 (threads >= 3).then(|| {
                     let interleaving = threads.div_ceil(6);
@@ -302,7 +306,7 @@ impl CreateCircuits {
     }
 }
 
-impl CreateContext {
+impl TransactionProver {
     /// Load the lane F′ package and build joint circuits from the trusted application templates.
     /// Each template supplies its application's static relation, layout, names and padded ROM.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
@@ -311,7 +315,7 @@ impl CreateContext {
         wasm: &[&Run],
         il_template: &Run,
     ) -> Result<Self, LiveError> {
-        CreateCircuits::load(fprime_dir, wasm, il_template)?.into_prover()
+        TransactionCircuits::load(fprime_dir, wasm, il_template)?.into_prover()
     }
 
     /// Prepare the canonical CPU commitment key within one total byte budget. All WASM
@@ -359,120 +363,8 @@ impl CreateContext {
         &self.timings
     }
 
-    pub fn verifier(&self) -> &CreateVerifier {
+    pub fn verifier(&self) -> &TransactionVerifier {
         &self.verifier
-    }
-
-    /// Prove the WASM instances and the interleaving in one compressed argument.
-    /// All traces, application inputs and memory images must be public. Witness generation
-    /// uses data-dependent addresses and sorting. Each claim exposes the final RAM.
-    pub fn prove_public(
-        &self,
-        wasm: &[(Coroutine, Run)],
-        interleaving: &Run,
-        standalone: bool,
-    ) -> Result<LiveProof, LiveError> {
-        let mut timings = ProveTimings::default();
-        let mut runs = Vec::with_capacity(wasm.len() + 1);
-        let mut claims = Vec::with_capacity(wasm.len() + 1);
-        let inputs = wasm
-            .iter()
-            .map(|(_, run)| {
-                let i = self.verifier.wasm_index(&run.geometry, &run.rom)?;
-                Ok((&self.wasm[i], &self.verifier.wasm[i], run))
-            })
-            .chain([Ok((
-                &self.interleaving,
-                &self.verifier.interleaving,
-                interleaving,
-            ))])
-            .collect::<Result<Vec<_>, LiveError>>()?;
-        let lanes = inputs
-            .iter()
-            .map(|(_, verifier, run)| {
-                let steps = verifier.check_count(run.steps.len())?;
-                Ok((&verifier.key, steps))
-            })
-            .collect::<Result<Vec<_>, LiveError>>()?;
-        self.prover
-            .check_lane_layout(&lanes)
-            .map_err(LiveError::Compression)?;
-        let completed = if let (Some(cpus), [_, _, _]) = (&self.create_cpus, inputs.as_slice()) {
-            std::thread::scope(|scope| {
-                let handles: Vec<_> = inputs
-                    .iter()
-                    .zip(cpus)
-                    .map(|(&(circuit, verifier, run), cpu)| {
-                        scope.spawn(move || {
-                            let (mut ivc, claim, phases) = circuit.prove(verifier, cpu, run)?;
-                            ivc.use_cpu(&self.cpu).map_err(LiveError::Ivc)?;
-                            Ok((verifier, ivc, claim, phases))
-                        })
-                    })
-                    .collect();
-                handles
-                    .into_iter()
-                    .map(|worker| worker.join().expect("live proving thread panicked"))
-                    .collect::<Result<Vec<_>, LiveError>>()
-            })?
-        } else {
-            inputs
-                .into_iter()
-                .map(|(circuit, verifier, run)| {
-                    let (ivc, claim, phases) = circuit.prove(verifier, &self.cpu, run)?;
-                    Ok((verifier, ivc, claim, phases))
-                })
-                .collect::<Result<_, LiveError>>()?
-        };
-        for (verifier, ivc, claim, phases) in completed {
-            runs.push((&verifier.key, ivc));
-            claims.push(claim);
-            timings.runs.push(phases);
-        }
-        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
-            for (i, run) in timings.runs.iter().enumerate() {
-                eprintln!(
-                    "LIVE_INPUT run={i} memory_and_inputs_us={} ivc_us={}",
-                    run.witness.as_micros(),
-                    run.ivc.as_micros()
-                );
-            }
-        }
-        if !standalone {
-            let start = Instant::now();
-            let joint = protogalattice::compress_finished_runs(&self.prover, runs)
-                .map_err(LiveError::Compression)?
-                .to_bytes();
-            timings.joint = start.elapsed();
-            return Ok(LiveProof {
-                joint,
-                runs: claims,
-                standalone: Vec::new(),
-                timings,
-            });
-        }
-        let pairs: Vec<_> = runs.iter().map(|(key, ivc)| (*key, ivc)).collect();
-        let start = Instant::now();
-        let joint = prove_transaction(&self.prover, &pairs).map_err(LiveError::Compression)?;
-        timings.joint = start.elapsed();
-        let mut proofs = Vec::new();
-        if standalone {
-            for run in &pairs {
-                let start = Instant::now();
-                proofs.push(
-                    compress_lane_ivc(&self.prover, std::slice::from_ref(run))
-                        .map_err(LiveError::Compression)?
-                        .to_bytes(),
-                );
-                timings.standalone.push(start.elapsed());
-            }
-        }
-        Ok(LiveProof {
-            joint,
-            runs: claims,
-            standalone: proofs,
-            timings,
-        })
     }
 
     pub fn verify(
@@ -480,7 +372,7 @@ impl CreateContext {
         statement: &TransactionStatement,
         wasm: &[(Coroutine, RunStart)],
         interleaving: &RunStart,
-        proof: &LiveProof,
+        proof: &TransactionProof,
     ) -> Result<VerifyTimings, LiveError> {
         self.verifier.verify(statement, wasm, interleaving, proof)
     }
@@ -502,6 +394,9 @@ fn operation(g: MemoryGeometry, slot: &OpSlot) -> Result<MemoryOperation, LiveEr
         local
     };
     if slot.is_write {
+        if !slot.is_ram {
+            return Err(LiveError::Input("store to ROM"));
+        }
         let value =
             u32::try_from(slot.vw).map_err(|_| LiveError::Input("store exceeds 32 bits"))?;
         Ok(MemoryOperation::Store { address, value })
@@ -517,10 +412,9 @@ impl ProverCircuit {
         inputs: Vec<u32>,
         template: &Run,
     ) -> (VerifierCircuit, Self) {
-        let mut execution = assembly.clone_for_execution();
+        let execution = assembly.clone();
         let verifier = VerifierCircuit::new(assembly, shape, template);
         let setup = verifier.key.prover_setup();
-        execution.share_execution_rows(&setup);
         let prover = ProverCircuit {
             inputs,
             assembly: execution,
@@ -528,104 +422,34 @@ impl ProverCircuit {
             variables: template.variables,
             app_in: template.app_in.clone(),
             app_out: template.app_out.clone(),
+            app_aux: template.app_aux.clone(),
+            op_slots: template.op_slots.clone(),
         };
         (verifier, prover)
     }
 
-    fn witness(
-        &self,
-        verifier: &VerifierCircuit,
-        ram: &[u32],
-        row: &[Fq],
-        ops: &[OpSlot],
-    ) -> Result<protogalattice::MemoryWitness, LiveError> {
-        let operations = ops
-            .iter()
-            .map(|slot| operation(verifier.geometry, slot))
-            .collect::<Result<Vec<_>, _>>()?;
-        let inputs = self
-            .inputs
-            .iter()
-            .map(|&v| row[v as usize])
-            .collect::<Vec<_>>();
-        let input = self.app_in.start as usize..self.app_in.end as usize;
-        verifier
-            .shape
-            .public_witness(ram, &row[input], &inputs, &operations)
-            .map_err(LiveError::Joint)
-    }
-
-    fn check_layout(&self, verifier: &VerifierCircuit, run: &Run) -> Result<(), LiveError> {
+    fn check_export_layout(&self, verifier: &VerifierCircuit, run: &Run) -> Result<(), LiveError> {
         if run.rom != verifier.shape.rom()
             || run.geometry != verifier.geometry
             || run.app_in != self.app_in
             || run.app_out != self.app_out
+            || run.app_aux != self.app_aux
+            || run.op_slots != self.op_slots
             || run.variables != self.variables
         {
             return Err(LiveError::Input(
                 "the live witness layout differs from the trusted application",
             ));
         }
-        if run.statement.steps != run.steps.len() as u64
-            || run.ops.len() != run.steps.len()
-            || run.steps.iter().any(|z| z.len() != self.variables)
-        {
-            return Err(LiveError::Input(
-                "a run has a different step count or witness width",
-            ));
+        if run.statement.steps != run.steps.len() as u64 || run.ops.len() != run.steps.len() {
+            return Err(LiveError::Input("a run has a different step count"));
         }
         Ok(())
-    }
-
-    fn prove<'a>(
-        &'a self,
-        verifier: &VerifierCircuit,
-        cpu: &'a Cpu,
-        run: &Run,
-    ) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
-        let start = Instant::now();
-        self.check_layout(verifier, run)?;
-        let shape = &verifier.shape;
-        let input = self.app_in.start as usize..self.app_in.end as usize;
-        let output = self.app_out.start as usize..self.app_out.end as usize;
-        let mut ram = run.ram.clone();
-        let z0 = shape
-            .root(&ram, &run.steps[0][input])
-            .map_err(LiveError::Joint)?;
-        let mut phases = RunTimings {
-            witness: start.elapsed(),
-            ivc: Duration::ZERO,
-        };
-        let start = Instant::now();
-        let mut ivc =
-            LaneIvc::start(&self.assembly, &self.setup, cpu, &z0).map_err(LiveError::Ivc)?;
-        phases.ivc += start.elapsed();
-        for (row, ops) in run.steps.iter().zip(&run.ops) {
-            let start = Instant::now();
-            let witness = self.witness(verifier, &ram, row, ops)?;
-            phases.witness += start.elapsed();
-            let start = Instant::now();
-            ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
-            ram = witness.ram;
-            phases.ivc += start.elapsed();
-        }
-        let final_state = run.steps[run.steps.len() - 1][output].to_vec();
-        let zn = shape.root(&ram, &final_state).map_err(LiveError::Joint)?;
-        if ivc.state() != zn {
-            return Err(LiveError::Input(
-                "the joint lane ended at a different boundary",
-            ));
-        }
-        let claim = RunClaim {
-            steps: ivc.steps(),
-            final_state,
-            final_ram: ram,
-        };
-        Ok((ivc, claim, phases))
     }
 }
 
 struct Registered<'a> {
+    boundaries: Boundaries<'a>,
     key: &'a LaneIvcKey,
     steps: u32,
     initial: [Fq; 4],
@@ -653,20 +477,13 @@ impl VerifierCircuit {
         }
     }
 
-    fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
-        check_batch_count(self.geometry, steps)?;
-        if steps > self.key.lane_key().shape().max_folds() as usize {
-            return Err(LiveError::Input("invalid joint run length"));
-        }
-        Ok(steps as u32)
+    fn max_steps(&self) -> usize {
+        batch_capacity(self.geometry).min(self.key.lane_key().shape().max_folds() as usize)
     }
 
-    fn boundaries<'a>(&'a self, start: &'a RunStart, claim: &'a RunClaim) -> Boundaries<'a> {
-        Boundaries {
-            names: &self.names,
-            initial: &start.initial,
-            terminal: &claim.final_state,
-        }
+    fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
+        check_complete_batches(steps, self.geometry.n, self.max_steps())?;
+        Ok(steps as u32)
     }
 
     fn check_program(&self, start: &RunStart) -> Result<(), LiveError> {
@@ -681,10 +498,19 @@ impl VerifierCircuit {
         Ok(())
     }
 
-    fn register(&self, start: &RunStart, claim: &RunClaim) -> Result<Registered<'_>, LiveError> {
+    fn register<'a>(
+        &'a self,
+        start: &'a RunStart,
+        claim: &'a RunClaim,
+    ) -> Result<Registered<'a>, LiveError> {
         self.check_count(claim.steps as usize)?;
         self.check_program(start)?;
         Ok(Registered {
+            boundaries: Boundaries {
+                names: &self.names,
+                initial: &start.initial,
+                terminal: &claim.final_state,
+            },
             key: &self.key,
             steps: claim.steps,
             initial: self
@@ -699,20 +525,23 @@ impl VerifierCircuit {
     }
 }
 
+fn batch_capacity(geometry: MemoryGeometry) -> usize {
+    geometry.n.saturating_mul(geometry.s_max)
+}
+
 fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveError> {
-    if !(1..=geometry.n.saturating_mul(geometry.s_max)).contains(&steps)
-        || !steps.is_multiple_of(geometry.n)
-    {
+    check_complete_batches(steps, geometry.n, batch_capacity(geometry))
+}
+
+fn check_complete_batches(steps: usize, n: usize, max_steps: usize) -> Result<(), LiveError> {
+    if !(1..=max_steps).contains(&steps) || !steps.is_multiple_of(n) {
         return Err(LiveError::Input("invalid joint run length"));
     }
     Ok(())
 }
 
 /// Reject a joint proof header inconsistent with the ledger's registered step counts.
-pub fn check_joint_kind(
-    steps: impl Iterator<Item = u32>,
-    bytes: &[u8],
-) -> Result<(), LiveError> {
+pub fn check_joint_kind(steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
     let mut non_empty = false;
     let mut all_one = true;
     for n in steps {
@@ -737,21 +566,12 @@ pub fn check_joint_kind(
     Ok(())
 }
 
-impl CreateVerifier {
+impl TransactionVerifier {
     fn from_keys(
         wasm: Vec<VerifierCircuit>,
         interleaving: VerifierCircuit,
     ) -> Result<Self, LiveError> {
         let blocks = interleaving.key.lane_key().shape().m();
-        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
-            for circuit in wasm.iter().chain([&interleaving]) {
-                eprintln!(
-                    "LIVE_JOINT geometry={:?} log_cols={}",
-                    circuit.geometry,
-                    circuit.key.lane_key().shape().ellz()
-                );
-            }
-        }
         if wasm
             .iter()
             .chain([&interleaving])
@@ -803,6 +623,36 @@ impl CreateVerifier {
         Self::from_keys(circuits.wasm, circuits.interleaving)
     }
 
+    fn register_runs<'a>(
+        &'a self,
+        wasm: impl ExactSizeIterator<Item = &'a RunStart>,
+        interleaving: &'a RunStart,
+        claims: &'a [RunClaim],
+    ) -> Result<Vec<Registered<'a>>, LiveError> {
+        let Some((last, claims)) = claims.split_last() else {
+            return Err(LiveError::Input("missing interleaving claim"));
+        };
+        if claims.len() != wasm.len() {
+            return Err(LiveError::Input(
+                "the claim count differs from the number of runs",
+            ));
+        }
+        let mut runs = Vec::with_capacity(wasm.len() + 1);
+        for (start, claim) in wasm.zip(claims) {
+            let i = self.wasm_index(&start.geometry, &start.rom)?;
+            runs.push(self.wasm[i].register(start, claim)?);
+        }
+        runs.push(self.interleaving.register(interleaving, last)?);
+        Ok(runs)
+    }
+
+    fn verify_joint(&self, runs: &[Registered<'_>], joint: &[u8]) -> Result<(), LiveError> {
+        check_joint_kind(runs.iter().map(|run| run.steps), joint)?;
+        let statements = runs.iter().map(Registered::statement).collect::<Vec<_>>();
+        verify_lane_ivc_compressed(&self.pinned, &statements, joint)
+            .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))
+    }
+
     /// Check the joint proof, including the transaction commitment and terminal states. If
     /// standalone proofs are present, verify one for each IVC run against the same public claim.
     pub fn verify(
@@ -810,7 +660,7 @@ impl CreateVerifier {
         statement: &TransactionStatement,
         wasm: &[(Coroutine, RunStart)],
         interleaving: &RunStart,
-        proof: &LiveProof,
+        proof: &TransactionProof,
     ) -> Result<VerifyTimings, LiveError> {
         let time = Instant::now();
         if !proof.standalone.is_empty() && proof.standalone.len() != proof.runs.len() {
@@ -818,40 +668,27 @@ impl CreateVerifier {
                 "the proof count differs from the transaction's runs",
             ));
         }
-        let (last, claims) = proof
-            .runs
-            .split_last()
-            .ok_or(LiveError::Input("missing interleaving claim"))?;
-        if wasm.len() != claims.len() {
-            return Err(LiveError::Input(
-                "the claim count differs from the number of WASM instances",
-            ));
-        }
-        let mut runs = Vec::with_capacity(proof.runs.len());
-        let mut boundaries = Vec::with_capacity(wasm.len());
-        for ((id, start), claim) in wasm.iter().zip(claims) {
-            let circuit = &self.wasm[self.wasm_index(&start.geometry, &start.rom)?];
-            runs.push(circuit.register(start, claim)?);
-            boundaries.push((*id, circuit.boundaries(start, claim)));
-        }
-        let il = &self.interleaving;
-        runs.push(il.register(interleaving, last)?);
+        let runs = self.register_runs(
+            wasm.iter().map(|(_, start)| start),
+            interleaving,
+            &proof.runs,
+        )?;
         check_boundaries(
             statement,
-            boundaries.into_iter(),
-            il.boundaries(interleaving, last),
+            wasm.iter()
+                .zip(&runs)
+                .map(|((id, _), run)| (*id, run.boundaries)),
+            runs[wasm.len()].boundaries,
         )
         .map_err(LiveError::Transaction)?;
-        let statements = runs.iter().map(Registered::statement).collect::<Vec<_>>();
-        check_joint_kind(statements.iter().map(|s| s.steps), &proof.joint)?;
-        verify_lane_ivc_compressed(&self.pinned, &statements, &proof.joint)
-            .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
+        self.verify_joint(&runs, &proof.joint)?;
         let mut timings = VerifyTimings {
             joint: time.elapsed(),
             standalone: Vec::new(),
         };
-        for (i, (statement, bytes)) in statements.into_iter().zip(&proof.standalone).enumerate() {
+        for (i, (run, bytes)) in runs.iter().zip(&proof.standalone).enumerate() {
             let time = Instant::now();
+            let statement = run.statement();
             check_joint_kind(std::iter::once(statement.steps), bytes)?;
             verify_lane_ivc_compressed(&self.pinned, &[statement], bytes)
                 .map_err(|reason| LiveError::Standalone { run: i, reason })?;

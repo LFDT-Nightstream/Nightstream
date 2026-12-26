@@ -1,7 +1,7 @@
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::mpsc;
 
 use pgl_arith::{E, Fq};
-use wgpu::{self as g, util::DeviceExt};
+use wgpu as g;
 use zeroize::{Zeroize, Zeroizing};
 
 const TILE: usize = 1 << 18;
@@ -27,35 +27,13 @@ pub struct ProductSumcheck {
     device: g::Device,
     queue: g::Queue,
     pipelines: [g::ComputePipeline; 2],
-    failure: Arc<Mutex<Option<String>>>,
+    failure: super::DeviceFailure,
 }
 
 impl ProductSumcheck {
     /// Opens a hardware Metal adapter with native 64-bit shader arithmetic.
     pub fn new() -> Result<Self, String> {
-        let mut options = g::InstanceDescriptor::new_without_display_handle();
-        options.backends = g::Backends::METAL;
-        let instance = g::Instance::new(options);
-        let adapter = pollster::block_on(instance.request_adapter(&Default::default()))
-            .map_err(|e| e.to_string())?;
-        let info = adapter.get_info();
-        if info.backend != g::Backend::Metal || info.device_type == g::DeviceType::Cpu {
-            return Err("hardware Metal adapter required".into());
-        }
-        let (device, queue) = pollster::block_on(adapter.request_device(&g::DeviceDescriptor {
-            required_features: g::Features::SHADER_INT64 | g::Features::MAPPABLE_PRIMARY_BUFFERS,
-            ..Default::default()
-        }))
-        .map_err(|e| e.to_string())?;
-        let failure = Arc::new(Mutex::new(None));
-        let lost = Arc::clone(&failure);
-        device.set_device_lost_callback(move |_, detail| {
-            *lost.lock().unwrap_or_else(|e| e.into_inner()) = Some(detail)
-        });
-        let errors = Arc::clone(&failure);
-        device.on_uncaptured_error(Arc::new(move |e: g::Error| {
-            *errors.lock().unwrap_or_else(|e| e.into_inner()) = Some(e.to_string())
-        }));
+        let (device, queue, failure) = super::open_device()?;
         let shader = device.create_shader_module(g::ShaderModuleDescriptor {
             label: Some("quadratic sumcheck"),
             source: g::ShaderSource::Wgsl(
@@ -78,20 +56,8 @@ impl ProductSumcheck {
             pipelines,
             failure,
         };
-        gpu.check()?;
+        gpu.failure.check()?;
         Ok(gpu)
-    }
-
-    fn check(&self) -> Result<(), String> {
-        match self
-            .failure
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-        {
-            None => Ok(()),
-            Some(detail) => Err(format!("Metal device or dispatch failed: {detail}")),
-        }
     }
 
     fn buffer(&self, size: u64, usage: g::BufferUsages) -> g::Buffer {
@@ -103,26 +69,25 @@ impl ProductSumcheck {
         })
     }
 
-    fn tile(&self, data: &[[u64; 4]]) -> Tile {
+    fn tile(&self, data: &[[u64; 4]]) -> Result<Tile, String> {
         let usage =
             g::BufferUsages::STORAGE | g::BufferUsages::COPY_DST | g::BufferUsages::MAP_READ;
-        let src = self
-            .device
-            .create_buffer_init(&g::util::BufferInitDescriptor {
-                label: Some("sumcheck input"),
-                contents: bytemuck::cast_slice(data),
-                usage,
-            });
+        let src = super::upload(
+            &self.device,
+            "sumcheck input",
+            usage,
+            bytemuck::cast_slice(data),
+        )?;
         let dst = self.buffer(data.len().div_ceil(2) as u64 * BYTES, usage);
         let partial = self.buffer(data.len().div_ceil(128) as u64 * BYTES, usage);
         let parameters = self.buffer(24, g::BufferUsages::STORAGE | g::BufferUsages::COPY_DST);
-        Tile {
+        Ok(Tile {
             len: data.len(),
             src,
             dst,
             partial,
             parameters,
-        }
+        })
     }
 
     /// Uploads a consecutive prefix. Missing trailing cells in subsequent rounds are zero.
@@ -130,7 +95,7 @@ impl ProductSumcheck {
         &self,
         data: impl IntoIterator<Item = [E; 2]>,
     ) -> Result<ProductTable<'_>, String> {
-        self.check()?;
+        self.failure.check()?;
         let mut table = ProductTable {
             gpu: self,
             tiles: Vec::new(),
@@ -139,7 +104,7 @@ impl ProductSumcheck {
         for [value, weight] in data {
             cells.push(words(value, weight));
             if cells.len() == TILE {
-                table.tiles.push(self.tile(&cells));
+                table.tiles.push(self.tile(&cells)?);
                 cells.zeroize();
             }
         }
@@ -147,9 +112,9 @@ impl ProductSumcheck {
             cells.push([0; 4]);
         }
         if !cells.is_empty() {
-            table.tiles.push(self.tile(&cells));
+            table.tiles.push(self.tile(&cells)?);
         }
-        self.check()?;
+        self.failure.check()?;
         Ok(table)
     }
 
@@ -199,10 +164,11 @@ impl ProductSumcheck {
                 .map_err(|e| e.to_string())?
                 .map_err(|e| e.to_string())?;
             let data = slice.get_mapped_range().map_err(|e| e.to_string())?;
+            self.failure.check()?;
             for &[a, b, c, d] in bytemuck::cast_slice::<u8, [u64; 4]>(&data) {
                 accept(extension(a, b)?, extension(c, d)?);
             }
-            self.check()
+            self.failure.check()
         })();
         buffer.unmap();
         result
@@ -267,12 +233,12 @@ impl ProductTable<'_> {
                     .read(&tile.src, 1, |a, b| cells.push(words(a, b)))?;
             }
             self.erase();
-            self.tiles = cells
-                .chunks(TILE)
-                .map(|chunk| self.gpu.tile(chunk))
-                .collect();
+            self.tiles.clear();
+            for chunk in cells.chunks(TILE) {
+                self.tiles.push(self.gpu.tile(chunk)?);
+            }
         }
-        self.gpu.check()
+        self.gpu.failure.check()
     }
 
     /// Reads the first factor after all variables are bound and waits for the device buffers to clear.
@@ -287,7 +253,7 @@ impl ProductTable<'_> {
             .device
             .poll(g::PollType::wait_indefinitely())
             .map_err(|e| e.to_string())?;
-        self.gpu.check()?;
+        self.gpu.failure.check()?;
         self.tiles.clear();
         Ok(value)
     }
@@ -345,6 +311,17 @@ mod tests {
             }
             assert_eq!(table.finish().unwrap(), cpu[0][0]);
         }
+    }
+
+    #[test]
+    #[ignore = "requires a hardware Metal device"]
+    fn device_loss_during_table_upload_returns_an_error() {
+        let gpu = ProductSumcheck::new().unwrap();
+        let data = std::iter::once_with(|| {
+            gpu.device.destroy();
+            [E::ONE, E::ONE]
+        });
+        assert!(gpu.table(data).is_err());
     }
 
     #[test]

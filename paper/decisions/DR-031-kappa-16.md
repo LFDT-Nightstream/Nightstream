@@ -27,7 +27,7 @@ compressed proof         112,944 B                  110,115 B                  v
 
 DR-022 sized κ = 18 for a key of `2^22` to `2^23` ring elements. DR-028 then made `2^20` v1's one size, so the key shrank to `2^20` ring elements, and κ stayed 18 because the rank was joint with SuperNeo. On 2026-11-19 the owner allowed v1 to differ from SuperNeo when the numbers justify it.
 
-The rank sets the commitment's cost. A fold derives κ + 1 key elements a live column with SHAKE128, κ rows and the blinding mask, and takes 2κ ring products a column. The commitment was about 1.45 s of a 2.04 s `bits` fold before this record (measured, `crates/DESIGN.md`, "The commitment's word products in tiles"). κ also sets the accumulator, F′'s hashing of it and of the fresh commitment, and Akita's key polynomial.
+The rank sets the commitment's cost. A fold derives κ + 1 key elements a live column with SHAKE128, κ rows and the blinding mask, and takes 2κ ring products a column. The commitment was about 1.45 s of a 2.04 s `bits` fold before this record (measured, `crates/DESIGN-HISTORY.md`, "The commitment's word products in tiles"). κ also sets the accumulator, F′'s hashing of it and of the fresh commitment, and Akita's key polynomial.
 
 ## Decision
 

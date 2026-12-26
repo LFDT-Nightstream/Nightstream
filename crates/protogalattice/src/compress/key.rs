@@ -36,17 +36,21 @@ use rayon::prelude::*;
 
 use super::CompressError;
 #[cfg(feature = "prover")]
-use super::akita::prover::{Committed, Prover};
+use super::akita::prover::{Committed, Prover, kernel_failed};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
-use super::akita::{Base, on_large_stacks};
+use super::akita::Base;
+#[cfg(feature = "prover")]
+use crate::support::par::{on_large_stacks, run_without_stealing};
 #[cfg(all(test, feature = "prover"))]
 use super::akita::base;
 use super::ring::{dot, inverse};
 use super::weights::{Uses, equality, prefix_equality};
 #[cfg(feature = "prover")]
 use super::weights::{Equality, powers};
+#[cfg(feature = "prover")]
+use crate::support::backend::MaskedCommitter;
 #[cfg(feature = "prover")]
 use crate::support::commitment::{SharedCommitmentKey, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -191,6 +195,10 @@ pub(crate) struct ExpandedKey {
 }
 
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
+///
+/// By default the key uses the CPU. With the `metal` feature on Apple Silicon it uses Metal
+/// for supported operations if initialization succeeds. Device errors during a proof return
+/// [`CompressError::Metal`].
 #[cfg(feature = "prover")]
 pub struct ProverKey {
     pub(crate) akita: Prover,
@@ -201,28 +209,26 @@ pub struct ProverKey {
     fresh_pair_pool: std::sync::Mutex<Vec<Vec<[E; 2]>>>,
     seed: [u8; 32],
     verification: VerificationKey,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    metal_sumcheck: Option<pgl_metal::ProductSumcheck>,
 }
 
 #[cfg(feature = "prover")]
 impl ProverKey {
-    /// Commits `seed`'s Ajtai key of `blocks` blocks. At v1's `2^19` the key's cells are 4.6 GB
-    /// (computed, `17 · 2^25` words).
+    /// Commits `seed`'s Ajtai key of `blocks` blocks. At v1's
+    /// `2^19` the key's cells are 4.6 GB (computed, `17 · 2^25` words).
     pub fn new(seed: &[u8; 32], blocks: usize) -> Result<Self, CompressError> {
         Self::new_with_shared_key(seed, blocks).map(|(key, _)| key)
     }
 
     /// Commit the DR-011 polynomial and share its canonical words with lane prover setups.
+    /// Returns an error for a size without a schedule.
     pub fn new_with_shared_key(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
         let schedules = Schedules::of_blocks(blocks).ok_or(CompressError::Layout(
             "no Akita schedule has a key of this many blocks",
         ))?;
-        let words = Arc::new(key_words(seed, blocks));
         let akita = Prover::new(schedules)?;
-        let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(&words))?;
+        let shared = SharedCommitmentKey::new(*seed, blocks);
+        let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(shared.words()))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
-        let shared = SharedCommitmentKey::new(*seed, blocks, words);
         let expanded = OnceLock::from(Ok(ExpandedKey { committed, row_source }));
         let key = Self::from_parts(*seed, akita, verification, shared.clone(), expanded);
         Ok((key, shared))
@@ -230,63 +236,45 @@ impl ProverKey {
 
     /// A pinned key with its Ajtai polynomial expanded and committed on the first general opening.
     /// Direct-fresh proofs use only the pinned verification-key bytes and the Akita setup.
-    /// Returns an error for an unpinned seed or size, or if the general-opening Akita setup prefixes differ from their pin.
+    /// Returns an error for an unpinned seed or size, or if the Akita setup prefixes differ from their pin.
     pub fn deferred_pinned(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
         let verification = VerificationKey::new(seed, blocks)?;
         let akita = Prover::new(verification.schedules)?;
         if akita.setup_prefixes(verification.schedules)? != verification.setup_prefixes {
             return Err(CompressError::Key("the Akita setup differs from the pinned verification key"));
         }
-        let shared = SharedCommitmentKey::deferred(*seed, blocks);
+        let shared = SharedCommitmentKey::new(*seed, blocks);
         Ok((Self::from_parts(*seed, akita, verification, shared.clone(), OnceLock::new()), shared))
     }
 
-    fn from_parts(seed: [u8; 32], akita: Prover, verification: VerificationKey, shared: SharedCommitmentKey, expanded: OnceLock<Result<ExpandedKey, CompressError>>) -> Self {
+    fn from_parts(
+        seed: [u8; 32],
+        akita: Prover,
+        verification: VerificationKey,
+        shared: SharedCommitmentKey,
+        expanded: OnceLock<Result<ExpandedKey, CompressError>>,
+    ) -> Self {
         Self {
             akita, verification, shared, expanded, seed,
             folded_buffer: Default::default(),
             fresh_g_pool: Default::default(),
             fresh_pair_pool: Default::default(),
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            metal_sumcheck: None,
         }
     }
 
-    /// Require Metal for compression's supported sum-check kernels on Apple Silicon. An
-    /// initialization or GPU execution failure returns an error. The CPU handles the other phases.
-    pub fn require_metal(&mut self) -> Result<(), CompressError> {
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        {
-            if self.metal_sumcheck.is_none() {
-                self.metal_sumcheck = Some(pgl_metal::ProductSumcheck::new().map_err(CompressError::Metal)?);
-                self.akita.disable_metal_probes();
-            }
-            Ok(())
-        }
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        Err(CompressError::Metal("Metal compression requires Apple Silicon macOS and the metal feature".into()))
-    }
-
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn metal_sumcheck(&self) -> Option<&pgl_metal::ProductSumcheck> {
-        self.metal_sumcheck.as_ref()
-    }
-
-    pub(crate) fn requires_metal(&self) -> bool {
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        return self.metal_sumcheck.is_some();
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        false
+    pub(crate) fn masked_committer(&self) -> Option<&MaskedCommitter> {
+        self.akita.gpu.as_ref().map(|gpu| &gpu.committer)
     }
 
     pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
-        self.expanded.get_or_init(|| {
+        let expand = || {
             let (committed, row_source) = self.akita.commit_key_words(self.verification.schedules.first(), Arc::clone(self.shared.words()))?;
             if committed.bytes != self.verification.commitment {
                 return Err(CompressError::Key("the Ajtai polynomial differs from the pinned verification key"));
             }
             Ok(ExpandedKey { committed, row_source })
-        }).as_ref().map_err(Clone::clone)
+        };
+        self.expanded.get_or_init(|| run_without_stealing(expand)).as_ref().map_err(Clone::clone)
     }
 
     pub(crate) fn take_fresh_g_pool(&self) -> Vec<Vec<E>> {
@@ -315,49 +303,23 @@ impl ProverKey {
         &self.seed
     }
 
-    pub(crate) fn fold_for_proof(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
-        if !self.requires_metal()
-            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
-            && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
+    /// `F = Σ_{i < κ} ω^i A_i` on the shared public key's cells `h + 64 j` (Lean `folded`).
+    pub(crate) fn fold(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
+        let powers = powers(omega, KAPPA);
+        let width = self.verification.blocks() * D;
+        if let Some(gpu) = &self.akita.gpu
             && let Some(poly) = &self.expanded()?.row_source
         {
-            let clock = std::time::Instant::now();
-            let width = self.verification.blocks() * D;
-            let weights: Vec<_> = powers(omega, KAPPA).into_iter().map(coordinates).collect();
+            let weights: Vec<_> = powers.iter().copied().map(coordinates).collect();
             let mut data = core::mem::take(&mut *self.folded_buffer.lock().unwrap_or_else(|e| e.into_inner()));
-            let reused = data.len() == width;
-            if !reused {
+            if data.len() != width {
                 data = vec![[0; 2]; width];
             }
-            if poly.metal_weighted_rows_into(&weights, &mut data) {
-                std::eprintln!("PUBLIC_KEY_FOLD backend=metal_workspace reused={reused} cells={width} us={}", clock.elapsed().as_micros());
+            if poly.metal_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
                 return Ok(FoldedRows { data, slot: Some(&self.folded_buffer) });
             }
         }
-        Ok(FoldedRows { data: self.fold(omega)?, slot: None })
-    }
-
-    /// `F = Σ_{i < κ} ω^i A_i` on the shared public key's cells `h + 64 j` (Lean `folded`).
-    pub(crate) fn fold(&self, omega: E) -> Result<Vec<[u64; 2]>, CompressError> {
-        let start = std::time::Instant::now();
-        let powers = powers(omega, KAPPA);
-        if !self.requires_metal()
-            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
-            && let Some(poly) = &self.expanded()?.row_source
-        {
-            let weights: Vec<_> = powers.iter().map(|p| [p.re.get(), p.im.get()]).collect();
-            if let Some(words) = poly.metal_weighted_rows(&weights) {
-                if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() { std::eprintln!("PUBLIC_KEY_FOLD backend=metal cells={} us={}", words.len(),start.elapsed().as_micros()); }
-                return Ok(words);
-            }
-        }
-        let width = self.verification.blocks() * D;
-        let words = self.shared.words();
-        let folded = fold_rows(words, width, &powers);
-        if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() {
-            std::eprintln!("PUBLIC_KEY_FOLD backend=cpu cells={} us={}", folded.len(), start.elapsed().as_micros());
-        }
-        Ok(folded)
+        Ok(FoldedRows { data: fold_rows(self.shared.words(), width, &powers), slot: None })
     }
 }
 

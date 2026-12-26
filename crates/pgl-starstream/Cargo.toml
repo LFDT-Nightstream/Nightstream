@@ -1,6 +1,6 @@
 [package]
 name = "pgl-starstream"
-description = "Prove and verify Starstream transactions from live or exported runs with ProtogaLattice"
+description = "Prove and verify Starstream transactions from live runs with ProtogaLattice"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,12 +10,11 @@ publish = false
 [lints]
 workspace = true
 
-# Live proving reads fixed circuit packages. The fixture adapter also reads exported traces
-# (export/FORMAT.md). Both formats use JSON metadata and can store large arrays as xz files.
 [dependencies]
+pgl-application.workspace = true
 protogalattice.workspace = true
 lzma-rs.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-pgl-testvec.workspace = true
+rayon.workspace = true

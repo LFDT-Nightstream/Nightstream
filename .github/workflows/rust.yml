@@ -129,6 +129,9 @@ jobs:
       - name: Check the direct proof encoding and statement binding in release
         run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored
 
+      - name: Prove Starstream runs in release, refuse altered statements and proofs, and prove on the only rayon worker
+        run: cargo test --offline --release -p pgl-starstream -- --ignored --test-threads=1
+
       - name: The IVC vectors on the lane cube regenerate unchanged, and the Python IVC verifier gives every case its reason
         run: |
           cargo run --offline --release -p protogalattice --example ivc_vectors

@@ -2,6 +2,8 @@
 
 **Status.** Accepted by the owner, 2026-12-06 ("Yes, start Lean"). It supersedes the touched-address experiment of [PR 90](https://github.com/dcSpark/ProtogaLattice/pull/90), which was closed unmerged.
 
+**Superseded in Rust by [DR-038](DR-038-incremental-memory.md).** Each step now checks its own memory, so the Rust prover and verifier for this check, their vectors and their checkers were removed. The text below describes them as they were. The Lean modules stay. SPEC.md pins theorems built on `Nebula.Memory.WholeRun`, later work on the create's security builds on them too, and `Implementation.lean` and the audit in `formal/tests/Exec/ExecMemoryClose.lean` import the exporter of `pgl-memory-run`.
+
 ## Goal
 
 Replace the per-segment memory check with one check per run, as Section 4 of the Nightstream reference architecture draft (November 2026) describes, and remove segments from the memory statement.

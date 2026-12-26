@@ -47,7 +47,6 @@ use crate::support::sumcheck::{eq_prefix, eq_table};
 /// `w0_live` on, the rows up to the last with a cell, the count of columns that do not fit their
 /// spans, `b`, `m` and the threads.
 pub(crate) struct LaneTableInputs<'a> {
-    pub(crate) prepared_rows: Option<Vec<MatrixRows>>,
     pub(crate) terms: &'a [Term],
     pub(crate) private: &'a [Vec<Cell>],
     pub(crate) public: &'a [Vec<Cell>],
@@ -94,7 +93,6 @@ impl<'a> LaneTables<'a> {
     /// The tables at `(α, β_lo, γ)`.
     pub(crate) fn new(i: LaneTableInputs<'a>, alpha: &[E], beta_lo: &[E], gamma: E) -> LaneTables<'a> {
         let LaneTableInputs {
-            prepared_rows,
             terms,
             private,
             public,
@@ -120,22 +118,12 @@ impl<'a> LaneTables<'a> {
         let (r_lo, r_hi) = point.split_at(LOG_SLOTS);
         let row_elements = used_rows.div_ceil(D);
         let eq_r_lo = eq_table(r_lo, 1);
-        let mats = prepared_rows.unwrap_or_else(|| rows_by_element(private, public, rows, zbar, row_elements, threads));
-        let power_rows = (terms == crate::circuit::ccs::row::terms()).then(|| {
+        let mats = rows_by_element(private, public, rows, zbar, row_elements, threads);
+        let power_slots = (terms == crate::circuit::ccs::row::terms()).then(|| {
             let s = crate::circuit::ccs::row::S as usize;
-            let mut blocks: Vec<_> = (0..row_elements).map(|p| rows.has_rows(s, p * D, (p + 1) * D)).collect();
-            for cell in &public[s] {
-                blocks[cell.row as usize / D] = true;
-            }
-            blocks
-        });
-        let power_slots = power_rows.as_ref().filter(|_| std::env::var_os("PGL_SPLIT_SEVENTH").is_some()).map(|blocks| {
-            let s = crate::circuit::ccs::row::S as usize;
-            let mut masks: Vec<u64> = blocks
-                .iter()
-                .enumerate()
-                .map(|(p, &used)| {
-                    if !used {
+            let mut masks: Vec<u64> = (0..row_elements)
+                .map(|p| {
+                    if !rows.has_rows(s, p * D, (p + 1) * D) {
                         return 0;
                     }
                     (0..D).fold(0, |mask, slot| mask | (u64::from(rows.has_rows(s, p * D + slot, p * D + slot + 1)) << slot))
@@ -164,7 +152,7 @@ impl<'a> LaneTables<'a> {
         for (lb, secret, coef) in [(0, u00, E::ONE), (1, u01, two), (0, u11, E::ONE), (1, u10, E::ONE)] {
             slots.push(Slots { public: lo(lb), secret, coef });
         }
-        let mut coefficients = Coefficients {
+        let coefficients = Coefficients {
             f: terms.iter().map(Power::new).collect(),
             b,
             gamma,
@@ -173,16 +161,8 @@ impl<'a> LaneTables<'a> {
             lo_bits: LOG_SLOTS,
             lo_eq: vec![E::ONE],
             eq_lo: eq_table(&alpha[..LOG_SLOTS], 1),
-            bound_digits: SecretVec::zeros(0),
             compact_digits: None,
             range_polys: None,
-            low_polys: None,
-            low_values: None,
-            active_seventh: Vec::new(),
-            fused_gate: std::env::var_os("PGL_FUSE_GATE").is_some(),
-            seventh_moments: std::env::var_os("PGL_SEVENTH_MOMENTS").is_some(),
-            gate_cache: None,
-            fused_range: std::env::var_os("PGL_FUSE_RANGE").is_some(),
             range_cache: None,
             eq_hi: eq_prefix(&alpha[LOG_SLOTS..], w1.len().max(signed.len()).max(row_elements), threads),
             alpha: alpha.to_vec(),
@@ -193,21 +173,10 @@ impl<'a> LaneTables<'a> {
             mats,
             power_slots,
             boolean_columns: &rows.boolean_columns,
-            power_rows,
             slots,
             reads,
             outside,
         };
-        if b == 2 && w0.is_empty() && std::env::var_os("PGL_TERNARY_ENDPOINTS").is_some() && std::env::var_os("PGL_RANGE_ENDPOINTS").is_some() {
-            coefficients.early_range(false, E::ZERO);
-        }
-        if std::env::var_os("PGL_GATE_ENDPOINTS").is_some()
-            && !coefficients.fused_gate
-            && let Some(masks) = &coefficients.power_slots
-        {
-            coefficients.active_seventh = masks.iter().enumerate().filter_map(|(p, &mask)| (mask != 0).then_some(p)).collect();
-            coefficients.prepare_low_gate(D, None);
-        }
         LaneTables { phase: Phase::Coefficients(alloc::boxed::Box::new(coefficients)) }
     }
 
@@ -224,10 +193,7 @@ impl<'a> LaneTables<'a> {
     pub(crate) fn bind(&mut self, r: E) {
         match &mut self.phase {
             Phase::Coefficients(c) => {
-                let fuse = c.lo_bits == 1 && c.power_rows.is_some()
-                    && c.w0_live == 0 && c.reads.is_empty()
-                    && c.compact_digits.as_ref().map_or(c.bound_digits.len(),|x| x.rows) == c.w1.len().max(c.signed.len())
-                    && std::env::var_os("PGL_FUSE_FINAL_BIND").is_some();
+                let fuse = c.lo_bits == 1 && c.power_slots.is_some() && c.w0_live == 0 && c.reads.is_empty() && c.compact_digits.is_some();
                 c.bind(r, fuse);
                 if c.lo_bits == 0 {
                     let Phase::Coefficients(c) = core::mem::replace(&mut self.phase, Phase::Moving) else { unreachable!("matched above") };
@@ -240,85 +206,29 @@ impl<'a> LaneTables<'a> {
     }
 }
 
-pub(crate) struct MatrixRows {
-    entries: SecretVec<Rq>,
-    offsets: Vec<u32>,
-    len: usize,
-}
-
-impl MatrixRows {
-    fn len(&self) -> usize {
-        self.len
-    }
-}
-
-impl core::ops::Index<usize> for MatrixRows {
-    type Output = Secret<Rq>;
-    #[inline(always)]
-    fn index(&self, p: usize) -> &Self::Output {
-        if self.offsets.is_empty() {
-            return &self.entries[p];
-        }
-        let i = self.offsets[p];
-        const ZERO: Secret<Rq> = Secret::new(Rq::ZERO);
-        if i == u32::MAX {
-            return &ZERO;
-        }
-        &self.entries[i as usize]
-    }
-}
-
 /// `M_l z` on the lane cube's rows, its private cells and its public ones (`mulVecTab`), as
 /// `elements` ring elements a matrix, element `p` holding rows `64p` to `64p + 63` (secret). Each
 /// row sums its private cells in F_q from the setup's index, the elements split over the threads,
 /// and the public cells then add into their rows. Every index is public.
-pub(in crate::folding) fn rows_by_element(
+fn rows_by_element(
     private: &[Vec<Cell>],
     public: &[Vec<Cell>],
     rows: &Rows,
     z: &[Secret<Fq>],
     elements: usize,
     threads: usize,
-) -> Vec<MatrixRows> {
-    let sparse = std::env::var_os("PGL_SPARSE_BLOCK_CELLS").is_some();
-    let pack = std::env::var_os("PGL_PACK_ROWS").is_some();
+) -> Vec<SecretVec<Rq>> {
     public
         .iter()
         .enumerate()
         .map(|(l, public)| {
-            let mut positions = Vec::new();
-            let mut offsets = Vec::new();
-            if pack && l != 0 && elements > 0 {
-                let mut used: Vec<_> = (0..elements).map(|p| rows.boolean_columns.get(p).is_none_or(Option::is_none) && rows.has_rows(l, D*p, D*(p+1))).collect();
-                for cell in public { used[cell.row as usize / D] = true; }
-                if used.iter().any(|v| !*v) {
-                    offsets = vec![u32::MAX; elements];
-                    for (p, present) in used.into_iter().enumerate() {
-                        if present {
-                            offsets[p] = positions.len() as u32;
-                            positions.push(p);
-                        }
-                    }
-                }
-            }
-            let packed = !offsets.is_empty();
-            if pack && std::env::var_os("PGL_FRESH_PROFILE").is_some() {
-                std::eprintln!("matrix-blocks {l} kept={} total={elements}", if packed { positions.len() } else { elements });
-            }
-            let mut t = SecretVec::<Rq>::zeros(if packed { positions.len() } else { elements });
+            let mut t = SecretVec::<Rq>::zeros(elements);
             chunks(threads, &mut t, |first, piece| {
-                for (x, ix) in piece.iter_mut().zip(first..) {
-                    let p = if packed { positions[ix] } else { ix };
+                for (x, p) in piece.iter_mut().zip(first..) {
                     if let Some(&Some(base)) = rows.boolean_columns.get(p) {
                         if l == 0 {
                             let first = base as usize;
                             *x = Secret::<Rq>::from_coeffs(z[first..first + D].try_into().expect("a whole boolean gate block"));
-                        }
-                        continue;
-                    }
-                    if sparse {
-                        for c in rows.interval(private, l, D*p, D*(p+1)) {
-                            x.add_scaled_coefficient(c.row as usize % D, z[c.col as usize], c.val);
                         }
                         continue;
                     }
@@ -327,15 +237,10 @@ pub(in crate::folding) fn rows_by_element(
             });
             for c in public {
                 let (p, s) = (c.row as usize / D, c.row as usize % D);
-                let ix = if packed { offsets[p] as usize } else { p };
-                if sparse {
-                    t[ix].add_scaled_coefficient(s, z[c.col as usize], c.val);
-                    continue;
-                }
                 let v = z[c.col as usize] * c.val;
-                t[ix] = t[ix] + Secret::<Rq>::from_coeffs(core::array::from_fn(|i| if i == s { v } else { Secret::new(Fq::ZERO) }));
+                t[p] = t[p] + Secret::<Rq>::from_coeffs(core::array::from_fn(|i| if i == s { v } else { Secret::new(Fq::ZERO) }));
             }
-            MatrixRows { entries: t, offsets, len: elements }
+            t
         })
         .collect()
 }

@@ -29,10 +29,10 @@ use crate::support::sumcheck::eval;
 pub(crate) type Round = [E; 4];
 pub(crate) type KeyRound = [E; 3];
 
-#[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+#[cfg(all(test, feature = "metal", target_arch = "aarch64", target_os = "macos"))]
 mod metal;
-#[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
-pub(crate) use metal::{prove_metal_fresh, prove_metal_product};
+#[cfg(all(test, feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+use metal::{prove_metal_fresh, prove_metal_product};
 
 #[cfg(feature = "prover")]
 mod structured;
@@ -374,7 +374,7 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
     }
 
     fn round<const LOOKUP: bool>(&self) -> [E; 3] {
-        let signed = std::env::var_os("PGL_SIGNED_FIRST_ROUND").and_then(|_| W::signed_slice(self.witness));
+        let signed = W::signed_slice(self.witness);
         self.weights.par_iter().enumerate()
             .map(|(task, weights)| {
                 weights.chunks(2 * PAIRS_PER_TASK).enumerate().map(|(half, cells)| {
@@ -695,19 +695,19 @@ pub(crate) fn weighted_lanes(values: &[[u64; 2]], blocks: &[E]) -> [E; pgl_arith
 /// has just one element per supported block. The opening still evaluates the complete key.
 #[cfg(feature = "prover")]
 pub(crate) fn prove_key_product(
-    mut product: impl FnMut(Vec<E>, Vec<E>, E, usize) -> Result<ProductProof, CompressError>,
+    mut product: impl FnMut(Vec<E>, Vec<E>, E, usize) -> ProductProof,
     values: impl AsRef<[[u64; 2]]>,
     lanes: &[E; pgl_arith::D],
     form: &[E; pgl_arith::D],
     mut blocks: Vec<E>,
     claim: E,
     rounds: usize,
-) -> Result<ProductProof, CompressError> {
+) -> ProductProof {
     use super::key::LANE_VARS;
     use super::ring::dot;
     use pgl_arith::D;
 
-    let (mut messages, mut point, lane_value) = product(lanes.to_vec(), form.to_vec(), claim, LANE_VARS)?;
+    let (mut messages, mut point, lane_value) = product(lanes.to_vec(), form.to_vec(), claim, LANE_VARS);
     let eq = super::weights::equality(&point, D);
     let weight = dot(&eq, form);
     blocks.par_iter_mut().for_each(|block| *block *= weight);
@@ -723,10 +723,10 @@ pub(crate) fn prove_key_product(
     })
         .collect();
     drop(values);
-    let (rest, coordinates, result) = product(rows, blocks, lane_value * weight, rounds - LANE_VARS)?;
+    let (rest, coordinates, result) = product(rows, blocks, lane_value * weight, rounds - LANE_VARS);
     messages.extend(rest);
     point.extend(coordinates);
-    Ok((messages, point, result))
+    (messages, point, result)
 }
 
 /// One circuit-and-point group sharing a chunk-aligned scalar weight vector `g` of exact length
@@ -813,7 +813,7 @@ pub(crate) fn prove_fresh_only(
     }
     let total_chunks = flat_chunks.len();
 
-    let r0_sums = super::akita::on_large_stacks(|| {
+    let r0_sums = crate::support::par::on_large_stacks(|| {
         flat_chunks
             .par_iter()
             .map(|&(gi, k)| {
@@ -846,7 +846,7 @@ pub(crate) fn prove_fresh_only(
     } else {
         let mut entries = pair_pool.pop().unwrap_or_default();
         entries.resize(total_chunks * half_chunk, [E::ZERO; 2]);
-        let r1_sums = super::akita::on_large_stacks(|| {
+        let r1_sums = crate::support::par::on_large_stacks(|| {
             entries
                 .par_chunks_exact_mut(half_chunk)
                 .zip(&flat_chunks)
@@ -885,7 +885,7 @@ pub(crate) fn prove_fresh_only(
             let challenge = push_round(sums, &mut claim, &mut messages, &mut point);
             let next_width = width / 2;
             let pairs = next_width / 2;
-            sums = super::akita::on_large_stacks(|| {
+            sums = crate::support::par::on_large_stacks(|| {
                 entries
                     .par_chunks_exact_mut(half_chunk)
                     .map(|buf| {
@@ -944,7 +944,7 @@ pub(crate) fn prove_fresh_only(
             }
         }
     }
-    let w_chunk_vals: Vec<(usize, E, E)> = super::akita::on_large_stacks(|| {
+    let w_chunk_vals: Vec<(usize, E, E)> = crate::support::par::on_large_stacks(|| {
         chunk_jobs
             .par_iter()
             .map(|&(slot, flat_idx, mu)| {
@@ -1129,6 +1129,18 @@ mod fresh_only_tests {
             let ((messages, point, value), weights) = prove_metal_fresh(&gpu, t, w, g, c, r, k).unwrap();
             (messages, point, value, weights, Vec::new())
         });
+    }
+
+    #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+    #[test]
+    #[ignore = "requires a hardware Metal device"]
+    fn metal_product_matches_the_cpu_over_an_uneven_table() {
+        let gpu = pgl_metal::ProductSumcheck::new().unwrap();
+        let cells = |n: u64, salt: u64| (0..n).map(|i| E { re: Fq::reduce(i * salt + 7), im: Fq::reduce(i ^ salt) }).collect::<Vec<_>>();
+        let (values, weights) = (cells(13, 991), cells(9, 77));
+        let claim = values.iter().zip(&weights).fold(E::ZERO, |sum, (&v, &w)| sum + v * w);
+        let expected = prove_product(&mut Deterministic(5), values.clone(), weights.clone(), claim, 4);
+        assert_eq!(prove_metal_product(&gpu, &mut Deterministic(5), values, weights, claim, 4).unwrap(), expected);
     }
 
     fn compare_with_dense(prove: impl FnOnce(&mut Deterministic, &super::super::prover::WitnessCells, Vec<FreshGroup>, E, usize, usize) -> FreshSumcheckOutput) {

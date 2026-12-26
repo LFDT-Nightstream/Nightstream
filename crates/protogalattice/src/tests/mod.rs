@@ -19,7 +19,6 @@ mod encoding;
 mod golden;
 mod lane;
 mod lane_ivc;
-mod memory_run;
 mod package;
 mod padding;
 mod state;
@@ -30,7 +29,8 @@ use pgl_arith::{E, Fq, Rq};
 use pgl_testvec::Case;
 
 pub(crate) use crate::circuit::ccs::r1cs_terms;
-use crate::circuit::fprime::assembly::{Application, AssemblyError, LaneAssembly};
+use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly};
+use crate::circuit::ccs::builder::StepCircuit;
 use crate::circuit::ccs::{Ccs, Cell, CcsSummary, Term, row};
 use crate::folding::{LaneAccInstance, LaneGenerators};
 use crate::support::commitment::PpDigest;
@@ -38,8 +38,7 @@ use crate::circuit::ccs::shape::{Profile, StepShape};
 
 /// `block` attached to `package` on v1's reference layout, every own column a field value on 41
 /// lanes (`Block.fields`).
-pub(crate) fn on_fields(package: crate::circuit::fprime::package::Package, block: impl Into<Application>) -> Result<LaneAssembly, AssemblyError> {
-    let block = block.into();
+pub(crate) fn on_fields(package: crate::circuit::fprime::package::Package, block: StepCircuit) -> Result<LaneAssembly, AssemblyError> {
     let spans = block.fields();
     LaneAssembly::new(package, block, &spans)
 }

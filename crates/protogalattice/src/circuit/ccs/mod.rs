@@ -481,8 +481,6 @@ pub(crate) struct ColumnGroups {
     plan: std::sync::OnceLock<Vec<u32>>,
     #[cfg(feature = "compress")]
     patterns: std::sync::OnceLock<ColumnPatterns>,
-    #[cfg(feature = "compress")]
-    dictionary: std::sync::OnceLock<(Vec<u32>, usize)>,
     pub(crate) masks: Vec<u8>,
     pub(crate) offsets: Vec<u32>,
 }
@@ -514,7 +512,6 @@ impl ColumnPatterns {
         let mut codes = Vec::with_capacity(*groups.offsets.last().unwrap() as usize);
         let mut key = Vec::new();
         let mut terms = 0usize;
-        let mut saved = 0usize;
         for (column, &mask) in groups.masks.iter().enumerate() {
             for mut cells in columns.occupied(private, column, mask) {
                 let first = cells.next().expect("occupied matrix column");
@@ -547,7 +544,6 @@ impl ColumnPatterns {
                     });
                     if let Some(index) = index {
                         codes.push((block << 16) | index);
-                        saved += key.len() - 1;
                         continue;
                     }
                 }
@@ -559,14 +555,11 @@ impl ColumnPatterns {
             patterns[i as usize] = key;
         }
         let bytes = terms * size_of::<(u8, Fq)>() + codes.len() * size_of::<u32>() + patterns.len() * size_of::<Vec<(u8, Fq)>>();
-        if std::env::var_os("PGL_GEOMETRY").is_some() {
-            std::eprintln!("COLUMN_PATTERNS patterns={} terms={terms} reduced_terms={saved} bytes={bytes}", patterns.len());
-        }
         Self { codes, patterns, bytes }
     }
     pub(crate) fn weights(&self, low: &[E]) -> Vec<E> {
         use rayon::prelude::*;
-        self.patterns.par_iter().map(|terms| terms.iter().fold(E::ZERO, |s, &(row, v)| s + low[row as usize].scale(v))).collect()
+        crate::support::par::on_large_stacks(|| self.patterns.par_iter().map(|terms| terms.iter().fold(E::ZERO, |s, &(row, v)| s + low[row as usize].scale(v))).collect())
     }
     pub(crate) fn read(code: u32, rows: &[E], high: &[E], values: &[E]) -> Option<[Fq; 2]> {
         let value = if code < Self::POS {
@@ -603,54 +596,8 @@ impl Columns {
                 // Each set bit represents at least one distinct cell in the u32 cell index.
                 offsets.push(offsets.last().unwrap() + mask.count_ones());
             }
-            if std::env::var_os("PGL_GEOMETRY").is_some() {
-                let mut single = 0usize;
-                let mut repeats = 0usize;
-                for (col, &mask) in masks.iter().enumerate() {
-                    let mut seen = [None; 8];
-                    for (index, mut cells) in self.occupied(private, col, mask).enumerate() {
-                        let head = cells.next().unwrap();
-                        if cells.next().is_none() && (head.val == Fq::ONE || head.val == -Fq::ONE) {
-                            single += 1;
-                            let key = Some((head.row, head.val));
-                            repeats += usize::from(seen[..index].contains(&key));
-                            seen[index] = key;
-                        }
-                    }
-                }
-                std::eprintln!("public-column-geometry columns={} groups={} unit={} duplicates={}",masks.len(),offsets.last().unwrap(),single,repeats);
-            }
-            ColumnGroups { masks, offsets, plan: Default::default(), patterns:Default::default(), dictionary: Default::default() }
+            ColumnGroups { masks, offsets, plan: Default::default(), patterns: Default::default() }
         }))
-    }
-
-    #[cfg(all(feature = "compress", feature = "prover"))]
-    pub(crate) fn weight_dictionary<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>], rows: usize) -> &'a (Vec<u32>, usize) {
-        groups.dictionary.get_or_init(|| {
-            let mut next = 0u32;
-            let mut seen = vec![[u32::MAX; 2]; rows];
-            let mut map = Vec::with_capacity(*groups.offsets.last().unwrap() as usize);
-            for (column, &mask) in groups.masks.iter().enumerate() {
-                for mut cells in self.occupied(private, column, mask) {
-                    let head = cells.next().expect("occupied group");
-                    if cells.next().is_none() && (head.val == Fq::ONE || head.val == -Fq::ONE) {
-                        let index = &mut seen[head.row as usize][usize::from(head.val != Fq::ONE)];
-                        if *index == u32::MAX {
-                            *index = next;
-                            next += 1;
-                        }
-                        map.push(*index);
-                    } else {
-                        map.push(next);
-                        next += 1;
-                    }
-                }
-            }
-            if std::env::var_os("PGL_GEOMETRY").is_some() {
-                std::eprintln!("PUBLIC_WEIGHT_DICTIONARY groups={} unique={next} rows={rows}", map.len());
-            }
-            (map, next as usize)
-        })
     }
 
     #[cfg(all(feature = "compress", feature = "prover"))]

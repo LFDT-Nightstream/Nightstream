@@ -72,10 +72,10 @@ You need the following tools:
 - [elan](https://github.com/leanprover/elan) for Lean.
 - Python 3.12 or newer.
 
-Clone this repository into a folder named `ProtogaLattice`, the name the Starstream adapter expects:
+Clone Nightstream into the default directory.
 
 ```sh
-git clone https://github.com/LFDT-Nightstream/Nightstream ProtogaLattice
+git clone https://github.com/LFDT-Nightstream/Nightstream
 ```
 
 Build and test the Rust code from that folder:
@@ -96,21 +96,20 @@ lake build --wfail
 
 ### Prove a Starstream transaction
 
-This benchmark captures a create transaction from a live Starstream ledger, proves its three executions with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the folder that holds `ProtogaLattice`.
+This benchmark captures a create transaction from a live Starstream ledger, proves its three executions with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the parent of the Nightstream checkout.
 
 Clone Starstream at the pinned revision and apply the adapter:
 
 ```sh
 git clone https://github.com/LFDT-Nightstream/Starstream
 git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
-git -C Starstream apply ../ProtogaLattice/crates/pgl-starstream/live/starstream-live.patch
+git -C Starstream apply ../Nightstream/crates/pgl-starstream/live/starstream-live.patch
 ```
 
 Use the full v1 lane package shipped in this checkout.
 
 ```sh
-export PGL_LIVE_FPRIME="$PWD/ProtogaLattice/vectors/lane_package"
-python3 ProtogaLattice/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
+python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
 ```
 
 The runner writes the proof size, the timings and the peak memory to `measurements.json` in the output folder. The [live integration guide](crates/pgl-starstream/live/README.md) explains each step and the runner's options.
@@ -119,11 +118,11 @@ The runner writes the proof size, the timings and the peak memory to `measuremen
 
 Read the documents in this order:
 
-1. [AUDIT.md](AUDIT.md) covers what to audit, the threat model, and the known issues.
+1. [AUDIT.md](AUDIT.md) covers what to audit, the threat model, and the known issues, as a snapshot of 2026-11-22.
 2. [SPEC.md](SPEC.md) gives v1's parameters, encodings, transcript, and algorithms.
 3. [TRUST.md](TRUST.md) says what each claim rests on, including the assumptions that Lean does not prove.
 4. [formal/README.md](formal/README.md) describes the Lean layout.
-5. [crates/DESIGN.md](crates/DESIGN.md) describes the Rust design and its measurements.
+5. [crates/DESIGN.md](crates/DESIGN.md) describes the Rust design as it is now. [crates/DESIGN-HISTORY.md](crates/DESIGN-HISTORY.md) keeps the dated log and the measurements.
 6. [vectors/README.md](vectors/README.md) describes the vector families and their checkers.
 7. [paper/errata.md](paper/errata.md) and [paper/decisions/](paper/decisions/) record the errata and the decisions.
 

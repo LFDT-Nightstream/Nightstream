@@ -56,22 +56,22 @@ fn main() {
 """)
 PY
 export CARGO_PROFILE_RELEASE_LTO=false
-export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$out/target"}
+CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$out/target"}
+mkdir -p "$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 (cd "$out/pgl" && cargo build --locked --release -p protogalattice --no-default-features --features compress,prover --example field_fork)
 bin="$CARGO_TARGET_DIR/release/examples/field_fork"
 cp -R "$here/input" "$out/fixture"
-unset PGL_FORK_PREFIX PGL_AUDIT_DUPLEX
-"$bin" prove "$out/fixture"
-PGL_AUDIT_DUPLEX="$out/native.trace" "$bin" verify "$out/fixture"
+(cd "$out" && "$bin" prove fixture)
+(cd "$out" && "$bin" verify fixture native.trace)
 run_case() (
     dir="$out/$1"
     mkdir "$dir"
     cp -R "$out/fixture" "$dir/fixture"
     python3 "$here/traces.py" prefix "$out" "$dir" "$2"
-    export PGL_FORK_PREFIX="$dir/prefix"
-    "$bin" prove "$dir/fixture"
-    PGL_AUDIT_DUPLEX="$dir/fork.trace" "$bin" verify "$dir/fixture"
-    (unset PGL_FORK_PREFIX; "$bin" reject "$dir/fixture")
+    (cd "$dir" && "$bin" prove fixture)
+    (cd "$dir" && "$bin" verify fixture fork.trace)
+    (cd "$out" && "$bin" reject "$dir/fixture")
     cp "$here/CheckFork.lean" "$dir/"
     cd "$SUPERNEO_FORMAL"
     lake env bash -eu -c '

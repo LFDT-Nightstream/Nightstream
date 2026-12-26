@@ -105,7 +105,7 @@ date.
    passed, 0 failed and 29 ignored (measured). One of the ignored tests rebuilds the pinned
    verification key of v1's compression, which commits the key polynomial of 30 variables at
    v1's key of `2^19` ring elements, and verifies one opening under it, in 2.75 s (measured
-   2026-11-23, `crates/DESIGN.md`):
+   2026-11-23, `crates/DESIGN-HISTORY.md`):
 
    ```bash
    cargo test --offline --release -p protogalattice --lib the_production_pinned_key -- --ignored
@@ -140,7 +140,7 @@ date.
 
    `cargo deny check` needs cargo-deny 0.20.2. The timing test times the lane prover's kernels
    (`tests::ct_timing::ct_timing_lane_prover`). It has run only as two smoke runs on a loaded machine, and a full
-   run takes about 6.2 minutes after its build (computed, `crates/DESIGN.md`). Before DR-030 it
+   run takes about 6.2 minutes after its build (computed, `crates/DESIGN-HISTORY.md`). Before DR-030 it
    took 5 minutes 9 seconds and failed in some runs even with DIT on (`AUDIT.md`, known issue 4).
    The probes that located that failure are in `timing/`. From there, `cargo run --release -- all`
    reruns them in about 10 minutes.

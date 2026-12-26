@@ -1,5 +1,7 @@
 # DR-034: Direct-assignment fresh-only compression
 
+**Status.** Implemented in Rust and Lean. The prover emits wire kind 17 and the verifier also reads kind 16 (`crates/protogalattice/src/lifecycle/compressed/codec.rs`). The record states no acceptance by the owner. The six lanes under Security are DR-037's create. DR-038's live create has three joint lanes and uses this proof when each lane has one step.
+
 The Rust path is implemented for direct-eligible v1 layouts. Concrete opening knowledge for the shipped Akita verifier remains an open obligation.
 
 ## Context

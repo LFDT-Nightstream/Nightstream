@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 7d1ad0f..08f7c77 100644
+index 7d1ad0f..548bfa3 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2,6 +2,15 @@
@@ -25,10 +25,10 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-algebra"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-poly",
 + "rand_core 0.6.4",
@@ -46,10 +46,10 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-challenges"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "serde",
 + "smallvec",
@@ -65,15 +65,15 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-config"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-schedules 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-schedules 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 +]
 +
@@ -96,18 +96,18 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-cpu-backend"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-poly",
 + "rayon",
@@ -124,7 +124,7 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-error"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
 + "thiserror 2.0.21",
 +]
@@ -139,14 +139,14 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-params"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-transcript",
 + "serde",
@@ -179,20 +179,20 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-pcs"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-setup 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-verifier 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-setup 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-verifier 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "rayon",
 + "tracing",
@@ -208,17 +208,17 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-prover"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-poly",
 + "tracing",
@@ -234,11 +234,11 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-schedules"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "postcard",
 + "serde",
 + "serde_bytes",
@@ -255,7 +255,7 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-serialization"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
 + "jolt-field",
 + "jolt-poly",
@@ -281,14 +281,14 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-setup"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "tracing",
 +]
@@ -303,12 +303,12 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-sumcheck"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-poly",
 +]
@@ -323,9 +323,9 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-transcript"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-transcript",
 + "sha3 0.12.0",
@@ -342,15 +342,15 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-types"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-poly",
 + "rand_core 0.6.4",
@@ -368,17 +368,17 @@ index 7d1ad0f..08f7c77 100644
 +[[package]]
 +name = "akita-verifier"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64#bee78ecd12537270dd7fdf832f2fcc742e198e64"
++source = "git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a#7e8fd106a5b7f404dec5d9d080cf22998d4d326a"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "jolt-field",
 + "jolt-poly",
 + "rayon",
@@ -388,65 +388,10 @@ index 7d1ad0f..08f7c77 100644
  [[package]]
  name = "akita-verifier"
  version = "0.1.0"
-@@ -503,6 +743,12 @@ version = "0.5.2"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "23b62fc65de8e4e7f52534fb52b0f3ed04746ae267519eef2a83941e8085068b"
-
-+[[package]]
-+name = "arrayvec"
-+version = "0.7.8"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
-+
- [[package]]
- name = "async-channel"
- version = "1.9.0"
-@@ -734,6 +980,21 @@ dependencies = [
-  "serde",
- ]
-
-+[[package]]
-+name = "bit-set"
-+version = "0.10.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "09ec2f926cc3060f09db9ebc5b52823d85268d24bb917e472c0c4bea35780a7d"
-+dependencies = [
-+ "bit-vec",
-+]
-+
-+[[package]]
-+name = "bit-vec"
-+version = "0.9.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "b71798fca2c1fe1086445a7258a4bc81e6e49dcd24c8d0dd9a1e57395b603f51"
-+
- [[package]]
- name = "bitflags"
- version = "1.3.2"
-@@ -805,6 +1066,32 @@ dependencies = [
+@@ -805,6 +1045,12 @@ dependencies = [
   "allocator-api2",
  ]
 
-+[[package]]
-+name = "bytemuck"
-+version = "1.25.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
-+dependencies = [
-+ "bytemuck_derive",
-+]
-+
-+[[package]]
-+name = "bytemuck_derive"
-+version = "1.12.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c"
-+dependencies = [
-+ "proc-macro2",
-+ "quote",
-+ "syn 3.0.9",
-+]
-+
 +[[package]]
 +name = "byteorder"
 +version = "1.5.0"
@@ -456,45 +401,19 @@ index 7d1ad0f..08f7c77 100644
  [[package]]
  name = "bytes"
  version = "1.12.1"
-@@ -827,6 +1114,12 @@ version = "1.0.5"
+@@ -998,9 +1244,9 @@ dependencies = [
+
+ [[package]]
+ name = "cpufeatures"
+-version = "0.3.1"
++version = "0.3.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
-
-+[[package]]
-+name = "cfg_aliases"
-+version = "0.2.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
-+
- [[package]]
- name = "chumsky"
- version = "0.11.2"
-@@ -917,6 +1210,15 @@ dependencies = [
-  "thiserror 2.0.21",
+-checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
++checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
+ dependencies = [
+  "libc",
  ]
-
-+[[package]]
-+name = "codespan-reporting"
-+version = "0.13.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "af491d569909a7e4dee0ad7db7f5341fef5c614d5b8ec8cf765732aba3cff681"
-+dependencies = [
-+ "unicode-width 0.2.2",
-+]
-+
- [[package]]
- name = "colorchoice"
- version = "1.0.5"
-@@ -1066,7 +1368,7 @@ dependencies = [
-  "postcard",
-  "pulley-interpreter",
-  "regalloc2",
-- "rustc-hash",
-+ "rustc-hash 2.1.3",
-  "serde",
-  "serde_derive",
-  "sha2",
-@@ -1152,6 +1454,21 @@ version = "0.138.0"
+@@ -1152,6 +1398,21 @@ version = "0.138.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "d1f395483422e6a1961f5e07cc8e200391f3766a5b33b240303c65b301df857c"
 
@@ -516,61 +435,23 @@ index 7d1ad0f..08f7c77 100644
  [[package]]
  name = "crc32fast"
  version = "1.5.2"
-@@ -1331,6 +1648,15 @@ dependencies = [
-  "syn 3.0.9",
- ]
+@@ -2229,12 +2490,12 @@ dependencies = [
 
-+[[package]]
-+name = "document-features"
-+version = "0.2.12"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
-+dependencies = [
-+ "litrs",
-+]
-+
  [[package]]
- name = "ed25519"
- version = "2.2.3"
-@@ -1752,6 +2078,7 @@ checksum = "6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b"
+ name = "keccak"
+-version = "0.2.2"
++version = "0.2.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d8f198d1db720e4940b5a493201d199d9f24f568f8f746bd13706243a2f71598"
++checksum = "28996985e93b439ec41d932c04b414f8cdfacc0d6b7e98814eee1fe68f1eceb8"
  dependencies = [
   "cfg-if",
-  "crunchy",
-+ "num-traits",
-  "zerocopy",
+- "cpufeatures 0.3.1",
++ "cpufeatures 0.3.2",
+  "hybrid-array",
  ]
 
-@@ -2276,6 +2603,16 @@ version = "0.2.191"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
-
-+[[package]]
-+name = "libloading"
-+version = "0.8.9"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55"
-+dependencies = [
-+ "cfg-if",
-+ "windows-link",
-+]
-+
- [[package]]
- name = "libm"
- version = "0.2.16"
-@@ -2294,6 +2631,12 @@ version = "0.8.3"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
-
-+[[package]]
-+name = "litrs"
-+version = "1.1.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
-+
- [[package]]
- name = "lock_api"
- version = "0.4.14"
-@@ -2357,6 +2700,16 @@ dependencies = [
+@@ -2357,6 +2618,16 @@ dependencies = [
   "serde_repr",
  ]
 
@@ -587,56 +468,19 @@ index 7d1ad0f..08f7c77 100644
  [[package]]
  name = "mach2"
  version = "0.6.0"
-@@ -2512,10 +2865,47 @@ version = "1.0.0"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
-
-+[[package]]
-+name = "naga"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "fd0dd362bf26c0ffdd143df6da66a25d287e196eff482f117771010b207ad163"
-+dependencies = [
-+ "arrayvec 0.7.8",
-+ "bit-set",
-+ "bitflags 2.13.2",
-+ "cfg-if",
-+ "cfg_aliases",
-+ "codespan-reporting",
-+ "half 2.7.1",
-+ "hashbrown 0.17.1",
-+ "indexmap",
-+ "libm",
-+ "log",
-+ "naga-types",
-+ "num-traits",
-+ "once_cell",
-+ "rustc-hash 1.1.0",
-+ "thiserror 2.0.21",
-+ "unicode-ident",
-+]
-+
-+[[package]]
-+name = "naga-types"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "14474170feb673cfb18b3565111a9869797cc1d290fb9ec969c53f5e1e231c6d"
-+dependencies = [
-+ "hashbrown 0.17.1",
-+ "indexmap",
-+ "rustc-hash 1.1.0",
-+ "thiserror 2.0.21",
-+]
-+
+@@ -2515,9 +2786,9 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
  [[package]]
  name = "neo-ajtai"
  version = "0.1.0"
 -source = "git+https://github.com/LFDT-Nightstream/Nightstream.git?rev=ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0#ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0"
 +source = "git+https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git?rev=730c07e9b15a3598a651f6dd54f21f1b6101a76c#730c07e9b15a3598a651f6dd54f21f1b6101a76c"
  dependencies = [
-  "keccak 0.2.2",
+- "keccak 0.2.2",
++ "keccak 0.2.4",
   "neo-ccs",
-@@ -2532,7 +2922,7 @@ dependencies = [
+  "neo-math",
+  "neo-params",
+@@ -2532,7 +2803,7 @@ dependencies = [
  [[package]]
  name = "neo-application"
  version = "0.1.0"
@@ -645,7 +489,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "neo-ccs",
   "neo-math",
-@@ -2544,7 +2934,7 @@ dependencies = [
+@@ -2544,7 +2815,7 @@ dependencies = [
  [[package]]
  name = "neo-ccs"
  version = "0.1.0"
@@ -654,7 +498,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "neo-math",
   "neo-params",
-@@ -2559,7 +2949,7 @@ dependencies = [
+@@ -2559,7 +2830,7 @@ dependencies = [
  [[package]]
  name = "neo-math"
  version = "0.1.0"
@@ -663,7 +507,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "neo-params",
   "num-bigint",
-@@ -2572,7 +2962,7 @@ dependencies = [
+@@ -2572,7 +2843,7 @@ dependencies = [
  [[package]]
  name = "neo-params"
  version = "0.1.0"
@@ -672,7 +516,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "num-bigint",
   "thiserror 2.0.21",
-@@ -2581,7 +2971,7 @@ dependencies = [
+@@ -2581,7 +2852,7 @@ dependencies = [
  [[package]]
  name = "neo-prover-metal"
  version = "0.1.0"
@@ -681,7 +525,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "block2",
   "dispatch2",
-@@ -2600,7 +2990,7 @@ dependencies = [
+@@ -2600,7 +2871,7 @@ dependencies = [
  [[package]]
  name = "neo-reductions"
  version = "0.1.0"
@@ -690,7 +534,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "neo-ajtai",
   "neo-ccs",
-@@ -2616,7 +3006,7 @@ dependencies = [
+@@ -2616,7 +2887,7 @@ dependencies = [
  [[package]]
  name = "neo-transcript"
  version = "0.1.0"
@@ -699,7 +543,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "neo-ccs",
   "neo-math",
-@@ -2626,7 +3016,7 @@ dependencies = [
+@@ -2626,7 +2897,7 @@ dependencies = [
  [[package]]
  name = "neo-wasm"
  version = "0.1.0"
@@ -708,7 +552,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "futures",
   "neo-application",
-@@ -2642,7 +3032,7 @@ dependencies = [
+@@ -2642,7 +2913,7 @@ dependencies = [
  [[package]]
  name = "nightstream"
  version = "0.1.0"
@@ -717,7 +561,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "bincode",
   "neo-ajtai",
-@@ -2666,7 +3056,7 @@ dependencies = [
+@@ -2666,7 +2937,7 @@ dependencies = [
  [[package]]
  name = "nightstream-fprime"
  version = "0.1.0"
@@ -726,7 +570,7 @@ index 7d1ad0f..08f7c77 100644
  dependencies = [
   "neo-ajtai",
   "neo-ccs",
-@@ -2683,13 +3073,13 @@ dependencies = [
+@@ -2683,13 +2954,13 @@ dependencies = [
  [[package]]
  name = "ns-compress"
  version = "0.1.0"
@@ -742,88 +586,19 @@ index 7d1ad0f..08f7c77 100644
   "akita-serialization 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
   "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-types 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-@@ -2740,6 +3130,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
- dependencies = [
-  "autocfg",
-+ "libm",
- ]
-
- [[package]]
-@@ -2751,6 +3142,29 @@ dependencies = [
-  "objc2-encode",
- ]
-
-+[[package]]
-+name = "objc2-core-foundation"
-+version = "0.3.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
-+dependencies = [
-+ "bitflags 2.13.2",
-+ "dispatch2",
-+ "objc2",
-+]
-+
-+[[package]]
-+name = "objc2-core-graphics"
-+version = "0.3.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
-+dependencies = [
-+ "dispatch2",
-+ "objc2",
-+ "objc2-core-foundation",
-+ "objc2-io-surface",
-+]
-+
- [[package]]
- name = "objc2-encode"
- version = "4.1.0"
-@@ -2765,6 +3179,18 @@ checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
- dependencies = [
-  "bitflags 2.13.2",
-  "objc2",
-+ "objc2-core-foundation",
-+]
-+
-+[[package]]
-+name = "objc2-io-surface"
-+version = "0.3.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d"
-+dependencies = [
-+ "bitflags 2.13.2",
-+ "objc2",
-+ "objc2-core-foundation",
- ]
-
- [[package]]
-@@ -2780,6 +3206,20 @@ dependencies = [
-  "objc2-foundation",
- ]
-
-+[[package]]
-+name = "objc2-quartz-core"
-+version = "0.3.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "96c1358452b371bf9f104e21ec536d37a650eb10f7ee379fff67d2e08d537f1f"
-+dependencies = [
-+ "bitflags 2.13.2",
-+ "objc2",
-+ "objc2-core-foundation",
-+ "objc2-core-graphics",
-+ "objc2-foundation",
-+ "objc2-metal",
-+]
-+
- [[package]]
- name = "object"
- version = "0.37.3"
-@@ -2979,6 +3419,37 @@ dependencies = [
+@@ -2979,6 +3250,37 @@ dependencies = [
   "indexmap",
  ]
 
++[[package]]
++name = "pgl-application"
++version = "0.1.0"
++dependencies = [
++ "pgl-arith",
++ "rayon",
++ "thiserror 2.0.21",
++]
++
 +[[package]]
 +name = "pgl-arith"
 +version = "0.1.0"
@@ -832,18 +607,8 @@ index 7d1ad0f..08f7c77 100644
 +name = "pgl-hash"
 +version = "0.1.0"
 +dependencies = [
-+ "keccak 0.2.2",
++ "keccak 0.2.4",
 + "pgl-arith",
-+]
-+
-+[[package]]
-+name = "pgl-metal"
-+version = "0.1.0"
-+dependencies = [
-+ "bytemuck",
-+ "pgl-arith",
-+ "pollster",
-+ "wgpu",
 +]
 +
 +[[package]]
@@ -851,6 +616,7 @@ index 7d1ad0f..08f7c77 100644
 +version = "0.1.0"
 +dependencies = [
 + "lzma-rs",
++ "pgl-application",
 + "protogalattice",
 + "serde_json",
 +]
@@ -858,72 +624,28 @@ index 7d1ad0f..08f7c77 100644
  [[package]]
  name = "pin-project-lite"
  version = "0.2.17"
-@@ -3026,6 +3497,27 @@ dependencies = [
-  "windows-sys",
- ]
-
-+[[package]]
-+name = "pollster"
-+version = "0.4.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
-+
-+[[package]]
-+name = "portable-atomic"
-+version = "1.15.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
-+
-+[[package]]
-+name = "portable-atomic-util"
-+version = "0.2.8"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
-+dependencies = [
-+ "portable-atomic",
-+]
-+
- [[package]]
- name = "postcard"
- version = "1.1.3"
-@@ -3064,7 +3556,7 @@ version = "0.12.5"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "0d22152487193190344590e4f30e219cf3fe140d9e7a3fdb683d82aa2c5f4156"
- dependencies = [
-- "arrayvec",
-+ "arrayvec 0.5.2",
-  "typed-arena",
-  "unicode-width 0.2.2",
- ]
-@@ -3088,6 +3580,36 @@ dependencies = [
+@@ -3088,6 +3390,29 @@ dependencies = [
   "unicode-ident",
  ]
 
-+[[package]]
-+name = "profiling"
-+version = "1.0.18"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
-+
 +[[package]]
 +name = "protogalattice"
 +version = "0.1.0"
 +dependencies = [
 + "aarch64-dit",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "akita-config 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "akita-params 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-+ "akita-pcs 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-pcs 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "akita-serialization 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=bee78ecd12537270dd7fdf832f2fcc742e198e64)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=7e8fd106a5b7f404dec5d9d080cf22998d4d326a)",
 + "akita-types 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
 + "akita-verifier 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
 + "getrandom 0.4.3",
 + "jolt-field",
 + "pgl-arith",
 + "pgl-hash",
-+ "pgl-metal",
 + "rayon",
 + "subtle",
 + "zeroize",
@@ -932,67 +654,34 @@ index 7d1ad0f..08f7c77 100644
  [[package]]
  name = "psm"
  version = "0.1.32"
-@@ -3195,6 +3717,24 @@ version = "0.10.1"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-+[[package]]
-+name = "raw-window-handle"
-+version = "0.6.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
-+
-+[[package]]
-+name = "raw-window-metal"
-+version = "1.1.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "40d213455a5f1dc59214213c7330e074ddf8114c9a42411eb890c767357ce135"
-+dependencies = [
-+ "objc2",
-+ "objc2-core-foundation",
-+ "objc2-foundation",
-+ "objc2-quartz-core",
-+]
-+
- [[package]]
- name = "rayon"
- version = "1.12.0"
-@@ -3234,7 +3774,7 @@ dependencies = [
-  "bumpalo",
-  "hashbrown 0.17.1",
-  "log",
-- "rustc-hash",
-+ "rustc-hash 2.1.3",
-  "serde",
-  "smallvec",
+@@ -3499,7 +3824,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "bc9bad02c26382724b2d2692c6f179285e4b54eeecd7968f52a50059c3c11759"
+ dependencies = [
+  "digest 0.11.3",
+- "keccak 0.2.2",
++ "keccak 0.2.4",
+  "sponge-cursor",
  ]
-@@ -3285,6 +3825,12 @@ version = "0.8.11"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
-+[[package]]
-+name = "renderdoc-sys"
-+version = "1.1.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
-+
- [[package]]
- name = "ropey"
- version = "1.6.1"
-@@ -3301,6 +3847,12 @@ version = "0.1.28"
- source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
+@@ -3510,7 +3835,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "09057cb2149ad4cbd2da1e26b351f9a4c354219421229c69c3063e6f61947c4a"
+ dependencies = [
+  "digest 0.11.3",
+- "keccak 0.2.2",
++ "keccak 0.2.4",
+  "sponge-cursor",
+ ]
 
-+[[package]]
-+name = "rustc-hash"
-+version = "1.1.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2"
-+
- [[package]]
- name = "rustc-hash"
- version = "2.1.3"
-@@ -3784,6 +4336,8 @@ dependencies = [
+@@ -3633,7 +3958,7 @@ checksum = "62560b5029264a655fc461a0ecadc4d24862799190897d3225b3272b7a3f13b7"
+ dependencies = [
+  "digest 0.11.3",
+  "getrandom 0.4.3",
+- "keccak 0.2.2",
++ "keccak 0.2.4",
+  "zeroize",
+ ]
+
+@@ -3784,6 +4109,8 @@ dependencies = [
   "minicbor",
   "multibase",
   "multihash",
@@ -1001,7 +690,7 @@ index 7d1ad0f..08f7c77 100644
   "pin-project-lite",
   "serde",
   "sha2",
-@@ -3896,6 +4450,7 @@ dependencies = [
+@@ -3896,6 +4223,7 @@ dependencies = [
   "neo-math",
   "neo-wasm",
   "nightstream",
@@ -1009,170 +698,8 @@ index 7d1ad0f..08f7c77 100644
   "rayon",
   "sha2",
   "starstream-compiler",
-@@ -4002,6 +4557,12 @@ dependencies = [
-  "wat",
- ]
-
-+[[package]]
-+name = "static_assertions"
-+version = "1.1.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
-+
- [[package]]
- name = "str_indices"
- version = "0.4.4"
-@@ -5115,6 +5676,148 @@ dependencies = [
-  "wasm-bindgen",
- ]
-
-+[[package]]
-+name = "wgpu"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "146fc3d654250e6207921a66c87534c621bc886c70df83dcf466c1d66813810e"
-+dependencies = [
-+ "arrayvec 0.7.8",
-+ "bitflags 2.13.2",
-+ "bytemuck",
-+ "cfg-if",
-+ "cfg_aliases",
-+ "document-features",
-+ "hashbrown 0.17.1",
-+ "js-sys",
-+ "log",
-+ "portable-atomic",
-+ "profiling",
-+ "raw-window-handle",
-+ "smallvec",
-+ "static_assertions",
-+ "wasm-bindgen",
-+ "wasm-bindgen-futures",
-+ "web-sys",
-+ "wgpu-core",
-+ "wgpu-hal",
-+ "wgpu-types",
-+]
-+
-+[[package]]
-+name = "wgpu-core"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "ad661da2ee99f208c30090b585284b2ab5b8bf2358ddf2d2215592808ec62f1a"
-+dependencies = [
-+ "arrayvec 0.7.8",
-+ "bit-set",
-+ "bit-vec",
-+ "bitflags 2.13.2",
-+ "bytemuck",
-+ "cfg_aliases",
-+ "document-features",
-+ "hashbrown 0.17.1",
-+ "indexmap",
-+ "log",
-+ "naga",
-+ "naga-types",
-+ "once_cell",
-+ "parking_lot",
-+ "portable-atomic",
-+ "profiling",
-+ "raw-window-handle",
-+ "rustc-hash 1.1.0",
-+ "smallvec",
-+ "thiserror 2.0.21",
-+ "wgpu-core-deps-apple",
-+ "wgpu-core-deps-windows-linux-android",
-+ "wgpu-hal",
-+ "wgpu-naga-bridge",
-+ "wgpu-types",
-+]
-+
-+[[package]]
-+name = "wgpu-core-deps-apple"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "7d3f2f24aee039ffe9ef527300daf6b7428c58edeefdaa1700f4fa0fd754df16"
-+dependencies = [
-+ "wgpu-hal",
-+]
-+
-+[[package]]
-+name = "wgpu-core-deps-windows-linux-android"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "1331b08fa2362c5d454eccc4448e6e4f01eccfea569a00e310adbfc4415f2bdc"
-+dependencies = [
-+ "wgpu-hal",
-+]
-+
-+[[package]]
-+name = "wgpu-hal"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "a57452fe453658e141aafdb09de1028afa498805fab518238ddf372a518813ff"
-+dependencies = [
-+ "arrayvec 0.7.8",
-+ "bitflags 2.13.2",
-+ "block2",
-+ "bytemuck",
-+ "cfg-if",
-+ "cfg_aliases",
-+ "hashbrown 0.17.1",
-+ "libloading",
-+ "log",
-+ "naga",
-+ "naga-types",
-+ "objc2",
-+ "objc2-core-foundation",
-+ "objc2-core-graphics",
-+ "objc2-foundation",
-+ "objc2-metal",
-+ "objc2-quartz-core",
-+ "parking_lot",
-+ "portable-atomic",
-+ "portable-atomic-util",
-+ "profiling",
-+ "raw-window-handle",
-+ "raw-window-metal",
-+ "renderdoc-sys",
-+ "smallvec",
-+ "static_assertions",
-+ "thiserror 2.0.21",
-+ "wgpu-naga-bridge",
-+ "wgpu-types",
-+]
-+
-+[[package]]
-+name = "wgpu-naga-bridge"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "44a62ead68aad7cd40ac9e2cd2b8ec64f32dfbad2765f429b9fb74b8b735869f"
-+dependencies = [
-+ "naga",
-+ "wgpu-types",
-+]
-+
-+[[package]]
-+name = "wgpu-types"
-+version = "30.0.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "a9f6ee0bd50f5ab79fb8c25e3f33afb27126f034af4ba5909c7a0967058659e6"
-+dependencies = [
-+ "bitflags 2.13.2",
-+ "bytemuck",
-+ "js-sys",
-+ "log",
-+ "naga-types",
-+ "raw-window-handle",
-+ "static_assertions",
-+ "web-sys",
-+]
-+
- [[package]]
- name = "winapi-util"
- version = "0.1.11"
 diff --git a/Cargo.toml b/Cargo.toml
-index 5b4db3d..42e237a 100644
+index 5b4db3d..78c9f3d 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -101,11 +101,12 @@ wrpc-transport = { version = "0.30", default-features = false }
@@ -1184,7 +711,7 @@ index 5b4db3d..42e237a 100644
 -neo-ccs = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0" }
 -neo-application = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0" }
 -neo-wasm = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0" }
-+pgl-starstream = { path = "../ProtogaLattice/crates/pgl-starstream" }
++pgl-starstream = { path = "../Nightstream/crates/pgl-starstream" }
 +nightstream = { git = "https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git", rev = "730c07e9b15a3598a651f6dd54f21f1b6101a76c" }
 +neo-math = { git = "https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git", rev = "730c07e9b15a3598a651f6dd54f21f1b6101a76c" }
 +neo-ccs = { git = "https://github.com/LFDT-Nightstream/SuperNeo-deprecated.git", rev = "730c07e9b15a3598a651f6dd54f21f1b6101a76c" }
@@ -1206,7 +733,7 @@ index edc471a..5da34ce 100644
 
  [dependencies]
 diff --git a/starstream-interleaving-prover/src/batch/proving.rs b/starstream-interleaving-prover/src/batch/proving.rs
-index a1e9eea..eeb6ddc 100644
+index a1e9eea..36a19d0 100644
 --- a/starstream-interleaving-prover/src/batch/proving.rs
 +++ b/starstream-interleaving-prover/src/batch/proving.rs
 @@ -22,6 +22,9 @@ pub enum ProvingError {
@@ -1219,7 +746,7 @@ index a1e9eea..eeb6ddc 100644
      #[error(transparent)]
      Verification(#[from] nebula::VerifyError),
      #[error(transparent)]
-@@ -403,6 +406,111 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
+@@ -403,6 +406,98 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
      crate::step::method_table(trace)
  }
 
@@ -1305,19 +832,6 @@ index a1e9eea..eeb6ddc 100644
 +            statement,
 +            super::Roots::Expected(Some(roots)),
 +        )?;
-+        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
-+            let active_rows = packed.origins.iter().filter(|row| row.is_some()).count();
-+            let occupied = packed
-+                .origins
-+                .iter()
-+                .rposition(Option::is_some)
-+                .map_or(0, |i| i / self.batch.size + 1);
-+            eprintln!(
-+                "LIVE_INTERLEAVING active_rows={active_rows} rows_per_batch={} occupied_batches={occupied} padded_batches={}",
-+                self.batch.size,
-+                packed.rows.len() / self.batch.size
-+            );
-+        }
 +        let mut run = nebula::live::Run::new(self.app.clone(), &program, self.initial_words());
 +        let mut steps = Vec::with_capacity(packed.rows.len() / self.batch.size);
 +        for rows in packed.rows.chunks(geometry.n * self.batch.size) {
@@ -1331,7 +845,7 @@ index a1e9eea..eeb6ddc 100644
  impl InterleavingProofContext {
      pub fn new(config: ProofConfig) -> Result<Self, ProvingError> {
          let batch = Batch::new(config.batch_size)?;
-@@ -448,16 +556,14 @@ impl InterleavingProofContext {
+@@ -448,16 +543,14 @@ impl InterleavingProofContext {
          statement: &TransactionStatement,
          roots: super::Roots<'_>,
      ) -> Result<InterleavingProof, ProvingError> {
@@ -1639,11 +1153,11 @@ index 9d1c1a5..f9a9785 100644
  }
 diff --git a/starstream-ledger/tests/change_verify.rs b/starstream-ledger/tests/change_verify.rs
 new file mode 100644
-index 0000000..2b54909
+index 0000000..14d9d44
 --- /dev/null
 +++ b/starstream-ledger/tests/change_verify.rs
-@@ -0,0 +1,81 @@
-+use anyhow::{Context as _, ensure};
+@@ -0,0 +1,80 @@
++use anyhow::ensure;
 +use starstream_ledger::TransactionInput;
 +use starstream_proving_runtime::PglPackages;
 +use std::path::PathBuf;
@@ -1654,9 +1168,8 @@ index 0000000..2b54909
 +#[test]
 +#[ignore = "verify the DR-039 batch from the registered Coin and public files"]
 +fn verify_change_golden() -> anyhow::Result<()> {
-+    let directory = PathBuf::from(
-+        std::env::var_os("PGL_CHANGE_VECTOR").context("missing public change files")?,
-+    );
++    let vectors = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Nightstream/vectors");
++    let directory = vectors.join("starstream/change");
 +    let read = |name: &str| std::fs::read(directory.join(name));
 +    let [issuance, a, b, c] = decode_transactions(&[
 +        read("tx0.bin")?,
@@ -1671,7 +1184,7 @@ index 0000000..2b54909
 +    );
 +    let wasm = read("coin.wasm")?;
 +    let packages = PglPackages {
-+        fprime: PathBuf::from(std::env::var_os("PGL_LIVE_FPRIME").context("missing lane package")?),
++        fprime: vectors.join("lane_package"),
 +    };
 +    let coin = RegisteredCoin::new(packages, &wasm, &issuance)?;
 +    let mut transactions = [a, b, c];
@@ -1764,10 +1277,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..b0e6c95
+index 0000000..99b0b3f
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,1077 @@
+@@ -0,0 +1,1043 @@
 +#[path = "live_create/change.rs"]
 +mod change;
 +
@@ -1963,16 +1476,14 @@ index 0000000..b0e6c95
 +        "SuperNeo accepted a changed statement"
 +    );
 +
-+    if std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() == Ok("small") {
-+        ensure!(
-+            proof
-+                .instances
-+                .iter()
-+                .map(|i| i.size)
-+                .eq([WasmSize::Small; 2]),
-+            "both SuperNeo WASM proofs must use Small"
-+        );
-+    }
++    ensure!(
++        proof
++            .instances
++            .iter()
++            .map(|i| i.size)
++            .eq([WasmSize::Small; 2]),
++        "both SuperNeo WASM proofs must use Small"
++    );
 +    for (wasm, bytes) in phases.wasm.iter().zip(&sizes.wasm) {
 +        eprintln!(
 +            "LIVE_CREATE run backend=superneo pass={pass} coroutine={:?} size={:?} reused={} setup_ns={} proving_ns={} compression_ns={} bytes={bytes}",
@@ -2040,14 +1551,13 @@ index 0000000..b0e6c95
 +    schedule: &PglSchedule,
 +    pass: &str,
 +    cold_start: Instant,
-+    standalone: bool,
 +) -> anyhow::Result<Identity> {
 +    let capture_start = Instant::now();
 +    let (store, call, mut transaction) = fixture.capture().await?;
 +    let capture = capture_start.elapsed();
 +    let statement = &call.execution.transaction.statement;
 +    let start = Instant::now();
-+    let proof = prove_pgl(&store, &call.execution, prover, standalone)?;
++    let proof = prove_pgl(&store, &call.execution, prover, false)?;
 +    let prove_wall = start.elapsed();
 +    drop(store);
 +
@@ -2095,41 +1605,36 @@ index 0000000..b0e6c95
 +            proof.sizing.as_nanos()
 +        );
 +    }
-+    if !standalone {
++    ensure!(
++        automatic.is_some() || sizes == [WasmSize::Small; 2],
++        "both WASM proofs must use Small"
++    );
++    ensure!(
++        joint_bytes > 0 && standalone_bytes.is_empty(),
++        "expected one joint proof"
++    );
++    let joint = cbor_item(&transaction.proof, &[4, 3])?;
++    ensure!(
++        minicbor::Decoder::new(&transaction.proof[joint])
++            .bytes()?
++            .starts_with(b"PGL\x11\x01"),
++        "expected the v1 one-step joint proof"
++    );
++    for run in 0..3 {
++        let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
 +        ensure!(
-+            automatic.is_some() || sizes == [WasmSize::Small; 2],
-+            "both WASM proofs must use Small"
++            minicbor::decode::<u32>(&transaction.proof[range])? == 1,
++            "unexpected joint IVC count for run {run}"
 +        );
-+        ensure!(
-+            joint_bytes > 0 && standalone_bytes.is_empty(),
-+            "expected one joint proof"
-+        );
-+        let joint = cbor_item(&transaction.proof, &[4, 3])?;
-+        ensure!(
-+            minicbor::Decoder::new(&transaction.proof[joint])
-+                .bytes()?
-+                .starts_with(b"PGL\x11\x01"),
-+            "expected the v1 one-step joint proof"
-+        );
-+        for run in 0..3 {
-+            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
-+            ensure!(
-+                minicbor::decode::<u32>(&transaction.proof[range])? == 1,
-+                "unexpected joint IVC count for run {run}"
-+            );
-+        }
-+        if pass == "cold" {
-+            reject_changed_joint_claims(prover, schedule, &decoded, fixture, automatic.is_some())
-+                .await?;
-+        }
 +    }
-+    if let Some(directory) = std::env::var_os("PGL_TEST_EXPORT_WIRE") {
-+        let directory = std::path::Path::new(&directory);
-+        std::fs::write(directory.join(format!("{pass}-transaction.cbor")), &wire)?;
-+        if pass == "cold" {
-+            std::fs::write(directory.join("create-transaction.cbor"), &wire)?;
-+            std::fs::write(directory.join("submitted-proof.cbor"), &decoded.proof)?;
-+        }
++    if pass == "cold" {
++        reject_changed_joint_claims(prover, schedule, &decoded, fixture, automatic.is_some())
++            .await?;
++    }
++    std::fs::write(format!("{pass}-transaction.cbor"), &wire)?;
++    if pass == "cold" {
++        std::fs::write("create-transaction.cbor", &wire)?;
++        std::fs::write("submitted-proof.cbor", &decoded.proof)?;
 +    }
 +    eprintln!(
 +        "PGL_JOINT_ARTIFACT pass={pass} profiles={sizes:?} joint_bytes={joint_bytes} standalone_count={} prepared_key_bytes={} ledger_bytes={} transaction_sha256={:x}",
@@ -2158,17 +1663,6 @@ index 0000000..b0e6c95
 +            "LIVE_CREATE run backend=pgl pass={pass} coroutine={name} witness_ns={} ivc_ns={}",
 +            run.witness.as_nanos(),
 +            run.ivc.as_nanos()
-+        );
-+    }
-+    for ((name, bytes), (proving, verification)) in ["Coord(1)", "Utxo(0)", "interleaving"]
-+        .into_iter()
-+        .zip(&standalone_bytes)
-+        .zip(timings.standalone.iter().zip(&verify.standalone))
-+    {
-+        eprintln!(
-+            "LIVE_CREATE standalone backend=pgl pass={pass} coroutine={name} bytes={bytes} compression_ns={} verify_ns={}",
-+            proving.as_nanos(),
-+            verification.as_nanos()
 +        );
 +    }
 +    if let Some(setup) = &proof.setup {
@@ -2206,28 +1700,28 @@ index 0000000..b0e6c95
 +    )
 +}
 +
-+fn warm_repeats() -> anyhow::Result<usize> {
-+    match std::env::var_os("PGL_PROFILE_REPEATS") {
-+        Some(n) => Ok(n
-+            .to_str()
-+            .context("PGL_PROFILE_REPEATS must be a number")?
-+            .parse()?),
-+        None => Ok(1),
-+    }
++fn benchmark_input() -> anyhow::Result<String> {
++    use std::io::IsTerminal;
++    let input = std::io::stdin();
++    ensure!(
++        !input.is_terminal(),
++        "launch this benchmark with compare.py"
++    );
++    let mut line = String::new();
++    ensure!(
++        input.read_line(&mut line)? > 0,
++        "incomplete benchmark input"
++    );
++    Ok(line.trim_end().to_owned())
 +}
 +
-+fn await_warm_turn(i: usize) -> anyhow::Result<()> {
-+    if let Some(dir) = std::env::var_os("PGL_PROFILE_GATE_DIR") {
-+        let dir = std::path::Path::new(&dir);
-+        std::fs::write(dir.join(format!("{i}.ready")), [])?;
-+        let gate = dir.join(format!("{i}.go"));
-+        let wait = Instant::now();
-+        while !gate.exists() {
-+            ensure!(wait.elapsed().as_secs() < 600, "timed out on capture {i}");
-+            std::thread::sleep(std::time::Duration::from_millis(20));
-+        }
++fn await_warm_turn(i: usize) -> anyhow::Result<bool> {
++    eprintln!("LIVE_CREATE ready={i}");
++    match benchmark_input()?.as_str() {
++        "warm" => Ok(true),
++        "finish" => Ok(false),
++        _ => anyhow::bail!("expected warm or finish"),
 +    }
-+    Ok(())
 +}
 +
 +#[tokio::test]
@@ -2235,16 +1729,18 @@ index 0000000..b0e6c95
 +async fn benchmark_live_superneo_create() -> anyhow::Result<()> {
 +    let started = Instant::now();
 +    let fixture = CreateFixture::new().await?;
-+    let engine = match std::env::var("PGL_SUPERNEO_ENGINE").as_deref() {
-+        Ok("cpu") | Err(std::env::VarError::NotPresent) => ProofEngine::Optimized,
-+        Ok("metal") => ProofEngine::Metal,
-+        _ => anyhow::bail!("PGL_SUPERNEO_ENGINE must be cpu or metal"),
++    let engine = match benchmark_input()?.as_str() {
++        "cpu" => ProofEngine::Optimized,
++        "metal" => ProofEngine::Metal,
++        _ => anyhow::bail!("expected cpu or metal"),
 +    };
 +    eprintln!("LIVE_CREATE engine={engine:?}");
 +    let mut prover = TransactionProver::new(engine);
 +    let cold = superneo_pass(&fixture, &mut prover, "cold", started).await?;
-+    for i in 1..=warm_repeats()? {
-+        await_warm_turn(i)?;
++    for i in 1.. {
++        if !await_warm_turn(i)? {
++            break;
++        }
 +        let warm =
 +            superneo_pass(&fixture, &mut prover, &format!("warm{i}"), Instant::now()).await?;
 +        ensure!(
@@ -2255,17 +1751,11 @@ index 0000000..b0e6c95
 +    Ok(())
 +}
 +
-+fn package(name: &str) -> anyhow::Result<PathBuf> {
-+    std::env::var_os(name)
-+        .map(PathBuf::from)
-+        .with_context(|| format!("{name} must name a fixed circuit package directory"))
-+}
-+
 +#[tokio::test]
 +#[ignore = "requires the trusted lane package"]
 +async fn switch_wasm_profiles_on_one_prover() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
-+    let mut prover = PglTransactionProver::new(live_packages()?)?;
++    let mut prover = PglTransactionProver::new(live_packages())?;
 +    let (store, call, _) = fixture.capture().await?;
 +    prover.set_wasm_profile(WasmProfile::Micro);
 +    let too_small = prove_pgl(&store, &call.execution, &mut prover, false)
@@ -2318,39 +1808,24 @@ index 0000000..b0e6c95
 +async fn benchmark_live_pgl_create() -> anyhow::Result<()> {
 +    let started = Instant::now();
 +    let fixture = CreateFixture::new().await?;
-+    let packages = live_packages()?;
-+    let budget = std::env::var("PGL_TEST_KEY_BUDGET_BYTES")
-+        .ok()
-+        .map(|n| n.parse::<usize>())
-+        .transpose()?
-+        .unwrap_or(0);
++    let packages = live_packages();
++    let budget = benchmark_input()?.parse::<usize>()?;
 +    let mut prover = PglTransactionProver::with_commitment_key_budget(packages, budget)?;
-+    let schedule = configure_wasm_profile(&fixture, &mut prover)?;
-+    let cold = pgl_pass(&fixture, &mut prover, &schedule, "cold", started, false).await?;
-+    for i in 1..=warm_repeats()? {
-+        await_warm_turn(i)?;
++    let (_, schedule) = configure_wasm_profile(&fixture, &mut prover)?;
++    let cold = pgl_pass(&fixture, &mut prover, &schedule, "cold", started).await?;
++    for i in 1.. {
++        if !await_warm_turn(i)? {
++            break;
++        }
 +        let warm = pgl_pass(
 +            &fixture,
 +            &mut prover,
 +            &schedule,
 +            &format!("warm{i}"),
 +            Instant::now(),
-+            false,
 +        )
 +        .await?;
 +        ensure!(cold == warm, "cold and warm PGL create identities differ");
-+    }
-+    if std::env::var_os("PGL_LIVE_STANDALONE").is_some() {
-+        let diagnostic = pgl_pass(
-+            &fixture,
-+            &mut prover,
-+            &schedule,
-+            "diagnostic",
-+            Instant::now(),
-+            true,
-+        )
-+        .await?;
-+        ensure!(cold == diagnostic, "PGL diagnostic create identity differs");
 +    }
 +    Ok(())
 +}
@@ -2446,20 +1921,24 @@ index 0000000..b0e6c95
 +fn configure_wasm_profile(
 +    fixture: &CreateFixture,
 +    prover: &mut PglTransactionProver,
-+) -> anyhow::Result<PglSchedule> {
-+    let profile = match std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() {
-+        Ok("automatic") | Err(std::env::VarError::NotPresent) => WasmProfile::Automatic,
-+        Ok("small") => WasmProfile::Small,
++) -> anyhow::Result<(WasmProfile, PglSchedule)> {
++    let profile = match benchmark_input()?.as_str() {
++        "automatic" => WasmProfile::Automatic,
++        "small" => WasmProfile::Small,
 +        other => anyhow::bail!("unknown live benchmark WASM profile: {other:?}"),
 +    };
 +    prover.set_wasm_profile(profile);
-+    create_schedule(fixture, profile, &["amount", "spend"])
++    Ok((
++        profile,
++        create_schedule(fixture, profile, &["amount", "spend"])?,
++    ))
 +}
 +
-+fn live_packages() -> anyhow::Result<PglPackages> {
-+    Ok(PglPackages {
-+        fprime: package("PGL_LIVE_FPRIME")?,
-+    })
++fn live_packages() -> PglPackages {
++    PglPackages {
++        fprime: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
++            .join("../../Nightstream/vectors/lane_package"),
++    }
 +}
 +
 +#[tokio::test]
@@ -2506,7 +1985,7 @@ index 0000000..b0e6c95
 +            fixture.create_methods(&["amount"])?,
 +        )?;
 +        let (store, call, mut tx) = fixture.capture_outputs(8).await?;
-+        let mut prover = PglTransactionProver::new(live_packages()?)?;
++        let mut prover = PglTransactionProver::new(live_packages())?;
 +        prover.set_wasm_profile(profile);
 +        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
 +        attach_pgl_proof(
@@ -2521,7 +2000,7 @@ index 0000000..b0e6c95
 +            let range = cbor_item(&tx.proof, &[4, 2, lane, 0])?;
 +            assert_eq!(minicbor::decode::<u32>(&tx.proof[range])?, count);
 +        }
-+        let mut ledger = PglTransactionProver::new(live_packages()?)?;
++        let mut ledger = PglTransactionProver::new(live_packages())?;
 +        verify_pgl_transaction_proof(
 +            &mut ledger,
 +            &schedule,
@@ -2576,7 +2055,7 @@ index 0000000..b0e6c95
 +        WasmProfile::Large,
 +        WasmProfile::Automatic,
 +    ] {
-+        let mut prover = PglTransactionProver::new(live_packages()?)?;
++        let mut prover = PglTransactionProver::new(live_packages())?;
 +        prover.set_wasm_profile(profile);
 +        let (store, call, mut tx) = fixture.capture().await?;
 +        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
@@ -2600,7 +2079,7 @@ index 0000000..b0e6c95
 +            &proof,
 +        )?;
 +        drop(prover);
-+        let mut verifier = PglTransactionProver::new(live_packages()?)?;
++        let mut verifier = PglTransactionProver::new(live_packages())?;
 +        verify_pgl_transaction_proof(
 +            &mut verifier,
 +            &schedule,
@@ -2647,7 +2126,7 @@ index 0000000..b0e6c95
 +    .replace("UNROLLED_INCREMENTS", &"i = i + 1;\n".repeat(40));
 +    let wasm = common::compile_contract(&source)?;
 +    let fixture = CreateFixture::from_wasm(wasm).await?;
-+    let mut prover = PglTransactionProver::new(live_packages()?)?;
++    let mut prover = PglTransactionProver::new(live_packages())?;
 +    prover.set_wasm_profile(WasmProfile::Automatic);
 +    let (store, call, mut tx) = fixture.capture().await?;
 +    let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
@@ -2667,7 +2146,7 @@ index 0000000..b0e6c95
 +        &proof,
 +    )?;
 +    drop(prover);
-+    let mut verifier = PglTransactionProver::new(live_packages()?)?;
++    let mut verifier = PglTransactionProver::new(live_packages())?;
 +    verify_pgl_transaction_proof(
 +        &mut verifier,
 +        &schedule,
@@ -2684,9 +2163,9 @@ index 0000000..b0e6c95
 +#[ignore = "verify a saved live joint proof with a fresh ledger verifier"]
 +async fn verify_exported_joint_create() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
-+    let mut verifier = PglTransactionProver::new(live_packages()?)?;
-+    let schedule = configure_wasm_profile(&fixture, &mut verifier)?;
-+    let wire = std::fs::read(package("PGL_TEST_TRANSACTION")?)?;
++    let mut verifier = PglTransactionProver::new(live_packages())?;
++    let (profile, schedule) = configure_wasm_profile(&fixture, &mut verifier)?;
++    let wire = std::fs::read("create-transaction.cbor")?;
 +    let mut decoder = minicbor::Decoder::new(&wire);
 +    let tx: Transaction = decoder.decode()?;
 +    ensure!(
@@ -2707,7 +2186,7 @@ index 0000000..b0e6c95
 +        verifier.prepared_key_bytes() == 0,
 +        "verifier retained a prover commitment key"
 +    );
-+    if std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() != Ok("small") {
++    if profile == WasmProfile::Automatic {
 +        let mut altered = tx.clone();
 +        let mut proof = altered.proof.to_vec();
 +        let table_index = cbor_item(&proof, &[4, 5, 0, 10])?;
@@ -2847,10 +2326,10 @@ index 0000000..b0e6c95
 +}
 diff --git a/starstream-ledger/tests/proving/live_create/change.rs b/starstream-ledger/tests/proving/live_create/change.rs
 new file mode 100644
-index 0000000..d6d3a18
+index 0000000..129ab0b
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create/change.rs
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,226 @@
 +use super::*;
 +use starstream_proving_runtime::{
 +    ChainTransaction, MethodHash, StarstreamValue, change_histories, coordination_script_identity,
@@ -3012,7 +2491,7 @@ index 0000000..d6d3a18
 +impl Golden {
 +    async fn replay() -> anyhow::Result<Self> {
 +        let (issuance, chain) = captures().await?;
-+        let mut adapter = PglTransactionProver::for_change_chain(live_packages()?)?;
++        let mut adapter = PglTransactionProver::for_change_chain(live_packages())?;
 +        let mut wires = vec![minicbor::to_vec(&issuance)?];
 +        let mut lanes = Vec::new();
 +        for (store, call, tx) in chain {
@@ -3049,18 +2528,19 @@ index 0000000..d6d3a18
 +#[tokio::test]
 +#[ignore = "emit the DR-039 public fixture into a new directory"]
 +async fn emit_change_golden() -> anyhow::Result<()> {
-+    let directory = package("PGL_CHANGE_OUT")?;
++    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/change");
 +    ensure!(!directory.exists(), "choose a new output directory");
 +    let golden = Golden::replay().await?;
 +    let files = golden.artifacts()?;
-+    let package = live_packages()?.fprime;
++    let package = live_packages().fprime;
 +    let proof = prove_change_chain(&package, &golden.lanes)?;
 +    let openings = encode_change_openings(&golden.lanes)?;
 +    let wasm = common::compile_contract(SOURCE)?;
 +    let [issuance, a, b, c] = decode_transactions(&golden.wires)?;
-+    let coin = RegisteredCoin::new(live_packages()?, &wasm, &issuance)?;
++    let coin = RegisteredCoin::new(live_packages(), &wasm, &issuance)?;
 +    let spends = coin.resolve(&[a, b, c])?;
 +    let pp = coin.verifier.verify(&spends, &openings, &proof)?;
++    std::fs::create_dir_all(directory.parent().unwrap())?;
 +    std::fs::create_dir(&directory)?;
 +    std::fs::write(directory.join("layouts.cbor"), coin.verifier.layouts()?)?;
 +    std::fs::write(directory.join("coin.wasm"), wasm)?;
@@ -3479,10 +2959,10 @@ index 41f2b8d..e03e904 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..4d337fb
+index 0000000..f65deea
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1166 @@
+@@ -0,0 +1,1147 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3490,10 +2970,7 @@ index 0000000..4d337fb
 +use nightstream::PrimeField64;
 +use nightstream::application::Affine;
 +use nightstream::nebula::live as capture;
-+use pgl_starstream::live::{
-+    CreateContext, CreateVerifier, LiveProof, ProveTimings, RunClaim, RunStart, SetupTimings,
-+    VerifyTimings,
-+};
++use pgl_starstream::live::{self, ProveTimings, RunClaim, RunStart, SetupTimings, VerifyTimings};
 +use pgl_starstream::{Coroutine, Form, Fq, MemoryGeometry, OpSlot, R1csRow, Run, Statement};
 +use starstream_interleaving_prover::proving::LiveInterleaving;
 +
@@ -3602,7 +3079,7 @@ index 0000000..4d337fb
 +    verifying_application: Option<automatic::Application>,
 +    interleaving: BTreeMap<usize, LiveInterleaving>,
 +    prover: Option<ProverCache>,
-+    verifier: Option<(CircuitImages, CreateVerifier)>,
++    verifier: Option<(CircuitImages, live::TransactionVerifier)>,
 +}
 +
 +type CapturedRun = (nebula::Program, Vec<capture::Step>, capture::Statement);
@@ -3627,14 +3104,14 @@ index 0000000..4d337fb
 +struct ProverCache {
 +    images: CircuitImages,
 +    prepared_key_bytes: usize,
-+    context: CreateContext,
++    prover: live::TransactionProver,
 +    wasm: BTreeMap<WasmImage, Run>,
 +    interleaving: Run,
 +}
 +
 +#[derive(Clone)]
 +pub struct PglProof {
-+    proof: LiveProof,
++    proof: live::TransactionProof,
 +    headers: Vec<WasmHeader>,
 +    automatic: Option<Shape>,
 +    pub sizing: Duration,
@@ -3721,8 +3198,7 @@ index 0000000..4d337fb
 +                && methods.eq(self.methods.iter().map(|method| method.0)),
 +            "unregistered PGL schedule"
 +        );
-+        pgl_starstream::live::check_joint_kind(self.counts.iter().copied(), joint)
-+            .map_err(pgl_error)
++        live::check_joint_kind(self.counts.iter().copied(), joint).map_err(pgl_error)
 +    }
 +}
 +
@@ -3856,7 +3332,7 @@ index 0000000..4d337fb
 +            automatic: self.automatic,
 +            sizing: Duration::ZERO,
 +            methods: self.methods.into_iter().map(MethodHash).collect(),
-+            proof: LiveProof {
++            proof: live::TransactionProof {
 +                joint: self.joint,
 +                standalone: self.standalone.into_iter().map(Into::into).collect(),
 +                runs,
@@ -3975,7 +3451,6 @@ index 0000000..4d337fb
 +            instances.len() == coroutines.len(),
 +            "captured instances do not match the transaction"
 +        );
-+        use rayon::prelude::*;
 +        let mut widths = automatic::Widths::default();
 +        let mut sizing = Duration::ZERO;
 +        let profile = self.wasm_profile;
@@ -4092,25 +3567,11 @@ index 0000000..4d337fb
 +                &roots,
 +            )
 +        };
-+        let (wasm, interleaving) =
-+            if inputs.len() == 2 && std::env::var_os("PGL_PARALLEL_RUNS").is_some() {
-+                let (wasm, il) = rayon::join(
-+                    || {
-+                        inputs
-+                            .into_par_iter()
-+                            .map(prepare_wasm)
-+                            .collect::<wasmtime::Result<Vec<_>>>()
-+                    },
-+                    prepare_interleaving,
-+                );
-+                (wasm?, il?)
-+            } else {
-+                let wasm = inputs
-+                    .into_iter()
-+                    .map(prepare_wasm)
-+                    .collect::<wasmtime::Result<Vec<_>>>()?;
-+                (wasm, prepare_interleaving()?)
-+            };
++        let wasm = inputs
++            .into_iter()
++            .map(prepare_wasm)
++            .collect::<wasmtime::Result<Vec<_>>>()?;
++        let interleaving = prepare_interleaving()?;
 +        let (program, steps, statement) = interleaving;
 +        let images = CircuitImages {
 +            wasm: wasm.iter().map(|(_, key, ..)| key.clone()).collect(),
@@ -4134,7 +3595,7 @@ index 0000000..4d337fb
 +        registry: &neo_wasm::WasmtimeTraceRegistry,
 +        execution: &CapturedExecution,
 +        digest: [u8; 32],
-+    ) -> wasmtime::Result<pgl_starstream::live::ChainTransaction> {
++    ) -> wasmtime::Result<live::ChainTransaction> {
 +        let captured =
 +            self.capture_transaction(registry, execution, |_| CHANGE_INTERLEAVING_ROWS)?;
 +        ensure!(
@@ -4164,7 +3625,7 @@ index 0000000..4d337fb
 +                ))
 +            })
 +            .collect::<wasmtime::Result<_>>()?;
-+        Ok(pgl_starstream::live::ChainTransaction {
++        Ok(live::ChainTransaction {
 +            digest,
 +            statement: pgl_statement(&execution.transaction.statement),
 +            wasm,
@@ -4197,7 +3658,7 @@ index 0000000..4d337fb
 +            self.prover = None;
 +            let setup_start = Instant::now();
 +            let (mut wasm, mut interleaving) = self.templates(&images)?;
-+            let circuits = pgl_starstream::live::CreateCircuits::load(
++            let circuits = live::TransactionCircuits::load(
 +                &self.packages.fprime,
 +                &wasm.values().collect::<Vec<_>>(),
 +                &interleaving,
@@ -4207,34 +3668,34 @@ index 0000000..4d337fb
 +                template.rows = Vec::new();
 +                template.declared_boolean = Vec::new();
 +            }
-+            let mut context = circuits.into_prover().map_err(pgl_error)?;
-+            let prepared_key_bytes = context.prepare_commitment_key(self.commitment_key_budget);
-+            setup = Some(context.setup_timings().clone());
++            let mut prover = circuits.into_prover().map_err(pgl_error)?;
++            let prepared_key_bytes = prover.prepare_commitment_key(self.commitment_key_budget);
++            setup = Some(prover.setup_timings().clone());
 +            setup_wall = setup_start.elapsed();
 +            self.prover = Some(ProverCache {
 +                images,
 +                prepared_key_bytes,
-+                context,
++                prover,
 +                wasm,
 +                interleaving,
 +            });
 +        }
 +        let prepare_start = Instant::now();
-+        let context = self.prover.as_ref().expect("initialized above");
++        let cache = self.prover.as_ref().expect("initialized above");
 +        let (headers, wasm): (Vec<_>, Vec<_>) = wasm
 +            .into_iter()
 +            .map(|(header, image, (program, steps, statement))| {
 +                let id = Coroutine::from_packed(header.coroutine);
-+                let run = public_run(&context.wasm[&image], &program, steps, statement)?;
++                let run = public_run(&cache.wasm[&image], &program, steps, statement)?;
 +                Ok((header, (id, run)))
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?
 +            .into_iter()
 +            .unzip();
-+        let interleaving = public_run(&context.interleaving, &program, steps, statement)?;
++        let interleaving = public_run(&cache.interleaving, &program, steps, statement)?;
 +        prepare += prepare_start.elapsed();
-+        let proof = context
-+            .context
++        let proof = cache
++            .prover
 +            .prove_public(&wasm, &interleaving, standalone)
 +            .map_err(pgl_error)?;
 +        let joint_wall = started.elapsed() - proof.timings.standalone.iter().sum::<Duration>();
@@ -4368,13 +3829,13 @@ index 0000000..4d337fb
 +            interleaving: interleaving.rom.clone(),
 +            interleaving_rows,
 +        };
-+        let verify = |verifier: &CreateVerifier| {
++        let verify = |verifier: &live::TransactionVerifier| {
 +            verifier
 +                .verify(&statement, &wasm, &interleaving, &proof.proof)
 +                .map_err(pgl_error)
 +        };
-+        if let Some(prover) = self.prover.as_ref().filter(|cache| cache.images == images) {
-+            return verify(prover.context.verifier());
++        if let Some(cache) = self.prover.as_ref().filter(|cache| cache.images == images) {
++            return verify(cache.prover.verifier());
 +        }
 +        if let Some((_, verifier)) = self
 +            .verifier
@@ -4384,7 +3845,7 @@ index 0000000..4d337fb
 +            return verify(verifier);
 +        }
 +        let (templates, il_template) = self.templates(&images)?;
-+        let verifier = CreateVerifier::load_sizes(
++        let verifier = live::TransactionVerifier::load_sizes(
 +            &self.packages.fprime,
 +            &templates.values().collect::<Vec<_>>(),
 +            &il_template,

@@ -129,8 +129,8 @@ fn separable_key_weights_match_every_dense_round_and_the_full_opening() {
         assert_eq!(crate::compress::ring::dot(&lanes, &form), claim);
         let expected = prove_product(&mut Fixed(&challenges), folded.clone(), weights, claim, rounds);
         let mut transcript = Fixed(&challenges);
-        let product = |v, w, claim, rounds| Ok(prove_product(&mut transcript, v, w, claim, rounds));
-        assert_eq!(prove_key_product(product, words, &lanes, &form, blocks, claim, rounds).unwrap(), expected);
+        let product = |v, w, claim, rounds| prove_product(&mut transcript, v, w, claim, rounds);
+        assert_eq!(prove_key_product(product, words, &lanes, &form, blocks, claim, rounds), expected);
     }
 }
 
@@ -154,7 +154,7 @@ fn compact_fresh_rounds_and_claims_match_the_field_witness() {
         small.move_ternary_digits(&mut digits).unwrap();
         let execute = |instance: &LaneFresh<'_>, bytes: &[i8]| {
             let mut coefficients = Vec::new();
-            let value = instance.fresh_rounds(bytes, 20, None, &alpha, gamma, &mut |round| {
+            let value = instance.fresh_rounds(bytes, 20, &alpha, gamma, &mut |round| {
                 coefficients.push(round.to_vec());
                 challenges[coefficients.len() - 1]
             });

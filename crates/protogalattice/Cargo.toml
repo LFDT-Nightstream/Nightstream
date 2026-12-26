@@ -10,7 +10,7 @@ license.workspace = true
 workspace = true
 
 [features]
-default = ["prover", "compress", "metal"]
+default = ["prover", "compress"]
 metal = ["prover", "compress", "dep:pgl-metal"]
 # The prover, the final check, the secret type and the CPU reference backend. Without it the
 # crate is the verifier alone: no_std + alloc, public data only, buildable for wasm32, and no

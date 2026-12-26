@@ -1,6 +1,3 @@
-//! Cheating provers: tables changed after `W`'s commitment, out-of-range witnesses, forged key
-//! parts, direct-fresh/factored-fresh adversarial provers, lookup challenges in a run's table, and
-//! kind-16/17 proof-encoding malleability reproduction.
 //! The initial general-path cheating-prover cases are adapted from SuperNeo at commit `b4e170d`,
 //! `crates/ns-compress/tests/unit/cheating_prover.rs` (Apache-2.0; see `NOTICE`).
 
@@ -217,7 +214,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
     let forged_key_part = base.key_part + E::ONE;
     let (column, mut key_phase) = main.values(base.witness_value, &base.inverse_values, forged_key_part);
     let (row_point, scale) = row_point(challenges.omega).expect("row point");
-    let folded = key.fold_for_proof(challenges.omega).expect("fold key");
+    let folded = key.fold(challenges.omega).expect("fold key");
     let uses = Uses::new(&layout, &challenges, &rho);
     let block_weights = key::block_weights(&uses);
     let key_rounds_count = LANE_VARS + layout.key_block_vars();
@@ -377,8 +374,6 @@ fn direct_fresh_pair_case(seed: u64) -> (LaneSetup, LaneAccInstance, Vec<Fq>, Ve
     (setup, acc, state, z0, z1)
 }
 
-/// Finish the fresh-only main sum-check and Akita opening from an already-committed `W`,
-/// returning BOTH the factored (kind 17) and full (kind 16) proofs.
 #[allow(clippy::too_many_arguments)]
 fn finish_fresh_only_pair(
     committed: Committed<'_>,
@@ -713,8 +708,6 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     assert_eq!(accepts(&runs, &kind16), Err(CompressError::Rejected("the sum-check ends in another value")));
 }
 
-/// Witness-free re-encoding of a valid factored-fresh (kind 17) proof into a full direct-fresh
-/// (kind 16) proof using only the public verification key, runs, and proof bytes.
 fn reencode_factored_to_full(key: &crate::compress::VerificationKey, runs: &[Run<'_>], proof: &FreshOnlyProof) -> FreshOnlyProof {
     let FreshMainRounds::Factored(factored_main) = &proof.rounds else {
         panic!("expected a factored fresh-only proof");
@@ -766,10 +759,6 @@ fn reencode_factored_to_full(key: &crate::compress::VerificationKey, runs: &[Run
     }
 }
 
-/// Documents current kind-16/17 proof-encoding malleability: because the fresh-only transcript
-/// absorbs expanded round coefficients without domain-separating wire kind 16 vs 17, any party
-/// holding a valid factored-fresh (kind 17) proof can re-encode it without the witness into a
-/// valid direct-fresh (kind 16) proof accepted by the verifier.
 #[test]
 fn factored_fresh_reencodes_to_full_without_witness() {
     let case = direct_fresh_case(0x1617_face, None);
@@ -809,8 +798,6 @@ fn factored_fresh_wire_reencodes_to_direct_fresh_without_witness() {
     assert_eq!(&kind17_bytes[..5], b"PGL\x11\x02");
     verify_lane_ivc_compressed(vk, &statements, &kind17_bytes).unwrap();
 
-    // Public-only re-encoding: decode kind-17 bytes, reconstruct runs from public statements, expand
-    // rounds via transcript replay, and re-serialize as kind-16 (`PGL\x10\x02`).
     let mut decoded = CompressedFinalProof::from_bytes(&statements, &kind17_bytes).unwrap();
     let mut state = decoded.runs[0].input_state.clone();
     state.extend(key.state_hash(1, &z0, ivc.state(), &decoded.runs[0].running));
@@ -821,6 +808,7 @@ fn factored_fresh_wire_reencodes_to_direct_fresh_without_witness() {
 
     assert_eq!(&kind16_bytes[..5], b"PGL\x10\x02");
     assert_ne!(kind16_bytes, kind17_bytes);
+    assert_eq!(CompressedFinalProof::from_bytes(&statements, &kind16_bytes).unwrap(), decoded);
     verify_lane_ivc_compressed(vk, &statements, &kind16_bytes).unwrap();
 }
 

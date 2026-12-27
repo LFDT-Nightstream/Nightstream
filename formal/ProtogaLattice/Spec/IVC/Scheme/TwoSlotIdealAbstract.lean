@@ -148,9 +148,14 @@ of a kind and the chain of a kind's exported statements. A running instance hold
 pending digest `pend`, each kind's accumulator digest `hacc` when that kind has an accumulator,
 each kind's export digest `exp`, and the kind `previous` of the circuit that made the fresh
 instance it is next to fold. A fresh instance gives its public input `pub`, whose output state
-`outOf` is what the instance carries. -/
+`outOf` is what the instance carries. A running instance also holds the schedule `schedule`,
+whose `previous` is that kind and which the scheme's default starts at `base`; `kindValid` says
+which witnesses a step of each kind takes, and `cap` is the cap on a slot's depth. -/
 structure IdealState (T : Types) (I : IdealShape) where
   scheme : Scheme T
+  cap : ℕ
+  schedule : T.Running → Schedule
+  kindValid : CircuitKind → T.State → T.Witness → Prop
   pendHash : Option (I.PendDigest × I.Pub) → I.PendDigest
   accHash : ∀ kind, I.Acc kind → I.AccDigest
   expHash : CircuitKind → Option (I.ExpDigest × I.Stmt) → I.ExpDigest
@@ -161,10 +166,18 @@ structure IdealState (T : Types) (I : IdealShape) where
   pub : T.Fresh → I.Pub
   outOf : I.Pub → T.Digest
   out_pub : ∀ u, scheme.out u = outOf (pub u)
+  previous_schedule : ∀ U, previous U = (schedule U).previous
+  schedule_default : schedule scheme.default = base
 
 namespace IdealState
 
 variable (R : IdealState T I)
+
+/-- **A run on the schedule** of the state: each step's witness is valid for the kind of the
+circuit that runs it, with `s` the schedule that the first step writes
+(`TwoSlot.ScheduledRun`). -/
+def ScheduledRun : Schedule → T.State → List T.Witness → Prop :=
+  TwoSlot.ScheduledRun R.cap R.kindValid R.scheme.step
 
 /-- **The statement of a certificate**: the digest of its public inputs' chain, the digest of
 the accumulator it folds and the digest of the accumulator it writes. It reads neither the
@@ -214,7 +227,8 @@ variable (R : IdealScheme T I)
 /-- **What the step circuit of a kind binds** at a public input `x` and a witness `w`: the
 reading satisfies the augmented transition, the output state of `x` is the reading's output,
 and past the base step the running instances are related by `Appends` for the light circuit and
-by `Refreshes` with the exported statement for the refresh circuit. -/
+by `Refreshes` with the exported statement for the refresh circuit. The reading's witness is
+valid for the circuit's kind, and past the base step the schedule advances. -/
 def Binds (kind : CircuitKind) (x : I.Pub) (w : I.Wit) : Prop :=
   R.scheme.Transition (R.read kind x w).1 (R.read kind x w).2 ∧
     R.outOf x = (R.read kind x w).2.x ∧
@@ -223,7 +237,11 @@ def Binds (kind : CircuitKind) (x : I.Pub) (w : I.Wit) : Prop :=
       | .light => R.Appends (R.read kind x w).1.running (R.read kind x w).2.runningNext
           (R.read kind x w).1.fresh
       | .refresh => R.Refreshes (R.read kind x w).1.running (R.read kind x w).2.runningNext
-          (R.read kind x w).1.fresh (R.exported x w))
+          (R.read kind x w).1.fresh (R.exported x w)) ∧
+    R.kindValid kind (R.read kind x w).1.zi (R.read kind x w).1.witness ∧
+    (0 < (R.read kind x w).1.iteration →
+      R.schedule (R.read kind x w).2.runningNext =
+        (R.schedule (R.read kind x w).1.running).advance R.cap)
 
 end IdealScheme
 
@@ -286,13 +304,13 @@ inductive IdealExtraction (T : Types) (I : IdealShape)
   | stuck
 
 /-- A result is valid for a claim with the state collisions `Col` when it is the witnesses of a
-valid run of the claim's length from `z_0` to `z_n`, two hash inputs that `Col` relates, or two
+run on the schedule of the claim's length from `z_0` to `z_n`, two hash inputs that `Col` relates, or two
 different inputs with one hash for the pending hash, the accumulator hash of a kind or the
 export hash of a kind. `stuck` is not valid. -/
 def IdealExtraction.Valid {P : Type} (R : IdealState T I)
     (Col : HashInput T → HashInput T → Prop) (c : Claim T P) : IdealExtraction T I → Prop
   | .history ws =>
-    ws.length = c.steps ∧ R.scheme.ValidRun c.z0 ws ∧ ws.foldl R.scheme.step c.z0 = c.zn
+    ws.length = c.steps ∧ R.ScheduledRun base c.z0 ws ∧ ws.foldl R.scheme.step c.z0 = c.zn
   | .state a b => Col a b
   | .pending a b => a ≠ b ∧ R.pendHash a = R.pendHash b
   | .accumulator kind a b => a ≠ b ∧ R.accHash kind a = R.accHash kind b

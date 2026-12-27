@@ -391,9 +391,17 @@ def extension : Scheme.Extension X.types (RState q) (RStmt q) where
   hash := R.stateHash
   decEq := hashInputDecEq (T := R.types)
 
-/-- **Variant R as a scheme of Construction 2**: the two-slot scheme with the side state. -/
+/-- **Variant R as a scheme of Construction 2**: the two-slot scheme whose refresh steps run no
+application (`schemeWithRest`), with the side state. -/
 def scheme : Scheme R.types :=
-  X.scheme.extend R.extension
+  X.schemeWithRest.extend R.extension
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- **A run of variant R on the schedule**: each light step's witness is valid for the
+application's block and each refresh step's witness is a rest (`LaneTwoSlotIVC.ScheduledRun`). -/
+def ScheduledRun (_ : X.VariantR K cp ν lam l₂ sp tq ρ) :
+    Schedule → X.shape.State → List X.shape.Witness → Prop :=
+  X.ScheduledRun
 
 omit [Fact (NonSquare q r)] [NeZero N] in
 /-- **What a light step binds**, from the running instance `U` and the fresh instance `u` it
@@ -428,11 +436,13 @@ def Refreshes (U U' : Running X.shape.Acc × RState q) (u : Fresh X.shape.Inst) 
       (some (U.2.exp.get U.1.schedule.previous, S)))
 
 /-- **What the step circuit of a kind binds** at an input and output of the augmented function:
-the augmented transition of variant R, and past the base step `Appends` for the light circuit
-and `Refreshes` with the proof's statement for the refresh circuit. It is the ideal step
-relation, and the part of the deployed one that names no certificate. -/
+the augmented transition of variant R, a witness valid for the circuit's kind (`kindValid`: the
+application's block for the light circuit, a rest for the refresh circuit), and past the base
+step `Appends` for the light circuit and `Refreshes` with the proof's statement for the refresh
+circuit. It is the ideal step relation, and the part of the deployed one that names no
+certificate. -/
 def Binds (kind : CircuitKind) (inp : Input R.types) (out : Output R.types) : Prop :=
-  R.scheme.Transition inp out ∧
+  R.scheme.Transition inp out ∧ X.kindValid kind inp.zi inp.witness ∧
     (0 < inp.iteration →
       match kind with
       | .light => R.Appends inp.running out.runningNext inp.fresh
@@ -614,6 +624,9 @@ abbrev shape : IdealShape :=
 state's digests, the schedule's `previous`, and a fresh instance's public input. -/
 def state : IdealState R.types R.shape where
   scheme := R.scheme
+  cap := X.cap
+  schedule U := U.1.schedule
+  kindValid := X.kindValid
   pendHash := R.pendHash
   accHash := R.accHash
   expHash := R.expHash
@@ -624,6 +637,8 @@ def state : IdealState R.types R.shape where
   pub := pub
   outOf := outOf
   out_pub _ := funext fun _ => (ofZ_toZ _).symm
+  previous_schedule _ := rfl
+  schedule_default := rfl
 
 omit [Fact (NonSquare q r)] [NeZero N] in
 /-- The assignment of a step circuit of `kind` with the public input `x` and the witness `w` of
@@ -671,14 +686,14 @@ def IdealAccepts (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (bound : Ci
   Protocols.IVC.IdealAccepts R.state (fun n U p => X.finalCheck n U.1 p) O bound q claim ∧
     ∀ p, claim.proof = some p → ∀ kind, (p.decider.2.pending kind).length ≤ X.cap
 
-/-- **What the ideal scheme's extractor may return for a claim**: the witnesses of a valid run
-of the claim's length from `z_0` to `z_n`, or a collision of a fixed sponge hash on two
+/-- **What the ideal scheme's extractor may return for a claim**: the witnesses of a run on the
+schedule of the claim's length from `z_0` to `z_n`, or a collision of a fixed sponge hash on two
 different lists of elements: a `SpongeCollision` of the state hash between inputs in range, or
 a `Duplex.HashCollision` of the pending sponge, of a kind's accumulator sponge or of the export
 sponge. `stuck` is not valid. -/
 def IdealValid {P : Type} (c : Claim R.types P) : IdealExtraction R.types R.shape → Prop
   | .history ws =>
-    ws.length = c.steps ∧ R.scheme.ValidRun c.z0 ws ∧ ws.foldl R.scheme.step c.z0 = c.zn
+    ws.length = c.steps ∧ R.ScheduledRun base c.z0 ws ∧ ws.foldl R.scheme.step c.z0 = c.zn
   | .state a b => R.SpongeCollision a b
   | .pending a b => Duplex.HashCollision X.sponge R.pendTag 4 (R.pendInput a) (R.pendInput b)
   | .accumulator kind a b =>
@@ -687,9 +702,12 @@ def IdealValid {P : Type} (c : Claim R.types P) : IdealExtraction R.types R.shap
     Duplex.HashCollision X.sponge R.expTag 4 (R.expInput kind a) (R.expInput kind b)
   | .stuck => False
 
-/-- An extraction is the witnesses of a valid run of the claim's length from `z_0` to `z_n`. -/
+/-- **An extraction is the witnesses of a run on the schedule of the claim's length from `z_0`
+to `z_n`.** Its light steps are a valid run of the application from `z_0` to `z_n`, of the
+claim's `n` steps less the `refreshCount X.cap base n` refresh steps of the schedule
+(`isHistory_application`). -/
 def IsHistory {P : Type} (c : Claim R.types P) (e : IdealExtraction R.types R.shape) : Prop :=
-  ∃ ws, e = .history ws ∧ ws.length = c.steps ∧ R.scheme.ValidRun c.z0 ws ∧
+  ∃ ws, e = .history ws ∧ ws.length = c.steps ∧ R.ScheduledRun base c.z0 ws ∧
     ws.foldl R.scheme.step c.z0 = c.zn
 
 /-- An extraction is a collision of a fixed sponge hash: any valid extraction that is not a

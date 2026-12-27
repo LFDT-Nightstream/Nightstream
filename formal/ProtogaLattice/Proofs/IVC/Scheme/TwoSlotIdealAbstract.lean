@@ -263,7 +263,8 @@ certificate's new accumulator into satisfying witnesses of its public inputs and
 its old accumulator, and let `Col` hold of every mismatch of the state hash at a running
 instance with `G`. From step `i ≤ n` at a running instance with `G`, a position with
 `IdealWalk.Inv` whose next public input carries `hash(vk, i, z_0, z_i, U)`, and witnesses `ws`
-a valid run from `z_i` to the claim's `z_n`, the walk's result is valid for the claim. -/
+a run on the schedule from `z_i` to the claim's `z_n`, whose first step writes the schedule
+after `U`'s, the walk's result is valid for the claim. -/
 theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T → Prop)
     (G : T.Running → Prop) (hbind : ∀ kind x w, Sat kind x w → R.Binds kind x w)
     (hext : ∀ kind C W, Good kind C → Rel kind (I.new kind C) W →
@@ -280,17 +281,20 @@ theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T
       i ≤ c.steps → G U →
       (0 < i → ∃ y, IdealWalk.Inv R Sat Rel Good U y s ∧
         R.outOf y = R.scheme.hash ⟨R.scheme.key, i, c.z0, zi, U⟩) →
-      (i = 0 → zi = c.z0) → ws.length + i = c.steps → R.scheme.ValidRun zi ws →
+      (i = 0 → zi = c.z0 ∧ R.ScheduledRun base zi ws) → ws.length + i = c.steps →
+      (0 < i → R.ScheduledRun ((R.schedule U).advance R.cap) zi ws) →
       ws.foldl R.scheme.step zi = c.zn →
       (R.walk ext i c.z0 zi U s ws).Valid R.toIdealState Col c
-  | 0, zi, U, s, ws, _, _, _, base, count, run, ends => by
-    rw [base rfl] at run ends
+  | 0, zi, U, s, ws, _, _, _, base, count, _, ends => by
+    obtain ⟨start, run⟩ := base rfl
+    rw [start] at run ends
     exact ⟨by simpa using count, run, ends⟩
   | i + 1, zi, U, s, ws, le, hG, inv, _, count, run, ends => by
+    have run := run (Nat.succ_pos i)
     obtain ⟨y, inv, hout⟩ := inv (Nat.succ_pos i)
     obtain ⟨w, hlast, hdrop⟩ := inv.top
     have hsat : Sat (R.previous U) y w := inv.sat _ _ (List.mem_of_getLast? hlast)
-    obtain ⟨⟨valid, next, hashed, cases⟩, hox, hb⟩ := hbind _ _ _ hsat
+    obtain ⟨⟨valid, next, hashed, cases⟩, hox, hb, kind, advances⟩ := hbind _ _ _ hsat
     unfold walk
     rw [hlast]
     simp only
@@ -299,10 +303,18 @@ theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T
       have index : (R.read (R.previous U) y w).1.iteration + 1 = i + 1 :=
         congrArg HashInput.iteration same
       have current : (R.read (R.previous U) y w).2.zNext = zi := congrArg HashInput.current same
-      rcases cases with ⟨-, first, -⟩ | ⟨later, -, -⟩
+      have running : (R.read (R.previous U) y w).2.runningNext = U :=
+        congrArg HashInput.running same
+      rcases cases with ⟨-, first, default⟩ | ⟨later, -, -⟩
       · refine ⟨by simp only [List.length_cons]; omega, ?_, ?_⟩
-        · rw [← start, ← first]
-          exact ⟨valid, by rw [← next, current]; exact run⟩
+        · have based : R.schedule U = base := by rw [← running, default, R.schedule_default]
+          rw [based] at run
+          have kind' : R.kindValid base.previous (R.read (R.previous U) y w).1.zi
+              (R.read (R.previous U) y w).1.witness := by
+            rw [← based, ← R.previous_schedule]
+            exact kind
+          rw [← start, ← first]
+          exact ⟨kind', by rw [← next, current]; exact run⟩
         · rw [← start, ← first, List.foldl_cons, ← next, current]
           exact ends
       · omega
@@ -317,6 +329,14 @@ theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T
       · omega
       have hb' := hb later
       rw [running] at hb'
+      have advanced := advances later
+      rw [running] at advanced
+      rw [advanced] at run
+      have kind' : R.kindValid
+          ((R.schedule (R.read (R.previous U) y w).1.running).advance R.cap).previous
+          (R.read (R.previous U) y w).1.zi (R.read (R.previous U) y w).1.witness := by
+        rw [← advanced, ← R.previous_schedule]
+        exact kind
       have stepped := R.back_inv (ext := ext) hext
         (s := ⟨Function.update s.queue (R.previous U) (s.queue (R.previous U)).dropLast, s.acc,
           s.exports⟩)
@@ -339,7 +359,7 @@ theorem walk_valid {P : Type} (c : Claim T P) (Col : HashInput T → HashInput T
       | inr s' =>
         refine walk_valid c Col G hbind hext good col i _ _ s' _ (by omega) (good _ _ _ hsat)
           (fun _ => ⟨_, stepped, ?_⟩) (fun h => absurd h zero)
-          (by simp only [List.length_cons]; omega) ⟨valid, ?_⟩ ?_
+          (by simp only [List.length_cons]; omega) (fun _ => ⟨kind', ?_⟩) ?_
         · rw [← R.out_pub, carried, Input.prior, key, start,
             show (R.read (R.previous U) y w).1.iteration = i by omega]
         · rw [← next, current]
@@ -468,7 +488,7 @@ theorem extraction_valid {P : Type} {decide : ℕ → T.Running → P × IdealFi
     obtain ⟨positive, out, -⟩ := accepted
     exact R.walk_valid c Col G hbind hext good col c.steps c.zn p.running _ [] le_rfl hG
       (fun _ => ⟨_, R.start_inv hext hopen hC hL, by rw [← R.out_pub, out]⟩)
-      (fun zero => absurd zero (by omega)) (by simp) trivial rfl
+      (fun zero => absurd zero (by omega)) (by simp) (fun _ => trivial) rfl
 
 end IdealScheme
 

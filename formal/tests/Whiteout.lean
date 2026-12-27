@@ -1,4 +1,5 @@
 import tests.Meta.AxiomAudit
+import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.Checkpoint
 import tests.Whiteout.DrawBudget
@@ -6,7 +7,6 @@ import tests.Whiteout.HistoryPrivacy
 import tests.Whiteout.Labels
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
-import tests.Whiteout.Receipt
 
 #audit_axioms Whiteout.Adapter.checked_iff
 #audit_axioms Whiteout.Adapter.prepare_iff
@@ -66,7 +66,9 @@ import tests.Whiteout.Receipt
 #audit_axioms Whiteout.Envelope.shared_copy
 #audit_axioms Whiteout.Execution.Certificate.valid
 #audit_axioms Whiteout.Execution.application
+#audit_axioms Whiteout.Execution.bridge_accepts
 #audit_axioms Whiteout.Execution.complete
+#audit_axioms Whiteout.Execution.correspondence
 #audit_axioms Whiteout.Execution.extracted
 #audit_axioms Whiteout.Execution.honest_response
 #audit_axioms Whiteout.Execution.inputs_eq

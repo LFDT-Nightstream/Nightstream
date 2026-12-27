@@ -61,13 +61,13 @@ local notation "Q" => Params.v1Modulus
 def V1RCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
         rProveAt 10 ten_children params seed circuits B T (rLaysTen spans) words lat z0 ωs⟩
 
@@ -76,7 +76,7 @@ theorem v1RCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T : V1
   fun circuits B spans words fits lat z0 ωs valid short =>
     rCompleteExplicit_at 10 ten_children params seed circuits B T words Params.TwoSlot.fits_ten
       (rDeployed_refresh_ten params seed circuits B T).2
-      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits
+      (rDeployed_refresh_ten params seed circuits B T).1 rRestFits_ten.1 spans fits
       lat z0 ωs valid short
 
 /-- **Completeness of deployed variant R with 10 children on Poseidon2, for the honest prover as a
@@ -105,14 +105,14 @@ theorem v1RCompleteExplicitTen : V1RCompleteExplicitTen := fun _ _ =>
 def V1RIdealCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 332901 350616 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     ∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (lat : ∀ kind, X.Layout kind)
       (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       ∀ bound : CircuitKind → ℕ,
         (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
         R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
@@ -124,7 +124,7 @@ theorem v1RIdealCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T
   fun circuits B spans words fits O lat z0 ωs valid short bound hbound =>
     rIdealCompleteExplicit_at 10 ten_children params seed circuits B T words
       Params.TwoSlot.fits_ten (rIdeal_refresh_ten params seed circuits B T).2
-      (rIdeal_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits O
+      (rIdeal_refresh_ten params seed circuits B T).1 rIdealRestFits_ten spans fits O
       lat z0 ωs valid short bound hbound
 
 /-- **The ideal final verifier of variant R with 10 children accepts the honest prover as a
@@ -150,7 +150,7 @@ theorem v1RIdealCompleteExplicitTen : V1RIdealCompleteExplicitTen := fun _ _ =>
 /-- The statement of `V1RIdealExplicitNonVacuousTen` at a parameter list, a seed and any five tags.
 -/
 def V1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
-  RStepFits 332901 350616 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
       (n : ℕ), n ≤ 65 * 2 ^ 49 →
@@ -161,7 +161,7 @@ def V1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T :
         (rIdealSides 10 params seed circuits chainApp.block T)
         (rIdealLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.IdealAccepts O (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveIdealAt 10 ten_children params seed circuits chainApp.block T
               (rIdealLaysTen chainApp.block.fields) words O lat z0 ωs⟩ ∧
@@ -171,11 +171,11 @@ def V1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T :
 
 theorem v1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RIdealExplicitNonVacuousTenAt params seed T :=
-  ⟨rIdealFits_chain_ten, fun circuits words O _ hn =>
+  ⟨rStepFits_chain.1, fun circuits words O _ hn =>
     rIdealExplicitNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
       words T rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
       (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain_ten O hn⟩
+      rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RIdealCompleteExplicitTen` hold together and its conclusion is not
 empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
@@ -203,7 +203,7 @@ theorem v1RIdealExplicitNonVacuousTen : V1RIdealExplicitNonVacuousTen := fun _ _
 tags. -/
 def V1RCompleteExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     Prop :=
-  RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (n : ℕ), n < Q →
       let X := rSteps 10 ten_children params seed circuits chainApp.block T
@@ -213,18 +213,18 @@ def V1RCompleteExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (
         (rSideGadgets 10 params seed circuits chainApp.block T)
         (rLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             rProveAt 10 ten_children params seed circuits chainApp.block T
               (rLaysTen chainApp.block.fields) words lat z0 ωs⟩
 
 theorem v1RCompleteExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RCompleteExplicitNonVacuousTenAt params seed T :=
-  ⟨rStepFits_chain_ten.1, fun circuits words _ hn =>
+  ⟨rStepFits_chain.1, fun circuits words _ hn =>
     rCompleteExplicitNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
       words T rfl rfl (rDeployed_refresh_ten params seed circuits chainApp.block T).2
       (rDeployed_refresh_ten params seed circuits chainApp.block T).1 (by norm_num)
-      (by norm_num) rStepFits_chain_ten.1 hn⟩
+      (by norm_num) rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RCompleteExplicitTen` hold together and its conclusion is not empty.**
 The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
@@ -253,7 +253,7 @@ def V1RIdealHonestTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : P
       (rIdealSides 10 params seed circuits chainApp.block T)
       (rIdealLaysTen chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧ 6644395846137 < 2 ^ 43 ∧
+      ωs.length = 66 ∧ R.ScheduledRun base z0 ωs ∧ 6644395846137 < 2 ^ 43 ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
@@ -273,7 +273,7 @@ theorem v1RIdealHonestTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
     rIdealHonest_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
       rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
       (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain_ten
+      rStepFits_chain.1
 
 /-- **An adversary of `V1RIdealSoundTen` within its query bound whose claim the ideal final verifier
 accepts on every permutation.** For every base list, seed, circuits and lane words, at the deployed
@@ -316,7 +316,7 @@ def V1RIdealHonestExtractsTenAt (params : List ℕ) (seed : List UInt8) (T : V1T
     let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
       (rIdealLaysTen chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧
+      ωs.length = 66 ∧ R.ScheduledRun base z0 ωs ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
@@ -346,7 +346,7 @@ theorem v1RIdealHonestExtractsTenAt (params : List ℕ) (seed : List UInt8) (T :
     rIdealHonestExtracts_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
       rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
       (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain_ten
+      rStepFits_chain.1
 
 /-- **`V1RIdealSoundTen` at the honest adversary: on all but a `2^-54` share of the permutations the
 extractor returns a valid run or a collision of a fixed sponge, and the verifier accepts on all of
@@ -393,8 +393,8 @@ def V1RIdealHonestRunTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) 
     let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
       (rIdealLaysTen chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧
-      (∀ ws : List X.shape.Witness, ws.length = 66 → R.scheme.ValidRun z0 ws → ws = ωs) ∧
+      ωs.length = 66 ∧ R.ScheduledRun base z0 ωs ∧
+      (∀ ws : List X.shape.Witness, ws.length = 66 → R.ScheduledRun base z0 ws → ws = ωs) ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
@@ -426,7 +426,7 @@ theorem v1RIdealHonestRunTenAt (params : List ℕ) (seed : List UInt8) (T : V1Ta
     rIdealHonestRun_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
       rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
       (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain_ten
+      rStepFits_chain.1
 
 /-- **`V1RIdealSoundTen` at the honest adversary: the extractor returns the honest run itself, or a
 collision of a fixed sponge, on all but a `2^-54` share of the permutations.** For every base

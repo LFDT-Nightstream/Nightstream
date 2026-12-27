@@ -83,27 +83,18 @@ theorem rTen_growth :
   norm_num
 
 /-- The span layouts of the deployed circuits with 10 children: the light kind's from column
-126,071 and the refresh kind's from column 1,465,654. -/
+126,071 with the block's spans, and the refresh kind's from column 1,465,654 with none. -/
 def rLaysTen (spans : List Span) : Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
   rSpanLays 126071 1465654 spans
 
-/-- **The reference block fits the deployed refresh circuit with 10 children**, and so the light
-one: a Poseidon2 hash chain of 150 own columns and 154 rows on `field` spans, from row 1,392,643
-and column 1,465,654. With it the refresh circuit takes 939,031 of the key's `2^20` ring
-elements, 12,689 more than with 9 children. -/
-theorem rStepFits_chain_ten :
-    RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
-      spanElements 64 41 1465654 chainApp.block.fields = 939031 ∧
-      926342 + 12689 = 939031 := by
-  have hcount : spanLanes 41 chainApp.block.fields = 41 * 150 := by
-    rw [spanLanes, Block.fields, chainApp_block_sized.1, List.count_replicate,
-      List.count_replicate]
-    decide
-  unfold RStepFits spanElements
-  rw [chainApp_block_sized.1, chainApp_block_sized.2, Block.length_fields,
-    chainApp_block_sized.1, hcount]
-  exact ⟨⟨by norm_num, by norm_num, rfl, by norm_num, chainApp.block.fitsSpans_fields⟩,
-    by norm_num, by norm_num⟩
+/-- **The deployed refresh circuit with 10 children holds the rest block** and takes 938,934 of
+the key's `2^20` ring elements, 12,688 more than with 9 children. The reference block fits the
+light circuit, which is the same at both counts (`rStepFits_chain`). -/
+theorem rRestFits_ten :
+    RRestFits 1392635 1465645 ∧ spanElements 64 41 1465654 [] = 938934 ∧
+      926246 + 12688 = 938934 := by
+  unfold RRestFits spanElements spanLanes
+  exact ⟨⟨by norm_num, by norm_num, by decide⟩, by decide, by norm_num⟩
 
 /-! ## The step circuits with 10 children -/
 
@@ -111,7 +102,7 @@ theorem rStepFits_chain_ten :
 def RDeployedSoundTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1392643 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ kind, (rScheme 10 ten_children params seed circuits B T
         (rSideGadgets 10 params seed circuits B T) lays words).StepSound kind
       (rDeployedLayout 10 ten_children params seed circuits B T lays words kind)
@@ -148,7 +139,7 @@ theorem rDeployedSoundTen : RDeployedSoundTen := fun _ _ =>
 def RDeployedCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
+    RStepFits 120278 126071 B spans →
     ∀ kind, (rScheme 10 ten_children params seed circuits B T
         (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words).StepComplete kind
       (rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words kind)
@@ -161,7 +152,7 @@ theorem rDeployedCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Ta
   fun circuits B spans words fits kind =>
     rDeployed_complete 10 ten_children params seed circuits B T
       (rDeployed_refresh_ten params seed circuits B T).2
-      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans words
+      (rDeployed_refresh_ten params seed circuits B T).1 rRestFits_ten.1 spans words
       fits kind
 
 /-- **Both deployed step circuits of variant R with 10 children are complete for their
@@ -187,14 +178,14 @@ theorem rDeployedCompleteTen : RDeployedCompleteTen := fun _ _ =>
 def V1RCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let lay := rDeployedLayout 10 ten_children params seed circuits B T (rLaysTen spans) words
     (∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
         R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
           (Duplex.poseidonZ Q) z0 ωs⟩) ∧
@@ -255,9 +246,9 @@ def V1RBridgeTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :
             (∀ kind, ∀ C ∈ E kind, R.Verified (Duplex.poseidonZ Q) kind C) ∧
             ∀ kind, chainDigest (R.expHash kind) ((E kind).map R.stmt) =
               p.running.2.exp.get kind) ∧
-      (RStepFits 1392643 1465654 B spans →
+      (RStepFits 120278 126071 B spans →
         ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-          R.scheme.ValidRun z0 ωs → ωs.length < Q →
+          R.ScheduledRun base z0 ωs → ωs.length < Q →
           ∀ bound : CircuitKind → ℕ,
             (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
             R.IdealAccepts (Duplex.poseidonZ Q) bound ⟨ωs.length, z0,
@@ -305,7 +296,7 @@ theorem v1RBridgeTen : V1RBridgeTen := fun _ _ =>
 
 /-- The statement of `V1RCompleteNonVacuousTen` at a parameter list, a seed and any five tags. -/
 def V1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
-  RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (n : ℕ), n < Q →
       let X := rSteps 10 ten_children params seed circuits chainApp.block T
@@ -317,20 +308,20 @@ def V1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Ta
       let lay := rDeployedLayout 10 ten_children params seed circuits chainApp.block T
         (rLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
               (Duplex.poseidonZ Q) z0 ωs⟩
 
 theorem v1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RCompleteNonVacuousTenAt params seed T := by
-  refine ⟨rStepFits_chain_ten.1, fun circuits words n hn => ?_⟩
-  obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
+  refine ⟨rStepFits_chain.1, fun circuits words n hn => ?_⟩
+  obtain ⟨ωs, hlen, hrun⟩ := exists_runOnSchedule
     (rScheme 10 ten_children params seed circuits chainApp.block T
       (rSideGadgets 10 params seed circuits chainApp.block T) (rLaysTen chainApp.block.fields)
-      words).scheme chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
+      words) chainApp.witness (fun z => (chainApp.block_complete z).1) n fun _ => 0
   have h := fun lat => (v1RCompleteTenAt params seed T circuits chainApp.block chainApp.block.fields words
-    rStepFits_chain_ten.1).1
+    rStepFits_chain.1).1
     lat (fun _ => 0) ωs hrun
     (hlen ▸ hn)
   exact ⟨_, ωs, hlen, hrun, h⟩
@@ -355,7 +346,7 @@ end ProtogaLattice.Tests.TwoSlotRTen
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployed_refresh_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rTen_growth
-#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rStepFits_chain_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rRestFits_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedSoundTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedSoundTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRTen.rDeployedCompleteTenAt

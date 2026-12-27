@@ -100,7 +100,7 @@ Poseidon2, and the output of `E` is neither
 
 The proposition has none of the seven hypotheses of
 `OpenSecurity.two_slot_recursion_transfer`. `v1RTransferPremises` proves the seven at this
-instance for every block that fits, `1374051 + B.rows.length ≤ 2^26`, and no theorem proves them
+instance for every block that fits, `120278 + B.rows.length ≤ 2^26`, and no theorem proves them
 for a block that does not. Nothing proves the proposition for an `ε` below one. -/
 def V1RDeployedKnowledgeSound
     (claim : ∀ seed, Encoding (Claim (𝐑 seed).types
@@ -113,7 +113,7 @@ def V1RDeployedKnowledgeSound
           (𝐑 seed).RAccepts (Duplex.poseidonZ Q) c ∧
           ¬ ((∃ ws : List (Fin (𝐗 seed).ww → Fin Q),
               extracted = seedBits (Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
-                ws.length = c.steps ∧ (𝐑 seed).scheme.ValidRun c.z0 ws ∧
+                ws.length = c.steps ∧ (𝐑 seed).ScheduledRun base c.z0 ws ∧
                 ws.foldl (𝐑 seed).scheme.step c.z0 = c.zn) ∨
             ∃ a b : List (Fin Q), extracted = seedBits (Duplex.bytesOfElems (a ++ b)) ∧
               a.length = b.length ∧
@@ -163,7 +163,7 @@ prove the proposition, and no theorem assumes the proposition. -/
 def V1RTransferPremises : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     (∀ seed, (v1Instance base circuits B lays words seed).params =
       base ++ seed.map UInt8.toNat) ∧
     (∀ seed, 0 < (v1Instance base circuits B lays words seed).w) ∧
@@ -206,7 +206,7 @@ either. -/
 def V1RTransferGives : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (claim : ∀ seed, Encoding (Claim (v1Scheme base circuits B lays words seed).types
         (Slots (v1Instance base circuits B lays words seed).shape.AccWitness ×
           (v1Scheme base circuits B lays words seed).Final)))

@@ -231,7 +231,7 @@ theorem rScheme_directEarlyWith (fits : limit children Params.TwoSlot.cap ≤ di
     (hlay : ∀ kind, (𝐑).StepCompleteWith kind (fun C => lay C kind) ((𝐑).Verified O))
     (hD : ∀ k, (𝐑).Verified O k (D k))
     (z0 : (𝐒).shape.State) (ω : (𝐒).shape.Witness) (ωs : List (𝐒).shape.Witness)
-    (valid : (𝐑).scheme.ValidRun z0 (ω :: ωs)) (early : ωs.length ≤ 64) :
+    (valid : (𝐑).ScheduledRun base z0 (ω :: ωs)) (early : ωs.length ≤ 64) :
     ∃ p, (𝐑).proveDirectWith (rSpot tags) ((𝐒).prover lat) ((𝐑).honestCertifier O rStepCode)
         lay D O z0 (ω :: ωs) = some p ∧
       p.running.1.schedule.previous = .light ∧ (∀ kind, p.close.acc kind = none) ∧
@@ -303,8 +303,8 @@ theorem rRegisterSetup_honest (fitsK : limit children Params.TwoSlot.cap ≤ dig
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T)
       (rSideGadgets children params seed circuits B T .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span)
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans)
+    (rest : RRestFits rows fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
     (lat : ∀ kind, (rSteps children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T)
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Layout kind)
@@ -319,7 +319,7 @@ theorem rRegisterSetup_honest (fitsK : limit children Params.TwoSlot.cap ≤ dig
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
     (valid : (rScheme children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T)
-      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.ValidRun z0 (ω :: ωs))
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).ScheduledRun base z0 (ω :: ωs))
     (s : RegisterShape) (early : ωs.length ≤ s.cap) :
     RegisterAcceptsRun children hK params seed circuits B T
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words tags lat z0 (ω :: ωs) s := by
@@ -329,11 +329,11 @@ theorem rRegisterSetup_honest (fitsK : limit children Params.TwoSlot.cap ≤ dig
     simp only [List.length_cons]
     omega
   have accepts := rDirectComplete_at children hK params seed circuits B T words tags fitsK
-    hrows hend hle hfin spans fits lat z0 (ω :: ωs) valid short
+    hrows hend rest spans fits lat z0 (ω :: ωs) valid short
   obtain ⟨p, proof, light, absent, pending, none, same, last⟩ :=
     rScheme_directEarlyWith children hK params seed circuits B T _
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words tags fitsK (Duplex.poseidonZ Q) lat _ _
-      (rDeployed_complete_with children hK params seed circuits B T hrows hend hle hfin spans
+      (rDeployed_complete_with children hK params seed circuits B T hrows hend rest spans
         words fits)
       (rBaseCert_verified children hK params seed circuits B T _
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (Duplex.poseidonZ Q))
@@ -397,13 +397,13 @@ def V1RDirectCloseSetupHonestAt (params : List ℕ) (seed : List UInt8) (T : V1T
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1374051 1445848 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words
     let R := rScheme 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ω : X.shape.Witness)
-      (ωs : List X.shape.Witness), R.scheme.ValidRun z0 (ω :: ωs) →
+      (ωs : List X.shape.Witness), R.ScheduledRun base z0 (ω :: ωs) →
       ∀ s : RegisterShape, ωs.length ≤ s.cap →
         RegisterAcceptsRun 9 nine_children params seed circuits B T (rLays spans) words params
           lat z0 (ω :: ωs) s
@@ -413,7 +413,7 @@ theorem v1RDirectCloseSetupHonestAt (params : List ℕ) (seed : List UInt8) (T :
   fun circuits B spans words fits lat z0 ω ωs valid s early =>
     rRegisterSetup_honest 9 nine_children params seed circuits B T words params
       Params.TwoSlot.fits_nine (rDeployed_refresh params seed circuits B T).2
-      (rDeployed_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits
+      (rDeployed_refresh params seed circuits B T).1 rRestFits_nine.1 spans fits
       lat z0 ω ωs valid s early
 
 /-- **The game on the constructed setup accepts the honest prover of a run before its first
@@ -447,13 +447,13 @@ def V1RDirectCloseSetupHonestTenAt (params : List ℕ) (seed : List UInt8) (T : 
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ω : X.shape.Witness)
-      (ωs : List X.shape.Witness), R.scheme.ValidRun z0 (ω :: ωs) →
+      (ωs : List X.shape.Witness), R.ScheduledRun base z0 (ω :: ωs) →
       ∀ s : RegisterShape, ωs.length ≤ s.cap →
         RegisterAcceptsRun 10 ten_children params seed circuits B T (rLaysTen spans) words params
           lat z0 (ω :: ωs) s
@@ -463,7 +463,7 @@ theorem v1RDirectCloseSetupHonestTenAt (params : List ℕ) (seed : List UInt8) (
   fun circuits B spans words fits lat z0 ω ωs valid s early =>
     rRegisterSetup_honest 10 ten_children params seed circuits B T words params
       Params.TwoSlot.fits_ten (rDeployed_refresh_ten params seed circuits B T).2
-      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits
+      (rDeployed_refresh_ten params seed circuits B T).1 rRestFits_ten.1 spans fits
       lat z0 ω ωs valid s early
 
 /-- **The same with 10 children**, for a block that fits from row 1,392,643 and column
@@ -478,7 +478,7 @@ theorem v1RDirectCloseSetupHonestTen : V1RDirectCloseSetupHonestTen := fun _ _ =
 any five tags. -/
 def V1RDirectCloseSetupNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     Prop :=
-  RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (n : ℕ), 0 < n → n ≤ 65 →
       let X := rSteps 9 nine_children params seed circuits chainApp.block T
@@ -488,7 +488,7 @@ def V1RDirectCloseSetupNonVacuousAt (params : List ℕ) (seed : List UInt8) (T :
         (rSideGadgets 9 params seed circuits chainApp.block T)
         (rLays chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧
           ∀ (lat : ∀ kind, X.Layout kind) (s : RegisterShape), n ≤ s.cap + 1 →
             RegisterAcceptsRun 9 nine_children params seed circuits chainApp.block T
               (rLays chainApp.block.fields) words params lat z0 ωs s
@@ -497,7 +497,7 @@ theorem v1RDirectCloseSetupNonVacuousAt (params : List ℕ) (seed : List UInt8)
     (T : V1Tags) : V1RDirectCloseSetupNonVacuousAt params seed T := by
   refine ⟨rStepFits_chain.1, fun circuits words n positive early => ?_⟩
   intro X R
-  obtain ⟨ωs, length, run⟩ := exists_validRun R.scheme chainApp.witness
+  obtain ⟨ωs, length, run⟩ := exists_runOnSchedule R chainApp.witness
     (fun z => (chainApp.block_complete z).1) n fun _ => 0
   refine ⟨fun _ => 0, ωs, length, run, fun lat s places => ?_⟩
   rcases ωs with _ | ⟨ω, ωs⟩
@@ -525,7 +525,7 @@ theorem v1RDirectCloseSetupNonVacuous : V1RDirectCloseSetupNonVacuous := fun _ _
 any five tags. -/
 def V1RDirectCloseSetupNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     Prop :=
-  RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (n : ℕ), 0 < n → n ≤ 65 →
       let X := rSteps 10 ten_children params seed circuits chainApp.block T
@@ -535,22 +535,22 @@ def V1RDirectCloseSetupNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (
         (rSideGadgets 10 params seed circuits chainApp.block T)
         (rLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧
           ∀ (lat : ∀ kind, X.Layout kind) (s : RegisterShape), n ≤ s.cap + 1 →
             RegisterAcceptsRun 10 ten_children params seed circuits chainApp.block T
               (rLaysTen chainApp.block.fields) words params lat z0 ωs s
 
 theorem v1RDirectCloseSetupNonVacuousTenAt (params : List ℕ) (seed : List UInt8)
     (T : V1Tags) : V1RDirectCloseSetupNonVacuousTenAt params seed T := by
-  refine ⟨rStepFits_chain_ten.1, fun circuits words n positive early => ?_⟩
+  refine ⟨rStepFits_chain.1, fun circuits words n positive early => ?_⟩
   intro X R
-  obtain ⟨ωs, length, run⟩ := exists_validRun R.scheme chainApp.witness
+  obtain ⟨ωs, length, run⟩ := exists_runOnSchedule R chainApp.witness
     (fun z => (chainApp.block_complete z).1) n fun _ => 0
   refine ⟨fun _ => 0, ωs, length, run, fun lat s places => ?_⟩
   rcases ωs with _ | ⟨ω, ωs⟩
   · exact absurd length (by simp only [List.length_nil]; omega)
   · exact v1RDirectCloseSetupHonestTenAt params seed T circuits chainApp.block
-      chainApp.block.fields words rStepFits_chain_ten.1 lat _ ω ωs run s
+      chainApp.block.fields words rStepFits_chain.1 lat _ ω ωs run s
       (by simp only [List.length_cons] at length; omega)
 
 /-- **The same with 10 children.** -/

@@ -216,7 +216,7 @@ positions are the sponge's over the whole message; `V1RDirectCloseCoin` of
 def V1RDirectCloseCompressionDeployed : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (claim : ∀ seed, Encoding
         ((v1Scheme base circuits B lays words seed).DirectCloseClaim (v1Deciders base seed)))
       (depth : ℕ) (attackCost extractCost : MachineProfile) (εTransfer : ℚ),

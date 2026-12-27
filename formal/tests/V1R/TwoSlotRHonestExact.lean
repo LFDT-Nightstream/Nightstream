@@ -82,13 +82,13 @@ theorem rIdealHonestExact_at
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh)).length = rows)
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin)
+    (rest : RRestFits rows fin)
     (fits : RStepFits row col chainApp.block chainApp.block.fields) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let L := rIdealLayout children hK params seed circuits chainApp.block T 𝐋 words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧
+      ωs.length = 66 ∧ R.ScheduledRun base z0 ωs ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
@@ -111,7 +111,7 @@ theorem rIdealHonestExact_at
   subst hrow hcol
   intro X R L
   obtain ⟨z0, ωs, hlen, hrun, -⟩ := rIdealExplicitNonVacuous_at children hK fitsK params
-    seed circuits words T rfl rfl hrows hend hle hfin fits id (n := 66) (by norm_num)
+    seed circuits words T rfl rfl hrows hend rest fits id (n := 66) (by norm_num)
   obtain _ | ⟨ω, ωs⟩ := ωs
   · simp at hlen
   refine ⟨z0, ω :: ωs, hlen, hrun, fun lat => ?_⟩
@@ -132,8 +132,6 @@ theorem rIdealHonestExact_at
     rw [Params.nega64ChallengeSet_T]
     exact le_refl 128
   have hl := rIdeal_light children hK params seed circuits chainApp.block T
-  have fitsL : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields :=
-    fits.mono (by omega) (by omega)
   have hread : ∀ kind, R.StepReadsWith kind
       (fun C => rIdealLayoutWith children hK params seed circuits chainApp.block T 𝐅 words C
         kind) (L kind) := fun kind => by
@@ -143,12 +141,12 @@ theorem rIdealHonestExact_at
       cap_lt (rCompiled_towerCoords rBaseSystem T) kind ?_ ?_ _
     · cases kind
       · exact le_of_eq_of_le
-          (congrArg (fun n => 4 + 4 + n + chainApp.block.rows.length) hl.2) fitsL.1
+          (congrArg (fun n => 4 + 4 + n + chainApp.block.rows.length) hl.2) fits.1
       · exact le_of_eq_of_le
           (congrArg (fun n => 4 + 4 + n + chainApp.block.rows.length) hrows) fits.1
     · cases kind
       · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + chainApp.block.k) hl.1)
-          fitsL.2.1
+          fits.2.1
       · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + chainApp.block.k) hend)
           fits.2.1
   have hdist : HasDist (rStepCode.words : Set (Fin (2 ^ 25) → ZMod Q)) (2 ^ 25 - 2 ^ 21 + 1) := by
@@ -173,8 +171,7 @@ theorem rIdealHonestExact_at
     cases kind <;> decide
   have h := R.ideal_honest_explicit (rd := L) (roots := rRoots T) hq h5 le_rfl (le_refl 2)
     Params.nega64ChallengeSet hC hT le_rfl fitsK lat
-    (rIdealStep_complete_with children hK params seed circuits chainApp.block T hrows hend hle
-      hfin chainApp.block.fields words fits)
+    (rIdealStep_complete_with children hK params seed circuits chainApp.block T hrows hend rest chainApp.block.fields words fits)
     (rSteps_compiles children hK params seed circuits chainApp.block T _ 𝐅 words)
     (fun _ => rfl)
     (fun kind =>
@@ -219,7 +216,7 @@ def V1RIdealHonestExactAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     let L := rIdealLayout 9 nine_children params seed circuits chainApp.block T
       (rIdealLays chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧
+      ωs.length = 66 ∧ R.ScheduledRun base z0 ωs ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
@@ -248,7 +245,7 @@ theorem v1RIdealHonestExactAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
     rIdealHonestExact_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits words T
       rfl rfl (rIdeal_refresh params seed circuits chainApp.block T).2
       (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain
+      rStepFits_chain.1
 
 /-- **`V1RIdealSound` at an honest adversary: the extractor returns the honest run itself on all
 but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words,
@@ -304,7 +301,7 @@ def V1RIdealHonestExactTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags
     let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
       (rIdealLaysTen chainApp.block.fields) words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      ωs.length = 66 ∧ R.scheme.ValidRun z0 ωs ∧
+      ωs.length = 66 ∧ R.ScheduledRun base z0 ωs ∧
       ∀ lat : ∀ kind, X.Layout kind,
       ∃ A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
         (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal)),
@@ -333,7 +330,7 @@ theorem v1RIdealHonestExactTenAt (params : List ℕ) (seed : List UInt8) (T : V1
     rIdealHonestExact_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
       rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
       (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain_ten
+      rStepFits_chain.1
 
 /-- **`V1RIdealSoundTen` at an honest adversary: the extractor returns the honest run itself on all
 but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words,

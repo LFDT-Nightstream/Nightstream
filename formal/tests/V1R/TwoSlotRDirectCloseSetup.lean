@@ -605,7 +605,7 @@ tags. -/
 def V1RDirectCloseSetupComposedAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 314309 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ s : RegisterShape,
       RDirectCloseClearComposedOn params
         (rIdealLayout 9 nine_children params seed circuits B T lays words)
@@ -639,7 +639,7 @@ def V1RDirectCloseSetupComposedTenAt (params : List ℕ) (seed : List UInt8) (T 
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 332901 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ s : RegisterShape,
       RDirectCloseClearComposedOn params
         (rIdealLayout 10 ten_children params seed circuits B T lays words)
@@ -698,7 +698,7 @@ experiment of Akita's opening is given as `Real` with its winning probability as
 def V1RDirectCloseSetupDeployed : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (claim : ∀ seed, Encoding
         ((v1Scheme base circuits B lays words seed).DirectCloseClaim (v1Deciders base seed)))
       (depth : ℕ) (attackCost extractCost : MachineProfile) (εTransfer : ℚ),
@@ -743,7 +743,7 @@ function. -/
 def V1RDirectCloseSetupDeployedTen : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1392643 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (claim : ∀ seed, Encoding
         ((v1SchemeTen base circuits B lays words seed).DirectCloseClaim (v1Deciders base seed)))
       (depth : ℕ) (attackCost extractCost : MachineProfile) (εTransfer : ℚ),

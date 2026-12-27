@@ -176,7 +176,7 @@ theorem rScheme_runWith (fits : limit children Params.TwoSlot.cap ≤ digitRange
     (hlay : ∀ kind, (𝐑).StepCompleteWith kind (fun C => lay C kind) ((𝐑).Verified O))
     (hD : ∀ k, (𝐑).Verified O k (D k))
     (z0 : (𝐒).shape.State) (ωs : List (𝐒).shape.Witness)
-    (valid : (𝐑).scheme.ValidRun z0 ωs) (short : ωs.length < Q) :
+    (valid : (𝐑).ScheduledRun base z0 ωs) (short : ωs.length < Q) :
     (𝐑).RAccepts O ⟨ωs.length, z0, ωs.foldl (𝐑).scheme.step z0,
       (𝐑).proveWith ((𝐒).prover lat) ((𝐑).honestCertifier O rStepCode) lay D O z0 ωs⟩ := by
   have hq : Q ≤ 2 ^ 64 := by norm_num [Params.v1Modulus]
@@ -204,7 +204,7 @@ theorem rScheme_idealRunWith (fits : limit children Params.TwoSlot.cap ≤ digit
     (lay : (∀ k, (𝐑).Cert k) → ∀ kind, (𝐑).Layout kind) (D : ∀ k, (𝐑).Cert k)
     (hlay : ∀ kind, (𝐑).StepCompleteWith kind (fun C => lay C kind) fun _ _ => True)
     (z0 : (𝐒).shape.State) (ωs : List (𝐒).shape.Witness)
-    (valid : (𝐑).scheme.ValidRun z0 ωs) (short : ωs.length < Q) (bound : CircuitKind → ℕ)
+    (valid : (𝐑).ScheduledRun base z0 ωs) (short : ωs.length < Q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount (𝐒).cap kind (ωs.length - 1) ≤ bound kind) :
     (𝐑).IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl (𝐑).scheme.step z0,
       (𝐑).proveIdealWith ((𝐒).prover lat) ((𝐑).honestCertifier O rStepCode) lay D O z0 ωs⟩ := by
@@ -279,8 +279,8 @@ theorem rDeployed_complete_with {rows fin : ℕ}
       (rTags children params seed circuits B T) (𝐌 .refresh)).length = rows)
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T) (𝐌 .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span) (words : Slots (List ℕ))
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans) (kind : CircuitKind) :
+    (rest : RRestFits rows fin) (spans : List Span) (words : Slots (List ℕ))
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans) (kind : CircuitKind) :
     (rScheme children hK params seed circuits B T 𝐌 (rSpanLays 126071 (1 + 4 + 4 + fin) spans)
         words).StepCompleteWith kind
       (fun C => rDeployedLayoutWith children hK params seed circuits B T
@@ -288,18 +288,18 @@ theorem rDeployed_complete_with {rows fin : ℕ}
       ((rScheme children hK params seed circuits B T 𝐌
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Verified (Duplex.poseidonZ Q)) := by
   have hl := rDeployed_light children hK params seed circuits B T
-  have fitsL : RStepFits (4 + 4 + 120270) 126071 B spans := fits.mono (by omega) (by omega)
   refine rstep_complete_with (rTwoSlot children params seed circuits B) rColumns _ _ words
     (rVerifierStep T) _ Nat.one_pos (rCompiled_arities rBaseSystem T) (rEta rBaseSystem)
     (by norm_num) rfl cap_lt (rCompiled_fits rBaseSystem T)
     (rSystems_dummy children hK params seed circuits B T 𝐌 _ words) kind ?_ ?_
     fun C inp out hb _ _ => ?_
   · cases kind
-    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hl.2) fitsL.1
-    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hrows) fits.1
+    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hl.2) fits.1
+    · exact le_of_eq_of_le
+        (by rw [kindBlock_refresh_rows]; exact congrArg (fun n => 4 + 4 + n + 4) hrows) rest.1
   · cases kind
-    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hl.1) fitsL.2.1
-    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hend) fits.2.1
+    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hl.1) fits.2.1
+    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + 0) hend) rest.2.1
   · cases kind
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐌
@@ -307,15 +307,15 @@ theorem rDeployed_complete_with {rows fin : ℕ}
         (rSystems children hK params seed circuits B T 𝐌
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .light 126071 spans
         rfl (congrArg (fun n => 1 + 4 + 4 + n) hl.1)
-        fitsL.2.2.1 fitsL.2.2.2.1 fitsL.2.2.2.2 inp out hb.1
+        fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out hb.2.1
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐌
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
         (rSystems children hK params seed circuits B T 𝐌
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .refresh
-        (1 + 4 + 4 + fin) spans rfl
-        (congrArg (fun n => 1 + 4 + 4 + n) hend) fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out
-        hb.1
+        (1 + 4 + 4 + fin) [] rfl
+        (congrArg (fun n => 1 + 4 + 4 + n) hend) rfl rest.2.2 (kindBlock_refresh_fitsSpans _)
+        inp out hb.2.1
 
 /-- On the span layouts of `rIdealStep_complete`, each kind's ideal step circuit is complete for
 the layouts `rIdealLayoutWith` of any certificates, for every block that fits with its spans
@@ -325,15 +325,14 @@ theorem rIdealStep_complete_with {rows fin : ℕ}
       (rTags children params seed circuits B T) (𝐈 .refresh)).length = rows)
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T) (𝐈 .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span) (words : Slots (List ℕ))
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans) (kind : CircuitKind) :
+    (rest : RRestFits rows fin) (spans : List Span) (words : Slots (List ℕ))
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans) (kind : CircuitKind) :
     (rScheme children hK params seed circuits B T 𝐈 (rSpanLays 126071 (1 + 4 + 4 + fin) spans)
         words).StepCompleteWith kind
       (fun C => rIdealLayoutWith children hK params seed circuits B T
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words C kind)
       fun _ _ => True := by
   have hl := rIdeal_light children hK params seed circuits B T
-  have fitsL : RStepFits (4 + 4 + 120270) 126071 B spans := fits.mono (by omega) (by omega)
   refine idealStep_complete_with (rTwoSlot children params seed circuits B) rColumns
     (rFolds children hK params seed circuits B) (rSpanLays 126071 (1 + 4 + 4 + fin) spans)
     words (rVerifierStep T)
@@ -341,11 +340,12 @@ theorem rIdealStep_complete_with {rows fin : ℕ}
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos rfl cap_lt
     (rCompiled_towerCoords rBaseSystem T) kind ?_ ?_ fun C inp out hb _ _ => ?_
   · cases kind
-    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hl.2) fitsL.1
-    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hrows) fits.1
+    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hl.2) fits.1
+    · exact le_of_eq_of_le
+        (by rw [kindBlock_refresh_rows]; exact congrArg (fun n => 4 + 4 + n + 4) hrows) rest.1
   · cases kind
-    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hl.1) fitsL.2.1
-    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hend) fits.2.1
+    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hl.1) fits.2.1
+    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + 0) hend) rest.2.1
   · cases kind
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐈
@@ -353,15 +353,15 @@ theorem rIdealStep_complete_with {rows fin : ℕ}
         (rSystems children hK params seed circuits B T 𝐈
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .light 126071 spans
         rfl (congrArg (fun n => 1 + 4 + 4 + n) hl.1)
-        fitsL.2.2.1 fitsL.2.2.2.1 fitsL.2.2.2.2 inp out hb.1
+        fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out hb.2.1
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐈
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
         (rSystems children hK params seed circuits B T 𝐈
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .refresh
-        (1 + 4 + 4 + fin) spans rfl
-        (congrArg (fun n => 1 + 4 + 4 + n) hend) fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out
-        hb.1
+        (1 + 4 + 4 + fin) [] rfl
+        (congrArg (fun n => 1 + 4 + 4 + n) hend) rfl rest.2.2 (kindBlock_refresh_fitsSpans _)
+        inp out hb.2.1
 
 end Layouts
 
@@ -441,8 +441,8 @@ theorem rCompleteExplicit_at (fitsK : limit children Params.TwoSlot.cap ≤ digi
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T)
       (rSideGadgets children params seed circuits B T .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span)
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans)
+    (rest : RRestFits rows fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
     (lat : ∀ kind, (rSteps children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T)
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Layout kind)
@@ -454,7 +454,7 @@ theorem rCompleteExplicit_at (fitsK : limit children Params.TwoSlot.cap ≤ digi
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
     (valid : (rScheme children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T)
-      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.ValidRun z0 ωs)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).ScheduledRun base z0 ωs)
     (short : ωs.length < Q) :
     (rScheme children hK params seed circuits B T
       (rSideGadgets children params seed circuits B T)
@@ -466,7 +466,7 @@ theorem rCompleteExplicit_at (fitsK : limit children Params.TwoSlot.cap ≤ digi
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words lat z0 ωs⟩ :=
   rScheme_runWith children hK params seed circuits B T _
     (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words fitsK (Duplex.poseidonZ Q) lat _ _
-    (rDeployed_complete_with children hK params seed circuits B T hrows hend hle hfin spans words
+    (rDeployed_complete_with children hK params seed circuits B T hrows hend rest spans words
       fits)
     (rBaseCert_verified children hK params seed circuits B T _
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (Duplex.poseidonZ Q))
@@ -485,8 +485,8 @@ theorem rIdealCompleteExplicit_at
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T)
       (rIdealSides children params seed circuits B T .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span)
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans)
+    (rest : RRestFits rows fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
     (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
     (lat : ∀ kind, (rSteps children hK params seed circuits B T
       (rIdealSides children params seed circuits B T)
@@ -499,7 +499,7 @@ theorem rIdealCompleteExplicit_at
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
     (valid : (rScheme children hK params seed circuits B T
       (rIdealSides children params seed circuits B T)
-      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.ValidRun z0 ωs)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).ScheduledRun base z0 ωs)
     (short : ωs.length < Q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) :
     (rScheme children hK params seed circuits B T
@@ -512,7 +512,7 @@ theorem rIdealCompleteExplicit_at
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words O lat z0 ωs⟩ :=
   rScheme_idealRunWith children hK params seed circuits B T _
     (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words fitsK O lat _ _
-    (rIdealStep_complete_with children hK params seed circuits B T hrows hend hle hfin spans
+    (rIdealStep_complete_with children hK params seed circuits B T hrows hend rest spans
       words fits)
     z0 ωs valid short bound hbound
 
@@ -556,13 +556,13 @@ end Claims
 def V1RCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1374051 1445848 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words
     let R := rScheme 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
         rProve params seed circuits B T spans words lat z0 ωs⟩
 
@@ -571,7 +571,7 @@ theorem v1RCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
   fun circuits B spans words fits lat z0 ωs valid short =>
     rCompleteExplicit_at 9 nine_children params seed circuits B T words Params.TwoSlot.fits_nine
       (rDeployed_refresh params seed circuits B T).2
-      (rDeployed_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits lat
+      (rDeployed_refresh params seed circuits B T).1 rRestFits_nine.1 spans fits lat
       z0 ωs valid short
 
 /-- **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as a
@@ -602,14 +602,14 @@ theorem v1RCompleteExplicit : V1RCompleteExplicit := fun _ _ =>
 def V1RIdealCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 314309 330810 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words
     let R := rScheme 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words
     ∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (lat : ∀ kind, X.Layout kind)
       (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       ∀ bound : CircuitKind → ℕ,
         (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
         R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
@@ -620,7 +620,7 @@ theorem v1RIdealCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : 
   fun circuits B spans words fits O lat z0 ωs valid short bound hbound =>
     rIdealCompleteExplicit_at 9 nine_children params seed circuits B T words
       Params.TwoSlot.fits_nine (rIdeal_refresh params seed circuits B T).2
-      (rIdeal_refresh params seed circuits B T).1 (by norm_num) (by norm_num) spans fits O lat
+      (rIdeal_refresh params seed circuits B T).1 rIdealRestFits spans fits O lat
       z0 ωs valid short bound hbound
 
 /-- **The ideal final verifier of variant R with 9 children accepts the honest prover as a function,

@@ -55,7 +55,7 @@ open Classical in
 def V1RDirectCloseSoundTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 332901 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     let R := rScheme 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) lays words
     let L := rIdealLayout 10 ten_children params seed circuits B T lays words
@@ -177,14 +177,14 @@ def V1RDirectCloseIdealCompleteTenAt (params : List ℕ) (seed : List UInt8) (T 
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 332901 350616 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     ∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (lat : ∀ kind, X.Layout kind)
       (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       ∀ bound : CircuitKind → ℕ,
         (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
         R.DirectCloseIdealAccepts (rSpot params) O bound
@@ -201,7 +201,7 @@ theorem v1RDirectCloseIdealCompleteTenAt (params : List ℕ) (seed : List UInt8)
   fun circuits B spans words fits O lat z0 ωs valid short bound hbound =>
     rDirectIdealComplete_at 10 ten_children params seed circuits B T words params
       Params.TwoSlot.fits_ten (rIdeal_refresh_ten params seed circuits B T).2
-      (rIdeal_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits
+      (rIdeal_refresh_ten params seed circuits B T).1 rIdealRestFits_ten spans fits
       O lat z0 ωs valid short bound hbound
 
 /-- **The ideal direct close of variant R with 10 children accepts the honest prover as a
@@ -232,13 +232,13 @@ theorem v1RDirectCloseIdealCompleteTen : V1RDirectCloseIdealCompleteTen := fun _
 def V1RDirectCloseCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1392643 1465654 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rSideGadgets 10 params seed circuits B T) (rLaysTen spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       R.DirectCloseAccepts (rSpot params) (Duplex.poseidonZ Q)
         ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
           rProveDirectAt 10 ten_children params seed circuits B T (rLaysTen spans) words
@@ -249,7 +249,7 @@ theorem v1RDirectCloseCompleteTenAt (params : List ℕ) (seed : List UInt8) (T :
   fun circuits B spans words fits lat z0 ωs valid short =>
     rDirectComplete_at 10 ten_children params seed circuits B T words params
       Params.TwoSlot.fits_ten (rDeployed_refresh_ten params seed circuits B T).2
-      (rDeployed_refresh_ten params seed circuits B T).1 (by norm_num) (by norm_num) spans fits
+      (rDeployed_refresh_ten params seed circuits B T).1 rRestFits_ten.1 spans fits
       lat z0 ωs valid short
 
 /-- **Completeness of the clear direct close of deployed variant R with 10 children on
@@ -281,7 +281,7 @@ theorem v1RDirectCloseCompleteTen : V1RDirectCloseCompleteTen := fun _ _ =>
 tags. -/
 def V1RDirectCloseIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     Prop :=
-  RStepFits 332901 350616 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
       (n : ℕ), n ≤ 65 * 2 ^ 49 →
@@ -292,7 +292,7 @@ def V1RDirectCloseIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (
         (rIdealSides 10 params seed circuits chainApp.block T)
         (rIdealLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.DirectCloseIdealAccepts (rSpot params) O (fun _ => 2 ^ 49)
             (⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
                 rProveDirectIdealAt 10 ten_children params seed circuits chainApp.block T
@@ -305,11 +305,11 @@ def V1RDirectCloseIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (
 
 theorem v1RDirectCloseIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RDirectCloseIdealNonVacuousTenAt params seed T :=
-  ⟨rIdealFits_chain_ten, fun circuits words O _ hn =>
+  ⟨rStepFits_chain.1, fun circuits words O _ hn =>
     rDirectIdealNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
       words T params (rIdeal_refresh_ten params seed circuits chainApp.block T).2
       (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rIdealFits_chain_ten O hn⟩
+      rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RDirectCloseIdealCompleteTen` hold together and its conclusion is not
 empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
@@ -338,7 +338,7 @@ theorem v1RDirectCloseIdealNonVacuousTen : V1RDirectCloseIdealNonVacuousTen := f
 /-- The statement of `V1RDirectCloseNonVacuousTen` at a parameter list, a seed and any five
 tags. -/
 def V1RDirectCloseNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
-  RStepFits 1392643 1465654 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (n : ℕ), n < Q →
       let X := rSteps 10 ten_children params seed circuits chainApp.block T
@@ -348,7 +348,7 @@ def V1RDirectCloseNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V
         (rSideGadgets 10 params seed circuits chainApp.block T)
         (rLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.DirectCloseAccepts (rSpot params) (Duplex.poseidonZ Q)
             ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
               rProveDirectAt 10 ten_children params seed circuits chainApp.block T
@@ -356,11 +356,11 @@ def V1RDirectCloseNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V
 
 theorem v1RDirectCloseNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RDirectCloseNonVacuousTenAt params seed T :=
-  ⟨rStepFits_chain_ten.1, fun circuits words _ hn =>
+  ⟨rStepFits_chain.1, fun circuits words _ hn =>
     rDirectNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
       params (rDeployed_refresh_ten params seed circuits chainApp.block T).2
       (rDeployed_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
-      rStepFits_chain_ten.1 hn⟩
+      rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RDirectCloseCompleteTen` hold together and its conclusion is not
 empty.** The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654,

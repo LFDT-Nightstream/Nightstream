@@ -581,7 +581,7 @@ def V1RDirectCloseAnchoredExtractionAt (params : List ℕ) (seed : List UInt8) (
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 314309 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     RDirectCloseAnchoredExtractionFor params
       (rIdealLayout 9 nine_children params seed circuits B T lays words)
 
@@ -619,7 +619,7 @@ def V1RDirectCloseAnchoredExtractionTenAt (params : List ℕ) (seed : List UInt8
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 332901 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     RDirectCloseAnchoredExtractionFor params
       (rIdealLayout 10 ten_children params seed circuits B T lays words)
 
@@ -774,7 +774,7 @@ and the consistency point both depths and a table of `2^29` cells of `ℤ_q`. -/
 def V1RDirectCloseAccSetupDeployed : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (claim : ∀ seed, Encoding
         ((v1Scheme base circuits B lays words seed).DirectCloseClaim (v1Deciders base seed)))
       (depth : ℕ) (attackCost extractCost : MachineProfile) (εTransfer : ℚ),

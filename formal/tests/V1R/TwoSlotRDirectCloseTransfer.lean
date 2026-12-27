@@ -82,7 +82,7 @@ of `E` is neither
 
 The proposition has none of the eight hypotheses of
 `OpenSecurity.two_slot_direct_close_transfer`. `v1RDirectCloseTransferPremises` proves the
-eight at this instance for every block that fits, `1374051 + B.rows.length ≤ 2^26`, and no
+eight at this instance for every block that fits, `120278 + B.rows.length ≤ 2^26`, and no
 theorem proves them for a block that does not. Nothing proves the proposition for an `ε` below
 one. -/
 def V1RDirectCloseDeployedKnowledgeSoundStatement
@@ -95,7 +95,7 @@ def V1RDirectCloseDeployedKnowledgeSoundStatement
           (𝐑 seed).DirectCloseAccepts (𝐃 seed) (Duplex.poseidonZ Q) c ∧
           ¬ ((∃ ws : List (Fin (𝐗 seed).ww → Fin Q),
               extracted = seedBits (Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
-                ws.length = c.steps ∧ (𝐑 seed).scheme.ValidRun c.z0 ws ∧
+                ws.length = c.steps ∧ (𝐑 seed).ScheduledRun base c.z0 ws ∧
                 ws.foldl (𝐑 seed).scheme.step c.z0 = c.zn) ∨
             ∃ a b : List (Fin Q), extracted = seedBits (Duplex.bytesOfElems (a ++ b)) ∧
               a.length = b.length ∧
@@ -149,7 +149,7 @@ proposition. -/
 def V1RDirectCloseTransferPremises : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     (∀ seed, (v1Instance base circuits B lays words seed).params =
       base ++ seed.map UInt8.toNat) ∧
     (∀ seed, 0 < (v1Instance base circuits B lays words seed).w) ∧
@@ -184,7 +184,7 @@ an equivalence of two unproved statements, it proves neither, and no theorem ass
 def V1RDirectCloseTransferGives : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (claim : ∀ seed, Encoding
         ((v1Scheme base circuits B lays words seed).DirectCloseClaim (v1Deciders base seed)))
       (depth : ℕ) (attackCost extractCost : MachineProfile) (ε : ℚ),

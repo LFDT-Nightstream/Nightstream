@@ -87,7 +87,7 @@ theorem rScheme_run (fits : limit children Params.TwoSlot.cap ≤ digitRange chi
     (lay : ∀ kind, (𝐑).Layout kind)
     (hlay : ∀ kind, (𝐑).StepComplete kind (lay kind) ((𝐑).Certified O))
     (z0 : (𝐒).shape.State) (ωs : List (𝐒).shape.Witness)
-    (valid : (𝐑).scheme.ValidRun z0 ωs) (short : ωs.length < Q) :
+    (valid : (𝐑).ScheduledRun base z0 ωs) (short : ωs.length < Q) :
     (𝐑).RAccepts O ⟨ωs.length, z0, ωs.foldl (𝐑).scheme.step z0,
         (𝐑).prove ((𝐒).prover lat) ((𝐑).certifier O rStepCode) lay O z0 ωs⟩ ∧
       ∀ bound : CircuitKind → ℕ,
@@ -132,14 +132,14 @@ theorem rWordElements :
 def V1RCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1374051 1445848 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words
     let R := rScheme 9 nine_children params seed circuits B T
       (rSideGadgets 9 params seed circuits B T) (rLays spans) words
     let lay := rDeployedLayout 9 nine_children params seed circuits B T (rLays spans) words
     (∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
         R.prove (X.prover lat) (R.certifier (Duplex.poseidonZ Q) rStepCode) lay
           (Duplex.poseidonZ Q) z0 ωs⟩) ∧
@@ -199,9 +199,9 @@ def V1RBridgeAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
             (∀ kind, ∀ C ∈ E kind, R.Verified (Duplex.poseidonZ Q) kind C) ∧
             ∀ kind, chainDigest (R.expHash kind) ((E kind).map R.stmt) =
               p.running.2.exp.get kind) ∧
-      (RStepFits 1374051 1445848 B spans →
+      (RStepFits 120278 126071 B spans →
         ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ωs : List X.shape.Witness),
-          R.scheme.ValidRun z0 ωs → ωs.length < Q →
+          R.ScheduledRun base z0 ωs → ωs.length < Q →
           ∀ bound : CircuitKind → ℕ,
             (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
             R.IdealAccepts (Duplex.poseidonZ Q) bound ⟨ωs.length, z0,

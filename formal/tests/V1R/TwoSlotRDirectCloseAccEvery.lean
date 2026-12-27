@@ -295,7 +295,7 @@ end Scheme
 def V1RDirectCloseAccEveryAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)) (s : AccShape), 314309 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)) (s : AccShape), 120278 + B.rows.length ≤ 2 ^ 26 →
     RDirectCloseAccEveryFor
       (rIdealLayout 9 nine_children params seed circuits B T lays words) s
 
@@ -335,7 +335,7 @@ tags. -/
 def V1RDirectCloseAccEveryTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)) (s : AccShape), 332901 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)) (s : AccShape), 120278 + B.rows.length ≤ 2 ^ 26 →
     RDirectCloseAccEveryFor
       (rIdealLayout 10 ten_children params seed circuits B T lays words) s
 

@@ -27,7 +27,7 @@ the compiled steps and the export bounds, not the number of children, so the bou
   332,893 rows.
 * `rIdealTen_growth`: the first block row and column with 10 children, 332,901 and 350,616, and
   their distance from those with 9 children.
-* `rIdealLaysTen`, `rIdealFits_chain_ten`: the span layouts, and the reference block fits.
+* `rIdealLaysTen`, `rStepFits_chain.1`: the span layouts, and the reference block fits.
 * `V1RIdealSoundTen`: **knowledge soundness of the ideal scheme of variant R with 10 children,
   at most a `2^-54` share of the permutations**, with no hypothesis on a step circuit.
 * `V1RIdealCompleteTen`: **the ideal final verifier accepts the honest prover on every function
@@ -86,14 +86,14 @@ theorem rIdealTen_growth :
   norm_num
 
 /-- The span layouts of the ideal circuits with 10 children: the light kind's from column
-126,071 and the refresh kind's from column 350,616. -/
+126,071 with the block's spans, and the refresh kind's from column 350,616 with none. -/
 def rIdealLaysTen (spans : List Span) : Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
   rSpanLays 126071 350616 spans
 
-/-- The reference block fits the ideal refresh circuit with 10 children, from row 332,901 and
-column 350,616. -/
-theorem rIdealFits_chain_ten : RStepFits 332901 350616 chainApp.block chainApp.block.fields :=
-  rStepFits_chain.1.mono (by norm_num) (by norm_num)
+/-- The ideal refresh circuit with 10 children holds the rest block. -/
+theorem rIdealRestFits_ten : RRestFits 332893 350607 := by
+  unfold RRestFits spanElements spanLanes
+  exact ⟨by norm_num, by norm_num, by decide⟩
 
 /-! ## The claims with 10 children -/
 
@@ -102,7 +102,7 @@ open Classical in
 def V1RIdealSoundTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 332901 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     let X := rSteps 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) lays words
     let R := rScheme 10 ten_children params seed circuits B T
@@ -215,7 +215,7 @@ theorem v1RIdealSoundTen : V1RIdealSoundTen := fun _ _ =>
 def V1RIdealCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 332901 350616 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
@@ -223,7 +223,7 @@ def V1RIdealCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     let L := rIdealLayout 10 ten_children params seed circuits B T (rIdealLaysTen spans) words
     ∀ (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) (lat : ∀ kind, X.Layout kind)
       (z0 : X.shape.State) (ωs : List X.shape.Witness),
-      R.scheme.ValidRun z0 ωs → ωs.length < Q →
+      R.ScheduledRun base z0 ωs → ωs.length < Q →
       ∀ bound : CircuitKind → ℕ,
         (∀ kind, refreshCount 64 kind (ωs.length - 1) ≤ bound kind) →
         R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
@@ -237,7 +237,7 @@ theorem v1RIdealCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
       (rIdealStep_complete 10 ten_children params seed circuits B T
         (rIdeal_refresh_ten params seed circuits B T).2
         (rIdeal_refresh_ten params seed circuits B T).1
-        (by norm_num) (by norm_num) spans words fits O) z0 ωs valid short).2 bound hbound
+        rIdealRestFits_ten spans words fits O) z0 ωs valid short).2 bound hbound
 
 /-- **The ideal final verifier of variant R with 10 children accepts the honest prover on every
 function on the sponge's states**, so on every permutation. Take any base list and seed, at the
@@ -262,7 +262,7 @@ theorem v1RIdealCompleteTen : V1RIdealCompleteTen := fun _ _ =>
 
 /-- The statement of `V1RIdealNonVacuousTen` at a parameter list, a seed and any five tags. -/
 def V1RIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
-  RStepFits 332901 350616 chainApp.block chainApp.block.fields ∧
+  RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
     ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
       (words : Slots (List ℕ)) (σ : Perm (Block (ZMod Q) 12 4)) (n : ℕ),
       n ≤ 65 * 2 ^ 49 →
@@ -275,21 +275,21 @@ def V1RIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
       let L := rIdealLayout 10 ten_children params seed circuits chainApp.block T
         (rIdealLaysTen chainApp.block.fields) words
       ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
-        ωs.length = n ∧ R.scheme.ValidRun z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
+        ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
           R.IdealAccepts σ (fun _ => 2 ^ 49) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
             R.proveIdeal (X.prover lat) (R.certifier σ rStepCode) L σ z0 ωs⟩
 
 theorem v1RIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RIdealNonVacuousTenAt params seed T := by
-  refine ⟨rIdealFits_chain_ten, fun circuits words σ n hn => ?_⟩
-  obtain ⟨ωs, hlen, hrun⟩ := exists_validRun
+  refine ⟨rStepFits_chain.1, fun circuits words σ n hn => ?_⟩
+  obtain ⟨ωs, hlen, hrun⟩ := exists_runOnSchedule
     (rScheme 10 ten_children params seed circuits chainApp.block T
       (rIdealSides 10 params seed circuits chainApp.block T)
-      (rIdealLaysTen chainApp.block.fields) words).scheme chainApp.witness
+      (rIdealLaysTen chainApp.block.fields) words) chainApp.witness
     (fun z => (chainApp.block_complete z).1) n fun _ => 0
   have hq : n < Q := lt_of_le_of_lt hn (by rw [Params.v1Modulus_eq]; norm_num)
   have h := fun lat => v1RIdealCompleteTenAt params seed T circuits chainApp.block chainApp.block.fields words
-    rIdealFits_chain_ten σ
+    rStepFits_chain.1 σ
     lat (fun _ => 0) ωs hrun
     (hlen ▸ hq) (fun _ => 2 ^ 49) fun kind => refreshCount_run kind (hlen ▸ hn)
   exact ⟨_, ωs, hlen, hrun, h⟩
@@ -325,14 +325,14 @@ example (params : List ℕ) (seed : List UInt8)
             (rIdealLaysTen chainApp.block.fields) words).IdealFinal)))
     (n : ℕ) (hA : A.QueryBound n) (hn : n ≤ 2 ^ 64) : True :=
   (fun _ => trivial) (v1RIdealSoundTenAt params seed T circuits chainApp.block
-    (rIdealLaysTen chainApp.block.fields) words rIdealFits_chain_ten.1 A n hA hn
+    (rIdealLaysTen chainApp.block.fields) words rStepFits_chain.1.1 A n hA hn
     (fun _ => 2 ^ 49) fun _ => le_rfl)
 
 end ProtogaLattice.Tests.TwoSlotRIdealTen
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.rIdeal_refresh_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.rIdealTen_growth
-#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.rIdealFits_chain_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.rIdealRestFits_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.v1RIdealSoundTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.v1RIdealSoundTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealTen.v1RIdealCompleteTenAt

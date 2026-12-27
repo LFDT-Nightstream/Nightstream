@@ -1,7 +1,7 @@
 //! # Starstream transaction proving
 //!
-//! [`live::TransactionProver::prove_public`] folds each public application and its ordered
-//! memory accesses together under DR-038. The proof includes each final RAM image.
+//! [`live::TransactionRun::push`] folds each public application and its ordered
+//! memory accesses together under DR-038. Native proofs carry a RAM commitment per lane.
 //! [`live::TransactionVerifier`] reconstructs the lane statements from trusted circuit templates,
 //! authenticated programs, initial states and terminal openings.
 //!
@@ -14,6 +14,9 @@
 //!   ([`transaction`]). Its width-12 Poseidon2 and its record layout are ported from its code and
 //!   checked against its commitments, not proved.
 
+#[cfg(test)]
+extern crate self as pgl_starstream;
+
 pub mod convert;
 pub mod export;
 pub mod live;
@@ -22,4 +25,7 @@ pub mod transaction;
 pub use convert::ConvertError;
 pub use export::{Form, R1csRow, Run, Statement};
 pub use live::{Fq, MemoryGeometry, OpSlot};
-pub use transaction::{Coroutine, EntryCall, InputUtxo, OutputUtxo, TransactionReject, TransactionStatement, prove_transaction, transaction_commitment};
+pub use transaction::{
+    Coroutine, EntryCall, InputUtxo, OutputUtxo, TransactionReject, TransactionStatement,
+    transaction_commitment,
+};

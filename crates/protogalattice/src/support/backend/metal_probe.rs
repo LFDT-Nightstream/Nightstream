@@ -187,7 +187,7 @@ fn fill_masks(
     jobs.into_par_iter().for_each_init(
         || {
             (
-                Upload(SecretVec::zeros(MASK_GROUP)),
+                Upload { witness: SecretVec::zeros(MASK_GROUP), live: MASK_GROUP },
                 Zeroizing::new(MaskPair::default()),
             )
         },
@@ -197,7 +197,7 @@ fn fill_masks(
                     let col = first + i;
                     key_elements(&seeds[w], 0, [col as u64, (col + 1) as u64], &mut random.0);
                     for (j, &r) in random.0.iter().take(count - i).enumerate() {
-                        upload.0[i + j] = read(w, col + j) + r;
+                        upload.witness[i + j] = read(w, col + j) + r;
                         for (word, c) in mask[(i + j) * D..][..D].iter_mut().zip(r.coeffs()) {
                             *word = c.get();
                         }

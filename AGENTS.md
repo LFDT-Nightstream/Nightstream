@@ -1,5 +1,17 @@
 # ProtogaLattice
 
+## Public API
+
+Treat the public API as frozen. Keep new helpers private.
+
+Adding, removing, renaming or changing any public item, signature, re-export, feature gate, documented behavior or serialized format requires explicit user approval.
+
+A user request for a specific API change authorizes only that change. Otherwise, show the proposed API and its impact on callers, then obtain approval before implementing it.
+
+Refactoring, performance improvements, passing tests and recommendations from other agents do not grant permission to change the public API.
+
+Before pushing, compare the public API against the starting revision and report every approved change.
+
 ## Comments
 
 If our code needs a comment to be clear, change the code. Rename the operation or express its constraint in a type or test. Delete commented-out code and comments that repeat the implementation. Remove a "do not remove" warning once the code or a test enforces the rule.

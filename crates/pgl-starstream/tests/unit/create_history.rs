@@ -1,145 +1,14 @@
-use std::fs;
-
-use protogalattice::{LaneAccumulator, verify_lane};
-use serde_json::{Value, from_slice, from_value, json};
-use sha2::{Digest, Sha256};
-
+#[path = "../support/create.rs"]
+mod create;
 use super::*;
-use crate::{EntryCall, Form, MemoryGeometry, OpSlot, OutputUtxo, R1csRow, Statement};
-
-const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors");
+use create::{capture, fixture, prover, start, unpack};
+use protogalattice::{LaneAccumulator, verify_lane};
+use serde_json::{Value, from_slice, json};
+use sha2::{Digest, Sha256};
+const STEPS: u32 = 3;
 const HEADER_BYTES: usize = 5;
 const INDEX_BYTES: usize = 4;
 const COMMITMENT_BYTES: usize = 17 * 64 * 8;
-
-fn fixture(name: &str) -> Vec<u8> {
-    let path = Path::new(VECTORS)
-        .join("starstream/create_history")
-        .join(name);
-    fs::read(&path).unwrap_or_else(|error| panic!("{} failed to load ({error})", path.display()))
-}
-
-fn unpack(name: &str) -> Vec<u8> {
-    let data = fixture(name);
-    let mut bytes = Vec::new();
-    lzma_rs::xz_decompress(&mut data.as_slice(), &mut bytes)
-        .unwrap_or_else(|error| panic!("invalid {name} ({error})"));
-    bytes
-}
-
-type AffineForm = (u64, Vec<(u32, u64)>);
-
-fn field(word: u64) -> Fq {
-    Fq::from_canonical(word).unwrap()
-}
-
-fn form((constant, terms): AffineForm) -> Form {
-    Form {
-        constant: field(constant),
-        terms: terms.into_iter().map(|(v, c)| (v, field(c))).collect(),
-    }
-}
-
-fn slot([pad, write, ram, addr, vr, vw, rt]: [u64; 7]) -> OpSlot {
-    assert!(pad <= 1 && write <= 1 && ram <= 1);
-    OpSlot {
-        pad: pad == 1,
-        is_write: write == 1,
-        is_ram: ram == 1,
-        addr,
-        vr,
-        vw,
-        rt,
-    }
-}
-
-fn capture_run(mut data: Value, rows: Vec<R1csRow>) -> Run {
-    let [r, mu, w_ts, b_ops, b_scan, n, s_max] = from_value(data["geometry"].take()).unwrap();
-    let values: Vec<u64> = from_value(data["values"].take()).unwrap();
-    let ops: Vec<[u64; 7]> = from_value(data["ops"].take()).unwrap();
-    let range = |value| {
-        let [start, end] = from_value(value).unwrap();
-        start..end
-    };
-    Run {
-        name: from_value(data["name"].take()).unwrap(),
-        circuit_rows: from_value(data["circuit_rows"].take()).unwrap(),
-        variables: values.len(),
-        rows,
-        app_in: range(data["app_in"].take()),
-        app_out: range(data["app_out"].take()),
-        app_aux: range(data["app_aux"].take()),
-        op_slots: range(data["op_slots"].take()),
-        state: from_value(data["state"].take()).unwrap(),
-        declared_boolean: from_value(data["declared_boolean"].take()).unwrap(),
-        steps: vec![values.into_iter().map(field).collect()],
-        geometry: MemoryGeometry {
-            r,
-            mu,
-            w_ts,
-            b_ops,
-            b_scan,
-            n,
-            s_max,
-        },
-        op_words: from_value(data["op_words"].take()).unwrap(),
-        op_fields: from_value(data["op_fields"].take()).unwrap(),
-        ops: vec![ops.into_iter().map(slot).collect()],
-        rom: from_value(data["rom"].take()).unwrap(),
-        ram: from_value(data["ram"].take()).unwrap(),
-        statement: Statement {
-            steps: 1,
-            final_ts: from_value(data["final_ts"].take()).unwrap(),
-            final_root: from_value::<[u64; 4]>(data["final_root"].take())
-                .unwrap()
-                .map(field),
-        },
-    }
-}
-
-fn capture() -> ChainTransaction {
-    let mut input: Value = from_slice(&unpack("input.json.xz")).unwrap();
-    let digest: [u8; 32] = from_value(input["digest"].take()).unwrap();
-    assert_eq!(
-        digest,
-        <[u8; 32]>::from(Sha256::digest(fixture("create.cbor")))
-    );
-    let rows: [Vec<[AffineForm; 3]>; 2] = from_slice(&unpack("rows.json.xz")).unwrap();
-    let [wasm, interleaving_rows] = rows.map(|rows| {
-        rows.into_iter()
-            .map(|row| {
-                let [a, b, c] = row.map(form);
-                R1csRow { a, b, c }
-            })
-            .collect::<Vec<_>>()
-    });
-    let [coord, utxo, interleaving] = from_value(input["lanes"].take()).unwrap();
-    let coord = capture_run(coord, wasm.clone());
-    let utxo = capture_run(utxo, wasm);
-    let interleaving = capture_run(interleaving, interleaving_rows);
-    assert_eq!(coord.name, "Coord(1)");
-    assert_eq!(utxo.name, "Utxo(0)");
-    assert_eq!(interleaving.name, "interleaving");
-    let (script, arguments) = from_value(input["entry"].take()).unwrap();
-    let outputs: Vec<_> = from_value(input["outputs"].take()).unwrap();
-    ChainTransaction {
-        digest,
-        statement: TransactionStatement {
-            entry: EntryCall { script, arguments },
-            inputs: vec![],
-            outputs: outputs
-                .into_iter()
-                .map(|(utxo, storage, methods)| OutputUtxo {
-                    utxo,
-                    storage,
-                    methods,
-                })
-                .collect(),
-        },
-        wasm: vec![(Coroutine::Coord(1), coord), (Coroutine::Utxo(0), utxo)],
-        interleaving,
-    }
-}
 
 fn words(values: &[Fq]) -> Vec<u64> {
     values.iter().map(|v| v.get()).collect()
@@ -163,50 +32,52 @@ struct Trace {
 
 fn prove_create_history() -> Trace {
     let tx = capture();
-    let txs = [tx.clone(), tx.clone(), tx];
-    let chain = Chain::check(&txs).unwrap();
-    let mut prover = TransactionCircuits::load_with_transition(
-        &Path::new(VECTORS).join("lane_package"),
-        &chain.wasm,
-        chain.interleaving,
-        JointTransition::History,
-    )
-    .unwrap()
-    .into_prover()
-    .unwrap();
-    prover.defer_commitment_key(896 << 20);
-    let circuits: Vec<_> = prover
-        .wasm
-        .iter()
-        .chain([&prover.interleaving])
-        .zip(
-            prover
-                .verifier
-                .wasm
+    let prover = prover(&tx);
+    let mut session = prover.start();
+    let input = Transaction::history(&tx);
+    let mut prefixes = Vec::new();
+    for _ in 0..2 {
+        session.push(&input).unwrap();
+        prefixes.push(
+            session
+                .active()
+                .unwrap()
                 .iter()
-                .chain([&prover.verifier.interleaving]),
-        )
-        .collect();
+                .map(|l| l.ivc.checkpoint().unwrap())
+                .collect::<Vec<_>>(),
+        );
+    }
+    session.push(&input).unwrap();
+    let proof = session.compress().unwrap();
+    let starts: Vec<_> = tx.wasm.iter().map(|(id, run)| (*id, start(run))).collect();
+    let il_start = start(&tx.interleaving);
+    let statements =
+        [(); 3].map(|_| Statement::history(&tx.digest, &tx.statement, &starts, &il_start));
+    prover.verifier().verify(&statements, &proof).unwrap();
+    let mut changed = tx.digest;
+    changed[31] ^= 1;
+    let mut wrong = statements;
+    wrong[1] = Statement::history(&changed, &tx.statement, &starts, &il_start);
+    assert!(prover.verifier().verify(&wrong, &proof).is_err());
+    let joint = proof.joint;
     let mut pp = Vec::new();
     let mut aux = Vec::new();
     let mut history = Vec::new();
     let mut folds = Vec::new();
     let mut witnesses = Vec::new();
     let mut fresh = Vec::new();
-    let mut runs = Vec::new();
+
     let mut endpoints = Vec::new();
-    for lane in &chain.lanes {
-        let (circuit, verifier) = circuits[lane.program];
+    let inputs = tx.wasm.iter().map(|(_, run)| run).chain([&tx.interleaving]);
+    for (index, (lane, run)) in session.active().unwrap().iter().zip(inputs).enumerate() {
+        let (circuit, verifier) = prover.circuit(lane.program).unwrap();
         let key = &verifier.key;
         pp.push(key.lane_key().pp().words().map(Fq::get));
         aux.push(verifier.shape.application_input_width());
-        let run = lane.runs[0];
-        let frames = lane.history(&verifier.shape, &chain.ids).unwrap();
-        let input = circuit
-            .prepare_exported_step(verifier.geometry, &run.steps[0], &run.ops[0])
-            .unwrap();
-        let mut witness = circuit.witness(verifier, &run.ram, &input).unwrap();
-        witness.private_inputs.extend(chain.ids[0].map(Secret::new));
+        let frames = &lane.frames;
+        let MemoryOpening::Ram(ram) = &lane.claims[0].memory else {
+            panic!("expected RAM")
+        };
         let ops: Vec<_> = run.ops[0]
             .iter()
             .map(|s| {
@@ -224,19 +95,21 @@ fn prove_create_history() -> Trace {
         history.push(json!({
             "initial": words(&frames[0][0]),
             "terminal": words(&frames[0][1]),
-            "history": frames.map(|frame| frame[2].map(Fq::get)),
-            "app": words(boundaries(run).unwrap().terminal),
-            "ram": witness.ram,
+            "history": frames.iter().map(|frame| frame[2].map(Fq::get)).collect::<Vec<_>>(),
+            "app": words(&lane.claims[0].final_state),
+            "ram": ram,
             "ops": ops,
         }));
 
         let prefix = |len: usize| {
-            let mut ivc =
-                LaneIvc::start(&circuit.assembly, &circuit.setup, &prover.cpu, &ZERO).unwrap();
-            for frame in &frames[..len] {
-                ivc.step(&witness.private_inputs).unwrap();
-                assert_eq!(ivc.state(), frame[2], "{} step {}", run.name, ivc.steps());
-            }
+            let ivc = LaneIvc::resume(
+                &circuit.assembly,
+                &circuit.setup,
+                &prover.cpu,
+                &prefixes[len - 1][index],
+            )
+            .unwrap();
+            assert_eq!(ivc.state(), frames[len - 1][2]);
             ivc
         };
         let mut fold_messages = Vec::new();
@@ -277,12 +150,7 @@ fn prove_create_history() -> Trace {
         let end = frames[2][2];
         fresh.push(words(&key.state_hash(STEPS, &ZERO, &end, &acc)));
         endpoints.push((key, end, acc, state, fold_messages));
-        runs.push((key, prefix(STEPS as usize)));
     }
-
-    let joint = compress_finished_runs(&prover.compression_key, runs)
-        .unwrap()
-        .to_bytes();
     let mut parts = joint.strip_prefix(b"PGL\x0f\x01").unwrap();
     let mut statements = Vec::new();
     let mut messages = Vec::new();

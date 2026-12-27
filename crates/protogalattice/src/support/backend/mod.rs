@@ -157,17 +157,20 @@ impl dyn ResidentWitness {
 }
 
 /// A host witness on its way into a backend. Only this crate makes one.
-pub struct Upload(Witness);
+pub struct Upload {
+    witness: Witness,
+    live: usize,
+}
 
 impl Upload {
     /// For a host backend: keep the buffer (still secret, wiped on drop).
     pub fn into_witness(self) -> Witness {
-        self.0
+        self.witness
     }
     /// For a device backend: each ring element, raw, in order, to be copied into device memory.
     /// The copy is the backend's to protect.
     pub fn stage(&self, sink: &mut dyn FnMut(usize, &Rq)) {
-        for (i, w) in self.0.iter().enumerate() {
+        for (i, w) in self.witness.iter().enumerate() {
             sink(i, w.expose());
         }
     }
@@ -433,9 +436,14 @@ pub trait DecideKernels {
     fn norm_within(&mut self, bound: u64) -> Secret<Choice>;
 }
 
-/// Hand a host witness to `backend` (the only `Upload` constructor).
 pub(crate) fn upload(backend: &dyn Backend, w: Witness) -> Result<Box<dyn ResidentWitness>, BackendError> {
-    backend.upload_witness(Upload(w))
+    let m = w.len();
+    upload_padded(backend, w, m)
+}
+
+pub(crate) fn upload_padded(backend: &dyn Backend, w: Witness, m: usize) -> Result<Box<dyn ResidentWitness>, BackendError> {
+    let live = w.len();
+    backend.upload_witness(Upload { witness: w.padded(m), live })
 }
 
 /// Load one step on the lane cube into `backend` (DR-030): the input accumulator's whole carried

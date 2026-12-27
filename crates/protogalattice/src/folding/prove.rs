@@ -104,7 +104,19 @@ impl LaneRunState {
         if w.len() != key.shape().m() || !acc.belongs_to(key) {
             return Err(ProveError::ForeignState);
         }
-        let w = backend::upload(backend, w)?;
+        Self::from_resident(setup, backend, acc, backend::upload(backend, w)?)
+    }
+
+    pub(crate) fn resume_live(setup: &LaneSetup, backend: &dyn Backend, acc: LaneAccumulator, w: Witness) -> Result<Self, ProveError> {
+        let key = setup.verifier_key();
+        if w.len() != setup.live_elements() || !acc.belongs_to(key) {
+            return Err(ProveError::ForeignState);
+        }
+        Self::from_resident(setup, backend, acc, backend::upload_padded(backend, w, key.shape().m())?)
+    }
+
+    fn from_resident(setup: &LaneSetup, backend: &dyn Backend, acc: LaneAccumulator, w: Box<dyn ResidentWitness>) -> Result<Self, ProveError> {
+        let key = setup.verifier_key();
         let inst = acc.instance();
         let claims = backend::with_dit(|| backend::open_lane_decide(backend, setup, inst.r(), inst.u(), &*w).map(|mut k| k.claims()))?;
         if claims.len() != key.shape().claim_rows() {

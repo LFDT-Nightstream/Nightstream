@@ -33,12 +33,11 @@
 //! if their packed columns fit a pinned Akita row. Otherwise each run has a fresh claim
 //! and each longer run also has a running claim. At v1 the general layout holds 32 fresh
 //! claims alone or 31 claims including up to 8 running claims. The live prover checks the
-//! layout before folding. [`prove_transaction`] checks it again on the completed runs.
+//! layout before folding. Compression checks it again on the completed runs.
 
 use std::collections::BTreeMap;
 
-use protogalattice::compress::{CompressError, ProverKey};
-use protogalattice::{CompressedReject, Fq, LaneIvc, LaneIvcKey, compress_lane_ivc};
+use protogalattice::{CompressedReject, Fq};
 
 /// Starstream's `CoroutineId`: `Coord(0)` is the transaction context, and the entry script is
 /// `Coord(1)`.
@@ -119,13 +118,6 @@ pub enum TransactionReject {
     Commitment,
     /// The compressed final proof does not verify for the runs (`verify_lane_ivc_compressed`).
     Proof(CompressedReject),
-}
-
-/// Compress IVC runs in statement order (DR-033, item 6). Supply the WASM runs
-/// before the interleaving, one lane per run. Errors from
-/// [`compress_lane_ivc`] include unsupported combinations of run sizes.
-pub fn prove_transaction(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) -> Result<Vec<u8>, CompressError> {
-    Ok(compress_lane_ivc(key, runs)?.to_bytes())
 }
 
 #[derive(Clone, Copy)]

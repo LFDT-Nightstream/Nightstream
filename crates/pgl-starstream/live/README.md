@@ -22,7 +22,8 @@ applicable, all step counts including interleaving, and the exact sorted
 interleaving method dictionary. Select them independently of the submitted
 proof. The benchmark pins these values in `create_schedule`.
 The verifier checks them before preparing programs or keys. It also rejects
-noncanonical submitted proof encodings. Standalone diagnostics stay local.
+noncanonical submitted proof encodings. The reserved CBOR field at index 4
+must be an empty array to preserve the registered transaction bytes.
 
 When every lane has one step, the initial accumulator is fixed and kind 17
 opens the packed assignments directly. Any additional step requires kind 15
@@ -130,7 +131,7 @@ including cold setup. macOS reports physical footprint and Linux reports RSS.
 The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
-The automatic test also rejects thirteen altered envelopes and the fresh process
+The automatic test also rejects fourteen altered envelopes and the fresh process
 checks three more changes to the circuit and source, including a substituted
 ROM word with a recomputed program digest. It also checks rejection at
 registration for an empty dictionary, a prepended method and a change to
@@ -194,8 +195,10 @@ At ProtogaLattice `1982a5b5`, the default 896 MiB cache and 1 MiB main sum-check
 
 The [DR-039 fixture](../../../paper/decisions/DR-039-starstream-change.md)
 starts with a trusted output of 100. Each spend pays 10 and consumes the
-preceding change. The three WASM roles and interleaving each take three
-steps. The single joint proof stays outside the transaction bodies because
+preceding change. The adapter registers one WASM program shared by the coordinator,
+input and payment roles. It pushes each spend into one transaction session.
+Each WASM role and the interleaving lane take one step per spend.
+The single joint proof stays outside the transaction bodies because
 Starstream hashes the proof field into each outpoint.
 
 Run the separate verifier test from the patched Starstream checkout. It needs
@@ -215,6 +218,7 @@ The Lean emitter generates `histories.json` separately as described in the [vect
 
 ```sh
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::change_requires_registered_roles_and_shared_program -- --exact
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
 diff -r -x histories.json target/change ../Nightstream/vectors/starstream/change
 ```

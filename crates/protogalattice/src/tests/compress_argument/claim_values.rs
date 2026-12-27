@@ -101,7 +101,7 @@ fn aligned_constant_column_blocks_match_the_cell_sum() {
         let expected = matrix.iter().filter(|cell| cell.col == 0).fold(E::ZERO, |sum, cell| {
             sum + crate::support::sumcheck::eq_at(point, cell.row as usize).scale(cell.val)
         });
-        assert_eq!(claim::ConstantColumn::new(matrix).at(point), expected);
+        assert_eq!(crate::circuit::ccs::ConstantColumn::new(matrix).at(point), expected);
     };
     check(&[], &point);
     check(&cells(0, 256, Fq::ONE).collect::<Vec<_>>(), &point[..8]);

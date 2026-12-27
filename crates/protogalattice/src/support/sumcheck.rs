@@ -97,6 +97,21 @@ pub(crate) fn eval(coeffs: &[E], x: E) -> E {
     coeffs.iter().rev().fold(E::ZERO, |acc, &c| acc * x + c)
 }
 
+#[cfg(feature = "compress")]
+pub(crate) fn full_round(alpha: E, constant: E, tail: &[E]) -> Vec<E> {
+    let intercept = E::ONE - alpha;
+    let slope = alpha - intercept;
+    let mut full = Vec::with_capacity(tail.len() + 2);
+    full.push(intercept * constant);
+    let mut previous = constant;
+    for &next in tail {
+        full.push(slope * previous + intercept * next);
+        previous = next;
+    }
+    full.push(slope * previous);
+    full
+}
+
 /// `roundPoly`: the full coefficients from a compressed message `(c_0, c_2, …, c_k)` and the
 /// round's claim, with `c_1 = claim − 2c_0 − Σ_{j≥2} c_j`, so `g(0) + g(1) = claim` by construction.
 pub(crate) fn round_poly(msg: &[E], claim: E) -> Vec<E> {

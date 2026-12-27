@@ -302,11 +302,11 @@ impl<'s> LaneFresh<'s> {
         })
     }
 
-    pub(crate) fn move_ternary_digits(&mut self, out: &mut [i8]) -> Result<usize, crate::compress::CompressError> {
+    pub(crate) fn move_ternary_digits(&mut self, out: &mut [i8]) -> Option<usize> {
         use rayon::prelude::*;
         let n = self.witness.len();
         if n > out.len() / pgl_arith::D {
-            return Err(crate::compress::CompressError::Statement("witness shape"));
+            return None;
         }
         out[..n * pgl_arith::D].par_chunks_exact_mut(pgl_arith::D).zip(self.witness.par_iter()).for_each(|(dst, ring)| {
             for (to, coef) in dst.iter_mut().zip(ring.declassify(Reason::Export).coeffs()) {
@@ -314,7 +314,7 @@ impl<'s> LaneFresh<'s> {
             }
         });
         self.release_encoding();
-        Ok(n)
+        Some(n)
     }
 
     fn release_encoding(&mut self) {

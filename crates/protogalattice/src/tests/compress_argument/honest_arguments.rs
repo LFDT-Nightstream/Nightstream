@@ -131,7 +131,7 @@ fn deferred_key_checks_the_polynomial_before_general_opening() {
     assert!(shared.words.get().is_some());
 
     let (corrupt, shared) = ProverKey::deferred_pinned(&SEED, blocks).unwrap();
-    let mut words = crate::compress::key_words(&SEED, blocks);
+    let mut words = crate::support::commitment::key_words(&SEED, blocks);
     words[0] ^= 1;
     assert!(shared.words.set(alloc::sync::Arc::new(words)).is_ok());
     assert!(matches!(prove_runs(&corrupt, &runs, &[0, 1]), Err(CompressError::Key(_))));
@@ -421,7 +421,7 @@ fn reference_direct_fresh_sumcheck(
         }
 
         let quotient = interp.coeffs(&evals);
-        let full = compress::factored::full_round(alpha[round], quotient[0], &quotient[1..]);
+        let full = crate::support::sumcheck::full_round(alpha[round], quotient[0], &quotient[1..]);
         round_polys.push(full);
 
         let r = challenges[round];

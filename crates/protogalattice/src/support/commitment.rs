@@ -201,7 +201,7 @@ impl SharedCommitmentKey {
     }
 
     pub(crate) fn words(&self) -> &Arc<Vec<u64>> {
-        self.words.get_or_init(|| run_without_stealing(|| Arc::new(par::on_large_stacks(|| crate::compress::key_words(&self.seed, self.blocks)))))
+        self.words.get_or_init(|| run_without_stealing(|| Arc::new(key_words(&self.seed, self.blocks))))
     }
 
     /// Prepare whole columns of the public key, up to `live_columns` and `byte_budget`.
@@ -387,6 +387,35 @@ impl CommitKey {
             }
         }
     }
+}
+
+#[cfg(all(feature = "prover", feature = "compress"))]
+pub(crate) fn key_words(seed: &[u8; 32], blocks: usize) -> Vec<u64> {
+    key_coefficients(seed, blocks, Fq::get)
+}
+
+#[cfg(all(feature = "prover", feature = "compress"))]
+pub(crate) fn key_coefficients<T: Clone + Send + Sync>(
+    seed: &[u8; 32],
+    blocks: usize,
+    encode: impl Fn(Fq) -> T + Send + Sync,
+) -> Vec<T> {
+    use rayon::prelude::*;
+
+    const BATCH: usize = 8;
+    assert!(blocks.is_multiple_of(BATCH), "key blocks must be a multiple of {BATCH}");
+    par::on_large_stacks(|| {
+        let mut cells = vec![encode(Fq::ZERO); Profile::V1.kappa as usize * blocks * D];
+        cells.par_chunks_mut(BATCH * D).enumerate().for_each(|(chunk, lanes)| {
+            let (row, block) = ((BATCH * chunk / blocks) as u32, BATCH * chunk % blocks);
+            let mut elements = [Rq::ZERO; BATCH];
+            key_elements(seed, row, core::array::from_fn(|k| (block + k) as u64), &mut elements);
+            for (cell, &coefficient) in lanes.iter_mut().zip(elements.iter().flat_map(Rq::coeffs)) {
+                *cell = encode(coefficient);
+            }
+        });
+        cells
+    })
 }
 
 /// `keyElement seed i j` ([`key_elements`]) alone, for the tests.

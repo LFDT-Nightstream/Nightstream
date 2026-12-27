@@ -31,6 +31,8 @@ use super::{LaneKey, Layout};
 #[cfg(feature = "prover")]
 use crate::circuit::ccs::Rows;
 use crate::circuit::fprime::assembly::LaneAssembly;
+#[cfg(feature = "compress")]
+use crate::circuit::ccs::ConstantColumn;
 use crate::circuit::ccs::{Ccs, CcsSummary, Cell, Columns};
 use crate::support::commitment::{CommitKey, KeySource, KeySpec, SetupError, pp_digest};
 use crate::circuit::ccs::shape::{Profile, StepShape};
@@ -54,10 +56,8 @@ struct LaneRelation {
     columns: Columns,
     #[cfg(feature = "compress")]
     private_rows: usize,
-    /// Each matrix's constant-column blocks, which read `u`, for the compression's
-    /// `μ_m(0)` (`compress::claim::constant_column`).
     #[cfg(feature = "compress")]
-    constant: Vec<crate::compress::claim::ConstantColumn>,
+    constant: Vec<ConstantColumn>,
     assignment_len: usize,
     /// The elements an assignment's columns reach on the layout.
     live: usize,
@@ -111,7 +111,7 @@ impl LaneSetup {
         let (_, private, assignment_len) = ccs.into_parts();
         let columns = Columns::new(&private, 1 << shape.ellz());
         #[cfg(feature = "compress")]
-        let constant = private.iter().map(|matrix| crate::compress::claim::ConstantColumn::new(matrix)).collect();
+        let constant = private.iter().map(|matrix| ConstantColumn::new(matrix)).collect();
         let live = layout.elements_of(assignment_len);
         #[cfg(any(feature = "compress", feature = "prover"))]
         let private_rows = private.iter().flatten().map(|c| c.row as usize + 1).max().unwrap_or(0);
@@ -272,7 +272,7 @@ impl LaneSetup {
     }
     /// Each matrix's constant column as aligned row blocks.
     #[cfg(feature = "compress")]
-    pub(crate) fn constant_columns(&self) -> &[crate::compress::claim::ConstantColumn] {
+    pub(crate) fn constant_columns(&self) -> &[ConstantColumn] {
         &self.relation.constant
     }
     /// The private cells by row, over the rows up to the last that holds one.

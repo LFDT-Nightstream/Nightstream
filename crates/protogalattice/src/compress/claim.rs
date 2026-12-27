@@ -28,7 +28,6 @@
 use alloc::vec::Vec;
 
 use pgl_arith::{D, E, Fq, Rq};
-use rayon::prelude::*;
 
 #[cfg(feature = "prover")]
 use super::key::LANE_VARS;
@@ -36,14 +35,13 @@ use super::key::LANE_VARS;
 use super::ring::{conjugate, multiply};
 #[cfg(feature = "prover")]
 use super::weights::equality;
-use crate::support::par::on_large_stacks;
 use super::{Named, Run};
 #[cfg(feature = "prover")]
 use crate::support::backend::{Reason, Secret, SecretVec};
 use crate::circuit::ccs::{Cell, combine, public_term};
 use crate::folding::{LaneAccInstance, LaneSetup, Multiplier, equation_of};
 use crate::folding::claims::range::range_poly;
-use crate::support::sumcheck::{eq_at, eq_table, eq_val};
+use crate::support::sumcheck::{eq_table, eq_val};
 
 /// Lean's `scaleRead g`: the constant `g` on lane 0, 0 elsewhere.
 fn scale_read(g: E) -> [E; D] {
@@ -167,52 +165,6 @@ pub(crate) fn named(point: &[E], matrices: usize, x: &[Rq]) -> Named {
     let lanes = |l: usize| -> [E; D] { core::array::from_fn(|h| E { re: x[2 * l].coeff(h), im: x[2 * l + 1].coeff(h) }) };
     let low: [E; D] = equality(&point[..LANE_VARS], D).try_into().expect("D lane weights");
     Named { eval_k: multiply(&conjugate(&low), &lanes(0)), eval_a: (1..=matrices).map(lanes).collect() }
-}
-
-/// Aligned blocks of equal coefficients in a matrix's constant column. For a block of
-/// `2^k` rows the sum of the low `k` equality weights is one, for every challenge point.
-#[derive(Debug)]
-pub(crate) struct ConstantColumn {
-    by_free_bits: Vec<Vec<(u32, Fq)>>,
-}
-
-impl ConstantColumn {
-    pub(crate) fn new(matrix: &[Cell]) -> Self {
-        let mut by_free_bits: Vec<Vec<(u32, Fq)>> = Vec::new();
-        let mut cells = matrix.iter().filter(|cell| cell.col == 0).peekable();
-        while let Some(cell) = cells.next() {
-            let mut start = u64::from(cell.row);
-            let mut end = start + 1;
-            while cells.next_if(|next| u64::from(next.row) == end && next.val == cell.val).is_some() {
-                end += 1;
-            }
-            while start < end {
-                let bits = start.trailing_zeros().min((end - start).ilog2());
-                let index = bits as usize;
-                if by_free_bits.len() <= index {
-                    by_free_bits.resize_with(index + 1, Vec::new);
-                }
-                by_free_bits[index].push(((start >> bits) as u32, cell.val));
-                start += 1u64 << bits;
-            }
-        }
-        Self { by_free_bits }
-    }
-
-    pub(crate) fn at(&self, point: &[E]) -> E {
-        self.by_free_bits.iter().enumerate().map(|(bits, blocks)| {
-            let point = &point[bits..];
-            if blocks.len() <= 16 {
-                return blocks.iter().map(|&(row, value)| eq_at(point, row as usize).scale(value)).fold(E::ZERO, |a, b| a + b);
-            }
-            let (lo, hi) = point.split_at(point.len() / 2);
-            let (lo, hi) = (eq_table(lo, 1), eq_table(hi, 1));
-            on_large_stacks(|| blocks.par_iter().with_min_len(512).map(|&(row, value)| {
-                let row = row as usize;
-                (lo[row % lo.len()] * hi[row / lo.len()]).scale(value)
-            }).reduce(|| E::ZERO, |a, b| a + b))
-        }).fold(E::ZERO, |a, b| a + b)
-    }
 }
 
 /// `μ_m(0) = Σ_y eq(r, y) M_m(y, 0)` of each matrix, over the setup's constant-column blocks.

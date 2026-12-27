@@ -53,9 +53,6 @@ pub(crate) mod akita;
 pub(crate) mod claim;
 pub(crate) mod factored;
 pub(crate) mod key;
-#[cfg(feature = "prover")]
-pub(crate) use key::key_words;
-
 pub(crate) mod layout;
 pub(crate) mod lookup;
 #[cfg(feature = "prover")]

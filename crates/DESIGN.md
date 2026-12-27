@@ -185,6 +185,10 @@ that the run and checkpoint reader use. The IVC adapter in `lifecycle/compressed
 `compress::Run::new` and checks the accumulator against the IVC key before handing the
 lane setup to compression.
 
+CCS owns the constant-column index cached by each lane setup. Folding and compression
+share the round polynomial calculation in `support/sumcheck`. The commitment module
+derives the raw key words, and compression handles their Akita representation.
+
 Three folders are outside this workspace. `frontend/` is a second workspace with the crates that build
 Starstream's circuits ([below](#the-starstream-front-end-without-the-old-nightstream-crates)).
 `timing/` holds the timing probes of open question 8, which set Apple's DIT bit with inline assembly.

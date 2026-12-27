@@ -151,7 +151,8 @@ fn compact_fresh_rounds_and_claims_match_the_field_witness() {
         let (field, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
         let (mut small, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
         let mut digits = vec![0; field.witness().len() * D];
-        small.move_ternary_digits(&mut digits).unwrap();
+        assert_eq!(small.move_ternary_digits(&mut []), None);
+        assert_eq!(small.move_ternary_digits(&mut digits), Some(field.witness().len()));
         let execute = |instance: &LaneFresh<'_>, bytes: &[i8]| {
             let mut coefficients = Vec::new();
             let value = instance.fresh_rounds(bytes, 20, &alpha, gamma, &mut |round| {

@@ -14,7 +14,7 @@ use crate::folding::LaneSetup;
 use crate::support::backend::{Assignment, BackendError, BaseProduct, RangeProduct, Reason, Secret, SecretVec};
 use crate::folding::claims::merged::prover::{Power, add, extend, f_at, kept};
 use crate::support::prover::{ProveError, padded};
-use crate::support::sumcheck::{Interp, eq_prefix, eval};
+use crate::support::sumcheck::{Interp, eq_prefix, eval, full_round};
 
 const BASE_CHUNK: usize = 2048;
 const EXT_CHUNK: usize = BASE_CHUNK / 2;
@@ -94,7 +94,7 @@ impl<'s> DirectFresh<'s> {
                     return Err(ProveError::RoundSum);
                 }
                 let quotient = interpolation.coeffs(&evaluations);
-                let full = crate::compress::factored::full_round(coordinate, quotient[0], &quotient[1..]);
+                let full = full_round(coordinate, quotient[0], &quotient[1..]);
                 let challenge = round(&full, &quotient[1..]);
                 claim = eval(&full, challenge);
                 tables.bind(challenge);

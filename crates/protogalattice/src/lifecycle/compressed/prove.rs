@@ -151,20 +151,19 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
             instances
         } else {
             std::thread::scope(|scope| {
-                let last = scope.spawn(move || LaneFresh::prepare(setup, backend, z, |_| Ok(())).map(|(instance, ())| instance));
-                let mut result = Vec::new();
-                for (setup, backend, z) in jobs {
-                    let mut instance = LaneFresh::prepare(setup, backend, z, |_| Ok(())).map_err(failed)?.0;
+                let prepare = |(setup, backend, z)| LaneFresh::prepare(setup, backend, z, |_| Ok(())).map(|(instance, ())| instance);
+                let last = scope.spawn(move || prepare((setup, backend, z)));
+                let prefix = jobs.into_iter().map(prepare);
+                let mut result = Vec::with_capacity(runs.len());
+                for instance in prefix.chain(core::iter::once_with(|| last.join().expect("worker panicked"))) {
+                    let mut instance = instance.map_err(failed)?;
                     if let Some(block) = packed.as_mut() {
-                        extents.push(instance.move_ternary_digits(&mut block[layout.cells[result.len()].witness.range()])?);
+                        let digits = &mut block[layout.cells[result.len()].witness.range()];
+                        let len = instance.move_ternary_digits(digits).ok_or(CompressError::Statement("witness shape"))?;
+                        extents.push(len);
                     }
                     result.push(instance);
                 }
-                let mut last = last.join().expect("worker panicked").map_err(failed)?;
-                if let Some(block) = packed.as_mut() {
-                    extents.push(last.move_ternary_digits(&mut block[layout.cells[result.len()].witness.range()])?);
-                }
-                result.push(last);
                 Ok::<_, CompressError>(result)
             })?
         };

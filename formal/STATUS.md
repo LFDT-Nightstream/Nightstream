@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 781 targets in 118 test modules.
-- 754 depend on: choice, Quot.sound, propext.
+- 798 targets in 119 test modules.
+- 771 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 1 take `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` as a hypothesis.
@@ -30,7 +30,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
-- 4 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_poseidon_terms` as a hypothesis.
+- 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_poseidon_terms_seeded` as a hypothesis.
 - 7 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
@@ -69,7 +69,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.seeded_compressed_opening_transfer` (`862a49e5dfd7405a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.state_hash_advantage` (`8f305fe02d8ee15c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`fbcb4975382d1276`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.two_slot_direct_close_poseidon_terms` (`f7648f58e8dc489a`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_direct_close_poseidon_terms_seeded` (`f476635f2c6afc2f`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_direct_close_transfer` (`24749cbb8fc1c30b`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`a87d4f5c1d9b80e0`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision` (`439c107074e41ba6`, axioms propext, choice, Quot.sound)
@@ -152,7 +152,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` (tests.V1R.TwoSlotRDirectCloseAccHonest)
 - `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonest` (tests.V1R.TwoSlotRDirectCloseAccLogged)
 - `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonestWithin` (tests.V1R.TwoSlotRDirectCloseAccLogged)
-- `TwoSlotRDirectCloseAccOpen.RDirectCloseAccOpenFor` (tests.V1R.TwoSlotRDirectCloseAccOpen)
+- `TwoSlotRDirectCloseAccOpen.RDirectCloseAccSeededFor` (tests.V1R.TwoSlotRDirectCloseAccOpen)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` (tests.V1R.TwoSlotRDirectCloseAccSetup)
@@ -214,7 +214,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseAccHonest.rDirectCloseAccSetupComplete_of` states `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccLogged.rDirectCloseAccLoggedHonest_of` states `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonest` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccLogged.rDirectCloseAccLoggedHonestWithin_of` states `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonestWithin` given `hK (LT.lt)`.
-- `TwoSlotRDirectCloseAccOpen.rDirectCloseAccOpen_of` states `TwoSlotRDirectCloseAccOpen.RDirectCloseAccOpenFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseAccOpen.rDirectCloseAccSeeded_of` states `TwoSlotRDirectCloseAccOpen.RDirectCloseAccSeededFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccAnchored_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccSetup_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAnchoredExtraction_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
@@ -713,7 +713,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `IdealExtractionNonVacuous` | `idealExtractionNonVacuous` | Quot.sound, propext |  | `76c50835fa9fecef` | **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new accumulator into satisfying witnesses of its public inputs and a witness of its old accumulator; the verifier of Construction 2 accepts `toyClaim`; the final proof's digests open at the last running and fresh instances; each decider's accumulator has a witness; `Binds` holds at the light step and at the refresh step, both past the base; the final proof has one export and a tail certificate; and the extraction is the three witnesses of the run. |
+| `IdealExtractionNonVacuous` | `idealExtractionNonVacuous` | Quot.sound, propext |  | `7883c57895c46f3f` | **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new accumulator into satisfying witnesses of its public inputs and a witness of its old accumulator; the verifier of Construction 2 accepts `toyClaim`; the final proof's digests open at the last running and fresh instances; each decider's accumulator has a witness; `Binds` holds at the light step and at the refresh step, both past the base; the final proof has one export and a tail certificate; and the extraction is the three witnesses of the run. |
 
 ## `tests.Paper.AuthorPoints`
 
@@ -1229,6 +1229,29 @@ These theorems state their result directly. The target counts above exclude them
 | `RSumCheckTerms` | `rSumCheckTerms` | choice, Quot.sound, propext |  | `984ae4d2c9314ee8` | The sum-check terms: a round of the first sum-check has a bad set of density at most `34 / \|K\|`, and a round of the second `2 / \|K\|`. |
 | `RZeroCheckTerms` | `rZeroCheckTerms` | choice, Quot.sound, propext |  | `9f399177099ba039` | The zero-check terms over a field of `q^4` elements: `26 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
 
+## `tests.V1R.TwoSlotRApplicationComplete`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RApplicationComplete` | `v1RApplicationComplete` | choice, Quot.sound, propext |  | `322b8d7588d9aebd` | **The deployed final verifier of variant R with 9 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RApplicationCompleteAt` | `v1RApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `b4f63a787322a779` | The statement of `V1RApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RApplicationCompleteTen` | `v1RApplicationCompleteTen` | choice, Quot.sound, propext |  | `22eead1bfb0b9371` | **The deployed final verifier of variant R with 10 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RApplicationCompleteTenAt` | `v1RApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `853a1d1b31a61ec4` | The statement of `V1RApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RApplicationPastDoubleRefresh` | `v1RApplicationPastDoubleRefresh` | choice, Quot.sound, propext |  | `cea3d0b726479e82` | **The deployed final verifier of variant R with 9 children accepts on Poseidon2 a claim past the two refresh steps in a row.** For every base list, seed, circuits and lane words, at the deployed words and tags and the reference block, there is a valid run of 4,226 steps of the reference application whose run with rests has exactly 4,292 steps, 66 of them refresh steps: 65 refreshes of the light slot and, at step 4,290, the first refresh of the refresh slot, which step 4,291 follows with a refresh of the light slot. |
+| `V1RApplicationPastDoubleRefreshAt` | `v1RApplicationPastDoubleRefreshAt`, for its parameters | choice, Quot.sound, propext |  | `fba1e6b1e4ebe9a4` | The statement of `V1RApplicationPastDoubleRefresh` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationComplete` | `v1RDirectCloseApplicationComplete` | choice, Quot.sound, propext |  | `9cecb0f77126766d` | **The ideal direct close of variant R with 9 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseApplicationCompleteAt` | `v1RDirectCloseApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `379c104282f8237f` | The statement of `V1RDirectCloseApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationCompleteTen` | `v1RDirectCloseApplicationCompleteTen` | choice, Quot.sound, propext |  | `4d2cf3eda63435a2` | **The ideal direct close of variant R with 10 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseApplicationCompleteTenAt` | `v1RDirectCloseApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `0c223f0447f2d5f8` | The statement of `V1RDirectCloseApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseDeployedApplicationComplete` | `v1RDirectCloseDeployedApplicationComplete` | choice, Quot.sound, propext |  | `1f6c9f5f8bb8acf7` | **The clear direct close of deployed variant R with 9 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseDeployedApplicationCompleteAt` | `v1RDirectCloseDeployedApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `f4308a7933a816e6` | The statement of `V1RDirectCloseDeployedApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseDeployedApplicationCompleteTen` | `v1RDirectCloseDeployedApplicationCompleteTen` | choice, Quot.sound, propext |  | `1eced69214487b8e` | **The clear direct close of deployed variant R with 10 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseDeployedApplicationCompleteTenAt` | `v1RDirectCloseDeployedApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `a5c908e92d1e5b36` | The statement of `V1RDirectCloseDeployedApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationComplete` | `v1RIdealApplicationComplete` | choice, Quot.sound, propext |  | `493b7b0c568a3596` | **The ideal final verifier of variant R with 9 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RIdealApplicationCompleteAt` | `v1RIdealApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `8fd5d7afd0813ce7` | The statement of `V1RIdealApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationCompleteTen` | `v1RIdealApplicationCompleteTen` | choice, Quot.sound, propext |  | `e7cc9214f3a19c5f` | **The ideal final verifier of variant R with 10 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RIdealApplicationCompleteTenAt` | `v1RIdealApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `aef37e948456fd35` | The statement of `V1RIdealApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+
 ## `tests.V1R.TwoSlotRApplicationRun`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -1307,12 +1330,11 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAccOpen` | `v1RDirectCloseAccOpen` | choice, Quot.sound, propext | open `two_slot_direct_close_poseidon_terms` | `15907e6462ecc122` | **Every prover past the first refresh, under one open proposition on Poseidon2, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound` and the setup `rAccSetup` at those circuits' side gadgets: `RDirectCloseAccOpenFor` at the ideal layouts, for every block, shape and bound on the exported certificates. |
-| `V1RDirectCloseAccOpenAt` | `v1RDirectCloseAccOpenAt`, for its parameters | choice, Quot.sound, propext | open `two_slot_direct_close_poseidon_terms` | `12587fb5f59f93a3` | The statement of `V1RDirectCloseAccOpen` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseAccOpenNonVacuous` | `v1RDirectCloseAccOpenNonVacuous` | choice, Quot.sound, propext |  | `df803505ce6fd184` | **The class of provers of `V1RDirectCloseAccOpen` holds one that the game accepts.** For every base list, seed, circuits and lane words, at the deployed words and tags, the ideal step circuits with 9 children, the reference block and the shape of the light kind's accumulator: some state-restoration prover of the game without the list has at most 72 restorations and at most `m` queries, and on Poseidon2, with probability 1, the game accepts it with valid certificates at the bound of `2^49` exported certificates a kind, for a claim of 66 steps whose final proof holds an accumulator of the light kind. |
-| `V1RDirectCloseAccOpenNonVacuousAt` | `v1RDirectCloseAccOpenNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `b3d7202203342ef2` | The statement of `V1RDirectCloseAccOpenNonVacuous` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseAccOpenTen` | `v1RDirectCloseAccOpenTen` | choice, Quot.sound, propext | open `two_slot_direct_close_poseidon_terms` | `8f870e98b2e925f2` | **The same with 10 children.** |
-| `V1RDirectCloseAccOpenTenAt` | `v1RDirectCloseAccOpenTenAt`, for its parameters | choice, Quot.sound, propext | open `two_slot_direct_close_poseidon_terms` | `d6d804cf133f71b9` | The statement of `V1RDirectCloseAccOpenTen` at a parameter list, a seed and any five tags. |
+| `HonestAcceptedAt` | `honestAcceptedAt`, for its parameters | choice, Quot.sound, propext |  | `b3d7202203342ef2` | An honest prover that the game accepts with probability 1, at one parameter list, seed and any five tags. |
+| `V1RDirectCloseAccSeeded` | `v1RDirectCloseAccSeeded` | choice, Quot.sound, propext | open `two_slot_direct_close_poseidon_terms_seeded` | `a88a9258745af053` | **A machine-bounded prover past the first refresh, under one open proposition on Poseidon2 with seeded tags, with 9 children.** For every base list, at the family of instances that a 32-byte seed keys, with the deployed words and tags of each seed, the ideal step circuits of `V1RDirectCloseSound` and the setup `rAccSetup` at those circuits' side gadgets: `RDirectCloseAccSeededFor` at the ideal layouts, for every block, shape and bound on the exported certificates. |
+| `V1RDirectCloseAccSeededNonVacuous` | `v1RDirectCloseAccSeededNonVacuous` | choice, Quot.sound, propext |  | `8edb8e6b6d7f61c9` | **The class of provers of `V1RDirectCloseAccSeeded` holds a family that the game accepts at every seed.** For every base list, circuits and lane words, at the family with 9 children, the reference block and the shape of the light kind's accumulator: there are an output type and a map to claims such that for every codes `wire`, some profile, some family of state-restoration provers with no tape and some `m` have: one machine within the profile computes the family (`Restorer.Computes`), every prover of it has at most 72 restorations and at most `m` queries, and the mean over a uniform 32-byte seed of the probability that the seed's game accepts the prover on Poseidon2 with valid certificates at the bound of `2^49` exported certificates a kind, for a claim of 66 steps whose final proof holds an accumulator of the light kind, is 1. |
+| `V1RDirectCloseAccSeededPremises` | `v1RDirectCloseAccSeededPremises` | choice, Quot.sound, propext |  | `cb887af8de61d1a8` | **The seed is in every tag of the family of variant R at v1.** For every base list, number of children, circuits, block, side gadgets, layouts and lane words, at every seed and kind: the instance's parameter words are the base list and then the seed's bytes; the four tree tags of the kind's certificates are `rTreeTags` of those words, each `certRoot` of its role; and the kind's spot-check decider starts from `directCloseRoot` of those words. |
+| `V1RDirectCloseAccSeededTen` | `v1RDirectCloseAccSeededTen` | choice, Quot.sound, propext | open `two_slot_direct_close_poseidon_terms_seeded` | `9713510533e3c43c` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseAccSetup`
 

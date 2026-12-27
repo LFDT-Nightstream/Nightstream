@@ -206,7 +206,9 @@ def unusedPropHyps (declName : Name) (ignored : Name → Array Nat := fun _ => #
         if y == x then return false
         return (← inferType y).containsFVar x.fvarId!
       if usedInSig || concl.containsFVar x.fvarId! then continue
-      let label := if xDecl.userName.hasMacroScopes then "_" else xDecl.userName.toString
+      let label ← if xDecl.userName.hasMacroScopes then
+          pure s!"(_ : {" ".intercalate (((← ppExpr xType).pretty 1000000).splitOn "\n")})"
+        else pure xDecl.userName.toString
       candidates := candidates.push
         (x.fvarId!, { position, label, explicit := xDecl.binderInfo.isExplicit })
     if candidates.isEmpty then return #[]

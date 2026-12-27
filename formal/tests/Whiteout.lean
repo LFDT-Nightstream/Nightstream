@@ -5,7 +5,7 @@ import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
-import tests.Whiteout.LinearEvaluation
+import tests.Whiteout.LinearResponse
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
@@ -438,6 +438,11 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.LinearPad.scalarPad_ct private_in tests.Whiteout.LinearPad
 #audit_axioms Whiteout.LinearPad.scalarPad_eq private_in tests.Whiteout.LinearPad
 #audit_axioms Whiteout.LinearPad.scaled_block private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearResponse.checks private_in tests.Whiteout.LinearResponse
+#audit_axioms Whiteout.LinearResponse.computed_eq private_in tests.Whiteout.LinearResponse
+#audit_axioms Whiteout.LinearResponse.fused private_in tests.Whiteout.LinearResponse
+#audit_axioms Whiteout.LinearResponse.linear_fields private_in tests.Whiteout.LinearResponse
+#audit_axioms Whiteout.LinearResponse.response_equations private_in tests.Whiteout.LinearResponse
 #audit_axioms Whiteout.LinearRows.aux_origin private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.LinearRows.chain_split private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.LinearRows.split_dense private_in tests.Whiteout.LinearRows

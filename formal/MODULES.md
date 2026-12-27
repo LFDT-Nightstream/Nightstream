@@ -3210,6 +3210,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
 * [LinearOuter.lean](tests/Whiteout/LinearOuter.lean): Outer residual transpose on the live create blocks
 * [LinearPad.lean](tests/Whiteout/LinearPad.lean): Contraction of native pad columns, slots and lanes
+* [LinearResponse.lean](tests/Whiteout/LinearResponse.lean): Supplying both authenticated linear fields to the response proof
 * [LinearRows.lean](tests/Whiteout/LinearRows.lean): Separating the eight gadget planes from the shared matrix rows
 * [LinearTensor.lean](tests/Whiteout/LinearTensor.lean): Contracting the two padded Whiteout columns at independent points
 * [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs

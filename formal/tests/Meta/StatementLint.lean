@@ -92,12 +92,13 @@ def unusedFindings (table : NameMap (Array UnusedHyp)) (decl : Name) :
       else "passed only to theorems that ignore it"
     { linter := "unused-prop-hyp", decl, detail := s!"{hyp.label}: {how}" }
 
-/-- `e` has a subterm `∃ x, P → Q` with `Q` not depending on the proof of `P`. -/
+/-- `e` has a subterm `∃ x, P → Q`, or `∃ x, C` with `P → Q` among the conjuncts of `C`, with `Q`
+not depending on the proof of `P`. -/
 def mayHoldExistsImplication (e : Expr) : Bool :=
   (e.find? fun sub =>
     sub.isAppOfArity ``Exists 2 &&
       match sub.appArg! with
-      | .lam _ _ (.forallE _ _ codomain _) _ => !codomain.hasLooseBVar 0
+      | .lam _ _ body _ => mayHoldImplication body
       | _ => false).isSome
 
 /-- The parts of a declaration that state something: its type, and its body unless it is a proof. -/

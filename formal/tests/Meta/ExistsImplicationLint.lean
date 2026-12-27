@@ -26,7 +26,9 @@ import Lean.Meta.ForEachExpr
 # Implications under an existential
 
 Finds `∃ x, P x → Q` in a statement. Any `x` that fails `P` proves it, so the intended statement is
-almost always `∃ x, P x ∧ Q`.
+almost always `∃ x, P x ∧ Q`. Also finds an implication among the conjuncts of the body, as in
+`∃ x, (P x → Q) ∧ R x`: an `x` with `R` that fails `P` proves it without `Q`. The conjunct case is
+this port's addition and is not in the source.
 -/
 
 namespace ProtogaLattice.Tests.StatementLint
@@ -50,21 +52,44 @@ def oneLine (e : Expr) : MetaM String := do
   let text := (← ppExpr e).pretty (width := 1000000)
   return " ".intercalate ((text.splitOn "\n").map (·.trimAscii.toString))
 
-/-- Every subexpression of `e` of the form `∃ x, P → Q` with `P` a proposition and `Q` not
-depending on the proof of `P`. An existential applied to a predicate that is not a `fun` is
-skipped. -/
+/-- `P → Q` with `P` a proposition and `Q` not depending on the proof of `P`. -/
+def isImplication (e : Expr) : MetaM Bool := do
+  let .forallE _ domain codomain _ := e | return false
+  if codomain.hasLooseBVars then return false
+  isProp domain
+
+/-- `body` with each implication among its conjuncts rewritten to a conjunction by `forallToAnd`,
+or `none` when `body` is not an implication and no conjunct of it is one. -/
+partial def conjoinImplications (body : Expr) : MetaM (Option Expr) := do
+  if ← isImplication body then return some (← forallToAnd body)
+  let_expr And left right := body | return none
+  let left' ← conjoinImplications left
+  let right' ← conjoinImplications right
+  if left'.isNone && right'.isNone then return none
+  return some (mkApp2 (mkConst ``And) (left'.getD left) (right'.getD right))
+
+/-- `body`, the body of a binder, is an implication whose codomain does not depend on the proof
+of its domain, or a conjunction with such a conjunct. It does not test that the domain is a
+proposition. -/
+partial def mayHoldImplication (body : Expr) : Bool :=
+  match body with
+  | .forallE _ _ codomain _ => !codomain.hasLooseBVar 0
+  | .app (.app (.const ``And _) left) right => mayHoldImplication left || mayHoldImplication right
+  | _ => false
+
+/-- Every subexpression of `e` of the form `∃ x, P → Q`, or `∃ x, C` with `P → Q` among the
+conjuncts of `C`, where `P` is a proposition and `Q` does not depend on the proof of `P`. An
+existential applied to a predicate that is not a `fun` is skipped. -/
 def existsImplications (e : Expr) : MetaM (Array ExistsImplication) := do
   let matches_ ← IO.mkRef #[]
   forEachExpr e fun sub => do
     unless sub.isAppOfArity ``Exists 2 do return
     let lam := sub.getAppArgs[1]!
     let .lam _ _ target _ := lam | return
-    unless target.isForall do return
+    unless mayHoldImplication target do return
     lambdaBoundedTelescope lam 1 fun vars target => do
-      let .forallE _ domain codomain _ := target | return
-      if codomain.hasLooseBVars then return
-      unless ← isProp domain do return
-      let correctLam ← mkLambdaFVars vars (← forallToAnd target)
+      let some conjoined ← conjoinImplications target | return
+      let correctLam ← mkLambdaFVars vars conjoined
       let suggested ← mkAppM ``Exists #[correctLam]
       let entry := { found := ← oneLine sub, suggested := ← oneLine suggested }
       matches_.modify (·.push entry)

@@ -59,6 +59,34 @@ info: free-object: hypothesis on a free object: function f : Nat → Nat | hypot
 -/
 #guard_msgs in #statement_lint_decl StatementLintTest.hasSmallRoot
 
+/-! An implication among the conjuncts of an existential's body, at any depth of the conjunction. -/
+
+theorem existsGuardedConjunct : ∃ n : Nat, (n < 0 → n = 5) ∧ n = 0 :=
+  ⟨0, fun h => absurd h (Nat.not_lt_zero 0), rfl⟩
+
+/-- info: exists-implication: ∃ n, (n < 0 → n = 5) ∧ n = 0 -/
+#guard_msgs in #statement_lint_decl StatementLintTest.existsGuardedConjunct
+
+theorem existsGuardedLastConjunct : ∃ n : Nat, n = 0 ∧ 0 ≤ n ∧ (n < 0 → n = 5) :=
+  ⟨0, rfl, Nat.le_refl 0, fun h => absurd h (Nat.not_lt_zero 0)⟩
+
+/-- info: exists-implication: ∃ n, n = 0 ∧ 0 ≤ n ∧ (n < 0 → n = 5) -/
+#guard_msgs in #statement_lint_decl StatementLintTest.existsGuardedLastConjunct
+
+theorem existsUniversalConjunct : ∃ n : Nat, (∀ m : Nat, n ≤ m) ∧ n = 0 := ⟨0, Nat.zero_le, rfl⟩
+
+/-- info: StatementLintTest.existsUniversalConjunct: no findings -/
+#guard_msgs in #statement_lint_decl StatementLintTest.existsUniversalConjunct
+
+/-! Why the pattern is reported: over a nonempty type, `∃ x, P x → Q` says only that `Q` follows
+once every `x` has `P`. -/
+
+theorem existsImplication_iff {α : Type} [Nonempty α] (P : α → Prop) (Q : Prop) :
+    (∃ x, P x → Q) ↔ ((∀ x, P x) → Q) :=
+  ⟨fun ⟨x, h⟩ all => h (all x), fun h =>
+    (Classical.em (∀ x, P x)).elim (fun all => ⟨Classical.choice ‹Nonempty α›, fun _ => h all⟩)
+      fun some => (Classical.not_forall.mp some).elim fun x hx => ⟨x, fun px => absurd px hx⟩⟩
+
 theorem existsConjunction : ∃ n : Nat, 0 < n ∧ n = 1 := ⟨1, Nat.one_pos, rfl⟩
 
 /-- info: StatementLintTest.existsConjunction: no findings -/
@@ -150,6 +178,10 @@ end StatementLintTest
 #audit_axioms StatementLintTest.usesHypothesis
 #audit_axioms StatementLintTest.namesHypothesis
 #audit_axioms StatementLintTest.existsImplication
+#audit_axioms StatementLintTest.existsGuardedConjunct
+#audit_axioms StatementLintTest.existsGuardedLastConjunct
+#audit_axioms StatementLintTest.existsUniversalConjunct
+#audit_axioms StatementLintTest.existsImplication_iff
 #audit_axioms StatementLintTest.existsConjunction
 #audit_axioms StatementLintTest.existsUniversal
 #audit_axioms StatementLintTest.assumesOnFreeObjects

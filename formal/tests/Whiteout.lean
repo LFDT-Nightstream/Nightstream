@@ -1,4 +1,5 @@
 import tests.Meta.AxiomAudit
+import tests.Whiteout.BoundResult
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
@@ -8,7 +9,6 @@ import tests.Whiteout.Labels
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
-import tests.Whiteout.SetupExecution
 
 /-! # Whiteout experimental theorem audits -/
 
@@ -205,6 +205,100 @@ import tests.Whiteout.SetupExecution
 #audit_axioms Whiteout.Blake3.hash_size
 #audit_axioms Whiteout.Blake3.xof_prefix
 #audit_axioms Whiteout.Blake3.xof_size
+#audit_axioms Whiteout.BoundAdaptive.acceptance_alone private_in tests.Whiteout.BoundAdaptive
+#audit_axioms Whiteout.BoundAdaptive.adaptive_reliability private_in tests.Whiteout.BoundAdaptive
+#audit_axioms Whiteout.BoundAdaptive.fails private_in tests.Whiteout.BoundAdaptive
+#audit_axioms Whiteout.BoundAdaptive.fixed_error private_in tests.Whiteout.BoundAdaptive
+#audit_axioms Whiteout.BoundAdaptive.reliable_iff private_in tests.Whiteout.BoundAdaptive
+#audit_axioms Whiteout.BoundAdaptive.selected_miss private_in tests.Whiteout.BoundAdaptive
+#audit_axioms Whiteout.BoundDraw.attempts private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundDraw.encoded private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundDraw.exact_draw private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundDraw.reliable_bound private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundDraw.sections private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundDraw.trial_bound private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundDraw.width private_in tests.Whiteout.BoundDraw
+#audit_axioms Whiteout.BoundExecution.authenticated_source private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.bounded_packet private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.bounded_three private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.fields private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.good private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.honest_projection private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.length_bound private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.registered_reliability private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.same_acceptance private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundExecution.same_verifier private_in tests.Whiteout.BoundExecution
+#audit_axioms Whiteout.BoundFrame.close_cosine private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.comparison private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.flipped private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.pair private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.periodic private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.product_bounds private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.relative private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.row_bound private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundFrame.sum_real private_in tests.Whiteout.BoundFrame
+#audit_axioms Whiteout.BoundLag.energy private_in tests.Whiteout.BoundLag
+#audit_axioms Whiteout.BoundLag.lag_eq private_in tests.Whiteout.BoundLag
+#audit_axioms Whiteout.BoundLag.symmetric_sum private_in tests.Whiteout.BoundLag
+#audit_axioms Whiteout.BoundLag.upper_triangle private_in tests.Whiteout.BoundLag
+#audit_axioms Whiteout.BoundOpening.cancellation private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.fixed_source private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.reliable private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.reliable_of_fork private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.root_recovery private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.trace_eq private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.two_rows private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundOpening.unchanged private_in tests.Whiteout.BoundOpening
+#audit_axioms Whiteout.BoundPolicy.admitted private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.energy_power private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.position_injective private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.position_live private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.reduction private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.response_size private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.size_add private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.size_smul private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.size_sub private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.sum_positions private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundPolicy.triangle private_in tests.Whiteout.BoundPolicy
+#audit_axioms Whiteout.BoundProduct.cell_error private_in tests.Whiteout.BoundProduct
+#audit_axioms Whiteout.BoundProduct.discrepancy_row private_in tests.Whiteout.BoundProduct
+#audit_axioms Whiteout.BoundProduct.projected_product private_in tests.Whiteout.BoundProduct
+#audit_axioms Whiteout.BoundProduct.projection private_in tests.Whiteout.BoundProduct
+#audit_axioms Whiteout.BoundProduct.spectral_product private_in tests.Whiteout.BoundProduct
+#audit_axioms Whiteout.BoundProjection.fused_projection private_in tests.Whiteout.BoundProjection
+#audit_axioms Whiteout.BoundProjection.lift_ceiling private_in tests.Whiteout.BoundProjection
+#audit_axioms Whiteout.BoundProjection.noWrap private_in tests.Whiteout.BoundProjection
+#audit_axioms Whiteout.BoundProjection.noWrap_of_fused private_in tests.Whiteout.BoundProjection
+#audit_axioms Whiteout.BoundProjection.reported_coordinate private_in tests.Whiteout.BoundProjection
+#audit_axioms Whiteout.BoundResult.registered_bound private_in tests.Whiteout.BoundResult
+#audit_axioms Whiteout.BoundResult.response_at private_in tests.Whiteout.BoundResult
+#audit_axioms Whiteout.BoundResult.small_digits private_in tests.Whiteout.BoundResult
+#audit_axioms Whiteout.BoundRoots.checked private_in tests.Whiteout.BoundRoots
+#audit_axioms Whiteout.BoundRoots.near private_in tests.Whiteout.BoundRoots
+#audit_axioms Whiteout.BoundRoots.opposite private_in tests.Whiteout.BoundRoots
+#audit_axioms Whiteout.BoundRoots.vanish private_in tests.Whiteout.BoundRoots
+#audit_axioms Whiteout.BoundSampler.accepted_cons private_in tests.Whiteout.BoundSampler
+#audit_axioms Whiteout.BoundSampler.change_prefix private_in tests.Whiteout.BoundSampler
+#audit_axioms Whiteout.BoundSampler.read_iff private_in tests.Whiteout.BoundSampler
+#audit_axioms Whiteout.BoundSampler.sample_prefix private_in tests.Whiteout.BoundSampler
+#audit_axioms Whiteout.BoundSampler.sampler_bound private_in tests.Whiteout.BoundSampler
+#audit_axioms Whiteout.BoundSampler.uniform_partial private_in tests.Whiteout.BoundSampler
+#audit_axioms Whiteout.BoundSpectral.concrete_policy private_in tests.Whiteout.BoundSpectral
+#audit_axioms Whiteout.BoundSpectral.integer_margin private_in tests.Whiteout.BoundSpectral
+#audit_axioms Whiteout.BoundSpectral.lift_power private_in tests.Whiteout.BoundSpectral
+#audit_axioms Whiteout.BoundSpectral.spectral_bound private_in tests.Whiteout.BoundSpectral
+#audit_axioms Whiteout.BoundSpectral.split_power private_in tests.Whiteout.BoundSpectral
+#audit_axioms Whiteout.BoundTransport.geometry_eq private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.no_wrap private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.policy_radius private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.sigma_eq private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.signed_no_wrap private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.signed_radius private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.signed_size private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.transport_ranges private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.weak_opening_factor private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.z_l2_sq_bound private_in tests.Whiteout.BoundTransport
+#audit_axioms Whiteout.BoundTransport.z_linf_bound private_in tests.Whiteout.BoundTransport
 #audit_axioms Whiteout.Canonical.draw_point private_in tests.Whiteout.ProverLayout
 #audit_axioms Whiteout.Canonical.fresh_online
 #audit_axioms Whiteout.Canonical.fresh_replay

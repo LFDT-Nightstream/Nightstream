@@ -3175,6 +3175,20 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [BindingSponge.lean](tests/Whiteout/BindingSponge.lean): The Akita verifier's Keccak transcript and Q64 challenge tape
 * [BindingVerifier.lean](tests/Whiteout/BindingVerifier.lean): Registered local verification with a single runChannel and two committed sources
 * [Blake3.lean](tests/Whiteout/Blake3.lean): Output lengths and prefix consistency of the BLAKE3 implementation
+* [BoundAdaptive.lean](tests/Whiteout/BoundAdaptive.lean): Adaptive selection of a transcript with the original PCS extractor
+* [BoundDraw.lean](tests/Whiteout/BoundDraw.lean): The six row words after the root nonce gate
+* [BoundExecution.lean](tests/Whiteout/BoundExecution.lean): Concrete response and two-row opening bounds for registered create
+* [BoundFrame.lean](tests/Whiteout/BoundFrame.lean): Rounding at each frequency and across the integer frame
+* [BoundLag.lean](tests/Whiteout/BoundLag.lean): The autocorrelation check bounds the energy at each odd frequency
+* [BoundOpening.lean](tests/Whiteout/BoundOpening.lean): Recovering the two singleton openings from an Akita root trace
+* [BoundPolicy.lean](tests/Whiteout/BoundPolicy.lean): Centered Euclidean bounds for Whiteout responses
+* [BoundProduct.lean](tests/Whiteout/BoundProduct.lean): Negacyclic multiplication in the high precision frame
+* [BoundProjection.lean](tests/Whiteout/BoundProjection.lean): The registered projection and the integer lift of the response norm
+* [BoundResult.lean](tests/Whiteout/BoundResult.lean): Accepted packets with the original PCS and an optional digit range guarantee
+* [BoundRoots.lean](tests/Whiteout/BoundRoots.lean): Integer frame certificate for the Whiteout lift check
+* [BoundSampler.lean](tests/Whiteout/BoundSampler.lean): Equal preimage counts for the six-word PCS sampler
+* [BoundSpectral.lean](tests/Whiteout/BoundSpectral.lean): From the checked integer margins to the response policy
+* [BoundTransport.lean](tests/Whiteout/BoundTransport.lean): Response bounds for the registered create transport
 * [BridgeAgreement.lean](tests/Whiteout/BridgeAgreement.lean): Agreement between public verifier responses and the modeled packet check
 * [Canonical.lean](tests/Whiteout/Canonical.lean): Canonical sumcheck messages for a registered create
 * [Challenge.lean](tests/Whiteout/Challenge.lean): Three accepted scalar challenges at a fixed prefix

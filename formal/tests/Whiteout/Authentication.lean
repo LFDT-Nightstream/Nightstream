@@ -595,7 +595,8 @@ private theorem slot_origin (i : ℕ) : slotTerm (n := slices) i (1,0) = 0 := by
 
 private theorem cut_origin (point : List E) : cutTerm (n := slices) point (1,0) = 0 := by
   have h : cutBlocks (n := slices) (1,0) = 0 := funext block_origin
-  simp only [cutTerm,LinearMap.coe_mk,AddHom.coe_mk,h,map_zero]
+  let f := Cut.lift 4 976256 (List.replicate (20 - point.length) 0 ++ point.reverse)
+  exact (congrArg f h).trans (map_zero f)
 
 private theorem scalar_of_value {x : Term slices} {k : E}
     (h : x (1,0) = scalar k) : IsScalar 0 x := by
@@ -1201,7 +1202,7 @@ private theorem framed_unique {s t : Setup} {p : Opening.Payload}
   rw [same,start] at hs
   have eq := Option.some.inj (hs.symm.trans ht)
   apply group_injective
-  rw [encodeGroup,encodeGroup,eq]
+  exact congrArg (fun bytes : Bytes => (groupHeader ++ bytes).toByteArray) eq
 
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.RoK
 open ProtogaLattice.Compression.Game ProtogaLattice.Protocols.IVC

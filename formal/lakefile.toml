@@ -221,6 +221,7 @@ roots = [
   "tests.Compression.GameCompile",
   "tests.Compression.GameCompileComposed",
   "tests.Compression.GameCompileNecessity",
+  "tests.Compression.GameCompileNumbers",
   "tests.Compression.GameCompileRate8",
   "tests.Exec.ExecRq",
   "tests.Exec.ExecOrbit63",

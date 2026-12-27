@@ -177,9 +177,27 @@ theorem legalOn_true (O : T → F) (X : Restorer T F g α) (pre : List (T × F))
 
 /-- **The experiment of a prover with positions is a run of the state-restoration
 experiment**, on every oracle. -/
+theorem plays_into (O : T → F) {res : γ → Option β} {m : ℕ} {log : Log β} (p : Pos g)
+    (n : Game β) (hn : Pos.node g p = n) (k : n.Drawn → Interaction T F γ)
+    (each : ∀ c, Interaction.Plays O res (k c) (Game.restore g m (Drawn.log n c log))) :
+    Interaction.Plays O res (Drawn.into n k) (Game.restore g (m + 1) log) := by
+  refine Interaction.Plays.send
+    (after := fun p => answer (fun log' => Game.restore g m log') log (Pos.node g p)) p ?_
+  show Interaction.Plays O res _ (answer (fun log' => Game.restore g m log') log (Pos.node g p))
+  rw [hn]
+  cases n with
+  | pure b => exact each ()
+  | draw C bad next => exact .draw each
+  | recv M next => exact each ()
+
 theorem plays (O : T → F) {X : Restorer T F g α} {n : ℕ} (rounds : X.Rounds n) (log : Log β) :
-    Interaction.Plays O Prod.snd (X.erase log) (Game.restore g n log) :=
-  (restores rounds [] log (legalOn_true O X [])).plays
+    Interaction.Plays O Prod.snd (X.erase log) (Game.restore g n log) := by
+  induction rounds generalizing log with
+  | query h ih => exact .query (ih (O _) log)
+  | @restore p next n h ih => exact plays_into O p _ rfl _ fun c => ih c _
+  | name p a =>
+      exact Interaction.Plays.send (after := fun p => Game.pure (walk log g p)) p
+        (.done (a, walk log g p))
 
 /-- A restoration at a position whose node is `n`. -/
 def restoreAs (p : Pos g) (n : Game β) (hn : Pos.node g p = n)

@@ -223,6 +223,7 @@ roots = [
   "tests.Compression.GameCompileNecessity",
   "tests.Compression.GameCompileNumbers",
   "tests.Compression.GameCompileRate8",
+  "tests.Compression.PrivateCoin",
   "tests.Exec.ExecRq",
   "tests.Exec.ExecOrbit63",
   "tests.Exec.ExecBatch8",

@@ -35,14 +35,19 @@ The probability is over the oracle and the coins as a share, as the library stat
   for the event inside `Q`.
 * `OracleOpeningKnowledge`, `OracleOpeningKnowledge.transfer`: the same under opening
   knowledge for the joint experiment.
+* `Interaction.PlaysCoins`, `Plays.playsCoins`, `PlaysCoins.prob_not_le`: a run by an
+  experiment that flips coins of its own, which are no draws of the game, and the game's bound
+  for it.
 * `Interaction.Restores`: **a run of the state-restoration experiment indexed by the queries
   asked so far.** `Plays` forgets when a position was named. `Restores` keeps the queries
   asked before each named position and asks that the position is `Legal` at them, so a
   position may carry a value that the oracle's query table fixes (the committed oracle read
-  from the query table, ePrint 2016/116).
+  from the query table, ePrint 2016/116). The experiment may flip coins of its own
+  (`Restores.coin`), as the simulator of a compiled verifier does when it completes a drawn
+  challenge to a permutation answer (ePrint 2025/536, Section 5.5).
 * `Restores.plays`, `Restores.prob_unkept`, `Restores.prob_not_le`, `Restores.prob_le_add`:
-  such a run is a run of `restore`; a property that legality gives every counted path holds
-  of the result with probability one; the game's bound with that property; and the
+  such a run is a run of `restore` with the experiment's coins; a property that legality gives
+  every counted path holds of the result with probability one; the game's bound with that property; and the
   composition on one oracle.
 * `Interaction.share_le_add`, `share_le_of_computation`: the same over the oracles, and a
   share that bounds every computation bounds the experiment.
@@ -232,6 +237,64 @@ theorem Plays.prob_not_le {O : T → F} {res : α → β} {I : Interaction T F �
   | query h ih => exact ih ε avoids cost
   | send m h ih => exact ih ε (avoids m) (cost m)
 
+/-- **A run of a game by an experiment that flips coins of its own.** `Plays`, and a draw of the
+experiment that is no draw of the game (`coin`): every outcome continues the run of the same
+game. A run with such a coin is the experiment of no prover without coins
+(`tests/Compression/PrivateCoin.lean`), so `Plays` does not have the constructor. -/
+inductive PlaysCoins (O : T → F) (res : α → β) : Interaction T F α → Game β → Prop
+  | done (a : α) : PlaysCoins O res (.done a) (.pure (res a))
+  | draw {C : Type} [Fintype C] [Nonempty C] {bad : Finset C} {next : C → Interaction T F α}
+      {after : C → Game β} (h : ∀ c, PlaysCoins O res (next c) (after c)) :
+      PlaysCoins O res (.draw C next) (.draw C bad after)
+  | query {t : T} {k : F → Interaction T F α} {g : Game β} (h : PlaysCoins O res (k (O t)) g) :
+      PlaysCoins O res (.query t k) g
+  | send {M : Type} [Nonempty M] {I : Interaction T F α} {after : M → Game β} (m : M)
+      (h : PlaysCoins O res I (after m)) : PlaysCoins O res I (.recv M after)
+  | coin {C : Type} [Fintype C] [Nonempty C] {next : C → Interaction T F α} {g : Game β}
+      (h : ∀ c, PlaysCoins O res (next c) g) : PlaysCoins O res (.draw C next) g
+
+/-- A run without coins of the experiment's own is a run with them. -/
+theorem Plays.playsCoins {O : T → F} {res : α → β} {I : Interaction T F α} {g : Game β}
+    (plays : Plays O res I g) : PlaysCoins O res I g := by
+  induction plays with
+  | done a => exact .done a
+  | draw h ih => exact .draw ih
+  | query h ih => exact .query ih
+  | send m h ih => exact .send m ih
+
+/-- **The game's bound for a run with the experiment's own coins**: `Plays.prob_not_le`, where
+a coin of the experiment averages runs of the same game. -/
+theorem PlaysCoins.prob_not_le {O : T → F} {res : α → β} {I : Interaction T F α} {g : Game β}
+    (plays : PlaysCoins O res I g) (Q : β → Prop) (ε : ℝ) (avoids : g.Avoids Q)
+    (cost : g.CostLe ε) : prob O I (fun _ a => ¬ Q (res a)) ≤ ε := by
+  classical
+  induction plays generalizing ε with
+  | done a =>
+      have holds : Q (res a) := avoids
+      simp only [prob]
+      rw [ite_eq_right (not_not.mpr holds)]
+      exact cost
+  | @draw C _ _ bad next after h ih =>
+      obtain ⟨rest, bound, nexts⟩ := cost
+      have restNonneg : 0 ≤ rest := (nexts (Classical.arbitrary C)).nonneg
+      have each (c : C) : prob O (next c) (fun _ a => ¬ Q (res a)) ≤
+          (if c ∈ bad then (1 : ℝ) else 0) + rest := by
+        by_cases inside : c ∈ bad
+        · rw [ite_eq_left inside]
+          linarith [prob_le_one O (next c) fun _ a => ¬ Q (res a)]
+        · rw [ite_eq_right inside, zero_add]
+          exact ih c rest (avoids c inside) (nexts c)
+      calc prob O (.draw C next) (fun _ a => ¬ Q (res a))
+          = 𝔼 c, prob O (next c) (fun _ a => ¬ Q (res a)) := rfl
+        _ ≤ 𝔼 c, ((if c ∈ bad then (1 : ℝ) else 0) + rest) :=
+            Finset.expect_le_expect fun c _ => each c
+        _ = (bad.card : ℝ) / Fintype.card C + rest := by
+            rw [Finset.expect_add_distrib, expect_mem, Finset.expect_const Finset.univ_nonempty]
+        _ ≤ ε := bound
+  | query h ih => exact ih ε avoids cost
+  | send m h ih => exact ih ε (avoids m) (cost m)
+  | coin h ih => exact Finset.expect_le Finset.univ_nonempty fun c _ => ih c ε avoids cost
+
 open Classical in
 /-- **The composed bound, over the oracle and the coins.** Let the experiment `I` ask at most
 `n` queries and be a run of the game `g ω` on each oracle `ans ω`, where each path of `g ω`
@@ -315,8 +378,9 @@ theorem share_composed_restore [Fintype F] {Ω : Type} [Fintype Ω] [Nonempty Ω
 queries asked so far.** `Restores O res g Legal pre n log I`: after the queries `pre`, with
 `n` restorations left and the draws `log` answered, the experiment `I` continues the run. A
 query extends `pre`. Each position that the experiment names, for a draw, for a restoration
-that draws nothing, or for the final path, is `Legal` at the queries asked before it. The
-result is the game's result on the final path, through `res`.
+that draws nothing, or for the final path, is `Legal` at the queries asked before it. A coin
+of the experiment's own (`coin`) is no draw of the game: it names no position and uses no
+restoration. The result is the game's result on the final path, through `res`.
 
 Legality at the queries asked so far is what `Plays` cannot say: it lets a position carry a
 value read from the oracle's query table (ePrint 2016/116). -/
@@ -337,30 +401,35 @@ inductive Restores (O : T → F) (res : α → Option β) (g : Game β)
       (legal : Legal pre p)
       (still : ∀ k : Log β → Game (Option β), answer k log (Pos.node g p) = k log)
       (h : Restores O res g Legal pre n log I) : Restores O res g Legal pre (n + 1) log I
+  | coin {pre : List (T × F)} {n : ℕ} {log : Log β} {C : Type} [Fintype C] [Nonempty C]
+      {next : C → Interaction T F α} (h : ∀ c, Restores O res g Legal pre n log (next c)) :
+      Restores O res g Legal pre n log (.draw C next)
 
-/-- A run with legal positions is a run of the state-restoration experiment. -/
+/-- A run with legal positions is a run of the state-restoration experiment, with the
+experiment's own coins. -/
 theorem Restores.plays {O : T → F} {res : α → Option β} {g : Game β}
     {Legal : List (T × F) → Pos g → Prop} {pre : List (T × F)} {n : ℕ} {log : Log β}
     {I : Interaction T F α} (run : Restores O res g Legal pre n log I) :
-    Plays O res I (restore g n log) := by
+    PlaysCoins O res I (restore g n log) := by
   induction run with
   | query h ih => exact .query ih
   | @name pre log a p legal result =>
-      refine Plays.send (after := fun p => Game.pure (walk log g p)) p ?_
+      refine PlaysCoins.send (after := fun p => Game.pure (walk log g p)) p ?_
       rw [← result]
       exact .done a
   | @draw pre n log C _ _ bad after next p legal node h ih =>
-      refine Plays.send
+      refine PlaysCoins.send
         (after := fun p => answer (fun log' => restore g n log') log (Pos.node g p)) p ?_
-      show Plays O res _ (answer (fun log' => restore g n log') log (Pos.node g p))
+      show PlaysCoins O res _ (answer (fun log' => restore g n log') log (Pos.node g p))
       rw [node]
       exact .draw ih
   | @idle pre n log I p legal still h ih =>
-      refine Plays.send
+      refine PlaysCoins.send
         (after := fun p => answer (fun log' => restore g n log') log (Pos.node g p)) p ?_
-      show Plays O res _ (answer (fun log' => restore g n log') log (Pos.node g p))
+      show PlaysCoins O res _ (answer (fun log' => restore g n log') log (Pos.node g p))
       rw [still]
       exact ih
+  | coin h ih => exact .coin ih
 
 /-- **What legality gives every counted path holds of the result, surely.** If a legal
 position's counted path always ends in a result with `Kept` at the queries asked before it,
@@ -388,6 +457,9 @@ theorem Restores.prob_unkept {O : T → F} {res : α → Option β} {g : Game β
       simp only [prob, ih]
       exact Finset.expect_const Finset.univ_nonempty (0 : ℝ)
   | idle p legal still h ih => exact ih
+  | coin h ih =>
+      simp only [prob, ih]
+      exact Finset.expect_const Finset.univ_nonempty (0 : ℝ)
 
 /-- **The game's bound for a run with legal positions.** If each path of `g` that avoids the
 bad sets ends in `Q`, each draw of `g` has density at most `ε`, and legality gives every

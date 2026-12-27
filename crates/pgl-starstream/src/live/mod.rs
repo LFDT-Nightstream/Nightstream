@@ -673,18 +673,40 @@ mod create_history;
 #[cfg(test)]
 mod tests {
     use super::check_joint_kind;
+    use super::prove::{lane_threads, new_folds};
+
+    #[test]
+    fn only_the_first_step_of_an_empty_lane_skips_folding() {
+        assert_eq!(new_folds(0, 1), 0);
+        assert_eq!(new_folds(0, 8), 7);
+        assert_eq!(new_folds(1, 1), 1);
+        assert_eq!(new_folds(8, 8), 8);
+    }
+
+    #[test]
+    fn only_fresh_batches_reserve_a_smaller_interleaving_share() {
+        assert_eq!(lane_threads(12, &[0, 0, 0], true), [5, 5, 2]);
+        assert_eq!(lane_threads(12, &[0, 0, 0], false), [4, 4, 4]);
+        assert_eq!(lane_threads(30, &[15], false), [30]);
+        assert_eq!(lane_threads(30, &[3; 5], true), [6; 5]);
+        assert_eq!(lane_threads(18, &[1, 7], true), [3, 15]);
+        assert_eq!(lane_threads(18, &[7, 1], false), [15, 3]);
+    }
 
     #[test]
     fn each_parallel_batch_uses_the_available_threads_once() {
-        use super::prove::lane_threads;
-
-        assert_eq!(lane_threads(12, 3).collect::<Vec<_>>(), [5, 5, 2]);
-        for threads in 2..=64 {
-            for lanes in 2..=threads {
-                let counts = lane_threads(threads, lanes).collect::<Vec<_>>();
-                assert_eq!(counts.len(), lanes);
-                assert!(counts.iter().all(|&n| n > 0));
-                assert_eq!(counts.iter().sum::<usize>(), threads);
+        for threads in 1..=64 {
+            for lanes in 1..=threads {
+                let mut uneven = vec![1; lanes];
+                uneven[lanes - 1] = 64;
+                for folds in [vec![0; lanes], uneven] {
+                    for interleaving in [false, true] {
+                        let counts = lane_threads(threads, &folds, interleaving);
+                        assert_eq!(counts.len(), lanes);
+                        assert!(counts.iter().all(|&n| n > 0));
+                        assert_eq!(counts.iter().sum::<usize>(), threads);
+                    }
+                }
             }
         }
     }

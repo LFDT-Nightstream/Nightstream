@@ -333,21 +333,30 @@ impl TransactionProver {
     ) -> Result<(), LiveError> {
         let transition = self.verifier.transition;
         let cpus = &self.cpus_by_thread_count;
-        for (batch, inputs) in lanes
+        let (mut fresh, mut folding): (Vec<_>, Vec<_>) = lanes
+            .iter_mut()
+            .zip(prepared)
+            .map(|(lane, input)| {
+                let folds = new_folds(lane.ivc.steps(), input.run.steps.len());
+                (lane, input, folds)
+            })
+            .partition(|&(_, _, folds)| folds == 0);
+        for batch in fresh
             .chunks_mut(cpus.len())
-            .zip(prepared.chunks(cpus.len()))
+            .chain(folding.chunks_mut(cpus.len()))
         {
-            if let [lane] = batch {
-                inputs[0].run.advance(lane, transition, digest)?;
+            if let [(lane, input, _)] = batch {
+                input.run.advance(lane, transition, digest)?;
                 continue;
             }
             std::thread::scope(|scope| {
-                let threads = lane_threads(cpus.len(), batch.len());
+                let folds: Vec<_> = batch.iter().map(|job| job.2).collect();
+                let interleaving = batch.last().is_some_and(|(lane, _, _)| lane.role.is_none());
+                let threads = lane_threads(cpus.len(), &folds, interleaving);
                 let handles: Vec<_> = batch
                     .iter_mut()
-                    .zip(inputs)
                     .zip(threads)
-                    .map(|((lane, input), count)| {
+                    .map(|((lane, input, _), count)| {
                         let cpu = &cpus[count - 1];
                         scope.spawn(move || {
                             lane.ivc.use_cpu(cpu).map_err(LiveError::Ivc)?;
@@ -374,14 +383,36 @@ impl TransactionProver {
     }
 }
 
-pub(super) fn lane_threads(threads: usize, lanes: usize) -> impl Iterator<Item = usize> {
-    debug_assert!((2..=threads).contains(&lanes));
-    let interleaving = threads.div_ceil(2 * lanes);
-    let wasm = threads - interleaving;
-    let runs = lanes - 1;
-    (0..runs)
-        .map(move |i| wasm / runs + usize::from(i < wasm % runs))
-        .chain([interleaving])
+pub(super) fn new_folds(previous_steps: u32, added_steps: usize) -> usize {
+    added_steps - usize::from(previous_steps == 0)
+}
+
+pub(super) fn lane_threads(threads: usize, folds: &[usize], interleaving: bool) -> Vec<usize> {
+    let lanes = folds.len();
+    debug_assert!((1..=threads).contains(&lanes));
+    let total: usize = folds.iter().sum();
+    if total == 0 {
+        let last = interleaving && lanes > 1;
+        let runs = lanes - usize::from(last);
+        let reserved = if last { threads.div_ceil(2 * lanes) } else { 0 };
+        let available = threads - reserved;
+        return (0..runs)
+            .map(|i| available / runs + usize::from(i < available % runs))
+            .chain(last.then_some(reserved))
+            .collect();
+    }
+    let mut cumulative = 0;
+    let mut assigned = 0;
+    folds
+        .iter()
+        .map(|&count| {
+            cumulative += count;
+            let extra = (threads - lanes) * cumulative / total;
+            let share = 1 + extra - assigned;
+            assigned = extra;
+            share
+        })
+        .collect()
 }
 
 impl<'a> TransactionRun<'a> {

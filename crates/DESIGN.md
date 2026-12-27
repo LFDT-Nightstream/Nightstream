@@ -692,13 +692,17 @@ operations before advancing any lane. Rejected input leaves the prefix usable.
 An error during folding invalidates the run because some lanes may have advanced.
 `compress` borrows a complete prefix. The caller can push more steps afterward.
 
-The prover advances as many lanes together as there are CPU threads, in
-transaction order. Each full batch uses one thread per lane. When more threads
-are available, the smaller interleaving lane gets half an equal share rounded
-up. The WASM lanes divide the rest evenly, with one extra thread for each
-remainder. This preserves the three-lane split. A lone lane or compression can
-use the whole CPU. The scheduler uses the number of executions, since multiple
-lanes can share a registered program.
+The [scheduler](pgl-starstream/src/live/prove.rs) counts the folds due on
+each push. The first step of an empty lane leaves a pending assignment.
+Every later step folds the previous assignment, including after a resume.
+The prover handles lanes with no folds first so they do not reserve threads
+while longer lanes fold. In these batches interleaving gets half an equal
+share rounded up and the WASM lanes divide the rest evenly.
+
+Each folding lane gets one thread, then the lanes divide the remaining
+threads in proportion to their fold counts. Each batch fits the host's CPU
+budget. A lone lane can use the whole CPU. Scheduling changes execution
+order only. The proof keeps the original lane order.
 
 The verifier chooses the transition when registering trusted templates.
 Native executions carry memory and application state between segments. Each

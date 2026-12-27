@@ -1056,8 +1056,11 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [JointBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBlock.lean): Compiled joint memory block
 * [JointBundle.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBundle.lean): A block of joint memory equations and authenticated openings
 * [JointColumns.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointColumns.lean): Encoding the joint witness prefix
+* [JointCommitted.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointCommitted.lean): DR-040. Joint memory with committed RAM at both boundaries
 * [JointDigest.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointDigest.lean): Domain-separated opening checks for the joint state
 * [JointEncoding.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointEncoding.lean): From a joint memory step to circuit inputs
+* [JointEndpoints.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointEndpoints.lean): DR-038. Extending the joint memory witness with digest words
+* [JointHistory.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointHistory.lean): DR-039. One invocation in an ordered joint memory history
 * [JointImage.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointImage.lean): Joint memory rows and exact routing
 * [JointInputs.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointInputs.lean): Application inputs and memory columns
 * [JointLayout.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointLayout.lean): Witness layout of the DR-038 routing network
@@ -2674,6 +2677,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/Nebula/Circuit/`
 
 * [Encodings.lean](ProtogaLattice/Proofs/Nebula/Circuit/Encodings.lean): Field encodings of typed slots
+* [JointCommittedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointCommittedLane.lean): DR-040. A committed RAM run with an authenticated terminal opening
 * [JointLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointLane.lean): A joint application and memory block on one v1 lane
 
 `ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/`
@@ -3076,6 +3080,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
 * [ExecJointBlock.lean](tests/Exec/ExecJointBlock.lean): Audit of the compiled joint memory block
 * [ExecJointDirect.lean](tests/Exec/ExecJointDirect.lean): Joint execution from the direct opening
+* [ExecJointEndpoints.lean](tests/Exec/ExecJointEndpoints.lean): DR-039 and DR-040. Audit of joint memory histories and committed RAM
 * [ExecJointLive.lean](tests/Exec/ExecJointLive.lean): One registered compression format per vector of joint step counts
 * [ExecJointMemory.lean](tests/Exec/ExecJointMemory.lean): Exact memory in one bounded application run
 * [ExecJointRegistration.lean](tests/Exec/ExecJointRegistration.lean): Security of compressed joint application blocks

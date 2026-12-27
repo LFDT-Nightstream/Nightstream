@@ -104,4 +104,14 @@ def routing (slots rom : ℕ) (sources targets : Array ℕ) : IO Routing := do
       retained := retained.push w.index
   return ⟨switches, retained⟩
 
+def routingPlan (slots rom ram : ℕ) : Routing := Id.run do
+  let n := slots + rom + ram
+  let wires := (Array.range n).map fun i => (⟨i, 0, i⟩ : Wire)
+  let keep := (Array.range n).map fun i => decide (i < slots ∨ slots + rom ≤ i)
+  let (switches, outputs) := route n wires keep #[] n
+  let mut retained := #[]
+  for w in outputs, i in [:n] do
+    if keep[i]! then retained := retained.push w.index
+  return ⟨switches, retained⟩
+
 end CreateHistory.JointCircuit

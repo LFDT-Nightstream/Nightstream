@@ -94,6 +94,7 @@ roots = [
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
   "tests.Exec.ExecJointBlock",
+  "tests.Exec.ExecJointEndpoints",
   "tests.Exec.ExecChange",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
@@ -180,3 +181,11 @@ leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 name = "CreateHistory"
 roots = ["scripts.Create"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "pgl-joint-registration"
+root = "scripts.joint_registration"
+
+[[lean_exe]]
+name = "pgl-joint-counter"
+root = "scripts.Create.JointCounter"

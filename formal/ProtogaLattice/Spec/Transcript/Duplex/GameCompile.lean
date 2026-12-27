@@ -20,10 +20,11 @@ sponge (`Spec.Transcript.Duplex.Model`). The theorem is `Game.compiled_le_restor
   decoded uniform string is a uniform challenge (Section 4.1).
 * `Codec F g`: for each message of `g` an injective encoding into field elements of a fixed
   length, and for each draw a regular decoding from field elements of a fixed length.
-* `Codec.Spaced`: each draw reads at least one element and is not followed directly by another
-  draw. Two draws with no message between them read one permutation answer, so the state
-  restoration experiment cannot redraw one and keep the other; a game with such draws is compiled
-  after merging them into one draw.
+* `Codec.Positive`: each draw reads at least one element. A draw that reads nothing costs the
+  verifier no permutation call and the experiment one restoration.
+* `RunsLe D g 0`: no more than `D` draws of `g` follow one another with no message between them.
+  The sponge reads such draws from one permutation answer while its rate lasts, with no call
+  between them, so one call can answer as many draws as a run has.
 * `compiledRun`: the verifier from a sponge state. At a message it parses the next elements of the
   proof and absorbs them; at a draw it squeezes and decodes; at a leaf it rejects a proof with
   elements left over.
@@ -41,11 +42,14 @@ selects the game from outside is not bound by the sponge, and the theorem says n
 adversary that chooses among such games.
 
 The charge. The state-restoration experiment answers one draw per restoration. A permutation
-query of the adversary or the verifier whose input is the state before a draw's first answer
-reads that draw's challenge from the answer, so it is charged one restoration, and a query that
-names no draw is charged one as well. A draw read over several answers is charged at the first
-and stays pending through the later ones, which cost nothing more. The experiment therefore runs
-with `Q + calls g cod r` restorations for an adversary of `Q` queries.
+query of the adversary or the verifier whose input is the state at which a draw waits for its
+next elements reads them from the answer. The rest of the answer's rate holds the draws that
+follow with no message between, so one query answers at most `D` draws in a game with
+`RunsLe D g 0`, and is charged `D` restorations. A query that names no draw is charged as much.
+A draw read over several answers is charged once and stays pending through the later ones. The
+experiment therefore runs with `D * (Q + calls g cod r)` restorations for an adversary of `Q`
+queries. With one restoration a call the bound is false for two draws read from one answer
+(`tests/Compression/GameCompileNecessity.lean`).
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -67,17 +71,18 @@ def Codec (F : Type) : Game α → Type
   | draw C _ next =>
     (len : ℕ) × {dec : (Fin len → F) → C // Regular dec} × (∀ c, Codec F (next c))
 
-/-- The game starts with a draw. -/
-def IsDraw : Game α → Prop
-  | draw _C _bad _next => True
-  | pure _ => False
-  | recv _M _next => False
-
-/-- Each draw reads at least one element, and no draw directly follows a draw. -/
-def Codec.Spaced {F : Type} : (g : Game α) → Codec F g → Prop
+/-- Each draw reads at least one element. -/
+def Codec.Positive {F : Type} : (g : Game α) → Codec F g → Prop
   | pure _, _ => True
-  | recv _M next, ⟨_, _, cods⟩ => ∀ m, Spaced (next m) (cods m)
-  | draw _C _bad next, ⟨len, _, cods⟩ => 0 < len ∧ ∀ c, ¬ (next c).IsDraw ∧ Spaced (next c) (cods c)
+  | recv _M next, ⟨_, _, cods⟩ => ∀ m, Positive (next m) (cods m)
+  | draw _C _bad next, ⟨len, _, cods⟩ => 0 < len ∧ ∀ c, Positive (next c) (cods c)
+
+/-- After `k` draws with no message since the last, the game has no more than `D` draws in a row:
+every run of draws with no message between them has at most `D` draws. -/
+def RunsLe (D : ℕ) : Game α → ℕ → Prop
+  | pure _, _ => True
+  | recv _M next, _ => ∀ m, RunsLe D (next m) 0
+  | draw _C _bad next, k => k < D ∧ ∀ c, RunsLe D (next c) (k + 1)
 
 /-- The first `len` elements of a list as a vector, zero where the list is short. -/
 def vecOf {F : Type} [Zero F] (len : ℕ) (es : List F) : Fin len → F :=

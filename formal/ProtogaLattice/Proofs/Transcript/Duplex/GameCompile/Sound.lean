@@ -14,14 +14,16 @@ and a term for the collisions of the sponge. This module proves that statement f
 `Compression.Game` compiled as in `Spec.Transcript.Duplex.GameCompile`, as a count of
 permutations.
 
-* `Game.compiled_le_restoreValue`: for a game with a spaced codec, the share of the permutations
-  on which a `Q`-query adversary makes the compiled verifier accept with a result in `E` is at
-  most `permSlack` times the value of the state-restoration experiment of `Q` and the verifier's
-  calls restorations, and the capacity collisions of that many queries.
+* `Game.compiled_le_restoreValue`: for a game whose draws each read an element and come at most
+  `D` in a row, the share of the permutations on which a `Q`-query adversary makes the compiled
+  verifier accept with a result in `E` is at most `permSlack` times the value of the
+  state-restoration experiment with `D` restorations for each of the `Q` queries and the
+  verifier's calls, and the capacity collisions of that many queries.
   `Game.compiled_le_restore`: one strategy attains that value.
 * `Game.compiled_le_density`: with `Game.restore_sound`, for a game whose paths off the bad sets
   end in `P` and whose bad sets have density at most `ε`, the share with a result outside `P` is
-  at most `permSlack · N · ε` and the collisions.
+  at most `permSlack · D · N · ε` and the collisions. `Game.compiled_le_density_closed` replaces
+  the slack by `1/(1 − N²/|F|^(r + c))` (`permSlack_mul_le`).
 
 The proof counts in two parts. On the permutations with a capacity collision the existing bound
 `capCollision_le` applies. On the others, `card_win_le_potential` compares the permutation with
@@ -132,46 +134,52 @@ theorem wins_of_compiledFails {E : α → Prop}
 
 /-- **The simulator's step at a fresh query.** For each answer whose capacity is not known it
 keeps the invariant, and the value after it, averaged over a uniform answer, is at most the value
-with one more query. -/
-theorem simulate_fresh (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) (hr : 0 < r)
+with `D` more restorations, for runs of at most `D` draws. -/
+theorem simulate_fresh {D : ℕ} (htag : tag ∈ roots) (positive : Codec.Positive g cod)
+    (runs : RunsLe D g 0) (hr : 0 < r)
     (E : α → Prop) (h : List (Block F r c × Block F r c)) (x : Log α × List (PendingDraw α F r c))
     (t : PermQuery (Block F r c)) (n : ℕ) (inv : Inv g cod tag roots h x)
     (unknown : ¬ Known h t) :
     ∃ upd : Block F r c → Log α × List (PendingDraw α F r c),
       (∀ u, u ∉ capEsc roots h t → (∃ σ : Perm (Block F r c), Agrees σ (reveal t u :: h)) →
         Inv g cod tag roots (reveal t u :: h) (upd u)) ∧
-      𝔼 u, (if u ∈ capEsc roots h t then 0 else pendValue g E n (upd u).2 (upd u).1) ≤
-        pendValue g E (n + 1) x.2 x.1 := by
+      𝔼 u, (if u ∈ capEsc roots h t then 0 else pendValue g E (D * n) (upd u).2 (upd u).1) ≤
+        pendValue g E (D * (n + 1)) x.2 x.1 := by
   refine ⟨simulate g cod tag h x t, fun u hu consistent => ?_, ?_⟩
   · have hc : u.2 ∉ knownCaps roots h t := fun mem => hu (by simp [capEsc, mem])
     cases t with
-    | inl y => exact inv.forward htag spaced hr unknown hc consistent
+    | inl y => exact inv.forward htag positive hr unknown hc consistent
     | inr y => exact inv.backward htag hc consistent
   · have dropped : 𝔼 u, (if u ∈ capEsc roots h t then 0
-          else pendValue g E n (simulate g cod tag h x t u).2 (simulate g cod tag h x t u).1) ≤
-        𝔼 u, pendValue g E n (simulate g cod tag h x t u).2 (simulate g cod tag h x t u).1 :=
+          else pendValue g E (D * n) (simulate g cod tag h x t u).2
+            (simulate g cod tag h x t u).1) ≤
+        𝔼 u, pendValue g E (D * n) (simulate g cod tag h x t u).2
+          (simulate g cod tag h x t u).1 :=
       expect_le_expect fun u _ => by
         split
-        · exact pendValue_nonneg g E n _ _
+        · exact pendValue_nonneg g E (D * n) _ _
         · exact le_rfl
     refine dropped.trans ?_
+    rw [Nat.mul_succ]
     cases t with
-    | inl y => exact expect_simulate_le htag spaced hr E n inv unknown
+    | inl y => exact expect_simulate_le htag positive runs hr E (D * n) inv unknown
     | inr y =>
       simp only [simulate]
       rw [Fintype.expect_const]
-      exact pendValue_le_succ g E n x.2 x.1
+      exact pendValue_le_add g E (D * n) D x.2 x.1
 
 open Classical in
 /-- **The compile theorem** (Chiesa and Orrù, ePrint 2025/536, Theorem 6.1, for a
-`Compression.Game`). Let `cod` be a spaced codec of `g`, the rate be positive and `tag` be among
-the roots. For an adversary of at most `Q` permutation queries, with `N = Q + calls g cod r` at
-most `|F|^r` and `2 ≤ |F|^c`, the share of the permutations on which the compiled verifier accepts
-the adversary's proof with a result in `E` is at most `permSlack` times the value of the
-state-restoration experiment of `g` with `N` restorations, the supremum over its strategies of the
-probability of ending on a counted path with a result in `E`, plus the capacity collisions
-`(N² + #roots · N)/(|F|^c − 1)`. -/
-theorem compiled_le_restoreValue (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+`Compression.Game`). Let `cod` be a codec of `g` whose draws each read an element, let no more
+than `D` draws of `g` follow one another with no message between, let the rate be positive and
+`tag` be among the roots. For an adversary of at most `Q` permutation queries, with
+`N = Q + calls g cod r` at most `|F|^r` and `2 ≤ |F|^c`, the share of the permutations on which
+the compiled verifier accepts the adversary's proof with a result in `E` is at most `permSlack`
+times the value of the state-restoration experiment of `g` with `D · N` restorations, the supremum
+over its strategies of the probability of ending on a counted path with a result in `E`, plus the
+capacity collisions `(N² + #roots · N)/(|F|^c − 1)`. -/
+theorem compiled_le_restoreValue (g : Game α) (cod : Codec F g) {D : ℕ}
+    (positive : Codec.Positive g cod) (runs : RunsLe D g 0)
     (hr : 0 < r) (htag : tag ∈ roots) (E : α → Prop)
     {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
     (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
@@ -179,7 +187,7 @@ theorem compiled_le_restoreValue (g : Game α) (cod : Codec F g) (spaced : Codec
     (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ) /
         (Fintype.card (Block F r c)).factorial ≤
       permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
-          restoreValue g E (Q + calls g cod r) [] +
+          restoreValue g E (D * (Q + calls g cod r)) [] +
         ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
           (Q + calls g cod r) : ℚ) : ℝ) := by
   generalize hNdef : Q + calls g cod r = N at hN ⊢
@@ -197,14 +205,15 @@ theorem compiled_le_restoreValue (g : Game α) (cod : Codec F g) (spaced : Codec
     simp only [dom, List.map_nil, List.toFinset_nil, card_empty, Nat.zero_add]
     exact hN.trans (Nat.le_mul_of_pos_right _ (by omega))
   have won := card_win_le_potential (capEsc roots) (Inv g cod tag roots)
-    (fun n x => pendValue g E n x.2 x.1) (Wins g cod tag E)
-    (fun n x => pendValue_nonneg g E n x.2 x.1) (fun n x => pendValue_le_succ g E n x.2 x.1)
+    (fun n x => pendValue g E (D * n) x.2 x.1) (Wins g cod tag E)
+    (fun n x => pendValue_nonneg g E (D * n) x.2 x.1)
+    (fun n x => pendValue_mono g E (D * n) (Nat.mul_le_mul_left D n.le_succ) x.2 x.1)
     (fun h x p inv known => inv.again known)
-    (fun h x t n inv unknown _ => simulate_fresh htag spaced hr E h x t n inv unknown)
+    (fun h x t n inv unknown _ => simulate_fresh htag positive runs hr E h x t n inv unknown)
     (fun h x n b σ inv hσ wins => by
       obtain ⟨a, -, inE, tr, st, T, hplay, sub⟩ := wins
-      exact one_le_of_play E n inv hσ hplay sub inE)
-    hB [] ([], []) (Inv.nil spaced hr) room
+      exact one_le_of_play E (D * n) inv hσ hplay sub inE)
+    hB [] ([], []) (Inv.nil positive hr) room
   have escaped := capCollision_le roots hB (by rw [cardR]; exact hN) (by rw [cardC]; exact hC)
   have cover : #{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} ≤
       #{σ : Perm (Block F r c) |
@@ -259,7 +268,8 @@ theorem compiled_le_restoreValue (g : Game α) (cod : Codec F g) (spaced : Codec
 open Classical in
 /-- **One strategy attains the bound.** Under the hypotheses of `compiled_le_restoreValue`, some
 strategy of the state-restoration experiment wins with the probability that bounds the share. -/
-theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+theorem compiled_le_restore (g : Game α) (cod : Codec F g) {D : ℕ}
+    (positive : Codec.Positive g cod) (runs : RunsLe D g 0)
     (hr : 0 < r) (htag : tag ∈ roots) (E : α → Prop)
     {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
     (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
@@ -268,20 +278,22 @@ theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spac
       (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ) /
           (Fintype.card (Block F r c)).factorial ≤
         permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
-            prob st (restore g (Q + calls g cod r) []) (fun res => ∃ a, res = some a ∧ E a) +
+            prob st (restore g (D * (Q + calls g cod r)) [])
+              (fun res => ∃ a, res = some a ∧ E a) +
           ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
             (Q + calls g cod r) : ℚ) : ℝ) := by
   refine ⟨greedy fun res => ∃ a, res = some a ∧ E a, ?_⟩
   rw [prob_greedy_restore (Codec.finiteRecv g cod) E]
-  exact compiled_le_restoreValue g cod spaced hr htag E hA hN hC
+  exact compiled_le_restoreValue g cod positive runs hr htag E hA hN hC
 
 open Classical in
 /-- **The counting form** (with `Game.restore_sound`). For a game whose paths off the bad sets end
 in `P` and whose bad sets have density at most `ε`, under the hypotheses of
-`compiled_le_restore`, the share of the permutations on which the compiled verifier accepts the
-adversary's proof with a result outside `P` is at most `permSlack · N · ε` plus the capacity
-collisions, with `N = Q + calls g cod r`. -/
-theorem compiled_le_density (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+`compiled_le_restoreValue`, the share of the permutations on which the compiled verifier accepts
+the adversary's proof with a result outside `P` is at most `permSlack · D · N · ε` plus the
+capacity collisions, with `N = Q + calls g cod r`. -/
+theorem compiled_le_density (g : Game α) (cod : Codec F g) {D : ℕ}
+    (positive : Codec.Positive g cod) (runs : RunsLe D g 0)
     (hr : 0 < r) (htag : tag ∈ roots) (P : α → Prop) (avoids : g.Avoids P) {ε : ℝ}
     (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
     {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
@@ -290,21 +302,22 @@ theorem compiled_le_density (g : Game α) (cod : Codec F g) (spaced : Codec.Spac
     (#{σ : Perm (Block F r c) | CompiledFails g tag cod (fun a => ¬ P a) A σ} : ℝ) /
         (Fintype.card (Block F r c)).factorial ≤
       permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
-          (((Q + calls g cod r : ℕ) : ℝ) * ε) +
+          (((D * (Q + calls g cod r) : ℕ) : ℝ) * ε) +
         ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
           (Q + calls g cod r) : ℚ) : ℝ) := by
-  obtain ⟨st, bound⟩ := compiled_le_restore g cod spaced hr htag (fun a => ¬ P a) hA hN hC
+  obtain ⟨st, bound⟩ := compiled_le_restore g cod positive runs hr htag (fun a => ¬ P a) hA hN hC
   refine bound.trans (add_le_add (mul_le_mul_of_nonneg_left ?_ (permSlack_nonneg _ _)) le_rfl)
   have same : (fun res : Option α => ∃ a, res = some a ∧ ¬ P a) =
       fun res => ¬ ∀ a, res = some a → P a := funext fun res => propext (by simp)
   rw [same]
-  exact restore_sound g st P ε avoids density nonneg (Q + calls g cod r)
+  exact restore_sound g st P ε avoids density nonneg (D * (Q + calls g cod r))
 
 open Classical in
 /-- **The counting form without the product.** Under the hypotheses of `compiled_le_density`,
 with `N = Q + calls g cod r` and `N² < |F|^(r + c)`, the share is at most
-`N · ε / (1 − N²/|F|^(r + c))` plus the capacity collisions. -/
-theorem compiled_le_density_closed (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+`D · N · ε / (1 − N²/|F|^(r + c))` plus the capacity collisions. -/
+theorem compiled_le_density_closed (g : Game α) (cod : Codec F g) {D : ℕ}
+    (positive : Codec.Positive g cod) (runs : RunsLe D g 0)
     (hr : 0 < r) (htag : tag ∈ roots) (P : α → Prop) (avoids : g.Avoids P) {ε : ℝ}
     (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
     {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
@@ -313,11 +326,11 @@ theorem compiled_le_density_closed (g : Game α) (cod : Codec F g) (spaced : Cod
     (hsq : (Q + calls g cod r) ^ 2 < Fintype.card (Block F r c)) :
     (#{σ : Perm (Block F r c) | CompiledFails g tag cod (fun a => ¬ P a) A σ} : ℝ) /
         (Fintype.card (Block F r c)).factorial ≤
-      ((Q + calls g cod r : ℕ) : ℝ) * ε /
+      ((D * (Q + calls g cod r) : ℕ) : ℝ) * ε /
           (1 - ((Q + calls g cod r : ℕ) : ℝ) ^ 2 / Fintype.card (Block F r c)) +
         ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
           (Q + calls g cod r) : ℚ) : ℝ) := by
-  refine (compiled_le_density g cod spaced hr htag P avoids density nonneg hA hN hC).trans
+  refine (compiled_le_density g cod positive runs hr htag P avoids density nonneg hA hN hC).trans
     (add_le_add ?_ le_rfl)
   rw [div_eq_mul_one_div, mul_comm]
   exact mul_le_mul_of_nonneg_left (permSlack_le_inv hsq) (mul_nonneg (Nat.cast_nonneg _) nonneg)

@@ -16,6 +16,9 @@ counterparts of the properties of BackTrack that Chiesa and Orrù prove for thei
 * `squeeze_trace_add`, `squeeze_last_block`: the calls of a squeeze of `a + b` elements are those
   of `a` and then of `b`; from a full squeeze position, the last `t ≤ r` elements cost one call,
   at the block, and are the first `t` elements of its answer's rate.
+* `rest`, `squeeze_within`, `squeeze_last_call`: the elements of the rate not yet squeezed; a
+  squeeze of no more than those makes no call; a longer one ends with a call whose answer it
+  reads from the start, and leaves the rest of that answer's rate.
 * `endState`, `callsOf`: the state after operations from a tag, and their calls.
 * `calls_subset_or_last`: if the calls of a run are among known pairs and one new pair whose
   output capacity is no input's, they are all known, or the new pair is the last call and the
@@ -143,16 +146,124 @@ theorem squeeze_last_block (O : Block F r c → Block F r c) (st : DState F r c)
   · rw [squeeze_run_succ, squeezeOne_run, ite_eq_left hfull, hread,
       squeeze_run_within O t _ (by simp only; omega)]
 
-/-- From a full squeeze position, a squeeze of one rate after `j` rates calls at the block the `j`
-rates leave. -/
-theorem mem_squeeze_trace_of_lt (O : Block F r c → Block F r c) (hr : 0 < r)
-    (st : DState F r c) (hfull : st.squeezePos = Fin.last r) {j n : ℕ} (hn : j * r < n) :
-    (((squeeze st (j * r)).run O).2.block, O ((squeeze st (j * r)).run O).2.block) ∈
-      (squeeze st n).trace O := by
-  obtain ⟨b, rfl⟩ : ∃ b, n = j * r + (b + 1) := ⟨n - j * r - 1, by omega⟩
+/-- The elements of the rate that a squeeze reads before its next call. -/
+def rest (st : DState F r c) : List F :=
+  (List.ofFn st.block.1).drop st.squeezePos.val
+
+omit [Zero F] in
+theorem length_rest (st : DState F r c) : (rest st).length = r - st.squeezePos.val := by
+  simp [rest]
+
+omit [Zero F] in
+theorem rest_of_full {st : DState F r c} (hfull : st.squeezePos = Fin.last r) : rest st = [] := by
+  refine List.eq_nil_of_length_eq_zero ?_
+  rw [length_rest, hfull, Fin.val_last, Nat.sub_self]
+
+omit [Zero F] in
+theorem full_of_rest {st : DState F r c} (empty : rest st = []) :
+    st.squeezePos = Fin.last r := by
+  have len := length_rest st
+  rw [empty, List.length_nil] at len
+  have := st.squeezePos.isLt
+  exact Fin.ext (by rw [Fin.val_last]; omega)
+
+/-- **A squeeze within the rate.** A squeeze of no more elements than the rate still holds makes
+no call, returns the first of them, keeps the block and leaves the others. -/
+theorem squeeze_within (O : Block F r c → Block F r c) (st : DState F r c) {n : ℕ}
+    (hn : n ≤ (rest st).length) :
+    (squeeze st n).trace O = [] ∧ ((squeeze st n).run O).1 = (rest st).take n ∧
+      rest ((squeeze st n).run O).2 = (rest st).drop n ∧
+      ((squeeze st n).run O).2.block = st.block := by
+  rw [length_rest] at hn
+  have room : st.squeezePos.val + n ≤ r := by
+    have := st.squeezePos.isLt
+    omega
+  refine ⟨squeeze_trace_within O n st room, ?_, ?_, ?_⟩
+  · rw [squeeze_run_within O n st room]
+    refine List.ext_getElem (by simp [rest]; omega) fun i h₁ h₂ => ?_
+    simp [rest]
+  · rw [squeeze_run_within O n st room]
+    simp [rest, Nat.add_comm]
+  · rw [squeeze_run_within O n st room]
+
+/-- A squeeze of all the rate holds leaves the squeeze position full. -/
+theorem squeezePos_squeeze_rest (O : Block F r c → Block F r c) (st : DState F r c) :
+    ((squeeze st (rest st).length).run O).2.squeezePos = Fin.last r := by
+  refine full_of_rest ?_
+  rw [(squeeze_within O st le_rfl).2.2.1, List.drop_length]
+
+/-- A squeeze of all the rate holds and `j` more rates leaves the squeeze position full. -/
+theorem squeezePos_squeeze_rest_blocks (O : Block F r c → Block F r c) (hr : 0 < r) (j : ℕ)
+    (st : DState F r c) :
+    ((squeeze st ((rest st).length + j * r)).run O).2.squeezePos = Fin.last r := by
+  rw [squeeze_run_add]
+  exact squeezePos_squeeze_blocks O hr j _ (squeezePos_squeeze_rest O st)
+
+/-- A squeeze of more elements than the rate holds and `j` more rates calls at the block that
+those leave. -/
+theorem mem_squeeze_trace_of_rest_lt (O : Block F r c → Block F r c) (hr : 0 < r)
+    (st : DState F r c) {j n : ℕ} (hn : (rest st).length + j * r < n) :
+    (((squeeze st ((rest st).length + j * r)).run O).2.block,
+        O ((squeeze st ((rest st).length + j * r)).run O).2.block) ∈ (squeeze st n).trace O := by
+  obtain ⟨b, rfl⟩ : ∃ b, n = (rest st).length + j * r + (b + 1) :=
+    ⟨n - ((rest st).length + j * r) - 1, by omega⟩
   rw [squeeze_trace_add, squeeze_trace_succ, squeezeOne_trace,
-    ite_eq_left (squeezePos_squeeze_blocks O hr j st hfull)]
+    ite_eq_left (squeezePos_squeeze_rest_blocks O hr j st)]
   simp
+
+/-- From a full squeeze position, a squeeze of `0 < t ≤ r` elements leaves the rest of the
+answer's rate. -/
+theorem rest_squeeze_last (O : Block F r c → Block F r c) (st : DState F r c)
+    (hfull : st.squeezePos = Fin.last r) {t : ℕ} (ht : 0 < t) (htr : t ≤ r) :
+    rest ((squeeze st t).run O).2 = (List.ofFn (O st.block).1).drop t := by
+  obtain ⟨t, rfl⟩ : ∃ t', t = t' + 1 := ⟨t - 1, by omega⟩
+  have hr : 0 < r := by omega
+  have hread : readAt (⟨O st.block, 0, 0⟩ : DState F r c) =
+      ((O st.block).1 ⟨0, hr⟩, ⟨O st.block, 0, ⟨0 + 1, by omega⟩⟩) := by
+    simp [readAt, hr]
+  rw [squeeze_run_succ, squeezeOne_run, ite_eq_left hfull, hread,
+    squeeze_run_within O t _ (by simp only; omega)]
+  simp [rest, Nat.add_comm]
+
+/-- **The last call of a squeeze.** A squeeze of all the rate holds, `j` more rates and
+`0 < m ≤ r` more elements ends with one call at the block that the rates leave: it returns the
+first `m` elements of the answer's rate, and leaves the answer as the block with the rest of its
+rate. -/
+theorem squeeze_last_call (O : Block F r c → Block F r c) (hr : 0 < r) (st : DState F r c)
+    (j : ℕ) {m : ℕ} (hm : 0 < m) (hmr : m ≤ r) :
+    (squeeze st ((rest st).length + j * r + m)).trace O =
+        (squeeze st ((rest st).length + j * r)).trace O ++
+          [(((squeeze st ((rest st).length + j * r)).run O).2.block,
+            O ((squeeze st ((rest st).length + j * r)).run O).2.block)] ∧
+      ((squeeze st ((rest st).length + j * r + m)).run O).1 =
+        ((squeeze st ((rest st).length + j * r)).run O).1 ++
+          (List.ofFn (O ((squeeze st ((rest st).length + j * r)).run O).2.block).1).take m ∧
+      ((squeeze st ((rest st).length + j * r + m)).run O).2.block =
+        O ((squeeze st ((rest st).length + j * r)).run O).2.block ∧
+      rest ((squeeze st ((rest st).length + j * r + m)).run O).2 =
+        (List.ofFn (O ((squeeze st ((rest st).length + j * r)).run O).2.block).1).drop m := by
+  have full := squeezePos_squeeze_rest_blocks O hr j st
+  obtain ⟨tr, run, blk⟩ := squeeze_last_block O _ full hm hmr
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [squeeze_trace_add, tr]
+  · rw [squeeze_run_add, run]
+  · rw [squeeze_run_add]
+    exact blk
+  · rw [squeeze_run_add]
+    exact rest_squeeze_last O _ full hm hmr
+
+omit [Zero F] in
+/-- A count of squeezed elements is within what the rate holds, or all of it, some rates and
+`0 < m ≤ r` more. -/
+theorem squeeze_count_cases (hr : 0 < r) (st : DState F r c) (n : ℕ) :
+    n ≤ (rest st).length ∨ ∃ j m, n = (rest st).length + j * r + m ∧ 0 < m ∧ m ≤ r := by
+  by_cases within : n ≤ (rest st).length
+  · exact Or.inl within
+  · refine Or.inr ⟨(n - (rest st).length - 1) / r, (n - (rest st).length - 1) % r + 1, ?_,
+      Nat.succ_pos _, Nat.mod_lt _ hr⟩
+    have := Nat.div_add_mod (n - (rest st).length - 1) r
+    rw [Nat.mul_comm] at this
+    omega
 
 end Squeeze
 

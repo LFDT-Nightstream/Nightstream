@@ -16,12 +16,16 @@ absorbed blocks, and the codec parses them into prover messages. This module is 
   game with its codec. `stepAt` moves from a node along an item, and `play` runs a transcript
   from the root against a table `O`, with the sponge state and the calls so far. A transcript
   that plays is one the compiled verifier follows on some proof.
+* `play_positive`, `play_runs`, `play_last_squeeze`, `play_full_of_no_call`: a play keeps the
+  codec's draws positive and the game's runs of draws short; a play whose state holds unread
+  elements of a rate ends with a squeeze; a play with no call has read nothing.
 * `replay`: an accepting run of the compiled verifier is a transcript that plays to its result,
   with the verifier's calls.
 * `play_prefix_or_diverged`: two transcripts that play on one table are one a prefix of the
   other, or absorb different encoded messages after a common prefix.
 * `Site h O tr K st j x`: the transcript `tr` plays to the draw `K` with calls among the pairs
-  `h`, and after `j` rates of the draw, whose calls are in `h` too, the block is `x`.
+  `h`, and after what the rate still holds and `j` more rates of the draw, whose calls are in `h`
+  too, the block is `x`.
 * `Site.unique`: where chains are unique, a state that the pairs do not answer is the block of at
   most one site. So the state names one draw of the game, and the rates squeezed for it so far.
 -/
@@ -72,6 +76,17 @@ def childOf : (g : Game α) → Codec F g → List F → Game α
   | pure a, _, _ => pure a
   | recv M next, _, _ => recv M next
 
+/-- The node after a draw that read the elements `es`. -/
+def childNode : (g : Game α) → Codec F g → List F → Node α F
+  | draw _C _bad next, ⟨len, dec, cods⟩, es =>
+    ⟨next (dec.1 (vecOf len es)), cods (dec.1 (vecOf len es))⟩
+  | pure a, cod, _ => ⟨pure a, cod⟩
+  | recv M next, cod, _ => ⟨recv M next, cod⟩
+
+theorem childNode_fst (g' : Game α) (cod' : Codec F g') (es : List F) :
+    (childNode g' cod' es).1 = childOf g' cod' es := by
+  cases g' <;> rfl
+
 theorem stepAt_inl {g' : Game α} {cod' : Codec F g'} {v : List F} {K : Node α F}
     (h : stepAt g' cod' (.inl v) = some K) : drawLen g' cod' = none := by
   cases g' with
@@ -112,7 +127,7 @@ theorem stepAt_inl_arrives {g g' : Game α} {cod' : Codec F g'} {v : List F} {K 
 
 theorem stepAt_inr {g' : Game α} {cod' : Codec F g'} {v : List F} {K : Node α F}
     (h : stepAt g' cod' (.inr v) = some K) :
-    drawLen g' cod' = some v.length ∧ K.1 = childOf g' cod' v := by
+    drawLen g' cod' = some v.length ∧ K = childNode g' cod' v := by
   cases g' with
   | pure a => simp [stepAt] at h
   | recv M next => simp [stepAt] at h
@@ -135,9 +150,9 @@ theorem arrives_childOf {g g' : Game α} {cod' : Codec F g'} {len : ℕ} {es : L
     obtain ⟨len', dec, cods⟩ := cod'
     exact .draw (dec.1 (vecOf len' es)) arrives logged
 
-theorem stepAt_spaced {g' : Game α} {cod' : Codec F g'} {it : Item F} {K : Node α F}
-    (spaced : Codec.Spaced g' cod') (h : stepAt g' cod' it = some K) :
-    Codec.Spaced K.1 K.2 ∧ (IsDraw g' → ¬ IsDraw K.1) := by
+theorem stepAt_positive {g' : Game α} {cod' : Codec F g'} {it : Item F} {K : Node α F}
+    (positive : Codec.Positive g' cod') (h : stepAt g' cod' it = some K) :
+    Codec.Positive K.1 K.2 := by
   cases g' with
   | pure a => simp [stepAt] at h
   | recv M next =>
@@ -149,7 +164,7 @@ theorem stepAt_spaced {g' : Game α} {cod' : Codec F g'} {it : Item F} {K : Node
       split at h
       next e =>
         obtain rfl := Option.some.inj h
-        exact ⟨spaced _, fun isDraw => isDraw.elim⟩
+        exact positive _
       next => cases h
   | draw C bad next =>
     obtain ⟨len, dec, cods⟩ := cod'
@@ -160,27 +175,76 @@ theorem stepAt_spaced {g' : Game α} {cod' : Codec F g'} {it : Item F} {K : Node
       split at h
       next e =>
         obtain rfl := Option.some.inj h
-        exact ⟨(spaced.2 _).2, fun _ => (spaced.2 _).1⟩
+        exact positive.2 _
       next => cases h
 
 omit [Zero F] in
-theorem isDraw_of_drawLen {g' : Game α} {cod' : Codec F g'} {len : ℕ}
-    (h : drawLen g' cod' = some len) : IsDraw g' := by
+/-- A game with runs of at most `D` draws after `k` draws has them after fewer. -/
+theorem RunsLe.mono {D : ℕ} {g' : Game α} {k k' : ℕ} (h : RunsLe D g' k) (le : k' ≤ k) :
+    RunsLe D g' k' := by
+  induction g' generalizing k k' with
+  | pure a => trivial
+  | recv M next ih => exact h
+  | draw C bad next ih =>
+    exact ⟨lt_of_le_of_lt le h.1, fun c => ih c (h.2 c) (Nat.succ_le_succ le)⟩
+
+theorem stepAt_runs {D : ℕ} {g' : Game α} {cod' : Codec F g'} {it : Item F} {K : Node α F}
+    (runs : RunsLe D g' 0) (h : stepAt g' cod' it = some K) : RunsLe D K.1 0 := by
   cases g' with
-  | pure a => cases h
-  | recv M next => cases h
-  | draw C bad next => trivial
+  | pure a => simp [stepAt] at h
+  | recv M next =>
+    obtain ⟨len, enc, cods⟩ := cod'
+    cases it with
+    | inr v => simp [stepAt] at h
+    | inl v =>
+      simp only [stepAt] at h
+      split at h
+      next e =>
+        obtain rfl := Option.some.inj h
+        exact runs _
+      next => cases h
+  | draw C bad next =>
+    obtain ⟨len, dec, cods⟩ := cod'
+    cases it with
+    | inl v => simp [stepAt] at h
+    | inr v =>
+      simp only [stepAt] at h
+      split at h
+      next e =>
+        obtain rfl := Option.some.inj h
+        exact (runs.2 _).mono (Nat.zero_le _)
+      next => cases h
 
 omit [Zero F] in
 theorem drawLen_pos {g' : Game α} {cod' : Codec F g'} {len : ℕ}
-    (spaced : Codec.Spaced g' cod') (h : drawLen g' cod' = some len) : 0 < len := by
+    (positive : Codec.Positive g' cod') (h : drawLen g' cod' = some len) : 0 < len := by
   cases g' with
   | pure a => cases h
   | recv M next => cases h
   | draw C bad next =>
     obtain ⟨len', dec, cods⟩ := cod'
     obtain rfl := Option.some.inj h
-    exact spaced.1
+    exact positive.1
+
+theorem RunsLe.child {D : ℕ} {g' : Game α} {cod' : Codec F g'} {len k : ℕ}
+    (runs : RunsLe D g' k) (h : drawLen g' cod' = some len) (es : List F) :
+    k < D ∧ RunsLe D (childNode g' cod' es).1 (k + 1) := by
+  cases g' with
+  | pure a => cases h
+  | recv M next => cases h
+  | draw C bad next =>
+    obtain ⟨len', dec, cods⟩ := cod'
+    exact ⟨runs.1, runs.2 _⟩
+
+theorem Codec.Positive.child {g' : Game α} {cod' : Codec F g'}
+    (positive : Codec.Positive g' cod') (es : List F) :
+    Codec.Positive (childNode g' cod' es).1 (childNode g' cod' es).2 := by
+  cases g' with
+  | pure a => exact positive
+  | recv M next => exact positive
+  | draw C bad next =>
+    obtain ⟨len', dec, cods⟩ := cod'
+    exact positive.2 _
 
 end Step
 
@@ -322,39 +386,106 @@ theorem play_transfer {O' : Block F r c → Block F r c} :
         exact Option.map_eq_some_iff.mpr ⟨K', hK, rfl⟩
       next => cases hstep
 
-/-- A play keeps the spacing of the codec, and reaches a draw with a full squeeze position. -/
-theorem play_spaced (spaced : Codec.Spaced g cod) :
+/-- A property of the root that each item keeps holds of every node that a play reaches. -/
+theorem play_keeps {P : Node α F → Prop} (root : P ⟨g, cod⟩)
+    (step : ∀ (K K' : Node α F) (it : Item F), P K → stepAt K.1 K.2 it = some K' → P K') :
     ∀ {tr : List (Item F)} {K : Node α F} {st : DState F r c}
       {T : List (Block F r c × Block F r c)},
-      play g cod tag O tr = some (K, st, T) →
-        Codec.Spaced K.1 K.2 ∧ (IsDraw K.1 → st.squeezePos = Fin.last r) := by
+      play g cod tag O tr = some (K, st, T) → P K := by
   intro tr
   induction tr using List.reverseRecOn with
   | nil =>
     intro K st T h
-    obtain ⟨rfl, rfl, -⟩ : (⟨g, cod⟩ : Node α F) = K ∧ Duplex.init tag = st ∧ [] = T := by
+    obtain ⟨rfl, -, -⟩ : (⟨g, cod⟩ : Node α F) = K ∧ Duplex.init tag = st ∧ [] = T := by
       simpa [play] using h
-    exact ⟨spaced, fun _ => rfl⟩
+    exact root
   | append_singleton tr it ih =>
     intro K st T h
     rw [play_concat, Option.bind_eq_some_iff] at h
     obtain ⟨⟨K₀, st₀, T₀⟩, h₀, hstep⟩ := h
-    obtain ⟨spaced₀, full₀⟩ := ih h₀
     cases it with
     | inl v =>
       simp only [playStep, Option.map_eq_some_iff, Prod.mk.injEq] at hstep
-      obtain ⟨K', hK, rfl, rfl, -⟩ := hstep
-      exact ⟨(stepAt_spaced spaced₀ hK).1, fun _ => by simp [Duplex.absorb]⟩
+      obtain ⟨K', hK, rfl, -, -⟩ := hstep
+      exact step _ _ _ (ih h₀) hK
     | inr v =>
       simp only [playStep] at hstep
       split at hstep
       next =>
         simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hstep
         obtain ⟨K', hK, rfl, -, -⟩ := hstep
-        have := stepAt_spaced spaced₀ hK
-        exact ⟨this.1, fun isDraw =>
-          absurd isDraw (this.2 (isDraw_of_drawLen (stepAt_inr hK).1))⟩
+        exact step _ _ _ (ih h₀) hK
       next => cases hstep
+
+/-- A play keeps the codec's draws positive. -/
+theorem play_positive (positive : Codec.Positive g cod) {tr : List (Item F)} {K : Node α F}
+    {st : DState F r c} {T : List (Block F r c × Block F r c)}
+    (h : play g cod tag O tr = some (K, st, T)) : Codec.Positive K.1 K.2 :=
+  play_keeps (P := fun K => Codec.Positive K.1 K.2) positive
+    (fun _ _ _ kept hK => stepAt_positive kept hK) h
+
+/-- A play keeps the game's runs of draws short. -/
+theorem play_runs {D : ℕ} (runs : RunsLe D g 0) {tr : List (Item F)} {K : Node α F}
+    {st : DState F r c} {T : List (Block F r c × Block F r c)}
+    (h : play g cod tag O tr = some (K, st, T)) : RunsLe D K.1 0 :=
+  play_keeps (P := fun K => RunsLe D K.1 0) runs (fun _ _ _ kept hK => stepAt_runs kept hK) h
+
+/-- A play whose state still holds unread elements of the rate ends with a squeeze. -/
+theorem play_last_squeeze {tr : List (Item F)} {K : Node α F} {st : DState F r c}
+    {T : List (Block F r c × Block F r c)} (h : play g cod tag O tr = some (K, st, T))
+    (unread : Duplex.rest st ≠ []) :
+    ∃ (tr₀ : List (Item F)) (v : List F) (K₀ : Node α F) (st₀ : DState F r c)
+      (T₀ : List (Block F r c × Block F r c)),
+      tr = tr₀ ++ [.inr v] ∧ play g cod tag O tr₀ = some (K₀, st₀, T₀) ∧
+        drawLen K₀.1 K₀.2 = some v.length ∧ K = childNode K₀.1 K₀.2 v ∧
+        ((Duplex.squeeze st₀ v.length).run O).1 = v ∧
+        st = ((Duplex.squeeze st₀ v.length).run O).2 ∧
+        T = T₀ ++ (Duplex.squeeze st₀ v.length).trace O := by
+  induction tr using List.reverseRecOn with
+  | nil =>
+    obtain ⟨-, rfl, -⟩ : (⟨g, cod⟩ : Node α F) = K ∧ Duplex.init tag = st ∧ [] = T := by
+      simpa [play] using h
+    exact absurd (Duplex.rest_of_full rfl) unread
+  | append_singleton tr it _ =>
+    rw [play_concat, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨K₀, st₀, T₀⟩, h₀, hstep⟩ := h
+    cases it with
+    | inl v =>
+      simp only [playStep, Option.map_eq_some_iff, Prod.mk.injEq] at hstep
+      obtain ⟨K', -, -, rfl, -⟩ := hstep
+      exact absurd (Duplex.rest_of_full (by simp [Duplex.absorb])) unread
+    | inr v =>
+      simp only [playStep] at hstep
+      split at hstep
+      next check =>
+        simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hstep
+        obtain ⟨K', hK, rfl, rfl, rfl⟩ := hstep
+        exact ⟨tr, v, K₀, st₀, T₀, rfl, h₀, (stepAt_inr hK).1, (stepAt_inr hK).2, check, rfl, rfl⟩
+      next => cases hstep
+
+/-- A play with no call has read nothing of a rate: its squeeze position is full. -/
+theorem play_full_of_no_call (positive : Codec.Positive g cod) (hr : 0 < r) :
+    ∀ {tr : List (Item F)} {K : Node α F} {st : DState F r c},
+      play g cod tag O tr = some (K, st, []) → st.squeezePos = Fin.last r := by
+  intro tr
+  induction tr using List.reverseRecOn with
+  | nil =>
+    intro K st h
+    obtain ⟨-, rfl, -⟩ : (⟨g, cod⟩ : Node α F) = K ∧ Duplex.init tag = st ∧
+        ([] : List (Block F r c × Block F r c)) = [] := by
+      simpa [play] using h
+    rfl
+  | append_singleton tr it ih =>
+    intro K st h
+    refine Classical.byContradiction fun open' => ?_
+    obtain ⟨tr₀, v, K₀, st₀, T₀, same, h₀, hlen, -, -, -, calls⟩ :=
+      play_last_squeeze h fun empty => open' (Duplex.full_of_rest empty)
+    obtain ⟨rfl, -⟩ := List.append_inj' same rfl
+    obtain ⟨rfl, none⟩ := List.append_eq_nil_iff.mp calls.symm
+    have full := ih h₀
+    have positive₀ := play_positive positive h₀
+    exact absurd none (List.ne_nil_of_mem (Duplex.mem_squeeze_trace_of_rest_lt O hr st₀ (j := 0)
+      (by rw [Duplex.rest_of_full full]; simpa using drawLen_pos positive₀ hlen)))
 
 end Play
 
@@ -483,32 +614,33 @@ section Sites
 
 variable [Add F] [Zero F] {r c : ℕ}
 
-/-- The transcript `tr` plays on `O` to the draw `K` at the sponge state `st`, and after `j` rates
-of the draw the block is `x`; the calls of the play and of the `j` rates are among the pairs
-`h`. -/
+/-- The transcript `tr` plays on `O` to the draw `K` at the sponge state `st`, and after the
+elements that the rate still holds and `j` more rates of the draw the block is `x`; the calls of
+the play and of those rates are among the pairs `h`. -/
 def Site (g : Game α) (cod : Codec F g) (tag : Fin c → F) (h : List (Block F r c × Block F r c))
     (O : Block F r c → Block F r c) (tr : List (Item F)) (K : Node α F) (st : DState F r c)
     (j : ℕ) (x : Block F r c) : Prop :=
-  ∃ T len, play g cod tag O tr = some (K, st, T) ∧ drawLen K.1 K.2 = some len ∧ j * r < len ∧
-    (∀ e ∈ T ++ (Duplex.squeeze st (j * r)).trace O, e ∈ h) ∧
-    ((Duplex.squeeze st (j * r)).run O).2.block = x
+  ∃ T len, play g cod tag O tr = some (K, st, T) ∧ drawLen K.1 K.2 = some len ∧
+    (Duplex.rest st).length + j * r < len ∧
+    (∀ e ∈ T ++ (Duplex.squeeze st ((Duplex.rest st).length + j * r)).trace O, e ∈ h) ∧
+    ((Duplex.squeeze st ((Duplex.rest st).length + j * r)).run O).2.block = x
 
 variable {g : Game α} {cod : Codec F g} {tag : Fin c → F} {h : List (Block F r c × Block F r c)}
   {O : Block F r c → Block F r c}
 
 /-- A longer squeeze from a site calls at the site's block, so its calls are not among the pairs
 when they do not answer the block. -/
-theorem Site.not_extends (spaced : Codec.Spaced g cod) (hr : 0 < r) {tr : List (Item F)}
+theorem Site.not_extends (hr : 0 < r) {tr : List (Item F)}
     {K : Node α F} {st : DState F r c} {j : ℕ} {x : Block F r c}
-    (site : Site g cod tag h O tr K st j x) (hx : x ∉ h.map Prod.fst) {n : ℕ} (hn : j * r < n)
+    (site : Site g cod tag h O tr K st j x) (hx : x ∉ h.map Prod.fst) {n : ℕ}
+    (hn : (Duplex.rest st).length + j * r < n)
     (sub : ∀ e ∈ (Duplex.squeeze st n).trace O, e ∈ h) : False := by
   obtain ⟨T, len, hplay, hlen, -, -, rfl⟩ := site
-  have full := (play_spaced spaced hplay).2 (isDraw_of_drawLen hlen)
-  have mem := Duplex.mem_squeeze_trace_of_lt O hr st full hn
+  have mem := Duplex.mem_squeeze_trace_of_rest_lt O hr st hn
   exact hx (List.mem_map.mpr ⟨_, sub _ mem, rfl⟩)
 
 /-- No play among the pairs goes on past a site whose block they do not answer. -/
-theorem Site.not_strict_prefix (spaced : Codec.Spaced g cod) (hr : 0 < r) {tr : List (Item F)}
+theorem Site.not_strict_prefix (hr : 0 < r) {tr : List (Item F)}
     {K : Node α F} {st : DState F r c} {j : ℕ} {x : Block F r c}
     (site : Site g cod tag h O tr K st j x) (hx : x ∉ h.map Prod.fst) {it : Item F}
     {rest : List (Item F)} {s : PlayState α F r c}
@@ -533,7 +665,7 @@ theorem Site.not_strict_prefix (spaced : Codec.Spaced g cod) (hr : 0 < r) {tr : 
       simp only [Option.map_eq_some_iff] at hz
       obtain ⟨K', hK', rfl⟩ := hz
       obtain rfl : v.length = len := Option.some.inj ((stepAt_inr hK').1.symm.trans hlen)
-      exact site.not_extends spaced hr hx lt fun e he =>
+      exact site.not_extends hr hx lt fun e he =>
         sub e (calls.subset (List.mem_append_right _ he))
     next => cases hz
 
@@ -548,7 +680,7 @@ variable [AddCommGroup F] [DecidableEq F] {r c : ℕ} {g : Game α} {cod : Codec
 not answer is the block of at most one site: one transcript, and one number of rates of its
 draw. -/
 theorem Site.unique {roots : Finset (Fin c → F)} (htag : tag ∈ roots)
-    (hu : ChainsUnique roots h) (spaced : Codec.Spaced g cod) (hr : 0 < r) {x : Block F r c}
+    (hu : ChainsUnique roots h) (hr : 0 < r) {x : Block F r c}
     (hx : x ∉ h.map Prod.fst) {tr₁ tr₂ : List (Item F)} {K₁ K₂ : Node α F}
     {st₁ st₂ : DState F r c} {j₁ j₂ : ℕ} (s₁ : Site g cod tag h O tr₁ K₁ st₁ j₁ x)
     (s₂ : Site g cod tag h O tr₂ K₂ st₂ j₂ x) : tr₁ = tr₂ ∧ j₁ = j₂ := by
@@ -556,8 +688,9 @@ theorem Site.unique {roots : Finset (Fin c → F)} (htag : tag ∈ roots)
   obtain ⟨T₂, len₂, p₂, l₂, lt₂, sub₂, e₂⟩ := id s₂
   have run₁ := play_run p₁
   have run₂ := play_run p₂
-  have same : Duplex.blocks (r := r) tag (tr₁.map Item.op ++ [.squeeze (j₁ * r)]) =
-      Duplex.blocks tag (tr₂.map Item.op ++ [.squeeze (j₂ * r)]) := by
+  have same : Duplex.blocks (r := r) tag
+        (tr₁.map Item.op ++ [.squeeze ((Duplex.rest st₁).length + j₁ * r)]) =
+      Duplex.blocks tag (tr₂.map Item.op ++ [.squeeze ((Duplex.rest st₂).length + j₂ * r)]) := by
     refine Duplex.blocks_eq_of_block_eq (O := O) htag hu ?_ ?_ ?_
     · rw [Duplex.callsOf_concat_squeeze, ← run₁.1, ← run₁.2]
       exact sub₁
@@ -567,8 +700,9 @@ theorem Site.unique {roots : Finset (Fin c → F)} (htag : tag ∈ roots)
         e₁, e₂]
   have later : ∀ {tr : List (Item F)} {K : Node α F} {st : DState F r c} {j j' : ℕ},
       Site g cod tag h O tr K st j x → j < j' →
-        (∀ e ∈ (Duplex.squeeze st (j' * r)).trace O, e ∈ h) → False :=
-    fun site lt sub => site.not_extends spaced hr hx (Nat.mul_lt_mul_of_pos_right lt hr) sub
+        (∀ e ∈ (Duplex.squeeze st ((Duplex.rest st).length + j' * r)).trace O, e ∈ h) → False :=
+    fun site lt sub => site.not_extends hr hx
+      (Nat.add_lt_add_left (Nat.mul_lt_mul_of_pos_right lt hr) _) sub
   rcases play_prefix_or_diverged p₁ p₂ with pre | pre | div
   · obtain ⟨t, rfl⟩ := pre
     cases t with
@@ -582,7 +716,7 @@ theorem Site.unique {roots : Finset (Fin c → F)} (htag : tag ∈ roots)
       · exact eq
       · exact (later s₂ gt fun e he => sub₁ e (List.mem_append_right _ he)).elim
     | cons it rest =>
-      exact (s₁.not_strict_prefix spaced hr hx p₂ fun e he =>
+      exact (s₁.not_strict_prefix hr hx p₂ fun e he =>
         sub₂ e (List.mem_append_left _ he)).elim
   · obtain ⟨t, rfl⟩ := pre
     cases t with
@@ -596,7 +730,7 @@ theorem Site.unique {roots : Finset (Fin c → F)} (htag : tag ∈ roots)
       · exact eq
       · exact (later s₂ gt fun e he => sub₁ e (List.mem_append_right _ he)).elim
     | cons it rest =>
-      exact (s₂.not_strict_prefix spaced hr hx p₁ fun e he =>
+      exact (s₂.not_strict_prefix hr hx p₁ fun e he =>
         sub₁ e (List.mem_append_left _ he)).elim
   · exact absurd same (Duplex.blocks_ne_of_diverged hr tag (div.append _ _))
 

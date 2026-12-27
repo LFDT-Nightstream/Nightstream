@@ -51,9 +51,12 @@ def oneRoundCodec (len : ℕ) (positive : 0 < len) : Codec F oneRound :=
           (∀ c, Codec F (Game.pure (m, c))) from
         ⟨len, ⟨fun w => w ⟨0, positive⟩, regular_eval _⟩, fun _ => ()⟩⟩
 
-theorem oneRoundCodec_spaced (len : ℕ) (positive : 0 < len) :
-    Codec.Spaced oneRound (oneRoundCodec len positive) :=
-  fun _ => ⟨positive, fun _ => ⟨id, trivial⟩⟩
+theorem oneRoundCodec_positive (len : ℕ) (positive : 0 < len) :
+    Codec.Positive oneRound (oneRoundCodec len positive) :=
+  fun _ => ⟨positive, fun _ => trivial⟩
+
+theorem oneRound_runs : RunsLe 1 oneRound 0 :=
+  fun _ => ⟨Nat.one_pos, fun _ => trivial⟩
 
 theorem oneRound_avoids : oneRound.Avoids fun a => a.2 ≠ 0 :=
   fun _ c notBad => show c ≠ 0 by simpa using notBad
@@ -81,7 +84,7 @@ theorem oneBlock (tag : Fin 2 → F) (proof : List F) :
         (fun a => ¬ a.2 ≠ 0) (.pure proof) σ} : ℝ) /
       (Fintype.card (Block F 2 2)).factorial ≤ 31 / 168 := by
   have bound := compiled_le_density oneRound (oneRoundCodec 2 (by decide))
-    (oneRoundCodec_spaced 2 (by decide)) (by decide : 0 < 2) (mem_singleton_self tag)
+    (oneRoundCodec_positive 2 (by decide)) oneRound_runs (by decide : 0 < 2) (mem_singleton_self tag)
     (fun a => a.2 ≠ 0) oneRound_avoids oneRound_density (by norm_num) (.pure proof 0)
     (by rw [calls_oneBlock, ZMod.card]; decide) (by rw [ZMod.card]; decide)
   refine bound.trans (le_of_eq ?_)
@@ -97,7 +100,7 @@ theorem threeBlocks (tag : Fin 2 → F) (proof : List F) :
         (fun a => ¬ a.2 ≠ 0) (.pure proof) σ} : ℝ) /
       (Fintype.card (Block F 2 2)).factorial ≤ 7 / 10 := by
   have bound := compiled_le_density oneRound (oneRoundCodec 5 (by decide))
-    (oneRoundCodec_spaced 5 (by decide)) (by decide : 0 < 2) (mem_singleton_self tag)
+    (oneRoundCodec_positive 5 (by decide)) oneRound_runs (by decide : 0 < 2) (mem_singleton_self tag)
     (fun a => a.2 ≠ 0) oneRound_avoids oneRound_density (by norm_num) (.pure proof 0)
     (by rw [calls_threeBlocks, ZMod.card]; decide) (by rw [ZMod.card]; decide)
   refine bound.trans ?_
@@ -106,7 +109,8 @@ theorem threeBlocks (tag : Fin 2 → F) (proof : List F) :
   norm_num
 
 #audit_axioms ProtogaLattice.Tests.GameCompile.regular_eval
-#audit_axioms ProtogaLattice.Tests.GameCompile.oneRoundCodec_spaced
+#audit_axioms ProtogaLattice.Tests.GameCompile.oneRoundCodec_positive
+#audit_axioms ProtogaLattice.Tests.GameCompile.oneRound_runs
 #audit_axioms ProtogaLattice.Tests.GameCompile.oneRound_avoids
 #audit_axioms ProtogaLattice.Tests.GameCompile.oneRound_density
 #audit_axioms ProtogaLattice.Tests.GameCompile.calls_oneBlock

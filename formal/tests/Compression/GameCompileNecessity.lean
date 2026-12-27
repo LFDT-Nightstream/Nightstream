@@ -7,17 +7,20 @@ import tests.Meta.AxiomAudit
 
 Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1.
 `Game.compiled_le_restoreValue` (`Proofs.Transcript.Duplex.GameCompile.Sound`) asks that each draw
-reads at least one element and charges a restoration for each draw that one permutation answer
-holds. Its conclusion is false for a draw that reads nothing, and for two draws read from one
-answer when the experiment is given one restoration per permutation call. Both games are over
-`ZMod 5` at rate 2 and capacity 1, against the adversary that makes no query and sends the empty
-proof.
+reads at least one element (`Codec.Positive`) and charges `D` restorations a permutation call for
+runs of at most `D` draws (`RunsLe`). Its conclusion is false for a draw that reads nothing, and
+for two draws read from one answer when the experiment is given one restoration a call. Both
+games are over `ZMod 5` at rate 2 and capacity 1, against the adversary that makes no query and
+sends the empty proof.
 
 * `zeroLength_not_bound`: one draw decoded from zero elements. The verifier makes no call and
   accepts on every permutation, and the experiment with no restoration never counts a path.
+  `zeroLength_not_positive`: the codec is not positive.
 * `adjacent_not_bound`: two draws of one element each with no message between them. The verifier
   calls once and accepts on every permutation, and the experiment with one restoration never
-  counts a path of two draws.
+  counts a path of two draws. `adjacent_not_runs`: the game has a run of two draws.
+  `adjacent_positive`, `adjacent_runs`, `adjacent_bound`: with two restorations a call the
+  theorem applies to it.
 -/
 
 namespace ProtogaLattice.Tests.GameCompileNecessity
@@ -73,6 +76,9 @@ theorem zeroLength_not_bound (tag : Fin 1 → F) :
   rw [all, div_self (by exact_mod_cast (Nat.factorial_pos _).ne')] at bound
   simp [Duplex.spongeError] at bound
   linarith
+
+theorem zeroLength_not_positive : ¬ Codec.Positive zeroLength zeroLengthCodec :=
+  fun positive => Nat.lt_irrefl 0 positive.1
 
 /-- The second of two draws. -/
 def second : Game Unit := .draw F ∅ fun _ => .pure ()
@@ -168,6 +174,36 @@ theorem adjacent_not_bound (tag : Fin 1 → F) :
   simp [Duplex.spongeError, ZMod.card] at bound
   norm_num at bound
 
+theorem adjacent_not_runs : ¬ RunsLe 1 adjacent 0 :=
+  fun runs => Nat.lt_irrefl 1 (runs.2 0).1
+
+theorem adjacent_positive : Codec.Positive adjacent adjacentCodec :=
+  ⟨Nat.one_pos, fun _ => ⟨Nat.one_pos, fun _ => trivial⟩⟩
+
+theorem adjacent_runs : RunsLe 2 adjacent 0 :=
+  ⟨Nat.zero_lt_two, fun _ => ⟨Nat.one_lt_two, fun _ => trivial⟩⟩
+
+open Classical in
+/-- **Two restorations a call.** The theorem holds of the two draws with the experiment given two
+restorations for the verifier's one call. -/
+theorem adjacent_bound (tag : Fin 1 → F) :
+    (#{σ : Perm (Block F 2 1) |
+          CompiledFails adjacent tag adjacentCodec (fun _ => True) (.pure []) σ} : ℝ) /
+        (Fintype.card (Block F 2 1)).factorial ≤
+      permSlack (Fintype.card (Block F 2 1)) 1 *
+          restoreValue adjacent (fun _ => True) (2 * 1) [] +
+        ((Duplex.spongeError 1 0 (Fintype.card F ^ 2) (Fintype.card F ^ 1) 1 : ℚ) : ℝ) := by
+  have bound := compiled_le_restoreValue adjacent adjacentCodec adjacent_positive adjacent_runs
+    (by decide : 0 < 2) (mem_singleton_self tag) (fun _ => True) (.pure [] 0)
+    (by rw [calls_adjacent, ZMod.card]; decide) (by rw [ZMod.card]; decide)
+  rw [calls_adjacent, Nat.zero_add] at bound
+  exact bound
+
+#audit_axioms ProtogaLattice.Tests.GameCompileNecessity.zeroLength_not_positive
+#audit_axioms ProtogaLattice.Tests.GameCompileNecessity.adjacent_not_runs
+#audit_axioms ProtogaLattice.Tests.GameCompileNecessity.adjacent_positive
+#audit_axioms ProtogaLattice.Tests.GameCompileNecessity.adjacent_runs
+#audit_axioms ProtogaLattice.Tests.GameCompileNecessity.adjacent_bound
 #audit_axioms ProtogaLattice.Tests.GameCompileNecessity.regular_unit
 #audit_axioms ProtogaLattice.Tests.GameCompileNecessity.calls_zeroLength
 #audit_axioms ProtogaLattice.Tests.GameCompileNecessity.zeroLength_fails

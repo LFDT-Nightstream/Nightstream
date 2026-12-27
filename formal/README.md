@@ -4124,8 +4124,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseSimulatorAxioms.lean](tests/Meta/DirectCloseSimulatorAxioms.lean): Axiom audit for the simulator behind the compiled direct-close verifier
 * [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
+* [ExistsImplicationLint.lean](tests/Meta/ExistsImplicationLint.lean): Implications under an existential
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
+* [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
 * [GameCompileAxioms.lean](tests/Meta/GameCompileAxioms.lean): Axiom audit for the compilation of a public-coin game over the duplex sponge
 * [GameCompileSimulatorAxioms.lean](tests/Meta/GameCompileSimulatorAxioms.lean): Axiom audit for the simulator of a compiled verifier as one prover with coins
 * [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
@@ -4145,6 +4147,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepIdealAxioms.lean](tests/Meta/RStepIdealAxioms.lean): Axiom audit for the ideal step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
 * [SpotDeciderAxioms.lean](tests/Meta/SpotDeciderAxioms.lean): Axiom audit for the spot-check decider of a hash accumulator
+* [StatementLint.lean](tests/Meta/StatementLint.lean): Statement linters and their report
+* [StatementLintTest.lean](tests/Meta/StatementLintTest.lean): What the statement linters report
+* [StructurePropFieldLint.lean](tests/Meta/StructurePropFieldLint.lean): Structure fields that hold a proposition or a predicate
 * [SystematicConsistencyAxioms.lean](tests/Meta/SystematicConsistencyAxioms.lean): Axiom audit for a message and its interpolant's coefficients, tied at one random point
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
@@ -4167,6 +4172,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
 * [TwoSlotStepCompleteAxioms.lean](tests/Meta/TwoSlotStepCompleteAxioms.lean): Axiom audit for the completeness, the size and the span layout of the two-slot step circuits
 * [TwoSlotV1ClosureAxioms.lean](tests/Meta/TwoSlotV1ClosureAxioms.lean): Axiom audit for the refresh step circuit's size and the two-slot step circuits at v1
+* [UnusedPropHypLint.lean](tests/Meta/UnusedPropHypLint.lean): Unused propositional hypotheses of a theorem
 * [WeightStructureAxioms.lean](tests/Meta/WeightStructureAxioms.lean): Axiom audit for the structure of the weight tables: which of them a sum-check can replace
 * [WeightTableCostAxioms.lean](tests/Meta/WeightTableCostAxioms.lean): Axiom audit for the verifier's cost of the weight tables, in multiplications
 

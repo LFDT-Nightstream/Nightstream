@@ -104,6 +104,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_spec private_in tests.Compression.OpeningAssumption
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_pair
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_assumption
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.opening_sound_one
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_sound
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.failure_silent_revealing
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.silent_not_pair_revealing
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.silent_not_assumption_revealing

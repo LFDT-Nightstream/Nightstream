@@ -25,7 +25,8 @@ statement.
   a binding commitment and a sound argument, the strategy that reads the commitment meets
   every bound at 0 with every hypothesis of the assumption true (`revealing_inShape`,
   `revealing_segmentSound`, `revealing_rowSound`, `revealing_cost`, `reader_pair`,
-  `reader_assumption`), and the strategy that returns nothing does not.
+  `reader_assumption`), and the strategy that returns nothing does not. Soundness holds at
+  the error 1 (`opening_sound_one`) and, for that protocol, at 0 (`revealing_sound`).
 * **Condition (c).** `accepting_rowSound_empty`, `accepting_not_rowSound_full`: the protocol
   whose ideal check rejects has the condition for the empty row and not for the full one.
   `accepting_assumption_of_full_row`: a row outside the condition is outside the assumption,
@@ -246,6 +247,22 @@ theorem reader_assumption (ans : Ω → T → F) (key : List UInt8 → Key)
     (fun n => by positivity)
     (fun n => by have := List.sum_nonneg nonneg; positivity)
     (fun _ _ => le_rfl)
+
+/-- Soundness holds at the error 1, for every protocol, every relation and every class. -/
+theorem opening_sound_one (S : Committed Key V A) (R : S.Relaxed) (ans : Ω → T → F)
+    (key : List UInt8 → Key) (Rapp : S.X → S.M → Prop) (attack : MachineProfile)
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) :
+    opening_sound R ans key Rapp attack wire fun _ => 1 :=
+  fun tape _ _ _ _ =>
+    (seedMean_mono fun _ _ => share_le_one _ _ _).trans (seedMean_const tape 1).le
+
+/-- **The protocol whose argument is sound is sound at 0**, at every profile: what the pair of
+the strategy that reads gives. -/
+theorem revealing_sound (ans : Ω → T → F) (key : List UInt8 → Key) (attack : MachineProfile)
+    (wire : ∀ seed, Restorer.Wire T F ((revealing Key).real (key seed)) α) :
+    opening_sound (Relaxed.exact (revealing Key)) ans key (fun _ m => m = true) attack wire
+      fun _ => 0 := by
+  simpa using (reader_pair (Sol := Empty) ans key (fun _ _ => False) wire).sound attack
 
 /-- **The strategy that returns nothing fails with probability 1** against the prover that
 opens `true`, over an inhabited oracle space. Over an empty one this probability was 0. -/

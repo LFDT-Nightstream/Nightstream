@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Sound
+import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Composed
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the compilation of a public-coin game over the duplex sponge -/
@@ -160,3 +160,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Duplex.squeeze_within
 #audit_axioms ProtogaLattice.RoK.Duplex.squeezePos_squeeze_rest
 #audit_axioms ProtogaLattice.RoK.Duplex.squeezePos_squeeze_rest_blocks
+#audit_axioms ProtogaLattice.Compression.Game.run_compiledExperiment
+#audit_axioms ProtogaLattice.Compression.Game.trace_compiledExperiment
+#audit_axioms ProtogaLattice.Compression.Game.compiledExperiment_queryBound
+#audit_axioms ProtogaLattice.Compression.Game.compiled_composed

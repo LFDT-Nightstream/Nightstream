@@ -201,6 +201,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseCompact",
   "tests.V1R.TwoSlotRSharedLane",
   "tests.V1R.TwoSlotRDirectCloseCoin",
+  "tests.V1R.TwoSlotRDirectCloseCoinCompiled",
   "tests.V1R.TwoSlotRDirectCloseCoinRuns",
   "tests.V1R.TwoSlotRDirectCloseSetup",
   "tests.V1R.TwoSlotRDirectCloseHonest",

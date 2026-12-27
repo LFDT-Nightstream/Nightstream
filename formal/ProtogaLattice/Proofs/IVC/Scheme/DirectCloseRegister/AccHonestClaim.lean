@@ -33,6 +33,10 @@ at the positions of the clear decider's sponge, are not read.
 * `coinClaim_relaxed`: the claim with the honest paths at any elements has the relaxed final
   predicate there.
 * `routedClaim_coinClaim`: that claim is as its slots read it when the claim's steps are.
+* `AccClaimFitsOn`, `accSetup_honest_at_on`, `accSetup_honest_clears_on`,
+  `accSetup_complete_on`: the same on a permutation `O`, which is Poseidon2 in the deployed mode
+  and any function in the ideal mode of the lane, with the clear check of the paths on `O`
+  (`PathsHashOn`).
 * `accSetup_complete`: **completeness.** The game of `accSetup` accepts with probability 1,
   on a transcript whose clear claim is `routedClaim` of `coinClaim` at the drawn elements,
   whose declared words are the codewords, and that has `DirectCloseRelaxed` and
@@ -57,7 +61,8 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 namespace DirectCloseCoin
 
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCoin Ds Shown O E)
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
 
 /-- **The game accepts a prover whose table clears the register, on a transcript with a
 property of the drawn elements.** The prover names the first message `f`. At each draw `x` of
@@ -280,18 +285,33 @@ def AccClaimFits (cap a : ℕ) (claim : (𝐑).DirectCloseClaim Ds) : Prop :=
       inst.root = treeCommit Z.acc (Duplex.poseidonZ Q) Z.accHeight Z.coords
         (((𝐑).steps kind).step.code.encode opening.msg)
 
+/-- **What the register asks of a claim with a final proof, on the permutation `O`**: at most `cap` pending steps a
+kind, an accumulator of hosted kinds alone, and each accumulator's root the commitment on
+`O` to the codeword of its message. -/
+def AccClaimFitsOn (cap a : ℕ)
+    (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4) (claim : (𝐑).DirectCloseClaim Ds) : Prop :=
+  ∀ p, claim.proof = some p →
+    (∀ kind, (p.close.pending kind).length ≤ cap) ∧
+    (∀ kind, ¬kindIndex kind < a → p.close.acc kind = none) ∧
+    ∀ kind inst opening, p.close.acc kind = some (inst, opening) →
+      inst.root = treeCommit Z.acc (O) Z.accHeight Z.coords
+        (((𝐑).steps kind).step.code.encode opening.msg)
+
 variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Q}
 
-/-- **The honest prover's main message clears the register, at any positions.** Take a claim
-with a final proof that the clear final verifier accepts on Poseidon2 and that fits the
-register (`AccClaimFits`), a generator whose first `2^ℓz` powers are distinct, and a layout in
-which the closing lane's columns end before the positions' cells, the positions' cells before
-the step slots and the step slots before the first table. Then at any positions `pl` and any
+/-- **The honest prover's main message clears the register, at any positions, on a permutation
+`O`.** Take a claim with a final proof that the clear final verifier accepts on `O` and that
+fits the register on `O` (`AccClaimFitsOn`), a generator whose first `2^ℓz` powers are
+distinct, and a layout in which the closing lane's columns end before the positions' cells, the
+positions' cells before the step slots and the step slots before the first table. In the
+deployed mode `O` is Poseidon2, the function that the lane's rows hash on. In the ideal mode
+`O` is any function: the lane holds no hash of a tree. Then at any positions `pl` and any
 consistency point the prover of `accSetup` whose first message is `accEntries` with the words
 `accWords` has a main message that clears the batch at every batching challenge, with a
-transcript that has true bundled claims and whose clear claim is the claim with the honest
-paths at `pl` and each step's witness as its slot reads it. -/
-theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
+transcript that has true bundled claims, whose clear claim is the claim with the honest paths
+on `O` at `pl` and each step's witness as its slot reads it, and whose paths hash on `O` to
+the opened symbols (`PathsHashOn`). -/
+theorem accSetup_honest_at_on [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -303,10 +323,12 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
       𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key P ≤ pbase)
     (queries : pbase + 2 * pq ≤ base) (blocks : base + 2 * (cap + 1) * 2 ^ ℓz ≤ fbase)
     (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ [])
+    (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
+    (same : CloseMode.Hashed Z.acc (O = Duplex.poseidonZ Q))
     (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
       (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
-    (accepts : (𝐑).DirectCloseAccepts Ds (Duplex.poseidonZ Q) claim)
-    (fits : AccClaimFits G Ms lays words Z S hold cap a claim)
+    (accepts : (𝐑).DirectCloseAccepts Ds (O) claim)
+    (fits : AccClaimFitsOn G Ms lays words Z S hold cap a O claim)
     (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (point : Fin ℓz → 𝐄) :
     let setup := accSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves
       hS long g evaluates two
@@ -321,20 +343,23 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
           accEntries G Ms lays words Z S hold g p.close,
           accWords G Ms lays words Z S hold p.close) point m batch).claim =
           routedClaim G Ms lays words Z S hold
-            (placedClaim G Ms lays words Z S hold (Duplex.poseidonZ Q) pl claim) := by
+            (placedClaim G Ms lays words Z S hold (O) pl claim) ∧
+        PathsHashOn O (setup.transcript (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch) := by
   obtain ⟨n, z0, zn, held⟩ := claim
   obtain rfl : held = some p := proof
   obtain ⟨U, ⟨pending, last, acc⟩⟩ := p
   obtain ⟨short, hosted, rooted⟩ : (∀ kind, (pending kind).length ≤ cap) ∧
       (∀ kind, ¬kindIndex kind < a → acc kind = none) ∧
       ∀ kind inst opening, acc kind = some (inst, opening) →
-        inst.root = treeCommit Z.acc (Duplex.poseidonZ Q) Z.accHeight Z.coords
+        inst.root = treeCommit Z.acc (O) Z.accHeight Z.coords
           (((𝐑).steps kind).step.code.encode opening.msg) := fits _ rfl
   obtain ⟨⟨below, positive, out, within, opens, sat⟩, rest⟩ :=
-    ((𝐑).directCloseAccepts_iff_at Ds (Duplex.poseidonZ Q) _).mp accepts
+    ((𝐑).directCloseAccepts_iff_at Ds (O) _).mp accepts
   have spot : ∀ kind inst opening, acc kind = some (inst, opening) →
-      ((𝐑).steps kind).SpotAcceptsAt (Ds kind) (Duplex.poseidonZ Q) inst opening
-        (((𝐑).steps kind).spotSqueezeOn (Ds kind) (Duplex.poseidonZ Q) inst opening.msg) :=
+      ((𝐑).steps kind).SpotAcceptsAt (Ds kind) (O) inst opening
+        (((𝐑).steps kind).spotSqueezeOn (Ds kind) (O) inst opening.msg) :=
     (rest _ rfl).1
   have accOpens : ∀ kind d, U.2.hacc.get kind = some d →
       ∃ inst opening, acc kind = some (inst, opening) ∧ (𝐑).accHash kind inst = d := opens.acc
@@ -381,9 +406,9 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
     rw [present]
     rfl
   have cellsOf : ∀ kind inst opening, acc kind = some (inst, opening) →
-      claimCells G Ms lays words Z S hold (Duplex.poseidonZ Q) ⟨pending, last, acc⟩
+      claimCells G Ms lays words Z S hold (O) ⟨pending, last, acc⟩
           (fun kind k => pl kind (Fin.cast (hq kind).symm k)) kind =
-        spotKind Z (Duplex.poseidonZ Q) (((𝐑).steps kind).step.code.encode opening.msg)
+        spotKind Z (O) (((𝐑).steps kind).step.code.encode opening.msg)
           inst.claim.μ inst.claim.x (fun k => pl kind (Fin.cast (hq kind).symm k)) := by
     intro kind inst opening present
     unfold claimCells
@@ -393,14 +418,14 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
     rfl
   have readsOf : ∀ V : ℕ → ZMod Q,
       (∀ y, y < 𝐖 ∨ (pbase ≤ y ∧ y < fbase) → V y =
-        accHonestMain G Ms lays words Z S hold cap (Duplex.poseidonZ Q) base pbase n z0 zn
+        accHonestMain G Ms lays words Z S hold cap (O) base pbase n z0 zn
           ⟨U, ⟨pending, last, acc⟩⟩ (fun kind k => pl kind (Fin.cast (hq kind).symm k)) y) →
       AccReads X h8 Z cap pq wVars base pbase
         (accTable a fbase
           (hostedFirst a (accEntries G Ms lays words Z S hold g ⟨pending, last, acc⟩)) V)
         ((𝐑).scheme.hash ⟨(𝐑).scheme.key, n, z0, zn, U⟩) U.1.schedule.previous U.1.slots U.2
         pending last
-        (claimCells G Ms lays words Z S hold (Duplex.poseidonZ Q) ⟨pending, last, acc⟩
+        (claimCells G Ms lays words Z S hold (O) ⟨pending, last, acc⟩
           fun kind k => pl kind (Fin.cast (hq kind).symm k))
         (fun kind k => pl kind (Fin.cast (hq kind).symm k)) :=
     fun V same => accHonest_reads Z _ _ _ _ pending last _ _ inputs queries room blocks
@@ -426,7 +451,7 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
     (n, z0, zn, accEntries G Ms lays words Z S hold g ⟨pending, last, acc⟩,
       accWords G Ms lays words Z S hold ⟨pending, last, acc⟩) point U.1.schedule.depths 0
     ⟨positive, below, within⟩ ((own _).trans (by omega)) (own _) ((own _).trans (by omega)) terms
-    (accHonestMain G Ms lays words Z S hold cap (Duplex.poseidonZ Q) base pbase n z0 zn
+    (accHonestMain G Ms lays words Z S hold cap (O) base pbase n z0 zn
       ⟨U, ⟨pending, last, acc⟩⟩ fun kind k => pl kind (Fin.cast (hq kind).symm k))
     (accReads_opens G Ms lays words Z S hold reads short out opens.pending _ _
       (fun kind digest present => by
@@ -444,7 +469,9 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
         · obtain ⟨inst, opening, some, -⟩ := accOpens kind d digest
           have shown := shownOf kind inst opening some
           exact absurd (none.symm.trans shown) (by simp))
-      (fun kind k => accReads_spotVerifies Z hleaves reads kind rfl k))
+      (fun kind k => same.imp fun e => by
+        subst e
+        exact accReads_spotVerifies Z hleaves reads kind rfl k))
     (accRows_hold G Ms lays words Z S hold a fbase pbase _ _
       (fun kind k => reads.position kind k)
       (fun kind present => by
@@ -502,7 +529,10 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
         refine Eq.trans ?_ (accReads_spotSymbol Z hc reads kind rfl (Fin.cast (hq kind) j)).symm
         rw [wordOf kind inst opening some]
         rfl)
-  refine ⟨(U.1.schedule.depths, W'), fun batch => ⟨cleared batch, ?_, ?_⟩⟩
+  have reads' := readsOf W' fun y range => by
+    rw [same y (range.imp id fun far => (own _).trans far.1)]
+    exact accTable_outside _ _ (by omega)
+  refine ⟨(U.1.schedule.depths, W'), fun batch => ⟨cleared batch, ?_, ?_, ?_⟩⟩
   · intro kind inst w c present
     rcases some : acc kind with _ | ⟨inst', opening⟩
     · exact absurd ((noneOf kind some).symm.trans present) (by simp)
@@ -510,10 +540,7 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
         (Option.some.inj ((entryOf kind inst' opening some).symm.trans present))
       obtain ⟨rfl, -⟩ := Prod.mk.inj tail
       exact (holds kind _ opening some).2
-  · have reads' := readsOf W' fun y range => by
-      rw [same y (range.imp id fun far => (own _).trans far.1)]
-      exact accTable_outside _ _ (by omega)
-    have body : setup.body (n, z0, zn, accEntries G Ms lays words Z S hold g ⟨pending, last, acc⟩,
+  · have body : setup.body (n, z0, zn, accEntries G Ms lays words Z S hold g ⟨pending, last, acc⟩,
         accWords G Ms lays words Z S hold ⟨pending, last, acc⟩) (U.1.schedule.depths, W') =
         ⟨U, fun kind => (pending kind).map routedStep, routedStep last, _, _⟩ :=
       accReads_body G Ms lays words Z S hold (Ds := Ds) reads' short _ _
@@ -539,13 +566,130 @@ theorem accSetup_honest_at {a wVars fbase pbase base index : ℕ}
       refine Eq.trans (accReads_spotPath Z hleaves reads' kind rfl (Fin.cast (hq kind) j)) ?_
       rw [wordOf kind inst opening some]
       rfl
+  · intro kind inst w c present j
+    rcases some : acc kind with _ | ⟨inst', opening⟩
+    · exact absurd ((noneOf kind some).symm.trans present) (by simp)
+    · obtain ⟨rfl, -⟩ := Prod.mk.inj
+        (Option.some.inj ((entryOf kind inst' opening some).symm.trans present))
+      have position : tableEnv wVars (accTable a fbase
+          (hostedFirst a (accEntries G Ms lays words Z S hold g ⟨pending, last, acc⟩)) W')
+          (posCell pq pbase kind j.val) = Fin.ofNat Q (binEquiv ν (pl kind j)).val :=
+        reads'.position kind (Fin.cast (hq kind) j)
+      have verified := accReads_spotVerifies Z hleaves reads' kind rfl (Fin.cast (hq kind) j)
+      have back : pl kind (Fin.cast (hq kind).symm (Fin.cast (hq kind) j)) = pl kind j :=
+        congrArg (pl kind) (Fin.ext rfl)
+      have rootAt : 𝐂.rootAt (tableEnv wVars (accTable a fbase
+          (hostedFirst a (accEntries G Ms lays words Z S hold g ⟨pending, last, acc⟩)) W'))
+          kind = inst'.root := by
+        funext i
+        change toZ (tableEnv wVars _ (𝐂.root kind i)) = _
+        rw [reads'.root, toZ_ofZ, cellsOf kind inst' opening some,
+          rooted kind inst' opening some]
+        rfl
+      rw [back, rootAt, ← accSymbol_coords Z cap pq hc _ kind] at verified
+      change Z.acc.VerifiesOn O inst'.root
+        (Z.coords (accSymbol X h8 Z cap pq _ kind (Fin.cast (hq kind) j)))
+        (closePath X h8 Z cap pq _ kind (Fin.cast (hq kind) j) (placeAt ν _))
+      rw [position, placeAt_const small]
+      exact verified
+
+
+/-- **The honest prover's main message clears the register, at any positions.** Take a claim
+with a final proof that the clear final verifier accepts on Poseidon2 and that fits the
+register (`AccClaimFits`), a generator whose first `2^ℓz` powers are distinct, and a layout in
+which the closing lane's columns end before the positions' cells, the positions' cells before
+the step slots and the step slots before the first table. Then at any positions `pl` and any
+consistency point the prover of `accSetup` whose first message is `accEntries` with the words
+`accWords` has a main message that clears the batch at every batching challenge, with a
+transcript that has true bundled claims and whose clear claim is the claim with the honest
+paths at `pl` and each step's witness as its slot reads it. -/
+theorem accSetup_honest_at [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
+    (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (two : (2 : 𝐄) ≠ 0)
+    (nodes : Function.Injective fun j : Fin (2 ^ ℓz) => g ^ j.val)
+    (own : ∀ P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq,
+      𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key P ≤ pbase)
+    (queries : pbase + 2 * pq ≤ base) (blocks : base + 2 * (cap + 1) * 2 ^ ℓz ≤ fbase)
+    (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ [])
+    (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
+      (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts Ds (Duplex.poseidonZ Q) claim)
+    (fits : AccClaimFits G Ms lays words Z S hold cap a claim)
+    (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (point : Fin ℓz → 𝐄) :
+    let setup := accSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves
+      hS long g evaluates two
+    ∃ m, ∀ batch,
+      setup.Clears pl (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch ∧
+        Bundled (setup.transcript (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch) ∧
+        (setup.transcript (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch).claim =
+          routedClaim G Ms lays words Z S hold
+            (placedClaim G Ms lays words Z S hold (Duplex.poseidonZ Q) pl claim) := by
+  intro setup
+  obtain ⟨m, each⟩ := accSetup_honest_at_on G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS
+    long g evaluates two nodes own queries blocks terms (Duplex.poseidonZ Q) (.of rfl) claim proof
+    accepts fits pl point
+  exact ⟨m, fun batch => ⟨(each batch).1, (each batch).2.1, (each batch).2.2.1⟩⟩
 
 /-- **The honest prover's main message clears the register at each draw of the game.** At the
 positions that a draw of elements names and at any consistency point, the prover of
 `accSetup_honest_at` has a main message that clears the batch at every batching challenge,
 with true bundled claims, and the clear claim of the transcript is the claim with the honest
 openings at the drawn elements and each step's witness as its slot reads it. -/
-theorem accSetup_honest_clears {a wVars fbase pbase base index : ℕ}
+theorem accSetup_honest_clears_on [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
+    (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (two : (2 : 𝐄) ≠ 0)
+    (nodes : Function.Injective fun j : Fin (2 ^ ℓz) => g ^ j.val)
+    (own : ∀ P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq,
+      𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key P ≤ pbase)
+    (queries : pbase + 2 * pq ≤ base) (blocks : base + 2 * (cap + 1) * 2 ^ ℓz ≤ fbase)
+    (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ [])
+    (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
+    (same : CloseMode.Hashed Z.acc (O = Duplex.poseidonZ Q))
+    (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
+      (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts Ds (O) claim)
+    (fits : AccClaimFitsOn G Ms lays words Z S hold cap a O claim) :
+    let setup := accSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves
+      hS long g evaluates two
+    ∀ (x : SpotCoins Ds) (point : Fin ℓz → 𝐄), ∃ m, ∀ batch,
+      setup.Clears ((𝐑).placesAt Ds x.lists) (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch ∧
+        Bundled (setup.transcript (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch) ∧
+        (setup.transcript (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch).claim =
+          routedClaim G Ms lays words Z S hold
+            (coinClaim G Ms lays words Z S hold (O) x.lists claim) ∧
+        PathsHashOn O (setup.transcript (claim.steps, claim.z0, claim.zn,
+          accEntries G Ms lays words Z S hold g p.close,
+          accWords G Ms lays words Z S hold p.close) point m batch) :=
+  fun x point => accSetup_honest_at_on G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long g
+    evaluates two nodes own queries blocks terms O same claim proof accepts fits
+    ((𝐑).placesAt Ds x.lists) point
+
+/-- **The honest prover's main message clears the register at each draw of the game.** At the
+positions that a draw of elements names and at any consistency point, the prover of
+`accSetup_honest_at` has a main message that clears the batch at every batching challenge,
+with true bundled claims, and the clear claim of the transcript is the claim with the honest
+openings at the drawn elements and each step's witness as its slot reads it. -/
+theorem accSetup_honest_clears [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -574,10 +718,12 @@ theorem accSetup_honest_clears {a wVars fbase pbase base index : ℕ}
           accEntries G Ms lays words Z S hold g p.close,
           accWords G Ms lays words Z S hold p.close) point m batch).claim =
           routedClaim G Ms lays words Z S hold
-            (coinClaim G Ms lays words Z S hold (Duplex.poseidonZ Q) x.lists claim) :=
-  fun x point => accSetup_honest_at G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long g
-    evaluates two nodes own queries blocks terms claim proof accepts fits
-    ((𝐑).placesAt Ds x.lists) point
+            (coinClaim G Ms lays words Z S hold (Duplex.poseidonZ Q) x.lists claim) := by
+  intro setup x point
+  obtain ⟨m, each⟩ := accSetup_honest_clears_on G Ms lays words Z S hold sizes hX hc hν hQ hleaves
+    hS long g evaluates two nodes own queries blocks terms (Duplex.poseidonZ Q) (.of rfl) claim
+    proof accepts fits x point
+  exact ⟨m, fun batch => ⟨(each batch).1, (each batch).2.1, (each batch).2.2.1⟩⟩
 
 /-! ## The accepted transcript -/
 
@@ -672,6 +818,70 @@ theorem accWords_entry (g : Fq4 Q r) (f : (𝐑).DirectClose Ds) (a : ℕ) (kind
 
 variable [DecidableEq (Fq4 Q r)]
 
+/-- **Completeness of the game on the setup past the first refresh, on a permutation `O`.**
+Take a claim with a final proof that the clear final verifier accepts on `O` and that fits the
+register on `O` (`AccClaimFitsOn`), a generator whose first `2^ℓz` powers are distinct, and a
+layout in which the closing lane's columns end before the positions' cells, the positions'
+cells before the step slots and the step slots before the first table. In the deployed mode
+`O` is Poseidon2. In the ideal mode `O` is any function. Then the prover has a message at each
+move with which the game of `accSetup` accepts at every challenge. The clear claim of the
+accepted transcript is the claim with the honest openings on `O` at the drawn elements and
+each step's witness as its slot reads it, the declared words are the codewords of the
+accumulators' messages, the clear claim has the relaxed final predicate on `O` at the drawn
+elements, the transcript is spot-checked, and its paths hash on `O` (`PathsHashOn`).
+
+The prover's first message is the statement, `accEntries` and `accWords`. Its main message is
+the claim's depths and the table `accHonestMain` on `O` at the drawn positions, completed on
+the closing lane's own columns (`accSetup_clears`). No table is assumed. -/
+theorem accSetup_complete_on [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
+    (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (two : (2 : 𝐄) ≠ 0)
+    (nodes : Function.Injective fun j : Fin (2 ^ ℓz) => g ^ j.val)
+    (own : ∀ P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq,
+      𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key P ≤ pbase)
+    (queries : pbase + 2 * pq ≤ base) (blocks : base + 2 * (cap + 1) * 2 ^ ℓz ≤ fbase)
+    (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ [])
+    (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
+    (same : CloseMode.Hashed Z.acc (O = Duplex.poseidonZ Q))
+    (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
+      (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts Ds (O) claim)
+    (fits : AccClaimFitsOn G Ms lays words Z S hold cap a O claim) :
+    CanEnsure (accSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS
+        long g evaluates two).game fun res => ∃ T, res = some T ∧
+      T.close.claim = routedClaim G Ms lays words Z S hold
+        (coinClaim G Ms lays words Z S hold O T.coins.lists claim) ∧
+      T.word = accWords G Ms lays words Z S hold p.close ∧
+      (𝐑).DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧
+      SpotChecked T ∧ PathsHashOn O T.close := by
+  refine DirectCloseCoin.game_complete_coins _
+    (accSetup_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves
+      hS long g evaluates two)
+    (claim.steps, claim.z0, claim.zn, accEntries G Ms lays words Z S hold g p.close,
+      accWords G Ms lays words Z S hold p.close)
+    (fun T => T.close.claim = routedClaim G Ms lays words Z S hold
+        (coinClaim G Ms lays words Z S hold O T.coins.lists claim) ∧
+      T.word = accWords G Ms lays words Z S hold p.close ∧
+      (𝐑).DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧
+      SpotChecked T ∧ PathsHashOn O T.close) fun x point => ?_
+  obtain ⟨m, each⟩ := accSetup_honest_clears_on G Ms lays words Z S hold sizes hX hc hν hQ hleaves
+    hS long g evaluates two nodes own queries blocks terms O same claim proof accepts fits x point
+  refine ⟨m, fun batch => ⟨(each batch).1, (each batch).2.1, (each batch).2.2.1, rfl, ?_, ?_,
+    (each batch).2.2.2⟩⟩
+  · exact (each batch).2.2.1.symm ▸ coinClaim_relaxed G Ms lays words Z S hold hleaves hS _ claim
+      accepts (fun p' held => (fits p' held).2.2) x.lists
+  · intro kind inst w c entry far
+    have word := accWords_entry G Ms lays words Z S hold g p.close a kind entry
+    have same : accWords G Ms lays words Z S hold p.close kind =
+        ((𝐑).steps kind).step.code.encode w := word
+    change _ < hammingDist (accWords G Ms lays words Z S hold p.close kind) _ at far
+    rw [same, hammingDist_self] at far
+    exact absurd far (Nat.not_lt_zero _)
+
 /-- **Completeness of the game on the setup past the first refresh.** Take a claim with a
 final proof that the clear final verifier accepts on Poseidon2 and that fits the register
 (`AccClaimFits`), a generator whose first `2^ℓz` powers are distinct, and a layout in which the
@@ -685,7 +895,7 @@ relaxed final predicate at the drawn elements, and the transcript is spot-checke
 The prover's first message is the statement, `accEntries` and `accWords`. Its main message is
 the claim's depths and the table `accHonestMain` at the drawn positions, completed on the
 closing lane's own columns (`accSetup_clears`). No table is assumed. -/
-theorem accSetup_complete {a wVars fbase pbase base index : ℕ}
+theorem accSetup_complete [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -714,28 +924,10 @@ theorem accSetup_complete {a wVars fbase pbase base index : ℕ}
             (coinClaim G Ms lays words Z S hold (Duplex.poseidonZ Q) T.coins.lists claim) ∧
           T.word = accWords G Ms lays words Z S hold p.close ∧
           (𝐑).DirectCloseRelaxed Ds (Duplex.poseidonZ Q) T.coins.lists T.close.claim ∧
-          SpotChecked T) = 1 := by
-  refine (DirectCloseCoin.game_complete_coins _
-    (accSetup_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves
-      hS long g evaluates two)
-    (claim.steps, claim.z0, claim.zn, accEntries G Ms lays words Z S hold g p.close,
-      accWords G Ms lays words Z S hold p.close)
-    (fun T => T.close.claim = routedClaim G Ms lays words Z S hold
-        (coinClaim G Ms lays words Z S hold (Duplex.poseidonZ Q) T.coins.lists claim) ∧
-      T.word = accWords G Ms lays words Z S hold p.close ∧
-      (𝐑).DirectCloseRelaxed Ds (Duplex.poseidonZ Q) T.coins.lists T.close.claim ∧
-      SpotChecked T) fun x point => ?_).prob_one
-  obtain ⟨m, each⟩ := accSetup_honest_clears G Ms lays words Z S hold sizes hX hc hν hQ hleaves
-    hS long g evaluates two nodes own queries blocks terms claim proof accepts fits x point
-  refine ⟨m, fun batch => ⟨(each batch).1, (each batch).2.1, (each batch).2.2, rfl, ?_, ?_⟩⟩
-  · exact (each batch).2.2.symm ▸ coinClaim_relaxed G Ms lays words Z S hold hleaves hS _ claim
-      accepts (fun p' held => (fits p' held).2.2) x.lists
-  · intro kind inst w c entry far
-    have word := accWords_entry G Ms lays words Z S hold g p.close a kind entry
-    have same : accWords G Ms lays words Z S hold p.close kind =
-        ((𝐑).steps kind).step.code.encode w := word
-    change _ < hammingDist (accWords G Ms lays words Z S hold p.close kind) _ at far
-    rw [same, hammingDist_self] at far
-    exact absurd far (Nat.not_lt_zero _)
+          SpotChecked T) = 1 :=
+  ((accSetup_complete_on G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long g evaluates
+    two nodes own queries blocks terms (Duplex.poseidonZ Q) (.of rfl) claim proof accepts
+    fits).mono fun _ ⟨T, e, claimed, word, relaxed, spot, _⟩ =>
+      ⟨T, e, claimed, word, relaxed, spot⟩).prob_one
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

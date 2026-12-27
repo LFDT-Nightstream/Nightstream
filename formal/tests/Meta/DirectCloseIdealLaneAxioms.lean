@@ -1,4 +1,5 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinIdeal
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupIdeal
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneFit
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the ideal closing lane of the direct close -/
@@ -28,3 +29,22 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_certified_knowledge_ideal_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_prover_no_run
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_prover_no_run_atMost
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_complete_on
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_gives_ideal
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_honest_at_on
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_honest_clears_on
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetupIdeal_complete
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetupIdeal_lossless
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetupIdeal_shape
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_ideal_r
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_ideal_r_134
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CloseMode.Hashed.imp
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CloseMode.Hashed.of
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeOpenFC_check
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeOpenHeight_deployed
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeOpenHeight_ideal
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeOpenWidth_deployed
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeOpenWidth_ideal
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegister_ideal_fits
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegister_ideal_r_134
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.positionFC_check

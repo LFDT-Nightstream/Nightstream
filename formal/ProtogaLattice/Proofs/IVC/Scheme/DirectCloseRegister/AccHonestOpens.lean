@@ -168,12 +168,26 @@ variable {wVars base pbase : ℕ} {W : ℕ → ZMod Q} {hash : Fin 4 → Fin Q}
 
 /-! ## The lane's checks -/
 
+/-- What the hash rows give follows from what gives it in the deployed mode. -/
+theorem CloseMode.Hashed.imp {T : SpongeTree (ZMod Q) 4} [mode : CloseMode T] {A B : Prop}
+    (given : CloseMode.Hashed T A) (follows : A → B) : CloseMode.Hashed T B := by
+  obtain ⟨_ | _⟩ := mode
+  · trivial
+  · exact follows given
+
+/-- A fact holds of the hash rows in either mode. -/
+theorem CloseMode.Hashed.of {T : SpongeTree (ZMod Q) 4} [mode : CloseMode T] {A : Prop}
+    (holds : A) : CloseMode.Hashed T A := by
+  obtain ⟨_ | _⟩ := mode
+  · trivial
+  · exact holds
+
 /-- **The closing lane's input cells open** on a table that holds the parts of a claim whose
 last routed input carries the state hash and whose pending routed inputs open the pending
 digests, when each accumulator digest is the accumulator hash of the instance on the lane's
 columns, a kind with no shown accumulator has no digest, and each query's leaf opens the root
-along its path. -/
-theorem accReads_opens {n : ℕ} {z0 zn : (𝐑).types.State} {U : (𝐑).types.Running}
+along its path. The last is asked in the deployed mode alone. -/
+theorem accReads_opens [CloseMode Z.acc] {n : ℕ} {z0 zn : (𝐑).types.State} {U : (𝐑).types.Running}
     (reads : AccReads X h8 Z cap pq wVars base pbase W
       ((𝐑).scheme.hash ⟨(𝐑).scheme.key, n, z0, zn, U⟩) U.1.schedule.previous U.1.slots U.2
       pending last cells places)
@@ -187,9 +201,9 @@ theorem accReads_opens {n : ℕ} {z0 zn : (𝐑).types.State} {U : (𝐑).types.
       (𝐑).accHash kind (closeInstance X h8 Z cap pq (shown kind) (tableEnv wVars W) kind) =
         digest)
     (absent : ∀ kind, shown kind = none → U.2.hacc.get kind = none)
-    (verifies : ∀ kind k, Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt (tableEnv wVars W) kind)
-      (𝐂.leafAt (tableEnv wVars W) kind k)
-      (closePath X h8 Z cap pq (tableEnv wVars W) kind k (drawn kind k))) :
+    (verifies : ∀ kind k, CloseMode.Hashed Z.acc (Z.acc.VerifiesOn (Duplex.poseidonZ Q)
+      (𝐂.rootAt (tableEnv wVars W) kind) (𝐂.leafAt (tableEnv wVars W) kind k)
+      (closePath X h8 Z cap pq (tableEnv wVars W) kind k (drawn kind k)))) :
     CloseCellsOpen G Ms lays words Z S hold cap pq
       ⟨n, z0, zn, U.1.schedule.depths, shown, drawn⟩ (tableEnv wVars W) := by
   have running := accReads_running G Ms lays words Z S hold reads

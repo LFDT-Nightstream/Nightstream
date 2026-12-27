@@ -205,14 +205,18 @@ private theorem decode_width (z : Memory.Env) (l : Layout) (app : Fragment)
   simp only [decode,Joint.slots,List.length_map,access_length]
   rfl
 
-private theorem wiring {l : Layout} {data : Vector ℕ l.rom} {rom : Joint.Rom l.geometry}
+private theorem wiring_of_rows {l : Layout} {data : Vector ℕ l.rom} {rom : Joint.Rom l.geometry}
     {app : Fragment} (prog : Joint.Program)
     (contents : data.toArray.toList = List.ofFn fun i => (rom i).val)
     (width : l.ram = l.geometry.ramSize) (bounds : GeometryBounds l.geometry)
-    (routed : Native.checkRouting l = true) (eq : Relates z l app data) :
+    (first : Bits z 9 (l.ram*32))
+    (checked : Joint.Checked l.geometry 0 (accesses z l (opStart l) 0 l.slots))
+    (last : Bits z (finStart l) (l.ram*32))
+    (stamps : Bits z (finStart l+l.ram*32) (l.ram*l.stampWidth))
+    (route : (evalAll z (dstForms l (ramForms (finStart l) l.ram).toArray (opStart l)) : Multiset F) ≤
+      evalAll z (srcForms l (concrete l data).sources (ramForms 9 l.ram).toArray (opStart l))) :
     Covers K l.geometry (decode z l app rom prog) := by
-  obtain ⟨_,first,checked,last,stamps,route,_⟩ := eq
-  have cover := Multiset.map_le_map (f := toZ) (route (route_sizes l data routed))
+  have cover := Multiset.map_le_map (f := toZ) route
   have size := rom_size data rom contents
   have small : 0+l.slots < 2^l.geometry.wTs := by rw [Nat.zero_add];exact bounds.room
   have writes := slot_records (z := z) (l := l) (opStart l) 0 l.slots true bounds small checked
@@ -223,13 +227,23 @@ private theorem wiring {l : Layout} {data : Vector ℕ l.rom} {rom : Joint.Rom l
     wireWords K l.geometry (MemOp.read l.geometry) 0 (decode z l app rom prog).slots at reads
   have firstEq := init_words contents width first
   have lastEq := final_words (z := z) (start := finStart l) rom size width last stamps
-  simp only [Multiset.map_coe,srcForms,dstForms,evalAll,List.map_append] at cover
+  simp only [Multiset.map_coe,srcForms,dstForms,evalAll,List.map_append,finStart,opStart] at cover
   simp only [evalAll,opStart,finStart] at firstEq lastEq reads writes
   rw [reads,writes,firstEq,lastEq] at cover
   have len := (wireWords_length («K» := K) l.geometry (MemOp.read l.geometry) 0
     (decode z l app rom prog).slots).trans (decode_width ..)
   rw [Covers,target,← len,List.take_left,← List.drop_drop,List.drop_left,source]
   exact cover
+
+private theorem wiring {l : Layout} {data : Vector ℕ l.rom} {rom : Joint.Rom l.geometry}
+    {app : Fragment} (prog : Joint.Program)
+    (contents : data.toArray.toList = List.ofFn fun i => (rom i).val)
+    (width : l.ram = l.geometry.ramSize) (bounds : GeometryBounds l.geometry)
+    (routed : Native.checkRouting l = true) (eq : Relates z l app data) :
+    Covers K l.geometry (decode z l app rom prog) := by
+  obtain ⟨_,first,checked,last,stamps,route,_⟩ := eq
+  exact wiring_of_rows prog contents width bounds first checked last stamps
+    (route (route_sizes l data routed))
 
 theorem covered {l : Layout} {data : Vector ℕ l.rom} {rom : Joint.Rom l.geometry}
     {app : Fragment} {prog : Joint.Program}

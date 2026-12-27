@@ -10,8 +10,8 @@ Downstream Rust builds use the checked-in module directly. Regenerate it with
 scratch=$(mktemp -d)
 git worktree add --detach "$scratch/base" 08a86722845424596e0d81dc31f2e00c6eeae4ecc9eafb33837311592c61830d
 python3 tools/joint/generate.py --check
-(cd formal && lake build --wfail scripts.Create.JointRust scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
-(cd formal && lake env lean -DwarningAsError=true scripts/joint_checks.lean)
+(cd formal && lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
+(cd formal && lake env lean -DwarningAsError=true --run scripts/joint_checks.lean)
 python3 -B tools/joint/compare.py "$scratch/base" "$scratch/circuits"
 python3 -B tools/joint/mixed.py "$scratch/base" "$scratch/mixed"
 python3 -B tools/joint/verify.py "$scratch/public" --capture "$scratch/circuits/lean"
@@ -51,7 +51,12 @@ Run `python3 -B tools/joint/ordered.py` from the repository root.
 The script checks the [DR-041](../../paper/decisions/DR-041-ordered-executions.md)
 circuit without a Starstream checkout. Lean checks the generated
 source against [the ordered registration](../../formal/scripts/Create/JointOrdered.lean)
-and rejects changes to the link inputs, count, and selection rules.
+and rejects changes to the link inputs, count and selection rules.
+[The equivalence proof](../../formal/scripts/Create/JointOrderedEquivalence.lean#L54)
+preserves both roots and the port list in both directions under the
+[ordered layout and callback assumptions](../../TRUST.md#ordered-executions-dr-041).
+The checks run the layout predicate on the empty callback and on the
+one-word fixture and reject an auxiliary definition inside the index bits.
 
 The script then builds a Rust test in a temporary directory. It compares all
 four sparse matrices and the column defined by each row with Lean. It checks

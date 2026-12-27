@@ -436,12 +436,12 @@ wire indices, single use of each retained wire, and the per-switch permutations.
 It gives multiset inclusion after the final ROM wires are omitted.
 
 [Lowering.register_refines](formal/scripts/Create/JointRefinement.lean) takes successful registration,
-[Native.checkRouting](formal/scripts/Create/JointNative.lean#L41) and [Implements](formal/scripts/Create/JointRefinement.lean#L547). The last premise requires matching state
+[Native.checkRouting](formal/scripts/Create/JointNative.lean#L41) and [Implements](formal/scripts/Create/JointRefinement.lean#L561). The last premise requires matching state
 and input widths and a proof that the application gates imply the registered
 program step. Every satisfying assignment with column zero equal to one then
 gives a logical block witness and an `accessAll` execution with the same ports
 and endpoints, including the transaction words in history mode.
-[admits_iff_executes](formal/scripts/Create/JointRefinement.lean#L454) proves both directions between logical block admission and
+[admits_iff_executes](formal/scripts/Create/JointRefinement.lean#L468) proves both directions between logical block admission and
 machine execution under `GeometryBounds` and `FitsWord`.
 
 #### Constructing physical assignments
@@ -505,7 +505,7 @@ trusted. The following checks exercise that interface on concrete data.
 decoded native registration against Lean registration, the routing plan, the
 assignment produced by `Registration.execute`, column zero and every sparse
 equation. [certified_execution](formal/scripts/Create/JointAssignment.lean#L92) applies the refinement to that assignment given
-[Implements](formal/scripts/Create/JointRefinement.lean#L547). For the memory part alone, [validated_execution](formal/scripts/Create/JointRefinement.lean)
+[Implements](formal/scripts/Create/JointRefinement.lean#L561). For the memory part alone, [validated_execution](formal/scripts/Create/JointRefinement.lean)
 requires matching dimensions, a validated registration and a satisfying assignment.
 It derives the decoded final image for every machine with the same initial
 image without assuming callback correctness.
@@ -592,14 +592,27 @@ The caller still authenticates starts and checks
 application requirements. External events with identical public inputs and
 outputs have no separate identities in this statement.
 
-[Rust.generated_ordered](formal/scripts/Create/JointRust.lean#L396)
-compares the interpreted generated source with the Lean registration
-when [registerOrdered](formal/scripts/Create/JointOrdered.lean#L63)
-succeeds and [Native.checkRouting](formal/scripts/Create/JointNative.lean#L41)
-passes. The comparison assumes the host primitives described above.
-The existing sparse execution theorem covers the shipped transitions.
-Connecting the ordered sparse registration to the logical block and
-extracting valid witnesses from a submitted proof remain separate obligations.
+[generated_ordered_iff_admits](formal/scripts/Create/JointOrderedEquivalence.lean#L54)
+fixes both public roots and the ordered list of memory ports for one step.
+A field assignment with column zero equal to one satisfies the sparse
+equations of the interpreted generated Rust with those roots and ports
+if and only if the [logical ordered block](formal/ProtogaLattice/Implementation/Nebula/Circuit/JointOrderedLink.lean#L294)
+has a valid witness with the same roots and ports.
+
+This requires successful [registerOrdered](formal/scripts/Create/JointOrdered.lean#L63),
+matching ROM words, [Implements](formal/scripts/Create/JointRefinement.lean#L561)
+and [CompleteApp](formal/scripts/Create/JointSeed.lean#L171) for the callback.
+[checkOrderedLayout](formal/scripts/Create/JointOrderedEquivalence.lean#L19)
+checks routing, topology and the order of auxiliary definitions.
+The [solver](formal/scripts/Create/JointSolve.lean) preserves the input
+columns, including two four-word roots and all six index bits.
+
+The [source interpretation](formal/scripts/Create/JointRust.lean#L396)
+still assumes the host primitives described above. Field assignment
+existence leaves witness encoding, span bounds and extraction from
+a submitted proof as separate obligations. Each application must
+establish its callback hypotheses.
+
 The [ordered loaders](crates/pgl-starstream/src/live/mod.rs) select this circuit
 at registration. The verifier checks the execution count and ordered starts
 against the supplied statements. It reconstructs per-lane histories from

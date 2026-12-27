@@ -1,4 +1,4 @@
-import scripts.Create.JointRust
+import scripts.Create.JointOrderedEquivalence
 import scripts.Create.JointAssignment
 
 open CreateHistory CreateHistory.JointCircuit
@@ -8,7 +8,8 @@ open private Rust.source Rust.parse from scripts.Create.JointRustSyntax
 open private Rust.run Rust.runOrdered from scripts.Create.JointRust
 open private Lowering.checkLayout from scripts.Create.JointEquivalence
 open private Lowering.sameLinks from scripts.Create.JointRoutable
-open private Lowering.triangular Lowering.triangularRows from scripts.Create.JointSolve
+open private Lowering.checkOrderedLayout from scripts.Create.JointOrderedEquivalence
+open private Lowering.triangular from scripts.Create.JointSolve
 
 namespace CreateHistory.JointCircuit.Lowering
 
@@ -60,6 +61,10 @@ private def checkMode (text : String) (mode : Transition) : IO Unit := do
   let r ← IO.ofExcept (register l app data)
   unless Lowering.checkLayout l r && Rust.run Rust.source l app data == some r do
     throw (IO.userError "source and direct registration disagree")
+  if mode == .committedBoundary then
+    let ordered ← IO.ofExcept (registerOrdered l app data)
+    unless Lowering.checkOrderedLayout l ordered && Rust.runOrdered Rust.source l app data == some ordered do
+      throw (IO.userError "ordered registration failed for the empty callback")
   let plan := routingPlan l.slots l.rom l.ram
   let links := plan.switches.modify 0 fun s => {s with first := s.first+1}
   if Lowering.sameLinks l {plan with switches := links} ||
@@ -96,18 +101,21 @@ private def writeOrdered (path : System.FilePath) (r : Registration) (assignment
     for i in [:8] do bytes := bytes.push (x >>> (8*i)).toUInt8
   IO.FS.writeBinFile path bytes
 
-private def checkOrdered (text : String) : IO Unit := do
+private def checkOrdered (text : String) (output : Option System.FilePath) : IO Unit := do
   let l : Layout := ⟨.committedBoundary,1,1,1,1,1,1⟩
   let data : Vector ℕ l.rom := ⟨#[0],rfl⟩
   let app : Fragment := ⟨#[],#[Lin.var l.stateCol + Lin.var l.auxCol]⟩
   let r ← IO.ofExcept (registerOrdered l app data)
   let committed ← IO.ofExcept (register l app data)
-  let #[a,b,c,s] := r.cells | throw (IO.userError "expected four ordered matrices")
   unless Rust.runOrdered Rust.source l app data == some r &&
-      Lowering.triangularRows (9 + r.inputs) r a b c s &&
+      Lowering.checkOrderedLayout l r &&
       r.inputs == committed.inputs + 14 && r.defines.size == committed.defines.size + 615 &&
       r.spans.size == committed.spans.size + 619 do
     throw (IO.userError "invalid ordered registration")
+  let some i := r.defines.findIdx? (fun c => 9 ≤ c.getD 0)
+    | throw (IO.userError "expected an ordered auxiliary column")
+  if Lowering.checkOrderedLayout l {r with defines := r.defines.set! i (some (9+r.inputs-1))} then
+    throw (IO.userError "accepted an auxiliary definition in the ordered index bits")
   for (before,after) in [("LINK_DOMAIN,","RAM_DOMAIN,"),
       ("CommittedBoundary, ORDERED_WORDS","Boundary, ORDERED_WORDS"),
       ("ORDERED_WORDS: usize = 14","ORDERED_WORDS: usize = 13"),
@@ -137,11 +145,15 @@ private def checkOrdered (text : String) : IO Unit := do
         throw (IO.userError s!"accepted altered ordered column {col} at step {index+1}")
     if let .ok _ := r.execute input (inputs.modify (witness.size+4) (·+1)) then
       throw (IO.userError "accepted altered ordered start")
-  if let some path ← IO.getEnv "PGL_ORDERED_REFERENCE" then writeOrdered path r assignments
+  if let some path := output then writeOrdered path r assignments
 
-#eval show IO Unit from do
+def main (args : List String) : IO Unit := do
+  let output ← match args with
+    | [] => pure none
+    | [path] => pure (some (System.FilePath.mk path))
+    | _ => throw (IO.userError "usage: joint_checks.lean [output.bin]")
   let text ← IO.FS.readFile "../crates/protogalattice/src/circuit/memory/joint/generated.rs"
   checkSource text
   for mode in [JointProgram.Mode.boundary,.committedBoundary,.history] do checkMode text mode
-  checkOrdered text
+  checkOrdered text output
   IO.println "Checked joint builder source, operands, routing, definition order and ordered assignments"

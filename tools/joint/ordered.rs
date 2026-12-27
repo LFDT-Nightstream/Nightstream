@@ -2,7 +2,7 @@
 fn compare_ordered_registration() {
     use crate::{JointMemoryShape, MemoryOperation, Secret};
 
-    let data = std::fs::read(std::env::var_os("PGL_ORDERED_REFERENCE").unwrap()).unwrap();
+    let data = include_bytes!("../../../ordered.bin");
     assert_eq!(data.len() % 8, 0);
     let mut words = data
         .chunks_exact(8)

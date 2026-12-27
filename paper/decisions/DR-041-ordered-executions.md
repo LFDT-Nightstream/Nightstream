@@ -334,10 +334,16 @@ has three results for this proposal.
   layout and spans, and valid executions from those starts totaling at
   most 64 steps. It constructs an accepted lane proof in the given order.
 
-These results concern the logical Lean block. The [registration proof](../../formal/scripts/Create/JointRust.lean)
-compares interpreted generated source with a separate optimized Lean
-registration when the latter succeeds and routing checks pass. The proof
-connecting the optimized sparse rows to the logical block remains open.
+The [sparse equivalence theorem](../../formal/scripts/Create/JointOrderedEquivalence.lean#L54)
+connects one step of this logical block to the interpreted generated Rust.
+For any input root, output root and ordered list of memory ports, the
+block admits a witness exactly when the sparse equations admit a field
+assignment with those values and column zero equal to one. The theorem
+requires successful ordered registration, matching ROM words, checked
+routing, topology and auxiliary definitions, and a sound and complete
+application callback. The [trust boundary](../../TRUST.md#ordered-executions-dr-041)
+covers native primitives, witness encoding and extraction.
+
 Independent Lean and Rust proof bytes for the ordered compressed argument
 remain to be compared. The [counter vectors](../../vectors/joint_ordered.json)
 cover execution links only.

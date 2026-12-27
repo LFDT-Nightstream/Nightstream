@@ -99,8 +99,8 @@ jobs:
 
       - name: Check generated joint steps against the Lean registrations
         run: |
-          lake build --wfail scripts.Create.JointRust scripts.Create.JointAssignment
-          lake env lean -DwarningAsError=true scripts/joint_checks.lean
+          lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
+          lake env lean -DwarningAsError=true --run scripts/joint_checks.lean
 
       - name: Build the frontend application circuit package and its exported fixture
         working-directory: frontend/lean

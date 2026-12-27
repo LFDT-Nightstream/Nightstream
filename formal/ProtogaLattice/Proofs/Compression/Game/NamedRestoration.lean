@@ -22,6 +22,10 @@ there (`Game.Drawn`), which is no coin where the node is not a draw.
   path.
 * `Restorer.Rounds`, `Restorer.Asks`, `Restorer.asks_erase`: the restorations and the
   queries.
+* `Restorer.AtMost`, `Restorer.padTo`, `Restorer.erase_padTo`, `Restorer.AtMost.exists_rounds`:
+  **a prover with at most `n` restorations is one with exactly `n`**: idle restorations at a
+  position whose node is a result draw no coin and ask no query. `Restorer.atMost_not_rounds`
+  is a prover with at most one restoration and no exact number.
 * `Restorer.LegalOn`, `Restorer.restores`, `Restorer.plays`: **the experiment is a run** of
   `restore`, and a run with legal positions when each named position is legal at the queries
   asked before it.
@@ -606,4 +610,124 @@ theorem free_bind (s : List Bool) (g : Game α) (k : α → Game β)
         (forall_congr' ih)
   | recv M next ih => exact forall_congr' ih
 
+/-! ## A prover with at most a number of restorations -/
+
+/-- A position whose node is a result: an arbitrary coin and message at each node. -/
+noncomputable def Pos.leaf : (g : Game β) → Pos g
+  | pure _ => ()
+  | draw C _ next => some ⟨Classical.arbitrary C, Pos.leaf (next (Classical.arbitrary C))⟩
+  | recv M next => some ⟨Classical.arbitrary M, Pos.leaf (next (Classical.arbitrary M))⟩
+
+theorem Pos.node_leaf (g : Game β) : ∃ b, Pos.node g (Pos.leaf g) = pure b := by
+  induction g with
+  | pure b => exact ⟨b, rfl⟩
+  | draw C bad next ih => exact ih _
+  | recv M next ih => exact ih _
+
+namespace Restorer
+
+variable {g : Game β}
+
+/-- Every path has at most `n` restorations. -/
+inductive AtMost : Restorer T F g α → ℕ → Prop
+  | query {t : T} {k : F → Restorer T F g α} {n : ℕ} (h : ∀ u, AtMost (k u) n) :
+      AtMost (.query t k) n
+  | restore {p : Pos g} {next : (Pos.node g p).Drawn → Restorer T F g α} {n : ℕ}
+      (h : ∀ c, AtMost (next c) n) : AtMost (.restore p next) (n + 1)
+  | name (p : Pos g) (a : α) (n : ℕ) : AtMost (.name p a) n
+
+theorem Rounds.atMost {X : Restorer T F g α} {n : ℕ} (rounds : X.Rounds n) : X.AtMost n := by
+  induction rounds with
+  | query h ih => exact .query ih
+  | restore h ih => exact .restore ih
+  | name p a => exact .name p a 0
+
+/-- One restoration at a position whose node is a result, and then `X`. It draws no coin. -/
+noncomputable def idle (X : Restorer T F g α) : Restorer T F g α :=
+  .restore (Pos.leaf g) fun _ => X
+
+theorem erase_idle (X : Restorer T F g α) (log : Log β) : (idle X).erase log = X.erase log := by
+  obtain ⟨b, node⟩ := Pos.node_leaf g
+  exact erase_restoreAs (Pos.leaf g) (pure b) node (fun _ => X) log
+
+/-- `n` idle restorations and then `X`. -/
+noncomputable def idles (X : Restorer T F g α) : ℕ → Restorer T F g α
+  | 0 => X
+  | n + 1 => idle (idles X n)
+
+theorem erase_idles (X : Restorer T F g α) (n : ℕ) (log : Log β) :
+    (idles X n).erase log = X.erase log := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact (erase_idle _ log).trans ih
+
+/-- **The prover padded to `n` restorations on every path**: idle restorations before each
+final path. -/
+noncomputable def padTo : Restorer T F g α → ℕ → Restorer T F g α
+  | .query t k, n => .query t fun u => (k u).padTo n
+  | .restore p next, n => .restore p fun c => (next c).padTo (n - 1)
+  | .name p a, n => idles (.name p a) n
+
+/-- **The padded prover is the same experiment.** -/
+theorem erase_padTo (X : Restorer T F g α) (n : ℕ) (log : Log β) :
+    (X.padTo n).erase log = X.erase log := by
+  induction X generalizing n log with
+  | query t k ih => exact congrArg (Interaction.query t) (funext fun u => ih u n log)
+  | restore p next ih =>
+      exact congrArg (Drawn.into (Pos.node g p)) (funext fun c => ih c (n - 1) _)
+  | name p a => exact erase_idles _ n log
+
+theorem rounds_padTo {X : Restorer T F g α} {n : ℕ} (atMost : X.AtMost n) :
+    (X.padTo n).Rounds n := by
+  induction atMost with
+  | query h ih => exact .query ih
+  | restore h ih => exact .restore ih
+  | name p a n =>
+      induction n with
+      | zero => exact .name p a
+      | succ n ih => exact .restore fun _ => ih
+
+theorem asks_padTo {X : Restorer T F g α} {m : ℕ} (asks : X.Asks m) (n : ℕ) :
+    (X.padTo n).Asks m := by
+  induction asks generalizing n with
+  | query h ih => exact .query fun u => ih u n
+  | restore h ih => exact .restore fun c => ih c (n - 1)
+  | name p a m =>
+      induction n with
+      | zero => exact .name p a m
+      | succ n ih => exact .restore fun _ => ih
+
+/-- **A prover with at most `n` restorations is one with exactly `n`**, with the same bound on
+its queries and the same probability of every event on every oracle. Padding costs no query
+and no coin. -/
+theorem AtMost.exists_rounds {X : Restorer T F g α} {n m : ℕ} (atMost : X.AtMost n)
+    (asks : X.Asks m) :
+    ∃ X' : Restorer T F g α, X'.Rounds n ∧ X'.Asks m ∧
+      ∀ (O : T → F) (E : List (T × F) → α × Option β → Prop),
+        Interaction.prob O (X.erase []) E = Interaction.prob O (X'.erase []) E :=
+  ⟨X.padTo n, rounds_padTo atMost, asks_padTo asks n, fun O E => by rw [erase_padTo]⟩
+
+/-- A prover that restores once after one answer and never after the other has no exact
+number of restorations, and has at most one. -/
+theorem atMost_not_rounds (p : Pos g) (a : α) :
+    (Restorer.query () fun u : Bool =>
+        if u then (.name p a : Restorer Unit Bool g α) else .restore p fun _ => .name p a).AtMost 1 ∧
+      ¬ ∃ n, (Restorer.query () fun u : Bool =>
+        if u then (.name p a : Restorer Unit Bool g α)
+        else .restore p fun _ => .name p a).Rounds n := by
+  refine ⟨.query fun u => ?_, ?_⟩
+  · cases u
+    · exact .restore fun _ => .name p a 0
+    · exact .name p a 1
+  · rintro ⟨n, h⟩
+    cases h with
+    | query h =>
+      have h1 := h true
+      have h2 := h false
+      simp only [ite_true] at h1
+      simp only [Bool.false_eq_true, ite_false] at h2
+      cases h1
+      cases h2
+
+end Restorer
 end ProtogaLattice.Compression.Game

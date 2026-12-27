@@ -11,21 +11,25 @@ noncomputable section
 abbrev Header := ByteArray × ByteArray
 abbrev PublicRounds := Option (Slots E × Trace)
 
-structure AttemptView (α : Type) where
+structure Recorded (α Side : Type) where
+  outcome : Attempt α
+  visible : Side
+
+structure AttemptView (α Side : Type) where
   commitments : Header
   rounds : PublicRounds
-  outcome : Attempt α
+  record : Recorded α Side
 
-variable {α : Type} {n : ℕ} (r : Joint.Registered n) (shape : CreateProfile r.batches r.profile.wVars)
+variable {α Side : Type} {n : ℕ} (r : Joint.Registered n) (shape : CreateProfile r.batches r.profile.wVars)
 
 def actualView (W : ℕ → ZMod Q) (commit : Slots E → Game Header)
-    (finish : Slots E → Header → PublicRounds → Game (Attempt α)) : Game (AttemptView α) :=
+    (finish : Slots E → Header → PublicRounds → Game (Recorded α Side)) : Game (AttemptView α Side) :=
   Game.uniform fun pads => (commit pads).bind fun h =>
     let sent := prove r shape h.1 h.2 W pads
     (finish pads h sent).map (AttemptView.mk h sent)
 
 def simulatedView (commit : Game Header)
-    (finish : Header → PublicRounds → Game (Attempt α)) : Game (AttemptView α) :=
+    (finish : Header → PublicRounds → Game (Recorded α Side)) : Game (AttemptView α Side) :=
   commit.bind fun h => Game.uniform fun wire : Slots E =>
     let sent := ((session r shape h.1 h.2).read wire).map (wire, ·)
     (finish h sent).map (AttemptView.mk h sent)
@@ -38,8 +42,8 @@ private theorem swap {A B : Type} [Fintype A] (g : Game B) (f : A → B → ℝ)
 
 structure Simulation (W : ℕ → ZMod Q)
     (commit : Slots E → Game Header) (headers : Game Header)
-    (real : Slots E → Header → PublicRounds → Game (Attempt α))
-    (sim : Header → PublicRounds → Game (Attempt α)) where
+    (real : Slots E → Header → PublicRounds → Game (Recorded α Side))
+    (sim : Header → PublicRounds → Game (Recorded α Side)) where
   hide : Slots E → ℝ
   tail : Slots E → Header → ℝ
   hidden : ∀ pads, Close (commit pads) headers (hide pads)
@@ -47,8 +51,8 @@ structure Simulation (W : ℕ → ZMod Q)
     Close (real pads h sent) (sim h sent) (tail pads h)
 
 variable {r shape} {W : ℕ → ZMod Q} {commit : Slots E → Game Header} {headers : Game Header}
-  {real : Slots E → Header → PublicRounds → Game (Attempt α)}
-  {sim : Header → PublicRounds → Game (Attempt α)}
+  {real : Slots E → Header → PublicRounds → Game (Recorded α Side)}
+  {sim : Header → PublicRounds → Game (Recorded α Side)}
 
 def Simulation.loss (s : Simulation r shape W commit headers real sim) :=
   average (fun pads => (commit pads).mean (s.tail pads) + s.hide pads)
@@ -82,31 +86,31 @@ theorem Simulation.joint (s : Simulation r shape W commit headers real sim) :
   rw [Game.mean_bind headers] at bound
   exact bound
 
-def observeAttempt (tail : Game (List (AttemptView α))) (view : AttemptView α) :=
-  match view.outcome with
+def observeAttempt (tail : Game (List (AttemptView α Side))) (view : AttemptView α Side) :=
+  match view.record.outcome with
   | .retryable => tail.map (view :: ·)
   | _ => Game.pure [view]
 
-def observedTrials (trial : Game (AttemptView α)) : ℕ → Game (List (AttemptView α))
-  | 0 => Game.pure []
-  | k + 1 => trial.bind (observeAttempt (observedTrials trial k))
+def observedTrials (trial : Game (AttemptView α Side)) : ℕ → Game (List (AttemptView α Side)) :=
+  Nat.rec (motive := fun _ => Game (List (AttemptView α Side))) (Game.pure [])
+    (fun _ tail => trial.bind (observeAttempt tail))
 
-def retryRate (trial : Game (AttemptView α)) :=
-  trial.mean (fun view => again view.outcome)
+def retryRate (trial : Game (AttemptView α Side)) :=
+  trial.mean (fun view => again view.record.outcome)
 
-private theorem next_observation {a b : Game (AttemptView α)} {ε δ : ℝ} (h : Close a b ε)
-    {l t : Game (List (AttemptView α))} (later : Close l t δ) :
+private theorem next_observation {a b : Game (AttemptView α Side)} {ε δ : ℝ} (h : Close a b ε)
+    {l t : Game (List (AttemptView α Side))} (later : Close l t δ) :
     Close (a.bind (observeAttempt l)) (b.bind (observeAttempt t)) (retryRate a * δ + ε) := by
-  rw [show retryRate a * δ = a.mean (fun v => again v.outcome * δ) by
+  rw [show retryRate a * δ = a.mean (fun v => again v.record.outcome * δ) by
     simp only [retryRate,Game.mean,Finset.sum_mul,mul_assoc]]
   apply h.bind
   intro v
-  cases e : v.outcome with
+  cases e : v.record.outcome with
   | retryable => simpa [observeAttempt,e,again] using later.map (v :: ·)
   | success | fatal => simp only [observeAttempt,e,again,zero_mul]; exact Close.refl _
 
 theorem Simulation.with_retries (s : Simulation r shape W commit headers real sim)
-    {δ : ℝ} (actual : Game (List (AttemptView α)))
+    {δ : ℝ} (actual : Game (List (AttemptView α Side)))
     (shared : Close actual (observedTrials (actualView r shape W commit real) 3) δ) :
     let p := retryRate (actualView r shape W commit real)
     Close actual (observedTrials (simulatedView r shape headers sim) 3)
@@ -117,6 +121,21 @@ theorem Simulation.with_retries (s : Simulation r shape W commit headers real si
   dsimp only
   rw [show (1 + p + p^2) * s.loss = p * (p * (p * 0 + s.loss) + s.loss) + s.loss by ring]
   exact shared.trans step
+
+theorem Simulation.two_witnesses (s : Simulation r shape W commit headers real sim)
+    {U : ℕ → ZMod Q} {other : Slots E → Game Header}
+    {finish : Slots E → Header → PublicRounds → Game (Recorded α Side)}
+    (t : Simulation r shape U other headers finish sim)
+    {δ ε : ℝ} {left right : Game (List (AttemptView α Side))}
+    (first : Close left (observedTrials (actualView r shape W commit real) 3) δ)
+    (second : Close right (observedTrials (actualView r shape U other finish) 3) ε) :
+    let a := retryRate (actualView r shape W commit real)
+    let b := retryRate (actualView r shape U other finish)
+    Close left right ((δ + (1 + a + a^2) * s.loss) + (ε + (1 + b + b^2) * t.loss)) := by
+  apply (s.with_retries left first).trans
+  intro f hf
+  rw [abs_sub_comm]
+  exact t.with_retries right second f hf
 
 end
 end Whiteout.Execution

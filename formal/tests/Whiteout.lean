@@ -83,6 +83,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Execution.Response.accepted
 #audit_axioms Whiteout.Execution.SamePrefix.query
 #audit_axioms Whiteout.Execution.Simulation.joint
+#audit_axioms Whiteout.Execution.Simulation.two_witnesses
 #audit_axioms Whiteout.Execution.Simulation.with_retries
 #audit_axioms Whiteout.Execution.application
 #audit_axioms Whiteout.Execution.bridge_accepts

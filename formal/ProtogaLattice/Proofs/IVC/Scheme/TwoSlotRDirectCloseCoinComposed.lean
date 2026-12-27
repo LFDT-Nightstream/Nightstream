@@ -343,9 +343,7 @@ theorem extraction_at {lay : ∀ kind, R.Layout kind}
     {queries : ℕ} (run : Restores (answer σ) res S.withLog.game S.LogLegal [] queries [] I) :
     prob (answer σ) I (R.CoinExtractionFails lay C₀ ec bound res claimOf σ) ≤
       queries * ε + prob (answer σ) I (R.AnchoredExtractionFails lay C₀ ec bound res claimOf σ) :=
-  (run.prob_le_add _ (fun tr b => ∀ T, b = some T → WordAnchored tr T) S.withLog.game_avoids
-    (S.withLog.game_densityLe (S.withLog_fits fits) hval hlt) fits.nonneg
-    (fun _ _ _ _ legal walked => S.walk_anchored legal walked)
+  (S.restores_le_add fits hval hlt res run
     (R.CoinExtractionFails lay C₀ ec bound res claimOf σ)).trans
     (add_le_add_right (prob_mono _ _ fun _ _ both =>
       ⟨fun T hres => ⟨((both.1 _ hres).1 T rfl).1, ((both.1 _ hres).1 T rfl).2,

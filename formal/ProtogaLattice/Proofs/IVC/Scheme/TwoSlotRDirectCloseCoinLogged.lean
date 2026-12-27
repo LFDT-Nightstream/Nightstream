@@ -30,6 +30,8 @@ permutation queried forwards and backwards (the ideal-permutation model, ePrint 
 * `DirectCloseCoin.restores_anchored`: **on any one permutation**, a run with legal positions
   ends in a transcript that lacks the relaxed predicate, `SpotChecked` or `WordAnchored` with
   probability at most `queries · ε`.
+* `DirectCloseCoin.restores_le_add`: the composition on one permutation: any event costs at
+  most `queries · ε` more than the event with those three properties.
 
 Scope. `LogLegal` restricts the experiments covered. It asks of each position that the
 experiment names that the list it carries was asked already, and that each accumulator's root
@@ -185,6 +187,28 @@ theorem restores_anchored {ε : ℝ} (fits : S.Fits ε)
   run.prob_not_le _ (fun tr b => ∀ T, b = some T → WordAnchored tr T) S.withLog.game_avoids
     (S.withLog.game_densityLe (S.withLog_fits fits) hval hlt) fits.nonneg
     fun _ _ _ _ legal walked => S.walk_anchored legal walked
+
+/-- **The composition on any one permutation.** Under the hypotheses of `restores_anchored`,
+any event `Fails` of the run has probability at most `queries · ε` plus the probability of
+`Fails` together with what the run shows: an accepted transcript has the relaxed predicate at
+its drawn elements, is spot-checked, and declares the word under each root on the run's
+queries. No permutation is sampled, and nothing here bounds the second term. `LogLegal`
+restricts the experiment as in `restores_anchored`. -/
+theorem restores_le_add {ε : ℝ} (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    {O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp}
+    (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    {I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y} {queries : ℕ}
+    (run : Restores O' res S.withLog.game S.LogLegal [] queries [] I)
+    (Fails : QueryLog q rt cp → Y → Prop) :
+    prob O' I Fails ≤ queries * ε + prob O' I fun tr y => (∀ b, res y = some b →
+        (∀ T, b = some T →
+          R.DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧ SpotChecked T) ∧
+        ∀ T, b = some T → WordAnchored tr T) ∧ Fails tr y :=
+  run.prob_le_add _ (fun tr b => ∀ T, b = some T → WordAnchored tr T) S.withLog.game_avoids
+    (S.withLog.game_densityLe (S.withLog_fits fits) hval hlt) fits.nonneg
+    (fun _ _ _ _ legal walked => S.walk_anchored legal walked) Fails
 
 end DirectCloseCoin
 

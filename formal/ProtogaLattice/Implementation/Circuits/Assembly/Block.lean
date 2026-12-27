@@ -4,7 +4,7 @@ import ProtogaLattice.Implementation.Circuits.Rows.Rows
 # An application as a block of rows
 
 Decision record: `paper/decisions/DR-018-recursive-verifier.md`, Phase 9b. An application is a block
-of rows `a · b + s⁷ = c` in `StepBuilder`'s column layout (`crates/protogalattice/src/circuit/builder.rs`), for a state
+of rows `a · b + s⁷ = c` in `StepBuilder`'s column layout (`crates/protogalattice/src/circuit/ccs/builder.rs`), for a state
 of `zw` field elements: local column `0` holds `1`, columns `1` to `zw` hold `z_i`, columns
 `zw + 1` to `2zw` hold `z_{i+1}`, and the block's own `k` columns follow. `F'` runs no application:
 the assembly puts a block's rows after `F'`'s, on `F'`'s input columns for `z_i` and `z_{i+1}`, and
@@ -17,6 +17,8 @@ on new columns past `F'`'s for its own.
   constant, the columns past the block dropped, the others through a map of columns.
   `Block.rowsHold_place_iff`: the placed rows hold exactly when the block's hold at what the
   assembly holds on the columns its local ones map to.
+* `Rests`, `restWitness`, `Block.rest`: a step that keeps the state, its witness, and the block
+  with no own column whose rows hold exactly at one (`Block.rest_valid_iff`).
 * `blockColumn`, `assemble`: where the assembly puts a block's local columns, and its rows: `F'`'s,
   then the block's placed. Rust's assembler builds the same CCS (DR-018, Phase 9b).
 * `AppCircuit`: an application of `F` on states as a formal circuit, and `AppCircuit.block`, its
@@ -181,6 +183,48 @@ theorem rowsHold_place_iff (col : ℕ → ℕ) (E : Env q) :
   rfl
 
 end Block
+
+/-! ## The rest block -/
+
+/-- `ω` is a witness of a rest at `z`: its next state `z_{i+1}`, its first `zw` values, is `z`.
+The values past them are free. -/
+def Rests {k : ℕ} (z : Fin zw → Fin q) (ω : Fin (zw + k) → Fin q) : Prop :=
+  ∀ j : Fin zw, ω (Fin.castAdd k j) = z j
+
+/-- The witness of a rest at `z` among witnesses with `k` own columns: `z`, then `0`. -/
+def restWitness (k : ℕ) (z : Fin zw → Fin q) : Fin (zw + k) → Fin q :=
+  fun j => if h : j.val < zw then z ⟨j.val, h⟩ else 0
+
+omit [NeZero q] in
+/-- A block's step at a rest is the state it starts from. -/
+theorem Block.step_of_rests (B : Block q zw) {z : Fin zw → Fin q} {ω : Fin (zw + B.k) → Fin q}
+    (h : Rests z ω) : B.step z ω = z :=
+  funext h
+
+theorem rests_restWitness (k : ℕ) (z : Fin zw → Fin q) : Rests z (restWitness k z) := fun j => by
+  rw [restWitness, dite_eq_left (show (Fin.castAdd k j).val < zw from j.isLt)]
+  rfl
+
+variable (q zw) in
+/-- The rest block: no own column, and for each coordinate `j` the row
+`0 · 0 = z_{i+1, j} − z_{i, j}`. -/
+def Block.rest : Block q zw :=
+  ⟨0, (List.finRange zw).map fun j => Row.output (Lin.var (1 + zw + j.val)) (Lin.var (1 + j.val))⟩
+
+/-- The rest block's rows hold exactly at a rest. -/
+theorem Block.rest_valid_iff (z : Fin zw → Fin q) (ω : Fin (zw + (Block.rest q zw).k) → Fin q) :
+    (Block.rest q zw).valid z ω ↔ Rests z ω := by
+  have hrow : ∀ j : Fin zw,
+      (Row.output (Lin.var (1 + zw + j.val)) (Lin.var (1 + j.val))).Holds
+          ((Block.rest q zw).env z ω) ↔
+        ω (Fin.castAdd (Block.rest q zw).k j) = z j := fun j => by
+    rw [Row.output_holds, Lin.eval_var, Lin.eval_var,
+      show 1 + zw + j.val = 1 + zw + (Fin.castAdd (Block.rest q zw).k j).val from rfl,
+      Block.env_witness, Block.env_state]
+  refine ⟨fun h j => (hrow j).mp (h _ (List.mem_map.mpr ⟨j, List.mem_finRange j, rfl⟩)),
+    fun h r hr => ?_⟩
+  obtain ⟨j, -, rfl⟩ := List.mem_map.mp hr
+  exact (hrow j).mpr (h j)
 
 /-! ## The assembly -/
 

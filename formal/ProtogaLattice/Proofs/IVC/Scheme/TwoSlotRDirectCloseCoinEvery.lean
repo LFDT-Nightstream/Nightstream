@@ -116,7 +116,8 @@ valid run of the application from `z_0` that ends in `z_n`. It is the negation o
 `IsApplicationRun` supplies (`not_isApplicationRun_of_noValidRun`), so no extraction is
 `IsHistory` for such a claim. The rest steps of a run on the schedule keep the state, and the
 schedule fixes where they are, so a claim of `n` steps has a run on the schedule exactly when
-it has such a run of the application. -/
+it has such a run of the application (`LaneTwoSlotIVC.scheduledRun_iff_application` and
+`VariantR.noValidRun_iff` in `Proofs.IVC.Scheme.TwoSlotScheduledExact`). -/
 def NoValidRun {P : Type} (c : Claim R.types P) : Prop :=
   ∀ ωs : List X.shape.Witness,
     ¬ (ωs.length = c.steps - restCount X.cap base c.steps ∧ X.scheme.ValidRun c.z0 ωs ∧

@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduled
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduledExact
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdeal
 import ProtogaLattice.Claims.TwoAccumulator.VariantR
 import ProtogaLattice.Claims.TwoAccumulator.DirectClose
@@ -43,3 +44,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete_application
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_application_trace
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_complete_application
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.restCount_le
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.exists_scheduledRun
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheduledRun_iff_application
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.noValidRun_iff
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.restCount_insertRests_pred
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.withRests_ends_light

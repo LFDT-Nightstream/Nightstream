@@ -203,6 +203,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseCoin",
   "tests.V1R.TwoSlotRDirectCloseCoinCompiled",
   "tests.V1R.TwoSlotRDirectCloseOffTag",
+  "tests.V1R.TwoSlotRDirectCloseCoinChecked",
   "tests.V1R.TwoSlotRDirectCloseCoinRuns",
   "tests.V1R.TwoSlotRDirectCloseSetup",
   "tests.V1R.TwoSlotRDirectCloseHonest",

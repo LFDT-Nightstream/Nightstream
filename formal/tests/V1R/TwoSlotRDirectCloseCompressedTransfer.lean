@@ -1,0 +1,160 @@
+import ProtogaLattice.Claims.Security.Open.Security
+import tests.V1R.TwoSlotRDirectCloseAccOpen
+import tests.V1R.TwoSlotRDirectCloseTransfer
+import tests.Meta.AxiomAudit
+
+/-!
+# Variant R at its sizes: the open obligation of the compressed final proof
+
+Decision record: `paper/decisions/DR-048-ideal-closing-lane.md`.
+
+`OpenSecurity.two_slot_direct_close_compressed_transfer` states the soundness of the deployed
+step circuits with the compressed final proof, after seven hypotheses. This file shows that
+the hypotheses hold together at the deployed v1 instance with the constructed setup
+`rAccSetup`, so the proposition there is its conclusion and no more. It does not prove the
+proposition.
+
+* `V1RDirectCloseCompressedTransferPremises`: **the seven hypotheses hold at the deployed
+  instance.**
+* `V1RDirectCloseCompressedTransferGives`: **at the deployed instance the open proposition
+  holds exactly when `DirectCloseCompressedSound` does**, and it holds at the error 1.
+-/
+
+namespace ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer
+
+open ProtogaLattice ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
+  ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep ProtogaLattice.RoK
+  ProtogaLattice.Compression ProtogaLattice.Compression.Game
+  ProtogaLattice.Exec ProtogaLattice.Exec.IVC
+  ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
+  ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.Circuit.TwoSlotStep ProtogaLattice.Tests.TwoSlotClosed
+  ProtogaLattice.Tests.AccumulationCompiledV1 ProtogaLattice.Tests.CertTagsR
+  ProtogaLattice.Tests.AccumulationCompiledR
+  ProtogaLattice.Tests.AccumulationStepR
+  ProtogaLattice.Tests.TwoSlotRInstance
+  ProtogaLattice.Tests.TwoSlotRSteps ProtogaLattice.Tests.TwoSlotRRun
+  ProtogaLattice.Tests.TwoSlotRIdeal ProtogaLattice.Tests.TwoSlotRTransferPremises
+  ProtogaLattice.Tests.TwoSlotRDirectClose ProtogaLattice.Tests.TwoSlotRDirectCloseTransfer
+  ProtogaLattice.Tests.TwoSlotRDirectCloseCoin
+  ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
+  ProtogaLattice.Tests.TwoSlotRDirectCloseAccOpen
+  ProtogaLattice.Exec.Poseidon2.Pinned
+open ProtogaLattice.Claims
+
+attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
+attribute [local instance high] neZero_64
+local notation "Q" => Params.v1Modulus
+
+/-- **The setup of a seed at the deployed instance**: `rAccSetup` at a shape on `v1Scheme`,
+with the deciders `v1Deciders`. -/
+noncomputable abbrev v1Setup (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+    (s : AccShape) (seed : List UInt8) :
+    (v1Scheme base circuits B lays words seed).DirectCloseCoin (v1Deciders base seed) (Slots ℕ)
+      (Duplex.poseidonZ Q) (Fq2 Q 2) :=
+  rAccSetup 9 nine_children (rWords base seed) seed circuits B (rCertTags (rWords base seed))
+    (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays words
+    (rWords base seed) s
+
+/-- **The seven hypotheses of `OpenSecurity.two_slot_direct_close_compressed_transfer` hold
+together at the deployed v1 instance of variant R** with nine children, for every base list and
+every block that fits from row 120,278: the seed is in the parameter words, in the four tree
+tags `rTreeTags` and in the deciders' tags `directCloseRoot`; each kind's deployed step circuit
+is sound for the deployed layout with `Certified` on Poseidon2 and its layout is ranged; the
+compiled steps are on the deployed circuits' systems; and each decider opens 134 positions. It
+does not prove the proposition, and no theorem assumes the proposition. -/
+def V1RDirectCloseCompressedTransferPremises : Prop :=
+  ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
+    (∀ seed, (v1Instance base circuits B lays words seed).params =
+      base ++ seed.map UInt8.toNat) ∧
+    (∀ seed kind,
+      ((v1Scheme base circuits B lays words seed).steps kind).fresh.leafRoot =
+        rTreeTags (v1Instance base circuits B lays words seed).params kind 0 ∧
+      ((v1Scheme base circuits B lays words seed).steps kind).fresh.nodeRoot =
+        rTreeTags (v1Instance base circuits B lays words seed).params kind 1 ∧
+      ((v1Scheme base circuits B lays words seed).steps kind).acc.leafRoot =
+        rTreeTags (v1Instance base circuits B lays words seed).params kind 2 ∧
+      ((v1Scheme base circuits B lays words seed).steps kind).acc.nodeRoot =
+        rTreeTags (v1Instance base circuits B lays words seed).params kind 3) ∧
+    (∀ seed kind, (v1Deciders base seed kind).tag =
+      directCloseRoot Q (v1Instance base circuits B lays words seed).params kind) ∧
+    (∀ seed kind, (v1Scheme base circuits B lays words seed).StepSound kind
+      (rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed)) lays words kind)
+      ((v1Scheme base circuits B lays words seed).Certified fieldPermutation)) ∧
+    (∀ seed kind, (v1Scheme base circuits B lays words seed).StepRanged kind
+      (rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed)) lays words kind)) ∧
+    (∀ seed, (v1Instance base circuits B lays words seed).Compiles
+      (v1Scheme base circuits B lays words seed).steps) ∧
+    ∀ seed kind, directClosePositions ≤ (v1Deciders base seed kind).queries
+
+theorem v1RDirectCloseCompressedTransferPremises : V1RDirectCloseCompressedTransferPremises := by
+  intro base circuits B lays words hR
+  obtain ⟨h1, -, -, h4, h5, h6, -, h8⟩ :=
+    v1RDirectCloseTransferPremises base circuits B lays words hR
+  refine ⟨h1, fun _ _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ _ => rfl, fun seed kind => ?_, h5, h6, h8⟩
+  rw [coe_fieldPermutation]
+  exact h4 seed kind
+
+/-- **What the open proposition of the compressed final proof buys at the deployed instance:
+exactly `DirectCloseCompressedSound`.** For every base list, every block that fits from row
+120,278, every shape of the register, output type, codes, profile and error, with Poseidon2 as
+the permutation `Poseidon2.Pinned.fieldPermutation`:
+`OpenSecurity.two_slot_direct_close_compressed_transfer` at the deployed v1 instance of variant
+R with nine children, the deciders `v1Deciders` and the setups `rAccSetup` holds if and only if
+`DirectCloseCompressedSound` does, and it holds at the error 1. This is an equivalence of two
+unproved statements below the error 1. It proves neither, and no theorem assumes either. -/
+def V1RDirectCloseCompressedTransferGives : Prop :=
+  ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
+    ∀ (s : AccShape) (α : Type)
+      (wire : ∀ seed, Restorer.Wire (PermQuery (RoK.Block (ZMod Q) 12 4))
+        (RoK.Block (ZMod Q) 12 4) (v1Setup base circuits B lays words s seed).game α)
+      (attackCost : MachineProfile),
+      (∀ ε : ℕ → ℝ,
+        OpenSecurity.two_slot_direct_close_compressed_transfer (σ := fieldPermutation)
+            (fun seed => v1Instance base circuits B lays words seed)
+            (fun seed => v1Scheme base circuits B lays words seed)
+            (fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s)
+            (fun seed kind => rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
+              (rCertTags (rWords base seed)) lays words kind)
+            base rTreeTags (directCloseRoot Q) wire attackCost ε ↔
+          DirectCloseCompressedSound (σ := fieldPermutation)
+            (v1Setup base circuits B lays words s) wire attackCost ε) ∧
+        OpenSecurity.two_slot_direct_close_compressed_transfer (σ := fieldPermutation)
+          (fun seed => v1Instance base circuits B lays words seed)
+          (fun seed => v1Scheme base circuits B lays words seed)
+          (fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s)
+          (fun seed kind => rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
+            (rCertTags (rWords base seed)) lays words kind)
+          base rTreeTags (directCloseRoot Q) wire attackCost fun _ => 1
+
+theorem v1RDirectCloseCompressedTransferGives : V1RDirectCloseCompressedTransferGives := by
+  intro base circuits B lays words hR s α wire attackCost
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ :=
+    v1RDirectCloseCompressedTransferPremises base circuits B lays words hR
+  exact ⟨fun ε => ⟨fun transfer => transfer h1 h2 h3 h4 h5 h6 h7,
+      fun deployed _ _ _ _ _ _ _ => deployed⟩,
+    fun _ _ _ _ _ _ _ => directCloseCompressedSound_one (σ := fieldPermutation)
+      (X := fun seed => v1Instance base circuits B lays words seed)
+      (R := fun seed => v1Scheme base circuits B lays words seed)
+      (Ds := fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s) wire
+      attackCost⟩
+
+end ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer
+
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1RDirectCloseCompressedTransferPremises
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1RDirectCloseCompressedTransferGives
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound.mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.directCloseCompressedSound_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer.mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound.certified
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_false_of_family

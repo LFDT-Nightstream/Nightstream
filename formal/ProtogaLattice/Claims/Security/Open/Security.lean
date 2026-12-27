@@ -12,6 +12,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer
 import ProtogaLattice.Proofs.Compression.Commit.Extraction
 
 /-!
@@ -112,6 +113,21 @@ below. `TwoAccumulator.direct_close_coin_seeded_prover_open` is conditional on i
 no seed and no machine, `two_slot_direct_close_poseidon_terms`, is not exported: one tree that
 holds a collision of a fixed sponge refutes it (`DirectCloseCoin.terms_false_of_one_tree`).
 
+`two_slot_direct_close_compressed_transfer` is the obligation of the deployed step circuits
+with DR-045's compressed final proof past the first refresh, recorded in
+`paper/decisions/DR-048-ideal-closing-lane.md`. It is stated in
+`Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer`. A 32-byte seed keys a family of
+instances and is in the parameter words of every tag, a machine within the profile `attackCost`
+computes the prover's tree from the seed and a tape, every tree has at most `n` restorations,
+and the mean over a uniform seed and tape of the probability that the game with drawn positions
+accepts a claim with no valid run of the application is at most `ε n`. It states that
+soundness outright and transfers nothing: the bound over a uniform permutation for the ideal
+step circuits and the ideal closing lane (`TwoAccumulator` has none of it yet; the theorems are
+`DirectCloseCoin.ideal_prover_no_run` and `V1RDirectCloseIdealLane`) is evidence for it and not
+a premise. Its event names no extractor, so it is not open to the objection against
+`two_slot_direct_close_poseidon_terms_seeded`, which is expected false and is kept until its
+targets are removed. It holds at `ε = 1` and is unproved below.
+
 `opening_assumption` is the obligation on the opening argument of a protocol whose first
 message holds a committed table (`Compression.Committed`), recorded in
 `paper/decisions/DR-047-opening-argument-assumption.md`. It is stated in
@@ -148,6 +164,7 @@ export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced
 export Exec.IVC.LaneTwoSlotIVC (two_slot_fold_tree_coverage two_slot_additive_fold_knowledge)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_transfer)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_poseidon_terms_seeded)
+export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_compressed_transfer)
 export Compression (opening_assumption)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to

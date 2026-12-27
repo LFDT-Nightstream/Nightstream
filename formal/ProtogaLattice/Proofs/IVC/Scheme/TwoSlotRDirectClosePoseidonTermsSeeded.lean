@@ -137,7 +137,15 @@ a decoder chosen with the seed can read one string as a move or a claim that no 
 the profile finds, so the proposition has meaning only for codes that one machine computes.
 A deployment that fixes its seed is one seed of this experiment, so the bound is a mean over
 seeds and not a statement about that deployment. The proposition is unproved for every `ε`
-below 2. -/
+below 2.
+
+Warning: expected false, and listed for deletion
+(`paper/decisions/DR-048-ideal-closing-lane.md`). The two terms are events of one fixed
+extractor that reads the prover's queries. On a fixed computable permutation a prover computes
+every hash itself and asks no query, so that extractor reads nothing of the prover's hashes
+and finds no run, for an honest prover of a valid run as well. The first term is then not
+small for a prover within the profile. No theorem here refutes the proposition. Its
+replacement is `two_slot_direct_close_compressed_transfer`, whose event names no extractor. -/
 def two_slot_direct_close_poseidon_terms_seeded
     (X : List UInt8 → LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
     (R : ∀ seed, (X seed).VariantR K cp ν lam l₂ sp tq ρ)

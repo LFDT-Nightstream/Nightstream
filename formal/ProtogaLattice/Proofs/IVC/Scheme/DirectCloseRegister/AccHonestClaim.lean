@@ -640,11 +640,12 @@ theorem accSetup_honest_at [CloseMode Z.acc] {a wVars fbase pbase base index : �
     accepts fits pl point
   exact ⟨m, fun batch => ⟨(each batch).1, (each batch).2.1, (each batch).2.2.1⟩⟩
 
-/-- **The honest prover's main message clears the register at each draw of the game.** At the
-positions that a draw of elements names and at any consistency point, the prover of
-`accSetup_honest_at` has a main message that clears the batch at every batching challenge,
-with true bundled claims, and the clear claim of the transcript is the claim with the honest
-openings at the drawn elements and each step's witness as its slot reads it. -/
+/-- **The honest prover's main message clears the register at each draw of the game, on a
+function `O`.** At the positions that a draw of elements names and at any consistency point,
+the prover of `accSetup_honest_at_on` has a main message that clears the batch at every
+batching challenge, with true bundled claims, the clear claim of the transcript is the claim
+with the honest openings on `O` at the drawn elements and each step's witness as its slot reads
+it, and the transcript's paths hash on `O`. In the deployed mode `O` is Poseidon2. -/
 theorem accSetup_honest_clears_on [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)

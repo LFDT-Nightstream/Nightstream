@@ -262,13 +262,18 @@ def scheme : Scheme X.types :=
 
 /-! ## Refresh steps that run no application -/
 
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- The witness of a rest at `z`: `z` as the next state, and `0` on the block's own columns. -/
+def restWitness (z : Fin X.zw → Fin q) : Fin X.ww → Fin q :=
+  Exec.Circuit.restWitness X.app.k z
+
 /-- **What a step of a kind takes as a witness.** A light step runs the application: the
-block's rows hold. A refresh step runs none: the witness is a rest, whose next state is the
-state. -/
+block's rows hold. A refresh step runs none: its witness is the rest's, whose next state is the
+state. The refresh circuit has no column for the block's own, so they are `0`. -/
 def kindValid (kind : CircuitKind) (z : Fin X.zw → Fin q) (ω : Fin X.ww → Fin q) : Prop :=
   match kind with
   | .light => X.app.valid z ω
-  | .refresh => Exec.Circuit.Rests z ω
+  | .refresh => ω = X.restWitness z
 
 /-- `ω` is a witness of an application step from `z`, or of a rest at `z`. -/
 def stepOrRest (z : Fin X.zw → Fin q) (ω : Fin X.ww → Fin q) : Prop :=
@@ -297,11 +302,6 @@ omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
 application's step. -/
 def ScheduledRun : Schedule → X.shape.State → List X.shape.Witness → Prop :=
   TwoSlot.ScheduledRun X.cap X.kindValid X.F
-
-omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
-/-- The witness of a rest at `z`: `z` as the next state, and `0` on the block's own columns. -/
-def restWitness (z : X.shape.State) : X.shape.Witness :=
-  Exec.Circuit.restWitness X.app.k z
 
 omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
 /-- **An application run with the rests that the schedule asks for**, from the first step. -/

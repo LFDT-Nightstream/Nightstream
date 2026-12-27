@@ -61,12 +61,12 @@ structure ToyCert where
 abbrev ToyStmt : Type := ExportStmt (List ToyPub) (List ToyPub)
 
 /-- A toy running instance: each kind's pending public inputs, accumulator if any and exported
-statements, and the kind of the last circuit. -/
+statements, and the schedule. -/
 structure ToyRunning where
   pend : Slots (List ToyPub)
   hacc : Slots (Option (List ToyPub))
   exp : Slots (List ToyStmt)
-  previous : CircuitKind
+  schedule : Schedule
   deriving DecidableEq
 
 /-- The toy types: states are numbers, a step has one witness, a fresh instance is the hash it
@@ -99,7 +99,7 @@ its proof. -/
 def toyScheme : Scheme toyTypes where
   key := ()
   verify _ _ _ _ π := some π
-  default := ⟨⟨[], []⟩, ⟨none, none⟩, ⟨[], []⟩, .light⟩
+  default := ⟨⟨[], []⟩, ⟨none, none⟩, ⟨[], []⟩, base⟩
   step z _ := z + 1
   valid _ _ := True
   hash h := (h.iteration, h.z0, h.current)
@@ -140,7 +140,12 @@ def toy : IdealScheme toyTypes toyShape where
   pend U := U.pend.get
   hacc U := U.hacc.get
   exp U := U.exp.get
-  previous U := U.previous
+  previous U := U.schedule.previous
+  cap := 1
+  schedule U := U.schedule
+  kindValid _ _ _ := True
+  previous_schedule _ := rfl
+  schedule_default := rfl
   pub u := u
   outOf x := x
   out_pub _ := rfl
@@ -166,7 +171,7 @@ def toyPub₃ : ToyPub := (3, 0, 3)
 /-- The running instance after the light step: the first public input is pending for the light
 kind. -/
 def toyRunning₂ : ToyRunning :=
-  ⟨⟨[toyPub₁], []⟩, ⟨none, none⟩, ⟨[], []⟩, .light⟩
+  ⟨⟨[toyPub₁], []⟩, ⟨none, none⟩, ⟨[], []⟩, ⟨.light, ⟨1, 0⟩⟩⟩
 
 /-- The certificate that the refresh step certifies: the two light public inputs on no
 accumulator. -/
@@ -185,7 +190,7 @@ def toyStmt : ToyStmt :=
 kind has the accumulator of the certificate, whose statement is exported, and the last circuit
 is the refresh one. -/
 def toyRunning₃ : ToyRunning :=
-  ⟨⟨[], []⟩, ⟨some [toyPub₁, toyPub₂], none⟩, ⟨[toyStmt], []⟩, .refresh⟩
+  ⟨⟨[], []⟩, ⟨some [toyPub₁, toyPub₂], none⟩, ⟨[toyStmt], []⟩, ⟨.refresh, ⟨0, 0⟩⟩⟩
 
 /-- The witness of the base step, of the light circuit. -/
 def toyWit₁ : ToyWit :=
@@ -259,16 +264,17 @@ def IdealExtractionNonVacuous : Prop :=
     toy.extraction toyExt toyClaimTwin = .history [(), (), ()]
 
 theorem toyBinds₁ : toy.Binds .light toyPub₁ toyWit₁ :=
-  ⟨⟨trivial, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩, rfl, fun h => absurd h (lt_irrefl 0)⟩
+  ⟨⟨trivial, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩, rfl, fun h => absurd h (lt_irrefl 0), trivial, fun h => absurd h (lt_irrefl 0)⟩
 
 theorem toyBinds₂ : toy.Binds .light toyPub₂ toyWit₂ :=
   ⟨⟨trivial, rfl, rfl, Or.inr ⟨Nat.one_pos, rfl, rfl⟩⟩, rfl, fun _ =>
-    ⟨funext fun kind => by cases kind <;> rfl, rfl, rfl⟩⟩
+    ⟨funext fun kind => by cases kind <;> rfl, rfl, rfl⟩, trivial, fun _ => rfl⟩
 
 theorem toyBinds₃ : toy.Binds .refresh toyPub₃ toyWit₃ :=
   ⟨⟨trivial, rfl, rfl, Or.inr ⟨Nat.two_pos, rfl, rfl⟩⟩, rfl, fun _ =>
     ⟨rfl, funext fun kind => by cases kind <;> rfl, (fun _ h => by cases h),
-      funext fun kind => by cases kind <;> rfl, funext fun kind => by cases kind <;> rfl⟩⟩
+      funext fun kind => by cases kind <;> rfl, funext fun kind => by cases kind <;> rfl⟩,
+    trivial, fun _ => rfl⟩
 
 theorem toyExt_sat (kind : CircuitKind) (C : ToyCert) (W : List ToyWit)
     (h : toyRel kind (toyShape.new kind C) W) :

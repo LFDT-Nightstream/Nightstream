@@ -704,7 +704,7 @@ def IdealValid {P : Type} (c : Claim R.types P) : IdealExtraction R.types R.shap
 
 /-- **An extraction is the witnesses of a run on the schedule of the claim's length from `z_0`
 to `z_n`.** Its light steps are a valid run of the application from `z_0` to `z_n`, of the
-claim's `n` steps less the `refreshCount X.cap base n` refresh steps of the schedule
+claim's `n` steps less the `restCount X.cap base n` refresh steps of the schedule
 (`isHistory_application`). -/
 def IsHistory {P : Type} (c : Claim R.types P) (e : IdealExtraction R.types R.shape) : Prop :=
   ∃ ws, e = .history ws ∧ ws.length = c.steps ∧ R.ScheduledRun base c.z0 ws ∧

@@ -7,8 +7,9 @@ import ProtogaLattice.Spec.Accumulation.Hash.OnSystem
 
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R). Each
 kind's step circuit of variant R is `rStepFC` over that kind's fold verifier and that kind's
-update of the side state, built against the shape `stepShape` and assembled with the
-application's block as the two-slot step circuits are (`Implementation.FPrime.TwoSlot.Layout`).
+update of the side state, built against the shape `stepShape` and assembled with a block as the
+two-slot step circuits are (`Implementation.FPrime.TwoSlot.Layout`). The light circuit's block
+is the application's. The refresh circuit runs no application: its block is the rest block.
 
 A circuit's input columns are the two-slot circuit's (`stepInSlot`), then the light and the
 refresh kind's side state on 13 columns each, then the columns of its kind's update: none for
@@ -21,9 +22,10 @@ kind is `Z` on that kind's equation system (`CompiledStep.onSystem`) at that kin
 * `haccVal`, `sideState`, `sideVals`: a side state's values on 13 places as a side state, and
   back.
 * `rConsts`: the tags of variant R's four hashes and the digests of the empty lists.
-* `sideAt`, `rStart`, `rStepOn`, `rRows`, `rEnd`, `rBlock`, `rStepIVC`: a kind's circuit on its
-  columns, its rows, and the IVC whose circuit of each kind is the link rows, that kind's rows
-  and the application's block.
+* `sideAt`, `rStart`, `rStepOn`, `rRows`, `rEnd`, `kindBlock`, `rBlock`, `rStepIVC`: a kind's
+  circuit on its columns, its rows, and the IVC whose circuit of each kind is the link rows,
+  that kind's rows and that kind's block: the application's for the light kind and the rest
+  block for the refresh kind.
 * `rVariant`: **variant R over that IVC**.
 * `rWitnessOf`, `rInputVals`, `rInputEnv`, `rCircuitFill`, `rFill`: the application's witness off
   a kind's columns, and the prover's columns.
@@ -108,15 +110,32 @@ def rRows (G : FoldGadget (stepShape X h8) kind) (T : RConsts) (M : SideGadget) 
 def rEnd (G : FoldGadget (stepShape X h8) kind) (T : RConsts) (M : SideGadget) : ℕ :=
   (rStepOn G T M).main.next (rStart G M)
 
-/-- A kind's rows and the application's block placed on that kind's columns. -/
+variable (X) in
+/-- **The block of a kind's circuit**: the application's block for the light kind, and for the
+refresh kind the rest block, which has no own column and keeps the state
+(`paper/decisions/DR-046-application-free-refresh.md`). -/
+def kindBlock (kind : CircuitKind) : Block Q X.zw :=
+  match kind with
+  | .light => X.app
+  | .refresh => Block.rest Q X.zw
+
+omit [Fact (NonSquare Q r)] in
+variable (X) in
+/-- A kind's block has at most the application's own columns. -/
+theorem kindBlock_k_le (kind : CircuitKind) : (kindBlock X kind).k ≤ X.app.k := by
+  cases kind
+  · exact le_rfl
+  · exact Nat.zero_le _
+
+/-- A kind's rows and that kind's block placed on the kind's columns. -/
 def rBlock (G : FoldGadget (stepShape X h8) kind) (T : RConsts) (M : SideGadget) :
     List (Row Q) :=
-  assemble (rRows G T M) (stepZiColumn X) (rEnd G T M) X.app
+  assemble (rRows G T M) (stepZiColumn X) (rEnd G T M) (kindBlock X kind)
 
 variable (X h8) in
 /-- `X` at the state width `4` under its seed, with each kind's circuit the link rows, that
-kind's rows of variant R and the application's block, under the lane layouts `lays` with the
-words `words`. -/
+kind's rows of variant R and that kind's block, under the lane layouts `lays` with the words
+`words`. -/
 def rStepIVC (G : ∀ kind, FoldGadget (stepShape X h8) kind) (T : RConsts)
     (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64))
     (words : Slots (List ℕ)) : LaneTwoSlotIVC Q r 64 M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t :=
@@ -145,11 +164,15 @@ end Variant
 
 /-! ## The prover's columns -/
 
-/-- The application's witness off a kind's columns: `z_{i+1}` from the inputs, then the block's
-own columns from `rEnd`, where `assemble` puts them. -/
+/-- The step's witness off a kind's columns: `z_{i+1}` from the inputs, then the own columns of
+the kind's block from `rEnd`, where `assemble` puts them, and `0` past them. The refresh kind's
+block has no own column, so its witness is the rest's. -/
 def rWitnessOf (G : FoldGadget (stepShape X h8) kind) (T : RConsts) (M : SideGadget)
     (E : Env Q) : Fin X.ww → Fin Q :=
-  fun j => E (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val))
+  fun j =>
+    if j.val < X.zw + (kindBlock X kind).k then
+      E (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val))
+    else 0
 
 /-- An input and output of the two-slot scheme as the slot's values, with `hin` as the public
 input state: `inputVals` with that state. -/
@@ -179,13 +202,16 @@ def rCircuitFill (G : FoldGadget (stepShape X h8) kind) (T : RConsts) (M : SideG
     (bc : ℕ → Fin Q) (e : RState Q) (mc : ℕ → Fin Q) : Env Q :=
   fill ((rStepOn G T M).main.ops (rStart G M)) (rInputEnv G bc e mc)
 
-/-- The prover's columns of a step: the circuit's, then the block's own from the witness. -/
+/-- The prover's columns of a step: the circuit's, then the own columns of the kind's block from
+the witness. -/
 def rFill (G : FoldGadget (stepShape X h8) kind) (T : RConsts) (M : SideGadget)
     (bc : ℕ → Fin Q) (e : RState Q) (mc : ℕ → Fin Q) (ω : Fin X.ww → Fin Q) : Env Q :=
   fun c =>
     if c < rEnd G T M then rCircuitFill G T M bc e mc c else
-    if h : c - rEnd G T M < X.app.k then
-      ω ⟨X.zw + (c - rEnd G T M), show X.zw + _ < X.zw + X.app.k by omega⟩
+    if h : c - rEnd G T M < (kindBlock X kind).k then
+      ω ⟨X.zw + (c - rEnd G T M), show X.zw + _ < X.zw + X.app.k by
+        have := kindBlock_k_le X kind
+        omega⟩
     else 0
 
 section Layout

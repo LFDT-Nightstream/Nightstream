@@ -1,5 +1,6 @@
 import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealAbstract
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduled
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotCertificateRange
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Parse
 
@@ -347,7 +348,7 @@ theorem verify_eq_some_iff (key : X.shape.Key) (n : ℕ) (U : Running X.shape.Ac
     R.scheme.verify key n U u π = some U' ↔
       TwoSlot.verify X.cap X.folds key U.1 u π.1 = some U'.1 ∧
         U'.2 = R.next U.1 U.2 u π.2 :=
-  Scheme.extend_verify_eq_some X.scheme R.extension key n U u π U'
+  Scheme.extend_verify_eq_some X.schemeWithRest R.extension key n U u π U'
 
 omit [Fact (NonSquare q r)] [NeZero N] in
 /-- **A light fold appends**: at a light fold, the side state is `next`'s exactly when the step
@@ -376,7 +377,7 @@ theorem transition_schedule {inp : Input R.types} {out : Output R.types}
     out.runningNext.1.schedule =
       if inp.iteration = 0 then base else inp.running.1.schedule.advance X.cap := by
   obtain ⟨-, -, -, ⟨first, -, default⟩ | ⟨later, -, accepted, -⟩⟩ :=
-    (Scheme.extend_transition X.scheme R.extension inp out).mp h
+    (Scheme.extend_transition X.schemeWithRest R.extension inp out).mp h
   · rw [ite_eq_left first, default]
     rfl
   · rw [ite_eq_right (by omega)]
@@ -387,20 +388,21 @@ theorem transition_next {inp : Input R.types} {out : Output R.types}
     (h : R.scheme.Transition inp out) (hi : 0 < inp.iteration) :
     out.runningNext.2 = R.next inp.running.1 inp.running.2 inp.fresh inp.proof.2 := by
   obtain ⟨-, -, -, ⟨first, -⟩ | ⟨-, -, -, hnext⟩⟩ :=
-    (Scheme.extend_transition X.scheme R.extension inp out).mp h
+    (Scheme.extend_transition X.schemeWithRest R.extension inp out).mp h
   · omega
   · exact hnext
 
 /-- **A circuit binds what the augmented transition gives it.** An input and output of the
-augmented transition whose fold, past the base step, the schedule selects with the circuit's
-kind, and whose statement a refresh circuit has checked, are bound by that circuit. -/
+augmented transition whose witness is valid for the circuit's kind, whose fold, past the base
+step, the schedule selects with that kind, and whose statement a refresh circuit has checked,
+are bound by that circuit. -/
 theorem binds_of_transition {kind : CircuitKind} {inp : Input R.types} {out : Output R.types}
-    (htr : R.scheme.Transition inp out)
+    (htr : R.scheme.Transition inp out) (hvalid : X.kindValid kind inp.zi inp.witness)
     (hkind : 0 < inp.iteration → inp.running.1.schedule.kind X.cap = kind)
     (hchk : kind = .refresh → 0 < inp.iteration →
       R.RefreshChecks inp.running inp.fresh inp.proof.2) :
     R.Binds kind inp out := by
-  refine ⟨htr, fun hi => ?_⟩
+  refine ⟨htr, hvalid, fun hi => ?_⟩
   have hnext := R.transition_next htr hi
   cases kind with
   | light => exact (R.appends_iff (hkind hi) inp.fresh inp.proof.2).mpr hnext

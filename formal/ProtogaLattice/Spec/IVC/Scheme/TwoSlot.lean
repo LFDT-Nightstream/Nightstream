@@ -26,7 +26,7 @@ Two circuits, light and refresh, fold into two accumulators. The scheme is one i
   every run length. An accumulator opens per slot because each slot folds its own circuit.
 * `Config.run`, `Reached`: folds accepted in a row, and the running instance after `i` steps of the
   augmented transition.
-* `ScheduledRun`, `refreshCount`, `lightSteps`, `insertRests`: a run whose steps are valid for
+* `ScheduledRun`, `restCount`, `lightSteps`, `insertRests`: a run whose steps are valid for
   the kind of circuit the schedule gives them, the number of its refresh steps, the witnesses of
   its light steps, and a run with a rest put at every refresh step.
 * `Prover`, `Prover.Correct`, `Prover.prove`: an honest prover from a complete fold of each kind and
@@ -197,10 +197,10 @@ def ScheduledRun (cap : ℕ) (valid : CircuitKind → σ → ω → Prop) (step 
     valid s.previous z w ∧ ScheduledRun cap valid step (s.advance cap) (step z w) ws
 
 /-- **The refresh steps among the first `n` steps** of a run whose first step writes the
-schedule `s`. Of a whole run it is `refreshCount cap base n`. -/
-def refreshCount (cap : ℕ) : Schedule → ℕ → ℕ
+schedule `s`. Of a whole run it is `restCount cap base n`. -/
+def restCount (cap : ℕ) : Schedule → ℕ → ℕ
   | _, 0 => 0
-  | s, n + 1 => (if s.previous = .refresh then 1 else 0) + refreshCount cap (s.advance cap) n
+  | s, n + 1 => (if s.previous = .refresh then 1 else 0) + restCount cap (s.advance cap) n
 
 /-- The witnesses of the light steps of a run whose first step writes the schedule `s`, in
 order. -/

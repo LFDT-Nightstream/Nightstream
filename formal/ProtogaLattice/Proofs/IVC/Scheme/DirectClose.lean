@@ -111,7 +111,7 @@ theorem directExtraction_valid {top : T.Running → Prop} {limit : ℕ}
     obtain ⟨-, positive, out, -, hopen, hsat⟩ := checks
     exact R.walk_valid c.statement Col G hbind hext good col c.steps c.zn p.running _ []
       le_rfl hG (fun _ => ⟨_, R.directStart_inv hopen hsat hexp hC hL, out⟩)
-      (fun zero => absurd zero (by omega)) (by simp [DirectCloseClaim.statement]) trivial rfl
+      (fun zero => absurd zero (by omega)) (by simp [DirectCloseClaim.statement]) (fun _ => trivial) rfl
 
 end IdealScheme
 

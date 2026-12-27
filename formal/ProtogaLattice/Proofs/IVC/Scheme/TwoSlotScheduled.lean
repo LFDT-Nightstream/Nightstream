@@ -8,7 +8,7 @@ two-slot scheme runs no application: its witness is a rest, which keeps the stat
 steps on the schedule (`Protocols.TwoSlot.ScheduledRun`) therefore holds fewer than `n`
 application steps, and how many fewer is a function of `n` and the cap alone.
 
-* `refreshCount_succ`, `afterFolds_eq_iterate`, `refreshCount_base_succ`: step `n` of a run adds
+* `restCount_succ`, `afterFolds_eq_iterate`, `restCount_base_succ`: step `n` of a run adds
   one to the count exactly when the schedule after `n` folds was written by a refresh circuit.
 * `lightSteps_length`: **the light steps of a run of `n` steps are `n` less its refresh
   steps.**
@@ -18,7 +18,7 @@ application steps, and how many fewer is a function of `n` and the cap alone.
 * `scheduledRun_insertRests`, `lightSteps_insertRests`, `foldl_insertRests`: **a valid run of
   the application with the rests put in is a run on the schedule**, with the application's
   witnesses as its light steps and the same last state.
-* `LaneTwoSlotIVC.kindValid_stepOrRest`, `F_of_rests`, `scheduledRun_application`,
+* `LaneTwoSlotIVC.kindValid_stepOrRest`, `F_of_refresh`, `scheduledRun_application`,
   `scheduledRun_withRests`, `scheduledRun_validRun`: the same for the two-slot IVC over the lane
   cube.
 -/
@@ -29,16 +29,16 @@ open ProtogaLattice.Protocols.IVC
 
 variable {σ ω : Type}
 
-theorem refreshCount_succ (cap : ℕ) : ∀ (n : ℕ) (s : Schedule),
-    refreshCount cap s (n + 1) = refreshCount cap s n +
+theorem restCount_succ (cap : ℕ) : ∀ (n : ℕ) (s : Schedule),
+    restCount cap s (n + 1) = restCount cap s n +
       if ((fun t : Schedule => t.advance cap)^[n] s).previous = .refresh then 1 else 0
   | 0, s => by
-    rw [refreshCount, refreshCount, refreshCount, Nat.add_zero, Nat.zero_add]
+    rw [restCount, restCount, restCount, Nat.add_zero, Nat.zero_add]
     rfl
   | n + 1, s => by
-    show (if s.previous = .refresh then 1 else 0) + refreshCount cap (s.advance cap) (n + 1) =
-      ((if s.previous = .refresh then 1 else 0) + refreshCount cap (s.advance cap) n) + _
-    rw [refreshCount_succ cap n (s.advance cap), Function.iterate_succ_apply, add_assoc]
+    show (if s.previous = .refresh then 1 else 0) + restCount cap (s.advance cap) (n + 1) =
+      ((if s.previous = .refresh then 1 else 0) + restCount cap (s.advance cap) n) + _
+    rw [restCount_succ cap n (s.advance cap), Function.iterate_succ_apply, add_assoc]
 
 theorem afterFolds_eq_iterate (cap : ℕ) :
     ∀ n, afterFolds cap n = (fun t : Schedule => t.advance cap)^[n] base
@@ -47,23 +47,23 @@ theorem afterFolds_eq_iterate (cap : ℕ) :
 
 /-- Step `n` of a whole run is a refresh step exactly when a refresh circuit wrote the schedule
 after `n` folds. -/
-theorem refreshCount_base_succ (cap n : ℕ) :
-    refreshCount cap base (n + 1) = refreshCount cap base n +
+theorem restCount_base_succ (cap n : ℕ) :
+    restCount cap base (n + 1) = restCount cap base n +
       if (afterFolds cap n).previous = .refresh then 1 else 0 := by
-  rw [refreshCount_succ, afterFolds_eq_iterate]
+  rw [restCount_succ, afterFolds_eq_iterate]
 
 /-- **The light steps of a run are its steps less its refresh steps.** -/
 theorem lightSteps_length (cap : ℕ) : ∀ (ws : List ω) (s : Schedule),
-    (lightSteps cap s ws).length + refreshCount cap s ws.length = ws.length
+    (lightSteps cap s ws).length + restCount cap s ws.length = ws.length
   | [], _ => rfl
   | w :: ws, s => by
     have ih := lightSteps_length cap ws (s.advance cap)
     cases hs : s.previous <;>
-      simp only [lightSteps, refreshCount, hs, List.length_cons, ↓reduceIte, reduceCtorEq] <;>
+      simp only [lightSteps, restCount, hs, List.length_cons, ↓reduceIte, reduceCtorEq] <;>
       omega
 
 theorem lightSteps_length_eq (cap : ℕ) (ws : List ω) (s : Schedule) :
-    (lightSteps cap s ws).length = ws.length - refreshCount cap s ws.length := by
+    (lightSteps cap s ws).length = ws.length - restCount cap s ws.length := by
   have h := lightSteps_length cap ws s
   omega
 
@@ -184,7 +184,7 @@ theorem kindValid_stepOrRest {kind : CircuitKind} {z : X.shape.State} {ω : X.sh
     (h : X.kindValid kind z ω) : X.stepOrRest z ω := by
   cases kind
   · exact Or.inl h
-  · exact Or.inr h
+  · exact Or.inr (h ▸ Exec.Circuit.rests_restWitness X.app.k z)
 
 omit [NeZero q] in
 /-- A rest keeps the state. -/
@@ -192,9 +192,15 @@ theorem F_of_rests {z : X.shape.State} {ω : X.shape.Witness} (h : Exec.Circuit.
     X.F z ω = z :=
   X.app.step_of_rests h
 
-/-- The rest's witness is valid for a refresh step. -/
-theorem kindValid_restWitness (z : X.shape.State) : X.kindValid .refresh z (X.restWitness z) :=
-  Exec.Circuit.rests_restWitness X.app.k z
+/-- The rest's witness keeps the state. -/
+theorem F_restWitness (z : X.shape.State) : X.F z (X.restWitness z) = z :=
+  X.F_of_rests (Exec.Circuit.rests_restWitness X.app.k z)
+
+/-- A refresh step keeps the state. -/
+theorem F_of_refresh {z : X.shape.State} {ω : X.shape.Witness} (h : X.kindValid .refresh z ω) :
+    X.F z ω = z := by
+  rw [show ω = X.restWitness z from h]
+  exact X.F_restWitness z
 
 variable [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N]
 
@@ -207,16 +213,16 @@ theorem scheduledRun_validRun : ∀ (ws : List X.shape.Witness) (s : Schedule) (
 
 /-- **The application's steps of a run on the schedule.** A run of `n` steps on the schedule
 from `z_0` holds a valid run of the application from `z_0` to the same last state, of exactly
-`n` steps less the `refreshCount X.cap base n` refresh steps that the schedule places among
+`n` steps less the `restCount X.cap base n` refresh steps that the schedule places among
 `n` steps. -/
 theorem scheduledRun_application {z0 : X.shape.State} {ws : List X.shape.Witness}
     (h : X.ScheduledRun base z0 ws) :
-    (X.applicationSteps ws).length = ws.length - refreshCount X.cap base ws.length ∧
+    (X.applicationSteps ws).length = ws.length - restCount X.cap base ws.length ∧
       X.scheme.ValidRun z0 (X.applicationSteps ws) ∧
       (X.applicationSteps ws).foldl X.F z0 = ws.foldl X.F z0 :=
   ⟨lightSteps_length_eq X.cap ws base,
     ScheduledRun.lightSteps X.scheme (cap := X.cap) (valid := X.kindValid) (fun _ _ h => h)
-      (fun _ _ h => X.F_of_rests h) ws base z0 h⟩
+      (fun _ _ h => X.F_of_refresh h) ws base z0 h⟩
 
 /-- **A valid run of the application with its rests is a run on the schedule**, for a positive
 cap: the application's steps of `withRests` are the run's, and it ends where the run ends. -/
@@ -225,10 +231,8 @@ theorem scheduledRun_withRests (hcap : 0 < X.cap) {z0 : X.shape.State}
     X.ScheduledRun base z0 (X.withRests z0 ωs) ∧ X.applicationSteps (X.withRests z0 ωs) = ωs ∧
       (X.withRests z0 ωs).foldl X.F z0 = ωs.foldl X.F z0 :=
   ⟨scheduledRun_insertRests X.scheme hcap (valid := X.kindValid) (fun _ _ h => h)
-      X.kindValid_restWitness (fun z => X.F_of_rests (Exec.Circuit.rests_restWitness X.app.k z))
-      ωs base z0 h,
+      (fun _ => rfl) X.F_restWitness ωs base z0 h,
     lightSteps_insertRests hcap X.F X.restWitness ωs base z0,
-    foldl_insertRests X.scheme (cap := X.cap)
-      (fun z => X.F_of_rests (Exec.Circuit.rests_restWitness X.app.k z)) ωs base z0⟩
+    foldl_insertRests X.scheme (cap := X.cap) (rest := X.restWitness) X.F_restWitness ωs base z0⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

@@ -557,6 +557,27 @@ fn packed_inputs(n: usize, i: u64, f: u64) -> Vec<Secret<Fq>> {
     bits.chain([Fq::reduce(f), x, pgl_arith::ring::pow(&x, 7), x * b0]).map(Secret::new).collect()
 }
 
+#[cfg(feature = "compress")]
+#[test]
+#[ignore = "loads both full-size lane packages and the pinned compression key"]
+fn ivc_one_step_batches_fit_the_direct_layout() {
+    use crate::compress::{CompressError, ProverKey, key::{SEED, V1_BLOCKS}, layout::CAPACITY};
+
+    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS).unwrap();
+    for package in [lane_v1().clone(), compact_fprime()] {
+        let counter = counter::circuit();
+        let fields = counter.fields();
+        let blocks = vec![(counter, fields), packed_block(64)];
+        let assemblies = LaneAssembly::batch(package, blocks).unwrap();
+        let keys: Vec<_> = assemblies.into_iter().map(|assembly| LaneIvcKey::new(assembly, SEED)).collect();
+        let mut runs = [(&keys[0], 1); 33];
+        runs[1] = (&keys[1], 1);
+        assert_eq!(prover.check_lane_layout(&runs), Ok(()));
+        runs[1].1 = 2;
+        assert_eq!(prover.check_lane_layout(&runs), Err(CompressError::Layout(CAPACITY)));
+    }
+}
+
 /// DR-033's span layout on the tiny circuit of `2^11` ring elements, the lanes in column order:
 /// `F'`'s columns on 41 lanes each, then the block's bits, as many as leave one of `2^12`
 /// columns, and `f` on one lane each and its three field values on 41 each (`spanLayoutC`), some

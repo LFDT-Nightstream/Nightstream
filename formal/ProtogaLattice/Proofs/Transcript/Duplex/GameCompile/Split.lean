@@ -18,7 +18,8 @@ pending draw keeps the average.
   `expect_ofFn_append`, `expect_block`: a uniform vector is two uniform vectors, and the rate of
   a uniform state is uniform.
 * `PendingDraw`: a draw, the elements read for it, the number left, and the state whose permutation
-  answer holds the next ones. `pendValue g E n ps log`: the average of `restoreValue` over the
+  answer holds the next ones. `Value g`: what the proof uses of `restoreValue`, so that another
+  value of the experiment can take its place. `pendValue V n ps log`: the average of `V` over the
   completions of the pending draws `ps`.
 * `pendValue_erase`: a pending draw may be completed first. `expect_edge_le`: a draw of a node
   that the log reaches, read whole from uniform elements, costs one query of the experiment.
@@ -103,6 +104,30 @@ theorem vecOf_ofFn [Zero F] {len : ℕ} (w : Fin len → F) : vecOf len (List.of
   funext i
   simp [vecOf]
 
+/-- **A value of the state-restoration experiment of `g`**: a number for each count of
+restorations left and each log of answered draws, which is not negative, reads the entries of the
+log and not their order, does not fall with one more restoration, and at a draw of the game is on
+average over its coin at most the value with one more restoration. `restoreValue` is one
+(`Value.ofEvent`), and so is the value of the provers that also query a permutation
+(`Proofs.Transcript.Duplex.GameCompile.JointSound`). -/
+structure Value (g : Game α) where
+  /-- The value with `n` restorations left and the draws of the log answered. -/
+  val : ℕ → Log α → ℝ
+  nonneg : ∀ n log, 0 ≤ val n log
+  congr : ∀ n {log log' : Log α}, (∀ e, e ∈ log ↔ e ∈ log') → val n log = val n log'
+  le_succ : ∀ n log, val n log ≤ val (n + 1) log
+  expect_le : ∀ n log {C : Type} [Fintype C] [Nonempty C] {bad : Finset C} {next : C → Game α}
+    {p : Pos g}, Pos.node g p = .draw C bad next →
+      𝔼 c, val n ((Game.draw C bad next, next c) :: log) ≤ val (n + 1) log
+
+/-- The value of the experiment for a counted path whose result is in `E`. -/
+noncomputable def Value.ofEvent (g : Game α) (E : α → Prop) : Value g where
+  val := restoreValue g E
+  nonneg := restoreValue_nonneg g E
+  congr n _ _ same := restoreValue_congr g E n same
+  le_succ := restoreValue_le_succ g E
+  expect_le n log _ _ _ _ _ _ node := expect_restoreValue_le g E n log node
+
 /-- A draw that the simulation has read in part: its node, the elements read, the number of
 elements left, and the state whose permutation answer holds the next ones. -/
 structure PendingDraw (α F : Type) (r c : ℕ) where
@@ -125,48 +150,67 @@ def PendingDraw.edge (p : PendingDraw α F r c) (w : List F) : Game α × Game �
 
 /-- The value of the experiment with the pending draws `ps`: the average, over uniform elements
 for the rest of each, of the value with their draws logged. -/
-noncomputable def pendValue (g : Game α) (E : α → Prop) (n : ℕ) :
+noncomputable def pendValue {g : Game α} (V : Value g) (n : ℕ) :
     List (PendingDraw α F r c) → Log α → ℝ
-  | [], log => restoreValue g E n log
-  | p :: ps, log => 𝔼 w : Fin p.rem → F, pendValue g E n ps (p.edge (List.ofFn w) :: log)
+  | [], log => V.val n log
+  | p :: ps, log => 𝔼 w : Fin p.rem → F, pendValue V n ps (p.edge (List.ofFn w) :: log)
 
-variable (g : Game α) (E : α → Prop) (n : ℕ)
+variable {g : Game α} (V : Value g) (n : ℕ)
 
 theorem pendValue_nonneg :
-    ∀ (ps : List (PendingDraw α F r c)) (log : Log α), 0 ≤ pendValue g E n ps log
-  | [], log => restoreValue_nonneg g E n log
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α), 0 ≤ pendValue V n ps log
+  | [], log => V.nonneg n log
   | _ :: ps, _ => expect_nonneg fun _ _ => pendValue_nonneg ps _
 
 theorem pendValue_congr :
     ∀ (ps : List (PendingDraw α F r c)) {log log' : Log α}, (∀ e, e ∈ log ↔ e ∈ log') →
-      pendValue g E n ps log = pendValue g E n ps log'
-  | [], _, _, same => restoreValue_congr g E n same
+      pendValue V n ps log = pendValue V n ps log'
+  | [], _, _, same => V.congr n same
   | _ :: ps, _, _, same =>
     expect_congr rfl fun _ _ => pendValue_congr ps fun e => by simp only [List.mem_cons, same e]
 
 theorem pendValue_le_succ :
     ∀ (ps : List (PendingDraw α F r c)) (log : Log α),
-      pendValue g E n ps log ≤ pendValue g E (n + 1) ps log
-  | [], log => restoreValue_le_succ g E n log
+      pendValue V n ps log ≤ pendValue V (n + 1) ps log
+  | [], log => V.le_succ n log
   | _ :: ps, _ => expect_le_expect fun _ _ => pendValue_le_succ ps _
 
 theorem pendValue_le_add (d : ℕ) (ps : List (PendingDraw α F r c)) (log : Log α) :
-    pendValue g E n ps log ≤ pendValue g E (n + d) ps log := by
+    pendValue V n ps log ≤ pendValue V (n + d) ps log := by
   induction d with
   | zero => exact le_rfl
-  | succ d ih => exact ih.trans (pendValue_le_succ g E (n + d) ps log)
+  | succ d ih => exact ih.trans (pendValue_le_succ V (n + d) ps log)
 
 theorem pendValue_mono {n' : ℕ} (le : n ≤ n') (ps : List (PendingDraw α F r c)) (log : Log α) :
-    pendValue g E n ps log ≤ pendValue g E n' ps log := by
+    pendValue V n ps log ≤ pendValue V n' ps log := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le le
-  exact pendValue_le_add g E n d ps log
+  exact pendValue_le_add V n d ps log
+
+/-- A value that is at most another at every log is at most it with pending draws. -/
+theorem pendValue_le_of_le {V' : Value g} {n' : ℕ} (le : ∀ log, V.val n log ≤ V'.val n' log) :
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α),
+      pendValue V n ps log ≤ pendValue V' n' ps log
+  | [], log => le log
+  | _ :: ps, _ => expect_le_expect fun _ _ => pendValue_le_of_le le ps _
+
+/-- Values whose average is at most another at every log are on average at most it with pending
+draws. -/
+theorem expect_pendValue_le_of_expect {ι : Type} [Fintype ι] (W : ι → Value g) {V' : Value g}
+    {n' : ℕ} (base : ∀ log, 𝔼 i, (W i).val n log ≤ V'.val n' log) :
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α),
+      𝔼 i, pendValue (W i) n ps log ≤ pendValue V' n' ps log
+  | [], log => base log
+  | p :: ps, log => by
+    simp only [pendValue]
+    rw [expect_comm]
+    exact expect_le_expect fun w _ => expect_pendValue_le_of_expect W base ps _
 
 /-- The value reads the node, the elements and the number left of each pending draw, and not its
 state. -/
 theorem pendValue_rekey :
     ∀ {ps qs : List (PendingDraw α F r c)},
       List.Forall₂ (fun p q => p.node = q.node ∧ p.got = q.got ∧ p.rem = q.rem) ps qs →
-        ∀ log : Log α, pendValue g E n ps log = pendValue g E n qs log
+        ∀ log : Log α, pendValue V n ps log = pendValue V n qs log
   | _, _, .nil, _ => rfl
   | _, _, @List.Forall₂.cons _ _ _ p q ps qs same rest, log => by
     obtain ⟨node, got, rem, key⟩ := p
@@ -174,21 +218,22 @@ theorem pendValue_rekey :
     obtain ⟨rfl, rfl, rfl⟩ : node = node' ∧ got = got' ∧ rem = rem' := same
     exact expect_congr rfl fun w _ => pendValue_rekey rest _
 
-/-- The value is one when the log already counts a path whose result is in `E`. -/
-theorem one_le_pendValue {a : α} (inE : E a) :
-    ∀ (ps : List (PendingDraw α F r c)) {log : Log α} {p : Pos g}, walk log g p = some a →
-      1 ≤ pendValue g E n ps log
-  | [], _, _, walked => one_le_restoreValue g E n walked inE
-  | _ :: ps, _, _, walked =>
-    le_expect univ_nonempty fun _ _ => one_le_pendValue inE ps
-      (walk_mono (fun _ he => List.mem_cons_of_mem _ he) g _ a walked)
+/-- The value with pending draws is one when the value is one at every log with the entries of
+this one. -/
+theorem one_le_pendValue :
+    ∀ (ps : List (PendingDraw α F r c)) {log : Log α},
+      (∀ log' : Log α, (∀ e ∈ log, e ∈ log') → 1 ≤ V.val n log') → 1 ≤ pendValue V n ps log
+  | [], _, won => won _ fun _ he => he
+  | _ :: ps, _, won =>
+    le_expect univ_nonempty fun _ _ => one_le_pendValue ps fun log' sub =>
+      won log' fun e he => sub e (List.mem_cons_of_mem _ he)
 
 /-- An average of logged entries that costs one query without pending draws costs one query with
 them. -/
 theorem expect_pendValue_cons_le {ι : Type} [Fintype ι] [Nonempty ι] (e : ι → Game α × Game α)
-    (base : ∀ log, 𝔼 i, restoreValue g E n (e i :: log) ≤ restoreValue g E (n + 1) log) :
+    (base : ∀ log, 𝔼 i, V.val n (e i :: log) ≤ V.val (n + 1) log) :
     ∀ (ps : List (PendingDraw α F r c)) (log : Log α),
-      𝔼 i, pendValue g E n ps (e i :: log) ≤ pendValue g E (n + 1) ps log
+      𝔼 i, pendValue V n ps (e i :: log) ≤ pendValue V (n + 1) ps log
   | [], log => base log
   | p :: ps, log => by
     simp only [pendValue]
@@ -196,7 +241,7 @@ theorem expect_pendValue_cons_le {ι : Type} [Fintype ι] [Nonempty ι] (e : ι 
     refine expect_le_expect fun w _ => ?_
     refine le_of_eq_of_le (expect_congr rfl fun i _ => ?_)
       (expect_pendValue_cons_le e base ps (p.edge (List.ofFn w) :: log))
-    exact pendValue_congr g E n ps fun x => by
+    exact pendValue_congr V n ps fun x => by
       simp only [List.mem_cons]
       tauto
 
@@ -204,8 +249,8 @@ open Classical in
 /-- A pending draw may be completed first. -/
 theorem pendValue_erase (p : PendingDraw α F r c) :
     ∀ (ps : List (PendingDraw α F r c)) (log : Log α), p ∈ ps →
-      pendValue g E n ps log =
-        𝔼 w : Fin p.rem → F, pendValue g E n (ps.erase p) (p.edge (List.ofFn w) :: log)
+      pendValue V n ps log =
+        𝔼 w : Fin p.rem → F, pendValue V n (ps.erase p) (p.edge (List.ofFn w) :: log)
   | [], _, mem => absurd mem List.not_mem_nil
   | q :: ps, log, mem => by
     by_cases same : q = p
@@ -219,7 +264,7 @@ theorem pendValue_erase (p : PendingDraw α F r c) :
       refine expect_congr rfl fun v _ => ?_
       rw [pendValue_erase p ps _ tail]
       refine expect_congr rfl fun w _ => ?_
-      exact pendValue_congr g E n _ fun x => by
+      exact pendValue_congr V n _ fun x => by
         simp only [List.mem_cons]
         tauto
 
@@ -227,8 +272,8 @@ theorem pendValue_erase (p : PendingDraw α F r c) :
 logged, averaged over uniform elements for it, is at most the value with one more query. -/
 theorem expect_edge_le {K : Node α F} {len : ℕ} (isDraw : drawLen K.1 K.2 = some len)
     {log : Log α} (arrives : Arrives log g K.1) (ps : List (PendingDraw α F r c)) :
-    𝔼 w : Fin len → F, pendValue g E n ps ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log) ≤
-      pendValue g E (n + 1) ps log := by
+    𝔼 w : Fin len → F, pendValue V n ps ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log) ≤
+      pendValue V (n + 1) ps log := by
   obtain ⟨node, cod⟩ := K
   cases node with
   | pure a => cases isDraw
@@ -239,9 +284,9 @@ theorem expect_edge_le {K : Node α F} {len : ℕ} (isDraw : drawLen K.1 K.2 = s
     obtain ⟨pos, node⟩ := arrives.exists_node
     simp only [childOf, vecOf_ofFn]
     rw [expect_comp_of_regular dec.2 fun c =>
-      pendValue g E n ps ((Game.draw C bad next, next c) :: log)]
-    exact expect_pendValue_cons_le g E n (fun c => (Game.draw C bad next, next c))
-      (fun log' => expect_restoreValue_le g E n log' node) ps log
+      pendValue V n ps ((Game.draw C bad next, next c) :: log)]
+    exact expect_pendValue_cons_le V n (fun c => (Game.draw C bad next, next c))
+      (fun log' => V.expect_le n log' node) ps log
 
 end Value
 
@@ -386,7 +431,7 @@ theorem chain_rekey :
       · exact ⟨logs, pends⟩
       · exact ⟨logs, .cons ⟨rfl, rfl, rfl⟩ pends⟩
 
-variable [Fintype F] (g : Game α) (E : α → Prop) (n : ℕ)
+variable [Fintype F] {g : Game α} (V : Value g) (n : ℕ)
 
 /-- The value after the chain from a draw that `m` uniform elements hold whole, in terms of the
 chain from the node after it on the elements left. -/
@@ -395,17 +440,17 @@ theorem expect_chain_whole {K : Node α F} {len m : ℕ} (isDraw : drawLen K.1 K
     (B : (Fin len → F) → ℝ)
     (after : ∀ w : Fin len → F,
       𝔼 v : Fin (m - len) → F,
-          pendValue g E n
+          pendValue V n
             (chain (childNode K.1 K.2 (List.ofFn w)).1 (childNode K.1 K.2 (List.ofFn w)).2
               (List.ofFn v) key ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log, ps)).2
             (chain (childNode K.1 K.2 (List.ofFn w)).1 (childNode K.1 K.2 (List.ofFn w)).2
               (List.ofFn v) key ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log, ps)).1 ≤ B w) :
-    𝔼 v : Fin m → F, pendValue g E n (chain K.1 K.2 (List.ofFn v) key (log, ps)).2
+    𝔼 v : Fin m → F, pendValue V n (chain K.1 K.2 (List.ofFn v) key (log, ps)).2
         (chain K.1 K.2 (List.ofFn v) key (log, ps)).1 ≤ 𝔼 w, B w := by
   refine ((expect_ofFn_cast (show m = len + (m - len) by omega) fun l =>
-    pendValue g E n (chain K.1 K.2 l key (log, ps)).2 (chain K.1 K.2 l key (log, ps)).1).trans
+    pendValue V n (chain K.1 K.2 l key (log, ps)).2 (chain K.1 K.2 l key (log, ps)).1).trans
     (expect_ofFn_append len (m - len) fun l =>
-      pendValue g E n (chain K.1 K.2 l key (log, ps)).2
+      pendValue V n (chain K.1 K.2 l key (log, ps)).2
         (chain K.1 K.2 l key (log, ps)).1)).trans_le ?_
   refine expect_le_expect fun w _ => le_of_eq_of_le (expect_congr rfl fun v _ => ?_) (after w)
   rw [chain_step isDraw (by simp), List.take_left' (List.length_ofFn (f := w)),
@@ -416,9 +461,9 @@ with the draw logged, averaged over the whole draw. -/
 theorem expect_chain_part {K : Node α F} {len m : ℕ} (isDraw : drawLen K.1 K.2 = some len)
     (lt : m < len) (some : m ≠ 0) (key : Block F r c) (log : Log α)
     (ps : List (PendingDraw α F r c)) :
-    𝔼 v : Fin m → F, pendValue g E n (chain K.1 K.2 (List.ofFn v) key (log, ps)).2
+    𝔼 v : Fin m → F, pendValue V n (chain K.1 K.2 (List.ofFn v) key (log, ps)).2
         (chain K.1 K.2 (List.ofFn v) key (log, ps)).1 =
-      𝔼 w : Fin len → F, pendValue g E n ps ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log) := by
+      𝔼 w : Fin len → F, pendValue V n ps ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log) := by
   have part : ∀ v : Fin m → F,
       chain K.1 K.2 (List.ofFn v) key (log, ps) =
         (log, ⟨K, List.ofFn v, len - m, key⟩ :: ps) := by
@@ -428,9 +473,9 @@ theorem expect_chain_part {K : Node α F} {len m : ℕ} (isDraw : drawLen K.1 K.
     simpa using this
   simp only [part, pendValue, PendingDraw.edge]
   exact ((expect_ofFn_append m (len - m) fun l =>
-    pendValue g E n ps ((K.1, childOf K.1 K.2 l) :: log)).symm.trans
+    pendValue V n ps ((K.1, childOf K.1 K.2 l) :: log)).symm.trans
     (expect_ofFn_cast (show m + (len - m) = len by omega) fun l =>
-      pendValue g E n ps ((K.1, childOf K.1 K.2 l) :: log)))
+      pendValue V n ps ((K.1, childOf K.1 K.2 l) :: log)))
 
 /-- **A chain costs a query for each draw of its run.** From a node that the log reaches, after
 `k` draws of a run of at most `D`, the value after the chain on `m` uniform elements is on
@@ -439,34 +484,34 @@ theorem expect_chain_le [Nonempty F] {D : ℕ} :
     ∀ (g' : Game α) (cod' : Codec F g') (k : ℕ), RunsLe D g' k → Codec.Positive g' cod' →
       ∀ (m : ℕ) (key : Block F r c) (log : Log α) (ps : List (PendingDraw α F r c)),
         Arrives log g g' →
-        𝔼 v : Fin m → F, pendValue g E n (chain g' cod' (List.ofFn v) key (log, ps)).2
+        𝔼 v : Fin m → F, pendValue V n (chain g' cod' (List.ofFn v) key (log, ps)).2
             (chain g' cod' (List.ofFn v) key (log, ps)).1 ≤
-          pendValue g E (n + (D - k)) ps log := by
+          pendValue V (n + (D - k)) ps log := by
   intro g'
   induction g' with
   | pure a =>
     intro cod' k _ _ m key log ps _
     simp only [chain]
     rw [Fintype.expect_const]
-    exact pendValue_le_add g E n _ ps log
+    exact pendValue_le_add V n _ ps log
   | recv M next =>
     intro cod' k _ _ m key log ps _
     simp only [chain]
     rw [Fintype.expect_const]
-    exact pendValue_le_add g E n _ ps log
+    exact pendValue_le_add V n _ ps log
   | draw C bad next ih =>
     rintro ⟨len, dec, cods⟩ k runs pos m key log ps arrives
     have room : n + (D - (k + 1)) + 1 = n + (D - k) := by
       have := runs.1
       omega
     have whole : ∀ n' : ℕ,
-        𝔼 w : Fin len → F, pendValue g E n' ps
+        𝔼 w : Fin len → F, pendValue V n' ps
             ((draw C bad next, next (dec.1 (vecOf len (List.ofFn w)))) :: log) ≤
-          pendValue g E (n' + 1) ps log := fun n' =>
-      expect_edge_le g E n' (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl arrives ps
+          pendValue V (n' + 1) ps log := fun n' =>
+      expect_edge_le V n' (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl arrives ps
     by_cases le : len ≤ m
-    · refine (expect_chain_whole g E n (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl le key log
-        ps (fun w => pendValue g E (n + (D - (k + 1))) ps
+    · refine (expect_chain_whole V n (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl le key log
+        ps (fun w => pendValue V (n + (D - (k + 1))) ps
           ((draw C bad next, next (dec.1 (vecOf len (List.ofFn w)))) :: log)) fun w => ?_).trans
         ((whole _).trans (le_of_eq (by rw [room])))
       exact ih _ (cods _) (k + 1) (runs.2 _) (pos.2 _) (m - len) key _ ps
@@ -479,13 +524,13 @@ theorem expect_chain_le [Nonempty F] {D : ℕ} :
           fun v => chain_nil (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl pos.1 key (log, ps)
         simp only [stay]
         rw [Fintype.expect_const]
-        exact pendValue_le_add g E n _ ps log
-      · rw [expect_chain_part g E n (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl
+        exact pendValue_le_add V n _ ps log
+      · rw [expect_chain_part V n (K := ⟨draw C bad next, ⟨len, dec, cods⟩⟩) rfl
           (Nat.lt_of_not_le le) none key log ps]
         refine (whole n).trans ?_
         have := runs.1
         rw [show n + (D - k) = n + 1 + (D - k - 1) by omega]
-        exact pendValue_le_add g E (n + 1) _ ps log
+        exact pendValue_le_add V (n + 1) _ ps log
 
 /-- **One permutation answer for a pending draw.** If its rate holds the rest of the draw, the
 draw is logged and the chain reads the draws that follow from what the rate has left; otherwise
@@ -505,18 +550,18 @@ theorem expect_pendValue_advance_le [Nonempty F] {D : ℕ} (p : PendingDraw α F
     (isDraw : drawLen p.node.1 p.node.2 = some len) (runs : RunsLe D p.node.1 0)
     (positive : Codec.Positive p.node.1 p.node.2) (ps : List (PendingDraw α F r c))
     (log : Log α) (arrives : Arrives log g p.node.1) :
-    𝔼 u : Block F r c, pendValue g E n (advance p u ps log).2 (advance p u ps log).1 ≤
-      𝔼 w : Fin p.rem → F, pendValue g E (n + (D - 1)) ps (p.edge (List.ofFn w) :: log) := by
+    𝔼 u : Block F r c, pendValue V n (advance p u ps log).2 (advance p u ps log).1 ≤
+      𝔼 w : Fin p.rem → F, pendValue V (n + (D - 1)) ps (p.edge (List.ofFn w) :: log) := by
   by_cases le : p.rem ≤ r
   · let H₂ : List F → List F → ℝ := fun a b =>
-      pendValue g E n
+      pendValue V n
         (chain (childNode p.node.1 p.node.2 (p.got ++ a)).1
           (childNode p.node.1 p.node.2 (p.got ++ a)).2 b p.key (p.edge a :: log, ps)).2
         (chain (childNode p.node.1 p.node.2 (p.got ++ a)).1
           (childNode p.node.1 p.node.2 (p.got ++ a)).2 b p.key (p.edge a :: log, ps)).1
     let H : List F → ℝ := fun l => H₂ (l.take p.rem) (l.drop p.rem)
     have keyFree : ∀ u : Block F r c,
-        pendValue g E n (advance p u ps log).2 (advance p u ps log).1 = H (List.ofFn u.1) := by
+        pendValue V n (advance p u ps log).2 (advance p u ps log).1 = H (List.ofFn u.1) := by
       intro u
       simp only [advance, le, ↓reduceIte, H, H₂]
       obtain ⟨logs, pends⟩ := chain_rekey
@@ -527,7 +572,7 @@ theorem expect_pendValue_advance_le [Nonempty F] {D : ℕ} (p : PendingDraw α F
         (p.edge ((List.ofFn u.1).take p.rem) :: log, ps) rfl
         (List.forall₂_same.mpr fun _ _ => ⟨rfl, rfl, rfl⟩)
       rw [logs]
-      exact pendValue_rekey g E n pends _
+      exact pendValue_rekey V n pends _
     refine le_of_eq_of_le ((expect_congr rfl fun u _ => keyFree u).trans
       (((expect_block fun v : Fin r → F => H (List.ofFn v)).trans
         (expect_ofFn_cast (show r = p.rem + (r - p.rem) by omega) H)).trans
@@ -541,22 +586,22 @@ theorem expect_pendValue_advance_le [Nonempty F] {D : ℕ} (p : PendingDraw α F
         List.drop_left' (List.length_ofFn (f := w))]
     rw [expect_congr rfl fun v _ => split v]
     have child := runs.child isDraw (p.got ++ List.ofFn w)
-    refine expect_chain_le g E n _ _ 1 child.2 (positive.child _) (r - p.rem) p.key _ ps ?_
+    refine expect_chain_le V n _ _ 1 child.2 (positive.child _) (r - p.rem) p.key _ ps ?_
     rw [childNode_fst]
     exact arrives_childOf isDraw (arrives.mono fun _ he => List.mem_cons_of_mem _ he)
       (List.mem_cons_self ..)
-  · have more : ∀ w : Fin p.rem → F, pendValue g E n ps (p.edge (List.ofFn w) :: log) ≤
-        pendValue g E (n + (D - 1)) ps (p.edge (List.ofFn w) :: log) := fun w =>
-      pendValue_le_add g E n _ ps _
+  · have more : ∀ w : Fin p.rem → F, pendValue V n ps (p.edge (List.ofFn w) :: log) ≤
+        pendValue V (n + (D - 1)) ps (p.edge (List.ofFn w) :: log) := fun w =>
+      pendValue_le_add V n _ ps _
     refine le_of_eq_of_le ?_ (expect_le_expect fun w _ => more w)
     simp only [advance, le, ↓reduceIte, pendValue, PendingDraw.edge, List.append_assoc]
     rw [expect_block fun v => 𝔼 w : Fin (p.rem - r) → F,
-      pendValue g E n ps
+      pendValue V n ps
         ((p.node.1, childOf p.node.1 p.node.2 (p.got ++ (List.ofFn v ++ List.ofFn w))) :: log),
       ← expect_ofFn_append r (p.rem - r) fun l =>
-        pendValue g E n ps ((p.node.1, childOf p.node.1 p.node.2 (p.got ++ l)) :: log)]
+        pendValue V n ps ((p.node.1, childOf p.node.1 p.node.2 (p.got ++ l)) :: log)]
     exact expect_ofFn_cast (show r + (p.rem - r) = p.rem by omega) fun l =>
-      pendValue g E n ps ((p.node.1, childOf p.node.1 p.node.2 (p.got ++ l)) :: log)
+      pendValue V n ps ((p.node.1, childOf p.node.1 p.node.2 (p.got ++ l)) :: log)
 
 end Chain
 

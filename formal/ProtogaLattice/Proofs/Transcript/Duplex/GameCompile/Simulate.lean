@@ -556,27 +556,27 @@ variable [Fintype F]
 
 omit [DecidableEq F] in
 /-- The whole of a draw that the log reaches costs one query. -/
-theorem expect_first_le (E : α → Prop) (n : ℕ) {p : PendingDraw α F r c} {len : ℕ}
+theorem expect_first_le (V : Value g) (n : ℕ) {p : PendingDraw α F r c} {len : ℕ}
     (isDraw : drawLen p.node.1 p.node.2 = some len) (got : p.got = []) (rem : p.rem = len)
     {log : Log α} (arrives : Arrives log g p.node.1) (ps : List (PendingDraw α F r c)) :
-    𝔼 w : Fin p.rem → F, pendValue g E n ps (p.edge (List.ofFn w) :: log) ≤
-      pendValue g E (n + 1) ps log := by
+    𝔼 w : Fin p.rem → F, pendValue V n ps (p.edge (List.ofFn w) :: log) ≤
+      pendValue V (n + 1) ps log := by
   obtain ⟨node, got', rem', key⟩ := p
   simp only at isDraw got rem arrives
   subst got rem
-  simpa [PendingDraw.edge] using expect_edge_le g E n isDraw arrives ps
+  simpa [PendingDraw.edge] using expect_edge_le V n isDraw arrives ps
 
 /-- **A forward query costs a run of draws.** For a game with runs of at most `D` draws, the value
 after the simulator's step, averaged over a uniform answer, is at most the value with `D` more
 queries. -/
 theorem expect_simulate_le {D : ℕ} (htag : tag ∈ roots) (positive : Codec.Positive g cod)
-    (runs : RunsLe D g 0) (hr : 0 < r) (E : α → Prop) (n : ℕ)
+    (runs : RunsLe D g 0) (hr : 0 < r) (V : Value g) (n : ℕ)
     {h : List (Block F r c × Block F r c)}
     {x : Log α × List (PendingDraw α F r c)} (inv : Inv g cod tag roots h x) {y : Block F r c}
     (fresh : y ∉ h.map Prod.fst) :
-    𝔼 u : Block F r c, pendValue g E n (simulate g cod tag h x (.inl y) u).2
+    𝔼 u : Block F r c, pendValue V n (simulate g cod tag h x (.inl y) u).2
         (simulate g cod tag h x (.inl y) u).1 ≤
-      pendValue g E (n + D) x.2 x.1 := by
+      pendValue V (n + D) x.2 x.1 := by
   by_cases found : ∃ w, SiteAt g cod tag h y w
   · obtain ⟨⟨σ, tr, K, st, j⟩, hσ, site⟩ := found
     simp only [simulate_eq htag inv.unique hr fresh hσ site, siteStep]
@@ -585,36 +585,38 @@ theorem expect_simulate_le {D : ℕ} (htag : tag ∈ roots) (positive : Codec.Po
       sub e (List.mem_append_left _ he)
     have runs' := play_runs runs hplay
     have some : 0 < D := (runs'.child hlen []).1
-    have step := fun ps => expect_pendValue_advance_le g E n
+    have step := fun ps => expect_pendValue_advance_le V n
       (sitePending (σ : Block F r c → Block F r c) K st j y) hlen runs'
       (play_positive positive hplay) ps x.1 arrives
     by_cases first : (Duplex.rest st).length + j * r = 0
     · simp only [first, ↓reduceIte]
       refine (step x.2).trans ?_
       rw [show n + D = n + (D - 1) + 1 by omega]
-      refine expect_first_le E (n + (D - 1)) (len := len) hlen ?_ ?_ arrives x.2
+      refine expect_first_le V (n + (D - 1)) (len := len) hlen ?_ ?_ arrives x.2
       · simp only [sitePending, first]
         rfl
       · simp only [sitePending, hlen, Option.getD_some, first, Nat.sub_zero]
     · simp only [first, ↓reduceIte]
       refine (step _).trans ?_
-      rw [← pendValue_erase g E (n + (D - 1)) _ x.2 x.1
+      rw [← pendValue_erase V (n + (D - 1)) _ x.2 x.1
         (inv.pending σ hσ tr K st j y site (Nat.pos_of_ne_zero first) fresh)]
-      exact pendValue_mono g E (n + (D - 1)) (by omega) x.2 x.1
+      exact pendValue_mono V (n + (D - 1)) (by omega) x.2 x.1
   · simp only [simulate, found, ↓reduceDIte]
     rw [Fintype.expect_const]
-    exact pendValue_le_add g E n D x.2 x.1
+    exact pendValue_le_add V n D x.2 x.1
 
 omit [DecidableEq F] in
-/-- Where a transcript plays to a result in `E` with calls among the pairs, the value is one. -/
-theorem one_le_of_play (E : α → Prop) (n : ℕ) {h : List (Block F r c × Block F r c)}
+/-- Where a transcript plays to a result with calls among the pairs, and the value is one at every
+log that counts a path to that result, the value with the pending draws is one. -/
+theorem one_le_of_play (V : Value g) (n : ℕ) {h : List (Block F r c × Block F r c)}
     {x : Log α × List (PendingDraw α F r c)} (inv : Inv g cod tag roots h x)
     {σ : Equiv.Perm (Block F r c)} (hσ : Agrees σ h) {tr : List (Item F)} {st : DState F r c}
     {T : List (Block F r c × Block F r c)} {a : α}
     (hplay : play g cod tag σ tr = some (⟨Game.pure a, ()⟩, st, T)) (sub : ∀ e ∈ T, e ∈ h)
-    (inE : E a) : 1 ≤ pendValue g E n x.2 x.1 := by
+    (won : ∀ (log : Log α) (p : Pos g), walk log g p = some a → 1 ≤ V.val n log) :
+    1 ≤ pendValue V n x.2 x.1 := by
   obtain ⟨p, walked⟩ := (inv.arrives σ hσ _ _ _ _ hplay sub).exists_walk () a rfl
-  exact one_le_pendValue g E n inE x.2 walked
+  exact one_le_pendValue V n x.2 fun log sub' => won log p (walk_mono sub' g p a walked)
 
 end Value
 

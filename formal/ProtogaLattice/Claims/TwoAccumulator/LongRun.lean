@@ -45,21 +45,24 @@ theorem opening_of_additive_fold {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ
     time
 
 /-- The limit of `OpenSecurity.two_slot_additive_fold_knowledge`. For a key with more Boolean
-inputs than commitments and a Module-SIS bound `β ≥ 1`, some vector `v` gives the assumption with
-error zero for every class and every overhead within which a machine writes `v` over each pending
-fold of a stage of the class. No class excludes that extractor, so the assumption says nothing
-unless the overhead is below that vector's size. -/
+inputs than commitments and a Module-SIS bound `β ≥ 1`, some vector is a break of the relations,
+a Module-SIS solution of the key at `β`. Every break `v` gives the assumption with error zero for
+every class and every overhead within which a machine writes `v` over each pending fold of a
+stage of the class. No class excludes that extractor, so the assumption says nothing unless the
+overhead is below that vector's size. The premise on the machine that writes `v` is a hypothesis:
+no claim builds that machine. -/
 theorem additive_fold_of_kernel {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact (Nat.Prime q)]
     [Fact (NonSquare q r)] [NeZero N] (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (βf β : ℕ)
     (lay : (kind : CircuitKind) → X.Layout kind) (hβ : 1 ≤ β)
-    (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool))
-    (wire : StageWire X.types) (inClass : MachineProfile → Prop) (c : MachineProfile) :
-    ∃ v : X.shape.Break,
-      (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P →
-        stageAdmitted P wire st → stageAdmitted (P.plus c 1) wire
-          (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
-      OpenSecurity.two_slot_additive_fold_knowledge X βf β lay wire inClass c 0 :=
-  Exec.IVC.LaneTwoSlotIVC.additive_fold_of_kernel X βf β lay hβ wide wire inClass c
+    (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool)) :
+    (∃ v : X.shape.Break, (X.relations βf β lay).breaks v) ∧
+      ∀ v : X.shape.Break, (X.relations βf β lay).breaks v →
+        ∀ (wire : StageWire X.types) (inClass : MachineProfile → Prop) (c : MachineProfile),
+          (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P →
+            stageAdmitted P wire st → stageAdmitted (P.plus c 1) wire
+              (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
+          OpenSecurity.two_slot_additive_fold_knowledge X βf β lay wire inClass c 0 :=
+  Exec.IVC.LaneTwoSlotIVC.additive_fold_of_kernel X βf β lay hβ wide
 
 /-- DR-020, section 5, and DR-018, items 3 and 5. Knowledge soundness of the two-slot IVC over the
 lane steps for claims of at most `n` steps at any `n`, conditional on

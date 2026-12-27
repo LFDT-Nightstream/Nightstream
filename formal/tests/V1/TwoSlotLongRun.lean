@@ -18,9 +18,9 @@ assumption.
   time `P.time + n • c.time` that computes the last stage, with at most an `n * ε` share of
   failures.
 * `V1TwoSlotStepsAdditiveAssumption1`: the assumption gives `Assumption1` at the same error.
-* `V1TwoSlotStepsAdditiveKernel`: v1's key is wide enough that a hardwired kernel vector
-  satisfies the assumption with no error at every Module-SIS bound `β ≥ 1`, once the overhead pays
-  for writing that vector over each pending fold.
+* `V1TwoSlotStepsAdditiveKernel`: v1's key is wide enough that some vector is a break at every
+  Module-SIS bound `β ≥ 1`, and every break satisfies the assumption with no error once the
+  overhead pays for writing it over each pending fold.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotLongRun
@@ -104,32 +104,34 @@ theorem v1TwoSlotStepsAdditiveAssumption1 :
     fun _ _ _ _ _ _ _ _ _ _ _ _ fold => LaneTwoSlotIVC.assumption1_of_additive_fold fold⟩
 
 /-- The limit of the assumption at v1 with `K` children. v1's key has more Boolean inputs than
-commitments, so at every Module-SIS bound `β ≥ 1` some vector `v` is a break, and
-`two_slot_additive_fold_knowledge` holds with no error for every class and every overhead within
-which a machine writes `v` over each pending fold of a stage of the class. -/
+commitments, so at every Module-SIS bound `β ≥ 1` some vector is a break. Every break `v` gives
+`two_slot_additive_fold_knowledge` with no error for every class and every overhead within which
+a machine writes `v` over each pending fold of a stage of the class. -/
 def V1TwoSlotStepsAdditiveKernel (K : ℕ) (hK : K + 1 < 2 ^ 32) : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8)
     (circuits : Slots (LaneStepCircuit Q 64 6 19 ℓz 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC ℓz (2 ^ 19) 64)) (words : Slots (List ℕ)),
     let X := v1Steps h8 K hK seed circuits B lays words
     let lay := v1StepLayout h8 K hK seed circuits B lays words
-    ∀ (βf β : ℕ), 1 ≤ β → ∀ (wire : StageWire X.types) (inClass : MachineProfile → Prop)
-      (c : MachineProfile), ∃ v : X.shape.Break,
-        (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P →
-          stageAdmitted P wire st → stageAdmitted (P.plus c 1) wire
-            (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
-        X.two_slot_additive_fold_knowledge βf β lay wire inClass c 0
+    ∀ (βf β : ℕ), 1 ≤ β →
+      (∃ v : X.shape.Break, (X.relations βf β lay).breaks v) ∧
+        ∀ v : X.shape.Break, (X.relations βf β lay).breaks v →
+          ∀ (wire : StageWire X.types) (inClass : MachineProfile → Prop) (c : MachineProfile),
+            (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P →
+              stageAdmitted P wire st → stageAdmitted (P.plus c 1) wire
+                (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
+            X.two_slot_additive_fold_knowledge βf β lay wire inClass c 0
 
 theorem v1TwoSlotStepsAdditiveKernel :
     V1TwoSlotStepsAdditiveKernel 9 nine_children ∧ V1TwoSlotStepsAdditiveKernel 10 ten_children :=
-  ⟨fun h8 seed circuits B lays words βf β hβ wire inClass c =>
+  ⟨fun h8 seed circuits B lays words βf β hβ =>
       (v1Steps h8 9 nine_children seed circuits B lays words).additive_fold_of_kernel βf β
         (v1StepLayout h8 9 nine_children seed circuits B lays words) hβ
-        FixedSetupKernel.commitment_card_lt wire inClass c,
-    fun h8 seed circuits B lays words βf β hβ wire inClass c =>
+        FixedSetupKernel.commitment_card_lt,
+    fun h8 seed circuits B lays words βf β hβ =>
       (v1Steps h8 10 ten_children seed circuits B lays words).additive_fold_of_kernel βf β
         (v1StepLayout h8 10 ten_children seed circuits B lays words) hβ
-        FixedSetupKernel.commitment_card_lt wire inClass c⟩
+        FixedSetupKernel.commitment_card_lt⟩
 
 end ProtogaLattice.Tests.TwoSlotLongRun
 

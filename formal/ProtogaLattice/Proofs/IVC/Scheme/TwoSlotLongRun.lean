@@ -276,22 +276,24 @@ theorem opening_of_additive_fold {βf β : ℕ} {lay : ∀ kind, X.Layout kind}
   opening_of_additive wire fold small P allowed claim f accepted space time
 
 variable (X) in
-/-- The assumption holds with no error once the overhead pays for one hardwired kernel vector:
-for a key with more Boolean inputs than commitments and a Module-SIS bound `β ≥ 1`, some vector
-`v` gives it for every class and every overhead within which a machine writes `v` over each
-pending fold of a stage. So the assumption, like `Assumption1`, says nothing unless the overhead
-is below that vector's size. v1's key of `2^19` ring elements at rank `17` is that wide
-(`FixedSetupKernel.commitment_card_lt`). -/
+/-- The assumption holds with no error once the overhead pays for one hardwired kernel vector.
+For a key with more Boolean inputs than commitments and a Module-SIS bound `β ≥ 1`, some vector
+is a break. Every break `v` gives the assumption with error zero for every class and every
+overhead within which a machine writes `v` over each pending fold of a stage of the class. So
+the assumption, like `Assumption1`, says nothing unless the overhead is below that vector's size.
+Nothing here builds the machine that writes `v`: the premise on it stays a hypothesis. v1's key of
+`2^19` ring elements at rank `17` is that wide (`FixedSetupKernel.commitment_card_lt`). -/
 theorem additive_fold_of_kernel (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (hβ : 1 ≤ β)
-    (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool))
-    (wire : StageWire X.types) (inClass : MachineProfile → Prop) (c : MachineProfile) :
-    ∃ v : X.shape.Break,
-      (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P →
-        stageAdmitted P wire st → stageAdmitted (P.plus c 1) wire
-          (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
-      X.two_slot_additive_fold_knowledge βf β lay wire inClass c 0 := by
-  obtain ⟨v, broken⟩ := X.exists_break βf β lay hβ wide
-  exact ⟨v, fun report => additive_of_break_report wire broken report⟩
+    (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool)) :
+    (∃ v : X.shape.Break, (X.relations βf β lay).breaks v) ∧
+      ∀ v : X.shape.Break, (X.relations βf β lay).breaks v →
+        ∀ (wire : StageWire X.types) (inClass : MachineProfile → Prop) (c : MachineProfile),
+          (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P →
+            stageAdmitted P wire st → stageAdmitted (P.plus c 1) wire
+              (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
+          X.two_slot_additive_fold_knowledge βf β lay wire inClass c 0 :=
+  ⟨X.exists_break βf β lay hβ wide,
+    fun _ broken wire _ _ report => additive_of_break_report wire broken report⟩
 
 /-- Knowledge soundness of the two-slot IVC over the steps on the lane cube for claims of at most
 `n` steps at any `n`, from `two_slot_additive_fold_knowledge` in place of `Assumption1` and both

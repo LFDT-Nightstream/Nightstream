@@ -5,8 +5,7 @@ import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
-import tests.Whiteout.NativePacking
-import tests.Whiteout.NativeRecovery
+import tests.Whiteout.NativeExecution
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 
@@ -284,15 +283,19 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.Fold.decoded
 #audit_axioms Whiteout.Native.Fold.reverse
 #audit_axioms Whiteout.Native.Hint.advance_decode
+#audit_axioms Whiteout.Native.Layer.source_zero
 #audit_axioms Whiteout.Native.Linear.bad_density
 #audit_axioms Whiteout.Native.Linear.bad_iff
 #audit_axioms Whiteout.Native.Linear.complete
 #audit_axioms Whiteout.Native.Linear.recover
 #audit_axioms Whiteout.Native.Linear.response_eq
 #audit_axioms Whiteout.Native.Linear.unique
+#audit_axioms Whiteout.Native.Link.back
 #audit_axioms Whiteout.Native.Packing.total
 #audit_axioms Whiteout.Native.Packing.transpose_read
+#audit_axioms Whiteout.Native.Path.opening
 #audit_axioms Whiteout.Native.Prefix.cut_match
+#audit_axioms Whiteout.Native.Response.accepted
 #audit_axioms Whiteout.Native.Stage.decode_range
 #audit_axioms Whiteout.Native.Stage.decode_w
 #audit_axioms Whiteout.Native.Stage.holds
@@ -301,6 +304,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.affine_ct
 #audit_axioms Whiteout.Native.aggregate_complete
 #audit_axioms Whiteout.Native.aggregate_ct
+#audit_axioms Whiteout.Native.aligned_packet
 #audit_axioms Whiteout.Native.aligned_weight
 #audit_axioms Whiteout.Native.app_inputs
 #audit_axioms Whiteout.Native.app_length
@@ -321,6 +325,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.constant_apply
 #audit_axioms Whiteout.Native.constant_value
 #audit_axioms Whiteout.Native.coord_mul private_in tests.Whiteout.NativeBase
+#audit_axioms Whiteout.Native.correspondence
 #audit_axioms Whiteout.Native.ct_axis
 #audit_axioms Whiteout.Native.ct_dot
 #audit_axioms Whiteout.Native.ct_scalar
@@ -330,8 +335,11 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.digit_eq
 #audit_axioms Whiteout.Native.endpoint_pad
 #audit_axioms Whiteout.Native.exceptional_iff
+#audit_axioms Whiteout.Native.execution
 #audit_axioms Whiteout.Native.extract
 #audit_axioms Whiteout.Native.finish_decode
+#audit_axioms Whiteout.Native.group_injective
+#audit_axioms Whiteout.Native.header_length
 #audit_axioms Whiteout.Native.left_operands private_in tests.Whiteout.NativeLayout
 #audit_axioms Whiteout.Native.linear_value
 #audit_axioms Whiteout.Native.masked_decode
@@ -339,12 +347,15 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.operand_index
 #audit_axioms Whiteout.Native.packed_coeff
 #audit_axioms Whiteout.Native.packed_location
+#audit_axioms Whiteout.Native.packet_bound
 #audit_axioms Whiteout.Native.product_apply
 #audit_axioms Whiteout.Native.product_ct
 #audit_axioms Whiteout.Native.product_value
 #audit_axioms Whiteout.Native.project_ext
 #audit_axioms Whiteout.Native.regular_ct
 #audit_axioms Whiteout.Native.regular_location
+#audit_axioms Whiteout.Native.response_column
+#audit_axioms Whiteout.Native.response_digit
 #audit_axioms Whiteout.Native.rows_ok
 #audit_axioms Whiteout.Native.scalar_block
 #audit_axioms Whiteout.Native.scalar_from_rows
@@ -359,10 +370,12 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.transfer
 #audit_axioms Whiteout.Native.twist_sum
 #audit_axioms Whiteout.Native.unique_density
+#audit_axioms Whiteout.Native.unique_source
 #audit_axioms Whiteout.Native.unit_apply
 #audit_axioms Whiteout.Native.value_add
 #audit_axioms Whiteout.Native.value_scale
 #audit_axioms Whiteout.Native.value_sub
+#audit_axioms Whiteout.Native.vector_unique
 #audit_axioms Whiteout.Native.weight_bit
 #audit_axioms Whiteout.Native.weight_zero
 #audit_axioms Whiteout.OpenDraw.length

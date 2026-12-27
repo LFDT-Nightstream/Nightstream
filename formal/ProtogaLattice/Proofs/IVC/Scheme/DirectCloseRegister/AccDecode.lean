@@ -125,7 +125,7 @@ first table `first`; the lane's root, `µ` and `x` of a kind with an accumulator
 its instance; the step count is positive and below `q` and the depths are within the cap; and
 every slot whose gate holds `1` satisfies its kind's system. Then the statement, the first
 table and the decoded main table have `LaneChecked`. -/
-theorem accChecked {E : Type}
+theorem accChecked [CloseMode Z.acc] {E : Type}
     (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) (W : ℕ → ZMod Q)
     (hcap : cap ≤ (rStepIVC X h8 G 𝐓 Ms lays words).cap)
     (opens : CloseCellsOpen G Ms lays words Z S hold cap pq P env)
@@ -182,12 +182,20 @@ theorem accChecked {E : Type}
     exact (List.length_map (f := Prod.fst)).symm.trans
       (congrArg List.length (map_registerPending Z cap pq base stride env W kind))
 
+/-- **What the register binds of the paths, in the lane's mode**: `PathsOpenAt` on Poseidon2 in
+the deployed mode, and `PathsShapedAt` in the ideal mode, whose lane holds no hash of a tree. -/
+@[reducible] def AccPathsBound [mode : CloseMode Z.acc] {E : Type}
+    (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (T : (𝐑).CloseTranscript Ds E) : Prop :=
+  match mode.hashed with
+  | true => PathsOpenAt (Duplex.poseidonZ Q) pl T
+  | false => PathsShapedAt pl T
+
 /-- **Binding of the paths.** The closing lane's checks hold of the lane's columns at public
 inputs whose positions are `pl`; each query's position cell holds its position's number; and
 the lane's root of a kind with an accumulator is its instance's. Then each accumulator's
 decoded paths have the tree's height, open the decoded symbols' leaves under the accumulator's
 root on Poseidon2, and run to the positions `pl`. -/
-theorem accPathsOpen {E : Type} (hc : TowerCoords Z)
+theorem accPathsOpen [mode : CloseMode Z.acc] {E : Type} (hc : TowerCoords Z)
     (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) (W : ℕ → ZMod Q)
     (opens : CloseCellsOpen G Ms lays words Z S hold cap pq P env)
@@ -197,14 +205,25 @@ theorem accPathsOpen {E : Type} (hc : TowerCoords Z)
     (first : ∀ kind, Option ((𝐑).Acc kind × (Fin (2 ^ ℓz) → Fq4 Q r) × (Fin (2 ^ ℓz) → Fq4 Q r)))
     (roots : ∀ kind f, first kind = some f → 𝐂.rootAt env kind = f.1.root)
     (steps : ℕ) (z0 zn : (𝐑).types.State) (depths : Slots ℕ) (point : Fin ℓz → E) (batch : E) :
-    PathsOpenAt (Duplex.poseidonZ Q) pl (⟨⟨steps, z0, zn, first⟩, point,
+    AccPathsBound G Ms lays words Z S hold Ds pl (⟨⟨steps, z0, zn, first⟩, point,
       accBody G Ms lays words Z S hold cap pq Ds hq base stride pbase depths env W,
       batch⟩ : (𝐑).CloseTranscript Ds E) := by
-  intro kind a w c entry
-  have path : ∀ j, accPath X h8 Z cap pq Ds hq pbase env kind j =
-      closePath X h8 Z cap pq env kind (Fin.cast (hq kind) j) (pl kind j) := fun j => by
+  have path : ∀ kind j, accPath X h8 Z cap pq Ds hq pbase env kind j =
+      closePath X h8 Z cap pq env kind (Fin.cast (hq kind) j) (pl kind j) := fun kind j => by
     unfold accPath
     rw [cells kind j]
+  have length : ∀ kind j,
+      (accPath X h8 Z cap pq Ds hq pbase env kind j).length = Z.accHeight := fun kind j => by
+    rw [path kind j]
+    exact closePath_length (X := X) (h8 := h8) Z cap pq hleaves env kind _ _
+  have run : ∀ kind j, (accPath X h8 Z cap pq Ds hq pbase env kind j).map Prod.fst =
+      digits Z.acc.arity Z.accHeight (binEquiv ν (pl kind j)) := fun kind j => by
+    rw [path kind j]
+    exact closePath_digits (X := X) (h8 := h8) Z cap pq hleaves env kind _ _
+  obtain ⟨_ | _⟩ := mode
+  · exact fun kind a w c _ => ⟨length kind, run kind⟩
+  intro kind a w c entry
+  have path := path kind
   refine ⟨fun j => ?_, fun j => ?_, fun j => ?_⟩
   · have length := closePath_length (X := X) (h8 := h8) Z cap pq hleaves env kind (Fin.cast (hq kind) j) (pl kind j)
     rw [← path j] at length

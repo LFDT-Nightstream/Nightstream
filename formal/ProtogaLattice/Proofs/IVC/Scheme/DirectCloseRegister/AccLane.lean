@@ -273,7 +273,8 @@ variable (hT : 0 < Z.acc.arity) (hT2 : 2 * Z.acc.arity ≤ Q)
 
 /-- **The closing lane of a view**, column `c` at the cell `c` of the packed table, with the
 rows `accRows`. -/
-def accLane (a fbase pbase : ℕ) (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) : RowLane Q :=
+def accLane [mode : CloseMode Z.acc]
+    (a fbase pbase : ℕ) (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) : RowLane Q :=
   ⟨closeRows (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key
       (accPublic G Ms lays words Z S hold pq Ds hq V) ++
     accRows G Ms lays words Z S hold cap pq Ds hq a fbase pbase V, id⟩
@@ -323,7 +324,7 @@ noncomputable def accJoint (a fbase : ℕ) (g : Fq4 Q r) (V : (𝐑).CompactView
 
 /-- **The batch of a view**: the kinds' shared step lanes, the closing lane with the clear
 check, and the member of linear claims. -/
-noncomputable def accBatch (a fbase pbase base index : ℕ)
+noncomputable def accBatch [mode : CloseMode Z.acc] (a fbase pbase base index : ℕ)
     (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) : DirectBatch 𝐄 8 4 :=
   AccRegister.batch (fun kind => (𝐗).cs kind) (fun _ => cap + 1)
     (stepRead X h8 Z cap pq base 2)
@@ -331,7 +332,7 @@ noncomputable def accBatch (a fbase pbase base index : ℕ)
     (RegisterClear G Ms lays words Z S hold Ds V)
 
 /-- **The weights of the batch of a view.** -/
-noncomputable def accWeights (a fbase pbase base : ℕ) (g : Fq4 Q r)
+noncomputable def accWeights [mode : CloseMode Z.acc] (a fbase pbase base : ℕ) (g : Fq4 Q r)
     (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) : Fin 8 → Fin 4 → ℕ → ℕ → 𝐄 :=
   AccRegister.weights (fun kind => (𝐗).cs kind) (fun _ => cap + 1)
     (stepRead X h8 Z cap pq base 2)
@@ -350,7 +351,7 @@ table's cells from `fbase`, the positions' cells from `pbase`, the step slots fr
 * `joint`: the batch has the two rows of the linear claims.
 * `places`, `depth`: the lane's places are within the scheme's cap, which is below `q`.
 * `digest`: a root is within its block of the first table. -/
-structure AccSizes (a wVars fbase pbase base index : ℕ) : Prop where
+structure AccSizes [mode : CloseMode Z.acc] (a wVars fbase pbase base index : ℕ) : Prop where
   inputs : 𝐖 ≤ 2 ^ wVars
   positions : pbase + 2 * pq ≤ 2 ^ wVars
   first : fbase + firstWidth ℓz a ≤ 2 ^ wVars
@@ -370,7 +371,7 @@ variable {cap pq Ds hq} {hT hT2}
 member `2` vanish on a table of cells of `ℤ_q`, at a view with the clear check, the closing
 lane's checks hold of the values in the table's cells (`CloseCellsOpen`), and every row of
 `accRows` holds. -/
-theorem accLane_cells {a wVars fbase pbase base index : ℕ}
+theorem accLane_cells [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -428,7 +429,8 @@ theorem cellK_leaf {wVars : ℕ} (inputs : 𝐖 ≤ 2 ^ wVars) (W : ℕ → ZMod
 message's elsewhere, clears the batch of a view whose accumulators are those of the first
 table, and every kind with an accumulator is hosted. Then the first table and the main table
 that the cells decode to have `LaneChecked`, each accumulator's paths open its root on
-Poseidon2 at the view's positions (`PathsOpenAt`), and the check on each accumulator's two
+Poseidon2 at the view's positions (`PathsOpenAt`, or their shape alone in the ideal mode:
+`AccPathsBound`), and the check on each accumulator's two
 tables holds (`JointAcceptedAt`).
 
 The clear check gives the step count and the depths. The closing lane gives `CloseCellsOpen`
@@ -438,7 +440,7 @@ and a position row makes the decoded path the lane's path to the drawn position.
 shared step lane gives the system of every slot whose gate holds `1`. The member of linear
 claims gives both coordinates of the check on the two tables, on the first table's cells and
 the lane's leaves. -/
-theorem acc_binds {a wVars fbase pbase base index : ℕ}
+theorem acc_binds [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -474,7 +476,7 @@ theorem acc_binds {a wVars fbase pbase base index : ℕ}
         accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase V.shown
           (tableEnv wVars (accTable a fbase first W)) (accTable a fbase first W),
         V.batch⟩ : (𝐑).CloseTranscript Ds 𝐄) ∧
-      PathsOpenAt (Duplex.poseidonZ Q) V.places (⟨⟨V.steps, V.z0, V.zn, first⟩, V.point,
+      AccPathsBound G Ms lays words Z S hold Ds V.places (⟨⟨V.steps, V.z0, V.zn, first⟩, V.point,
         accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase V.shown
           (tableEnv wVars (accTable a fbase first W)) (accTable a fbase first W),
         V.batch⟩ : (𝐑).CloseTranscript Ds 𝐄) ∧

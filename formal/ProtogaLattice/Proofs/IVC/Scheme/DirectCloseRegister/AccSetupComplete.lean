@@ -86,7 +86,7 @@ local notation "𝐄" => Fq2 Q r
 variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Q}
 
 /-- **The setup's encodings lose nothing.** -/
-theorem accSetup_lossless {a wVars fbase pbase base index : ℕ}
+theorem accSetup_lossless [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)

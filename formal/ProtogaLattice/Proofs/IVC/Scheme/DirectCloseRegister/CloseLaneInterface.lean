@@ -234,7 +234,8 @@ the public inputs `P`.
   it when `liveAt kind j` is `1`.
 * `leaves`: each query's leaf `leafAt` opens the root `rootAt` of its kind's accumulator along
   a path of the tree's height to the drawn position. The joint claim binds its symbols to
-  these leaves.
+  these leaves. In the ideal mode the path has the height and the position, and the lane says
+  nothing of its hashes.
 * `output`: for a step count and depths below `q`, the hash `hashAt` is the scheme's state
   hash of the key, the public step count, `z_0` and `z_n`, and a running instance with the
   public depths and the side state `sideAt`. The last step's public input carries it as its
@@ -246,7 +247,7 @@ the public inputs `P`.
   `1` for the kind that the schedule says ran last and `0` for the other, and the output half
   of that kind's `lastPubAt` is the hash `hashAt`. The place `cap` of a kind's shared step lane
   is gated by `lastAt kind` and reads its public input at `lastPub kind`. -/
-structure CloseLaneExposes {cap pq : ℕ}
+structure CloseLaneExposes [mode : CloseMode Z.acc] {cap pq : ℕ}
     (cells : CloseCells cap pq Z.acc.digest Z.acc.width)
     (Holds : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq → Env Q → Prop) : Prop where
   pending : ∀ P env, Holds P env → ∀ kind,
@@ -256,8 +257,8 @@ structure CloseLaneExposes {cap pq : ℕ}
   leaves : ∀ P env, Holds P env → ∀ kind k,
     ∃ path : List (Step Z.acc.Digest Z.acc.arity), path.length = Z.accHeight ∧
       path.map Prod.fst = digits Z.acc.arity Z.accHeight (binEquiv ν (P.places kind k)) ∧
-      Z.acc.VerifiesOn (Duplex.poseidonZ Q) (cells.rootAt env kind) (cells.leafAt env kind k)
-        path
+      CloseMode.Hashed Z.acc (Z.acc.VerifiesOn (Duplex.poseidonZ Q) (cells.rootAt env kind)
+        (cells.leafAt env kind k) path)
   output : ∀ P env, P.steps < Q → (∀ slot, P.depths.get slot < Q) → Holds P env →
     ∃ U : 𝐑.types.Running, U.1.schedule.depths = P.depths ∧
       U.2 = sideState (cells.sideAt env .light) (cells.sideAt env .refresh) ∧

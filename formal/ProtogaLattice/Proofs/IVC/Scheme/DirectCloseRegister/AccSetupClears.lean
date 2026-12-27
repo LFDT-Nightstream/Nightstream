@@ -188,7 +188,7 @@ first table's cells, and no term of a kind's CCS is empty. Then some main table 
 with `accTable a fbase first W` outside the closing lane's own columns clears the batch of the
 view at every batching challenge at which each accumulator's two tables, with the symbols on
 the lane's leaves, pass the check `jointAccepts`. -/
-theorem acc_clears {a wVars fbase pbase base index : ℕ}
+theorem acc_clears [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -461,7 +461,7 @@ positions and any two challenges, a table as in `acc_clears` at that view, in wh
 hosted accumulator's two tables with the symbols on the lane's leaves have the claim
 `JointClaim`, is completed to a main message that clears the batch of the setup at every
 batching challenge. -/
-theorem accSetup_clears {a wVars fbase pbase base index : ℕ}
+theorem accSetup_clears [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)

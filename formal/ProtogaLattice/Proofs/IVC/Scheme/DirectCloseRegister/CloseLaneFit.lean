@@ -41,7 +41,7 @@ variable {r : ℕ} [Fact (NonSquare Q r)] {M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : �
 omit [Fact (NonSquare Q r)] in
 /-- **The closing lane of the register takes the closing lane's columns and eleven rows more**,
 from any start and at any public inputs. -/
-theorem closeRegisterFC_sized :
+theorem closeRegisterFC_sized [CloseMode T] :
     (closeRegisterFC (cap := cap) (h := h) X C T hT hT2 key P).Sized
       (closeLaneWidth T 64 κ ℓ₀ ℓ₁ 4 ℓ₂ t X.zw X.w cap (4 + 4) m' (4 + 4) ν h tq)
       (closeLaneHeight T 64 κ ℓ₀ ℓ₁ 4 ℓ₂ t X.zw X.w cap (4 + 4) m' (4 + 4) ν h tq + 11) := by
@@ -67,14 +67,14 @@ theorem closeRegisterFC_sized :
 
 omit [Fact (NonSquare Q r)] in
 /-- **The lane's rows.** -/
-theorem closeRows_length :
+theorem closeRows_length [CloseMode T] :
     (closeRows (cap := cap) (h := h) X C T hT hT2 key P).length =
       closeLaneHeight T 64 κ ℓ₀ ℓ₁ 4 ℓ₂ t X.zw X.w cap (4 + 4) m' (4 + 4) ν h tq + 11 :=
   (closeRegisterFC_sized X C T hT hT2 key P).rows _
 
 omit [Fact (NonSquare Q r)] in
 /-- **The lane's own columns.** -/
-theorem closeWidth_eq :
+theorem closeWidth_eq [CloseMode T] :
     closeWidth (cap := cap) (h := h) X C T hT hT2 key P =
       closeLaneWidth T 64 κ ℓ₀ ℓ₁ 4 ℓ₂ t X.zw X.w cap (4 + 4) m' (4 + 4) ν h tq :=
   (closeRegisterFC_sized X C T hT hT2 key P).width _
@@ -129,6 +129,36 @@ theorem closeRegister_fits (hzw : X.zw = 4) (hXw : X.w = 4) (ha : T.arity = 3)
       129 * 2 ^ 21 + (closeInputWidth r 17 6 20 3 1 T X.w 64 16 134 +
         closeWidth (cap := 64) (h := 16) X C T hT hT2 key P) + 2 * 2 ^ 24 ≤ 2 ^ 29 := by
   obtain ⟨inputs, own, rows⟩ := closeRegister_r_134 X C T hT hT2 key P hzw hXw ha hw hd
+  rw [inputs, own, rows]
+  norm_num
+
+omit [Fact (NonSquare Q r)] in
+/-- **The ideal closing lane of the register at variant R's sizes**, with 134 positions a kind
+and at any public inputs: 57,768 input columns, 126,024 of its own and 131,018 rows. -/
+theorem closeRegister_ideal_r_134 (hzw : X.zw = 4) (hXw : X.w = 4) (ha : T.arity = 3)
+    (hw : T.width = 4) (hd : T.digest = 4) :
+    closeInputWidth r 17 6 20 3 1 T X.w 64 16 134 = 57768 ∧
+      closeWidth (mode := .ideal) (cap := 64) (h := 16) X C T hT hT2 key P = 126024 ∧
+      (closeRows (mode := .ideal) (cap := 64) (h := 16) X C T hT hT2 key P).length =
+        131018 := by
+  obtain ⟨width, height, -⟩ := closeLane_ideal_r_134 T ha hd
+  rw [closeWidth_eq, closeRows_length, hzw, hXw, width, height]
+  exact ⟨closeInputWidth_r r T ha hw hd, rfl, rfl⟩
+
+omit [Fact (NonSquare Q r)] in
+/-- **The ideal lane fits the part of the main table that the deployed lane has.** Its
+columns, 183,792 cells, and its rows are below `2^20`. -/
+theorem closeRegister_ideal_fits (hzw : X.zw = 4) (hXw : X.w = 4) (ha : T.arity = 3)
+    (hw : T.width = 4) (hd : T.digest = 4) :
+    closeInputWidth r 17 6 20 3 1 T X.w 64 16 134 +
+        closeWidth (mode := .ideal) (cap := 64) (h := 16) X C T hT hT2 key P = 183792 ∧
+      183792 ≤ 2 ^ 20 ∧
+      (closeRows (mode := .ideal) (cap := 64) (h := 16) X C T hT hT2 key P).length ≤ 2 ^ 20 ∧
+      129 * 2 ^ 21 + (closeInputWidth r 17 6 20 3 1 T X.w 64 16 134 +
+        closeWidth (mode := .ideal) (cap := 64) (h := 16) X C T hT hT2 key P) + 2 * 2 ^ 24 ≤
+          2 ^ 29 := by
+  obtain ⟨inputs, own, rows⟩ :=
+    closeRegister_ideal_r_134 X C T hT hT2 key P hzw hXw ha hw hd
   rw [inputs, own, rows]
   norm_num
 

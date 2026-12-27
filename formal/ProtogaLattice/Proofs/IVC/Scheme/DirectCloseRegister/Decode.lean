@@ -164,7 +164,7 @@ the cap; every place whose bit is `1` satisfies its kind's system at the public 
 cells, with the witness that its slot reads; and so does the last step's slot of a kind whose
 bit of the last step is `1`. Then the statement and the decoded main table have
 `LaneChecked`. -/
-theorem registerChecked {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4)
+theorem registerChecked [CloseMode Z.acc] {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4)
     (base stride : ℕ)
     (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) (W : ℕ → ZMod Q)
     (hcap : cap ≤ (rStepIVC X h8 G 𝐓 Ms lays words).cap)

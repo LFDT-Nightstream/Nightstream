@@ -290,7 +290,8 @@ variable (hT : 0 < T.arity) (hT2 : 2 * T.arity ≤ Q)
 
 /-- **The closing lane with the two rows**: `closeLaneFC` on `closeInputs`, then for each kind
 the row that a kind with no accumulator among the public inputs has the flag `0`. -/
-def closeShownFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
+def closeShownFC [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
     FormalCircuit Q Unit :=
   (closeLaneFC X C T hT hT2 (closeInputs (cap := cap) (h := h) X T key P)).andThen fun _ =>
   (condEqCircuit (Lin.ofConst (closeAbsent X P .light))
@@ -301,7 +302,8 @@ def closeShownFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw
 
 /-- **What the closing lane with the two rows checks**: `CloseIn.Opens` of its inputs, and a
 kind with no accumulator among the public inputs has the flag `0` in its side state. -/
-def CloseShownOpens (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
+def CloseShownOpens [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
     (env : Env Q) : Prop :=
   (closeInputs (cap := cap) (h := h) X T key P).Opens C env ∧
     ∀ kind, P.shown kind = none →
@@ -339,7 +341,8 @@ theorem closePresence_iff (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 
 omit [Fact (NonSquare Q r)] in
 /-- **The closing lane with the two rows holds exactly of `CloseShownOpens`**, from the first
 column past its inputs. -/
-theorem closeShownFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeShownFC_check [CloseMode T]
+    (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
     (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
     Check (closeShownFC (cap := cap) (h := h) X C T hT hT2 key P)
@@ -475,13 +478,15 @@ theorem closeLastFC_check :
 
 /-- **The closing lane of the register**: the closing lane with the two rows of a kind with no
 accumulator, then the rows of the last step. -/
-def closeRegisterFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
+def closeRegisterFC [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
     FormalCircuit Q Unit :=
   (closeShownFC (cap := cap) (h := h) X C T hT hT2 key P).andThen fun _ =>
     closeLastFC (cap := cap) (h := h) (tq := tq) X T
 
 /-- **What the closing lane of the register checks**: `CloseShownOpens` and `CloseLastOpens`. -/
-def CloseRegisterOpens (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
+def CloseRegisterOpens [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
     (env : Env Q) : Prop :=
   CloseShownOpens (cap := cap) (h := h) X C T key P env ∧
     CloseLastOpens (cap := cap) (h := h) (tq := tq) X T env
@@ -489,7 +494,8 @@ def CloseRegisterOpens (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r
 omit [Fact (NonSquare Q r)] in
 /-- **The closing lane of the register holds exactly of `CloseRegisterOpens`**, from the first
 column past its inputs. -/
-theorem closeRegisterFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeRegisterFC_check [CloseMode T]
+    (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
     (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
     Check (closeRegisterFC (cap := cap) (h := h) X C T hT hT2 key P)
@@ -502,25 +508,29 @@ theorem closeRegisterFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ 
 
 /-- **The closing lane's rows** at the public inputs `P`, from the first column past the
 inputs. -/
-def closeRows (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
+def closeRows [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
     List (Row Q) :=
   rows ((closeRegisterFC (cap := cap) (h := h) X C T hT hT2 key P).main.ops
     (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq))
 
 /-- The number of the lane's own columns. -/
-def closeWidth (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) : ℕ :=
+def closeWidth [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) : ℕ :=
   width ((closeRegisterFC (cap := cap) (h := h) X C T hT hT2 key P).main.ops
     (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq))
 
 /-- **The closing lane as a lane of the batch**: its rows, with column `c` in the cell
 `addr c` of the packed table. -/
-def closeLane (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
+def closeLane [mode : CloseMode T]
+    (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
     (addr : ℕ → ℕ) : RowLane Q :=
   ⟨closeRows (cap := cap) (h := h) X C T hT hT2 key P, addr⟩
 
 omit [Fact (NonSquare Q r)] in
 /-- **The rows give what the lane checks.** -/
-theorem closeRows_sound (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeRows_sound [CloseMode T]
+    (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
     (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) {env : Env Q}
     (hold : RowsHold env (closeRows (cap := cap) (h := h) X C T hT hT2 key P)) :
@@ -533,7 +543,7 @@ is the row polynomial, and its known parts and weights are the lane's at the pub
 When the member's residuals vanish on the packed table `W`, the values in the lane's cells
 open: `CloseIn.Opens` holds of the table's assignment, and a kind with no accumulator among the
 public inputs has the flag `0`. -/
-theorem closeLane_binds {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : ℕ}
+theorem closeLane_binds [CloseMode T] {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : ℕ}
     (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
     (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) (addr : ℕ → ℕ) (B : DirectBatch E k eqs)
@@ -558,7 +568,7 @@ omit [Fact (NonSquare Q r)] in
 in the cells of the input columns open. Then some table makes every residual of the member
 vanish, agrees with the first on every cell that is not one of the lane's own columns', and
 holds the same values on the input columns. -/
-theorem closeLane_complete {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : ℕ}
+theorem closeLane_complete [CloseMode T] {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : ℕ}
     (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
     (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) (addr : ℕ → ℕ) (B : DirectBatch E k eqs)

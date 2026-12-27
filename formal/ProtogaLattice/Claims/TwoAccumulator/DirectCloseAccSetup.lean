@@ -36,12 +36,13 @@ variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Params.v1Modulus}
 table of cells of `ℤ_q`, the first table's cells from `fbase` and the main message's elsewhere,
 clears the batch of a view whose accumulators are those of the first table, each of a hosted
 kind. Then the two tables that the cells decode to have `LaneChecked`, each accumulator's paths
-open its root on Poseidon2 at the view's positions (`PathsOpenAt`), and the check on each
+open its root on Poseidon2 at the view's positions (`PathsOpenAt`; in the ideal mode of the
+lane their shape alone, `AccPathsBound`), and the check on each
 accumulator's two tables holds (`JointAcceptedAt`). The batch is the kinds' shared step lanes,
 the closing lane with its openings and the rows that tie it to the first table and to the
 drawn positions, the clear check, and the linear claims of the check on the two tables. It is
 the field `binds` of the setup `accSetup`. -/
-theorem direct_close_acc_register_binds {a wVars fbase pbase base index : ℕ}
+theorem direct_close_acc_register_binds [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -77,7 +78,7 @@ theorem direct_close_acc_register_binds {a wVars fbase pbase base index : ℕ}
         accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase V.shown
           (tableEnv wVars (accTable a fbase first W)) (accTable a fbase first W),
         V.batch⟩ : (rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).CloseTranscript Ds (Fq2 Params.v1Modulus r)) ∧
-      PathsOpenAt (Duplex.poseidonZ Params.v1Modulus) V.places (⟨⟨V.steps, V.z0, V.zn, first⟩, V.point,
+      AccPathsBound G Ms lays words Z S hold Ds V.places (⟨⟨V.steps, V.z0, V.zn, first⟩, V.point,
         accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase V.shown
           (tableEnv wVars (accTable a fbase first W)) (accTable a fbase first W),
         V.batch⟩ : (rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).CloseTranscript Ds (Fq2 Params.v1Modulus r)) ∧
@@ -94,7 +95,7 @@ positions with the symbols in the lane's leaf cells, at a first message with the
 is completed on the closing lane's own columns alone to a main message that clears the batch
 of the setup at every batching challenge. That a run of variant R gives such a table is not
 proved. -/
-theorem direct_close_acc_register_clears {a wVars fbase pbase base index : ℕ}
+theorem direct_close_acc_register_clears [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -146,7 +147,7 @@ theorem direct_close_acc_register_clears {a wVars fbase pbase base index : ℕ}
 message of 8 elements for each true round polynomial, every coefficient but the linear one,
 which the verifier derives from the running claim, and the named message holds the true named
 values. -/
-theorem direct_close_acc_setup_lossless {a wVars fbase pbase base index : ℕ}
+theorem direct_close_acc_setup_lossless [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)

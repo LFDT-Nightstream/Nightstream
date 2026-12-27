@@ -48,7 +48,7 @@ batching challenge, with true bundled claims, and the clear claim of the transcr
 claim with the honest paths at the drawn positions and each step's witness as its slot reads
 it. A kind with no accumulator has the tree of the zero word in its columns, with the honest
 paths in it. The claim's own paths are not read. No table is among the hypotheses. -/
-theorem direct_close_acc_honest_clears {a wVars fbase pbase base index : ℕ}
+theorem direct_close_acc_honest_clears [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -92,7 +92,7 @@ its slot reads it, the declared words are the codewords of the accumulators' mes
 clear claim has the relaxed final predicate `DirectCloseRelaxed` at the drawn elements, and
 the transcript is spot-checked: the declared word is the codeword itself, so no drawn position
 is asked to differ. -/
-theorem direct_close_acc_setup_complete [DecidableEq (Fq4 Params.v1Modulus r)] {a wVars fbase pbase base index : ℕ}
+theorem direct_close_acc_setup_complete [CloseMode Z.acc] [DecidableEq (Fq4 Params.v1Modulus r)] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)

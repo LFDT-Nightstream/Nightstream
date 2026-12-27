@@ -241,7 +241,7 @@ variable (hT : 0 < Z.acc.arity) (hT2 : 2 * Z.acc.arity ≤ Q)
 
 /-- **The forms of a view at a point**: for the lanes of the batch's members the extension of
 the lane's weights, and for the lanes `4` to `7` the coordinates of each kind's matrices. -/
-noncomputable def accForms (a fbase pbase base : ℕ) (g : Fq4 Q r)
+noncomputable def accForms [mode : CloseMode Z.acc] (a fbase pbase base : ℕ) (g : Fq4 Q r)
     (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) (point : List 𝐄) : Fin 8 → Fin 4 → ℕ → 𝐄 :=
   ![fun e x => mle point fun i =>
       accWeights G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base g V 0 e i x,
@@ -256,7 +256,7 @@ noncomputable def accForms (a fbase pbase base : ℕ) (g : Fq4 Q r)
     fun l x => bundleForm G Ms lays words Z S hold Ds a fbase V .refresh 0 l point x,
     fun l x => bundleForm G Ms lays words Z S hold Ds a fbase V .refresh 1 l point x]
 
-theorem accForms_run (a fbase pbase base index : ℕ) (g : Fq4 Q r)
+theorem accForms_run [CloseMode Z.acc] (a fbase pbase base index : ℕ) (g : Fq4 Q r)
     (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) (point : List 𝐄)
     (j : Fin (accBatch G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base index
       V).members) (e : Fin 4) (x : ℕ) :
@@ -270,7 +270,7 @@ theorem accForms_run (a fbase pbase base index : ℕ) (g : Fq4 Q r)
   change Fin 4 at j
   fin_cases j <;> rfl
 
-theorem accForms_bundle (a fbase pbase base : ℕ) (g : Fq4 Q r)
+theorem accForms_bundle [CloseMode Z.acc] (a fbase pbase base : ℕ) (g : Fq4 Q r)
     (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) (point : List 𝐄) (kind : CircuitKind) (e : Fin 2)
     (l : Fin 4) (x : ℕ) :
     accForms G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base g V point
@@ -343,7 +343,7 @@ variable {cap pq Ds hq} {hT hT2}
 
 /-- **The bundled sum's end is `accBundleEnd` of the table's named values**, for a hosted kind
 whose accumulator is the first table's. -/
-theorem accBundleEnd_eq {a wVars fbase pbase base : ℕ}
+theorem accBundleEnd_eq [CloseMode Z.acc] {a wVars fbase pbase base : ℕ}
     (inFirst : fbase + firstWidth ℓz a ≤ 2 ^ wVars) (g : Fq4 Q r)
     (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄)
     (first : CircuitKind → Option (AccEntry r Z.acc.digest (ℓ₀ + ℓ₁) ν ℓz))
@@ -418,15 +418,17 @@ coordinates of each matrix of its bundled sum. `bundle_end` is `accBundleEnd_eq`
 is `acc_binds`.
 
 The closing lane's rows check each accumulator's paths on Poseidon2, so the setup is on that
-permutation alone. -/
-noncomputable def accSetup {a wVars fbase pbase base index : ℕ}
+permutation alone. In the ideal mode the lane has no such row, the register binds the paths'
+shape alone (`AccPathsBound`), and the permutation is read by no field: `accSetupIdeal`. -/
+noncomputable def accSetup [mode : CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
     (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
     (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (two : (2 : 𝐄) ≠ 0) :
-    (𝐑).DirectCloseCoin Ds (Slots ℕ) (Duplex.poseidonZ Q) 𝐄 where
+    (𝐑).DirectCloseCoin Ds (Slots ℕ) (Duplex.poseidonZ Q) 𝐄
+      (AccPathsBound G Ms lays words Z S hold Ds) where
   First := ℕ × (𝐑).types.State × (𝐑).types.State ×
     (CircuitKind → Option (AccEntry r Z.acc.digest (ℓ₀ + ℓ₁) ν ℓz)) ×
     (CircuitKind → (Fin ν → Bool) → Fq4 Q r)
@@ -486,5 +488,22 @@ noncomputable def accSetup {a wVars fbase pbase base index : ℕ}
     acc_binds G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS g
       (CompactView.at pl ⟨f.1, f.2.1, f.2.2.1, hostedFirst a f.2.2.2.1⟩ m.1 point batch')
       (hostedFirst a f.2.2.2.1) (fun _ => rfl) (hostedFirst_hosted a f.2.2.2.1) m.2 rows
+
+/-- **The setup of the ideal closing lane** (`paper/decisions/DR-048-ideal-closing-lane.md`):
+`accSetup` with the lane that holds no hash of a tree. Its batch, weights, forms, messages and
+tables are `accSetup`'s at that lane, and its register binds `LaneChecked`, the paths' shape
+and `JointAcceptedAt`. The final verifier of this game checks `PathsHashOn` on its permutation
+in the clear, so the permutation in the type is read by no field. -/
+noncomputable def accSetupIdeal {a wVars fbase pbase base index : ℕ}
+    (sizes : AccSizes (mode := .ideal) G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase
+      base index)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (two : (2 : 𝐄) ≠ 0) :
+    (𝐑).DirectCloseCoin Ds (Slots ℕ) (Duplex.poseidonZ Q) 𝐄 fun pl T => PathsShapedAt pl T :=
+  accSetup (mode := .ideal) (hq := hq) G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS
+    long g evaluates two
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

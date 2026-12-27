@@ -107,11 +107,12 @@ def closePath (env : Env Q) (kind : CircuitKind) (k : Fin pq) (place : Fin ν �
 * For each kind: every place's bit is `0` or `1`, and the pending digest is the chain digest of
   the public inputs of the places with the bit `1`. An accumulator digest is the accumulator
   hash of `closeInstance`. A kind with no accumulator among the public inputs has the flag
-  `0`. Each query's leaf opens the root along `closePath` to the drawn position.
+  `0`. Each query's leaf opens the root along `closePath` to the drawn position, in the
+  deployed mode alone.
 * The light kind's bit of the last step and the bit of the kind that ran last sum to `1`, and
   a kind with the bit `1` of the last step has the hash as the output half of the last public
   input in its cells (`CloseLastOpens`). -/
-def CloseCellsOpen (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) : Prop :=
+def CloseCellsOpen [mode : CloseMode Z.acc] (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) : Prop :=
   (SideWf (𝐂.sideAt env .light) ∧ SideWf (𝐂.sideAt env .refresh) ∧
     (env 𝐁.w = 0 ∨ env 𝐁.w = 1) ∧
     𝐑.scheme.hash ⟨𝐑.scheme.key, P.steps, P.z0, P.zn,
@@ -122,8 +123,8 @@ def CloseCellsOpen (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (
     (∀ digest, haccVal (𝐂.sideAt env kind) = some digest →
       𝐑.accHash kind (closeInstance X h8 Z cap pq (P.shown kind) env kind) = digest) ∧
     (P.shown kind = none → sideFlag (𝐂.sideAt env kind) = 0) ∧
-    ∀ k, Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind) (𝐂.leafAt env kind k)
-      (closePath X h8 Z cap pq env kind k (P.places kind k))) ∧
+    ∀ k, CloseMode.Hashed Z.acc (Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind)
+      (𝐂.leafAt env kind k) (closePath X h8 Z cap pq env kind k (P.places kind k)))) ∧
   CloseLastOpens (cap := cap) (h := Z.accHeight) (tq := pq) 𝐁 Z.acc env
 
 /-! ## One check each -/
@@ -223,12 +224,12 @@ theorem closeDraw_val (hQ : Z.acc.arity ^ Z.accHeight < Q)
   rw [Lin.eval_ofConst, Fin.val_ofNat,
     Nat.mod_eq_of_lt (small.trans_le (hleaves.trans hQ.le)), Nat.mod_eq_of_lt small]
 
-/-- **A kind's leaves open** the root at the drawn positions. -/
-theorem closePaths_iff (hQ : Z.acc.arity ^ Z.accHeight < Q)
+/-- **A kind's leaves open** the root at the drawn positions, in the deployed mode. -/
+theorem closePaths_iff [mode : CloseMode Z.acc] (hQ : Z.acc.arity ^ Z.accHeight < Q)
     (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (shown : Option ((Fin ν → Fq4 Q r) × (Fin (ℓ₀ + ℓ₁) → Fq4 Q r) × Fq4 Q r))
     (places : Fin pq → Fin ν → Bool) (env : Env Q) (kind : CircuitKind) :
-    (∀ k, Z.acc.VerifiesOn (Duplex.poseidonZ Q)
+    (∀ k, CloseMode.Hashed Z.acc (Z.acc.VerifiesOn (Duplex.poseidonZ Q)
         (fun i => ((closeKindInputs (cap := cap) (h := Z.accHeight) 𝐁 Z.acc kind shown
           places).inst.root i).zval env)
         (fun i => ((closeKindInputs (cap := cap) (h := Z.accHeight) 𝐁 Z.acc kind shown
@@ -237,10 +238,13 @@ theorem closePaths_iff (hQ : Z.acc.arity ^ Z.accHeight < Q)
           ((((closeKindInputs (cap := cap) (h := Z.accHeight) 𝐁 Z.acc kind shown
             places).draws k).eval env).val % 2 ^ ν))
           (List.ofFn ((closeKindInputs (cap := cap) (h := Z.accHeight) 𝐁 Z.acc kind shown
-            places).kids k)))) ↔
-      ∀ k, Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind) (𝐂.leafAt env kind k)
-        (closePath X h8 Z cap pq env kind k (places k)) := by
+            places).kids k))))) ↔
+      ∀ k, CloseMode.Hashed Z.acc (Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind)
+        (𝐂.leafAt env kind k) (closePath X h8 Z cap pq env kind k (places k))) := by
   refine forall_congr' fun k => ?_
+  obtain ⟨_ | _⟩ := mode
+  · exact Iff.rfl
+  show Z.acc.VerifiesOn _ _ _ _ ↔ Z.acc.VerifiesOn _ _ _ _
   have draw := closeDraw_val Z hQ hleaves (places k) env
   have root : (fun i => ((closeKindInputs (cap := cap) (h := Z.accHeight) 𝐁 Z.acc kind shown
       places).inst.root i).zval env) = 𝐂.rootAt env kind :=
@@ -261,7 +265,7 @@ theorem closeInputs_sides (key : Slots (Fin 4 → Fin Q))
   funext fun j => closeInputs_side 𝐁 Z.acc key P kind j env
 
 /-- **A kind's part of the lane**, check by check. -/
-theorem closeKind_iff (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
+theorem closeKind_iff [CloseMode Z.acc] (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q)
     (kind : CircuitKind) :
@@ -270,8 +274,8 @@ theorem closeKind_iff (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
         chainDigest 𝐑.pendHash (𝐂.pendingAt env kind) = sidePend (𝐂.sideAt env kind)) ∧
       (∀ digest, haccVal (𝐂.sideAt env kind) = some digest →
         𝐑.accHash kind (closeInstance X h8 Z cap pq (P.shown kind) env kind) = digest) ∧
-      ∀ k, Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind) (𝐂.leafAt env kind k)
-        (closePath X h8 Z cap pq env kind k (P.places kind k)) := by
+      ∀ k, CloseMode.Hashed Z.acc (Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind)
+        (𝐂.leafAt env kind k) (closePath X h8 Z cap pq env kind k (P.places kind k))) := by
   have inputs : (𝐈 key P).kinds.get kind =
       closeKindInputs 𝐁 Z.acc kind (P.shown kind) (P.places kind) := by
     cases kind <;> rfl
@@ -294,7 +298,7 @@ theorem closeKind_iff (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
 /-- **The closing lane of the register checks exactly `CloseCellsOpen`**, for a step count and
 depths below `q`. From `CloseCellsOpen` to `CloseRegisterOpens` is what the honest prover's
 cells have, and `closeLane_complete` extends such a table to one that clears the lane. -/
-theorem closeRegisterOpens_iff (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
+theorem closeRegisterOpens_iff [CloseMode Z.acc] (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (hsteps : P.steps < Q)
     (hdepths : ∀ slot, P.depths.get slot < Q) (env : Env Q) :
@@ -331,7 +335,7 @@ theorem closePath_digits (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight) (env :
 /-! ## What the lane exposes -/
 
 /-- **`CloseRegisterOpens` gives what the closing lane exposes.** -/
-theorem closeRegister_exposes (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
+theorem closeRegister_exposes [CloseMode Z.acc] (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (own : ℕ) :
     CloseLaneExposes G Ms lays words Z S hold
@@ -398,7 +402,8 @@ theorem closeRegister_exposes (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
 variable {cap pq} (hT : 0 < Z.acc.arity) (hT2 : 2 * Z.acc.arity ≤ Q)
 
 /-- **The lane's rows give what the closing lane exposes.** -/
-theorem closeRows_exposes (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+theorem closeRows_exposes [CloseMode Z.acc]
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (own : ℕ) :
     CloseLaneExposes G Ms lays words Z S hold
@@ -419,7 +424,7 @@ theorem closeRows_exposes (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν 
 /-- **Binding on the packed table.** The closing lane is the member `j` of a direct batch, as
 in `closeLane_binds`. When the member's residuals vanish on the packed table `W`, the lane's
 checks hold of the values in the table's cells at the public inputs. -/
-theorem closeLane_cells {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : ℕ}
+theorem closeLane_cells [CloseMode Z.acc] {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : ℕ}
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (hsteps : P.steps < Q)

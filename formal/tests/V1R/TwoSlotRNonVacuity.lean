@@ -54,6 +54,27 @@ theorem exists_scheduledRun {σ ω : Type} (cap : ℕ) (valid : CircuitKind → 
     obtain ⟨ωs, hlen, hrun⟩ := ih (s.advance cap) (step z0 (w s.previous z0))
     exact ⟨w s.previous z0 :: ωs, congrArg (· + 1) hlen, hw _ _, hrun⟩
 
+/-- A scheme with a valid witness at every state has a valid run of every length from every
+state. -/
+theorem exists_validRun {T : Types} (S : IVC.Scheme T) (w : T.State → T.Witness)
+    (hw : ∀ z, S.valid z (w z)) (n : ℕ) (z0 : T.State) :
+    ∃ ωs : List T.Witness, ωs.length = n ∧ S.ValidRun z0 ωs := by
+  induction n generalizing z0 with
+  | zero => exact ⟨[], rfl, trivial⟩
+  | succ n ih =>
+    obtain ⟨ωs, hlen, hrun⟩ := ih (S.step z0 (w z0))
+    exact ⟨w z0 :: ωs, congrArg (· + 1) hlen, hw _, hrun⟩
+
+/-- At a cap of 64 a run on the schedule with 66 application steps holds a rest. -/
+theorem restCount_pos_of_sixty_six {l : ℕ} (h : l - restCount 64 base l = 66) :
+    0 < restCount 64 base l := by
+  by_contra h0
+  have hz : restCount 64 base l = 0 := by omega
+  have hl : l = 66 := by omega
+  have h1 : restCount 64 base 66 = 1 := by decide +kernel
+  rw [hl, h1] at hz
+  exact one_ne_zero hz
+
 /-- An application whose every state has a valid witness has a run on the schedule of variant R
 of every length from every state: the application's witness at a light step and the rest's at a
 refresh step. -/
@@ -153,6 +174,8 @@ theorem restCount_r :
 end ProtogaLattice.Tests.TwoSlotRNonVacuity
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.exists_scheduledRun
+#audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.exists_validRun
+#audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.restCount_pos_of_sixty_six
 #audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.exists_runOnSchedule
 #audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.v1RCompleteNonVacuousAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRNonVacuity.v1RCompleteNonVacuous

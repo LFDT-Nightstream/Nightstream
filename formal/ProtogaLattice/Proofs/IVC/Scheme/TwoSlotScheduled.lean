@@ -170,6 +170,27 @@ theorem foldl_insertRests (keeps : ∀ z, S.step z (rest z) = z) :
     unfold insertRests
     split_ifs <;> simp only [List.foldl_cons, keeps, ih]
 
+omit S in
+/-- A run with the rests put in has at most three steps for each step of the run: the schedule
+places at most two refresh steps in a row. -/
+theorem insertRests_length_le (step : σ → ω → σ) (rest : σ → ω) :
+    ∀ (ws : List ω) (s : Schedule) (z : σ),
+      (insertRests cap step rest s z ws).length ≤ 3 * ws.length
+  | [], _, _ => Nat.zero_le _
+  | w :: ws, s, z => by
+    have ih := fun s' => insertRests_length_le step rest ws s' (step z w)
+    unfold insertRests
+    split_ifs
+    · have := ih (s.advance cap)
+      simp only [List.length_cons]
+      omega
+    · have := ih ((s.advance cap).advance cap)
+      simp only [List.length_cons]
+      omega
+    · have := ih (((s.advance cap).advance cap).advance cap)
+      simp only [List.length_cons]
+      omega
+
 end ProtogaLattice.Protocols.TwoSlot
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
@@ -245,5 +266,11 @@ theorem withRests_length (hcap : 0 < X.cap) (z0 : X.shape.State) (ωs : List X.s
   rw [show lightSteps X.cap base (X.withRests z0 ωs) = ωs from
     lightSteps_insertRests hcap X.F X.restWitness ωs base z0] at h
   exact h.symm
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- The honest run of an application run of `m` steps has at most `3 · m` steps. -/
+theorem withRests_length_le (z0 : X.shape.State) (ωs : List X.shape.Witness) :
+    (X.withRests z0 ωs).length ≤ 3 * ωs.length :=
+  insertRests_length_le X.F X.restWitness ωs base z0
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

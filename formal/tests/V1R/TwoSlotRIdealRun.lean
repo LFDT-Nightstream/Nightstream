@@ -431,6 +431,120 @@ def V1RIdealNonVacuous : Prop :=
 theorem v1RIdealNonVacuous : V1RIdealNonVacuous := fun _ _ =>
   v1RIdealNonVacuousAt _ _ _
 
+open Classical in
+/-- The statement of `V1RIdealApplicationSound` at a parameter list, a seed and any five tags. -/
+def V1RIdealApplicationSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
+    let X := rSteps 9 nine_children params seed circuits B T
+      (rIdealSides 9 params seed circuits B T) lays words
+    let R := rScheme 9 nine_children params seed circuits B T
+      (rIdealSides 9 params seed circuits B T) lays words
+    let L := rIdealLayout 9 nine_children params seed circuits B T lays words
+    ∀ (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
+        (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal))) (n : ℕ),
+      A.QueryBound n → n ≤ 2 ^ 64 →
+      ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
+        ∀ ε : ℝ,
+          (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+            R.IsCollision (R.idealExtractionOf L rStepCode (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+            ε * (Fintype.card (Block (ZMod Q) 12 4)).factorial →
+          (#{σ : Perm (Block (ZMod Q) 12 4) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+            ¬ R.IsApplicationRun (A.run (answer σ)) (R.idealExtractionOf L rStepCode
+              (rStepCorrector RField)
+              ((logGame A (idealClaimCheckM (F := ZMod Q) (K := RField) bound)).trace (answer σ))
+              (A.run (answer σ)))} : ℝ) ≤
+            (((rIdealError (bound .light) (bound .refresh)
+              (n + rIdealCalls (bound .light) (bound .refresh)) : ℚ) : ℝ) + ε) *
+              (Fintype.card (Block (ZMod Q) 12 4)).factorial
+
+theorem v1RIdealApplicationSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealApplicationSoundAt params seed T := by
+  intro circuits B lays words hR X R L A n hA hn bound hb ε hcol
+  exact (R.card_not_application_le _ _ _).trans
+    ((v1RIdealSoundAt params seed T circuits B lays words hR A n hA hn bound hb).2.2 ε hcol)
+
+/-- **The ideal scheme of variant R with 9 children extracts the application's own run.** Under
+the hypotheses of `V1RIdealSound`, with a block whose rows from row 120,278 end within `2^26`,
+for every `ε` that bounds the share of the permutations on which the verifier accepts and the
+extractor returns a collision of a fixed sponge: the share on which the verifier accepts a claim
+of `n` steps and the extraction is not `IsApplicationRun` is at most `rIdealError + ε`, and
+`rIdealError` is below `2^-54` (`V1RIdealSound`).
+
+`IsApplicationRun` says that the extraction is the witnesses of a run on the schedule of `n`
+steps and that its light steps are a valid run of the application from the claim's first state
+to its last, of exactly `n − restCount 64 base n` steps. `restCount 64 base n` is the number of
+refresh steps among the first `n`: 0 at 65, 1 at 66, 2 at 132 (`restCount_r`). A refresh step
+runs no step of the application (DR-046).
+
+`ε` is a hypothesis: no theorem bounds it. The scope is that of `V1RIdealSound`. -/
+def V1RIdealApplicationSound : Prop :=
+  AtDeployed V1RIdealApplicationSoundAt
+
+theorem v1RIdealApplicationSound : V1RIdealApplicationSound := fun _ _ =>
+  v1RIdealApplicationSoundAt _ _ _
+
+/-- The statement of `V1RIdealApplicationNonVacuous` at a parameter list, a seed and any five
+tags. -/
+def V1RIdealApplicationNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (words : Slots (List ℕ)) (σ : Perm (Block (ZMod Q) 12 4)),
+    let X := rSteps 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T)
+      (rIdealLays chainApp.block.fields) words
+    let R := rScheme 9 nine_children params seed circuits chainApp.block T
+      (rIdealSides 9 params seed circuits chainApp.block T)
+      (rIdealLays chainApp.block.fields) words
+    let L := rIdealLayout 9 nine_children params seed circuits chainApp.block T
+      (rIdealLays chainApp.block.fields) words
+    ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
+      ωs.length = 66 ∧ X.scheme.ValidRun z0 ωs ∧
+        0 < restCount 64 base (X.withRests z0 ωs).length ∧
+        (X.withRests z0 ωs).length - restCount 64 base (X.withRests z0 ωs).length = 66 ∧
+        ∀ lat : ∀ kind, X.Layout kind,
+          R.IdealAccepts σ (fun _ => 2 ^ 49) ⟨(X.withRests z0 ωs).length, z0, ωs.foldl X.F z0,
+            R.proveIdeal (X.prover lat) (R.certifier σ rStepCode) L σ z0 (X.withRests z0 ωs)⟩
+
+theorem v1RIdealApplicationNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RIdealApplicationNonVacuousAt params seed T := by
+  intro circuits words σ X R L
+  obtain ⟨ωs, hlen, hvalid⟩ := exists_validRun X.scheme chainApp.witness
+    (fun z => (chainApp.block_complete z).1) 66 fun _ => 0
+  have hpos : 0 < X.cap := (by norm_num : (0 : ℕ) < 64)
+  obtain ⟨hrun, -, hend⟩ := X.scheduledRun_withRests hpos hvalid
+  have hcount : (X.withRests (fun _ => 0) ωs).length -
+      restCount 64 base (X.withRests (fun _ => 0) ωs).length = 66 :=
+    (X.withRests_length hpos _ ωs).trans hlen
+  have hle : (X.withRests (fun _ => 0) ωs).length ≤ 198 :=
+    (X.withRests_length_le _ ωs).trans (by omega)
+  refine ⟨_, ωs, hlen, hvalid, restCount_pos_of_sixty_six hcount, hcount, fun lat => ?_⟩
+  have h := v1RIdealCompleteAt params seed T circuits chainApp.block chainApp.block.fields words
+    rStepFits_chain.1 σ lat (fun _ => 0) _ hrun
+    (lt_of_le_of_lt hle (by rw [Params.v1Modulus_eq]; norm_num)) (fun _ => 2 ^ 49)
+    fun kind => refreshCount_run kind (hle.trans (by norm_num))
+  have e : (X.withRests (fun _ => 0) ωs).foldl R.scheme.step (fun _ => 0) =
+      ωs.foldl X.F (fun _ => 0) := hend
+  rw [← e]
+  exact h
+
+/-- **`V1RIdealApplicationSound` is not empty on a run with a rest.** For every base list, seed,
+circuits and lane words, at the deployed words and tags, and every permutation `σ`, there is a
+valid run of 66 steps of the reference application whose run on the schedule holds a rest: its
+length less its refresh steps is 66 and it has at least one refresh step. The ideal final
+verifier of variant R with 9 children accepts on `σ`, at the bound of `2^49` exported
+certificates a kind, the honest prover's claim of that many steps from the first state to the
+application's last state, on every choice of lattice layouts. The extraction that
+`V1RIdealApplicationSound` asks for exists for this claim: the application's 66 witnesses with
+the rest put in. -/
+def V1RIdealApplicationNonVacuous : Prop :=
+  AtDeployed V1RIdealApplicationNonVacuousAt
+
+theorem v1RIdealApplicationNonVacuous : V1RIdealApplicationNonVacuous := fun _ _ =>
+  v1RIdealApplicationNonVacuousAt _ _ _
+
 example (params : List ℕ) (seed : List UInt8)
     (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (words : Slots (List ℕ)) (T : V1Tags)
     (A : OracleComp (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4)
@@ -462,3 +576,7 @@ end ProtogaLattice.Tests.TwoSlotRIdealRun
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealComplete
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealNonVacuousAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealNonVacuous
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealApplicationSoundAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealApplicationSound
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealApplicationNonVacuousAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRIdealRun.v1RIdealApplicationNonVacuous

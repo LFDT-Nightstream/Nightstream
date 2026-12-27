@@ -27,6 +27,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheduledRun_application
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheduledRun_withRests
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.withRests_length
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.withRests_length_le
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.insertRests_length_le
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindBlock_k_le
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindBlock_valid_iff
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rWitnessOf_eq

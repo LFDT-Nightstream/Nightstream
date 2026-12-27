@@ -5,10 +5,11 @@ import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
-import tests.Whiteout.LinearTensor
+import tests.Whiteout.LinearAux
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
+import tests.Whiteout.Scan
 
 /-! # Whiteout experimental theorem audits -/
 
@@ -302,6 +303,23 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Forking.visited_finish
 #audit_axioms Whiteout.Forking.visited_le
 #audit_axioms Whiteout.Forking.visited_query
+#audit_axioms Whiteout.Gadget.aligned private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.create_layout private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.dispatch_eq private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.doubled_eq private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.eqAt_block private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.eval_eq private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.eval_words private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.factor private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.fast_layout private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.grouped_eq private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.highDot_fast private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.planeEval_eq private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.planeFold private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.planeStep_bind private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.tensor_eq private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.tensor_index_fits private_in tests.Whiteout.Gadget
+#audit_axioms Whiteout.Gadget.word_eq private_in tests.Whiteout.Gadget
 #audit_axioms Whiteout.Inputs.valid
 #audit_axioms Whiteout.Interactive.Attempt.decode_wire
 #audit_axioms Whiteout.Interactive.Budget.bind
@@ -345,10 +363,18 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Interactive.v1_errors
 #audit_axioms Whiteout.Layout.firstForm
 #audit_axioms Whiteout.Layout.secondForm
+#audit_axioms Whiteout.LinearAux.auxAt_eq private_in tests.Whiteout.LinearAux
+#audit_axioms Whiteout.LinearAux.planesAt_eq private_in tests.Whiteout.LinearAux
+#audit_axioms Whiteout.LinearAux.readPlane_eq private_in tests.Whiteout.LinearAux
 #audit_axioms Whiteout.LinearOpening.extracted
 #audit_axioms Whiteout.LinearOpening.opened_of_valid
 #audit_axioms Whiteout.LinearOpening.valid_iff
 #audit_axioms Whiteout.LinearOpening.valid_of_opened
+#audit_axioms Whiteout.LinearRows.aux_origin private_in tests.Whiteout.LinearRows
+#audit_axioms Whiteout.LinearRows.chain_split private_in tests.Whiteout.LinearRows
+#audit_axioms Whiteout.LinearRows.split_dense private_in tests.Whiteout.LinearRows
+#audit_axioms Whiteout.LinearRows.split_rows private_in tests.Whiteout.LinearRows
+#audit_axioms Whiteout.LinearRows.z_origin private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.Native.ClaimForm.decoded
 #audit_axioms Whiteout.Native.ClaimForm.mul_decode
 #audit_axioms Whiteout.Native.ClaimForm.plus_decode
@@ -627,6 +653,21 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Sampler.success_64
 #audit_axioms Whiteout.Sampler.summable_below private_in tests.Whiteout.Sampler
 #audit_axioms Whiteout.Sampler.uniform_label
+#audit_axioms Whiteout.Scan.extraWeight private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.forward_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.fromTensors_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.kernel_dot private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.kernel_state private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.ringTerm_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.rotate_adjoint private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.rotate_sum private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.scan_entry_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.scan_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.splitWeight private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.tile_prefix private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.tile_total private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.tiled_entry_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.Scan.tiled_eq private_in tests.Whiteout.Scan
 #audit_axioms Whiteout.Sigma.complete
 #audit_axioms Whiteout.Sigma.expand
 #audit_axioms Whiteout.Sigma.extract

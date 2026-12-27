@@ -3189,6 +3189,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ForkSuccess.lean](tests/Whiteout/ForkSuccess.lean): Two-rerun success for randomized provers
 * [ForkTranscript.lean](tests/Whiteout/ForkTranscript.lean): Accepted reruns with the same prefix and distinct challenges
 * [ForkTwo.lean](tests/Whiteout/ForkTwo.lean): Charging two reruns to the distinct addresses queried
+* [Gadget.lean](tests/Whiteout/Gadget.lean): Bit-plane transpose at a little-endian evaluation point
 * [Gate.lean](tests/Whiteout/Gate.lean): Completion checks at the verifier boundary
 * [Generate.lean](tests/Whiteout/Generate.lean): Construction of honest fresh and main round messages
 * [HistoryPrivacy.lean](tests/Whiteout/HistoryPrivacy.lean): Composition of privacy across commands and observed retries
@@ -3201,7 +3202,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [JointPrivacy.lean](tests/Whiteout/JointPrivacy.lean): Joint simulation of commitments, masked rounds and retries
 * [Labels.lean](tests/Whiteout/Labels.lean): Adaptive residue labels in the transport sampler
 * [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
+* [LinearAux.lean](tests/Whiteout/LinearAux.lean): The eight bit-plane contractions in the auxiliary evaluation
 * [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
+* [LinearRows.lean](tests/Whiteout/LinearRows.lean): Separating the eight gadget planes from the shared matrix rows
 * [LinearTensor.lean](tests/Whiteout/LinearTensor.lean): Contracting the two padded Whiteout columns at independent points
 * [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
 * [NativeBatch.lean](tests/Whiteout/NativeBatch.lean): Constant coefficient of the aggregated native quadratic
@@ -3256,6 +3259,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Rounds.lean](tests/Whiteout/Rounds.lean): Degrees, sums and evaluations of the application rounds
 * [RunPrivacy.lean](tests/Whiteout/RunPrivacy.lean): Simulation across successive protocol steps
 * [Sampler.lean](tests/Whiteout/Sampler.lean): Gaussian moves and success over 64 stages
+* [Scan.lean](tests/Whiteout/Scan.lean): Negacyclic adjoints for the shared setup matrix scan
 * [Sigma.lean](tests/Whiteout/Sigma.lean): Quadratic response equations and three-response extraction
 * [Slots.lean](tests/Whiteout/Slots.lean): Packing and decoding the masked application slots
 * [SparseRows.lean](tests/Whiteout/SparseRows.lean): Evaluation of sparse affine rows and products

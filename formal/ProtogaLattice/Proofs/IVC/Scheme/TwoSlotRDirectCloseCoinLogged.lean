@@ -40,6 +40,12 @@ that reads the root as a child. A prover that builds the tree under the root doe
 that sends a root that no query fixes is outside the statement, and so is a list that holds a
 pair the permutation did not answer. The experiment with ideal openings, which an assumption
 on the opening argument supplies, must satisfy it.
+
+Neither condition is derived. The list is not a message of the argument, so an experiment can
+carry the queries it had asked when it first named a first message, and that list is a prefix.
+No lemma here turns a run of the game without the list into a run with legal positions.
+`RootFixed` does not follow from the prefix condition. One forward query on an input whose
+first child is the root gives it, and no theorem here adds that query to an experiment.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

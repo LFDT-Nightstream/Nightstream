@@ -58,6 +58,10 @@ extraction half is over a uniform permutation. The step that joins them is repla
 uniform permutation by Poseidon2 inside the one event `AnchoredExtractionFails`. It is not
 proved, and no proposition here names it: for one fixed permutation the bound does not hold
 for every experiment, since an experiment can have a collision of that permutation built in.
+The two halves are also stated at different instances: the game half at every side gadget and
+block, the extraction half at the ideal step circuits and a bounded block. And
+`AnchoredExtractionFails` takes a permutation, while this setup is on the function
+`Duplex.poseidonZ`: no declaration here gives Poseidon2 on these blocks as a permutation.
 Also not here: the cells of the honest prover, which are in
 `tests/V1R/TwoSlotRDirectCloseAccHonest.lean`.
 -/
@@ -552,11 +556,12 @@ theorem rDirectCloseAnchoredExtraction_of (L : ∀ kind, (𝐑).Layout kind)
 
 end Scheme
 
-/-- **The word is anchored on the constructed setup past the first refresh, on Poseidon2, with
-9 children**: `RDirectCloseAccAnchored` at the deployed words and tags. It is the game half of
-the bound for a run past its first refresh, and the composition on the fixed oracle. The run's
-named positions are `LogLegal`: each first message carries a list of queries that the
-experiment has asked, on which each accumulator's root is fixed (`RootFixed`). -/
+/-- **The word is anchored on the constructed setup past the first refresh, on Poseidon2, for
+runs with legal positions, with 9 children**: `RDirectCloseAccAnchored` at the deployed words
+and tags. It is the game half of the bound for a run past its first refresh, and the
+composition on the fixed oracle. The run's named positions are `LogLegal`: each first message
+carries a list of queries that the experiment has asked, on which each accumulator's root is
+fixed (`RootFixed`). -/
 def V1RDirectCloseAccSetupAnchored : Prop :=
   AtDeployed (RDirectCloseAccAnchored 9 nine_children)
 

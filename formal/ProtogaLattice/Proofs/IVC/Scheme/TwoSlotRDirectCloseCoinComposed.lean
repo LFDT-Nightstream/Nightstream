@@ -53,9 +53,12 @@ function, the fixed Poseidon2 among them, and any oracle for the experiment's qu
 Poseidon2 in the extraction half is not proved, and for a fixed permutation it does not hold
 for every experiment: an experiment can have a collision of that permutation built in.
 
-The runs covered are not an empty class: `DirectCloseCoin.honest_run`
+The runs covered are not an empty class on one oracle: `DirectCloseCoin.honest_run`
 (`Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLoggedComplete`) gives one for a prover whose table
-clears the register and whose queries hold the top hash call of each accumulator's tree.
+clears the register and whose queries hold the top hash call of each accumulator's tree. That
+experiment is built for its oracle. The composed theorems ask one experiment that is such a
+run on every permutation, and no experiment with an accumulator is exhibited for that
+hypothesis.
 
 The queries that `Restores` and `Interaction.QueryBound` count are those of the experiment
 `I`. The game's verifier asks none: its draws are coins and its checks are the setup's fields.

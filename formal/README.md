@@ -4035,6 +4035,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [GameCompileNumbers.lean](tests/Compression/GameCompileNumbers.lean): The compiled bound at `2^64` queries, runs of six draws and density `2^-119`
 * [GameCompileRate8.lean](tests/Compression/GameCompileRate8.lean): The compile theorem at rate 8 and capacity 4
 * [GameCompileSimulator.lean](tests/Compression/GameCompileSimulator.lean): The simulator's bound at a game of one challenge
+* [GameCompileSimulatorRound.lean](tests/Compression/GameCompileSimulatorRound.lean): The simulator's bound at a game with a message, against an adversary that queries
 * [OpeningAssumption.lean](tests/Compression/OpeningAssumption.lean): Regressions for the assumption on the opening argument
 * [PrivateCoin.lean](tests/Compression/PrivateCoin.lean): A run with a coin of the experiment's own is the run of no prover without coins
 
@@ -4147,6 +4148,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepAxioms.lean](tests/Meta/RStepAxioms.lean): Axiom audit for the step circuits of variant R
 * [RStepIdealAxioms.lean](tests/Meta/RStepIdealAxioms.lean): Axiom audit for the ideal step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
+* [SimulatorFollowupsAxioms.lean](tests/Meta/SimulatorFollowupsAxioms.lean): Axiom audit for the simulator's bound at variant R's sizes, its numbers and its test
 * [SpotDeciderAxioms.lean](tests/Meta/SpotDeciderAxioms.lean): Axiom audit for the spot-check decider of a hash accumulator
 * [StatementLint.lean](tests/Meta/StatementLint.lean): Statement linters and their report
 * [StatementLintTest.lean](tests/Meta/StatementLintTest.lean): What the statement linters report
@@ -4315,6 +4317,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseOffTag.lean](tests/V1R/TwoSlotRDirectCloseOffTag.lean): Variant R at v1: the ideal direct close queries off the tag of the final proof's sponge
 * [TwoSlotRDirectCloseRun.lean](tests/V1R/TwoSlotRDirectCloseRun.lean): The direct close of variant R at its sizes: the honest prover, and the claims with 9 children
 * [TwoSlotRDirectCloseSetup.lean](tests/V1R/TwoSlotRDirectCloseSetup.lean): Variant R at its sizes: the constructed setup of the game with drawn positions
+* [TwoSlotRDirectCloseSimulator.lean](tests/V1R/TwoSlotRDirectCloseSimulator.lean): Variant R at its sizes: the compiled direct close against the simulator of its adversary
 * [TwoSlotRDirectCloseTen.lean](tests/V1R/TwoSlotRDirectCloseTen.lean): The direct close of variant R with 10 children
 * [TwoSlotRDirectCloseTransfer.lean](tests/V1R/TwoSlotRDirectCloseTransfer.lean): The direct close at v1: the deployed instance meets the hypotheses of its open proposition
 * [TwoSlotRDirectCloseTransferTen.lean](tests/V1R/TwoSlotRDirectCloseTransferTen.lean): The direct close at v1 with ten children: the hypotheses of its open proposition hold

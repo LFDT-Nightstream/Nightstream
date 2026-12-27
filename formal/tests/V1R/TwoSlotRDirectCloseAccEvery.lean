@@ -4,7 +4,7 @@ import tests.V1R.TwoSlotRDirectCloseAccLogged
 import tests.Meta.AxiomAudit
 
 /-!
-# Variant R at its sizes: every prover past the first refresh, and the one term on Poseidon2
+# Variant R at its sizes: every prover past the first refresh, and the terms on Poseidon2
 
 Decision record: `paper/decisions/DR-045-direct-close-compression.md`, section 12.
 
@@ -16,22 +16,33 @@ prover of the game without the list, on Poseidon2 as a permutation
 (`Poseidon2.Pinned.fieldPermutation`, whose forward map is `Duplex.poseidonZ`).
 
 * `RDirectCloseAccEveryFor`, `rDirectCloseAccEvery_of`: **both halves for the lift of any
-  prover**, at layouts whose step circuits are sound.
+  prover, and the prover's own event at a statement with no valid run**, at layouts whose
+  step circuits are sound.
 * `V1RDirectCloseAccEvery`, `V1RDirectCloseAccEveryTen`: at the deployed words and tags and
   the ideal step circuits, with 9 and 10 children.
+* `rAccSetup_honest_prover`, `HonestProverCertified`, `V1RDirectCloseAccEveryHonest`,
+  `V1RDirectCloseAccEveryHonestTen`: **an honest prover of that game at that instance, with
+  72 restorations, that the game accepts with valid certificates with probability 1.**
 
-The one term. On Poseidon2 the lift of the prover has `CoinExtractionFails` with probability
-at most `restorations / 2^119` plus the probability, on Poseidon2, of
-`AnchoredExtractionFails` for that same experiment. Over a uniform permutation the same
-experiment has the same event with probability at most `rCoinError`, below `2^−54`. The step
-between them, bounding the term on Poseidon2 by its share over a uniform permutation, is not
-proved, and for a fixed permutation it does not hold for every experiment: an experiment can
-have a collision of that permutation built in. Nothing else in the statement is unproved.
+The terms. On Poseidon2 the lift of the prover has `CoinExtractionFails` with probability at
+most `restorations / 2^119` plus the probability, on Poseidon2, of `AnchoredExtractionFails`
+for that same experiment. Over a uniform permutation the lift has `AnchoredExtractionFails`
+with probability at most `rCoinError`, below `2^−54`. The uniform half keeps the game's rows
+on Poseidon2 and moves only the oracle and the event's σ-conjuncts to σ. It is not the
+ideal-permutation version of the Poseidon2 experiment, which needs a setup on every σ. The
+step between the halves, bounding the term on Poseidon2 by the share over a uniform
+permutation, is not proved, and for a fixed permutation it does not hold for every
+experiment: an experiment can have a collision of that permutation built in.
 
-The events are the lift's. The extractor reads the prover's queries with the root queries
-that the lift inserts, at most `2 · (restorations + 1)` of them. The prover is accepted with
-valid certificates at most as often as its lift (`CoinCertified`). The step circuits are the
-ideal ones, and the event is not a bound on accepting a false statement.
+The prover. A prover has at most `n` restorations on every path (`Restorer.AtMost`), and the
+lift is of the prover padded to `n` (`Restorer.padTo`), which is the same experiment. The
+extractor reads the prover's queries with the root queries that the lift inserts, at most
+`2 · (n + 1)` of them. The prover's own event reads no query: it is accepted with valid
+certificates for a claim with no valid run (`NoValidRun`) with probability at most
+`n / 2^119`, plus the probability of `AnchoredExtractionFails` for the lift, plus the
+probability that the extractor returns a collision of a fixed sponge on the lift's queries
+(`CoinCollisionExtracted`). Neither term of the lift is bounded on Poseidon2. The step
+circuits are the ideal ones.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseAccEvery
@@ -295,18 +306,24 @@ theorem v1RDirectCloseAccEveryAt (params : List ℕ) (seed : List UInt8) (T : V1
       (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind)
     (rIdealStep_ranged 9 nine_children params seed circuits B T lays words) s
 
-/-- **Every prover past the first refresh, with the one term on Poseidon2, with 9 children.**
-At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup
-`rAccSetup` at those circuits' side gadgets, and a block whose rows from row 314,309 end
-within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts.
+/-- **Every prover past the first refresh, with the terms on Poseidon2 named, with 9
+children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`,
+the setup `rAccSetup` at those circuits' side gadgets, and a block whose rows from row 314,309
+end within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts.
 
-Both halves are about one experiment at one instance: the lift of any state-restoration
-prover of the game without the list. On Poseidon2, `CoinExtractionFails` has probability at
-most `restorations / 2^119` plus that of `AnchoredExtractionFails`. Over a uniform
-permutation, `AnchoredExtractionFails` for the same experiment has probability at most
-`rCoinError`, below `2^−54`. The one quantity not bounded is the probability of
-`AnchoredExtractionFails` for the lift on Poseidon2. The step circuits are the ideal ones,
-and the event is not a bound on accepting a false statement. -/
+For any state-restoration prover of the game without the list with at most `n` restorations,
+on Poseidon2: the game accepts the prover with valid certificates for a claim with no valid
+run with probability at most `n / 2^119`, plus the probability of `AnchoredExtractionFails`
+for its lift, plus the probability that the extractor returns a collision of a fixed sponge
+on the lift's queries. The lift has `CoinExtractionFails` with probability at most
+`n / 2^119` plus that of `AnchoredExtractionFails`. Over a uniform permutation the lift has
+`AnchoredExtractionFails` with probability at most `rCoinError`, below `2^−54`.
+
+The uniform half keeps the game's rows on Poseidon2 and moves only the oracle and the event's
+σ-conjuncts to σ. It is not the ideal-permutation version of the Poseidon2 experiment, which
+needs a setup on every σ. The probabilities of `AnchoredExtractionFails` and of
+`CoinCollisionExtracted` for the lift on Poseidon2 are not bounded. The step circuits are the
+ideal ones. -/
 def V1RDirectCloseAccEvery : Prop :=
   AtDeployed V1RDirectCloseAccEveryAt
 

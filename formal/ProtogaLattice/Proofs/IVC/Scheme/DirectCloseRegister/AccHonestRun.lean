@@ -19,12 +19,19 @@ reads every run.
   slot.
 * `refreshCount_refresh_early`: **no fold among the first `cap * (cap + 2) + cap + 1` refreshes
   the refresh slot.**
+* `refreshCount_light_pos`, `refreshCount_refresh_pos`: fold `cap` refreshes the light slot and
+  fold `cap * (cap + 2) + cap + 1` the refresh slot.
+* `ProverState.Carries`, `first_carries`, `advance_carries`, `runWith_carries`: a book with a
+  certificate holds an accumulator, and the honest run keeps it.
 * `honest_rooted`: **each accumulator of the honest final proof has as root the commitment to
   the codeword of its opening's message.**
 * `honest_pending_le`: each kind has at most `cap` pending steps.
 * `honest_one_hosted`: **an honest state after at most `(cap + 1) * (cap + 2)` steps has no
   accumulator of the refresh kind.**
 * `honest_steps_routed`: every pending step and the last step is as its slot reads it.
+* `honest_light_present`, `honest_refresh_present`: **an honest state after at least `cap + 2`
+  steps has an accumulator of the light kind**, and after more than `(cap + 1) * (cap + 2)`
+  steps one of the refresh kind.
 * `directAccWith_of_correct`, `directAcc_explicit`: the same of `proveDirectWith`.
 -/
 
@@ -97,6 +104,22 @@ theorem refreshCount_refresh_early (cap : ℕ) {n : ℕ} (early : n ≤ cap * (c
     rw [at_]
     simp [Schedule.kind, Schedule.activeDepth, Slots.get, strict]
 
+/-- **Fold `cap` refreshes the light slot.** -/
+theorem refreshCount_light_pos (cap : ℕ) {n : ℕ} (late : cap < n) :
+    0 < refreshCount cap .light n := by
+  refine List.countP_pos_iff.mpr ⟨cap, List.mem_range.mpr late, ?_⟩
+  have at_ := afterFolds_lights (cap := cap) (m := 0) (c := 0) rfl cap le_rfl
+  rw [Nat.zero_add] at at_
+  rw [at_]
+  simp [Schedule.kind, Schedule.activeDepth, Slots.get]
+
+/-- **Fold `cap * (cap + 2) + cap + 1` refreshes the refresh slot.** -/
+theorem refreshCount_refresh_pos (cap : ℕ) {n : ℕ} (late : cap * (cap + 2) + cap + 1 < n) :
+    0 < refreshCount cap .refresh n := by
+  refine List.countP_pos_iff.mpr ⟨cap * (cap + 2) + cap + 1, List.mem_range.mpr late, ?_⟩
+  rw [afterFolds_refresh (afterFolds_round cap cap le_rfl)]
+  simp [Schedule.kind, Schedule.activeDepth, Slots.get]
+
 end ProtogaLattice.Protocols.TwoSlot
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -113,6 +136,39 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
   {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
   {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
   {Ds : CircuitKind → SpotDecider (ZMod q) cp} [Fact (NonSquare q r)] [NeZero N]
+
+/-- **A state whose books with a certificate hold an accumulator.** -/
+structure ProverState.Carries (ps : R.ProverState) : Prop where
+  acc : ∀ kind, (ps.book kind).exports ≠ [] → (ps.book kind).acc ≠ none
+
+/-- The base step's books hold no certificate. -/
+theorem first_carries (H : TwoSlot.Prover X.shape) (lay : ∀ kind, R.Layout kind)
+    (z0 : X.shape.State) (ω : X.shape.Witness) : (R.first H lay z0 ω).Carries :=
+  ⟨fun _ present => absurd rfl present⟩
+
+/-- **A step of the honest prover keeps an accumulator in each book with a certificate**: a
+light fold leaves both, and a refresh fold leaves the certificate's new accumulator. -/
+theorem advance_carries (H : TwoSlot.Prover X.shape) (G : R.Certifier)
+    (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (lay : ∀ kind, R.Layout kind)
+    (z0 : X.shape.State) (i : ℕ) {ps : R.ProverState} (carries : ps.Carries)
+    (ω : X.shape.Witness) : (R.advance H G lay O z0 i ps ω).Carries := by
+  have books : ∀ kind, (R.advance H G lay O z0 i ps ω).book kind = (R.fold G O ps).2 kind :=
+    fun _ => rfl
+  refine ⟨fun kind => ?_⟩
+  rw [books, fold]
+  cases ps.running.1.schedule.kind X.cap <;> dsimp only
+  · by_cases same : kind = ps.running.1.schedule.previous
+    · subst same
+      rw [Function.update_self]
+      exact carries.acc _
+    · rw [Function.update_of_ne same]
+      exact carries.acc kind
+  · by_cases same : kind = ps.running.1.schedule.previous
+    · subst same
+      rw [Function.update_self]
+      exact fun _ => Option.some_ne_none _
+    · rw [Function.update_of_ne same]
+      exact carries.acc kind
 
 section Run
 
@@ -170,6 +226,35 @@ theorem honest_steps_routed {n : ℕ} {ps : R.ProverState} (h : ps.Honest R O C�
   ⟨fun kind => (List.map_congr_left (routed.pending kind)).trans (List.map_id _),
     R.entryOf_routed _ h.one⟩
 
+/-- **An honest state after at least `cap + 2` steps has an accumulator of the light kind**,
+for books that hold an accumulator once they hold a certificate. -/
+theorem honest_light_present {n : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 n)
+    (carries : ps.Carries) (late : X.cap + 2 ≤ n) :
+    (R.directClose Ds O ps).acc .light ≠ none := by
+  have certified : (ps.book .light).exports ≠ [] := fun empty => by
+    have count := h.count .light
+    have positive := refreshCount_light_pos X.cap (n := n - 1) (by omega)
+    rw [empty, List.length_nil] at count
+    omega
+  intro absent
+  exact carries.acc .light certified (Option.map_eq_none_iff.mp absent)
+
+/-- **An honest state after more than `(cap + 1) * (cap + 2)` steps has an accumulator of the
+refresh kind.** -/
+theorem honest_refresh_present {n : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 n)
+    (carries : ps.Carries) (late : (X.cap + 1) * (X.cap + 2) < n) :
+    (R.directClose Ds O ps).acc .refresh ≠ none := by
+  have bound : X.cap * (X.cap + 2) + X.cap + 1 < n - 1 := by
+    have : (X.cap + 1) * (X.cap + 2) = X.cap * (X.cap + 2) + X.cap + 2 := by ring
+    omega
+  have certified : (ps.book .refresh).exports ≠ [] := fun empty => by
+    have count := h.count .refresh
+    have positive := refreshCount_refresh_pos X.cap bound
+    rw [empty, List.length_nil] at count
+    omega
+  intro absent
+  exact carries.acc .refresh certified (Option.map_eq_none_iff.mp absent)
+
 variable (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
   (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
   (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
@@ -177,13 +262,29 @@ variable (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
   (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
   (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
 
+include hb hsys hG hwidth hlay hgood hD correct in
+/-- **The honest run keeps an accumulator in each book with a certificate**: from an honest
+state after step `i ≥ 1`, along witnesses valid from `z_i`, while the step count stays below
+`q`. -/
+theorem runWith_carries : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState),
+    ps.Honest R O C₀ lat z0 i → ps.Carries → 1 ≤ i → i + ωs.length < q →
+      R.scheme.ValidRun ps.zi ωs → (R.runWith H G lay D O z0 i ps ωs).Carries
+  | [], _, _, _, carries, _, _, _ => carries
+  | ω :: ωs, i, ps, h, carries, hi, fits, ⟨valid, later⟩ => by
+    have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi
+      (by simp only [List.length_cons] at fits; omega) ω valid
+    exact runWith_carries ωs (i + 1) _ next
+      (R.advance_carries H G O (lay (R.foldCert G D O ps)) z0 i carries ω) (by omega)
+      (by simp only [List.length_cons] at fits; omega) later
+
 include hb hsys hG hcode hwidth hlay hgood hD correct in
 /-- **The honest final proof of any run is one that the register past the first refresh
 reads**, under the hypotheses of `directCompleteWith_of_correct`: the final proof
 `proveDirectWith` of a valid run of `1 ≤ n < q` steps has at most `cap` pending steps a kind,
 each accumulator's root the commitment on `O` to the codeword of its opening's message, every
 step as its slot reads it, and no accumulator of the refresh kind when
-`n ≤ (cap + 1) * (cap + 2)`. -/
+`n ≤ (cap + 1) * (cap + 2)`. It has an accumulator of the light kind when `cap + 2 ≤ n` and one
+of the refresh kind when `(cap + 1) * (cap + 2) < n`. -/
 theorem directAccWith_of_correct (z0 : X.shape.State) (ω : X.shape.Witness)
     (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 (ω :: ωs))
     (short : (ω :: ωs).length < q) :
@@ -194,7 +295,9 @@ theorem directAccWith_of_correct (z0 : X.shape.State) (ω : X.shape.Witness)
           (R.steps kind).coords ((R.steps kind).step.code.encode opening.msg)) ∧
       ((ω :: ωs).length ≤ (X.cap + 1) * (X.cap + 2) → p.close.acc .refresh = none) ∧
       (∀ kind, (p.close.pending kind).map routedStep = p.close.pending kind) ∧
-      routedStep p.close.last = p.close.last := by
+      routedStep p.close.last = p.close.last ∧
+      (X.cap + 2 ≤ (ω :: ωs).length → p.close.acc .light ≠ none) ∧
+      ((X.cap + 1) * (X.cap + 2) < (ω :: ωs).length → p.close.acc .refresh ≠ none) := by
   have length : (ω :: ωs).length = 1 + ωs.length := by simp only [List.length_cons]; omega
   have honest := (R.proveWith_honest hb hsys hG hwidth hlay hgood hD correct ω ωs valid
     short).1
@@ -202,10 +305,15 @@ theorem directAccWith_of_correct (z0 : X.shape.State) (ω : X.shape.Witness)
     (by omega) ω valid.1
   have routed := R.runWith_routed hb hsys hG hwidth hlay hgood hD correct ωs 1 _ start
     (R.first_routed H (lay D) z0 ω) le_rfl (by omega) valid.2
+  have carries := R.runWith_carries hb hsys hG hwidth hlay hgood hD correct ωs 1 _ start
+    (R.first_carries H (lay D) z0 ω) le_rfl (by omega) valid.2
   exact ⟨_, rfl, R.honest_pending_le (Ds := Ds) honest,
     R.honest_rooted (Ds := Ds) honest hcode,
     fun early => R.honest_one_hosted (Ds := Ds) honest routed early,
-    R.honest_steps_routed (Ds := Ds) honest routed⟩
+    (R.honest_steps_routed (Ds := Ds) honest routed).1,
+    (R.honest_steps_routed (Ds := Ds) honest routed).2,
+    fun late => R.honest_light_present (Ds := Ds) honest carries late,
+    fun late => R.honest_refresh_present (Ds := Ds) honest carries late⟩
 
 end Run
 
@@ -238,7 +346,9 @@ theorem directAcc_explicit (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
           (R.steps kind).coords ((R.steps kind).step.code.encode opening.msg)) ∧
       ((ω :: ωs).length ≤ (X.cap + 1) * (X.cap + 2) → p.close.acc .refresh = none) ∧
       (∀ kind, (p.close.pending kind).map routedStep = p.close.pending kind) ∧
-      routedStep p.close.last = p.close.last :=
+      routedStep p.close.last = p.close.last ∧
+      (X.cap + 2 ≤ (ω :: ωs).length → p.close.acc .light ≠ none) ∧
+      ((X.cap + 1) * (X.cap + 2) < (ω :: ωs).length → p.close.acc .refresh ≠ none) :=
   R.directAccWith_of_correct hb hsys
     (R.honestCertifier_correct hcode (fun kind => by rw [hsys kind]; exact hdeg kind) hnodes hnF
       hnA)

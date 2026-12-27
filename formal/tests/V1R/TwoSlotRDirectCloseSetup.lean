@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.SetupComplete
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.SetupClears
 import tests.V1R.TwoSlotRDirectCloseCoin
 import tests.V1R.TwoSlotRDirectCloseTransfer
 import tests.V1R.TwoSlotRSharedLane
@@ -37,9 +37,12 @@ The setup opens no path, so it is a setup on every function `O`, Poseidon2 among
 * `V1RDirectCloseSetupDeployed`: the deployed circuits under the open proposition and Akita's
   opening knowledge, with no setup among the hypotheses.
 
+* `rRegisterSetup_accepts`: **the game accepts a statement whose cells open**, with
+  probability 1: the prover fills the closing lane's own columns.
+
 Not here: a setup for a run with a hash accumulator, whose register also has the first table,
-the paths and the joint claim; and the table of the honest prover, which clears the register
-of an accepted clear claim.
+the paths and the joint claim; and the cells of the honest prover: that a run of variant R
+gives a table whose closing lane's input cells open and whose slots hold its steps.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseSetup
@@ -328,6 +331,74 @@ theorem rDirectCloseSetup_of (T : V1Tags) : RDirectCloseSetup children hK params
   intro kind a w c h
   cases h
 
+/-- **The game accepts a statement whose cells open, with probability 1.** At a shape, a
+permutation `O`, a statement `f` and depths, suppose that at each draw of the positions and
+the consistency point the prover has a table `W` of cells of `ℤ_q` with
+
+* the clear check of the statement and the depths;
+* the closing lane's input cells open (`CloseCellsOpen`), and in the register of the light
+  kind alone the rows `lightOnlyRows` hold;
+* each slot of a kind's shared step lane has its gate at `1` and a step that satisfies the
+  kind's system at the public input in its cells, or reads zeros alone.
+
+Then the prover of `rRegisterSetup` is accepted with probability 1 on a transcript with the
+statement `f`. The prover fills the closing lane's own columns (`register_clears`); the lane's
+columns are inside its `2^21` cells (`rRegisterLane_inside`) and no term of a kind's CCS is
+empty (`rSharedTerms`). That a run of variant R gives such a table is not proved here. -/
+theorem rRegisterSetup_accepts (s : RegisterShape)
+    (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4)
+    (f : ℕ × (𝐑).types.State × (𝐑).types.State) (depths : Slots ℕ)
+    (honest : ∀ (x : SpotCoins (rSpot tags)) (point : Fin 21 → Fq2 Q 2), ∃ W : ℕ → ZMod Q,
+      RegisterClear (rFolds children hK params seed circuits B) Ms lays words (rVerifierStep T)
+          (rSystems children hK params seed circuits B T Ms lays words) Nat.one_pos (rSpot tags)
+          (CompactView.at ((𝐑).placesAt (rSpot tags) x.lists) ⟨f.1, f.2.1, f.2.2, fun _ => none⟩
+            depths point 0) ∧
+        CloseCellsOpen (rFolds children hK params seed circuits B) Ms lays words
+          (rVerifierStep T) (rSystems children hK params seed circuits B T Ms lays words)
+          Nat.one_pos s.cap 0
+          (registerPublic (rFolds children hK params seed circuits B) Ms lays words
+            (rVerifierStep T) (rSystems children hK params seed circuits B T Ms lays words)
+            Nat.one_pos (rSpot tags)
+            (CompactView.at ((𝐑).placesAt (rSpot tags) x.lists)
+              ⟨f.1, f.2.1, f.2.2, fun _ => none⟩ depths point 0))
+          (tableEnv s.wVars W) ∧
+        (s.both = false → RowsHold (tableEnv s.wVars W)
+          (lightOnlyRows (rTwoSlot children params seed circuits B) rColumns (rVerifierStep T)
+            s.cap)) ∧
+        ∀ kind, ∀ t < registerCount s.cap s.both kind,
+          ((stepGate (rTwoSlot children params seed circuits B) rColumns (rVerifierStep T) s.cap
+              0 kind t).elim 1 W = 1 ∧
+            ((rSteps children hK params seed circuits B T Ms lays words).cs kind).toSystem.Sat
+              (fun a => W (stepCell (rTwoSlot children params seed circuits B) rColumns
+                (rVerifierStep T) s.cap 0 kind t a))
+              (DirectFresh.SharedLane.slotWit W (stepRead (rTwoSlot children params seed circuits B)
+                rColumns (rVerifierStep T) s.cap 0 (2 ^ 21) (registerStride s.both) kind) t)) ∨
+          ∀ c, DirectFresh.SharedLane.slotVal W (stepRead (rTwoSlot children params seed circuits B)
+            rColumns (rVerifierStep T) s.cap 0 (2 ^ 21) (registerStride s.both) kind) t c = 0) :
+    let S := rRegisterSetup children hK params seed circuits B T Ms lays words tags s O
+    prob (ensuring fun res => ∃ t, res = some t ∧ t.close.opening = S.opening f) S.game
+      (fun res => ∃ t, res = some t ∧ t.close.opening = S.opening f) = 1 := by
+  intro S
+  have lossless : S.Lossless := registerSetup_lossless _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  refine S.game_complete_prob lossless f (fun t => t.opening = S.opening f) fun x point => ?_
+  obtain ⟨W, clear, opens, single, steps⟩ := honest x point
+  obtain ⟨W', -, cleared⟩ := registerSetup_clears _ _ _ _ _ _ _
+    (rRegisterSizes children hK params seed circuits B T Ms lays words s) rfl
+    (rCompiled_towerCoords _ _) (by norm_num) (rAcc_leaves_lt T) (rCompiled_accLeaves _ _)
+    (fun _ => rfl)
+    (fun kind => (rSharedLongest children hK params seed T circuits B Ms lays words kind).le)
+    (algebraMap (ZMod Q) RField 2)
+    (rCompactField children hK params seed T circuits B Ms lays words).1 2
+    (fun i => (Fq4.towerBasis (q := Q) (r := 2)).coord i)
+    (rCompactField children hK params seed T circuits B Ms lays words).2.1
+    (rCompactField children hK params seed T circuits B Ms lays words).2.2 O
+    ((𝐑).placesAt (rSpot tags) x.lists) f point depths 0 clear
+    (rRegisterLane_inside children hK params seed circuits B T Ms lays words s _)
+    (rSharedTerms children hK params seed T circuits B Ms lays words) W opens single steps
+  refine ⟨(depths, W'), fun batch => ⟨cleared batch, ?_, rfl⟩⟩
+  intro kind a w c h
+  cases h
+
 end Scheme
 
 /-- **The game with drawn positions on the constructed setup, with 9 children**, for a run
@@ -483,6 +554,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseSetup
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.rRegisterSetup_shape
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.registerShape_elements
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.rRegisterSetup_fits
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.rRegisterSetup_accepts
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.rDirectCloseSetup_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetup
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetupTen

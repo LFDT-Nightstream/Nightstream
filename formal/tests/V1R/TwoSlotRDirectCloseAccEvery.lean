@@ -301,3 +301,17 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseAccEvery
 #audit_axioms ProtogaLattice.Exec.Poseidon2.Pinned.poseidonZ_bijective
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.rootFixed_touch
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.RootFixed.append
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.log_back
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.log_unmap
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.prob_into_back
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.prob_into_le
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.prob_into_unmap
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.queryBound_into
+#audit_axioms ProtogaLattice.Compression.Game.Ends.node
+#audit_axioms ProtogaLattice.Compression.Game.free_bind
+#audit_axioms ProtogaLattice.Compression.Game.Free.mono
+#audit_axioms ProtogaLattice.Compression.Game.Free.node
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.Plays.exists_restorer
+#audit_axioms ProtogaLattice.Compression.Game.map_bind
+#audit_axioms ProtogaLattice.Compression.Game.map_congr_of_ends
+#audit_axioms ProtogaLattice.Compression.Game.opens_bind

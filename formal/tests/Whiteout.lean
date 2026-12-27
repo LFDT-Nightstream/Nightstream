@@ -5,8 +5,8 @@ import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
+import tests.Whiteout.NativeCompiled
 import tests.Whiteout.NativeSigma
-import tests.Whiteout.NativeStage
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 
@@ -286,25 +286,32 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.affine_ct
 #audit_axioms Whiteout.Native.aggregate_complete
 #audit_axioms Whiteout.Native.aggregate_ct
+#audit_axioms Whiteout.Native.aligned_weight
 #audit_axioms Whiteout.Native.app_inputs
 #audit_axioms Whiteout.Native.app_length
 #audit_axioms Whiteout.Native.app_operands
+#audit_axioms Whiteout.Native.application_label
 #audit_axioms Whiteout.Native.baseMap_injective
 #audit_axioms Whiteout.Native.base_smul
+#audit_axioms Whiteout.Native.blocks_sum private_in tests.Whiteout.NativeCompiled
 #audit_axioms Whiteout.Native.cancelled_bound
 #audit_axioms Whiteout.Native.cf_baseMap
 #audit_axioms Whiteout.Native.cf_project
 #audit_axioms Whiteout.Native.cf_zero_of_project
+#audit_axioms Whiteout.Native.coeff_ext
 #audit_axioms Whiteout.Native.coeff_scalar_mul
 #audit_axioms Whiteout.Native.combine_bound
 #audit_axioms Whiteout.Native.combine_step
+#audit_axioms Whiteout.Native.compiled_eq
 #audit_axioms Whiteout.Native.constant_apply
 #audit_axioms Whiteout.Native.constant_value
 #audit_axioms Whiteout.Native.coord_mul private_in tests.Whiteout.NativeBase
+#audit_axioms Whiteout.Native.ct_axis
 #audit_axioms Whiteout.Native.ct_dot
 #audit_axioms Whiteout.Native.ct_scalar
 #audit_axioms Whiteout.Native.cut_value
 #audit_axioms Whiteout.Native.decode_coordinate
+#audit_axioms Whiteout.Native.decode_rows
 #audit_axioms Whiteout.Native.digit_eq
 #audit_axioms Whiteout.Native.endpoint_pad
 #audit_axioms Whiteout.Native.extract
@@ -321,17 +328,24 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.regular_ct
 #audit_axioms Whiteout.Native.regular_location
 #audit_axioms Whiteout.Native.rows_ok
+#audit_axioms Whiteout.Native.scalar_block
 #audit_axioms Whiteout.Native.scalar_from_rows
+#audit_axioms Whiteout.Native.scalar_label
 #audit_axioms Whiteout.Native.scalar_of_tail
 #audit_axioms Whiteout.Native.separate
 #audit_axioms Whiteout.Native.slot_value
+#audit_axioms Whiteout.Native.split_labels private_in tests.Whiteout.NativeCompiled
+#audit_axioms Whiteout.Native.stage_label
 #audit_axioms Whiteout.Native.tailRow_ct
 #audit_axioms Whiteout.Native.times_apply
+#audit_axioms Whiteout.Native.transfer
+#audit_axioms Whiteout.Native.twist_sum
 #audit_axioms Whiteout.Native.unit_apply
 #audit_axioms Whiteout.Native.value_add
 #audit_axioms Whiteout.Native.value_scale
 #audit_axioms Whiteout.Native.value_sub
 #audit_axioms Whiteout.Native.weight_bit
+#audit_axioms Whiteout.Native.weight_zero
 #audit_axioms Whiteout.OpenDraw.length
 #audit_axioms Whiteout.Opening.decode_iff
 #audit_axioms Whiteout.Opening.framing private_in tests.Whiteout.Opening

@@ -117,6 +117,7 @@ roots = [
   "tests.Meta.StructurePropFieldLint",
   "tests.Meta.ExistsImplicationLint",
   "tests.Meta.FreeObjectLint",
+  "tests.Meta.StatementLint",
   "tests.Paper.Claims",
   "tests.Paper.Counterexamples",
   "tests.Paper.SchwartzZippel",

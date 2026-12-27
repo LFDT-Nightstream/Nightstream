@@ -1,6 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin
 import ProtogaLattice.Proofs.Compression.Game.NamedRestoration
-import ProtogaLattice.Spec.Compression.Commit.Protocol
+import ProtogaLattice.Proofs.Compression.Commit.Extraction
 
 /-!
 # Variant R: the game with drawn positions is the ideal game of a committed protocol
@@ -23,9 +23,12 @@ tables, from the mixing challenge to the last sum-check. In the committed game t
 therefore inside the parameter `argue`, with the opening argument.
 
 The protocol is coarse, and `opening_assumption` says nothing of it: it is not in the
-published shape (`DirectCloseCoin.committedFirst_not_inShape`). Its ideal check is a game with
-draws and not a test, and its second message is a second commitment, after the first coins.
-A protocol with the argument's rounds as moves of the tree is not written.
+published shape (`DirectCloseCoin.committedFirst_not_inShape`), so the assumption holds of it
+for every opening argument, every strategy and every number
+(`DirectCloseCoin.committedFirst_assumption_vacuous`). Its ideal check is a game with draws
+and not a test, and its second message is a second commitment, after the first coins. A
+protocol with the argument's rounds as moves of the tree is not written, so the assumption is
+not connected to the final proof.
 
 * `Game.map_bind_pure`: a game with its result paired and then projected is the game.
 * `DirectCloseCoin.PublicPath`: the verifier's view, the clear parts and the coins.
@@ -35,6 +38,8 @@ A protocol with the argument's rounds as moves of the tree is not written.
   the view.
 * `DirectCloseCoin.committedFirst_not_inShape`: **the protocol is not in the published
   shape**, because its ideal check is the whole argument.
+* `DirectCloseCoin.committedFirst_assumption_vacuous`: **the assumption on the opening
+  argument is vacuous for the protocol.**
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -172,6 +177,32 @@ theorem committedFirst_not_inShape [Nonempty S.First] [Nonempty S.Main] (clear�
   obtain ⟨r, eq⟩ := ((shape (some (clear₁ f)) (Classical.arbitrary _) (Classical.arbitrary _)).2
     (some (clear₂ f m)) (Classical.arbitrary _)) (((), some f), some m)
   simp only [argument, Game.bind, reduceCtorEq] at eq
+
+/-- **The assumption on the opening argument is vacuous for this protocol.** It holds for
+every opening argument, the one that accepts everything included, for every rewinding
+strategy, every relation, every row and every number, negative ones included: its hypothesis
+`Committed.InShape` is false here. So it bounds nothing about the direct close, and no
+theorem of the final proof can take it until a protocol in the published shape is written. -/
+theorem committedFirst_assumption_vacuous {T F α Sol Ω : Type} [Fintype Ω] [Nonempty Ω]
+    [Nonempty S.First] [Nonempty S.Main] (clear₁ : S.First → X₁)
+    (clear₂ : S.First → S.Main → X₂) (commit₁ : Key → Option S.First → Com₁)
+    (commit₂ : Key → Option S.Main → Com₂)
+    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool)
+    (Rel : (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).Relaxed) (ans : Ω → T → F)
+    (key : List UInt8 → Key) (Solves : Key → Sol → Prop)
+    (Rapp : (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).X →
+      (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).M → Prop)
+    (Row : (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).X →
+      PublicPath ℓz Ds E X₁ X₂ →
+      (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).M → Prop)
+    (tree : ℕ) (εopen δsetup : ℝ)
+    (wire : ∀ seed, Restorer.Wire T F
+      ((S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).real (key seed)) α)
+    (δ : MachineProfile → ℕ → ℝ) (strategy : Committed.Extractor Rel α Sol) :
+    opening_assumption (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue) Rel ans key Solves
+      Rapp Row tree εopen δsetup wire δ strategy :=
+  fun _ _ shape =>
+    absurd shape (S.committedFirst_not_inShape clear₁ clear₂ commit₁ commit₂ argue)
 
 end DirectCloseCoin
 

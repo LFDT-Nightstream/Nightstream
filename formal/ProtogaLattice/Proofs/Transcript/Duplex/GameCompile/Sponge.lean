@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Transcript.Duplex.Layout
 import ProtogaLattice.Proofs.Transcript.Duplex.Squeeze
 import ProtogaLattice.Proofs.Transcript.Duplex.Separation
+import ProtogaLattice.Proofs.Security.Oracle.Traced
 
 /-!
 # The sponge's calls among known pairs
@@ -31,17 +32,6 @@ namespace ProtogaLattice.RoK
 namespace OracleComp
 
 variable {T V α : Type*}
-
-/-- A table that gives every query of the trace on `O` the same answer gives the same trace. -/
-theorem trace_eq_of_trace {A : OracleComp T V α} {O O' : T → V}
-    (h : ∀ e ∈ A.trace O, O' e.1 = e.2) : A.trace O' = A.trace O := by
-  induction A with
-  | pure a => rfl
-  | query t k ih =>
-    have ht : O' t = O t := h (t, O t) (List.mem_cons_self ..)
-    show (t, O' t) :: (k (O' t)).trace O' = (t, O t) :: (k (O t)).trace O
-    rw [ht]
-    exact congrArg _ (ih (O t) fun e he => h e (List.mem_cons_of_mem _ he))
 
 theorem trace_foldlM_concat {β γ : Type} (f : β → γ → OracleComp T V β) (O : T → V) (o : γ) :
     ∀ (xs : List γ) (b : β),
@@ -349,7 +339,7 @@ theorem Diverged.append {E₁ E₂ : List (SpongeOp F)} (h : Diverged E₁ E₂)
 
 namespace Layout
 
-theorem blocks_eq_observed (root : Fin c → F) (xs : List (SpongeOp F)) :
+theorem blocks_eq_observed_compile (root : Fin c → F) (xs : List (SpongeOp F)) :
     blocks (r := r) root xs = observed (init root) (compile xs) := by
   rw [observed_eq, exec_ops (init root, []) xs]
   simp only [blocks, run, OracleComp.trace_map, OracleComp.run_map]
@@ -405,7 +395,7 @@ theorem blocks_ne_of_diverged [DecidableEq F] (positive : 0 < r) (tag : Fin c �
   rcases List.prefix_or_diverge v₁ v₂ with hp | hp | ⟨a, x, y, b₁, b₂, hxy, rfl, rfl⟩
   · exact hne (hp.eq_of_length hlen)
   · exact hne (hp.eq_of_length hlen.symm).symm
-  · rw [blocks_eq_observed, blocks_eq_observed] at same
+  · rw [blocks_eq_observed_compile, blocks_eq_observed_compile] at same
     have shape : ∀ (z : F) (b : List F) (T : List (SpongeOp F)),
         compile (P ++ .absorb (a ++ z :: b) :: T) =
           (compile P ++ a.map Atom.write) ++

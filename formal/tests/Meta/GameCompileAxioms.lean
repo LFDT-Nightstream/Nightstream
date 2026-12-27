@@ -11,7 +11,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.value_le_one
 #audit_axioms ProtogaLattice.Compression.Game.bddAbove_value
 #audit_axioms ProtogaLattice.Compression.Game.prob_le_value
-#audit_axioms ProtogaLattice.Compression.Game.prob_best
+#audit_axioms ProtogaLattice.Compression.Game.prob_greedy
 #audit_axioms ProtogaLattice.Compression.Game.Arrives.mono
 #audit_axioms ProtogaLattice.Compression.Game.Arrives.exists_walk
 #audit_axioms ProtogaLattice.Compression.Game.exists_pos_node_self
@@ -29,13 +29,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.one_le_restoreValue
 #audit_axioms ProtogaLattice.Compression.Game.Pos.finite
 #audit_axioms ProtogaLattice.Compression.Game.finiteRecv_restore
-#audit_axioms ProtogaLattice.Compression.Game.prob_best_restore
+#audit_axioms ProtogaLattice.Compression.Game.prob_greedy_restore
 #audit_axioms ProtogaLattice.RoK.slackFrom_nonneg
 #audit_axioms ProtogaLattice.RoK.slackFrom_succ
 #audit_axioms ProtogaLattice.RoK.one_le_slackFrom
 #audit_axioms ProtogaLattice.RoK.slackFrom_le_succ
 #audit_axioms ProtogaLattice.RoK.card_win_le_potential
-#audit_axioms ProtogaLattice.RoK.OracleComp.trace_eq_of_trace
 #audit_axioms ProtogaLattice.RoK.OracleComp.trace_foldlM_concat
 #audit_axioms ProtogaLattice.RoK.OracleComp.run_foldlM_concat
 #audit_axioms ProtogaLattice.RoK.List.prefix_or_diverge
@@ -58,7 +57,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Duplex.calls_subset_of_new_input
 #audit_axioms ProtogaLattice.RoK.Duplex.blocks_eq_of_block_eq
 #audit_axioms ProtogaLattice.RoK.Duplex.Diverged.append
-#audit_axioms ProtogaLattice.RoK.Duplex.Layout.blocks_eq_observed
+#audit_axioms ProtogaLattice.RoK.Duplex.Layout.blocks_eq_observed_compile
 #audit_axioms ProtogaLattice.RoK.Duplex.Layout.observed_append_cancel
 #audit_axioms ProtogaLattice.RoK.Duplex.Layout.observed_write_inj
 #audit_axioms ProtogaLattice.RoK.Duplex.blocks_ne_of_diverged

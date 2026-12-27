@@ -134,8 +134,8 @@ theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spac
             prob st (restore g (Q + calls g cod r) []) (fun res => ∃ a, res = some a ∧ E a) +
           ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
             (Q + calls g cod r) : ℚ) : ℝ) := by
-  refine ⟨best fun res => ∃ a, res = some a ∧ E a, ?_⟩
-  rw [prob_best_restore (Codec.finiteRecv g cod) E]
+  refine ⟨greedy fun res => ∃ a, res = some a ∧ E a, ?_⟩
+  rw [prob_greedy_restore (Codec.finiteRecv g cod) E]
   generalize hNdef : Q + calls g cod r = N at hN ⊢
   have hB : (A.bind fun proof => compiledVerify g tag cod proof).QueryBound N := by
     rw [← hNdef]

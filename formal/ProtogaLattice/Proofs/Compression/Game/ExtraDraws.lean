@@ -17,8 +17,8 @@ Attacks" (ePrint 2019/1261), Definitions 2.7 and 2.8, defines the experiment.
 
 * `value g E`: the expectation over each draw and the supremum over each message of the
   indicator of `E`. `prob_le_value`: no strategy wins more often.
-* `FiniteRecv g`: every message type of `g` is finite. `best E`: the strategy that picks a move
-  of the largest value where one exists. `prob_best`: on a game with `FiniteRecv` it wins with
+* `FiniteRecv g`: every message type of `g` is finite. `greedy E`: the strategy that picks a move
+  of the largest value where one exists. `prob_greedy`: on a game with `FiniteRecv` it wins with
   probability `value g E`, so an average of values over extra draws is at most what one strategy
   attains.
 * `Arrives log g g'`: `g'` is reached from `g` through moves and through draws that `log` holds.
@@ -80,15 +80,15 @@ def FiniteRecv : Game α → Prop
 
 open Classical in
 /-- The strategy that picks a move of the largest value, where one exists. -/
-noncomputable def best (E : α → Prop) : Strategy α :=
+noncomputable def greedy (E : α → Prop) : Strategy α :=
   fun M _ next =>
     if h : ∃ m, ∀ m', value (next m') E ≤ value (next m) E then h.choose
     else Classical.arbitrary M
 
-/-- **A best strategy.** On a game whose message types are finite, `best E` wins with probability
+/-- **A best strategy.** On a game whose message types are finite, `greedy E` wins with probability
 `value g E`. -/
-theorem prob_best (E : α → Prop) {g : Game α} (finite : FiniteRecv g) :
-    prob (best E) g E = value g E := by
+theorem prob_greedy (E : α → Prop) {g : Game α} (finite : FiniteRecv g) :
+    prob (greedy E) g E = value g E := by
   induction g with
   | pure a => rfl
   | draw C bad next ih => exact Finset.expect_congr rfl fun c _ => ih c (finite c)
@@ -96,8 +96,8 @@ theorem prob_best (E : α → Prop) {g : Game α} (finite : FiniteRecv g) :
     have : Finite M := finite.1
     have top : ∃ m, ∀ m', value (next m') E ≤ value (next m) E :=
       Finite.exists_max fun m => value (next m) E
-    have pick : best E M next = top.choose := dite_eq_left top
-    show prob (best E) (next (best E M next)) E = ⨆ m, value (next m) E
+    have pick : greedy E M next = top.choose := dite_eq_left top
+    show prob (greedy E) (next (greedy E M next)) E = ⨆ m, value (next m) E
     rw [pick, ih _ (finite.2 _)]
     exact le_antisymm (le_ciSup (bddAbove_value next E) _) (ciSup_le top.choose_spec)
 
@@ -317,11 +317,11 @@ theorem finiteRecv_restore (g : Game α) (finite : Finite (Pos g)) :
 
 /-- **The best strategy of the experiment.** On a game whose message types are finite, one
 strategy wins the experiment with `n` queries with probability `restoreValue g E n log`. -/
-theorem prob_best_restore {g : Game α} (finite : FiniteRecv g) (E : α → Prop) (n : ℕ)
+theorem prob_greedy_restore {g : Game α} (finite : FiniteRecv g) (E : α → Prop) (n : ℕ)
     (log : Log α) :
-    prob (best fun res => ∃ a, res = some a ∧ E a) (restore g n log)
+    prob (greedy fun res => ∃ a, res = some a ∧ E a) (restore g n log)
         (fun res => ∃ a, res = some a ∧ E a) =
       restoreValue g E n log :=
-  prob_best _ (finiteRecv_restore g (Pos.finite finite) n log)
+  prob_greedy _ (finiteRecv_restore g (Pos.finite finite) n log)
 
 end ProtogaLattice.Compression.Game

@@ -32,6 +32,20 @@ sponge (`Spec.Transcript.Duplex.Model`). The theorem is `Game.compiled_le_restor
 * `Codec.callsFrom`, `Codec.calls`: the verifier's permutation calls on the longest path.
 * `permSlack S N`: the product of `S/(S − k)` over `k < N`, the cost of answering `N` fresh
   queries of a permutation of `S` states with independent uniform states.
+
+The statement. The game `g` and the event are fixed before the permutation is drawn, and the
+verifier absorbs nothing but the messages of `g`. An adversary that picks the statement after
+its queries is covered only when the statement is the first message of `g`: then the verifier
+absorbs its encoding before every squeeze, and each challenge depends on it. A statement that
+selects the game from outside is not bound by the sponge, and the theorem says nothing about an
+adversary that chooses among such games (the paper absorbs the instance first, Section 4.2).
+
+The charge. The state-restoration experiment answers one draw per restoration. A permutation
+query of the adversary or the verifier whose input is the state before a draw's first answer
+reads that draw's challenge from the answer, so it is charged one restoration, and a query that
+names no draw is charged one as well. A draw read over several answers is charged at the first
+and stays pending through the later ones, which cost nothing more. The experiment therefore runs
+with `Q + calls g cod r` restorations for an adversary of `Q` queries.
 -/
 
 namespace ProtogaLattice.Compression.Game

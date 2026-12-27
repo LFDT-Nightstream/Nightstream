@@ -5,10 +5,7 @@ import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
-import tests.Whiteout.LinearAux
-import tests.Whiteout.LinearCut
-import tests.Whiteout.LinearMatrix
-import tests.Whiteout.LinearPad
+import tests.Whiteout.LinearEvaluation
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
@@ -383,6 +380,31 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.LinearCut.prefix_eq private_in tests.Whiteout.LinearCut
 #audit_axioms Whiteout.LinearCut.residual_eq private_in tests.Whiteout.LinearCut
 #audit_axioms Whiteout.LinearCut.slotDot_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearEvaluation.answer_error private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.answers_iff private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.nonMatrix_eq private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.optimized_eq private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.scanned_eq private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.spike_mle private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.zAt_eq private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.zSignal private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearEvaluation.z_mle private_in tests.Whiteout.LinearEvaluation
+#audit_axioms Whiteout.LinearForms.affine_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.app_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.claim_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.constant_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.ev_contract private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.forms_eq private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.lambda_eq private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.lambda_ev private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.operands_eq private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.packed_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.pad_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.pairs_eq private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.product_eq private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.scale_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.stage_at private_in tests.Whiteout.LinearForms
+#audit_axioms Whiteout.LinearForms.times_at private_in tests.Whiteout.LinearForms
 #audit_axioms Whiteout.LinearMatrix.address_eq private_in tests.Whiteout.LinearMatrix
 #audit_axioms Whiteout.LinearMatrix.applyRect_eq private_in tests.Whiteout.LinearMatrix
 #audit_axioms Whiteout.LinearMatrix.aux_digits_eq private_in tests.Whiteout.LinearMatrix
@@ -400,6 +422,15 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.LinearOpening.opened_of_valid
 #audit_axioms Whiteout.LinearOpening.valid_iff
 #audit_axioms Whiteout.LinearOpening.valid_of_opened
+#audit_axioms Whiteout.LinearOuter.digit_at private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.low_dot private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.low_mle private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.outerAt_eq private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.outer_row private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.radix_eq private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.radix_fold private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.split8 private_in tests.Whiteout.LinearOuter
+#audit_axioms Whiteout.LinearOuter.weighted_eq private_in tests.Whiteout.LinearOuter
 #audit_axioms Whiteout.LinearPad.block_eq private_in tests.Whiteout.LinearPad
 #audit_axioms Whiteout.LinearPad.position_eq private_in tests.Whiteout.LinearPad
 #audit_axioms Whiteout.LinearPad.regularPad_ct private_in tests.Whiteout.LinearPad

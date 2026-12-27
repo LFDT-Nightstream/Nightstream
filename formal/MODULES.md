@@ -3204,8 +3204,11 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
 * [LinearAux.lean](tests/Whiteout/LinearAux.lean): The eight bit-plane contractions in the auxiliary evaluation
 * [LinearCut.lean](tests/Whiteout/LinearCut.lean): The low lanes, slot weights and final partial ring of the residual adjoint
+* [LinearEvaluation.lean](tests/Whiteout/LinearEvaluation.lean): Equality of the optimized and padded Whiteout evaluation pairs
+* [LinearForms.lean](tests/Whiteout/LinearForms.lean): Compiling the lambda and product rows to pad and residual tensors
 * [LinearMatrix.lean](tests/Whiteout/LinearMatrix.lean): Sliced first messages and the create setup rectangles
 * [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
+* [LinearOuter.lean](tests/Whiteout/LinearOuter.lean): Outer residual transpose on the live create blocks
 * [LinearPad.lean](tests/Whiteout/LinearPad.lean): Contraction of native pad columns, slots and lanes
 * [LinearRows.lean](tests/Whiteout/LinearRows.lean): Separating the eight gadget planes from the shared matrix rows
 * [LinearTensor.lean](tests/Whiteout/LinearTensor.lean): Contracting the two padded Whiteout columns at independent points

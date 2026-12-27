@@ -121,11 +121,13 @@ theorem direct_close_coin_every_prover {lay : ∀ kind, R.Layout kind}
           (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
   DirectCloseCoin.every_prover_atMost bound S fits hval hlt har hary claimOf atMost
 
-/-- DR-045, section 10: the prover's own event at a statement with no valid run, on one
-permutation. For a setup on the permutation `σ` whose draws fit `ε`, and any
-state-restoration prover of the game without the list with at most `n` restorations, the
-probability that the game accepts the prover with valid certificates for a claim with no
-valid run (`CoinCertified` and `NoValidRun`) is at most `n · ε`, plus the probability of
+/-- DR-045, section 10: the prover's own event at a statement with no valid run of the
+application, on one permutation. For a setup on the permutation `σ` whose draws fit `ε`, and
+any state-restoration prover of the game without the list with at most `n` restorations, the
+probability that the game accepts the prover with valid certificates for a claim of `k` steps
+with no valid run of the application of `k − restCount X.cap base k` steps from `z_0` to `z_n`
+(`CoinCertified` and `NoValidRun`, the negation of what `IsApplicationRun` supplies;
+`paper/decisions/DR-046-application-free-refresh.md`) is at most `n · ε`, plus the probability of
 `AnchoredExtractionFails` for its lift, plus the probability that the extractor returns a
 collision of a fixed sponge on the lift's queries (`CoinCollisionExtracted`).
 

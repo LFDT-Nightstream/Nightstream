@@ -16,8 +16,8 @@ prover of the game without the list, on Poseidon2 as a permutation
 (`Poseidon2.Pinned.fieldPermutation`, whose forward map is `Duplex.poseidonZ`).
 
 * `RDirectCloseAccEveryFor`, `rDirectCloseAccEvery_of`: **both halves for the lift of any
-  prover, and the prover's own event at a statement with no valid run**, at layouts whose
-  step circuits are sound.
+  prover, and the prover's own event at a statement with no valid run of the application**,
+  at layouts whose step circuits are sound.
 * `V1RDirectCloseAccEvery`, `V1RDirectCloseAccEveryTen`: at the deployed words and tags and
   the ideal step circuits, with 9 and 10 children.
 * `rAccSetup_honest_prover`, `HonestProverCertified`, `V1RDirectCloseAccEveryHonest`,
@@ -38,8 +38,8 @@ The prover. A prover has at most `n` restorations on every path (`Restorer.AtMos
 lift is of the prover padded to `n` (`Restorer.padTo`), which is the same experiment. The
 extractor reads the prover's queries with the root queries that the lift inserts, at most
 `2 · (n + 1)` of them. The prover's own event reads no query: it is accepted with valid
-certificates for a claim with no valid run (`NoValidRun`) with probability at most
-`n / 2^119`, plus the probability of `AnchoredExtractionFails` for the lift, plus the
+certificates for a claim with no valid run of the application of the claim's steps less the
+schedule's refresh steps (`NoValidRun`) with probability at most `n / 2^119`, plus the probability of `AnchoredExtractionFails` for the lift, plus the
 probability that the extractor returns a collision of a fixed sponge on the lift's queries
 (`CoinCollisionExtracted`). Neither term of the lift is bounded on Poseidon2. The step
 circuits are the ideal ones.
@@ -102,9 +102,10 @@ queries, is on every oracle a run with `LogLegal` positions of the game with the
 
 * **The prover and its lift.** On Poseidon2 the game accepts the prover with valid
   certificates (`CoinCertified`) at most as often as it accepts `I` with them.
-* **The prover, at a statement with no valid run.** On Poseidon2 the game accepts the prover
-  with valid certificates for a claim with no valid run (`NoValidRun`) with probability at
-  most `n / 2^119`, plus the probability of `AnchoredExtractionFails` for `I`, plus the
+* **The prover, at a statement with no valid run of the application.** On Poseidon2 the game
+  accepts the prover with valid certificates for a claim of `k` steps with no valid run of the
+  application of `k − restCount 64 base k` steps from `z_0` to `z_n` (`NoValidRun`) with
+  probability at most `n / 2^119`, plus the probability of `AnchoredExtractionFails` for `I`, plus the
   probability that the extractor returns a collision of a fixed sponge on the queries of `I`
   (`CoinCollisionExtracted`). The event is the prover's own and reads no query.
 * **The game half, on Poseidon2.** `I` has `CoinExtractionFails` with probability at most
@@ -313,7 +314,7 @@ end within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts.
 
 For any state-restoration prover of the game without the list with at most `n` restorations,
 on Poseidon2: the game accepts the prover with valid certificates for a claim with no valid
-run with probability at most `n / 2^119`, plus the probability of `AnchoredExtractionFails`
+run of the application (`NoValidRun`) with probability at most `n / 2^119`, plus the probability of `AnchoredExtractionFails`
 for its lift, plus the probability that the extractor returns a collision of a fixed sponge
 on the lift's queries. The lift has `CoinExtractionFails` with probability at most
 `n / 2^119` plus that of `AnchoredExtractionFails`. Over a uniform permutation the lift has
@@ -364,8 +365,8 @@ variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed
   (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
 
 /-- **The game past the first refresh accepts an honest state-restoration prover with valid
-certificates, on Poseidon2**, at the ideal step circuits' side gadgets, for the run `ωs` from
-`z0`, a shape and a bound on the exported certificates. There are an output type, a map from
+certificates, on Poseidon2**, at the ideal step circuits' side gadgets, for the run `ωs` on
+the schedule from `z0`, a shape and a bound on the exported certificates. There are an output type, a map from
 outputs to ideal claims, a prover of `(rAccSetup …).game` with its positions as data, and a
 number `m` of queries such that the prover has 72 restorations on every path, asks at most `m`
 queries, `m + 2 · 73 ≤ 2^64`, and with probability 1 over the coins, on Poseidon2 queried
@@ -406,8 +407,9 @@ def HonestProverCertified
 
 /-- **The honest prover of a run past its first refresh is accepted with valid certificates,
 at the ideal side gadgets**: at any number of children whose honest bound fits its digits, on
-the span layouts after the ideal refresh circuit's `rows` rows and `fin` columns, for every
-block that fits there with its spans, every valid run of `1 ≤ n < q` steps, every shape that
+the span layouts after the ideal refresh circuit's `rows` rows and `fin` columns, when that
+circuit holds the rest block, for every block that fits the light circuit with its spans,
+every run on the schedule of `1 ≤ n < q` steps, every shape that
 hosts the run's accumulators and every bound that is at least each kind's number of refresh
 folds. -/
 theorem rAccSetup_honest_ideal (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
@@ -418,8 +420,8 @@ theorem rAccSetup_honest_ideal (fitsK : limit children Params.TwoSlot.cap ≤ di
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T)
       (rIdealSides children params seed circuits B T .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span)
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans)
+    (rest : RRestFits rows fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
     (lat : ∀ kind, (rSteps children hK params seed circuits B T
       (rIdealSides children params seed circuits B T)
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Layout kind)
@@ -434,20 +436,20 @@ theorem rAccSetup_honest_ideal (fitsK : limit children Params.TwoSlot.cap ≤ di
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
     (valid : (rScheme children hK params seed circuits B T
       (rIdealSides children params seed circuits B T)
-      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).scheme.ValidRun z0 (ω :: ωs))
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).ScheduledRun base z0 (ω :: ωs))
     (short : (ω :: ωs).length < Q) (s : AccShape) (hosted : 1 ≤ s.hosted)
     (early : s.hosted = 1 → (ω :: ωs).length ≤ 4290) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind) :
     HonestProverCertified children hK params seed circuits B T
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words lat z0 (ω :: ωs) s bound := by
   have ideal := (rDirectIdealComplete_at children hK params seed circuits B T words params
-    fitsK hrows hend hle hfin spans fits (Duplex.poseidonZ Q) lat z0 (ω :: ωs) valid short bound
+    fitsK hrows hend rest spans fits (Duplex.poseidonZ Q) lat z0 (ω :: ωs) valid short bound
     hbound).1
   obtain ⟨p, proof, pending, rooted, absent, -, -, light, refresh⟩ :=
     rScheme_directAccWith children hK params seed circuits B T _
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words params fitsK (Duplex.poseidonZ Q) lat _ _
       (fun kind C inp out binds within kindOf _ exported =>
-        rIdealStep_complete_with children hK params seed circuits B T hrows hend hle hfin spans
+        rIdealStep_complete_with children hK params seed circuits B T hrows hend rest spans
           words fits kind C inp out binds within kindOf (fun _ => trivial) exported)
       (rBaseCert_verified children hK params seed circuits B T _
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (Duplex.poseidonZ Q))
@@ -518,13 +520,13 @@ def V1RDirectCloseAccEveryHonestAt (params : List ℕ) (seed : List UInt8) (T : 
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 314309 330810 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words
     let R := rScheme 9 nine_children params seed circuits B T
       (rIdealSides 9 params seed circuits B T) (rIdealLays spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ω : X.shape.Witness)
-      (ωs : List X.shape.Witness), R.scheme.ValidRun z0 (ω :: ωs) → (ω :: ωs).length < Q →
+      (ωs : List X.shape.Witness), R.ScheduledRun base z0 (ω :: ωs) → (ω :: ωs).length < Q →
       ∀ s : AccShape, 1 ≤ s.hosted → (s.hosted = 1 → (ω :: ωs).length ≤ 4290) →
       ∀ bound : CircuitKind → ℕ,
         (∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind) →
@@ -539,14 +541,14 @@ theorem v1RDirectCloseAccEveryHonestAt (params : List ℕ) (seed : List UInt8) (
     ⟨v1RDirectCloseAccEveryAt params seed T circuits B _ words s fits.1,
       rAccSetup_honest_ideal 9 nine_children params seed circuits B T words Params.TwoSlot.fits_nine
         (rIdeal_refresh params seed circuits B T).2 (rIdeal_refresh params seed circuits B T).1
-        (by norm_num) (by norm_num) spans fits lat z0 ω ωs valid short s hosted early bound
+        rIdealRestFits spans fits lat z0 ω ωs valid short s hosted early bound
         hbound⟩
 
 /-- **The bound for every prover and an honest prover that the game accepts, at one experiment
 and one instance, with 9 children.** At the deployed words and tags, the ideal step circuits
 of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, a block that
-fits the ideal circuits with its spans from row 120,278 and column 330,810, a valid run of
-`1 ≤ n < q` steps, a shape of the register that hosts the run's accumulators and a bound that
+fits the light circuit with its spans from row 120,278 and column 126,071, a run on the
+schedule of `1 ≤ n < q` steps, whose refresh steps rest, a shape of the register that hosts the run's accumulators and a bound that
 is at least each kind's number of refresh folds:
 
 * `RDirectCloseAccEveryFor` holds at the ideal layouts on those span layouts: the bound for
@@ -558,8 +560,9 @@ is at least each kind's number of refresh folds:
 
 So the event that the bound is about has probability 1 at a prover within the bound's
 hypotheses: the game's term there is `72 / 2^119`. The honest prover asks no query: its
-positions and messages are computed from the run. A valid run of every length below `q` exists
-at the reference block (`V1RDirectCloseIdealNonVacuous`). -/
+positions and messages are computed from the run. A run on the schedule of every length
+up to `65 · 2^49` exists at the reference block (`V1RDirectCloseIdealNonVacuous`), and the
+honest run of a valid run of the application is one (`LaneTwoSlotIVC.scheduledRun_withRests`). -/
 def V1RDirectCloseAccEveryHonest : Prop :=
   AtDeployed V1RDirectCloseAccEveryHonestAt
 
@@ -572,13 +575,13 @@ def V1RDirectCloseAccEveryHonestTenAt (params : List ℕ) (seed : List UInt8) (T
     Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 332901 350616 B spans →
+    RStepFits 120278 126071 B spans →
     let X := rSteps 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     let R := rScheme 10 ten_children params seed circuits B T
       (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words
     ∀ (lat : ∀ kind, X.Layout kind) (z0 : X.shape.State) (ω : X.shape.Witness)
-      (ωs : List X.shape.Witness), R.scheme.ValidRun z0 (ω :: ωs) → (ω :: ωs).length < Q →
+      (ωs : List X.shape.Witness), R.ScheduledRun base z0 (ω :: ωs) → (ω :: ωs).length < Q →
       ∀ s : AccShape, 1 ≤ s.hosted → (s.hosted = 1 → (ω :: ωs).length ≤ 4290) →
       ∀ bound : CircuitKind → ℕ,
         (∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind) →
@@ -592,12 +595,12 @@ theorem v1RDirectCloseAccEveryHonestTenAt (params : List ℕ) (seed : List UInt8
   fun circuits B spans words fits lat z0 ω ωs valid short s hosted early bound hbound =>
     ⟨v1RDirectCloseAccEveryTenAt params seed T circuits B _ words s fits.1,
       rAccSetup_honest_ideal 10 ten_children params seed circuits B T words Params.TwoSlot.fits_ten
-        (rIdeal_refresh_ten params seed circuits B T).2 (rIdeal_refresh_ten params seed circuits B T).1
-        (by norm_num) (by norm_num) spans fits lat z0 ω ωs valid short s hosted early bound
+        (rIdeal_refresh_ten params seed circuits B T).2
+        (rIdeal_refresh_ten params seed circuits B T).1 rIdealRestFits_ten spans fits lat z0 ω ωs valid short s hosted early bound
         hbound⟩
 
-/-- **The same with 10 children**, for a block that fits from row 332,901 and column
-350,616. -/
+/-- **The same with 10 children**, for a block that fits the light circuit from row 120,278 and
+column 126,071. -/
 def V1RDirectCloseAccEveryHonestTen : Prop :=
   AtDeployed V1RDirectCloseAccEveryHonestTenAt
 

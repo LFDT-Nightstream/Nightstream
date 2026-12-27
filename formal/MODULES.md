@@ -3279,6 +3279,16 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [RunPrivacy.lean](tests/Whiteout/RunPrivacy.lean): Simulation across successive protocol steps
 * [Sampler.lean](tests/Whiteout/Sampler.lean): Gaussian moves and success over 64 stages
 * [Scan.lean](tests/Whiteout/Scan.lean): Negacyclic adjoints for the shared setup matrix scan
+* [SetupAux.lean](tests/Whiteout/SetupAux.lean): The sliced first-message commitment and the six compression maps
+* [SetupChain.lean](tests/Whiteout/SetupChain.lean): The three physical oracle tables of an accepted masked prefix
+* [SetupExecution.lean](tests/Whiteout/SetupExecution.lean): Registered verification with derived setup and three derived stages
+* [SetupLayout.lean](tests/Whiteout/SetupLayout.lean): The three registered single-group Whiteout folds
+* [SetupPacking.lean](tests/Whiteout/SetupPacking.lean): Packing and compression on the 128-coefficient opening ring
+* [SetupPages.lean](tests/Whiteout/SetupPages.lean): The shared setup stream for Whiteout create
+* [SetupProfile.lean](tests/Whiteout/SetupProfile.lean): A single loaded setup for stage weights and both linear maps
+* [SetupRelation.lean](tests/Whiteout/SetupRelation.lean): Direct quotient-lift matrix weights for the three masked levels
+* [SetupWeights.lean](tests/Whiteout/SetupWeights.lean): Stage weights from the masked prefix and public coefficient table
+* [SetupZ.lean](tests/Whiteout/SetupZ.lean): The response matrix and blinding functional over the challenge ring
 * [Sigma.lean](tests/Whiteout/Sigma.lean): Quadratic response equations and three-response extraction
 * [Slots.lean](tests/Whiteout/Slots.lean): Packing and decoding the masked application slots
 * [SparseRows.lean](tests/Whiteout/SparseRows.lean): Evaluation of sparse affine rows and products

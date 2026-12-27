@@ -1,5 +1,4 @@
 import tests.Meta.AxiomAudit
-import tests.Whiteout.BindingResponse
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
@@ -9,6 +8,7 @@ import tests.Whiteout.Labels
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
+import tests.Whiteout.SetupExecution
 
 /-! # Whiteout experimental theorem audits -/
 
@@ -851,6 +851,74 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Scan.tile_total private_in tests.Whiteout.Scan
 #audit_axioms Whiteout.Scan.tiled_entry_eq private_in tests.Whiteout.Scan
 #audit_axioms Whiteout.Scan.tiled_eq private_in tests.Whiteout.Scan
+#audit_axioms Whiteout.SetupAux.block_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.flat_add private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.flat_planes private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.flat_smul private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.keysAux_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.placeChain_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.place_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.prefixRow_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.realizes_aux private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.seven private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.sliceRow_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupAux.straight_eq private_in tests.Whiteout.SetupAux
+#audit_axioms Whiteout.SetupChain.compute_iff private_in tests.Whiteout.SetupChain
+#audit_axioms Whiteout.SetupChain.derive_iff private_in tests.Whiteout.SetupChain
+#audit_axioms Whiteout.SetupExecution.concrete_key private_in tests.Whiteout.SetupExecution
+#audit_axioms Whiteout.SetupExecution.registered_packet private_in tests.Whiteout.SetupExecution
+#audit_axioms Whiteout.SetupExecution.registered_three private_in tests.Whiteout.SetupExecution
+#audit_axioms Whiteout.SetupExecution.verify_iff private_in tests.Whiteout.SetupExecution
+#audit_axioms Whiteout.SetupLayout.compression_width private_in tests.Whiteout.SetupLayout
+#audit_axioms Whiteout.SetupLayout.geometry private_in tests.Whiteout.SetupLayout
+#audit_axioms Whiteout.SetupLayout.shells private_in tests.Whiteout.SetupLayout
+#audit_axioms Whiteout.SetupLayout.supports_iff private_in tests.Whiteout.SetupLayout
+#audit_axioms Whiteout.SetupPacking.compression_eq private_in tests.Whiteout.SetupPacking
+#audit_axioms Whiteout.SetupPacking.mle_factor private_in tests.Whiteout.SetupPacking
+#audit_axioms Whiteout.SetupPacking.packing_eq private_in tests.Whiteout.SetupPacking
+#audit_axioms Whiteout.SetupPacking.packing_size private_in tests.Whiteout.SetupPacking
+#audit_axioms Whiteout.SetupPages.candidate_byte private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.collect_none private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.fillPage_eq private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.input_eq private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.load_get private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.load_iff private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.load_mono private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.load_none_iff private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.load_size private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.load_unique private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.masked_seed private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.page_get private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.seed_eq private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupPages.sigma_seed private_in tests.Whiteout.SetupPages
+#audit_axioms Whiteout.SetupProfile.lowered private_in tests.Whiteout.SetupProfile
+#audit_axioms Whiteout.SetupProfile.prepare_iff private_in tests.Whiteout.SetupProfile
+#audit_axioms Whiteout.SetupProfile.realizes private_in tests.Whiteout.SetupProfile
+#audit_axioms Whiteout.SetupProfile.shared private_in tests.Whiteout.SetupProfile
+#audit_axioms Whiteout.SetupProfile.stream_get private_in tests.Whiteout.SetupProfile
+#audit_axioms Whiteout.SetupProfile.unique_table private_in tests.Whiteout.SetupProfile
+#audit_axioms Whiteout.SetupRelation.direct_eq private_in tests.Whiteout.SetupRelation
+#audit_axioms Whiteout.SetupRelation.mle_high private_in tests.Whiteout.SetupRelation
+#audit_axioms Whiteout.SetupWeights.atAlpha_eq private_in tests.Whiteout.SetupWeights
+#audit_axioms Whiteout.SetupWeights.evaluate_eq private_in tests.Whiteout.SetupWeights
+#audit_axioms Whiteout.SetupZ.blind_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.blind_eval private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.blinds_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.carry private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.cells_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.encoded_digit private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.entry_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.gadget_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.lane_digit private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.matrix_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.rect_blind private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.rect_response private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.rectangle_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.responses_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.row_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.straight_eq private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.subkey_mul private_in tests.Whiteout.SetupZ
+#audit_axioms Whiteout.SetupZ.z_eq private_in tests.Whiteout.SetupZ
 #audit_axioms Whiteout.Sigma.complete
 #audit_axioms Whiteout.Sigma.expand
 #audit_axioms Whiteout.Sigma.extract

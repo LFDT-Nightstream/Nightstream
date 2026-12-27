@@ -39,8 +39,7 @@ The setup opens no path, so it is a setup on every function `O`, Poseidon2 among
   Poseidon2: its messages, its opening and the sizes that `V1RDirectCloseCoin` asks.
 * `RDirectCloseClearComposedOn`, `V1RDirectCloseSetupComposed`,
   `V1RDirectCloseSetupComposedTen`: the composed bound of `V1RDirectCloseCoinComposed` on the
-  constructed setup, with 9 and 10 children, for the event with no condition on a declared
-  word.
+  constructed setup, with 9 and 10 children, for any run of its game: it declares no word.
 * `V1RDirectCloseSetupDeployed`, `V1RDirectCloseSetupDeployedTen`: the deployed circuits under
   the open proposition and Akita's opening knowledge, with no setup among the hypotheses.
 
@@ -464,14 +463,14 @@ theorem rRegisterSetup_accepts (s : RegisterShape)
 /-- **The composed bound of the game with drawn positions and the ideal direct close on a setup
 with no hash accumulator**, for variant R `R` at its sizes and the layouts `L`, with 134
 positions a kind, on a setup `S σ` on every permutation `σ`. It is `RDirectCloseCoinComposedOn`
-with the event `CoinClearExtractionFails`: the event has no condition on a declared word,
-because a transcript with no hash accumulator declares none.
+for any run of the game without a list of queries (`Plays`), with no legality: a transcript
+with no hash accumulator declares no word, so there is none to anchor.
 
 Take an experiment `I` of at most `n ≤ 2^64` forward and backward queries to `σ` that on each
 `σ` is a run of the state-restoration experiment of `(S σ).game` with `queries` restorations,
 and a bound of at most `2^49` exported certificates a kind.
 
-* **Ideal openings.** The probability of `CoinClearExtractionFails`, over a uniform `σ` and the
+* **Ideal openings.** The probability of `CoinExtractionFails`, over a uniform `σ` and the
   verifier's coins, is at most `queries / 2^119 + rCoinError` at `n` queries plus the ideal
   verifier's. The event: the experiment ends with an accepted transcript, the prover's exported
   certificates for the transcript's clear claim are within the bound, verify on `σ` and open
@@ -500,7 +499,7 @@ def RDirectCloseClearComposedOn {children : ℕ} {hK : children + 1 < 2 ^ 32} {p
         I.QueryBound n →
         (∀ σ, Interaction.Plays (answer σ) res I (restore (S σ).game queries [])) →
         Interaction.share (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) I
-            (R.CoinClearExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) ≤
+            (R.CoinExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) ≤
           queries * (1 / 2 ^ 119) +
             ((rCoinError (bound .light) (bound .refresh)
               (n + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ)) ∧
@@ -509,7 +508,7 @@ def RDirectCloseClearComposedOn {children : ℕ} {hK : children + 1 < 2 ^ 32} {p
       ∀ (Real : Type) (winsOf : Real → ℝ) (εAkita : ℝ),
         OracleOpeningKnowledge (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) res
             (fun σ => (S σ).game) winsOf
-            (R.CoinClearExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) n
+            (R.CoinExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) n
             queries εAkita →
           ∀ real, winsOf real ≤ queries * (1 / 2 ^ 119) +
             ((rCoinError (bound .light) (bound .refresh)
@@ -622,9 +621,9 @@ theorem v1RDirectCloseSetupComposedAt (params : List ℕ) (seed : List UInt8) (T
 
 /-- **The composed bound on the constructed setup, with 9 children**: the bound of
 `V1RDirectCloseCoinComposed` with the setup `rRegisterSetup` on every permutation, at every
-shape, for the event `CoinClearExtractionFails` (`RDirectCloseClearComposedOn`). The setup holds
+shape, for the event `CoinExtractionFails` (`RDirectCloseClearComposedOn`). The setup holds
 no hash accumulator, so every transcript of its game declares no word
-(`DirectCloseCoin.game_ends_absent`) and the event has no condition `WordAnchored`. The
+(`DirectCloseCoin.game_ends_absent`) and the run needs no list of queries and no legality. The
 experiment is over a uniform permutation and the coins and the step circuits are the ideal
 ones. It is not a statement on the fixed Poseidon2, and not a bound on accepting a false
 statement. -/
@@ -656,7 +655,7 @@ theorem v1RDirectCloseSetupComposedTenAt (params : List ℕ) (seed : List UInt8)
 
 /-- **The composed bound on the constructed setup, with 10 children**: the bound of
 `V1RDirectCloseCoinComposedTen` with the setup `rRegisterSetup` on every permutation, at every
-shape, for the event `CoinClearExtractionFails` and a block whose rows from row 332,901 end
+shape, for the event `CoinExtractionFails` and a block whose rows from row 332,901 end
 within `2^26`. As
 `V1RDirectCloseSetupComposed`, it is an experiment over a uniform permutation and the coins for
 the ideal step circuits, and not a statement on the fixed Poseidon2. -/

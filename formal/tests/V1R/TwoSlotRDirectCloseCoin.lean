@@ -432,20 +432,26 @@ accumulators' trees, whose sizes are at most 300.
 
 Take an experiment `I` of
 at most `n ≤ 2^64` forward and backward queries to `σ` that on each `σ` is a run of the
-state-restoration experiment of `(S σ).game` with `queries` restorations, and a bound of at
-most `2^49` exported certificates a kind.
+state-restoration experiment of `(S σ).withLog.game` with `queries` restorations whose named
+positions are `LogLegal`, and a bound of at most `2^49` exported certificates a kind.
+
+What the run restricts: each first message that the experiment names carries a list of queries
+that the experiment has asked, on which each accumulator's root is fixed (`RootFixed`), and the
+declared word is the one read from that list (the committed oracle read from the query table,
+ePrint 2016/116). An experiment that sends a root that none of its queries fixes is not
+covered. The permutation is uniform (the ideal-permutation model, ePrint 2025/536).
 
 * **Ideal openings.** The probability of `CoinExtractionFails`, over a uniform `σ` and the
   verifier's coins, is at most `queries / 2^119 + rCoinError` at `n` queries plus the ideal
   verifier's. The event: the experiment ends with an accepted transcript, the prover's exported
   certificates for the transcript's clear claim are within the bound, verify on `σ` and open
-  the export digests, the declared word is the word under each accumulator's root on the
-  experiment's queries, and the extractor returns neither a valid run from `z_0` to `z_n` nor a
-  collision of a fixed Poseidon2 sponge.
+  the export digests, and the extractor returns neither a valid run from `z_0` to `z_n` nor a
+  collision of a fixed Poseidon2 sponge. The event does not mention the declared word.
 * `rCoinError` there is below `2^−54`.
-* **Akita's openings.** Under `OracleOpeningKnowledge` for these games and that event with the
-  error `εAkita`, each prover has the event with probability at most
-  `queries / 2^119 + rCoinError + εAkita`.
+* **Akita's openings.** Under `OracleRestoreKnowledge` for these games, the legality `LogLegal`
+  and that event with the error `εAkita`, each prover has the event with probability at most
+  `queries / 2^119 + rCoinError + εAkita`. The experiment with ideal openings must be a run
+  with legal positions.
 
 The positions' draw is inside `queries / 2^119`: it costs one count for each restoration, where
 the sponge of `RDirectCloseComposedFor` costs one for each query of the permutation. `εAkita`
@@ -464,7 +470,8 @@ def RDirectCloseCoinComposedOn {children : ℕ} {hK : children + 1 < 2 ^ 32} {pa
     ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
       (∀ I : Interaction (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4) Y,
         I.QueryBound n →
-        (∀ σ, Interaction.Plays (answer σ) res I (restore (S σ).game queries [])) →
+        (∀ σ, Interaction.Restores (answer σ) res (S σ).withLog.game (S σ).LogLegal [] queries
+          [] I) →
         Interaction.share (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) I
             (R.CoinExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) ≤
           queries * (1 / 2 ^ 119) +
@@ -473,8 +480,8 @@ def RDirectCloseCoinComposedOn {children : ℕ} {hK : children + 1 < 2 ^ 32} {pa
       rCoinError (bound .light) (bound .refresh)
         (n + rCoinCalls 134 (bound .light) (bound .refresh)) < 1 / 2 ^ 54 ∧
       ∀ (Real : Type) (winsOf : Real → ℝ) (εAkita : ℝ),
-        OracleOpeningKnowledge (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) res
-            (fun σ => (S σ).game) winsOf
+        OracleRestoreKnowledge (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) res
+            (fun σ => (S σ).withLog.game) (fun σ => (S σ).LogLegal) winsOf
             (R.CoinExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) n
             queries εAkita →
           ∀ real, winsOf real ≤ queries * (1 / 2 ^ 119) +
@@ -524,16 +531,17 @@ theorem rDirectCloseCoinComposed_of (L : ∀ kind, (𝐑).Layout kind)
       (shared σ) (main σ)
   have ideal (I : Interaction (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4) Y)
       (hI : I.QueryBound n)
-      (plays : ∀ σ, Interaction.Plays (answer σ) res I (restore (S σ).game queries [])) :=
+      (runs : ∀ σ, Interaction.Restores (answer σ) res (S σ).withLog.game (S σ).LogLegal []
+        queries [] I) :=
     DirectCloseCoin.composed_extraction bound
       (fun A hA => (rCoin_sound children hK params seed circuits B T Ms lays words tags L
-        sound ranged A hA hn bound hb).1) S fits hval hlt res claimOf I hI queries plays
+        sound ranged A hA hn bound hb).1) S fits hval hlt res claimOf I hI queries runs
   have hcalls : rCoinCalls 134 (bound .light) (bound .refresh) ≤
       rCoinCalls 134 (2 ^ 49) (2 ^ 49) := rCoinCalls_mono (hb .light) (hb .refresh)
   refine ⟨ideal, lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh)
     (Nat.add_le_add hn hcalls)) rCoinError_values.1, fun Real winsOf εAkita akita real => ?_⟩
-  obtain ⟨I, hI, plays, simulated⟩ := akita real
-  exact simulated.trans (add_le_add_left (ideal I hI plays) _)
+  obtain ⟨I, hI, runs, simulated⟩ := akita real
+  exact simulated.trans (add_le_add_left (ideal I hI runs) _)
 
 end Scheme
 
@@ -562,8 +570,11 @@ close's at the experiment's queries; and `εAkita` is the opening's.
 
 Scope. The step circuits are the ideal ones, whose refresh circuit exports a certificate's
 statement and checks none. The event names the exported certificates, which the game does not
-bind, and asks that the declared word is the word under each root on the experiment's queries.
-It is not a bound on accepting a false statement. The register is a setup on every permutation:
+bind. It does not mention the declared word: the experiment is a run with legal positions of
+the game whose first message carries a list of queries, on which each accumulator's root is
+fixed (`RootFixed`), and an experiment that sends a root that none of its queries fixes is not
+covered. It is not a bound on accepting a false statement. The register is a setup on every
+permutation:
 the deployed register is on the fixed Poseidon2, where the statement is the open proposition.
 The count is for interactive coins: no theorem here is about their Fiat-Shamir compilation. -/
 def V1RDirectCloseCoinComposed : Prop :=
@@ -667,7 +678,21 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseCoin
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directCloseCoinIdealAccepts_iff
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coinClose_knowledgeSound_trace
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.spotAnchored_of_wordAnchored
-#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_extraction_share_le
+#audit_axioms ProtogaLattice.Compression.Game.walk_ends
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.Restores.plays
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.Restores.prob_unkept
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.Restores.prob_not_le
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.Restores.prob_le_add
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_le_add
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_le_of_computation
+#audit_axioms ProtogaLattice.Compression.Game.RestoreKnowledge.transfer
+#audit_axioms ProtogaLattice.Compression.Game.OracleRestoreKnowledge.transfer
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.walk_anchored
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.withLog_fits
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.restores_anchored
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.restores_le_add
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.anchored_extraction_share_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.extraction_at
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.composed_extraction
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_composed_knowledge
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_composed_knowledge_real

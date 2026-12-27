@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupClears
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinComposed
 import tests.V1R.TwoSlotRDirectCloseSetup
 import tests.Meta.AxiomAudit
 
@@ -35,13 +36,30 @@ Poseidon2, so the setup is on `Duplex.poseidonZ` alone.
   properties. The statements on the named setup are `V1RDirectCloseAccSetup` and its twin.
 * `V1RDirectCloseAccSetupDeployed`: the deployed circuits under the open proposition and
   Akita's opening knowledge, with no setup among the hypotheses.
+* `RDirectCloseAccAnchored`, `V1RDirectCloseAccSetupAnchored`,
+  `V1RDirectCloseAccSetupAnchoredTen`: **the word is anchored, on Poseidon2.** For the setup
+  whose first message carries a list of queries (`DirectCloseCoin.withLog`), a run with legal
+  positions ends in a transcript that lacks the relaxed predicate, the spot check or the
+  anchoring with probability at most `queries / 2^119`, and any event costs at most that much
+  more than the event with those three properties.
+* `RDirectCloseAnchoredExtractionFor`, `V1RDirectCloseAnchoredExtraction`,
+  `V1RDirectCloseAnchoredExtractionTen`: **the extraction half, over a uniform permutation**,
+  with no setup: `AnchoredExtractionFails` has probability at most `rCoinError`, below
+  `2^−54`.
 
-The first message declares a word under each root, and no row of the register reads it. The
-spot check of the knowledge statements is against that word.
+The first message of `rAccSetup` declares a word under each root, and no row of the register
+reads it. The spot check of `RDirectCloseAccSetup` is against that word. In
+`(rAccSetup …).withLog` the declared word is the one read from the list of queries that the
+first message carries, and a run with legal positions anchors it.
 
-Not here: the composed bound over a uniform permutation, which asks a setup on every
-permutation and this register's rows are Poseidon2's; the cells of the honest prover; and a
-transcript that the verifier of `rAccSetup` accepts.
+Not here: one composed bound for this setup. The two halves above are in two experiments. The
+game half is on the fixed Poseidon2 with any oracle for the experiment's queries. The
+extraction half is over a uniform permutation. The step that joins them is replacing the
+uniform permutation by Poseidon2 inside the one event `AnchoredExtractionFails`. It is not
+proved, and no proposition here names it: for one fixed permutation the bound does not hold
+for every experiment, since an experiment can have a collision of that permutation built in.
+Also not here: the cells of the honest prover, which are in
+`tests/V1R/TwoSlotRDirectCloseAccHonest.lean`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
@@ -423,7 +441,199 @@ theorem rDirectCloseAccSetup_of (T : V1Tags) : RDirectCloseAccSetup children hK 
   exact ⟨m, fun batch => ⟨(each batch).1, fun kind a w c present => bundled kind a w c present,
     (each batch).2⟩⟩
 
+/-- **The word is anchored on the constructed setup past the first refresh, on Poseidon2.**
+For variant R at its sizes with 134 positions a kind, each shape, and the setup
+`(rAccSetup …).withLog`, whose first message is that of `rAccSetup` with a list of permutation
+queries and whose declared word is the word read from that list under each accumulator's
+root: take any oracle `O'` for the experiment's forward and backward queries, and an
+experiment `I` that on `O'` is a run of the state-restoration experiment of the game with
+`queries` restorations, whose named positions are `LogLegal` at the queries asked before them.
+
+* **The game half.** With probability at most `queries / 2^119` over the coins, the result is
+  an accepted transcript that lacks the relaxed predicate on Poseidon2 at its drawn elements,
+  or the spot check against its declared word, or `WordAnchored` on the run's queries.
+* **The composition on the fixed oracle.** Every event `Fails` of the run has probability at
+  most `queries / 2^119` plus the probability of `Fails` together with those three properties.
+
+No permutation is sampled. The setup's rows are Poseidon2's and the relaxed predicate is on
+Poseidon2. The anchoring is on the queries that `O'` answered, so the statement is about
+Poseidon2 when `O'` answers forward queries by Poseidon2 and backward queries by its inverse.
+
+What the run restricts: each first message that the experiment names carries a list of queries
+that the experiment has asked, on which each accumulator's root is fixed (`RootFixed`): the
+list holds the hash call that outputs the root, or one that reads it as a child. An experiment
+that sends a root that none of its queries fixes is not covered. The committed word is the one
+read from the query table (ePrint 2016/116). -/
+def RDirectCloseAccAnchored (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ)
+    (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)) (s : AccShape),
+    let R := rScheme children hK params seed circuits B T Ms lays words
+    let S := rAccSetup children hK params seed circuits B T Ms lays words params s
+    ∀ (Y : Type) (res : Y → Option (Option (R.CoinTranscript (rSpot params) (Fq2 Q 2))))
+      (O' : PermQuery (RoK.Block (ZMod Q) 12 4) → RoK.Block (ZMod Q) 12 4)
+      (I : Interaction (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4) Y)
+      (queries : ℕ),
+      Interaction.Restores O' res S.withLog.game S.LogLegal [] queries [] I →
+      Interaction.prob O' I (fun tr y => ¬ ∀ b, res y = some b →
+          (∀ t, b = some t →
+            R.DirectCloseRelaxed (rSpot params) (Duplex.poseidonZ Q) t.coins.lists
+                t.close.claim ∧ SpotChecked t) ∧
+          ∀ t, b = some t → WordAnchored tr t) ≤ queries * (1 / 2 ^ 119) ∧
+        ∀ Fails : QueryLog Q 12 4 → Y → Prop,
+          Interaction.prob O' I Fails ≤ queries * (1 / 2 ^ 119) +
+            Interaction.prob O' I fun tr y => (∀ b, res y = some b →
+              (∀ t, b = some t →
+                R.DirectCloseRelaxed (rSpot params) (Duplex.poseidonZ Q) t.coins.lists
+                    t.close.claim ∧ SpotChecked t) ∧
+              ∀ t, b = some t → WordAnchored tr t) ∧ Fails tr y
+
+theorem rDirectCloseAccAnchored_of (T : V1Tags) :
+    RDirectCloseAccAnchored children hK params seed T := by
+  intro circuits B Ms lays words s R S Y res O' I queries run
+  have hval : ∀ kind, Function.Injective (R.steps kind).val := fun _ => ZMod.val_injective Q
+  have hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod Q) := fun _ x => by
+    rw [card_v1Field]
+    exact ZMod.val_lt x
+  have fits := rAccSetup_fits children hK params seed circuits B T Ms lays words s
+  exact ⟨S.restores_anchored fits hval hlt res run,
+    fun Fails => S.restores_le_add fits hval hlt res run Fails⟩
+
+/-- **The extraction half at variant R's sizes, over a uniform permutation, with no setup and
+no game.** For variant R `R` at its sizes and the layouts `L`, with 134 positions a kind: every
+experiment `I` of at most `n ≤ 2^64` forward and backward queries to a uniform permutation `σ`
+of the certificates and the accumulators' trees, and a bound of at most `2^49` exported
+certificates a kind, has `AnchoredExtractionFails` with probability at most `rCoinError` at `n`
+queries plus the ideal verifier's, over `σ` and the coins, and `rCoinError` there is below
+`2^−54`.
+
+`AnchoredExtractionFails`: the experiment ends with an accepted transcript that has the
+relaxed predicate on `σ` at its drawn elements, is spot-checked against its declared word and
+declares the word under each accumulator's root on the experiment's queries; the prover's
+exported certificates for its clear claim are within the bound, verify on `σ` and open the
+export digests; and the extractor returns neither a valid run from `z_0` to `z_n` nor a
+collision of a fixed Poseidon2 sponge.
+
+The permutation is uniform (the ideal-permutation model, ePrint 2025/536). The same bound on
+the fixed Poseidon2 is not proved and is not stated as a proposition: for one fixed
+permutation it does not hold for every experiment. -/
+def RDirectCloseAnchoredExtractionFor {children : ℕ} {hK : children + 1 < 2 ^ 32}
+    {params : List ℕ} {seed : List UInt8} {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)}
+    {B : Block Q 4} {T : V1Tags} {Ms : CircuitKind → SideGadget}
+    {lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)} {words : Slots (List ℕ)} (tags : List ℕ)
+    (L : ∀ kind, (rScheme children hK params seed circuits B T Ms lays words).Layout kind) :
+    Prop :=
+  let R := rScheme children hK params seed circuits B T Ms lays words
+  ∀ (Y : Type) (res : Y → Option (Option (R.CoinTranscript (rSpot tags) (Fq2 Q 2))))
+      (claimOf : Y → R.DirectCloseIdealClaim (rSpot tags)) (n : ℕ), n ≤ 2 ^ 64 →
+    ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
+      (∀ I : Interaction (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4) Y,
+        I.QueryBound n →
+        Interaction.share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ) I
+            (R.AnchoredExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) ≤
+          ((rCoinError (bound .light) (bound .refresh)
+            (n + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ)) ∧
+      rCoinError (bound .light) (bound .refresh)
+        (n + rCoinCalls 134 (bound .light) (bound .refresh)) < 1 / 2 ^ 54
+
+theorem rDirectCloseAnchoredExtraction_of (L : ∀ kind, (𝐑).Layout kind)
+    (sound : ∀ kind, (𝐑).StepSound kind (L kind) fun _ _ => True)
+    (ranged : ∀ kind, (𝐑).StepRanged kind (L kind)) :
+    RDirectCloseAnchoredExtractionFor tags L := by
+  intro Y res claimOf n hn bound hb
+  have hcalls : rCoinCalls 134 (bound .light) (bound .refresh) ≤
+      rCoinCalls 134 (2 ^ 49) (2 ^ 49) := rCoinCalls_mono (hb .light) (hb .refresh)
+  exact ⟨fun I hI => anchored_extraction_share_le bound
+      (fun A hA => (rCoin_sound children hK params seed circuits B T Ms lays words tags L
+        sound ranged A hA hn bound hb).1) res claimOf I hI,
+    lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh) (Nat.add_le_add hn hcalls))
+      rCoinError_values.1⟩
+
 end Scheme
+
+/-- **The word is anchored on the constructed setup past the first refresh, on Poseidon2, with
+9 children**: `RDirectCloseAccAnchored` at the deployed words and tags. It is the game half of
+the bound for a run past its first refresh, and the composition on the fixed oracle. The run's
+named positions are `LogLegal`: each first message carries a list of queries that the
+experiment has asked, on which each accumulator's root is fixed (`RootFixed`). -/
+def V1RDirectCloseAccSetupAnchored : Prop :=
+  AtDeployed (RDirectCloseAccAnchored 9 nine_children)
+
+theorem v1RDirectCloseAccSetupAnchored : V1RDirectCloseAccSetupAnchored := fun _ _ =>
+  rDirectCloseAccAnchored_of 9 nine_children _ _ _
+
+/-- **The same with 10 children.** -/
+def V1RDirectCloseAccSetupAnchoredTen : Prop :=
+  AtDeployed (RDirectCloseAccAnchored 10 ten_children)
+
+theorem v1RDirectCloseAccSetupAnchoredTen : V1RDirectCloseAccSetupAnchoredTen := fun _ _ =>
+  rDirectCloseAccAnchored_of 10 ten_children _ _ _
+
+/-- The statement of `V1RDirectCloseAnchoredExtraction` at a parameter list, a seed and any
+five tags. -/
+def V1RDirectCloseAnchoredExtractionAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 314309 + B.rows.length ≤ 2 ^ 26 →
+    RDirectCloseAnchoredExtractionFor params
+      (rIdealLayout 9 nine_children params seed circuits B T lays words)
+
+theorem v1RDirectCloseAnchoredExtractionAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RDirectCloseAnchoredExtractionAt params seed T := fun circuits B lays words _ =>
+  rDirectCloseAnchoredExtraction_of 9 nine_children params seed circuits B T _ lays words
+    params _
+    (fun kind => rIdealStep_sound 9 nine_children params seed circuits B T lays words
+      (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind)
+    (rIdealStep_ranged 9 nine_children params seed circuits B T lays words)
+
+/-- **The extraction half for a run past its first refresh, over a uniform permutation, with 9
+children.** At the deployed words and tags and the ideal step circuits of
+`V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`:
+`RDirectCloseAnchoredExtractionFor` at the ideal layouts.
+
+With `V1RDirectCloseAccSetupAnchored` it splits the bound for the setup past the first
+refresh in two proved halves. On Poseidon2, with the experiment a run with legal positions:
+`CoinExtractionFails` has probability at most `queries / 2^119` plus that of
+`AnchoredExtractionFails`. Over a uniform permutation: `AnchoredExtractionFails` has
+probability at most `rCoinError`, below `2^−54`. The only step not proved is replacing the
+uniform permutation by Poseidon2 inside the event `AnchoredExtractionFails`. No proposition
+names that step: on one fixed permutation the bound does not hold for every experiment, since
+an experiment can have a collision of that permutation built in. The step circuits are the
+ideal ones, and the event is not a bound on accepting a false statement. -/
+def V1RDirectCloseAnchoredExtraction : Prop :=
+  AtDeployed V1RDirectCloseAnchoredExtractionAt
+
+theorem v1RDirectCloseAnchoredExtraction : V1RDirectCloseAnchoredExtraction := fun _ _ =>
+  v1RDirectCloseAnchoredExtractionAt _ _ _
+
+/-- The statement of `V1RDirectCloseAnchoredExtractionTen` at a parameter list, a seed and any
+five tags. -/
+def V1RDirectCloseAnchoredExtractionTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)), 332901 + B.rows.length ≤ 2 ^ 26 →
+    RDirectCloseAnchoredExtractionFor params
+      (rIdealLayout 10 ten_children params seed circuits B T lays words)
+
+theorem v1RDirectCloseAnchoredExtractionTenAt (params : List ℕ) (seed : List UInt8)
+    (T : V1Tags) : V1RDirectCloseAnchoredExtractionTenAt params seed T :=
+  fun circuits B lays words _ =>
+    rDirectCloseAnchoredExtraction_of 10 ten_children params seed circuits B T _ lays words
+      params _
+      (fun kind => rIdealStep_sound 10 ten_children params seed circuits B T lays words
+        (TwoSlotRIdealTen.rIdeal_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind)
+      (rIdealStep_ranged 10 ten_children params seed circuits B T lays words)
+
+/-- **The same with 10 children**, for a block whose rows from row 332,901 end within
+`2^26`. -/
+def V1RDirectCloseAnchoredExtractionTen : Prop :=
+  AtDeployed V1RDirectCloseAnchoredExtractionTenAt
+
+theorem v1RDirectCloseAnchoredExtractionTen : V1RDirectCloseAnchoredExtractionTen := fun _ _ =>
+  v1RDirectCloseAnchoredExtractionTenAt _ _ _
 
 /-- **The game with drawn positions on the constructed setup, past the first refresh, with 9
 children**: `RDirectCloseAccSetup` at the deployed words and tags. It is `V1RDirectCloseCoin`
@@ -543,7 +753,12 @@ The setup is constructed, so it is not a third hypothesis as in
 `V1RDirectCloseCompressionDeployed`. The two conclusions are about two experiments and no
 theorem joins them in one inequality. Neither hypothesis is proved for an error below one. The
 second conclusion is on the relaxed predicate with the spot check, not the clear final
-verifier.
+verifier. Its spot check is against the word that the first message declares, which this game
+binds to nothing. `V1RDirectCloseAccSetupAnchored` is the statement where the word is read
+from the experiment's queries: there a run with legal positions of `(rAccSetup …).withLog`
+ends, but for `queries / 2^119`, in a transcript whose declared word is the word under each
+root, and `V1RDirectCloseAnchoredExtraction` extracts from such a transcript over a uniform
+permutation. Replacing that uniform permutation by Poseidon2 is the step not proved.
 
 `Real` and `winsOf` are any type and any function: the second conclusion is the transfer
 inequality of `OpeningKnowledge` for every experiment, and it says nothing of Akita until an
@@ -643,3 +858,11 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetup_nonempty
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupDeployed
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupSeeded
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.rDirectCloseAccAnchored_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.rDirectCloseAnchoredExtraction_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupAnchored
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupAnchoredTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAnchoredExtractionAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAnchoredExtraction
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAnchoredExtractionTenAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAnchoredExtractionTen

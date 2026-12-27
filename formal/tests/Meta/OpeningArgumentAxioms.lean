@@ -23,7 +23,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.shareMean_eq_zero
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.prob_seq_fst
 #audit_axioms ProtogaLattice.Compression.Game.answerAt_eq_none_iff
-#audit_axioms ProtogaLattice.Compression.Game.mem_drawn_log
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.mem_log
 #audit_axioms ProtogaLattice.Compression.Game.mem_logOf
 #audit_axioms ProtogaLattice.Compression.Game.follow_walk
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.fresh_memo

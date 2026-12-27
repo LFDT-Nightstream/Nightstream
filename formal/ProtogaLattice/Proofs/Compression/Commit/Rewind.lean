@@ -288,7 +288,7 @@ noncomputable def follow : (g : Game β) → List (Step g) → Pos g → Option 
   | Game.recv _ next, steps, some ⟨m, p⟩ =>
       follow (next m) (steps.filterMap (Step.belowRecv m)) p
 
-theorem mem_drawn_log {n : Game β} {c : n.Drawn} {log : Log β} {e : Game β × Game β} :
+theorem Drawn.mem_log {n : Game β} {c : n.Drawn} {log : Log β} {e : Game β × Game β} :
     e ∈ Drawn.log n c log ↔ e ∈ Drawn.log n c [] ∨ e ∈ log := by
   cases n with
   | pure a => simp [Drawn.log]
@@ -300,7 +300,7 @@ theorem mem_logOf {g : Game β} {steps : List (Step g)} {e : Game β × Game β}
   induction steps with
   | nil => simp [logOf]
   | cons s rest ih =>
-    rw [logOf, mem_drawn_log, ih]
+    rw [logOf, Drawn.mem_log, ih]
     simp
 
 /-- **A path that the table answers is one that the log counts**: `walk` on the log of the

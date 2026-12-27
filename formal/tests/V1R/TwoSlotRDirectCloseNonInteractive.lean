@@ -16,17 +16,19 @@ Decision records: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 
 the game `DirectCloseCoin.game` with handles of field elements, compiled over the duplex sponge
 on the permutation of the hash trees, with rate 12 and capacity 4 over `q = 2^64 − 59`.
 
-* `noninteractive_numbers`, `value_numbers`: the right sides at the deployed numbers.
+* `noninteractive_numbers`, `value_numbers`, `alone_numbers`: the right sides at the deployed
+  numbers.
 * `rRegisterSetup_lengths`, `rRegisterSetup_wireLength`, `rAccSetup_lengths`,
   `rAccSetup_wireLength`: the lengths of the two setups' messages and of the proof string.
 * `rRegisterSetup_bindsOn`: the register of `rRegisterSetup` binds on every function.
 * `RDirectCloseNonInteractiveFor`, `V1RDirectCloseNonInteractive`,
   `V1RDirectCloseNonInteractiveTen`: **soundness before the first refresh**, for every
   adversary of `Qn` queries of one uniform permutation: at most
-  `3/2^53 + 16/15 · collisionValue`.
+  `1/2^53 + 16/15 · collisionValue`.
 * `RDirectCloseNonInteractiveAcc`, `V1RDirectCloseNonInteractiveAcc`,
-  `V1RDirectCloseNonInteractiveAccTen`: **past the first refresh**, the bound with the named
-  term `noRunValue`, and the game alone with the trees on Poseidon2, at most `1/2^52`.
+  `V1RDirectCloseNonInteractiveAccTen`: **past the first refresh**, at most
+  `1/2^119 + 16/15 · noRunValue` with the named term `noRunValue`, and the game alone with the
+  trees on Poseidon2, at most `1/2^52`.
 * `RNonInteractiveComplete`, `RNonInteractiveAccComplete`, `HonestRunAccepted`,
   `V1RNonInteractiveComplete`, `V1RNonInteractiveHonestRun` and their `Ten` forms: **the honest
   proof string is accepted on every function**, for a claim that the clear final verifier
@@ -79,19 +81,30 @@ attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt
 attribute [local instance high] neZero_64
 local notation "Q" => Params.v1Modulus
 
+private theorem inv_slack_le (N : ℕ) (hN : (N : ℝ) ≤ 2 ^ 64) :
+    1 / (1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ)) ≤ 16 / 15 := by
+  have big : (2 : ℝ) ^ 134 ≤ (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) := by
+    exact_mod_cast (by norm_num : 2 ^ 134 ≤ (2 ^ 64 - 59) ^ 16)
+  have frac : (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) ≤ 1 / 16 := by
+    rw [div_le_iff₀ (lt_of_lt_of_le (by positivity) big)]
+    calc (N : ℝ) ^ 2 ≤ (2 ^ 64) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg N) hN 2
+      _ ≤ 1 / 16 * 2 ^ 134 := by norm_num
+      _ ≤ _ := mul_le_mul_of_nonneg_left big (by norm_num)
+  rw [div_le_iff₀ (by linarith)]
+  linarith
+
 /-- **The bound at the deployed numbers.** For `13 · N + 2 ≤ 2^64` queries and calls, at most
 `2^10` roots, a slack of at most `1/(1 − N²/q^16)`, an extraction error `δ ≤ 2^−54` and a
 collision term `c`, the right side of `DirectCloseCoin.handles_accepts_no_run_le` at density
-`2^−119` is at most `3/2^53 + 16/15 · c`. -/
+`2^−119` is at most `1/2^53 + 16/15 · c`. -/
 theorem noninteractive_numbers (N ρ : ℕ) (hN : 13 * N + 2 ≤ 2 ^ 64) (hρ : ρ ≤ 2 ^ 10)
     (slack δ c : ℝ)
     (hs : slack ≤ 1 / (1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ)))
     (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 54) (hc : 0 ≤ c) :
-    slack * (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) +
-          (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) + δ + c)) +
+    slack * (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) + δ + c) +
         ((Duplex.spongeError ρ 0 ((2 ^ 64 - 59) ^ 12) ((2 ^ 64 - 59) ^ 4) N : ℚ) : ℝ) ≤
-      3 / 2 ^ 53 + 16 / 15 * c := by
-  have six := six_runs_at_two_pow_64 N ρ (by omega) hρ
+      1 / 2 ^ 53 + 16 / 15 * c := by
+  have collisions := collisions_at_two_pow_64 N ρ (by omega) hρ
   have hNr : (N : ℝ) ≤ 2 ^ 61 := by exact_mod_cast (by omega : N ≤ 2 ^ 61)
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg N
   have a0 : (0 : ℝ) ≤ ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) := by positivity
@@ -100,61 +113,43 @@ theorem noninteractive_numbers (N ρ : ℕ) (hN : 13 * N + 2 ≤ 2 ^ 64) (hρ : 
     calc ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) ≤ 2 ^ 64 * (1 / 2 ^ 119) :=
           mul_le_mul_of_nonneg_right top (by positivity)
       _ = 1 / 2 ^ 55 := by norm_num
-  have big : (2 : ℝ) ^ 134 ≤ (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) := by
-    exact_mod_cast (by norm_num : 2 ^ 134 ≤ (2 ^ 64 - 59) ^ 16)
-  have frac : (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) ≤ 1 / 16 := by
-    rw [div_le_iff₀ (lt_of_lt_of_le (by positivity) big)]
-    calc (N : ℝ) ^ 2 ≤ (2 ^ 61) ^ 2 := pow_le_pow_left₀ hN0 hNr 2
-      _ ≤ 1 / 16 * 2 ^ 134 := by norm_num
-      _ ≤ _ := mul_le_mul_of_nonneg_left big (by norm_num)
-  set a : ℝ := ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) with ha
-  set D : ℝ := 1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) with hD
-  have Dpos : (15 : ℝ) / 16 ≤ D := by rw [hD]; linarith
-  have inv : 1 / D ≤ 16 / 15 := by
-    rw [div_le_iff₀ (by linarith)]
-    linarith
-  have sLe : slack ≤ 16 / 15 := hs.trans inv
-  have first : slack * a ≤ a / D := by
-    calc slack * a ≤ 1 / D * a := mul_le_mul_of_nonneg_right hs a0
-      _ = a / D := by ring
-  have rest : slack * (a + δ + c) ≤ 16 / 15 * (a + δ + c) :=
-    mul_le_mul_of_nonneg_right sLe (by linarith)
-  have split : slack * (a + (a + δ + c)) = slack * a + slack * (a + δ + c) := by ring
-  rw [split]
+  have sLe := hs.trans (inv_slack_le N (by exact_mod_cast (by omega : N ≤ 2 ^ 64)))
+  have rest := mul_le_mul_of_nonneg_right sLe
+    (show 0 ≤ ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) + δ + c by linarith)
+  have total : (16 : ℝ) / 15 * (1 / 2 ^ 55 + 1 / 2 ^ 54) + 1 / 2 ^ 119 ≤ 1 / 2 ^ 53 := by
+    norm_num
   linarith
 
 /-- **The bound with a named value at the deployed numbers.** For `N ≤ 2^64` queries and calls,
 at most `2^10` roots, a slack of at most `1/(1 − N²/q^16)` and a value `v`, the right side of
-`DirectCloseCoin.handles_accepts_le_value` at density `2^−119` is at most
-`1/2^52 + 16/15 · v`. -/
+the first half of `DirectCloseCoin.handles_accepts_le_value` is at most
+`1/2^119 + 16/15 · v`. -/
 theorem value_numbers (N ρ : ℕ) (hN : N ≤ 2 ^ 64) (hρ : ρ ≤ 2 ^ 10) (slack v : ℝ)
     (hs : slack ≤ 1 / (1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ))) (hv : 0 ≤ v) :
-    slack * (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) + v) +
+    slack * v +
         ((Duplex.spongeError ρ 0 ((2 ^ 64 - 59) ^ 12) ((2 ^ 64 - 59) ^ 4) N : ℚ) : ℝ) ≤
-      1 / 2 ^ 52 + 16 / 15 * v := by
+      1 / 2 ^ 119 + 16 / 15 * v := by
+  have collisions := collisions_at_two_pow_64 N ρ (by omega) hρ
+  have rest := mul_le_mul_of_nonneg_right
+    (hs.trans (inv_slack_le N (by exact_mod_cast hN))) hv
+  linarith
+
+/-- **The game alone at the deployed numbers.** For `N ≤ 2^64` queries and calls, at most
+`2^10` roots and a slack of at most `1/(1 − N²/q^16)`, the right side of the second half of
+`DirectCloseCoin.handles_accepts_le_value` at density `2^−119` is at most `1/2^52`. -/
+theorem alone_numbers (N ρ : ℕ) (hN : N ≤ 2 ^ 64) (hρ : ρ ≤ 2 ^ 10) (slack : ℝ)
+    (hs : slack ≤ 1 / (1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ))) :
+    slack * (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119)) +
+        ((Duplex.spongeError ρ 0 ((2 ^ 64 - 59) ^ 12) ((2 ^ 64 - 59) ^ 4) N : ℚ) : ℝ) ≤
+      1 / 2 ^ 52 := by
   have six := six_runs_at_two_pow_64 N ρ (by omega) hρ
-  have hNr : (N : ℝ) ≤ 2 ^ 64 := by exact_mod_cast hN
-  have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-  have a0 : (0 : ℝ) ≤ ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) := by positivity
-  have big : (2 : ℝ) ^ 134 ≤ (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) := by
-    exact_mod_cast (by norm_num : 2 ^ 134 ≤ (2 ^ 64 - 59) ^ 16)
-  have frac : (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) ≤ 1 / 16 := by
-    rw [div_le_iff₀ (lt_of_lt_of_le (by positivity) big)]
-    calc (N : ℝ) ^ 2 ≤ (2 ^ 64) ^ 2 := pow_le_pow_left₀ hN0 hNr 2
-      _ ≤ 1 / 16 * 2 ^ 134 := by norm_num
-      _ ≤ _ := mul_le_mul_of_nonneg_left big (by norm_num)
-  set a : ℝ := ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) with ha
-  set D : ℝ := 1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ) with hD
-  have Dpos : (15 : ℝ) / 16 ≤ D := by rw [hD]; linarith
-  have inv : 1 / D ≤ 16 / 15 := by
-    rw [div_le_iff₀ (by linarith)]
-    linarith
-  have first : slack * a ≤ a / D := by
-    calc slack * a ≤ 1 / D * a := mul_le_mul_of_nonneg_right hs a0
-      _ = a / D := by ring
-  have rest : slack * v ≤ 16 / 15 * v := mul_le_mul_of_nonneg_right (hs.trans inv) hv
-  have split : slack * (a + v) = slack * a + slack * v := by ring
-  rw [split]
+  have first : slack * (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119)) ≤
+      ((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119) / (1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ)) :=
+    calc slack * (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119)) ≤
+          1 / (1 - (N : ℝ) ^ 2 / (((2 ^ 64 - 59) ^ 16 : ℕ) : ℝ)) *
+            (((6 * N : ℕ) : ℝ) * (1 / 2 ^ 119)) :=
+          mul_le_mul_of_nonneg_right hs (by positivity)
+      _ = _ := by ring
   linarith
 
 section Scheme
@@ -280,10 +275,10 @@ string, the ideal direct close accepts the ideal claim at the drawn positions, t
 certificates open the export digests, and the claim has no valid run of the application
 (`AcceptedNoRun`) is at most
 
-`permSlack · (6 · N/2^119 + 6 · N/2^119 + rCoinError + collisionValue N (6 · N))`
+`permSlack · (6 · N/2^119 + rCoinError + collisionValue N (6 · N))`
 
 plus the capacity collisions of `N` queries among at most eleven roots, and that is at most
-`3/2^53 + 16/15 · collisionValue N (6 · N)`.
+`1/2^53 + 16/15 · collisionValue N (6 · N)`.
 
 `collisionValue` is not bounded: it is the largest probability, over the state-restoration
 provers of the game with `N` queries and `6 · N` restorations, that the extractor returns a
@@ -322,17 +317,15 @@ def RDirectCloseNonInteractiveFor {children : ℕ} {hK : children + 1 < 2 ^ 32}
             (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh)) *
             (((6 * (Qn + calls S.game cod 12 +
                 rCoinCalls 134 (bound .light) (bound .refresh)) : ℕ) : ℝ) * (1 / 2 ^ 119) +
-              (((6 * (Qn + calls S.game cod 12 +
-                  rCoinCalls 134 (bound .light) (bound .refresh)) : ℕ) : ℝ) * (1 / 2 ^ 119) +
-                ((rCoinError (bound .light) (bound .refresh)
-                  (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh) +
-                    2 * (6 * (Qn + calls S.game cod 12 +
-                      rCoinCalls 134 (bound .light) (bound .refresh)) + 1) +
-                    rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) +
-                S.collisionValue L rStepCode (rStepCorrector RField) bound
-                  (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh))
-                  (6 * (Qn + calls S.game cod 12 +
-                    rCoinCalls 134 (bound .light) (bound .refresh))))) +
+              ((rCoinError (bound .light) (bound .refresh)
+                (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh) +
+                  2 * (6 * (Qn + calls S.game cod 12 +
+                    rCoinCalls 134 (bound .light) (bound .refresh)) + 1) +
+                  rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) +
+              S.collisionValue L rStepCode (rStepCorrector RField) bound
+                (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh))
+                (6 * (Qn + calls S.game cod 12 +
+                  rCoinCalls 134 (bound .light) (bound .refresh)))) +
           ((Duplex.spongeError #(R.closeRoots (taggedRoot tg)) 0 (Fintype.card (ZMod Q) ^ 12)
             (Fintype.card (ZMod Q) ^ 4)
             (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh)) :
@@ -343,7 +336,7 @@ def RDirectCloseNonInteractiveFor {children : ℕ} {hK : children + 1 < 2 ^ 32}
             R.AcceptedNoRun (rSpot params) ((compiledAux S.game (taggedRoot tg) cod A
               (R.closeCheck (rSpot params) bound)).run (answer σ))} : ℝ) /
           (Fintype.card (RoK.Block (ZMod Q) 12 4)).factorial ≤
-        3 / 2 ^ 53 + 16 / 15 * S.collisionValue L rStepCode (rStepCorrector RField) bound
+        1 / 2 ^ 53 + 16 / 15 * S.collisionValue L rStepCode (rStepCorrector RField) bound
           (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh))
           (6 * (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh)))
 
@@ -488,8 +481,8 @@ sponge from the capacity of any tag `tg` of two elements.
 * **With the check, on one uniform permutation.** For every computation of at most `Qn`
   forward and inverse queries that returns a proof string and an ideal claim, with
   `N = Qn + calls + rCoinCalls 134 (bound .light) (bound .refresh) ≤ 2^64`, the probability of
-  `AcceptedNoRun` is at most `permSlack · (6 · N/2^119 + noRunValue N (6 · N))` plus the
-  capacity collisions, and that is at most `1/2^52 + 16/15 · noRunValue N (6 · N)`.
+  `AcceptedNoRun` is at most `permSlack · noRunValue N (6 · N)` plus the capacity collisions,
+  and that is at most `1/2^119 + 16/15 · noRunValue N (6 · N)`.
 * **The game alone, with the trees on Poseidon2.** For every computation of at most `Qn`
   queries that returns a proof string, with `N = Qn + calls ≤ 2^64`, the probability over the
   sponge's permutation that the compiled verifier accepts a transcript that lacks the relaxed
@@ -530,12 +523,10 @@ def RDirectCloseNonInteractiveAcc (children : ℕ) (hK : children + 1 < 2 ^ 32) 
             (Fintype.card (RoK.Block (ZMod Q) 12 4)).factorial ≤
           permSlack (Fintype.card (RoK.Block (ZMod Q) 12 4))
               (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh)) *
-              (((6 * (Qn + calls S.game cod 12 +
-                  rCoinCalls 134 (bound .light) (bound .refresh)) : ℕ) : ℝ) * (1 / 2 ^ 119) +
-                S.noRunValue bound
-                  (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh))
-                  (6 * (Qn + calls S.game cod 12 +
-                    rCoinCalls 134 (bound .light) (bound .refresh)))) +
+              S.noRunValue bound
+                (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh))
+                (6 * (Qn + calls S.game cod 12 +
+                  rCoinCalls 134 (bound .light) (bound .refresh))) +
             ((Duplex.spongeError #(R.closeRoots (taggedRoot tg)) 0 (Fintype.card (ZMod Q) ^ 12)
               (Fintype.card (ZMod Q) ^ 4)
               (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh)) :
@@ -546,7 +537,7 @@ def RDirectCloseNonInteractiveAcc (children : ℕ) (hK : children + 1 < 2 ^ 32) 
               R.AcceptedNoRun (rSpot params) ((compiledAux S.game (taggedRoot tg) cod A
                 (R.closeCheck (rSpot params) bound)).run (answer σ))} : ℝ) /
             (Fintype.card (RoK.Block (ZMod Q) 12 4)).factorial ≤
-          1 / 2 ^ 52 + 16 / 15 * S.noRunValue bound
+          1 / 2 ^ 119 + 16 / 15 * S.noRunValue bound
             (Qn + calls S.game cod 12 + rCoinCalls 134 (bound .light) (bound .refresh))
             (6 * (Qn + calls S.game cod 12 +
               rCoinCalls 134 (bound .light) (bound .refresh)))) ∧
@@ -625,10 +616,8 @@ theorem rDirectCloseNonInteractiveAcc_of (off : (𝐑).TagsOffRoots) (s : AccSha
     have slack := permSlack_le_inv hsq
     rw [card_block_v1] at slack
     rw [card_block_v1, card_field_pow 12, card_field_pow 4]
-    have numbers := value_numbers _ _ small ((card_closeRoots_le (𝐑) (taggedRoot tg)).trans
-      (by norm_num)) _ 0 slack le_rfl
-    rw [add_zero, mul_zero, add_zero] at numbers
-    exact numbers
+    exact alone_numbers _ _ small ((card_closeRoots_le (𝐑) (taggedRoot tg)).trans
+      (by norm_num)) _ slack
 
 /-- **The honest non-interactive proof before the first refresh is accepted on every
 function.** Take a claim with no hash accumulator that the clear final verifier accepts on
@@ -926,7 +915,7 @@ certificates' transcripts all run. The adversaries are all computations of `Qn` 
 return a proof string and an ideal claim with at most `2^49` certificates a kind, with
 `13 · (Qn + calls + rCoinCalls) + 2 ≤ 2^64`. The probability that the compiled verifier and the
 ideal direct close accept a claim with no valid run of the application is at most
-`3/2^53 + 16/15 · collisionValue`.
+`1/2^53 + 16/15 · collisionValue`.
 
 Not proved: a number for `collisionValue`, the probability that the extractor returns a
 collision of a fixed Poseidon2 sponge; and the replacement of the handles by a lattice
@@ -1066,6 +1055,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.noninteractive_numbers
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.value_numbers
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.alone_numbers
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.card_fq2
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.pow_card_v1
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.card_fq2_pow

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinChecked
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSimulator
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinWire
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCompiled
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Complete
@@ -17,7 +17,10 @@ numbers of elements, read through fixed maps to the setup's messages
 
 * `DirectCloseCoin.noRunValue_le_of`, `DirectCloseCoin.compiled_no_run_of`: the bounds of
   `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinChecked` with the extraction half as a hypothesis
-  at the experiment's query count, in place of `coinError`.
+  at the experiment's query count, in place of `coinError`. The compile step is
+  `DirectCloseCoin.compiled_no_run_le_value_sharper`
+  (`Proofs.IVC.Scheme.TwoSlotRDirectCloseSimulator`), so the game's error `6 · N · ε` is paid
+  once, inside `noRunValue`.
 * `DirectCloseCoin.handles_accepts_no_run_le`: **soundness of the non-interactive direct close
   with handles.** For a setup whose register binds on every permutation, with stated lengths,
   and every pair of handle maps, there is a codec whose draws each read an element, with at
@@ -105,7 +108,8 @@ theorem noRunValue_le_of {lay : ∀ kind, R.Layout kind}
 
 open Classical in
 /-- **The compiled direct close with its check, with the extraction half as a hypothesis.**
-`compiled_no_run` with `δ` in place of `coinError`, where `δ` bounds the probability of
+`compiled_no_run` with `δ` in place of `coinError` and the game's error `6 · N · ε` once,
+through `compiled_no_run_le_value_sharper`, where `δ` bounds the probability of
 `AnchoredExtractionFails` over a uniform permutation for every experiment of
 `N + 2 · (6 · N + 1)` queries, `N = Q + calls S.game cod rt + coinCloseCalls rt bound`. -/
 theorem compiled_no_run_of {lay : ∀ kind, R.Layout kind}
@@ -138,11 +142,10 @@ theorem compiled_no_run_of {lay : ∀ kind, R.Layout kind}
       permSlack (Fintype.card (Block (ZMod q) rt cp))
           (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound) *
           (((6 * (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound) : ℕ) : ℝ) * ε +
-            (((6 * (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound) : ℕ) : ℝ) * ε +
-              δ +
-              S.collisionValue lay C₀ ec bound
-                (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound)
-                (6 * (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound)))) +
+            δ +
+            S.collisionValue lay C₀ ec bound
+              (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound)
+              (6 * (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound))) +
         ((Duplex.spongeError #roots 0 (Fintype.card (ZMod q) ^ rt) (Fintype.card (ZMod q) ^ cp)
           (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound) : ℚ) : ℝ) := by
   have value := S.noRunValue_le_of (lay := lay) har hary hval hlt bound
@@ -150,10 +153,9 @@ theorem compiled_no_run_of {lay : ∀ kind, R.Layout kind}
     (6 * (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound)) binds fits hδ anchored
   have slack := permSlack_nonneg (Fintype.card (Block (ZMod q) rt cp))
     (Q + calls S.game cod rt + coinCloseCalls R.steps Ds rt bound)
-  have first := S.compiled_no_run_le_value fits hval hlt cod positive hr htag off hw hmid bound
-    hA hN hC
-  exact first.trans (add_le_add (mul_le_mul_of_nonneg_left (add_le_add le_rfl value) slack)
-    le_rfl)
+  have first := S.compiled_no_run_le_value_sharper cod positive hr htag off hw hmid bound hA hN
+    hC
+  exact first.trans (add_le_add (mul_le_mul_of_nonneg_left value slack) le_rfl)
 
 variable {S}
 
@@ -241,7 +243,7 @@ permutations on which the compiled verifier accepts the proof string, the ideal 
 accepts the ideal claim at the drawn positions, the certificates open the export digests, and
 the claim has no valid run of the application is at most
 
-`permSlack · (6 · N · ε + 6 · N · ε + δ + collisionValue N (6 · N))`
+`permSlack · (6 · N · ε + δ + collisionValue N (6 · N))`
 
 plus the capacity collisions of `N` queries. `collisionValue` is the one term that is not a
 number: the largest probability that the extractor returns a collision of a fixed sponge of
@@ -287,14 +289,12 @@ theorem handles_accepts_no_run_le {lay : ∀ kind, R.Layout kind}
               (Q + calls (S.restrict toFirst toMain).game cod rt +
                 coinCloseCalls R.steps Ds rt bound) *
               (((6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
-                  coinCloseCalls R.steps Ds rt bound) : ℕ) : ℝ) * ε +
-                (((6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
-                    coinCloseCalls R.steps Ds rt bound) : ℕ) : ℝ) * ε + δ +
-                  (S.restrict toFirst toMain).collisionValue lay C₀ ec bound
-                    (Q + calls (S.restrict toFirst toMain).game cod rt +
-                      coinCloseCalls R.steps Ds rt bound)
-                    (6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
-                      coinCloseCalls R.steps Ds rt bound)))) +
+                  coinCloseCalls R.steps Ds rt bound) : ℕ) : ℝ) * ε + δ +
+                (S.restrict toFirst toMain).collisionValue lay C₀ ec bound
+                  (Q + calls (S.restrict toFirst toMain).game cod rt +
+                    coinCloseCalls R.steps Ds rt bound)
+                  (6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
+                    coinCloseCalls R.steps Ds rt bound))) +
             ((Duplex.spongeError #roots 0 (Fintype.card (ZMod q) ^ rt)
               (Fintype.card (ZMod q) ^ cp)
               (Q + calls (S.restrict toFirst toMain).game cod rt +
@@ -316,9 +316,9 @@ the compiled verifier, such that both of the following hold.
   queries that returns a proof string and an ideal claim, with
   `N = Q + calls + coinCloseCalls rt bound ≤ q^rt`, the share of the permutations on which the
   compiled verifier and the ideal direct close accept a claim with no valid run of the
-  application is at most `permSlack · (6 · N · ε + noRunValue N (6 · N))` plus the capacity
-  collisions. `noRunValue` is not bounded here for a setup whose register binds on one function
-  only.
+  application is at most `permSlack · noRunValue N (6 · N)` plus the capacity collisions. This
+  half does not use `fits`, `hval` or `hlt`. `noRunValue` is not bounded here for a setup whose
+  register binds on one function only.
 * **The game alone, against a fixed function.** For each function `σ` on which the register
   binds and every adversary of `Q` queries that returns a proof string, with
   `N = Q + calls ≤ q^rt`, the share of the sponge's permutations on which the compiled verifier
@@ -353,13 +353,11 @@ theorem handles_accepts_le_value
           permSlack (Fintype.card (Block (ZMod q) rt cp))
               (Q + calls (S.restrict toFirst toMain).game cod rt +
                 coinCloseCalls R.steps Ds rt bound) *
-              (((6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
-                  coinCloseCalls R.steps Ds rt bound) : ℕ) : ℝ) * ε +
-                (S.restrict toFirst toMain).noRunValue bound
-                  (Q + calls (S.restrict toFirst toMain).game cod rt +
-                    coinCloseCalls R.steps Ds rt bound)
-                  (6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
-                    coinCloseCalls R.steps Ds rt bound))) +
+              (S.restrict toFirst toMain).noRunValue bound
+                (Q + calls (S.restrict toFirst toMain).game cod rt +
+                  coinCloseCalls R.steps Ds rt bound)
+                (6 * (Q + calls (S.restrict toFirst toMain).game cod rt +
+                  coinCloseCalls R.steps Ds rt bound)) +
             ((Duplex.spongeError #roots 0 (Fintype.card (ZMod q) ^ rt)
               (Fintype.card (ZMod q) ^ cp)
               (Q + calls (S.restrict toFirst toMain).game cod rt +
@@ -383,8 +381,8 @@ theorem handles_accepts_le_value
   obtain ⟨cod, positive, within⟩ :=
     exists_codec (lengths.restrict_vectors first main toFirst toMain) rt
   exact ⟨cod, positive, within, fun roots tag htag off bound A Q hA hN hC =>
-    (S.restrict toFirst toMain).compiled_no_run_le_value (S.restrict_fits toFirst toMain fits)
-      hval hlt cod positive hr htag off hw hmid bound hA hN hC,
+    (S.restrict toFirst toMain).compiled_no_run_le_value_sharper cod positive hr htag off hw
+      hmid bound hA hN hC,
     fun σ binds roots tag htag A Q hA hN hC =>
       (S.restrict toFirst toMain).compiled_relaxed_on (S.restrict_fits toFirst toMain fits)
         hval hlt (S.restrict_bindsOn toFirst toMain binds) cod positive hr htag hA hN hC⟩

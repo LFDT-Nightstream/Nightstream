@@ -66,7 +66,7 @@ private theorem expand {T : Type} [AddCommGroup T] (b : ℕ → T)
     have h := basis_forward b (component (List.ofFn p) k) f hf i
     rw [hv,forward,cubeSum_eq_sum_range] at h
     exact h.symm
-  unfold contract
+  rw [contract]
   simp only [alg]
   rw [mle_eq_cubeSum,List.length_ofFn,cubeSum_eq_sum_range]
   simp only [mle_finset_sum,mle_mul_left,Finset.mul_sum]

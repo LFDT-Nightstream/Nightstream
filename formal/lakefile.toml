@@ -78,6 +78,7 @@ roots = [
   "tests.Meta.SpotDeciderAxioms",
   "tests.Meta.EncodeWeightsAxioms",
   "tests.Meta.CoordinateClaimAxioms",
+  "tests.Meta.OpeningArgumentAxioms",
   "tests.Meta.SystematicConsistencyAxioms",
   "tests.Meta.CloseConsistencyAxioms",
   "tests.Meta.CloseConsistencyV1Axioms",

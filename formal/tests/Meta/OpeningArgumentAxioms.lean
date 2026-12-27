@@ -1,0 +1,19 @@
+import ProtogaLattice.Proofs.Compression.Commit.Restoration
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the assumption on the opening argument -/
+
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_nonneg
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_le_one
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_or_le
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_done
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.idealWins_le
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration.mono
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration_one
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration_one_exists
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration_of_all_but
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration.transfer
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration.transfer_split
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration_false_of_family
+#audit_axioms ProtogaLattice.Compression.opening_argument_class_inhabited
+#audit_axioms ProtogaLattice.Compression.opening_argument_restoration_accepting_false

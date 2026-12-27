@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Compression.Commit.Restoration
 import ProtogaLattice.Proofs.Compression.Commit.Ajtai
+import ProtogaLattice.Proofs.Compression.Commit.IdealProver
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCommitted
 import tests.Meta.AxiomAudit
 
@@ -30,3 +31,11 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Ajtai.chainMSIS_le
 #audit_axioms ProtogaLattice.Compression.Game.map_bind_pure
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_eq_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.ideal_no_run
+#audit_axioms ProtogaLattice.Compression.Game.free_false
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.atMost_mapGame
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.asks_mapGame
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.prob_erase_le_mapGame
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.atMost_mapTo
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.asks_mapTo
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.prob_erase_le_mapTo

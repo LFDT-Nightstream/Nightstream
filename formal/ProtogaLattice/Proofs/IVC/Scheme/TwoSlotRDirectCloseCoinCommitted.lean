@@ -1,0 +1,131 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin
+import ProtogaLattice.Proofs.Compression.Game.NamedRestoration
+import ProtogaLattice.Spec.Compression.Commit.Protocol
+
+/-!
+# Variant R: the game with drawn positions is the ideal game of a committed protocol
+
+Decision record: `paper/decisions/DR-047-opening-argument-assumption.md`.
+
+`DirectCloseCoin.committed` is a `CommitProtocol` whose ideal game is `DirectCloseCoin.game`
+with the verifier's view added to the result (`DirectCloseCoin.game_eq_ideal`). Its two
+messages that hold a table are the game's two messages. The first is committed before the
+positions and the consistency point are drawn, and the second after them, before the batching
+challenge.
+
+What the protocol fixes and what it leaves free. The tables, the draws, their bad sets and the
+ideal check are those of the game. The clear part of each message, the commitments and the
+opening argument are parameters: no verifier of the committed game is defined in Lean, so the
+committed game of this protocol is a game for each choice of them, and nothing here says which
+choice the deployed verifier is. The ideal check is the game's whole argument on the two
+tables, from the mixing challenge to the last sum-check. In the committed game those moves are
+therefore inside the parameter `argue`, with the opening argument.
+
+* `Game.map_bind_pure`: a game with its result paired and then projected is the game.
+* `DirectCloseCoin.PublicPath`: the verifier's view, the clear parts and the coins.
+* `DirectCloseCoin.committed`: **the protocol.**
+* `DirectCloseCoin.game_eq_ideal`: **the game is the protocol's ideal game**, up to dropping
+  the view.
+-/
+
+namespace ProtogaLattice.Compression.Game
+
+variable {α β : Type}
+
+theorem map_bind_pure (b : β) (g : Game α) :
+    (Game.bind g fun a => .pure (b, a)).map Prod.snd = g := by
+  induction g with
+  | pure a => rfl
+  | draw C bad next ih => exact congrArg (Game.draw C bad) (funext ih)
+  | recv M next ih => exact congrArg (Game.recv M) (funext ih)
+
+end ProtogaLattice.Compression.Game
+
+namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
+
+open Finset Polynomial ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC
+  ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.HashAccumulation
+  ProtogaLattice.Protocols.HashAccumulation.CompiledStep
+  ProtogaLattice.RoK ProtogaLattice.RoK.Code ProtogaLattice.RoK.HashTree
+  ProtogaLattice.Compression ProtogaLattice.Compression.Lib ProtogaLattice.Compression.Game
+  ProtogaLattice.Exec.IVC.DirectFresh
+
+variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+  {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
+  {rt cp ν lam l₂ sp tq ρ : ℕ} {R : X.VariantR K cp ν lam l₂ sp tq ρ}
+  {Ds : CircuitKind → SpotDecider (ZMod q) cp} {E : Type} [Field E] [Algebra E K]
+  [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] [Fintype E] [DecidableEq E]
+
+namespace DirectCloseCoin
+
+variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+  (S : R.DirectCloseCoin Ds Shown O E)
+
+variable (Ds ℓz E) in
+/-- **The verifier's view of the committed game**: nothing if the first message is absent,
+and otherwise the first clear part, the drawn positions and the consistency point, with the
+second clear part and the batching challenge unless the second message is absent. -/
+abbrev PublicPath (X₁ X₂ : Type) : Type :=
+  Option (X₁ × SpotCoins Ds × (Fin ℓz → E) × Option (X₂ × E))
+
+variable {Key X₁ X₂ Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
+
+/-- **The committed protocol of the game with drawn positions.** The first message is the
+game's first message, with the clear part `clear₁` and the commitment `commit₁`. The verifier
+draws the positions and the consistency point. The second message is the game's main message,
+with the clear part `clear₂` and the commitment `commit₂`. The verifier draws the batching
+challenge. The ideal check is the game's argument on the two tables, and the committed check
+is `argue` on the key, the two commitments and the view. -/
+noncomputable def committed (clear₁ : S.First → X₁) (clear₂ : S.First → S.Main → X₂)
+    (commit₁ : Key → Option S.First → Com₁) (commit₂ : Key → Option S.Main → Com₂)
+    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
+    CommitProtocol Key (PublicPath ℓz Ds E X₁ X₂) (R.CoinTranscript Ds E) Unit Unit :=
+  .send (Option S.First) (Option X₁) Com₁ (fun _ f => f.map clear₁) commit₁ fun
+    | none => .close none (fun _ => .pure none) fun _ _ => .pure false
+    | some x₁ =>
+      .draw (SpotCoins Ds) (fun ts => match ts.2 with
+          | none => ∅
+          | some f => S.spotExceptions f) fun x =>
+        .draw (Fin ℓz → E) (fun ts => match ts.2 with
+            | none => ∅
+            | some f => pointExceptions S.generator (S.opening f)) fun point =>
+          .send (Option S.Main) (Option X₂) Com₂ (fun ts m => match ts.2 with
+              | none => none
+              | some f => m.map (clear₂ f)) commit₂ fun
+            | none => .close (some (x₁, x, point, none)) (fun _ => .pure none)
+                fun _ _ => .pure false
+            | some x₂ =>
+              .draw E (fun ts => match ts.1.2, ts.2 with
+                  | some f, some m => batchExceptionsAt S.generator (R.placesAt Ds x.lists)
+                      (S.opening f) point (S.body f m)
+                  | _, _ => ∅) fun batch =>
+                .close (some (x₁, x, point, some (x₂, batch)))
+                  (fun ts => match ts.1.2, ts.2 with
+                    | some f, some m =>
+                      Game.bind (S.argument (R.placesAt Ds x.lists) f point m batch) fun ok =>
+                        .pure (if ok then some ⟨S.transcript f point m batch, x, S.word f⟩
+                          else none)
+                    | _, _ => .pure none)
+                  fun key cs => argue key cs.1.2 cs.2 x₁ x point x₂ batch
+
+/-- **The game with drawn positions is the ideal game of its committed protocol**, with the
+view dropped from the result, for every choice of the clear parts, the commitments and the
+opening argument. -/
+theorem game_eq_ideal (clear₁ : S.First → X₁) (clear₂ : S.First → S.Main → X₂)
+    (commit₁ : Key → Option S.First → Com₁) (commit₂ : Key → Option S.Main → Com₂)
+    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
+    S.game = ((S.committed clear₁ clear₂ commit₁ commit₂ argue).ideal ()).map Prod.snd := by
+  refine congrArg (Game.recv (Option S.First)) (funext fun f => ?_)
+  cases f with
+  | none => rfl
+  | some f =>
+    refine congrArg (Game.draw _ _) (funext fun x => congrArg (Game.draw _ _) (funext fun point =>
+      congrArg (Game.recv (Option S.Main)) (funext fun m => ?_)))
+    cases m with
+    | none => rfl
+    | some m =>
+      exact congrArg (Game.draw _ _) (funext fun batch => (map_bind_pure _ _).symm)
+
+end DirectCloseCoin
+
+end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

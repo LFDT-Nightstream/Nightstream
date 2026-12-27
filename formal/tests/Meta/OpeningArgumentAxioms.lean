@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Compression.Commit.Restoration
 import ProtogaLattice.Proofs.Compression.Commit.Ajtai
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCommitted
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the assumption on the opening argument -/
@@ -27,3 +28,5 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Ajtai.solution_of_two_openings
 #audit_axioms ProtogaLattice.Compression.Ajtai.solution_of_two_openings_narrow
 #audit_axioms ProtogaLattice.Compression.Ajtai.chainMSIS_le
+#audit_axioms ProtogaLattice.Compression.Game.map_bind_pure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_eq_ideal

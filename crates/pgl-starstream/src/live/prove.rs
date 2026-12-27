@@ -1,16 +1,17 @@
 use std::time::{Duration, Instant};
 
 use pgl_application::nebula::live::Step;
-use protogalattice::compress_lane_ivc;
+use protogalattice::{JointMemoryShape, JointTransition, Secret, compress_lane_ivc};
 
 use super::{
-    Coroutine, Cpu, Fq, LaneIvc, LiveError, MemoryGeometry, MemoryOperation, OpSlot, ProveTimings,
-    ProverCircuit, Run, RunClaim, RunTimings, TransactionProof, TransactionProver, VerifierCircuit,
+    Boundaries, Coroutine, Fq, LaneIvc, LiveError, MemoryGeometry, MemoryOpening, MemoryOperation,
+    OpSlot, ProveTimings, ProverCircuit, Root, Run, RunClaim, RunTimings, TransactionProof,
+    TransactionProver, TransactionReject, TransactionStatement, VerifierCircuit, ZERO,
     application::{Execution, op_slot},
-    operation,
+    check_boundaries, digest_words, operation,
 };
-use crate::prove_transaction;
 
+#[derive(Clone, Copy)]
 enum Trace<'a> {
     Export(&'a Run),
     Application(&'a Execution),
@@ -96,19 +97,26 @@ impl ProverCircuit {
     }
 }
 
-struct PreparedRun<'a> {
+struct PreparedLane<'a, 's> {
+    program: usize,
+    role: Option<u32>,
+    run: PreparedRun<'a, 's>,
+    initial: Root,
+}
+
+struct PreparedRun<'a, 's> {
     circuit: &'a ProverCircuit,
     verifier: &'a VerifierCircuit,
-    ram: &'a [u32],
-    steps: Vec<PreparedStep<'a>>,
+    ram: &'s [u32],
+    steps: Vec<PreparedStep<'s>>,
     preparation: Duration,
 }
 
-impl<'a> PreparedRun<'a> {
+impl<'a, 's> PreparedRun<'a, 's> {
     fn new(
         circuit: &'a ProverCircuit,
         verifier: &'a VerifierCircuit,
-        trace: Trace<'a>,
+        trace: Trace<'s>,
     ) -> Result<Self, LiveError> {
         let start = Instant::now();
         let geometry = verifier.geometry;
@@ -151,192 +159,390 @@ impl<'a> PreparedRun<'a> {
         })
     }
 
-    fn prove(&self, cpu: &'a Cpu) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
-        let start = Instant::now();
-        let circuit = self.circuit;
-        let verifier = self.verifier;
-        let shape = &verifier.shape;
-        let input = circuit.app_in.start as usize..circuit.app_in.end as usize;
-        let output = circuit.app_out.start as usize..circuit.app_out.end as usize;
+    fn boundaries(&self) -> Boundaries<'_> {
+        let c = self.circuit;
+        Boundaries {
+            names: &self.verifier.names,
+            initial: &self.steps[0].row[c.app_in.start as usize..c.app_in.end as usize],
+            terminal: &self.steps[self.steps.len() - 1].row
+                [c.app_out.start as usize..c.app_out.end as usize],
+        }
+    }
+
+    fn advance(
+        &self,
+        mut lane: Lane<'a>,
+        transition: JointTransition,
+        digest: Option<&[u8; 32]>,
+    ) -> Result<Lane<'a>, LiveError> {
         let mut ram = self.ram.to_vec();
-        let z0 = shape
-            .root(&ram, &self.steps[0].row[input])
-            .map_err(LiveError::Joint)?;
-        let mut phases = RunTimings {
-            witness: self.preparation + start.elapsed(),
-            ivc: Duration::ZERO,
-        };
-        let start = Instant::now();
-        let mut ivc =
-            LaneIvc::start(&circuit.assembly, &circuit.setup, cpu, &z0).map_err(LiveError::Ivc)?;
-        phases.ivc += start.elapsed();
+        lane.timings.witness += self.preparation;
         for step in &self.steps {
             let start = Instant::now();
-            let witness = circuit.witness(verifier, &ram, step)?;
-            phases.witness += start.elapsed();
+            let mut witness = self.circuit.witness(self.verifier, &ram, step)?;
+            if let Some(id) = digest {
+                witness
+                    .private_inputs
+                    .extend(digest_words(id).map(Secret::new));
+            }
+            lane.timings.witness += start.elapsed();
             let start = Instant::now();
-            ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
+            lane.ivc
+                .step(&witness.private_inputs)
+                .map_err(LiveError::Ivc)?;
             ram = witness.ram;
-            phases.ivc += start.elapsed();
+            lane.timings.ivc += start.elapsed();
         }
-        let final_state = self.steps[self.steps.len() - 1].row[output].to_vec();
-        let zn = shape.root(&ram, &final_state).map_err(LiveError::Joint)?;
-        if ivc.state() != zn {
+        let shape = &self.verifier.shape;
+        let memory = if transition == JointTransition::CommittedBoundary {
+            MemoryOpening::Commitment(shape.ram_commitment(&ram).map_err(LiveError::Joint)?)
+        } else {
+            MemoryOpening::Ram(ram)
+        };
+        let claim = RunClaim {
+            steps: if digest.is_some() {
+                1
+            } else {
+                lane.ivc.steps()
+            },
+            final_state: self.boundaries().terminal.to_vec(),
+            memory,
+        };
+        let terminal = self.verifier.terminal(transition, &claim)?;
+        let expected = match digest {
+            Some(id) => {
+                let initial = shape
+                    .root(self.ram, self.boundaries().initial)
+                    .map_err(LiveError::Joint)?;
+                lane.record(id, initial, terminal)
+            }
+            None => {
+                lane.claims.clear();
+                terminal
+            }
+        };
+        if lane.ivc.state() != expected {
             return Err(LiveError::Input(
                 "the joint lane ended at a different boundary",
             ));
         }
-        let claim = RunClaim {
-            steps: ivc.steps(),
-            final_state,
-            final_ram: ram,
-        };
-        Ok((ivc, claim, phases))
+        lane.claims.push(claim);
+        Ok(lane)
     }
 }
 
+/// A complete public capture. The ledger independently supplies the ordered digests and statements.
+#[derive(Clone, Debug)]
+pub struct CapturedTransaction {
+    pub digest: [u8; 32],
+    pub statement: TransactionStatement,
+    pub wasm: Vec<(Coroutine, Run)>,
+    pub interleaving: Run,
+}
+
+/// One append, with the interleaving execution last. The input format must match the registered circuits.
+pub struct Transaction<'a> {
+    wasm: Vec<(Option<u32>, Trace<'a>)>,
+    interleaving: Trace<'a>,
+    history: Option<&'a CapturedTransaction>,
+}
+
+impl<'a> Transaction<'a> {
+    fn transition(&self) -> JointTransition {
+        match (self.history, self.interleaving) {
+            (Some(_), _) => JointTransition::History,
+            (_, Trace::Application(_)) => JointTransition::CommittedBoundary,
+            (_, Trace::Export(_)) => JointTransition::Boundary,
+        }
+    }
+
+    /// Native executions in Starstream coroutine order. Each start supplies the memory and state for this segment.
+    pub fn new(wasm: &'a [(u32, Execution)], interleaving: &'a Execution) -> Self {
+        Self {
+            wasm: wasm
+                .iter()
+                .map(|(id, run)| (Some(*id), Trace::Application(run)))
+                .collect(),
+            interleaving: Trace::Application(interleaving),
+            history: None,
+        }
+    }
+
+    /// Public traces with full RAM openings.
+    pub fn public(wasm: &'a [(Coroutine, Run)], interleaving: &'a Run) -> Self {
+        Self {
+            wasm: wasm
+                .iter()
+                .map(|(id, run)| (id.packed(), Trace::Export(run)))
+                .collect(),
+            interleaving: Trace::Export(interleaving),
+            history: None,
+        }
+    }
+
+    /// One independent transaction with its own initial memory and one step per role.
+    pub fn history(tx: &'a CapturedTransaction) -> Self {
+        Self {
+            history: Some(tx),
+            ..Self::public(&tx.wasm, &tx.interleaving)
+        }
+    }
+}
+
+pub(super) struct Lane<'a> {
+    pub(super) program: usize,
+    pub(super) role: Option<u32>,
+    pub(super) ivc: LaneIvc<'a>,
+    pub(super) claims: Vec<RunClaim>,
+    pub(super) frames: Vec<[Root; 3]>,
+    pub(super) timings: RunTimings,
+}
+
+impl Lane<'_> {
+    pub(super) fn record(&mut self, digest: &[u8; 32], initial: Root, terminal: Root) -> Root {
+        let previous = self.frames.last().map_or(ZERO, |frame| frame[2]);
+        let history =
+            JointMemoryShape::advance_history(previous, digest_words(digest), initial, terminal);
+        self.frames.push([initial, terminal, history]);
+        history
+    }
+}
+
+/// In-memory proving state. Dropping it discards all progress. Only an explicit checkpoint exports it.
+pub struct TransactionRun<'a> {
+    pub(super) prover: &'a TransactionProver,
+    pub(super) lanes: Option<Vec<Lane<'a>>>,
+    pub(super) digests: Vec<[u8; 32]>,
+}
+
 impl TransactionProver {
-    /// Prove the WASM instances and the interleaving in one compressed argument.
-    /// All traces, application inputs and memory images must be public. Witness generation
-    /// uses data-dependent addresses and sorting. Each claim exposes the final RAM.
-    pub fn prove_public(
-        &self,
-        wasm: &[(Coroutine, Run)],
-        interleaving: &Run,
-        standalone: bool,
-    ) -> Result<TransactionProof, LiveError> {
-        let wasm = wasm.iter().map(|(_, run)| Trace::Export(run));
-        self.prove_runs(wasm, Trace::Export(interleaving), standalone)
+    /// Start an empty run. The first push establishes the order and programs of the lanes.
+    pub fn start(&self) -> TransactionRun<'_> {
+        TransactionRun {
+            prover: self,
+            lanes: Some(Vec::new()),
+            digests: Vec::new(),
+        }
     }
 
-    /// Prove `wasm`, in the given order, and then `interleaving` in one compressed argument.
-    /// All executions must be public. Memory accesses depend on the data, and each claim opens
-    /// the final RAM. Returns an error before folding if a program has no loaded circuit, a layout
-    /// differs from its circuit or the runs exceed one argument's capacity.
-    pub fn prove_executions(
+    pub(super) fn circuit(
         &self,
-        wasm: Vec<Execution>,
-        interleaving: Execution,
-    ) -> Result<TransactionProof, LiveError> {
-        self.prove_runs(
-            wasm.iter().map(Trace::Application),
-            Trace::Application(&interleaving),
-            false,
-        )
+        program: usize,
+    ) -> Result<(&ProverCircuit, &VerifierCircuit), LiveError> {
+        let v = self.verifier.circuit(program)?;
+        Ok((self.wasm.get(program).unwrap_or(&self.interleaving), v))
+    }
+}
+
+impl<'a> TransactionRun<'a> {
+    pub(super) fn active(&self) -> Result<&[Lane<'a>], LiveError> {
+        self.lanes
+            .as_deref()
+            .ok_or(LiveError::Input("a previous fold failed"))
     }
 
-    fn prove_runs<'a>(
-        &'a self,
-        wasm: impl Iterator<Item = Trace<'a>>,
-        interleaving: Trace<'a>,
-        standalone: bool,
-    ) -> Result<TransactionProof, LiveError> {
-        let prepared = self.prepare_runs(wasm, interleaving)?;
-        let completed = if let (Some(cpus), [_, _, _]) = (&self.run_cpus, prepared.as_slice()) {
+    /// Validate the complete append before folding. A preflight error leaves progress intact.
+    /// An error during folding invalidates this run. Resume a prior checkpoint or start again.
+    pub fn push(&mut self, tx: &Transaction<'_>) -> Result<(), LiveError> {
+        let transition = self.prover.verifier.transition;
+        let digest = tx.history.map(|t| &t.digest);
+        let prepared = self.prepare(tx)?;
+        let mut lanes = self.lanes.take().expect("validated active run");
+        if lanes.is_empty() {
+            for lane in &prepared {
+                let start = Instant::now();
+                let ivc = LaneIvc::start(
+                    &lane.run.circuit.assembly,
+                    &lane.run.circuit.setup,
+                    &self.prover.cpu,
+                    &lane.initial,
+                )
+                .map_err(LiveError::Ivc)?;
+                lanes.push(Lane {
+                    program: lane.program,
+                    role: lane.role,
+                    ivc,
+                    claims: Vec::new(),
+                    frames: Vec::new(),
+                    timings: RunTimings {
+                        ivc: start.elapsed(),
+                        ..Default::default()
+                    },
+                });
+            }
+        }
+        let jobs = lanes.into_iter().zip(prepared);
+        let advanced = if let Some(cpus) = self
+            .prover
+            .run_cpus
+            .as_ref()
+            .filter(|cpus| cpus.len() == jobs.len())
+        {
             std::thread::scope(|scope| {
-                let handles: Vec<_> = prepared
-                    .iter()
+                let handles: Vec<_> = jobs
                     .zip(cpus)
-                    .map(|(run, cpu)| {
+                    .map(|((mut lane, prepared), cpu)| {
                         scope.spawn(move || {
-                            let (mut ivc, claim, phases) = run.prove(cpu)?;
-                            ivc.use_cpu(&self.cpu).map_err(LiveError::Ivc)?;
-                            Ok((ivc, claim, phases))
+                            lane.ivc.use_cpu(cpu).map_err(LiveError::Ivc)?;
+                            prepared.run.advance(lane, transition, digest)
                         })
                     })
                     .collect();
                 handles
                     .into_iter()
-                    .map(|worker| worker.join().expect("live proving thread panicked"))
+                    .map(|handle| {
+                        let mut lane = handle.join().expect("live proving thread panicked")?;
+                        lane.ivc.use_cpu(&self.prover.cpu).map_err(LiveError::Ivc)?;
+                        Ok(lane)
+                    })
                     .collect::<Result<Vec<_>, LiveError>>()
             })?
         } else {
-            prepared
-                .iter()
-                .map(|run| run.prove(&self.cpu))
-                .collect::<Result<_, _>>()?
+            jobs.map(|(lane, prepared)| prepared.run.advance(lane, transition, digest))
+                .collect::<Result<Vec<_>, _>>()?
         };
-        let mut timings = ProveTimings::default();
-        let mut runs = Vec::with_capacity(completed.len());
-        let mut claims = Vec::with_capacity(completed.len());
-        for (run, (ivc, claim, phases)) in prepared.into_iter().zip(completed) {
-            runs.push((&run.verifier.key, ivc));
-            claims.push(claim);
-            timings.runs.push(phases);
+        if let Some(id) = digest {
+            self.digests.push(*id);
         }
-        self.compress_runs(runs, claims, timings, standalone)
+        self.lanes = Some(advanced);
+        Ok(())
     }
 
-    fn prepare_runs<'a>(
-        &'a self,
-        wasm: impl Iterator<Item = Trace<'a>>,
-        interleaving: Trace<'a>,
-    ) -> Result<Vec<PreparedRun<'a>>, LiveError> {
-        let inputs = wasm
-            .map(|trace| {
-                let (geometry, rom) = trace.program();
-                let index = self.verifier.wasm_index(&geometry, rom)?;
-                Ok((&self.wasm[index], &self.verifier.wasm[index], trace))
-            })
-            .chain([Ok((
-                &self.interleaving,
-                &self.verifier.interleaving,
-                interleaving,
-            ))])
-            .collect::<Result<Vec<_>, LiveError>>()?;
-        let lanes = inputs
+    fn prepare<'s>(&self, tx: &Transaction<'s>) -> Result<Vec<PreparedLane<'a, 's>>, LiveError> {
+        let previous = self.active()?;
+        let verifier = &self.prover.verifier;
+        let transition = verifier.transition;
+        let history = transition == JointTransition::History;
+        if tx.transition() != transition {
+            return Err(LiveError::Input(
+                "transaction differs from registered circuit",
+            ));
+        }
+        if !previous.is_empty() && previous.len() != tx.wasm.len() + 1 {
+            return Err(LiveError::Input("the number of lanes changed"));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut inputs = Vec::new();
+        let mut counts = Vec::new();
+        for (index, (role, trace)) in tx
+            .wasm
             .iter()
-            .map(|(_, verifier, trace)| Ok((&verifier.key, verifier.check_count(trace.len())?)))
-            .collect::<Result<Vec<_>, LiveError>>()?;
-        self.compression_key
-            .check_lane_layout(&lanes)
+            .copied()
+            .chain([(None, tx.interleaving)])
+            .enumerate()
+        {
+            let program = if index == tx.wasm.len() {
+                verifier.wasm.len()
+            } else {
+                if !role.is_some_and(|id| seen.insert(id)) {
+                    return Err(LiveError::Transaction(TransactionReject::Coroutine {
+                        run: index,
+                    }));
+                }
+                let (geometry, rom) = trace.program();
+                verifier.wasm_index(&geometry, rom)?
+            };
+            let (circuit, key) = self.prover.circuit(program)?;
+            let prior = previous.get(index);
+            if prior.is_some_and(|l| l.role != role || l.program != program) {
+                return Err(LiveError::Input("a lane changed program or role"));
+            }
+            let total = prior
+                .map_or(0, |lane| lane.ivc.steps() as usize)
+                .checked_add(trace.len())
+                .ok_or(LiveError::Input("invalid joint run length"))?;
+            if trace.len() == 0
+                || (history && trace.len() != 1)
+                || (!history && total > key.max_steps())
+            {
+                return Err(LiveError::Input("invalid joint run length"));
+            }
+            counts.push((
+                &key.key,
+                u32::try_from(total).map_err(|_| LiveError::Input("invalid joint run length"))?,
+            ));
+            inputs.push((program, role, circuit, key, trace, prior));
+        }
+        self.prover
+            .compression_key
+            .check_lane_layout(&counts)
             .map_err(LiveError::Compression)?;
-        inputs
-            .into_iter()
-            .map(|(circuit, verifier, trace)| PreparedRun::new(circuit, verifier, trace))
-            .collect()
-    }
-
-    fn compress_runs(
-        &self,
-        runs: Vec<(&protogalattice::LaneIvcKey, LaneIvc<'_>)>,
-        claims: Vec<RunClaim>,
-        mut timings: ProveTimings,
-        standalone: bool,
-    ) -> Result<TransactionProof, LiveError> {
-        if !standalone {
-            let start = Instant::now();
-            let joint = protogalattice::compress_finished_runs(&self.compression_key, runs)
-                .map_err(LiveError::Compression)?
-                .to_bytes();
-            timings.joint = start.elapsed();
-            return Ok(TransactionProof {
-                joint,
-                runs: claims,
-                standalone: Vec::new(),
-                timings,
+        let mut prepared = Vec::with_capacity(inputs.len());
+        for (program, role, circuit, key, trace, prior) in inputs {
+            let run = PreparedRun::new(circuit, key, trace)?;
+            let initial = if history {
+                ZERO
+            } else {
+                key.initial(transition, run.ram, run.boundaries().initial)?
+            };
+            if !history && prior.is_some_and(|lane| lane.ivc.state() != initial) {
+                return Err(LiveError::Input(
+                    "segment does not continue the previous boundary",
+                ));
+            }
+            prepared.push(PreparedLane {
+                program,
+                role,
+                run,
+                initial,
             });
         }
-        let pairs: Vec<_> = runs.iter().map(|(key, ivc)| (*key, ivc)).collect();
-        let start = Instant::now();
-        let joint =
-            prove_transaction(&self.compression_key, &pairs).map_err(LiveError::Compression)?;
-        timings.joint = start.elapsed();
-        let mut proofs = Vec::with_capacity(pairs.len());
-        for run in &pairs {
-            let start = Instant::now();
-            proofs.push(
-                compress_lane_ivc(&self.compression_key, std::slice::from_ref(run))
-                    .map_err(LiveError::Compression)?
-                    .to_bytes(),
-            );
-            timings.standalone.push(start.elapsed());
+        if let Some(capture) = tx.history {
+            let (il, wasm) = prepared.split_last().unwrap();
+            check_boundaries(
+                &capture.statement,
+                capture
+                    .wasm
+                    .iter()
+                    .zip(wasm)
+                    .map(|((role, _), p)| (*role, p.run.boundaries())),
+                il.run.boundaries(),
+            )
+            .map_err(LiveError::Transaction)?;
         }
+        Ok(prepared)
+    }
+
+    /// Compress a complete prefix without consuming it or writing any data to storage.
+    pub fn compress(&self) -> Result<TransactionProof, LiveError> {
+        let lanes = self.active()?;
+        let mut pairs = Vec::with_capacity(lanes.len());
+        for lane in lanes {
+            let verifier = self.prover.verifier.circuit(lane.program)?;
+            if self.digests.is_empty() {
+                verifier.check_count(lane.ivc.steps() as usize)?;
+            }
+            pairs.push((&verifier.key, &lane.ivc));
+        }
+        let start = Instant::now();
+        let joint = compress_lane_ivc(&self.prover.compression_key, &pairs)
+            .map_err(LiveError::Compression)?
+            .to_bytes();
+        let timings = ProveTimings {
+            joint: start.elapsed(),
+            runs: lanes.iter().map(|l| l.timings.clone()).collect(),
+        };
+        let runs = (0..self.digests.len().max(1))
+            .flat_map(|i| lanes.iter().map(move |lane| lane.claims[i].clone()))
+            .collect();
         Ok(TransactionProof {
             joint,
-            runs: claims,
-            standalone: proofs,
+            runs,
             timings,
         })
+    }
+
+    /// Public history frames in lane order. Each frame contains the start, end and cumulative history.
+    pub fn histories(&self) -> Result<Vec<Vec<[[u64; 4]; 3]>>, LiveError> {
+        Ok(self
+            .active()?
+            .iter()
+            .map(|lane| {
+                lane.frames
+                    .iter()
+                    .map(|f| f.map(|v| v.map(Fq::get)))
+                    .collect()
+            })
+            .collect())
     }
 }

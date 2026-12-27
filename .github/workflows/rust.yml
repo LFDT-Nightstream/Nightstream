@@ -132,6 +132,13 @@ jobs:
       - name: Check the Lean create history and prove Starstream runs in release
         run: cargo test --offline --release -p pgl-starstream -- --ignored --test-threads=1
 
+      - name: Resume the three-create history in a new process and compare the proof with Lean
+        run: |
+          cargo test --offline --release -p protogalattice --lib lane_checkpoint -- --ignored --test-threads=1
+          checkpoint=$(mktemp -d)/two-creates
+          cargo run --offline --release -p pgl-starstream --example create_checkpoint -- save "$checkpoint"
+          cargo run --offline --release -p pgl-starstream --example create_checkpoint -- resume "$checkpoint"
+
       - name: The IVC vectors on the lane cube regenerate unchanged, and the Python IVC verifier gives every case its reason
         run: |
           cargo run --offline --release -p protogalattice --example ivc_vectors

@@ -645,8 +645,6 @@ fn lane_step_bytes(inputs: &LaneInputs<'_>) -> u64 {
 pub(crate) struct CpuWitness {
     w: OnceCell<Witness>,
     m: usize,
-    /// Every entry from here on is zero, by how the witness was made. It is 0 for the zero
-    /// witness, then the longest assignment folded into it, or the uploaded length before padding.
     live: usize,
 }
 

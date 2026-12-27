@@ -598,7 +598,7 @@ This section describes the adapter in
 [`starstream-live.patch`](pgl-starstream/live/starstream-live.patch), which the live benchmark builds.
 [Joint transactions](#joint-transactions) describes the API that Starstream uses without the patch.
 
-`TransactionProver::prove_public` builds one joint lane per WASM instance and one for
+`TransactionRun::push` builds one joint lane per WASM instance and one for
 the interleaving. Each step uses the application rows of its trusted template.
 `JointBlock` substitutes the input state and the ordered port variables directly
 into these rows. It maps the captured pad bit to `1 - active` and rejects references
@@ -617,9 +617,8 @@ The capture geometry allows 64 steps, the lane limit from DR-002.
 For the one-step base case every running accumulator is the public initial
 accumulator. The existing DR-034 prover opens the packed assignments directly.
 A longer lane requires the general opening for the entire transaction.
-The live verifier enforces kind 17 for all-one counts and kind 15 otherwise,
-including each standalone diagnostic proof. It rejects kind 16 and mismatched
-encodings. The generic library decoder still reads historical proofs.
+The live verifier enforces kind 17 for all-one counts and kind 15 otherwise.
+It rejects kind 16 and mismatched encodings. The generic library decoder still reads historical proofs.
 
 `LaneAssembly::batch` takes the maximum column exponent required by the trusted
 templates. Each lane uses that exponent. Padding leaves the cells and occupied
@@ -686,25 +685,42 @@ uses the same memory constraints for automatic and fixed profiles.
 
 ### Joint transactions
 
-`TransactionProver::prove_executions` proves several captured runs and their interleaving
-in one argument. It takes each run's public start and the steps that
-`pgl_application::nebula::Run::steps` returned. Both this method and `prove_public`
-match each run to its loaded circuit and check the batch capacity before reading
-the witnesses. They pair each row with its memory operations in a `PreparedRun`.
-All runs must match their circuit layouts before any worker starts folding.
+[`TransactionProver::start`](pgl-starstream/src/live/prove.rs) creates an empty run.
+The first `push` establishes the ordered WASM roles and programs, followed by
+interleaving. Every append checks all lane capacities, layouts and memory
+operations before advancing any lane. Rejected input leaves the prefix usable.
+An error during folding invalidates the run because some lanes may have advanced.
+`compress` borrows a complete prefix. The caller can push more steps afterward.
 
-`TransactionVerifier::verify` pairs each authenticated start with one claim. For proofs
-from either method, it checks the [transaction rules](pgl-starstream/src/transaction.rs)
-before verifying the joint proof. The DR-038 statement includes the number and
-order of runs. Each claim opens the final RAM.
+The verifier chooses the transition when registering trusted templates.
+Native executions carry memory and application state between segments. Each
+segment supplies its starting images and must continue the previous boundary.
+The proof opens the terminal application words and a RAM commitment (DR-040).
+Starstream checks its own ledger, token and transaction rules. Public exports
+open the entire RAM (DR-038). Histories (DR-039) start fresh memory for each
+transaction and bind both boundaries and its digest. For both public formats,
+[`TransactionVerifier::verify`](pgl-starstream/src/live/verify.rs) checks the
+[transaction rules](pgl-starstream/src/transaction.rs) against the supplied
+statements before verifying one joint proof.
 
-Independent proofs commit to the final RAM (DR-040) and joint proofs open it (DR-038).
-The boundary digests use different domains, so neither verifier accepts the other's
-argument.
+The batch pads every circuit to the widest one, so both sides must load the same
+set of circuits. The prover holds the witnesses of all runs in memory. One
+argument admits at most eight lanes with more than one step, including interleaving.
 
-The batch pads every circuit to the widest one, so both sides must load the same set of
-circuits. The prover holds the witnesses of all runs in memory. One argument admits at
-most eight lanes with more than one step, including the interleaving.
+### Explicit checkpoints
+
+Only [`TransactionRun::checkpoint`](pgl-starstream/src/live/checkpoint.rs) exports
+the run. The caller decides whether and where to save the returned bytes.
+Each [lane](protogalattice/src/lifecycle/run/checkpoint.rs) stores its running
+accumulator, live witness columns and pending fresh assignment. The transaction
+also stores the lane order, claims and history inputs. Neither the setup nor
+worker scheduling is serialized. `TransactionProver::resume` restores the prefix
+with the same registered circuits and setup without replaying prior transactions.
+Native callers still supply the next segment's initial state and RAM.
+
+The bytes contain private witnesses. The caller must protect confidentiality
+and authenticate storage. The version and checksum catch incompatible formats
+and accidental corruption. A checkpoint cannot replace proof verification.
 
 ## Fold three Starstream change spends (DR-039)
 
@@ -719,7 +735,7 @@ the batch capacity and divisibility checks to one invocation. The adapter
 requires a batch of one and positive capacity before setup, on both WASM
 and interleaving runs.
 
-The [change adapter](pgl-starstream/src/live/change.rs) separates prover
+The [history verifier](pgl-starstream/src/live/verify.rs) separates prover
 captures from verification. The prover emits one step count, terminal state
 and RAM per invocation. The verifier registers one static WASM template
 and one interleaving template and rejects templates containing trace rows
@@ -741,7 +757,9 @@ prefixes to obtain the fold messages, then checks the three-step run against
 Lean generates the parameters, commitments, fold proofs, running witnesses
 and complete compressed proof from Starstream's proofless transaction,
 witness and application rows. The Rust test hashes each running witness
-and compares the proof bytes. The live prover API stays unchanged.
+and compares the proof bytes. The [checkpoint example](pgl-starstream/examples/create_checkpoint.rs)
+resumes the two-create prefix in a fresh process and compares the complete
+three-create proof with the same Lean output.
 
 Joint memory routes equal words in original index order on both sides of
 the permutation. Padding and a real zero record can have the same value.
@@ -790,17 +808,9 @@ They stay out of the main workspace because `wasmtime` brings hundreds of crates
 
 `crates/pgl-starstream` depends on `frontend/pgl-application` by path. The main workspace excludes `frontend/`, so `wasmtime` stays out of its lock file and `deny.toml`. `pgl-application` does not depend on the prover.
 
-[`live::application`](pgl-starstream/src/live/application.rs) is the only conversion between the two. `template` builds the trusted relation that `RunProver::load` and `RunVerifier::load` take. `run_start` builds the public start. Both read the memory geometry from the `Program`, so a circuit and its images cannot disagree. State words at or above `q`, columns above 32 bits and operation flags other than 0 and 1 are errors.
+[`live::application`](pgl-starstream/src/live/application.rs) is the only conversion between the two. `template` builds the trusted relation that `TransactionProver::load` and `TransactionVerifier::load` take. `run_start` builds the public start. Both read the memory geometry from the `Program`, so a circuit and its images cannot disagree. State words at or above `q`, columns above 32 bits and operation flags other than 0 and 1 are errors.
 
 Each ported file names its source file and revision in its module docstring, and `NOTICE` lists the two crates.
-
-### Independent runs
-
-[`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
-
-`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. Both `push` and `push_steps` accept partial batches. Before folding the first new step, they check that the entire append fits the remaining capacity of the memory geometry and the lane key. They also check each step's layout and memory operations. Compression requires complete batches.
-
-For exported runs, `push` and `TransactionProver::prove_public` compare the input, output, auxiliary and operation column ranges with the trusted template. Different ROMs require separate circuits. Circuits with the same pinned key can share a deferred prover key and its commitment key. The public-trace and registered change adapters keep their DR-038 and DR-039 statements.
 
 ## Secrets and constant time
 

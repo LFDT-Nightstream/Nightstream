@@ -1,18 +1,10 @@
 //! Convert [`pgl_application`] circuits and executions into the live prover's inputs.
 //!
-//! [`template`] is the trusted relation that [`RunProver::load`] and [`RunVerifier::load`] take.
-//! [`run_start`] is the public start that both sides supply. [`RunFold::push_steps`] takes the
-//! steps of a [`pgl_application::nebula::Run`], and [`canonical_state`] its final state.
-//! [`super::TransactionProver::prove_executions`] proves several complete [`Execution`]s
-//! in one argument.
+//! [`template`] registers the trusted circuit. [`run_start`] and the steps from a native run
+//! form an [`Execution`] for [`super::Transaction::new`].
 //!
 //! Ported from Starstream at commit `228a86e6`,
 //! `starstream-interleaving-prover/src/batch/proving/capture_inputs.rs`.
-//!
-//! [`RunProver::load`]: super::RunProver::load
-//! [`RunVerifier::load`]: super::RunVerifier::load
-//! [`RunFold::push_steps`]: super::RunFold::push_steps
-
 use std::ops::Range;
 
 use pgl_application::ColumnRegistry;

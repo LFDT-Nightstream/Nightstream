@@ -12,6 +12,8 @@ coins after the root is fixed. Nothing in this module is a sponge.
 
 * `SpotAcceptsAt`, `spotAcceptsOn_iff_at`: **the decider's checks at the positions of a list**,
   and the decider as those checks at the list that its sponge squeezes.
+* `coinOpen`, `spotAcceptsAt_coinOpen`: **completeness at every list.** The honest opening of a
+  witness at the positions of a list has the checks there.
 * `coinDecideM`, `run_coinDecideM`, `mem_trace_coinDecideM_path`, `coinCalls`,
   `queryBound_coinDecideM`: the checks as a computation, its result and its calls.
 * `coinBad`, `card_coinBad_le`, `spotShare`, `coinBad_density_le`: **the bad draws for one
@@ -56,6 +58,41 @@ theorem spotAcceptsOn_iff_at (O : Block F r c → Block F r c)
     (a : AccInstance Z.acc.Digest K m κ ν) (W : Z.SpotOpening D) :
     Z.SpotAcceptsOn D O a W ↔ Z.SpotAcceptsAt D O a W (Z.spotSqueezeOn D O a W.msg) :=
   Iff.rfl
+
+/-- **The honest opening at the positions of `l`** of an accumulator's witness on `O`: the
+witness's message, and the honest path to each position in the tree of the witness's word. -/
+def coinOpen (O : Block F r c → Block F r c) (W : AccWitness K k ν) (l : List F) :
+    Z.SpotOpening D :=
+  ⟨W.msg, fun j => Z.acc.openAt O Z.accHeight (fun i => Z.coords ((cubeWord ν).symm W.word i))
+    (binEquiv ν (Z.spotPositions D l j))⟩
+
+variable {Z D} in
+/-- **Completeness at every list.** Let the tree have a leaf for each of the word's `2^ν`
+symbols and let the accumulator and a witness be in the accumulation relation with the tree's
+commitment on `O`. Then the honest opening at the positions of any list has the decider's
+checks there. -/
+theorem spotAcceptsAt_coinOpen {O : Block F r c → Block F r c}
+    {a : AccInstance Z.acc.Digest K m κ ν} {W : AccWitness K k ν}
+    (hn : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hR : AccRelation (treeCommit Z.acc O Z.accHeight Z.coords) Z.step.code Z.step.system a W)
+    (l : List F) : Z.SpotAcceptsAt D O a (Z.coinOpen D O W l) l := by
+  obtain ⟨hroot, henc, hholds⟩ := hR
+  have hsym : ∀ p : Fin ν → Bool, Z.coords (Z.step.code.encode W.msg p) =
+      (fun i => Z.coords ((cubeWord ν).symm W.word i)) (binEquiv ν p) := fun p => by
+    simp [henc, cubeWord]
+  refine ⟨fun j => ?_, fun j => ?_, fun j => ?_, ?_⟩
+  · have h := congrArg List.length (Z.acc.map_fst_openAt O hn
+      (fun i => Z.coords ((cubeWord ν).symm W.word i))
+      (binEquiv ν (Z.spotPositions D l j)))
+    rw [List.length_map, length_digits _ _ (lt_of_lt_of_le (Fin.isLt _) hn)] at h
+    exact h
+  · show Z.acc.VerifiesOn O a.root (Z.coords (Z.step.code.encode W.msg _)) _
+    rw [hsym, hroot]
+    exact Z.acc.verifiesOn_openAt O hn _ _
+  · exact Z.acc.map_fst_openAt O hn _ _
+  · show a.claim.Holds Z.step.code Z.step.system (Z.step.code.encode W.msg)
+    rw [henc]
+    exact hholds
 
 section Computation
 

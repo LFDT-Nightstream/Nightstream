@@ -5,6 +5,7 @@ import tests.Meta.AxiomAudit
 /-! # Axiom audit for the simulator's bound at variant R's sizes, its numbers and its test -/
 
 #audit_axioms ProtogaLattice.Tests.GameCompileNumbers.collisions_at_two_pow_64
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.inv_slack_le private_in tests.V1R.TwoSlotRDirectCloseNonInteractive
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.alone_numbers
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSimulator.rDirectCloseSimulator_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSimulator.v1RDirectCloseSimulator

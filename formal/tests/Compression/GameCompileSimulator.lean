@@ -18,6 +18,9 @@ that the verifier accepts with the bad challenge.
 * `oneDraw_sim`: **the bound is not vacuous.** The simulator asks at most one query and
   restores at most once, its probability is at least `17/168`, and the bound that
   `compiled_le_sim` gives is at most `31/168`.
+  The lower bound is the theorem's and is not proved from the simulator's definition;
+  `tests/Compression/GameCompileSimulatorRound.lean` separates what is proved without the
+  theorem, at a game with a message and an adversary that queries.
 * `not_simulatorBound_pure`: **`SimulatorBound` fails without the hypothesis on the verdict**, at
   the computation of no query that claims a verdict.
 -/

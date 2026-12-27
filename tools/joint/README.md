@@ -49,7 +49,7 @@ before applying the theorem to a new callback.
 
 Run `python3 -B tools/joint/ordered.py` from the repository root.
 The script checks the [DR-041](../../paper/decisions/DR-041-ordered-executions.md)
-test circuit without a Starstream checkout. Lean checks the generated
+circuit without a Starstream checkout. Lean checks the generated
 source against [the ordered registration](../../formal/scripts/Create/JointOrdered.lean)
 and rejects changes to the link inputs, count, and selection rules.
 

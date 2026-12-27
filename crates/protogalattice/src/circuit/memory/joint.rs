@@ -295,8 +295,40 @@ impl JointMemoryShape {
         digest(HISTORY_DOMAIN, &words, poseidon2::permute)
     }
 
-    #[cfg(all(test, feature = "prover"))]
-    pub(crate) fn ordered_link(
+    /// Builds one step of an ordered execution over committed boundaries (DR-041).
+    /// The callback must constrain the operation ports as in [`Self::circuit`].
+    /// Returns an error if the next application state has the wrong width or the circuit
+    /// fails to build.
+    ///
+    /// Append 14 field elements to the layout in [`Self::private_inputs`], in order.
+    ///
+    /// 1. The four words of `prior`, the history of completed executions.
+    /// 2. The four words of `initial`, the [`Self::committed_root`] at the execution's start.
+    /// 3. The six bits of `j - 1`, least significant first, for local step `j` in `1..=64`.
+    ///
+    /// Keep both roots fixed throughout the execution. The first step takes `prior` as its
+    /// public input and checks that its starting boundary equals `initial`. Later steps take
+    /// `ordered_link(prior, initial, j - 1, before)`. Each step outputs
+    /// `ordered_link(prior, initial, j, after)`, where `before` and `after` are the
+    /// step's committed boundaries. See [`Self::ordered_link`] for verification.
+    pub fn ordered_circuit(
+        &self,
+        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
+    ) -> Result<StepCircuit, JointMemoryError> {
+        self.generated_ordered_circuit(application)
+    }
+
+    /// Computes Lean `ProtogaLattice.Exec.Memory.Joint.Ordered.link` for [`Self::ordered_circuit`].
+    /// This function hashes its inputs without validating them.
+    ///
+    /// For each lane, process executions in order. Use four zero words as the first
+    /// `prior` and each result as the next `prior`.
+    /// Derive `initial` from trusted inputs with [`Self::committed_root`]
+    /// and `terminal` from the claimed RAM commitment and state with [`Self::root_from_commitment`].
+    /// Check each execution's `steps` against `1..=64` and the registration limits.
+    /// Check the cumulative lane limit and verify the lane from zero against the final
+    /// history and the sum of all counts before trusting the claims.
+    pub fn ordered_link(
         prior: [Fq; ROOT_WIDTH],
         initial: [Fq; ROOT_WIDTH],
         steps: u32,

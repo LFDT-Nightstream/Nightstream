@@ -171,7 +171,6 @@ pub(super) const RAM_DOMAIN: u64 = "#
 pub(super) const HISTORY_DOMAIN: u64 = "#
   let history ← decimal 0 21
   expect r#";
-#[cfg(all(test, feature = "prover"))]
 pub(super) const LINK_DOMAIN: u64 = "#
   let link ← decimal 0 21
   expect r#";
@@ -180,7 +179,6 @@ pub(super) const TX_WORDS: usize = "#
   let tx ← decimal 0 21
   expect r#";
 
-#[cfg(all(test, feature = "prover"))]
 const ORDERED_WORDS: usize = "#
   let ordered ← decimal 0 21
   expect r#";
@@ -196,7 +194,6 @@ private def body (c : Constants) : Read ((Mode → Nat) × Mode × Mode × Part 
   expect r#"#[derive(Clone, Copy)]
 enum Circuit {
     Standard(JointTransition),
-    #[cfg(all(test, feature = "prover"))]
     Ordered,
 }
 
@@ -209,8 +206,7 @@ impl JointMemoryShape {
         self.build_joint(Circuit::Standard(transition), application)
     }
 
-    #[cfg(all(test, feature = "prover"))]
-    pub(crate) fn ordered_circuit(
+    pub(super) fn generated_ordered_circuit(
         &self,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
@@ -237,7 +233,6 @@ impl JointMemoryShape {
   expect r#",
                 },
             ),
-            #[cfg(all(test, feature = "prover"))]
             Circuit::Ordered => ("#
   let ordered ← mode
   expect r#", ORDERED_WORDS),
@@ -328,7 +323,6 @@ impl JointMemoryShape {
                     .collect::<Vec<_>>();
                 circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
             }
-            #[cfg(all(test, feature = "prover"))]
             Circuit::Ordered => ordered_output(&mut builder, extra, initial, terminal),
         };
         builder.finish(&output).map_err(JointMemoryError::Build)
@@ -420,8 +414,7 @@ private def slot : Read (List Constraint × Record × Record) := do
   return (guards,target,source)
 
 private def orderedOutput (c : Constants) (m : Mode) : Read Ordered := do
-  expect r#"#[cfg(all(test, feature = "prover"))]
-pub(super) fn link_words<T: Clone>(
+  expect r#"pub(super) fn link_words<T: Clone>(
     prior: &[T; ROOT_WIDTH],
     initial: &[T; ROOT_WIDTH],
     steps: T,
@@ -440,7 +433,6 @@ pub(super) fn link_words<T: Clone>(
         .collect()
 }
 
-#[cfg(all(test, feature = "prover"))]
 fn ordered_output(
     builder: &mut StepBuilder<Row>,
     extra: &[Var],

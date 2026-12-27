@@ -11,12 +11,10 @@ pub(super) const BOUNDARY_DOMAIN: u64 = 22596391259950339;
 pub(super) const COMMITTED_DOMAIN: u64 = 22596391259950342;
 pub(super) const RAM_DOMAIN: u64 = 22596391259950341;
 pub(super) const HISTORY_DOMAIN: u64 = 22596391259950340;
-#[cfg(all(test, feature = "prover"))]
 pub(super) const LINK_DOMAIN: u64 = 22596391259950343;
 
 pub(super) const TX_WORDS: usize = 8;
 
-#[cfg(all(test, feature = "prover"))]
 const ORDERED_WORDS: usize = 14;
 
 const ROUTE_TERM_CAP: usize = 9;
@@ -24,7 +22,6 @@ const ROUTE_TERM_CAP: usize = 9;
 #[derive(Clone, Copy)]
 enum Circuit {
     Standard(JointTransition),
-    #[cfg(all(test, feature = "prover"))]
     Ordered,
 }
 
@@ -37,8 +34,7 @@ impl JointMemoryShape {
         self.build_joint(Circuit::Standard(transition), application)
     }
 
-    #[cfg(all(test, feature = "prover"))]
-    pub(crate) fn ordered_circuit(
+    pub(super) fn generated_ordered_circuit(
         &self,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
@@ -59,7 +55,6 @@ impl JointMemoryShape {
                     JointTransition::History => TX_WORDS,
                 },
             ),
-            #[cfg(all(test, feature = "prover"))]
             Circuit::Ordered => (JointTransition::CommittedBoundary, ORDERED_WORDS),
         };
         let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
@@ -141,7 +136,6 @@ impl JointMemoryShape {
                     .collect::<Vec<_>>();
                 circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
             }
-            #[cfg(all(test, feature = "prover"))]
             Circuit::Ordered => ordered_output(&mut builder, extra, initial, terminal),
         };
         builder.finish(&output).map_err(JointMemoryError::Build)
@@ -233,7 +227,6 @@ impl JointMemoryShape {
     }
 }
 
-#[cfg(all(test, feature = "prover"))]
 pub(super) fn link_words<T: Clone>(
     prior: &[T; ROOT_WIDTH],
     initial: &[T; ROOT_WIDTH],
@@ -249,7 +242,6 @@ pub(super) fn link_words<T: Clone>(
         .collect()
 }
 
-#[cfg(all(test, feature = "prover"))]
 fn ordered_output(
     builder: &mut StepBuilder<Row>,
     extra: &[Var],

@@ -16,8 +16,9 @@ The named assumptions are of five kinds:
   `LiftedOpeningKnowledge` and `CheckpointOpening`;
 * a restriction on the experiment: `Interaction.Restores`, a run whose named positions are
   legal at the queries asked before them (shown as `legal run`);
-* a setup that no theorem constructs: a structure with proof fields that the statement takes as
-  an argument (`SETUPS`, shown as `setup`), so that every field of it is a hypothesis;
+* a setup that no theorem constructs: a structure with proof fields that the statement binds as
+  a hypothesis (`SETUPS`, shown as `setup`), so that every field of it is a hypothesis. A
+  statement about a constructed setup, a closed term of the structure, is not labelled;
 * a property of such a setup that is assumed beside it (`RegisterComplete`);
 * an open proposition: every proposition of `Claims.OpenCompiler`, `Claims.OpenCost` and
   `Claims.OpenSecurity` that the statement takes as a hypothesis, shown as `open` with its name.
@@ -142,7 +143,13 @@ open Lean Elab Command in
   -- project definitions and the constructors of project inductive types (not theorems, not
   -- Mathlib) transitively. Elsewhere an assumption is part of the conclusion and does not count,
   -- but project definitions are unfolded and walked alike, and a project structure's fields are
-  -- walked as conclusions.
+  -- walked as conclusions. A setup counts only where it is bound: as the binder of a `∀` of the
+  -- statement, or as a field of a project structure that a hypothesis mentions. A constructed
+  -- setup inside a hypothesis is a closed term and does not count.
+  let setups : List Name := [{setups}]
+  let bindsSetup (ty : Expr) : Bool := match ty.getAppFn with
+    | .const c _ => setups.contains c
+    | _ => false
   let assumptionsOf (statement : Expr) : List Name := Id.run do
     let mut seenHyp : NameSet := {{}}
     let mut seenConcl : NameSet := {{}}
@@ -153,6 +160,7 @@ open Lean Elab Command in
       todo := todo.pop
       if hyp then
         for u in e.getUsedConstants do
+          if setups.contains u then continue
           if assumptions.contains u then found := found.insert u
           else if inProject u && !seenHyp.contains u then
             seenHyp := seenHyp.insert u
@@ -160,11 +168,19 @@ open Lean Elab Command in
             | some (.defnInfo d) => todo := (todo.push (d.value, true)).push (d.type, true)
             | some (.inductInfo i) =>
               for c in i.ctors do
-                if let some k := env.find? c then todo := todo.push (k.type, true)
+                if let some k := env.find? c then
+                  todo := todo.push (k.type, true)
+                  let mut field := k.type
+                  while field.isForall do
+                    if bindsSetup field.bindingDomain! then
+                      found := found.insert field.bindingDomain!.getAppFn.constName!
+                    field := field.bindingBody!
             | _ => pure ()
       else
         match e with
-        | .forallE _ ty body _ => todo := (todo.push (ty, true)).push (body, false)
+        | .forallE _ ty body _ =>
+          if bindsSetup ty then found := found.insert ty.getAppFn.constName!
+          todo := (todo.push (ty, true)).push (body, false)
         | .app f a => todo := (todo.push (f, false)).push (a, false)
         | .lam _ ty body _ => todo := (todo.push (ty, false)).push (body, false)
         | .letE _ ty v body _ => todo := ((todo.push (ty, false)).push (v, false)).push (body, false)
@@ -368,6 +384,19 @@ end ProtogaLattice.Claims.OpenSecurity
 namespace ProtogaLattice.Tests.Probe
 def TakesOpen : Prop := Claims.OpenSecurity.probe 3 → 1 = 1
 theorem takesOpen : TakesOpen := fun _ => rfl
+structure ProbeSetup where
+  data : Nat
+  holds : data = data
+def probeSetup : ProbeSetup := ⟨0, rfl⟩
+def readSetup (S : ProbeSetup) : Nat := S.data
+structure HoldsSetup where
+  held : ProbeSetup
+def BoundSetup : Prop := ∀ S : ProbeSetup, readSetup S = S.data
+theorem boundSetup : BoundSetup := fun _ => rfl
+def HeldSetup : Prop := ∀ H : HoldsSetup, readSetup H.held = H.held.data
+theorem heldSetup : HeldSetup := fun _ => rfl
+def ClosedSetup : Prop := ∀ n : Fin (readSetup probeSetup + 1), n.val = 0
+theorem closedSetup : ClosedSetup := fun n => Nat.lt_one_iff.mp n.isLt
 def TakesAlias : Prop := Claims.OpenSecurity.publicProbe 3 → 1 = 1
 theorem takesAlias : TakesAlias := fun _ => rfl
 def ConcludesOpen : Prop := Claims.OpenSecurity.probe 3
@@ -377,9 +406,10 @@ end ProtogaLattice.Tests.Probe
 """
 
 
-def collect(imports=None):
+def collect(imports=None, setups=()):
     src = LIST.format(imports=imports or "\n".join(f"import {r}" for r in roots()),
-                      assumptions=", ".join(f"`{a}" for a in ASSUMPTIONS))
+                      assumptions=", ".join(f"`{a}" for a in [*ASSUMPTIONS, *setups]),
+                      setups=", ".join(f"`{a}" for a in [*SETUPS, *setups]))
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, dir=ROOT) as f:
         f.write(src)
     try:
@@ -442,7 +472,7 @@ def render(targets, unproved, open_claims, conditional, exceptions):
     else:
         out.append("- No target takes a named assumption.")
     out += ["", "Assumption keys: " + ", ".join(f"`{v}` = `{k}`" for k, v in ASSUMPTIONS.items()) + ".",
-            "", "`setup` is a structure with proof fields that the statement takes as an argument and",
+            "", "`setup` is a structure with proof fields that the statement binds as a hypothesis and",
             "that no theorem constructs: each of its fields is a hypothesis. `open` and a name is an",
             "open proposition of `Claims.OpenCompiler`, `Claims.OpenCost` or `Claims.OpenSecurity`",
             "that the statement takes as a hypothesis."]
@@ -485,21 +515,24 @@ def render(targets, unproved, open_claims, conditional, exceptions):
 
 
 def self_test():
-    targets, unproved, open_claims, conditional, exceptions = collect(PROBE)
+    probe_setup = "ProtogaLattice.Tests.Probe.ProbeSetup"
+    targets, unproved, open_claims, conditional, exceptions = collect(PROBE, [probe_setup])
     asm = {t[1].rsplit(".", 1)[-1]: t[4] for t in targets}
     fp = {t[1].rsplit(".", 1)[-1]: t[5] for t in targets}
     want = {"HiddenHyp": "ProtogaLattice.Params.MSISHardFor", "InConcl": "", "ProofA": "",
             "ProofB": "", "ProofC": "", "UsesBase1": "", "UsesBase2": "", "KeyWitness": "",
             "KeyPremise": "ProtogaLattice.Params.MSISHardFor",
             "TakesOpen": "ProtogaLattice.Claims.OpenSecurity.probe",
-            "TakesAlias": "ProtogaLattice.StatusProbe.publicProbe", "ConcludesOpen": ""}
+            "TakesAlias": "ProtogaLattice.StatusProbe.publicProbe", "ConcludesOpen": "",
+            "BoundSetup": probe_setup, "HeldSetup": probe_setup, "ClosedSetup": ""}
     if asm != want or {u[1].rsplit(".", 1)[-1] for u in unproved} != {"Plain", "Parameterized", "FromCertificate"}:
         sys.exit(f"status: self-test fails: assumptions {asm}, unproved {unproved}")
     # The same statement with another proof, or through a definition of the same content under
     # another name, has the same fingerprint; another statement has another.
     if not (fp["ProofA"] == fp["ProofB"] != fp["ProofC"] and fp["UsesBase1"] == fp["UsesBase2"]):
         sys.exit(f"status: self-test fails: fingerprints {fp}")
-    (_, _, changed, _, _) = collect(PROBE.replace("def probeBound : Nat := 3", "def probeBound : Nat := 4"))
+    (_, _, changed, _, _) = collect(
+        PROBE.replace("def probeBound : Nat := 3", "def probeBound : Nat := 4"), [probe_setup])
     def pins(rows):
         return {n.rsplit(".", 1)[-1]: (axs, fp) for n, axs, fp in rows}
     before, after = pins(open_claims), pins(changed)

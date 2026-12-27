@@ -25,8 +25,9 @@ the compiled steps and the export bounds, not the number of children, so the bou
 
 * `rIdeal_refresh_ten`: the ideal refresh circuit with 10 children ends at column 350,607 with
   332,893 rows.
-* `rIdealTen_growth`: the refresh circuit's first block row and column with 10 children,
-  332,901 and 350,616, and their distance from those with 9 children.
+* `rIdealTen_growth`: the first row and column of the rest block in the refresh circuit with
+  10 children, 332,901 and 350,616, and their distance from those with 9 children. The
+  application's block is in the light circuit, from row 120,278 and column 126,071.
 * `rIdealLaysTen`, `rIdealRestFits_ten`: the span layouts, and the refresh circuit holds the
   rest block.
 * `V1RIdealSoundTen`: **knowledge soundness of the ideal scheme of variant R with 10 children,
@@ -76,10 +77,12 @@ theorem rIdeal_refresh_ten (params : List ℕ) (seed : List UInt8)
   idealRefresh_end_ten (rTwoSlot 10 params seed circuits B) rColumns rfl ten_children cap_lt rfl
     rfl rfl _
 
-/-- **The first block row and column of the ideal refresh circuit with 10 children are 332,901
-and 350,616**: the 8 link rows and the refresh circuit's 332,893 rows, and the constant's column,
-the 8 public ones and the refresh circuit's 350,607. They are 18,592 rows and 19,806 columns
-past those with 9 children, 314,309 and 330,810, the growth of the deployed circuits. -/
+/-- **The rest block of the ideal refresh circuit with 10 children starts at row 332,901 and
+column 350,616**: the 8 link rows and the refresh circuit's 332,893 rows, and the constant's
+column, the 8 public ones and the refresh circuit's 350,607. They are 18,592 rows and 19,806
+columns past those with 9 children, 314,309 and 330,810, the growth of the deployed circuits.
+No block of the application starts there: it is in the light circuit, from row 120,278 and
+column 126,071 (`paper/decisions/DR-046-application-free-refresh.md`). -/
 theorem rIdealTen_growth :
     4 + 4 + 332893 = 332901 ∧ 1 + 4 + 4 + 350607 = 350616 ∧
       314309 + 18592 = 332901 ∧ 330810 + 19806 = 350616 := by

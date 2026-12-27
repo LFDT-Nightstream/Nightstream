@@ -169,7 +169,7 @@ theorem closeKindBlock_places : cap + cap * 8 ≤ closeKindBlock T cap h tq := b
   unfold closeKindBlock
   omega
 
-variable {r κ ℓ₀ ℓ₁ ℓ₂ t T hw cap h tq}
+variable {r κ ℓ₀ ℓ₁ ℓ₂ t T hw cap h tq hash prev accs side pubs last}
 
 theorem honestEnv_hash (j : Fin 4) :
     honestEnv r κ ℓ₀ ℓ₁ ℓ₂ t T hw cap h tq hash prev accs side pubs last j.val = hash j := by

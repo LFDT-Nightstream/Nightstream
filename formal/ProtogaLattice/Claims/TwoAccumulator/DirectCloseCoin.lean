@@ -166,8 +166,9 @@ variable {Y : Type} {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
 /-- DR-045, section 10: the game with drawn positions and the ideal direct close in one
 experiment, over a uniform permutation and the verifier's coins. For a setup of the game on each
 permutation whose draws fit `ε`, an experiment of at most `n` permutation queries that is a run
-of the state-restoration experiment of the game has `CoinExtractionFails` with probability at
-most `queries · ε` plus `coinError` at `n` queries and the ideal verifier's.
+with legal positions of the state-restoration experiment of the game whose first message
+carries a list of queries (`DirectCloseCoin.withLog`) has `CoinExtractionFails` with
+probability at most `queries · ε` plus `coinError` at `n` queries and the ideal verifier's.
 
 The terms: `ε` bounds each draw of the game, the positions' among them, so the count for one
 word is paid once for each restoration; `coinError` is each kind's step error once and the
@@ -175,10 +176,15 @@ escapes of the trees, with no term of a squeeze.
 
 The event: the experiment ends with an accepted transcript, the prover's exported certificates
 for its clear claim are within the bound, verify on the permutation and open the export
-digests, the declared word is the word under each accumulator's root on the experiment's
-queries (`WordAnchored`), and the extractor returns neither a valid run nor a collision of a
-fixed sponge. It is not a bound on accepting a false statement. The setup is one for every
-permutation and none is constructed. No statement here is about the coins' Fiat-Shamir
+digests, and the extractor returns neither a valid run nor a collision of a fixed sponge. The
+event does not mention the declared word. It is not a bound on accepting a false statement.
+
+What `runs` restricts: each first message that the experiment names carries a list of queries
+that the experiment has asked, on which each accumulator's root is fixed (`RootFixed`), and
+the declared word is the one read from that list (the committed oracle read from the query
+table, ePrint 2016/116). An experiment that sends a root that none of its queries fixes is not
+covered. The permutation is uniform (the ideal-permutation model, ePrint 2025/536), the setup
+is one for every permutation, and no statement here is about the coins' Fiat-Shamir
 compilation. -/
 theorem direct_close_coin_composed_knowledge {lay : ∀ kind, R.Layout kind}
     (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
@@ -202,19 +208,21 @@ theorem direct_close_coin_composed_knowledge {lay : ∀ kind, R.Layout kind}
     (claimOf : Y → R.DirectCloseIdealClaim Ds)
     (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
     (hI : I.QueryBound n) (queries : ℕ)
-    (plays : ∀ σ, Plays (answer σ) res I (restore (S σ).game queries [])) :
+    (runs : ∀ σ, Restores (answer σ) res (S σ).withLog.game (S σ).LogLegal [] queries [] I) :
     share (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ) I
         (R.CoinExtractionFails lay C₀ ec bound res claimOf) ≤
       queries * ε +
         coinError R.steps rt roots err bound (n + coinCloseCalls R.steps Ds rt bound) :=
   coin_composed_knowledge sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr hw
-    hmid hval hlt bound S fits res claimOf I hI queries plays
+    hmid hval hlt bound S fits res claimOf I hI queries runs
 
 /-- DR-045, section 10: the same with Akita's openings, in three terms. Under
-`OracleOpeningKnowledge` for the games and the event `CoinExtractionFails`, with the error
-`εAkita`, each prover with Akita's openings has the event with probability at most
-`queries · ε + coinError + εAkita`. The hypothesis on Akita is not proved: it asks for an
-experiment with ideal openings that declares the word under each root. -/
+`OracleRestoreKnowledge` for the games with the list, the legality `LogLegal` and the event
+`CoinExtractionFails`, with the error `εAkita`, each prover with Akita's openings has the event
+with probability at most `queries · ε + coinError + εAkita`. The hypothesis on Akita is not
+proved: it asks for an experiment with ideal openings whose every first message carries a list
+of queries it has asked, on which each accumulator's root is fixed (`RootFixed`). Whoever
+discharges it must supply such an experiment. -/
 theorem direct_close_coin_composed_knowledge_real {lay : ∀ kind, R.Layout kind}
     (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
     (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
@@ -236,14 +244,75 @@ theorem direct_close_coin_composed_knowledge_real {lay : ∀ kind, R.Layout kind
     (res : Y → Option (Option (R.CoinTranscript Ds E)))
     (claimOf : Y → R.DirectCloseIdealClaim Ds) (queries : ℕ)
     {Real : Type} (winsOf : Real → ℝ) (εAkita : ℝ)
-    (akita : OracleOpeningKnowledge (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ) res
-      (fun σ => (S σ).game) winsOf (R.CoinExtractionFails lay C₀ ec bound res claimOf) n queries
-      εAkita)
+    (akita : OracleRestoreKnowledge (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ) res
+      (fun σ => (S σ).withLog.game) (fun σ => (S σ).LogLegal) winsOf
+      (R.CoinExtractionFails lay C₀ ec bound res claimOf) n queries εAkita)
     (real : Real) :
     winsOf real ≤ queries * ε +
       coinError R.steps rt roots err bound (n + coinCloseCalls R.steps Ds rt bound) + εAkita :=
   coin_composed_knowledge_real sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr
     hw hmid hval hlt bound S fits res claimOf queries winsOf εAkita akita real
+
+/-- DR-045, section 10: on any one permutation, a run of the game with the list ends in a
+transcript that is sound, spot-checked and anchored, but for `queries · ε`. Let the experiment
+be a run, on the oracle `O'`, of the state-restoration experiment of the game whose first
+message carries a list of queries, with `queries` restorations and with named positions that
+are `LogLegal` at the queries asked before them. With probability at most `queries · ε` over
+the coins, its result is an accepted transcript that lacks the relaxed predicate at its drawn
+elements, or `SpotChecked`, or `WordAnchored` on the run's queries.
+
+No permutation is sampled: `O'` is any function, the fixed Poseidon2 permutation with its
+inverse among them. `LogLegal` restricts the experiment: each first message it names carries a
+list of queries it has asked, on which each accumulator's root is fixed (`RootFixed`). -/
+theorem direct_close_coin_restores_anchored (setup : R.DirectCloseCoin Ds Shown O E) {ε : ℝ}
+    (fits : setup.Fits ε) (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    {O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp}
+    (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    {I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y} {queries : ℕ}
+    (run : Restores O' res setup.withLog.game setup.LogLegal [] queries [] I) :
+    Interaction.prob O' I (fun tr y => ¬ ∀ b, res y = some b →
+        (∀ T, b = some T →
+          R.DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧ SpotChecked T) ∧
+        ∀ T, b = some T → WordAnchored tr T) ≤ queries * ε :=
+  setup.restores_anchored fits hval hlt res run
+
+omit [Field E] [Algebra E K] [Fintype E] [DecidableEq E] in
+/-- DR-045, section 10: the extraction half, over a uniform permutation, with no setup and no
+game. Every experiment of at most `n` permutation queries has `AnchoredExtractionFails` with
+probability at most `coinError` at `n` queries and the ideal verifier's, over the permutation
+and the coins.
+
+`AnchoredExtractionFails` is `CoinExtractionFails` together with what a run shows: an accepted
+transcript has the relaxed predicate on the permutation, is spot-checked against its declared
+word, and its declared word is the word under each accumulator's root on the experiment's
+queries. The experiment need not be a run of a game. The permutation is uniform and queried
+forwards and backwards (the ideal-permutation model, ePrint 2025/536): the same statement on
+one fixed permutation is not proved, and it does not hold for every experiment there. -/
+theorem direct_close_coin_anchored_extraction {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (haa : ∀ kind, (R.steps kind).acc.arity * (R.steps kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (bound : CircuitKind → ℕ) {n : ℕ}
+    (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    (claimOf : Y → R.DirectCloseIdealClaim Ds)
+    (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
+    (hI : I.QueryBound n) :
+    share (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ) I
+        (R.AnchoredExtractionFails lay C₀ ec bound res claimOf) ≤
+      coinError R.steps rt roots err bound (n + coinCloseCalls R.steps Ds rt bound) :=
+  anchored_extraction_share_le bound
+    (fun _ hA => R.coinClose_knowledgeSound_trace sound ranged hsys hcap hq hstep hfl hfn hal
+      han hfr had har haa hr hw hmid hA bound) res claimOf I hI
 
 end Composed
 

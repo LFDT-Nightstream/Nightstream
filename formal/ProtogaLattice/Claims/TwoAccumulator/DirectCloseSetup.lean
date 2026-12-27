@@ -245,7 +245,7 @@ theorem direct_close_coin_game_complete (setup : R.DirectCloseCoin Ds Shown O E)
   setup.game_complete_prob lossless f Good honest
 
 /-- DR-045, section 11: every transcript of the game of a setup with no hash accumulator holds
-none, so it declares no word and the composed event needs no condition on a declared word. -/
+none, so it declares no word and the composed bound needs no run with legal positions. -/
 theorem direct_close_coin_game_absent (setup : R.DirectCloseCoin Ds Shown O E)
     (absent : ∀ f kind, (setup.opening f).first kind = none) :
     setup.game.Ends fun res => ∀ T, res = some T → ∀ kind, T.close.opening.first kind = none :=

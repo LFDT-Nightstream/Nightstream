@@ -33,11 +33,13 @@ def freeKind (type : Expr) : MetaM (Option String) := do
     let result ← whnfR result
     return some (if result.isSort then "predicate" else "function")
 
-/-- The free objects among the leading binders of `statement`. -/
+/-- The free objects among the leading binders of `statement`. An instance binder constrains
+another binder and is not reported as an object. -/
 def freeObjects (statement : Expr) : MetaM (Array FreeObject) :=
   forallTelescope statement fun xs _ => do
     let mut found := #[]
     for x in xs do
+      if (← x.fvarId!.getBinderInfo).isInstImplicit then continue
       let type ← inferType x
       let some kind ← freeKind type | continue
       let mut instances := #[]

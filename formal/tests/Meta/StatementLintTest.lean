@@ -92,11 +92,11 @@ structure BundlesProof where
 
 /-! Binders that range over types, functions and predicates. -/
 
-theorem assumesOnFreeObjects (α : Type) [Inhabited α] (f : α → α) (good : α → Prop)
+theorem assumesOnFreeObjects (α : Type) [Inhabited α] [DecidableEq α] (f : α → α) (good : α → Prop)
     (fixes : ∀ x, f x = x) (x : α) (hx : good x) : good (f x) := by rw [fixes]; exact hx
 
 /--
-info: free-object: hypothesis on a free object: sort α : Type | hypotheses: fixes | instances: Inhabited α
+info: free-object: hypothesis on a free object: sort α : Type | hypotheses: fixes | instances: Inhabited α; DecidableEq α
 ---
 info: free-object: hypothesis on a free object: function f : α → α | hypotheses: fixes | instances: -
 ---

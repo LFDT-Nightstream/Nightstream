@@ -28,6 +28,11 @@ circuit kind has its own CCS, lane layout and `pp`. Both slots commit under one 
   fold index, below the cap; the refresh fold is `laneRefreshFsVerify` at radix `3` with `K`
   children. Both run on the CCS, hashes and `pp` of the fresh instance's kind. Proofs are their
   bytes, since the two CCSs may differ in degree.
+* `kindValid`, `stepOrRest`, `configWithRest`, `schemeWithRest`, `ScheduledRun`, `restWitness`,
+  `withRests`, `applicationSteps`: the scheme whose refresh steps run no application
+  (`paper/decisions/DR-046-application-free-refresh.md`). A light step takes a witness of the
+  application's block and a refresh step a rest; a run on the schedule has each step valid for
+  its kind.
 * `Layout`, `opens`, `relations`, `finalCheck`: a slot opens by `laneDecide` under its kind's CCS
   and layout; a fresh witness carries its kind and reads through that kind's layout; breaks are
   Module-SIS solutions for the key. The running relation is at `Params.TwoSlot.gamma K`
@@ -254,6 +259,59 @@ def config : Config X.shape :=
 /-- The two-slot IVC as a scheme of Construction 2. -/
 def scheme : Scheme X.types :=
   X.config.scheme
+
+/-! ## Refresh steps that run no application -/
+
+/-- **What a step of a kind takes as a witness.** A light step runs the application: the
+block's rows hold. A refresh step runs none: the witness is a rest, whose next state is the
+state. -/
+def kindValid (kind : CircuitKind) (z : Fin X.zw → Fin q) (ω : Fin X.ww → Fin q) : Prop :=
+  match kind with
+  | .light => X.app.valid z ω
+  | .refresh => Exec.Circuit.Rests z ω
+
+/-- `ω` is a witness of an application step from `z`, or of a rest at `z`. -/
+def stepOrRest (z : Fin X.zw → Fin q) (ω : Fin X.ww → Fin q) : Prop :=
+  X.app.valid z ω ∨ Exec.Circuit.Rests z ω
+
+/-- The two-slot scheme's data when a refresh step runs no application: `configWithEquality`
+with a witness valid when it is an application step or a rest. -/
+def configWithRest (equal : DecidableEq (HashInput X.types)) : Config X.shape where
+  cap := X.cap
+  key := X.ppElems
+  folds := X.folds
+  init := laneInitAcc
+  step := X.F
+  valid := X.stepOrRest
+  hash := X.stateHash
+  out u j := u.inst.2 (Fin.natAdd X.w j)
+  decEq := equal
+
+/-- **The two-slot IVC whose refresh steps run no application**, as a scheme of
+Construction 2. -/
+def schemeWithRest : Scheme X.types :=
+  (X.configWithRest (hashInputDecEq (T := X.shape.types))).scheme
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- **A run on the schedule**: `TwoSlot.ScheduledRun` at the cap, with `kindValid` and the
+application's step. -/
+def ScheduledRun : Schedule → X.shape.State → List X.shape.Witness → Prop :=
+  TwoSlot.ScheduledRun X.cap X.kindValid X.F
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- The witness of a rest at `z`: `z` as the next state, and `0` on the block's own columns. -/
+def restWitness (z : X.shape.State) : X.shape.Witness :=
+  Exec.Circuit.restWitness X.app.k z
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- **An application run with the rests that the schedule asks for**, from the first step. -/
+def withRests (z0 : X.shape.State) (ωs : List X.shape.Witness) : List X.shape.Witness :=
+  TwoSlot.insertRests X.cap X.F X.restWitness base z0 ωs
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- **The application's witnesses in a run on the schedule**: those of its light steps. -/
+def applicationSteps (ωs : List X.shape.Witness) : List X.shape.Witness :=
+  TwoSlot.lightSteps X.cap base ωs
 
 /-- How the scheme's data opens. A slot's accumulator is in DR-030's relation under that slot's
 CCS and layout at a bound (`laneDecide`). A fresh witness names its kind, opens the commitment with

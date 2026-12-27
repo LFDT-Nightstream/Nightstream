@@ -211,6 +211,7 @@ import ProtogaLattice.Proofs.Transcript.HashTree.RootSensitive
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalk
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalkExplicit
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduled
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonestExtract
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit

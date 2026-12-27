@@ -26,6 +26,9 @@ Two circuits, light and refresh, fold into two accumulators. The scheme is one i
   every run length. An accumulator opens per slot because each slot folds its own circuit.
 * `Config.run`, `Reached`: folds accepted in a row, and the running instance after `i` steps of the
   augmented transition.
+* `ScheduledRun`, `refreshCount`, `lightSteps`, `insertRests`: a run whose steps are valid for
+  the kind of circuit the schedule gives them, the number of its refresh steps, the witnesses of
+  its light steps, and a run with a rest put at every refresh step.
 * `Prover`, `Prover.Correct`, `Prover.prove`: an honest prover from a complete fold of each kind and
   a complete circuit of each kind.
 -/
@@ -176,6 +179,52 @@ inductive Reached (S : Config X) : ℕ → Running X.Acc → Prop
   | step {i : ℕ} {inp : Input X.types} {out : Output X.types} (prior : Reached S i inp.running)
       (index : inp.iteration = i) (holds : S.scheme.Transition inp out) :
       Reached S (i + 1) out.runningNext
+
+/-! ## Runs on the schedule -/
+
+section Scheduled
+
+variable {σ ω : Type}
+
+/-- **A run on the schedule.** The steps `ws` from the state `z` are each valid for the kind of
+the circuit that runs it, with `s` the schedule that the first of them writes: that kind is
+`s.previous`, the state advances by `step` and the schedule by `Schedule.advance`. A whole run
+starts at `base`, whose step is light. -/
+def ScheduledRun (cap : ℕ) (valid : CircuitKind → σ → ω → Prop) (step : σ → ω → σ) :
+    Schedule → σ → List ω → Prop
+  | _, _, [] => True
+  | s, z, w :: ws =>
+    valid s.previous z w ∧ ScheduledRun cap valid step (s.advance cap) (step z w) ws
+
+/-- **The refresh steps among the first `n` steps** of a run whose first step writes the
+schedule `s`. Of a whole run it is `refreshCount cap base n`. -/
+def refreshCount (cap : ℕ) : Schedule → ℕ → ℕ
+  | _, 0 => 0
+  | s, n + 1 => (if s.previous = .refresh then 1 else 0) + refreshCount cap (s.advance cap) n
+
+/-- The witnesses of the light steps of a run whose first step writes the schedule `s`, in
+order. -/
+def lightSteps (cap : ℕ) : Schedule → List ω → List ω
+  | _, [] => []
+  | s, w :: ws =>
+    if s.previous = .light then w :: lightSteps cap (s.advance cap) ws
+    else lightSteps cap (s.advance cap) ws
+
+/-- **A run with the rests that the schedule asks for.** Before each witness of `ws` it puts
+`rest` of the state at every refresh step the schedule places there: none, one or two. A rest
+keeps the state, so the witnesses of `ws` meet the states they met without the rests. Past two
+refresh steps in a row the next step is light for a positive cap. -/
+def insertRests (cap : ℕ) (step : σ → ω → σ) (rest : σ → ω) : Schedule → σ → List ω → List ω
+  | _, _, [] => []
+  | s, z, w :: ws =>
+    if s.previous = .light then w :: insertRests cap step rest (s.advance cap) (step z w) ws
+    else if (s.advance cap).previous = .light then
+      rest z :: w :: insertRests cap step rest ((s.advance cap).advance cap) (step z w) ws
+    else
+      rest z :: rest z :: w ::
+        insertRests cap step rest (((s.advance cap).advance cap).advance cap) (step z w) ws
+
+end Scheduled
 
 /-! ## The honest prover -/
 

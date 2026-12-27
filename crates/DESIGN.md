@@ -692,6 +692,14 @@ operations before advancing any lane. Rejected input leaves the prefix usable.
 An error during folding invalidates the run because some lanes may have advanced.
 `compress` borrows a complete prefix. The caller can push more steps afterward.
 
+The prover advances as many lanes together as there are CPU threads, in
+transaction order. Each full batch uses one thread per lane. When more threads
+are available, the smaller interleaving lane gets half an equal share rounded
+up. The WASM lanes divide the rest evenly, with one extra thread for each
+remainder. This preserves the three-lane split. A lone lane or compression can
+use the whole CPU. The scheduler uses the number of executions, since multiple
+lanes can share a registered program.
+
 The verifier chooses the transition when registering trusted templates.
 Native executions carry memory and application state between segments. Each
 segment supplies its starting images and must continue the previous boundary.

@@ -152,7 +152,7 @@ pub struct TransactionProver {
     commitment_key: protogalattice::SharedCommitmentKey,
     timings: SetupTimings,
     cpu: Cpu,
-    run_cpus: Option<[Cpu; 3]>,
+    cpus_by_thread_count: Vec<Cpu>,
 }
 
 struct Circuits<T> {
@@ -300,15 +300,9 @@ impl TransactionCircuits {
             commitment_key: key,
             timings,
             cpu: Cpu::default(),
-            run_cpus: {
-                let threads = std::thread::available_parallelism().map_or(1, usize::from);
-                (threads >= 3).then(|| {
-                    let interleaving = threads.div_ceil(6);
-                    let wasm = threads - interleaving;
-                    [wasm.div_ceil(2), wasm / 2, interleaving]
-                        .map(|n| Cpu::default().with_threads(n))
-                })
-            },
+            cpus_by_thread_count: (1..=std::thread::available_parallelism().map_or(1, usize::from))
+                .map(|threads| Cpu::default().with_threads(threads))
+                .collect(),
         })
     }
 }
@@ -679,6 +673,21 @@ mod create_history;
 #[cfg(test)]
 mod tests {
     use super::check_joint_kind;
+
+    #[test]
+    fn each_parallel_batch_uses_the_available_threads_once() {
+        use super::prove::lane_threads;
+
+        assert_eq!(lane_threads(12, 3).collect::<Vec<_>>(), [5, 5, 2]);
+        for threads in 2..=64 {
+            for lanes in 2..=threads {
+                let counts = lane_threads(threads, lanes).collect::<Vec<_>>();
+                assert_eq!(counts.len(), lanes);
+                assert!(counts.iter().all(|&n| n > 0));
+                assert_eq!(counts.iter().sum::<usize>(), threads);
+            }
+        }
+    }
 
     #[test]
     fn only_one_encoding_matches_the_registered_lengths() {

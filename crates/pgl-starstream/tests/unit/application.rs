@@ -379,6 +379,53 @@ fn execution(rom: [u32; 4]) -> Execution {
 }
 
 #[test]
+#[ignore = "proves four lanes across different CPU budgets in release mode"]
+fn four_lanes_resume_in_smaller_batches_without_changing_the_proof() {
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let template = relation(&program(ROM, RAM));
+    let mut prover = TransactionProver::load(&package, &[&template], &template).unwrap();
+    let whole = execution(ROM);
+    let starts = [0, 1, 2].map(|id| (id, whole.start.clone()));
+    let first = || Execution {
+        start: whole.start.clone(),
+        steps: whole.steps[..1].to_vec(),
+    };
+    let last = || {
+        let mut start = whole.start.clone();
+        start.initial = canonical_state(&[1, 125]).unwrap();
+        start.ram[1] = 125;
+        Execution {
+            start,
+            steps: whole.steps[1..].to_vec(),
+        }
+    };
+    let mut run = prover.start();
+    run.push(&Transaction::new(
+        &[0, 1, 2].map(|id| (id, first())),
+        &first(),
+    ))
+    .unwrap();
+    let checkpoint = run.checkpoint().unwrap();
+    let wasm = [0, 1, 2].map(|id| (id, last()));
+    let interleaving = last();
+    let next = Transaction::new(&wasm, &interleaving);
+    run.push(&next).unwrap();
+    let proof = run.compress().unwrap();
+    drop(run);
+    assert_eq!(proof.runs.len(), 4);
+    prover.cpus_by_thread_count.truncate(2);
+    let mut resumed = prover.resume(&checkpoint).unwrap();
+    resumed.push(&next).unwrap();
+    let restored = resumed.compress().unwrap();
+    assert_eq!(restored.joint, proof.joint);
+    assert_eq!(restored.runs, proof.runs);
+    prover
+        .verifier()
+        .verify(&[Statement::new(&starts, &whole.start)], &restored)
+        .unwrap();
+}
+
+#[test]
 #[ignore = "loads the v1 lane package and runs a folding control in release mode"]
 fn all_layouts_are_checked_before_the_first_fold() {
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");

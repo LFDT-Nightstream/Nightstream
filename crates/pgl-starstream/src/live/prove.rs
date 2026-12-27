@@ -171,10 +171,10 @@ impl<'a, 's> PreparedRun<'a, 's> {
 
     fn advance(
         &self,
-        mut lane: Lane<'a>,
+        lane: &mut Lane<'a>,
         transition: JointTransition,
         digest: Option<&[u8; 32]>,
-    ) -> Result<Lane<'a>, LiveError> {
+    ) -> Result<(), LiveError> {
         let mut ram = self.ram.to_vec();
         lane.timings.witness += self.preparation;
         for step in &self.steps {
@@ -227,7 +227,7 @@ impl<'a, 's> PreparedRun<'a, 's> {
             ));
         }
         lane.claims.push(claim);
-        Ok(lane)
+        Ok(())
     }
 }
 
@@ -325,6 +325,46 @@ impl TransactionProver {
         }
     }
 
+    fn advance_lanes<'a>(
+        &'a self,
+        lanes: &mut [Lane<'a>],
+        prepared: &[PreparedLane<'a, '_>],
+        digest: Option<&[u8; 32]>,
+    ) -> Result<(), LiveError> {
+        let transition = self.verifier.transition;
+        let cpus = &self.cpus_by_thread_count;
+        for (batch, inputs) in lanes
+            .chunks_mut(cpus.len())
+            .zip(prepared.chunks(cpus.len()))
+        {
+            if let [lane] = batch {
+                inputs[0].run.advance(lane, transition, digest)?;
+                continue;
+            }
+            std::thread::scope(|scope| {
+                let threads = lane_threads(cpus.len(), batch.len());
+                let handles: Vec<_> = batch
+                    .iter_mut()
+                    .zip(inputs)
+                    .zip(threads)
+                    .map(|((lane, input), count)| {
+                        let cpu = &cpus[count - 1];
+                        scope.spawn(move || {
+                            lane.ivc.use_cpu(cpu).map_err(LiveError::Ivc)?;
+                            input.run.advance(lane, transition, digest)?;
+                            lane.ivc.use_cpu(&self.cpu).map_err(LiveError::Ivc)
+                        })
+                    })
+                    .collect();
+                for handle in handles {
+                    handle.join().expect("live proving thread panicked")?;
+                }
+                Ok::<_, LiveError>(())
+            })?;
+        }
+        Ok(())
+    }
+
     pub(super) fn circuit(
         &self,
         program: usize,
@@ -332,6 +372,16 @@ impl TransactionProver {
         let v = self.verifier.circuit(program)?;
         Ok((self.wasm.get(program).unwrap_or(&self.interleaving), v))
     }
+}
+
+pub(super) fn lane_threads(threads: usize, lanes: usize) -> impl Iterator<Item = usize> {
+    debug_assert!((2..=threads).contains(&lanes));
+    let interleaving = threads.div_ceil(2 * lanes);
+    let wasm = threads - interleaving;
+    let runs = lanes - 1;
+    (0..runs)
+        .map(move |i| wasm / runs + usize::from(i < wasm % runs))
+        .chain([interleaving])
 }
 
 impl<'a> TransactionRun<'a> {
@@ -344,7 +394,6 @@ impl<'a> TransactionRun<'a> {
     /// Validate the complete append before folding. A preflight error leaves progress intact.
     /// An error during folding invalidates this run. Resume a prior checkpoint or start again.
     pub fn push(&mut self, tx: &Transaction<'_>) -> Result<(), LiveError> {
-        let transition = self.prover.verifier.transition;
         let digest = tx.history.map(|t| &t.digest);
         let prepared = self.prepare(tx)?;
         let mut lanes = self.lanes.take().expect("validated active run");
@@ -371,40 +420,11 @@ impl<'a> TransactionRun<'a> {
                 });
             }
         }
-        let jobs = lanes.into_iter().zip(prepared);
-        let advanced = if let Some(cpus) = self
-            .prover
-            .run_cpus
-            .as_ref()
-            .filter(|cpus| cpus.len() == jobs.len())
-        {
-            std::thread::scope(|scope| {
-                let handles: Vec<_> = jobs
-                    .zip(cpus)
-                    .map(|((mut lane, prepared), cpu)| {
-                        scope.spawn(move || {
-                            lane.ivc.use_cpu(cpu).map_err(LiveError::Ivc)?;
-                            prepared.run.advance(lane, transition, digest)
-                        })
-                    })
-                    .collect();
-                handles
-                    .into_iter()
-                    .map(|handle| {
-                        let mut lane = handle.join().expect("live proving thread panicked")?;
-                        lane.ivc.use_cpu(&self.prover.cpu).map_err(LiveError::Ivc)?;
-                        Ok(lane)
-                    })
-                    .collect::<Result<Vec<_>, LiveError>>()
-            })?
-        } else {
-            jobs.map(|(lane, prepared)| prepared.run.advance(lane, transition, digest))
-                .collect::<Result<Vec<_>, _>>()?
-        };
+        self.prover.advance_lanes(&mut lanes, &prepared, digest)?;
         if let Some(id) = digest {
             self.digests.push(*id);
         }
-        self.lanes = Some(advanced);
+        self.lanes = Some(lanes);
         Ok(())
     }
 

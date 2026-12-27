@@ -55,7 +55,7 @@ fn the_only_global_rayon_worker_can_prove_twice_at_once() {
         .num_threads(1)
         .build_global()
         .unwrap();
-    for wasm_runs in [0, 2, 4] {
+    for wasm_runs in [0, 2, 4, 5] {
         for interleaving_steps in [1, 2] {
             let (done, finished) = channel();
             let proof = std::thread::spawn(move || {

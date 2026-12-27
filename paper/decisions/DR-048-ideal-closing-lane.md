@@ -63,7 +63,7 @@ All of it is for the game whose messages are the tables, with drawn positions.
 
 ### 4. The widened transfer assumption
 
-`two_slot_direct_close_compressed_transfer` (Lean statement, `Proofs/IVC/Scheme/TwoSlotRDirectCloseIdealLaneTransfer.lean`, exported in `Claims.OpenSecurity`) is the sibling of `two_slot_direct_close_transfer` for the compressed final proof. It is assumed and not proved.
+`two_slot_direct_close_compressed_transfer` (Lean statement, `Proofs/IVC/Scheme/TwoSlotRDirectCloseIdealLaneTransfer.lean`, exported in `Claims/Security/Open/Security.lean`) is the sibling of `two_slot_direct_close_transfer` for the compressed final proof. It is assumed and not proved.
 
 - **Experiment.** A uniform 32-byte seed keys the instance and is in every tag. A machine within a profile computes the prover's tree from the seed and a tape. Every tree has at most `n` restorations. The permutation is the fixed Poseidon2.
 - **Statement.** The mean over the seed and the tape of the probability that the game with drawn positions accepts a claim with no valid run of the application is at most `ε n`.
@@ -87,7 +87,7 @@ The proposition transfers nothing by its statement. The bound of section 3 is ev
 
 These depend on the proposition that is expected false. They are kept in this change and carry a warning.
 
-- `two_slot_direct_close_poseidon_terms_seeded`, `seededTerms`, `seededTerms_le_two`, `two_slot_direct_close_poseidon_terms_seeded.mono`, `poseidon_terms_seeded_two`, `poseidon_terms_seeded_of_all_but`, `DirectCloseCoin.seeded_no_run_of_terms`, `poseidon_terms_seeded_false_of_family` (`Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTermsSeeded.lean`), and its export in `Claims.OpenSecurity`.
+- `two_slot_direct_close_poseidon_terms_seeded`, `seededTerms`, `seededTerms_le_two`, `two_slot_direct_close_poseidon_terms_seeded.mono`, `poseidon_terms_seeded_two`, `poseidon_terms_seeded_of_all_but`, `DirectCloseCoin.seeded_no_run_of_terms`, `poseidon_terms_seeded_false_of_family` (`Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTermsSeeded.lean`), and its export in `Claims/Security/Open/Security.lean`.
 - `TwoAccumulator.direct_close_coin_seeded_prover_open` (`Claims/TwoAccumulator/DirectCloseCoinEvery.lean`).
 - `RDirectCloseAccSeededFor`, `rDirectCloseAccSeeded_of`, `V1RDirectCloseAccSeeded`, `V1RDirectCloseAccSeededTen`, `V1RDirectCloseAccSeededNonVacuous` (`tests/V1R/TwoSlotRDirectCloseAccOpen.lean`). `seeded_premises`, `V1RDirectCloseAccSeededPremises` and `rTreeTags` in that file are facts about the tags and stay.
 - The paragraphs on the proposition in DR-045 section 12, DR-013, DR-046, `TRUST.md` and `Claims/README.md`.

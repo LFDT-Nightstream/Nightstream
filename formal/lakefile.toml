@@ -114,6 +114,7 @@ roots = [
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Meta.UnusedPropHypLint",
+  "tests.Meta.StructurePropFieldLint",
   "tests.Paper.Claims",
   "tests.Paper.Counterexamples",
   "tests.Paper.SchwartzZippel",

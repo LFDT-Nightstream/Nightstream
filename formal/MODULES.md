@@ -3208,6 +3208,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [NativeCut.lean](tests/Whiteout/NativeCut.lean): Constant coefficient of the native residual witness evaluation
 * [NativeEndpoint.lean](tests/Whiteout/NativeEndpoint.lean): Evaluation of the live cut coordinates of the extracted vector
 * [NativeExecution.lean](tests/Whiteout/NativeExecution.lean): Registered execution from the native ring correspondence
+* [NativeFrame.lean](tests/Whiteout/NativeFrame.lean): The 454 masked field elements in their recorded prefix windows
 * [NativeGroup.lean](tests/Whiteout/NativeGroup.lean): Canonical encoding of the 32 compressed commitment coefficients
 * [NativeHints.lean](tests/Whiteout/NativeHints.lean): Decoding a masked cubic transcript commutes with affine lowering
 * [NativeLayout.lean](tests/Whiteout/NativeLayout.lean): The registered create layout in setup order

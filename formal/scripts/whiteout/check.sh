@@ -14,6 +14,6 @@ check_whiteout scripts/whiteout/ResidualTest.lean
 check_whiteout --run scripts/whiteout/ForkTest.lean
 samples=("$evidence"/samples/*.bin)
 test "${#samples[@]}" -eq 16
-check_whiteout --run scripts/whiteout/NativeTest.lean "$evidence/reference/layout.json" "${samples[@]}"
+check_whiteout --run scripts/whiteout/NativeTest.lean "$evidence/reference/layout.json" "$evidence/reference/messages.jsonl" "${samples[@]}"
 check_whiteout --run scripts/whiteout/Check.lean "${samples[@]}"
 check_whiteout --run scripts/whiteout/CheckCompletion.lean "$evidence/reductions" "${samples[@]}"

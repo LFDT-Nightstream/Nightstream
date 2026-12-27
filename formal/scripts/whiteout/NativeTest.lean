@@ -37,16 +37,41 @@ private def canonical (bs : Bytes) : Bool :=
   ((word.vector 32).decode (bs.drop 215)).any fun v =>
     (groupHeader ++ (word.vector 32).encode v) == bs
 
+private def checkMessages (source : Lean.Json) (file : String) (raw : Bytes) : IO Unit := do
+  let tag ← IO.ofExcept (source.getArrVal? 0 >>= Lean.Json.getStr?)
+  let record ← IO.ofExcept (source.getArrVal? 1)
+  let windows ← IO.ofExcept (record.getObjValAs? Windows "groups")
+  let size ← IO.ofExcept (record.getObjValAs? Nat "length")
+  unless file.endsWith ("/" ++ tag ++ ".bin") && raw.length == size do
+    throw <| IO.userError "prefix record"
+  let some groups := readMessages windows raw | throw <| IO.userError "masked fields"
+  unless groups.length == 134 && groups.flatten.length == 454 do
+    throw <| IO.userError "masked group lengths"
+  for (values,w) in groups.zip windows do
+    unless values.flatMap element.encode == (raw.drop w.1).take (16*w.2) do
+      throw <| IO.userError "masked encoding"
+  let a :: b :: rest := windows | throw <| IO.userError "empty windows"
+  let invalid := raw.take a.1 ++ wordBytes 8 ProtogaLattice.Params.v1Modulus ++ raw.drop (a.1+8)
+  unless (readMessages ((a.1,3) :: b :: rest) raw).isNone &&
+      (readMessages (a :: (a.1,b.2) :: rest) raw).isNone &&
+      (readMessages (b :: rest) raw).isNone && (readMessages windows invalid).isNone do
+    throw <| IO.userError "malformed message layout or encoding"
+
 def main (args : List String) : IO Unit := do
-  let path :: samples := args | throw <| IO.userError "missing layout"
+  let path :: records :: samples := args | throw <| IO.userError "missing layout"
   geometry path
   unless samples.length == 16 do throw <| IO.userError "need 16 packets"
-  for file in samples do
+  let lines ← IO.FS.lines records
+  unless lines.size == samples.length do throw <| IO.userError "prefix count"
+  for (file,line) in samples.zip lines.toList do
     let raw ← IO.FS.readBinFile file
     let some f := Envelope.readOuter raw.toList | throw <| IO.userError "packet"
+    let some (_,p) := Whiteout.Opening.parse f | throw <| IO.userError "opening"
+    checkMessages (← IO.ofExcept (Lean.Json.parse line)) file p.maskedPrefix.2.val
     let blob := f.witnessCommitment.val.2.val
     unless canonical blob do throw <| IO.userError "root commitment"
     for invalid in [blob.set 1 21,blob.take 470,blob ++ [0],
         blob.take 215 ++ wordBytes 8 ProtogaLattice.Params.v1Modulus ++ blob.drop 223] do
       if canonical invalid then throw <| IO.userError "noncanonical root"
   IO.println "16 canonical root commitments and 64 malformed commitment controls checked"
+  IO.println "16 masked prefixes, 7264 public field elements and 64 malformed prefix controls checked"

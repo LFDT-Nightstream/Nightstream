@@ -295,6 +295,8 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.Packing.total
 #audit_axioms Whiteout.Native.Packing.transpose_read
 #audit_axioms Whiteout.Native.Path.opening
+#audit_axioms Whiteout.Native.Path.range_verified
+#audit_axioms Whiteout.Native.Path.unique_messages
 #audit_axioms Whiteout.Native.Prefix.cut_match
 #audit_axioms Whiteout.Native.RangeHint.decoded
 #audit_axioms Whiteout.Native.RangeHint.halves
@@ -350,6 +352,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.linear_value
 #audit_axioms Whiteout.Native.masked_decode
 #audit_axioms Whiteout.Native.masked_scalar
+#audit_axioms Whiteout.Native.message_canonical
 #audit_axioms Whiteout.Native.operand_index
 #audit_axioms Whiteout.Native.packed_coeff
 #audit_axioms Whiteout.Native.packed_location

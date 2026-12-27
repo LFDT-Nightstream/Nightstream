@@ -25,6 +25,7 @@ variable (opens : Opens) (ctx : Context T) (f : Three r shape native t p k i j)
 
 structure Restoration (s : Vec slices) where
   path : Path ctx.stages s f.first.claim
+  framed : path.Framed ctx.windows
   payload : Payload
   bytes : encodeGroup payload = f.first.claim.body.commitment
   authentic : opens payload path.root.source
@@ -41,6 +42,9 @@ structure Evidence where
 structure Result (s : Vec slices) (W : ℕ → ZMod Q) : Prop where
   candidate : ctx.linear.Candidate s
   decoded : Decoded f.first.claim.rows ctx.stages s
+  source : ∃ path : Path ctx.stages s f.first.claim, path.Framed ctx.windows ∧
+    W = path.root.source ∧ path.root.RangeVerified (ctx.stages.level 0) 0 s ∧
+    path.one.RangeVerified (ctx.stages.level 1) 1 s ∧ path.two.RangeVerified (ctx.stages.level 2) 2 s
   root : Committed opens f.first.claim.body.commitment W
   opening : f.first.claim.body.wire 358 - pads appPads s 358 =
     mle (List.ofFn f.first.claim.trace.rho) (RegisteredLanes.embedTable W)
@@ -57,7 +61,8 @@ theorem execution (lanes : PrivateLanes r) (e : Evidence opens ctx f) :
   have endpoint := cert.path.opening _ _ decoded
   obtain ⟨extracted,collision⟩ := Execution.extracted r shape f.first.verified.prepared lanes
     cert.path.root.source (pads appPads s) decoded.checked endpoint cert.application
-  exact ⟨s,cert.path.root.source,⟨valid,decoded,⟨cert.payload,cert.bytes,cert.authentic⟩,
+  exact ⟨s,cert.path.root.source,⟨valid,decoded,
+    ⟨cert.path,cert.framed,rfl,cert.path.range_verified decoded⟩,⟨cert.payload,cert.bytes,cert.authentic⟩,
     endpoint,extracted,collision⟩,diff⟩
 
 variable (context : Key → Context T)

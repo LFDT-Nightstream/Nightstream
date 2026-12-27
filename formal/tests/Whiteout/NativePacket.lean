@@ -1,5 +1,5 @@
 import tests.Whiteout.NativeVector
-import tests.Whiteout.NativePath
+import tests.Whiteout.NativeFrame
 
 /-! # Decoding three checked responses with the original registered rows -/
 
@@ -24,6 +24,7 @@ variable {d : ℕ} {r : Joint.Registered d} {shape : CreateProfile r.batches r.p
 structure Context (T : Type) [AddCommGroup T] [Module ChallengeRing T] where
   linear : Linear slices T
   stages : Prefix
+  windows : Windows
   rho : Fin 11 → E
   first : First T
 

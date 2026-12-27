@@ -665,15 +665,44 @@ structure Fits (ε : ℝ) : Prop where
     Fintype.card E ≤ ε
   main : ((S.lanes + S.values + 2 : ℕ) : ℝ) / Fintype.card E ≤ ε
 
+omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] in
+/-- **The setup's register binds on `σ`**: the field `binds`, read on the function `σ` in place
+of the setup's own. Residuals that vanish, with a named message that agrees with the table,
+give the lanes' checks, the paths on `σ`, and the check on each accumulator's two tables. -/
+def BindsOn (σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp) : Prop :=
+  ∀ pl f point m batch',
+    (∀ j, (∀ i < 2 ^ (S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).n,
+        (S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).residual
+          ((S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).lane j)
+          ((S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).columns S.wVars
+            (S.table f m)
+            (S.weights (CompactView.at pl (S.opening f) (S.shown f m) point batch'))) i = 0) ∧
+      ∀ i < 2 ^ (S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).n,
+        (S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).residual
+          ((S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).ccs j)
+          ((S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).columns S.wVars
+            (S.table f m)
+            (S.weights (CompactView.at pl (S.opening f) (S.shown f m) point batch'))) i = 0) →
+    (∃ at' : List E, ∃ msg : S.Named,
+      at'.length = (S.batch (CompactView.at pl (S.opening f) (S.shown f m) point batch')).n ∧
+      ∀ c e, cubeSum S.wVars (fun x => S.table f m x *
+          S.forms (CompactView.at pl (S.opening f) (S.shown f m) point batch') at' c e x) =
+        S.named (CompactView.at pl (S.opening f) (S.shown f m) point batch') msg c e) →
+    LaneChecked (⟨S.opening f, point, S.body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
+      PathsOpenAt σ pl (⟨S.opening f, point, S.body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
+      JointAcceptedAt S.generator pl
+        (⟨S.opening f, point, S.body f m, batch'⟩ : R.CloseTranscript Ds E)
+
 omit [DecidableEq K] in
-/-- **What an accepted argument shows of the two tables at the positions `pl`**, on a path that
-avoids the bad sets: the lanes' checks, the paths, the check on each accumulator's two tables,
-and each bundled claim. -/
-theorem argument_avoids (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (f : S.First)
+/-- **What an accepted argument shows of the two tables at the positions `pl`, on a function
+`σ` on which the register binds**, on a path that avoids the bad sets: the lanes' checks, the
+paths on `σ`, the check on each accumulator's two tables, and each bundled claim. -/
+theorem argument_avoids_on {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (binds : S.BindsOn σ) (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (f : S.First)
     (point : Fin ℓz → E) (m : S.Main) (batch : E) :
     (S.argument pl f point m batch).Avoids fun ok => ok = true →
       LaneChecked (S.transcript f point m batch) ∧
-        PathsOpenAt O pl (S.transcript f point m batch) ∧
+        PathsOpenAt σ pl (S.transcript f point m batch) ∧
         JointAcceptedAt S.generator pl (S.transcript f point m batch) ∧
         Bundled (S.transcript f point m batch) := by
   intro ζ ζgood
@@ -702,13 +731,26 @@ theorem argument_avoids (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Boo
     (S.toCompact.side_truth (S.transcript f point m batch) ζ) (S.rounds _) S.two
     (S.forms_lanes _) ends).mono fun ok shown accept => ?_
   obtain ⟨rows, sideTrue, named⟩ := shown accept
-  obtain ⟨lanes, paths, joint⟩ := S.binds pl f point m batch rows named
+  obtain ⟨lanes, paths, joint⟩ := binds pl f point m batch rows named
   refine ⟨lanes, paths, joint, fun kind a w c h => ?_⟩
   have each := S.toCompact.claimed_of_mix (S.transcript f point m batch) ζgood sideTrue kind
   unfold claimedOf DirectCloseCompact.truthOf at each
   rw [h] at each
   rw [← S.bundle_start _ kind a w c h]
   exact each.symm
+
+omit [DecidableEq K] in
+/-- **What an accepted argument shows of the two tables at the positions `pl`**, on a path that
+avoids the bad sets: the lanes' checks, the paths, the check on each accumulator's two tables,
+and each bundled claim. -/
+theorem argument_avoids (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (f : S.First)
+    (point : Fin ℓz → E) (m : S.Main) (batch : E) :
+    (S.argument pl f point m batch).Avoids fun ok => ok = true →
+      LaneChecked (S.transcript f point m batch) ∧
+        PathsOpenAt O pl (S.transcript f point m batch) ∧
+        JointAcceptedAt S.generator pl (S.transcript f point m batch) ∧
+        Bundled (S.transcript f point m batch) :=
+  S.argument_avoids_on S.binds pl f point m batch
 
 omit [DecidableEq K] in
 /-- Each draw of the argument has density at most `ε`. -/
@@ -720,13 +762,13 @@ theorem argument_densityLe {ε : ℝ} (fits : S.Fits ε)
   · exact sharedGame_densityLe (S.degrees _) (S.fits _) S.positive
       (S.toCompact.side_truth (S.transcript f point m batch) ζ) (fits.shared _) fits.main
 
-/-- **On each path of the game that avoids the bad sets, an accepted transcript has the relaxed
-predicate at the drawn elements and is spot-checked against the declared word.** The clear
-claim of its two tables has `DirectCloseRelaxed` on `O`, and each accumulator's message whose
-codeword is far from the declared word differs from it at a drawn position. -/
-theorem game_avoids :
+/-- **The same on a function `σ` on which the register binds**: on each path of the game that
+avoids the bad sets, an accepted transcript has `DirectCloseRelaxed` on `σ` at the drawn
+elements and is spot-checked against the declared word. The game is the setup's, which does
+not read the function. -/
+theorem game_avoids_on {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp} (binds : S.BindsOn σ) :
     S.game.Avoids fun res => ∀ T, res = some T →
-      R.DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧ SpotChecked T := by
+      R.DirectCloseRelaxed Ds σ T.coins.lists T.close.claim ∧ SpotChecked T := by
   classical
   rintro (_ | f)
   · intro T h
@@ -738,7 +780,7 @@ theorem game_avoids :
   intro batch batch_good
   dsimp only
   rw [avoids_bind]
-  refine (S.argument_avoids (R.placesAt Ds x.lists) f point m batch).mono fun ok shown T hT => ?_
+  refine (S.argument_avoids_on binds (R.placesAt Ds x.lists) f point m batch).mono fun ok shown T hT => ?_
   split_ifs at hT with accepted
   obtain rfl := Option.some.inj hT
   obtain ⟨lanes, paths, joint, bundled⟩ := shown accepted
@@ -771,6 +813,15 @@ theorem game_avoids :
     cases kind
     · exact Or.inl member
     · exact Or.inr member
+
+/-- **On each path of the game that avoids the bad sets, an accepted transcript has the relaxed
+predicate at the drawn elements and is spot-checked against the declared word.** The clear
+claim of its two tables has `DirectCloseRelaxed` on `O`, and each accumulator's message whose
+codeword is far from the declared word differs from it at a drawn position. -/
+theorem game_avoids :
+    S.game.Avoids fun res => ∀ T, res = some T →
+      R.DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧ SpotChecked T :=
+  S.game_avoids_on S.binds
 
 /-- A kind's bad draws of positions have density at most the kind's `spotShare`. -/
 theorem kindSpotExceptions_density (hval : ∀ kind, Function.Injective (R.steps kind).val)

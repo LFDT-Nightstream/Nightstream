@@ -1335,9 +1335,11 @@ Rust compresses a run before its last fold (`crates/protogalattice/src/lifecycle
 Lean's `CompressSetup.game` in `Implementation/IVC/Verifier/Final.lean`). It keeps the run's `U_n` and its last
 fresh instance, runs a fresh sum-check on that instance after `W`'s commitment, and proves one
 argument for the run's running claim, with its table, and its fresh claim, without one, whose
-last step is an Akita opening (DR-033, item 6). Lean runs no Akita, so these files come from
-Rust, and `vectors/compressed_check.py`, a second implementation, checks every check that needs
-no transcript. DR-030's unit H6d moved them from the stacked IVC to the lane IVC.
+last step is an Akita opening (DR-033, item 6). Rust generates these files.
+`vectors/compressed_check.py` independently checks the conditions that need
+no transcript. The [local Lean verifier](../tools/joint/README.md#checking-submitted-files)
+checks the 64-step `final_v1.bin` against the reference registration, including
+the Akita opening. DR-030's unit H6d moved these vectors from the stacked IVC to the lane IVC.
 
 | File | Content |
 |---|---|
@@ -1519,9 +1521,12 @@ Lean. Python recomputes the lane boundary hashes and checks the transcript
 against the Rust capture's SHA-256 over sorted, compact JSON.
 
 Rust generates the proof and verifies the exported transaction in a fresh
-ledger process. Lean checks framing and transcript replay. This fixture leaves
-the terminal matrix equations and Akita opening to the Rust verifier. The
-three-step Poseidon2 golden run still exercises folds beyond the first step.
+ledger process. The `--emit` path below runs Lean's framing and transcript
+checks. Separately, the [local Lean verifier](../tools/joint/README.md#checking-submitted-files)
+checks the same kind-17 proof against the trusted public registration,
+including the fresh and main terminal equations and the W22 Akita opening.
+See the [registration and opening assumptions](../TRUST.md#submitted-proofs).
+The three-step Poseidon2 golden run still exercises folds beyond the first step.
 
 Run from the repository root after building Lean. Omit `--emit` to check only
 the committed files.

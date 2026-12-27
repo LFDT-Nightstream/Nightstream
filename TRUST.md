@@ -529,22 +529,30 @@ descriptor digests, geometry and norm limits for the W22 row of
 draw. The row constants and agreement with upstream Akita remain conformance
 assumptions. The ideal opening-game coupling above is still required.
 
-[Folded.verify_iff](formal/scripts/Create/FoldedProof.lean) relates the folded
-reader to `AkitaRegisteredJoin.verifyRegisteredBits` on every byte string. It
-requires the pinned key, the registered layout and support hypotheses, and
-[Registered](formal/scripts/Create/FoldedProof.lean#L524) agreement on parameter words,
-row bounds, factored private matrices and public row coefficients.
+[Folded.verify_iff](formal/scripts/Create/FoldedProof.lean#L581) relates the folded
+reader to `AkitaRegisteredJoin.verifyRegisteredBits` on every byte string.
+It assumes `4 + 4 < 2^e`, a [`CompressSetup` for the runs built with the pinned seed](formal/scripts/Create/FoldedProof.lean#L313),
+a key whose bytes equal `key30Bytes`, and
+[Registered](formal/scripts/Create/FoldedProof.lean#L524) agreement on parameter
+words, row bounds, factored private matrices and public row coefficients.
+The [standard setup](formal/scripts/Create/FoldedProof.lean#L318) fixes the
+layout internally.
 [verify_runs_iff](formal/scripts/Create/FoldedProof.lean#L611) identifies
 the returned public runs with those decoded from the same file.
 Both file results require trusted registration
 data supplied independently of the proof. The theorems do not authenticate
 the registration directory or establish the ledger's choice of statement.
 
-`TransactionVerifier::verify` takes the starts from its caller and the step counts from
-the proof. The caller must authenticate each start. If the proof selects the
-method dictionary or step counts, only the bound for proof-selected statements
-above applies. Starstream reads these from the proof. It requires a strictly increasing dictionary, and Starstream's
-circuit rejects a lookup past its end.
+The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L161)
+must authenticate each start and, for histories, the ordered transaction
+digests. For a history, the verifier requires [one step per lane per transaction](crates/pgl-starstream/src/live/verify.rs#L129)
+and sets each lane's total step count to the [number of caller-supplied statements](crates/pgl-starstream/src/live/verify.rs#L211).
+Outside history mode, the verifier reads each lane's step count from the
+proof and checks it against the registered circuit.
+
+If the proof selects the method dictionary or step counts, only the bound for
+proof-selected statements above applies. Starstream requires a strictly
+increasing dictionary, and its circuit rejects a lookup past the end.
 
 ## Committed Starstream memory (DR-040)
 

@@ -484,21 +484,48 @@ benchmark. Replacing the three raw RAM images with three 32-byte commitments
 removes 17,312 bytes of terminal RAM payload before framing. Native callers
 already use commitments.
 
-### Benchmark checks
+### Live comparison with DR-040
 
-Compile both variants on identical inputs. Check spans, key fit, padded
-dimensions, proof size and compression kind. Confirm the one-step lanes
-still qualify for direct compression. Compare Automatic and the
-[fixed profiles](../../frontend/pgl-wasm/src/nebula.rs#L548) separately
-against their native committed baselines. Latency and peak memory for
-the proposed circuit remain unmeasured.
+On 2026-12-27 we proved the same live `authorized_amount.create()` with
+two Small WASM instances and one interleaving circuit. Each took one step.
+Both builds used direct compression (kind 17). The public statement,
+transaction commitment, trace roots, terminal states and RAM commitments
+matched on all six captures. Each distinct export verified in a fresh
+ledger process. In a separate check, the DR-041 ledger verifier accepted
+its own export and rejected the DR-040 export during proof verification.
 
-Follow the [benchmark procedure](../../AGENTS.md#live-starstream-benchmark)
-with 896 MiB for the key cache. Record the host, revisions and sample counts.
-Report the median and range for push plus compression and separately
-for capture through first verification. Include lifetime peak memory,
-proof size, partial checkpoint size and verification in a fresh ledger
-process.
+| Metric | DR-040 | DR-041 |
+| --- | ---: | ---: |
+| Warm capture through first verification | 345.69 ms (337.60–353.79) | 351.96 ms (347.00–356.91) |
+| Warm push and compression | 284.33 ms (279.34–289.32) | 290.29 ms (287.12–293.47) |
+| Warm first verification | 23.52 ms (23.49–23.54) | 23.51 ms (23.32–23.71) |
+| Cold capture through first verification | 14.674 s | 14.815 s |
+| Peak physical memory including setup | 9.22 GiB | 9.33 GiB |
+| Compressed argument | 76,620 bytes | 76,624 bytes |
+| Submitted proof | 77,401 bytes | 77,405 bytes |
+
+The 6.27 ms difference in warm medians falls within the observed
+variation. These samples do not establish a latency change. Compression
+took about 69% of the warm time in both builds. Separate profiles showed
+the direct sum-check prover evaluating lane chunks.
+
+The [measurements](../../crates/pgl-starstream/live/ordered-create/measurements.json)
+record the raw samples, phase times, revisions and hashes. Two temporary
+native thin-LTO release builds used Starstream `b5f45b2b` and Nightstream
+`6bd94679`. Each called one loader directly, with identical instrumentation
+and the [benchmark's](../../AGENTS.md#live-starstream-benchmark) explicit
+896 MiB key cache. Starstream normally leaves cache preparation to the
+runtime. The timer starts before live capture and includes CBOR encoding,
+decoding and the first ledger verification. It excludes contract compilation
+and the separate process replay.
+
+The host was a 30-core Apple M5 Ultra with 96 GiB of RAM. Other Lean jobs
+were running. Each process verified one cold capture, then reused setup
+for two fresh warm captures. The starting side alternated between pairs.
+The table gives the median and range of all warm samples. Neither spread
+exceeded the 10% threshold for a third pair. Automatic sizing, other
+profiles and folding across executions remain unmeasured. The ordered
+frontend has no partial checkpoint format.
 
 Keep the historical [three-create vector](../../vectors/README.md#three-starstream-creates-with-two-folds).
 Generate new one-create and three-create vectors without ledger IDs.

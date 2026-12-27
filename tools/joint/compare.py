@@ -129,6 +129,8 @@ def main():
         raise ValueError(f"public input dimensions changed: {sizes}")
     compare(out / "original", out / "generated")
     compare(out / "lean", out / "generated")
+    subprocess.run(["lake", "exe", "pgl-joint-registration", out / "lean",
+                    "--check", out / "generated"], cwd=ROOT / "formal", check=True)
 
 
 if __name__ == "__main__":

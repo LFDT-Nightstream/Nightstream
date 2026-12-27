@@ -1,6 +1,4 @@
-import scripts.Create.JointSparseProof
-import scripts.Create.JointEndpointProof
-import scripts.Create.JointSlotProof
+import scripts.Create.JointAssignment
 import VCVio.Algorithms.Sha2
 
 open CreateHistory CreateHistory.JointCircuit ProtogaLattice.Exec.Memory
@@ -13,7 +11,7 @@ private def appendWord (out : ByteArray) (n : Nat) : ByteArray := Id.run do
 
 private def writeRegistration (path : System.FilePath) (r : Registration) (z : Array Nat) :
     IO Unit := do
-  let trace := r.defines.map (fun i => i.getD 0) ++ z
+  let trace := #[r.inputs] ++ r.defines.map (fun i => i.elim 0 (· + 1)) ++ z
   IO.FS.writeBinFile (path.addExtension "trace") (trace.foldl appendWord ByteArray.empty)
   let file ← IO.FS.Handle.mk path .write
   let header := z.extract 1 9 ++ #[r.defines.size, r.spans.size] ++ r.spans
@@ -34,20 +32,37 @@ private def initial (mode : Transition) (c : Capture) (aux : Nat) : Array Nat :=
   let ram := Joint.digest JointProgram.Domain.ram.tag (c.ram.toList.map natWord)
   return (Joint.digest mode.boundaryDomain.tag (header ++ rom ++ ram ++ app)).toArray.map Fin.val
 
-private def exportLane (dir : System.FilePath) (lane : Nat) (c : Capture) (rows : Rows)
-    (tx : Array Nat) : IO Unit := do
+private def exportLane (dir : System.FilePath) (native : Option System.FilePath)
+    (lane : Nat) (c : Capture) (rows : Rows) (tx : Array Nat) : IO Unit := do
   let app ← application c rows
   for (mode, name) in [(JointProgram.Mode.boundary, "Boundary"), (.committedBoundary, "CommittedBoundary"),
       (.history, "History")] do
     let plan := captureFragment mode c app
-    let r ← IO.ofExcept (register plan.1 plan.2 ⟨c.rom, rfl⟩)
     let inputs ← captureInputs plan.1 c app (tx.extract 0 mode.txWords)
-    let z ← IO.ofExcept (r.execute (initial mode c app.inputs.size) inputs)
-    writeRegistration (dir / s!"{lane}-{name}") r z
+    let prior := initial mode c app.inputs.size
+    let file := s!"{lane}-{name}"
+    let rom : Vector ℕ plan.1.rom := ⟨c.rom,rfl⟩
+    let r ← match native with
+      | none => do
+        let r ← IO.ofExcept (register plan.1 plan.2 rom)
+        let z ← IO.ofExcept (r.execute prior inputs)
+        writeRegistration (dir / file) r z
+        pure r
+      | some source => do
+        let data ← IO.FS.readBinFile (source / file)
+        let trace ← IO.FS.readBinFile ((dir / file).addExtension "trace")
+        let some (r,z) := Native.certify plan.1 plan.2 rom prior inputs data trace
+          | throw (IO.userError s!"native registration rejected for {file}")
+        if Native.checkAssignment r (z.modify 5 (· + 1)) then
+          throw (IO.userError s!"accepted altered output column for {file}")
+        pure r
     IO.println s!"{lane}-{name} {r.defines.size} rows, {r.spans.size} spans"
 
 def main (args : List String) : IO Unit := do
-  let [directory] := args | throw (IO.userError "expected a directory with input.json and rows.json")
+  let (directory,native) ← match args with
+    | [dir] => pure (dir, none)
+    | [dir,"--check",src] => pure (dir, some (System.FilePath.mk src))
+    | _ => throw (IO.userError "expected fixture directory [--check native-directory]")
   let dir : System.FilePath := directory
   let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
   let input ← read "input.json"
@@ -60,6 +75,6 @@ def main (args : List String) : IO Unit := do
     | throw (IO.userError "expected three lanes")
   let #[wasm, il] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) (← read "rows.json"))
     | throw (IO.userError "expected WASM and interleaving constraints")
-  exportLane dir 0 coord wasm tx
-  exportLane dir 1 utxo wasm tx
-  exportLane dir 2 links il tx
+  exportLane dir native 0 coord wasm tx
+  exportLane dir native 1 utxo wasm tx
+  exportLane dir native 2 links il tx

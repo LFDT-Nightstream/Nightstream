@@ -592,10 +592,13 @@ allocate intermediates or return affine forms. The Rust package needs no Lean
 installation, new artifact or runtime dispatch. Geometry selection, setup
 reuse, F′ and the verifier's registration rules are unchanged.
 
-The Lean specialization theorem concerns the two Lean definitions.
-[Local comparisons](../tools/joint/README.md) check the generated code, the
-callback, the selected layouts and the ordered sparse cells against the
-reference and the preceding Rust implementation.
+[Local comparisons](../tools/joint/README.md) export both native registrations.
+Rust checks the number of private inputs, the column defined by each row,
+the assignment and zero padding. Lean decodes the generated matrices, checks
+the wiring and compares the registration with the specialized Lean template.
+[Native.certify_iff](../formal/scripts/Create/JointAssignment.lean) includes a
+separate pass over the sparse equations. See [TRUST.md](../TRUST.md) for the
+application and registration assumptions behind the refinement theorem.
 
 ### Routing
 

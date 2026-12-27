@@ -9,6 +9,7 @@ Downstream Rust builds use the checked-in module directly. Regenerate it with
 scratch=$(mktemp -d)
 git worktree add --detach "$scratch/base" 5586f969571eda3db11197615b1eb1b792de66a4e03adb03e5e6f29611d9fa53
 python3 tools/joint/generate.py --check
+(cd formal && lake build --wfail scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
 python3 -B tools/joint/compare.py "$scratch/base" "$scratch/circuits"
 python3 -B tools/joint/mixed.py "$scratch/base" "$scratch/mixed"
 python3 -B tools/joint/verify.py "$scratch/public" --capture "$scratch/circuits/lean"
@@ -36,9 +37,15 @@ execution with Lean. For each lane and mode it checks both public states,
 row count, spans, the ordered triples in all four matrices, the column defined
 by each row, the entire assignment and zero padding. Before the probes are added, an unchanged external caller
 checks a custom geometry, a consuming callback, an intermediate column, an
-affine output, the public input sizes and a wrong-width error. The files ending in
-`.trace` contain the Lean column definitions followed by the unpadded
-assignment. The other binary files contain eight state words, row and span
+affine output, the public input sizes and a wrong-width error.
+
+Lean then reads the generated matrices with `pgl-joint-registration --check`.
+It checks the wiring, rebuilds the registration, executes it and evaluates the
+sparse equations independently on the assignment. It also changes the first
+output word and requires the sparse equations to reject it for every case.
+The files ending in `.trace`
+contain the private input count, one word per row (zero for no definition,
+otherwise the defined column plus one), then the unpadded assignment. The other binary files contain eight state words, row and span
 counts, the spans and each counted matrix. All words are little-endian u64.
 These files are temporary test inputs and have no protocol role.
 
@@ -68,16 +75,16 @@ application fixtures are independent of ledger admission.
 checks the folded three-create file and the 64-step reference through the
 registered Lean Akita verifier. The direct check covers the automatic W22
 profile. Lean recomputes the lane parameter digests, reconstructs the session,
-and checks the fresh and main equations. A disposable Rust test verifies
-the resulting opening request against the pinned key. It must accept the
-original and reject changes to the session, value and opening. A terminal
-check by itself cannot accept a proof.
+checks the fresh and main equations and verifies the single-group Akita
+opening, including the terminal norm, digests and trace. The direct test
+rejects 16 framing and terminal changes and nine changes to the opening or
+its inputs. The replay driver needs no Rust opening verifier.
 
 Repeat verification without the capture or a prover by omitting `--capture`.
 To check a different submission against those same trusted inputs, invoke
 the corresponding Lean executable with its file argument. Keep the public
-registration separate from the submitted bytes. The direct executable only
-emits an opening request. See [TRUST.md](../../TRUST.md) for assumptions,
+registration separate from the submitted bytes. The optional final `request.json` argument to
+`pgl-check-direct-terminal` exports the opening inputs after acceptance. See [TRUST.md](../../TRUST.md) for assumptions,
 proof scope and remaining implementation checks.
 
 ## Three linked Coin spends

@@ -64,6 +64,7 @@ private structure Builder where
   b : Array Cell := #[]
   c : Array Cell := #[]
   s : Array Cell := #[]
+  gates : Erased (List Gate) := Erased.mk []
 
 private abbrev Emit := StateT Builder (Except String)
 
@@ -82,10 +83,11 @@ private def appendCells (out : Array Cell) (i : ℕ) (f : Linear) : Array Cell :
   return cells
 
 private def emit (row : Gate) (defines : Option ℕ := none) : Emit Unit :=
-  modify fun ⟨next, bit, cols, a, b, c, s⟩ =>
+  modify fun ⟨next, bit, cols, a, b, c, s, gates⟩ =>
     let i := cols.size
     ⟨next, bit, cols.push defines, appendCells a i row.a, appendCells b i row.b,
-      appendCells c i row.c, appendCells s i row.s⟩
+      appendCells c i row.c, appendCells s i row.s,
+      Erased.mk (gates.out ++ [row])⟩
 
 private def const (v : ℕ) : Linear := .ofConst (natWord v)
 private def var (i : ℕ) : Linear := .var i

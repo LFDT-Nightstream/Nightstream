@@ -385,8 +385,8 @@ packing and header conditions of the registered direct assignment.
 `v1JointDirectFile` checks canonical framing at the automatic W22 profile and
 replays the transcript given a terminal checker. The combined model checks the
 input words against the registered headers, each fresh terminal equation and the
-aggregate matrix evaluation. It delegates the Akita opening with the replayed
-session, commitment, evaluation point, value and opening bytes.
+aggregate matrix evaluation. The direct reader supplies the replayed session,
+commitment, evaluation point, value and opening bytes to the W22 verifier below.
 
 `v1JointDirectCheckpoint` assumes a coupling between actual submissions and the
 ideal opening game. Its bound adds the number of queries times the draw bound
@@ -408,7 +408,7 @@ Use only public traces and images. The [local checks](tools/joint/README.md) com
 captured lanes and test translated counter witnesses.
 
 [The specialization theorem](formal/scripts/Create/Joint.lean)
-[registerTemplate_eq](formal/scripts/Create/Joint.lean#L247) holds for every layout, application fragment and ROM
+[registerTemplate_eq](formal/scripts/Create/Joint.lean#L249) holds for every layout, application fragment and ROM
 of the declared length. Both paths use the same Lean lowering. In
 [JointSlotProof](formal/scripts/Create/JointSlotProof.lean), [rows_iff](formal/scripts/Create/JointSlotProof.lean#L60) relates
 the bit and operation rows to `ValidSlot` when the prior form evaluates to the
@@ -424,12 +424,66 @@ For any linear form and environment with column zero equal to one,
 proves that coalescing terms and pruning zeros preserves evaluation. The
 appended cells have strictly increasing columns and nonzero canonical values.
 
-No theorem yet connects the entire stateful row emitter, the generated Rust
-or arbitrary application code to the logical blocks. The folded fixture reader evaluates the terminal equations and
-`AkitaRegisteredCubic.verify`. The direct W22 reader uses the pinned Rust
-Akita verifier for the opening. Both readers require trusted registrations.
-Equivalence of these executable checks to the formal verifier and correctness
-of the Starstream templates and ledger remain unproved.
+### What the local Lean verifiers establish
+
+[Lowering.register_iff](formal/scripts/Create/JointLoweringProof.lean) proves that
+after successful registration, for **every** assignment with column zero equal to
+one, the sparse equations hold exactly when all gates emitted during construction
+hold. The builder records the gates in an erased list. This includes the auxiliary
+columns used by the hashes, clock and routing switches.
+[Routing.covers](formal/scripts/Create/JointRoutingProof.lean) requires the checked
+wire indices, single use of each retained wire, and the per-switch permutations.
+It gives multiset inclusion after the final ROM wires are omitted.
+
+[Lowering.register_refines](formal/scripts/Create/JointRefinement.lean) takes successful registration,
+[Native.checkRouting](formal/scripts/Create/JointNative.lean#L41) and [Implements](formal/scripts/Create/JointRefinement.lean#L547). The last premise requires matching state
+and input widths and a proof that the application gates imply the registered
+program step. Every satisfying assignment with column zero equal to one then
+gives a logical block witness and an `accessAll` execution with the same ports
+and endpoints, including the transaction words in history mode.
+[admits_iff_executes](formal/scripts/Create/JointRefinement.lean#L454) proves both directions between logical block admission and
+machine execution under `GeometryBounds` and `FitsWord`. The reverse direction
+constructs a logical witness. A general construction of physical columns
+from an arbitrary execution remains unproved. It would also need a complete
+application encoding and a routing assignment.
+
+[Native.certify_iff](formal/scripts/Create/JointAssignment.lean) checks the
+decoded native registration against Lean registration, the routing plan, the
+assignment produced by `Registration.execute`, column zero and every sparse
+equation. [certified_execution](formal/scripts/Create/JointAssignment.lean#L92) applies the refinement to that assignment given
+[Implements](formal/scripts/Create/JointRefinement.lean#L547). For the memory part alone, [validated_execution](formal/scripts/Create/JointRefinement.lean)
+requires matching dimensions, a validated registration and a satisfying assignment.
+It derives the decoded final image for every machine with the same initial
+image without assuming callback correctness.
+
+These results apply to each checked registration. They rely on the test exporter
+and the native comparison of the definition and assignment trace. The Rust
+compiler, arbitrary callbacks, Starstream templates and ledger are outside this
+proof.
+
+[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean) relates the
+executable to `Base.accepts` with the same W22 verifier for every byte string.
+It requires a fitting one-step batch, valid packing and support, and [Linked](formal/scripts/Create/DirectProof.lean#L692)
+including the pinned seed and key, statements, parameter words, geometry,
+matrix entries, lane selectors and column offsets.
+[W22.verify_iff and W22.verified](formal/scripts/Create/W22.lean) require successful
+replay of the single-group schedule. They link it to the terminal equations,
+norm bound and exact end of input. Lean uses the fixed setup seed and the
+descriptor digests, geometry and norm limits for the W22 row of
+[key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks). [terminal_schedule](formal/scripts/Create/W22.lean#L228) identifies the common final five-block
+draw. The row constants and agreement with upstream Akita remain conformance
+assumptions. The ideal opening-game coupling above is still required.
+
+[Folded.verify_iff](formal/scripts/Create/FoldedProof.lean) relates the folded
+reader to `AkitaRegisteredJoin.verifyRegisteredBits` on every byte string. It
+requires the pinned key, the registered layout and support hypotheses, and
+[Registered](formal/scripts/Create/FoldedProof.lean#L524) agreement on parameter words,
+row bounds, factored private matrices and public row coefficients.
+[verify_runs_iff](formal/scripts/Create/FoldedProof.lean#L611) identifies
+the returned public runs with those decoded from the same file.
+Both file results require trusted registration
+data supplied independently of the proof. The theorems do not authenticate
+the registration directory or establish the ledger's choice of statement.
 
 `TransactionVerifier::verify` takes the starts from its caller and the step counts from
 the proof. The caller must authenticate each start. If the proof selects the

@@ -211,7 +211,7 @@ fn streamed_digit_binds_preserve_every_row_and_range_sample() {
 
 #[test]
 fn word_split_matches_scalar_ternary_range_messages() {
-    use crate::folding::claims::merged::prover::{range_front, range_lines};
+    use crate::backend::merged::{range_front, range_lines};
     let mut seed = 879128193u64;
     let mut draw = || {
         seed ^= seed << 13;

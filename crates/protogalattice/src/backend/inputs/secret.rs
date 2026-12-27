@@ -1,13 +1,11 @@
 //! # The secret/public boundary
 //!
 //! `Secret<T>` wraps every value derived from the witness before it is sent or committed.
-//! It has the arithmetic,
-//! delegating to `pgl-arith`'s branchless operations, so kernels compute *on* secrets; it is defined
-//! here, inside `crate::backend`, so this visibility rule holds:
+//! Its arithmetic delegates to the branchless operations in `pgl-arith`.
 //!
 //! * [`Secret::new`] classifies, and anyone may call it. Classifying public data (a challenge, a
 //!   key entry) to combine it with secrets is free.
-//! * `expose` is visible only inside `crate::backend`, where a device backend's upload is staged
+//! * `expose` is visible only inside `crate::backend::inputs`, where a device backend's upload is staged
 //!   (`LaneInputs::stage_assignment`, `Upload::stage`). Protocol modules, prover math and the CPU
 //!   kernels cannot read a raw secret; the `ct_boundary` test also pins the call sites.
 //! * `declassify` is crate-private and takes a [`Reason`]. `Reason` is the complete list of what
@@ -28,6 +26,8 @@ use alloc::vec::Vec;
 use core::fmt;
 use core::ops::{Add, BitAnd, Deref, DerefMut, Mul, Neg, Sub};
 
+#[cfg(feature = "compress")]
+use pgl_arith::rq::evaluations::Evaluations;
 use pgl_arith::rq::{Toom8Pieces, Toom8Products};
 use pgl_arith::{Challenge, D, E, Fq, Pieces, Products, Q, Ring, Rq, codec};
 use subtle::{Choice, ConstantTimeEq, ConstantTimeGreater};
@@ -95,8 +95,7 @@ impl<T> Secret<T> {
         Secret(value)
     }
 
-    /// The value, for staging a device upload. Visible only inside `crate::backend`.
-    pub(in crate::backend) fn expose(&self) -> &T {
+    pub(super) fn expose(&self) -> &T {
         &self.0
     }
 
@@ -531,41 +530,6 @@ pub(crate) enum DigitLines {
     Second(Vec<WordDot<64>>),
 }
 impl DigitLines {
-    pub(crate) fn prepare(lines: &crate::folding::claims::merged::prover::Lines) -> Option<Self> {
-        use crate::folding::claims::merged::prover::Lines;
-        fn centre(lo: u32, hi: u32) -> i64 {
-            Fq::reduce(u64::from(lo) | (u64::from(hi) << 32)).centre()
-        }
-        match lines {
-            Lines::Digits(v) if v.len() <= 5 => Some(Self::First(v.iter().map(|w| WordDot::new(|i| w[i])).collect())),
-            Lines::DigitsTernary(lines) => {
-                let points = (0..4)
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            if x < 2 {
-                                return [0; 2];
-                            }
-                            let k = x - 2;
-                            [centre(lines.re_lo[k][i], lines.re_hi[k][i]), centre(lines.im_lo[k][i], lines.im_hi[k][i])]
-                        })
-                    })
-                    .collect();
-                Some(Self::First(points))
-            }
-            Lines::OneBound { re_lo, re_hi, im_lo, im_hi, .. } => {
-                let points = (0..re_lo.len())
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            let (k, y) = (i % 4, i / 4);
-                            [centre(re_lo[x][k][y], re_hi[x][k][y]), centre(im_lo[x][k][y], im_hi[x][k][y])]
-                        })
-                    })
-                    .collect();
-                Some(Self::Second(points))
-            }
-            _ => None,
-        }
-    }
     #[inline(always)]
     pub(crate) fn evaluate(&self, digits: &[i8; D], out: &mut [Secret<E>]) {
         let make = |[re, im]: [i128; 2]| Secret(E { re: reduce_i128(re), im: reduce_i128(im) });
@@ -658,6 +622,9 @@ impl ClaimScale for TernaryScaled {
 }
 
 #[cfg(feature = "compress")]
+pub(in crate::backend) type MaskedColumns<const N: usize> = ([Secret<Evaluations>; N], [Secret<Evaluations>; N]);
+
+#[cfg(feature = "compress")]
 impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
     pub(crate) fn add_evaluations<const N: usize>(
         &mut self, mask: &mut Self, public: [&pgl_arith::rq::evaluations::Evaluations; N],
@@ -669,7 +636,7 @@ impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
     pub(crate) fn add_batch<const C: usize, const W: usize>(
         rows: [(&mut Self, &mut Self); W],
         public: [&pgl_arith::rq::evaluations::Evaluations; C],
-        operands: &[super::cpu::MaskedColumns<C>; W],
+        operands: &[MaskedColumns<C>; W],
     ) {
         pgl_arith::rq::evaluations::EvaluationProducts::add_batch(
             rows.map(|(m, r)| (&mut m.0, &mut r.0)), public,
@@ -729,7 +696,7 @@ impl Secret<Products> {
 
 /// The fixed-geometry kernel the CPU uses for short masked commitments. Keeps the
 /// masked witness and the mask inside the secret boundary during preparation and reduction.
-pub(super) trait MaskedProducts: Copy + Default {
+pub(in crate::backend) trait MaskedProducts: Copy + Default {
     type Pieces: Copy;
     const ZERO_PIECES: Self::Pieces;
 
@@ -1065,7 +1032,7 @@ impl Secret<Rq> {
     }
 
     /// `Σ_b k_b · cf(self)_{first+b}` for a public `k ∈ E^n`, `first + n ≤ 64`, a product in E a
-    /// coefficient: a slot block's entry (`folding::claims::merged::prover::entry`), and on all 64 coefficients a
+    /// coefficient: a slot block's entry (`backend::merged::entry`), and on all 64 coefficients a
     /// reading `ct(c · self)` from its multipliers (Lean's `ctAtC_mul_eq_sum`). Each coordinate's
     /// `n` word products are summed exactly in 128 bits and a count of wraps, at most 64, and
     /// reduced once ([`reduce_wraps`]). Branchless: multiplications and additions with carry, at

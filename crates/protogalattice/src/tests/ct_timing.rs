@@ -2,15 +2,15 @@
 //! that read secret words, at v1's κ and layout on 256 columns or ring elements:
 //!
 //! - the commitment `commit_blinded`, κ = 17 rows over 256 ternary ring elements;
-//! - the encoding `folding::encode` (`encodeLaneC`) on v1's layout, 256 columns each a field value on
+//! - the encoding `backend::claims::encode` (`encodeLaneC`) on v1's layout, 256 columns each a field value on
 //!   41 lanes in column order, which runs `Secret::lane_digits` at 41 lanes twice a column;
 //! - `Secret::lane_digits` at one lane, a packed lane's span, where the rest test `outside` is 1 on
 //!   a random value and 0 on zero;
-//! - `Secret::<Scaled>::add`, the claims' unreduced scaled sums (`folding::secret_claims`), 256
+//! - `Secret::<Scaled>::add`, the claims' unreduced scaled sums (`backend::claims::secret_claims`), 256
 //!   elements times public scalars, then `value`'s reduction;
 //! - `Secret::dot`, a read of all 64 coefficients against public multipliers, as a piece's twisted
-//!   read and a slot block's entry (`folding::claims::merged::prover::entry`) take it;
-//! - the twisted reads `folding::twisted_reads` on v1's layout, where every element is read by its
+//!   read and a slot block's entry (`backend::merged::entry`) take it;
+//! - the twisted reads `backend::claims::twisted_reads` on v1's layout, where every element is read by its
 //!   two or three pieces, at 4 matrices (the row kind's `[A, B, C, S]`), 8 reads a column.
 //!
 //! Method: two classes of inputs of the same public shape, class 0 fixed (all zero) and class 1
@@ -39,7 +39,8 @@ use pgl_arith::{D, E, Fq, Rq};
 
 use crate::backend::{Scaled, Secret, commit_blinded, with_dit};
 use crate::ccs::{Cell, Columns};
-use crate::folding::{Layout, Owners, encode, twisted_reads};
+use crate::folding::{Layout, Owners};
+use crate::backend::claims::{encode, twisted_reads};
 use crate::folding::commitment::{CommitKey, KeySource};
 use crate::ccs::shape::Profile;
 

@@ -1,7 +1,7 @@
 //! The constant-time boundary as a failing test, keyed to `Reason`.
 //!
 //! `Secret<T>` makes variable-time code unreachable from secret data except through `declassify`
-//! (crate-private, naming a `Reason`) and `expose` (visible only in `crate::backend`). This test
+//! (crate-private, naming a `Reason`) and `expose` (visible only in `crate::backend::inputs`). This test
 //! reads the crate's sources and fails if either appears anywhere but the reviewed sites below, if a
 //! `Reason` variant has no reviewed site, or if `bool::from` turns a `Choice` into a branchable
 //! bool outside the verdicts. A new crossing therefore needs an edit here, in review.
@@ -26,7 +26,7 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Claims", "prover/step.rs", "prove_on"),
     ("Commitment", "prover/mod.rs", "commitment"),
     ("Export", "compress/prover.rs", "commit"),
-    ("Export", "folding/claims/prover.rs", "encode_signed"),
+    ("Export", "backend/claims.rs", "encode_signed"),
     ("Export", "prover/step.rs", "move_ternary_digits"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
@@ -37,16 +37,16 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("RoundMessage", "prover/direct/mod.rs", "batched_sumcheck"),
     ("RoundMessage", "prover/rounds.rs", "coefficients"),
     ("Satisfied", "circuit/builder.rs", "execute"),
-    ("Verdict", "backend/secret.rs", "verdict"),
+    ("Verdict", "backend/inputs/secret.rs", "verdict"),
 ];
 
 /// Every `.expose()` call: the device-upload staging points of the backend SPI, `Upload::stage` and
 /// `LaneInputs::stage_assignment`.
-const EXPOSE: &[(&str, &str)] = &[("backend/mod.rs", "stage"), ("backend/mod.rs", "stage_assignment")];
+const EXPOSE: &[(&str, &str)] = &[("backend/inputs/mod.rs", "stage"), ("backend/inputs/mod.rs", "stage_assignment")];
 
 /// Every `bool::from(` call: the one-bit verdicts, the final check's and each application's
 /// `execute`'s.
-const BOOL_FROM: &[(&str, &str)] = &[("backend/secret.rs", "verdict"), ("circuit/builder.rs", "execute")];
+const BOOL_FROM: &[(&str, &str)] = &[("backend/inputs/secret.rs", "verdict"), ("circuit/builder.rs", "execute")];
 
 fn src() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
@@ -126,7 +126,7 @@ fn declassify_only_at_reviewed_sites() {
 
 #[test]
 fn every_reason_has_a_reviewed_site() {
-    let text = fs::read_to_string(src().join("backend/secret.rs")).unwrap();
+    let text = fs::read_to_string(src().join("backend/inputs/secret.rs")).unwrap();
     let body = &text[text.find("pub(crate) enum Reason {").expect("the Reason enum")..];
     let body = &body[..body.find("\n}").unwrap()];
     let variants: Vec<&str> = body

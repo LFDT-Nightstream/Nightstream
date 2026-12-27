@@ -220,7 +220,7 @@ pub(crate) struct InitialProgram {
     operations: Vec<(usize, usize, usize)>,
     row_windows: Option<Vec<Vec<core::ops::Range<usize>>>>,
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    tile_plan: std::sync::OnceLock<Option<crate::folding::FixedTileSum>>,
+    tile_plan: std::sync::OnceLock<Option<crate::backend::FixedTileSum>>,
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     varying_columns: Vec<bool>,
 }
@@ -237,7 +237,7 @@ impl InitialProgram {
             && base[public..head] == slot[public..head]
             && base[end..] == slot[end..]
     }
-    pub(crate) fn fixed_tiles(&self, setup: &crate::folding::LaneSetup) -> Option<&crate::folding::FixedTileSum> {
+    pub(crate) fn fixed_tiles(&self, setup: &crate::folding::LaneSetup) -> Option<&crate::backend::FixedTileSum> {
         let (head, _) = setup.layout().spans()?;
         if head != self.template.len() || setup.layout().digits() != 41 {
             return None;
@@ -248,7 +248,7 @@ impl InitialProgram {
         let key = setup.key();
         let (words, _) = key.probe_key_words()?;
         if self.tile_plan.get().is_none() {
-            let plan = crate::folding::FixedTileSum::build(setup, &self.template, &self.varying_columns);
+            let plan = crate::backend::FixedTileSum::build(setup, &self.template, &self.varying_columns);
             self.tile_plan.get_or_init(|| plan);
         }
         self.tile_plan.get()?.as_ref().filter(|sum| sum.belongs_to(words))

@@ -36,11 +36,11 @@ use core::ops::Range;
 
 use pgl_arith::{D, E, Fq, LOG_SLOTS, Pieces, Products, Rq};
 
-use super::layout::{Layout, Owners};
+use crate::folding::{Layout, Owners};
 use crate::backend::{ClaimScale, Secret, SecretVec, chunks, split, with_dit};
 use crate::ccs::{Cell, Columns};
-use crate::folding::claims::merged::prover::fill;
-use super::twist::twist;
+use crate::backend::merged::fill;
+use crate::folding::twist;
 use crate::support::sumcheck::eq_prefix;
 
 /// `3^i` for `i < n`.
@@ -699,7 +699,7 @@ pub(crate) fn pub_z(layout: &Layout, state_width: usize, z: &[Secret<Fq>]) -> Se
 }
 
 #[cfg(all(test, feature = "compress"))]
-#[path = "../../tests/lane_signed_encoding.rs"]
+#[path = "../tests/lane_signed_encoding.rs"]
 mod signed_encoding;
 
 #[cfg(test)]

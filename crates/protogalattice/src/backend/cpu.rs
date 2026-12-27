@@ -1,12 +1,5 @@
 //! # The CPU reference backend
 //!
-//! Constant-time in the secret inputs, on every core by default. A thin layer: each kernel calls
-//! the pure math the protocol modules own (`folding`'s encoding, tables and claims, `folding::claims::merged::prover`,
-//! `commitment::key_elements`), and that math takes `Secret` slices, so neither this file nor those
-//! modules can read a raw witness word. (`expose` is visible here, being inside `crate::backend`; the `ct_boundary` test forbids
-//! it in this file.) This file decides only where data lives (the heap, for one step) and how much
-//! of it the machine allows.
-//!
 //! **Size limits.** `Cpu` carries a memory budget and refuses a job above it with
 //! `BackendError::TooLarge` before allocating, instead of running out of memory. The key is never
 //! prepared by the CPU job. It reads shared columns, when available, and derives the rest from the seed.
@@ -19,8 +12,8 @@
 //! and the drop wipes them, each table on one thread.
 //!
 //! **The lane cube** (DR-030). The step's kernels are the encoding `encodeLaneC z` into `w₁` when
-//! the step opens, its commitment, the sum-check's tables by ring element (`folding::LaneTables`), the
-//! claims by element (`folding::secret_claims`) and the next witness; the final check's are the
+//! the step opens, its commitment, the sum-check's tables by ring element (`backend::tables::LaneTables`), the
+//! claims by element (`secret_claims`) and the next witness; the final check's are the
 //! opening, those claims and the norm. `w₁` is stored, on the elements the assignment's columns
 //! reach (`LaneInputs::live_elements`), since a lane takes one digit of a column.
 //!
@@ -41,15 +34,18 @@ use core::ops::Range;
 use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
 use pgl_arith::rq::{Toom8Pieces, Toom8Products};
 use pgl_arith::{Challenge, D, E, Fq, Products, Rq};
-use super::secret::MaskedProducts;
 use subtle::Choice;
 use zeroize::Zeroize;
 
+#[cfg(feature = "compress")]
+use super::secret::MaskedColumns;
+use super::secret::MaskedProducts;
 use super::{
     Backend, BackendError, ChallengeRows, DecideKernels, LaneDecideInputs, LaneDecideJob, LaneInputs, LaneJob, ResidentWitness, RoundOracle, Scaled, Secret, SecretVec, StepKernels, TernaryScaled, Upload, Witness,
-    with_dit,
+    chunks, split, with_dit,
 };
-use crate::folding::{self, LaneTables};
+use super::tables::{LaneTableInputs, LaneTables};
+use super::claims::{encode, pub_z, secret_claims, SparseColumnWeights};
 use crate::support::par;
 use crate::folding::commitment;
 
@@ -242,9 +238,6 @@ fn add_prepared_columns<const N: usize>(
 }
 
 #[cfg(feature = "compress")]
-pub(super) type MaskedColumns<const N: usize> = ([Secret<Evaluations>; N], [Secret<Evaluations>; N]);
-
-#[cfg(feature = "compress")]
 fn masked_evaluations<const N: usize>(
     seed: &[u8; 32], witness: &impl Fn(usize) -> Secret<Rq>, js: [usize; N],
 ) -> MaskedColumns<N> {
@@ -384,23 +377,6 @@ fn add_columns<P: MaskedProducts, const N: usize>(
     }
 }
 
-/// [`par::split`] with DIT set around each piece of work, since the bit is per thread and the
-/// kernels read secrets.
-pub(crate) fn split<R: Send>(
-    threads: usize,
-    n: usize,
-    zero: impl Fn() -> R + Sync,
-    work: impl Fn(&mut R, Range<usize>) + Sync,
-    add: impl Fn(R, R) -> R,
-) -> R {
-    par::split(threads, n, zero, |r, range| with_dit(|| work(r, range)), add)
-}
-
-/// [`par::chunks`] with DIT set around each piece of work.
-pub(crate) fn chunks<T: Send>(threads: usize, out: &mut [T], work: impl Fn(usize, &mut [T]) + Sync) {
-    par::chunks(threads, out, |first, piece| with_dit(|| work(first, piece)));
-}
-
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 fn expand_digits(digits: &[i8]) -> Witness {
     use rayon::prelude::*;
@@ -468,12 +444,12 @@ impl Cpu {
         point: &[E],
         budget: usize,
         workers: usize,
-    ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
+    ) -> (SecretVec<Rq>, Option<SparseColumnWeights<'s>>) {
         let threads = self.threads().min(workers);
-        let columns = folding::SparseColumnWeights::new(setup, point, budget, threads);
+        let columns = SparseColumnWeights::new(setup, point, budget, threads);
         let count = 1 << setup.verifier_key().shape().ellz();
         let digits = signed.as_chunks::<D>().0;
-        let claims = folding::secret_claims::<1, TernaryScaled>(
+        let claims = secret_claims::<1, TernaryScaled>(
             setup.private_matrices(),
             setup.columns(),
             setup.owners(),
@@ -512,7 +488,7 @@ impl Cpu {
         gpu: &super::MaskedCommitter,
         key: &commitment::CommitKey,
         digits: &[&[i8]],
-        fixed: Option<&[&crate::folding::FixedTileSum]>,
+        fixed: Option<&[&super::FixedTileSum]>,
     ) -> Result<Vec<SecretVec<Rq>>, alloc::string::String> {
         let mut seeds = zeroize::Zeroizing::new(alloc::vec![[0u8;32];digits.len()]);
         for seed in seeds.iter_mut() {
@@ -721,7 +697,7 @@ impl Backend for Cpu {
         let (w1, outside) = if let Some((w, count)) = encoded {
             (Cow::Borrowed(w), count)
         } else {
-            let (w, count) = with_dit(|| folding::encode(inputs.layout(), inputs.owners(), inputs.assignment(), inputs.live_elements(), threads));
+            let (w, count) = with_dit(|| encode(inputs.layout(), inputs.owners(), inputs.assignment(), inputs.live_elements(), threads));
             (Cow::Owned(w), count)
         };
         let zbar = OnceCell::new();
@@ -751,18 +727,18 @@ struct CpuLane<'a> {
 }
 
 impl CpuLane<'_> {
-    fn read_claims(&self, point: &[E], columns: Option<&folding::SparseColumnWeights<'_>>) -> SecretVec<Rq> {
+    fn read_claims(&self, point: &[E], columns: Option<&SparseColumnWeights<'_>>) -> SecretVec<Rq> {
         let i = self.inputs;
         let (w1, w0) = (&self.w1, self.w0.entries());
         let zero = Secret::new(Rq::ZERO);
         let cols = 1 << i.shape().ellz();
         if self.w0.live == 0 && *i.slack() == Rq::ZERO {
-            let claims = folding::secret_claims::<1, TernaryScaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE], |j| [w1[j]], w1.len(), i.used_rows(), point, self.threads, columns);
+            let claims = secret_claims::<1, TernaryScaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE], |j| [w1[j]], w1.len(), i.used_rows(), point, self.threads, columns);
             let len = 2 * claims.len();
             claims.padded(len)
         } else {
             let live = w1.len().max(self.w0.live);
-            folding::secret_claims::<2, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE, *i.slack()], |j| [w1.get(j).copied().unwrap_or(zero), w0.get(j).copied().unwrap_or(zero)], live, i.used_rows(), point, self.threads, columns)
+            secret_claims::<2, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE, *i.slack()], |j| [w1.get(j).copied().unwrap_or(zero), w0.get(j).copied().unwrap_or(zero)], live, i.used_rows(), point, self.threads, columns)
         }
     }
 }
@@ -775,7 +751,7 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
 
     fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Box<dyn RoundOracle + '_> {
         let i = self.inputs;
-        let inputs = folding::LaneTableInputs {
+        let inputs = LaneTableInputs {
             terms: i.terms(),
             private: i.private_matrices(),
             public: i.public_cells(),
@@ -787,7 +763,7 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
             slack: i.slack(),
             weights: i.weights(),
             claims: i.claims(),
-            zbar: if self.projected { i.assignment() } else { self.zbar.get_or_init(|| folding::pub_z(i.layout(), i.shape().state_width(), i.assignment())) },
+            zbar: if self.projected { i.assignment() } else { self.zbar.get_or_init(|| pub_z(i.layout(), i.shape().state_width(), i.assignment())) },
             w1: &self.w1,signed:self.signed,
             w0: self.w0.entries(),
             w0_live: self.w0.live,
@@ -801,7 +777,7 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
     }
 
     /// The fresh input's claims `(1, w₁)`, then the accumulator's `(u₀, w₀)`, at `ρ` in one pass
-    /// over the elements (`folding::secret_claims`).
+    /// over the elements (`secret_claims`).
     fn claims(&mut self, point: &[E]) -> SecretVec<Rq> {
         self.read_claims(point, None)
     }
@@ -812,8 +788,8 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
         point: &[E],
         setup: &'s crate::folding::LaneSetup,
         budget: usize,
-    ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
-        let columns = folding::SparseColumnWeights::new(setup, point, budget, self.threads);
+    ) -> (SecretVec<Rq>, Option<SparseColumnWeights<'s>>) {
+        let columns = SparseColumnWeights::new(setup, point, budget, self.threads);
         let claims = self.read_claims(point, columns.as_ref());
         (claims, columns)
     }
@@ -869,7 +845,7 @@ impl DecideKernels for CpuLaneDecide<'_> {
         let i = self.inputs;
         let cols = 1 << i.shape().ellz();
         let entries = self.w.entries();
-        folding::secret_claims::<1, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[*i.slack()], |j| [entries[j]], self.w.live, i.used_rows(), i.point(), self.threads, None)
+        secret_claims::<1, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[*i.slack()], |j| [entries[j]], self.w.live, i.used_rows(), i.point(), self.threads, None)
     }
     fn norm_within(&mut self, bound: u64) -> Secret<Choice> {
         self.w.entries().iter().fold(Secret::new(Choice::from(1)), |acc, wj| acc & wj.inf_norm_le(bound))

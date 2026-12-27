@@ -12,7 +12,7 @@ use base::{BaseChunk, BasePhase, BaseRun};
 use extension::{ExtPhase, ExtStorage};
 use crate::folding::LaneSetup;
 use crate::backend::{Assignment, BackendError, BaseProduct, RangeProduct, Reason, Secret, SecretVec};
-use crate::folding::claims::merged::prover::{Power, add, extend, f_at, kept};
+use crate::backend::merged::{Power, add, extend, f_at, kept};
 use super::{ProveError, padded};
 use super::rounds::Interp;
 use crate::support::sumcheck::{eq_prefix, eval, full_round};

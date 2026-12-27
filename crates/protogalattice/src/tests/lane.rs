@@ -28,10 +28,8 @@ use super::{ccs_of, e, es, fq, fqs, lane_acc_of, lane_ccs_of, pp_of, profile_of,
 use crate::folding::transcript::bundle::{Commitment, Reject};
 use crate::ccs::{Ccs, CcsSummary, Cell, row};
 use crate::backend::{self, Assignment, BackendError, Cpu, Reason, Secret, SecretVec, Witness};
-use crate::folding::{
-    LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup, Layout, LayoutError, Span, Readings, StackTags, StackTrace, T, check_and_fold, checks, claims,
-    column_value, ell2, encode, equation, lane_decide, linear, pattern_of, reading_count, record_acc, record_step, secret_claims, stack, transcript, verify_lane, verify_traced,
-};
+use crate::folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup, Layout, LayoutError, Span, Readings, StackTags, StackTrace, T, check_and_fold, checks, claims, column_value, ell2, equation, lane_decide, linear, pattern_of, reading_count, record_acc, record_step, stack, transcript, verify_lane, verify_traced};
+use crate::backend::claims::{encode, secret_claims};
 use crate::prover::{LaneRunState, ProveError, decide_lane, prove_lane, prove_on};
 use crate::folding::transcript::rounds::StatementInput;
 use crate::folding::transcript::rounds::{ACC_DOMAIN, STEP_DOMAIN};

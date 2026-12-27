@@ -19,8 +19,8 @@
 //! | `folding::verify` | the verifier, its three checks and DR-001's fold | `laneFsCheck`, `laneFsVerify`, `laneHolds`, `laneFinalVC`, `laneOut` |
 //! | `folding::decide` | the final check on a public witness | `colDigC`, `laneValC`, `stackRowsC`, `laneRowsC`, `laneDecide` |
 //! | `folding::setup` | [`LaneSetup`]: the key, the layout, the cells by column and by row, the commitment key, the pp digest | `FqCCS.padRows`, `pp_laneFprimeIVC` |
-//! | `folding::claims::prover` | the encoding, the claims of secret witnesses by element and the twisted reads (`prover`) | `encodeLaneC`, `laneValC`, `laneVTab`, `kCoeffLC_eq_twRead`, `ctAtC_mul_eq_sum` |
-//! | `folding::sumcheck::tables` | the merged sum-check's tables by ring element (`prover`) | `laneScC`, `laneTabs`, `laneTExpr` |
+//! | `backend::claims` | the encoding, the claims of secret witnesses by element and the twisted reads (`prover`) | `encodeLaneC`, `laneValC`, `laneVTab`, `kCoeffLC_eq_twRead`, `ctAtC_mul_eq_sum` |
+//! | `backend::tables` | the merged sum-check's tables by ring element (`prover`) | `laneScC`, `laneTabs`, `laneTExpr` |
 //! | `prover::step` | the honest prover, the run's state and the final check through a backend (`prover`) | `laneFsProof`, `laneFsProve`, `laneHonestClaimsC`, `laneHonestStep`, `laneDecide` |
 //!
 //! **What it keeps of DR-027's step**: the statement and the rounds (`crate::folding::transcript::rounds`, at
@@ -39,7 +39,7 @@
 //! **The prover** (`prover`) is DR-027's prover body on the lane cube, with DR-030's readings, its
 //! own kernels behind the backend's lane session
 //! (`Backend::open_lane_step`, `Backend::open_lane_decide`) and its own tables, which no table over
-//! the whole cube in E holds ([`prove_lane`], [`LaneRunState`], [`decide_lane`]). Everything else
+//! the whole cube in E holds (`prove_lane`, `LaneRunState`, `decide_lane`). Everything else
 //! here is public data: the verifier and the final check on a public witness build without
 //! `prover`.
 
@@ -55,8 +55,6 @@ mod verify;
 
 pub use accumulator::{LaneAccInstance, LaneAccumulator, LaneGenerators};
 pub use compact::LaneProtocol;
-#[cfg(feature = "prover")]
-pub use claims::prover::SparseColumnWeights;
 pub use claims::layout::{Layout, LayoutError, Span};
 pub use setup::LaneSetup;
 pub use verify::verify_lane;
@@ -67,13 +65,8 @@ pub(crate) use {decide::equation, verify::verify_traced};
 // The compression's named values and its check (`crate::compress::claim`).
 #[cfg(feature = "compress")]
 pub(crate) use decide::equation_of;
-// The prover's kernels (`backend::cpu`).
 #[cfg(feature = "prover")]
-pub(crate) use {
-    claims::prover::{encode, pub_z, secret_claims},
-    claims::layout::Owners,
-    sumcheck::tables::{LaneTableInputs, LaneTables},
-};
+pub(crate) use {claims::layout::Owners, claims::twist::twist};
 // A multiplier's action, which the tables and the compression's check read.
 pub(crate) use claims::twist::Multiplier;
 
@@ -85,8 +78,6 @@ pub(crate) use {
     transcript::schedule::{StackTrace, pattern_of, reading_count, record_step},
     verify::{check_and_fold, checks, transcript},
 };
-#[cfg(all(test, feature = "prover"))]
-pub(crate) use claims::prover::twisted_reads;
 
 use alloc::vec::Vec;
 
@@ -231,8 +222,3 @@ impl LaneBundle {
         Body::read(key.shape(), key.proof_len(), r).map(|body| LaneBundle(body, key.protocol))
     }
 }
-
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-mod fixed_tiles;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-pub(crate) use fixed_tiles::FixedTileSum;

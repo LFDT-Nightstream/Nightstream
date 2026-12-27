@@ -2,7 +2,7 @@
 //!
 //! The coefficient rounds act inside each ring element's 64 lanes. `w₁`, `w₀` and the rows `M_l z`
 //! are one ring element a position, `M_l z`'s 64 rows of element `p` in F_q, and with `j` bits
-//! bound at `ρ` a slot's entry is `Σ_{b<2^j} eq(ρ, b) c_{t 2^j + b}` (`folding::claims::merged::prover::entry`). `w₁`'s
+//! bound at `ρ` a slot's entry is `Σ_{b<2^j} eq(ρ, b) c_{t 2^j + b}` (`backend::merged::entry`). `w₁`'s
 //! range term is DR-015's kernel on its digits (`range_front`), and `F` is read on each slot pair's
 //! lines, in F_q in round 0. Summed over the positions, the accumulator's terms are tables of the
 //! 64 slots alone: the witness claim's is `K̃_{0,a} · X̃_{0,a}`, `X_{0,a}` the carried claim at
@@ -21,7 +21,7 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Ring, Rq};
 use super::positions::Positions;
 use super::Slots;
 use crate::backend::{Secret, SecretVec, chunks, split};
-use crate::folding::claims::merged::prover::{Power, add, entry, extend, f_at, fill, halve, kept, range_front, range_lines};
+use crate::backend::merged::{Power, add, entry, extend, f_at, fill, halve, kept, range_front, range_lines};
 use crate::support::sumcheck::fold_table;
 
 /// The coefficient rounds' tables: the whole-cube ones read in place by element, the 64-slot
@@ -413,7 +413,7 @@ impl Coefficients<'_> {
     /// The position tables, every coefficient bit bound at `ρ_lo` with `eq = eq(ρ_lo, ·)`: entry `p`
     /// of `w̃₁`, `w̃₀` and each `M_l z` is `Σ_t eq(t) · c_t` of element `p`, and of `Ũ_a`
     /// `Σ_t eq(t) · U_a(t + 64p)` from its rows' cells, for each position with a live entry, those
-    /// below the last that holds one in any secret table, kept by pairs (`folding::claims::merged::prover::kept`).
+    /// below the last that holds one in any secret table, kept by pairs (`backend::merged::kept`).
     ///
     /// The accumulator's term reads `K_{0,a}(ρ_lo) w̃₀ H_a + Ũ_0 ẽ_0 + Ũ_1 ẽ_1`, with
     /// `ẽ_0(ρ_lo, ·) = L̃_0 H_0 + 2 L̃_1 H_1`, `ẽ_1(ρ_lo, ·) = L̃_0 H_1 + L̃_1 H_0`, `L̃_b` the bound slot
@@ -579,5 +579,5 @@ fn seventh_front<T: Ring + Copy>(
 }
 
 #[cfg(test)]
-#[path = "../../../tests/lane_table_gates.rs"]
+#[path = "../../tests/lane_table_gates.rs"]
 mod gate_tests;

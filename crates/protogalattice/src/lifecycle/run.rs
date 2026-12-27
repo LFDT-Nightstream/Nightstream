@@ -311,7 +311,7 @@ impl<'a> LaneIvc<'a> {
     }
 
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(super) fn fixed_tiles(&self) -> Option<&crate::folding::FixedTileSum> {
+    pub(super) fn fixed_tiles(&self) -> Option<&crate::backend::FixedTileSum> {
         if self.i != 1 || !self.fixed_program {
             return None;
         }

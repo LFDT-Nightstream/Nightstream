@@ -449,7 +449,7 @@ impl Committed<'_> {
         let mut fresh_claims = Vec::with_capacity(runs.len());
         // Limit how many public weights stay live between the fresh checks and G.
         let mut column_budget = 1usize << 30;
-        let mut columns: Vec<Option<crate::folding::SparseColumnWeights<'_>>> = Vec::with_capacity(runs.len());
+        let mut columns: Vec<Option<crate::backend::SparseColumnWeights<'_>>> = Vec::with_capacity(runs.len());
         let carried: Vec<_> = witnesses.iter().map(|w| w.carried).collect();
         let workers = witnesses.iter().map(|w| w.instance.fresh_workers()).collect::<Option<Vec<_>>>();
         if let Some(workers) = workers {

@@ -13,7 +13,7 @@
 //!
 //! * **The coefficient rounds act inside each ring element's 64 lanes** ([`Coefficients`]).
 //! * **After them every table has an entry a position** ([`Positions`],
-//!   `folding::claims::merged::prover::position_evals`).
+//!   `backend::merged::position_evals`).
 //!
 //! `U_a`'s rows read the columns' twisted reads `κ_i(c)` (`claims::prover::twisted_reads`), 2s values a
 //! column, so no row's ring value is formed; each row's reads are made once (`claims::prover::row_reads`),
@@ -31,11 +31,11 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Rq};
 
 use coefficients::Coefficients;
 use positions::Positions;
-use crate::folding::claims::prover::{row_reads, twisted_reads};
-use crate::folding::claims::layout::{Layout, Owners};
+use crate::backend::claims::{row_reads, twisted_reads};
+use crate::folding::{Layout, Owners};
 use crate::backend::{Secret, SecretVec, chunks, split};
 use crate::ccs::{Cell, Columns, Rows, Term};
-use crate::folding::claims::merged::prover::{Power, add, k_table};
+use crate::backend::merged::{Power, add, k_table};
 use crate::folding::Multiplier;
 use crate::folding::transcript::schedule::ROWS;
 use crate::support::sumcheck::{eq_prefix, eq_table};

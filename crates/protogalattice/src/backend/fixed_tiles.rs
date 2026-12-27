@@ -1,4 +1,4 @@
-use super::LaneSetup;
+use crate::folding::LaneSetup;
 use crate::backend::SecretVec;
 use alloc::{vec, vec::Vec};
 use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
@@ -35,7 +35,7 @@ impl FixedTileSum {
         }
         let z = SecretVec::new(template.to_vec());
         let mut encoded = vec![0i8; digits.next_multiple_of(D)];
-        crate::folding::claims::prover::encode_signed(offsets, &z, &mut encoded, crate::support::par::threads());
+        crate::backend::claims::encode_signed(offsets, &z, &mut encoded, crate::support::par::threads());
         let prepared = key.prepared()?;
         let cached = prepared.len() / 17;
         const STRIDE: usize = 256;

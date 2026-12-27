@@ -51,17 +51,17 @@
 //! verify_lane_ivc_compressed(&vk, &runs, &compressed)?;   // or Err(CompressedReject::…)
 //! ```
 //!
-//! Module map. Each protocol is one private module of plain data and pure functions, holding both
-//! its prover math and its verifier checks; the prover halves are behind the `prover` feature.
+//! The `prover` feature enables the step prover and compute backends. The verifier uses
+//! the public inputs, checks and transcript in `folding`.
 //!
 //! | module | Lean |
 //! |---|---|
 //! | `lifecycle` | `Spec/IVC/Scheme/V1.lean` (`LaneIVC`: `stateHash`, `verify`, `finalCheck`, `proveStep`, `prove`): v1's IVC over the step in one slot, at most `L = 64` steps, over a `LaneAssembly` of Lean's `F'` (`LaneIvcKey`, `LaneFinalProof`, `verify_lane_ivc`, `IvcReject`; `LaneIvc`, `IvcError`) |
 //! | `lifecycle::compressed` | `Implementation/IVC/Verifier/Final.lean` (`CompressSetup.game`): the compressed final proof of several runs (`compress_lane_ivc`, `verify_lane_ivc_compressed`, `compress` feature) |
-//! | `folding` | `Implementation/Folding/Lane/Computation/{Layout,Verifier,Prover,Step,Decide,Run}.lean` on `Implementation/Folding/Stack/Computation/{Acc,Reads,Twist,Step}.lean`: v1's step, DR-030's on the lane cube, with DR-027's transcript, readings' stack, twist, checks and fold; its verifier (`LaneKey`, `Layout`, `verify_lane`), its final check on a public witness, its setup (`LaneSetup`) and its honest prover and run (`prove_lane`, `LaneRunState`, `decide_lane`) |
+//! | `folding`, `prover::step` | `Implementation/Folding/Lane/Computation/{Layout,Verifier,Prover,Step,Decide,Run}.lean` on `Implementation/Folding/Stack/Computation/{Acc,Reads,Twist,Step}.lean`: v1's step, DR-030's on the lane cube, with DR-027's transcript, readings' stack, twist, checks and fold; its verifier (`LaneKey`, `Layout`, `verify_lane`), its final check on a public witness, its setup (`LaneSetup`) and its honest prover and run (`prove_lane`, `LaneRunState`, `decide_lane`) |
 //! | `folding::transcript::rounds` | `Implementation/Transcript/FiatShamir/Rounds.lean` (`domainLabel`, `accDomainLabel`, `scRounds`), `Statement`, `statementAbsorbs`: the front of the step's transcript, up to ρ |
 //! | `folding::transcript::bundle` | `encodeBundle`, `decodeBundle`, `decodeProof`, `RejectReason`: the bundle's body, `Commitment` and `Reject` |
-//! | `folding::claims::merged` | `AccLin`, `eTildeC`, `eqLoEltC`, `Implementation/Folding/Merged/Computation/Prover.lean`: DR-015's merged sum-check on an accumulator's linear equation, its weights and the prover's shared table kernels |
+//! | `folding::claims::merged`, `backend::merged` | `AccLin`, `eTildeC`, `eqLoEltC`, `Implementation/Folding/Merged/Computation/Prover.lean`: DR-015's merged sum-check on an accumulator's linear equation, its weights and the prover's shared table kernels |
 //! | `folding::claims::range` | `Implementation/Folding/Range/Computation/NC.lean`, `Implementation/Folding/Range/Computation/Rq.lean` (`derivedClaim`, `ncTheta`) |
 //! | `compress` | `Implementation/Folding/Lane/Computation/Compress.lean`, `Implementation/Folding/Lane/Computation/CompressError.lean`: DR-028's argument for the runs' final checks (`compress::prove`, `compress::verify`) on Akita, with its pinned schedules and the committed Ajtai key with its pinned verification key (`compress` feature) |
 //! | `ccs` | `Implementation/CCS/Computation/Field.lean`, `Implementation/CCS/Computation/Prover.lean`, `claimLC` |
@@ -75,7 +75,7 @@
 //! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::builder`, which the tests run |
 //! | `support::wire` | canonical bytes beyond Lean's (not covered by any DR yet) |
 //! | `support::sumcheck`, `prover::rounds` | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `roundPoly`, `roundClaim`, `compress` |
-//! | `prover`, `prover::step` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |
+//! | `prover` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |
 //! | `folding::commitment` | `Foundations/Ring/Rq/Setup.lean`, `Foundations/Ring/Rq/Ajtai.lean`, `ppPattern` |
 //! | `backend` | the compute SPI, the secret type and the CPU reference kernels |
 #![no_std]

@@ -550,7 +550,7 @@ pub(crate) fn prepare<'a>(
     claims: &[Claim<'a>],
     layout: &Layout,
     challenges: &Challenges,
-    fresh_weights: &mut [Option<crate::folding::SparseColumnWeights<'_>>],
+    fresh_weights: &mut [Option<crate::backend::SparseColumnWeights<'_>>],
     live: &[usize],
 ) -> Prepared<'a> {
     use super::sumcheck::WEIGHT_CHUNK;
@@ -610,7 +610,7 @@ pub(crate) fn table(
     layout: &Layout,
     challenges: &Challenges,
     folded: &[[u64; 2]],
-    fresh_weights: &mut [Option<crate::folding::SparseColumnWeights<'_>>],
+    fresh_weights: &mut [Option<crate::backend::SparseColumnWeights<'_>>],
     live: &[usize],
 ) -> Result<(Vec<Vec<E>>, Vec<WeightTail>), CompressError> {
     assemble(layout, challenges, folded, prepare(claims, layout, challenges, fresh_weights, live), None).map(|(table, tails, _)| (table, tails))

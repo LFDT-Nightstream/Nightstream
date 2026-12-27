@@ -507,7 +507,7 @@ impl ConstantColumn {
 
 /// The private cells grouped by column (Lean's `colWeightC`), public and built once with the setup:
 /// column `b`'s cells, matrix by matrix, so that the claims (`folding::decide::claims`,
-/// `folding::secret_claims`) read each column's value once.
+/// `backend::claims::secret_claims`) read each column's value once.
 #[derive(Clone, Debug)]
 pub(crate) struct Columns {
     #[cfg(all(feature = "compress", feature = "prover"))]

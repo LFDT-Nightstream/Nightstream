@@ -37,12 +37,39 @@ use pgl_hash::Hash;
 use crate::folding::claims::reads::{Linear, Readings, linear, stack, v_acc, weight0, weights_k};
 use crate::folding::transcript::schedule::{self, T};
 use crate::folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup, equation, verify_traced};
-use crate::backend::{self, Assignment, Backend, BackendError, Reason, ResidentWitness, SecretVec, StepKernels, Witness};
+use crate::backend::{self, Assignment, Backend, BackendError, Reason, ResidentWitness, Secret, SecretVec, StepKernels, Witness};
 #[cfg(feature = "compress")]
 use crate::folding::transcript::bundle::Commitment;
 use super::{ProveError, commitment, export_witness, into_rings, padded};
 use crate::folding::transcript::rounds::StatementInput;
 use super::rounds::ProverRounds;
+
+/// `u`, E's second basis element.
+const U: E = E { re: Fq::ZERO, im: Fq::ONE };
+
+/// `Σ_t s·v_t (x_{0,t} + x_{1,t} u)` on a secret claim `x_0 + x_1 u`.
+fn inner(scale: E, v: &[E], x0: &Secret<Rq>, x1: &Secret<Rq>) -> Secret<E> {
+    v.iter().enumerate().fold(Secret::new(E::ZERO), |sum, (t, &vt)| {
+        let c = scale * vt;
+        sum + c * Secret::<E>::from_base(x0.coeff(t)) + (c * U) * Secret::<E>::from_base(x1.coeff(t))
+    })
+}
+
+impl Readings<'_> {
+    /// `readCfC` of each reading `k < J` on one instance's secret claims `x`, `2(s + 1)` ring
+    /// elements: `v_k = Σ_l Σ_t C_{k,l,t} (x_{2l,t} + x_{2l+1,t} u)`, the prover's values. Secret
+    /// arithmetic only.
+    fn read_secret(&self, x: &[Secret<Rq>]) -> SecretVec<E> {
+        (0..self.count())
+            .map(|k| {
+                (0..self.claim_count()).fold(Secret::new(E::ZERO), |sum, l| match self.vector(k, l) {
+                    Some((scale, v)) => sum + inner(scale, v, &x[2 * l], &x[2 * l + 1]),
+                    None => sum,
+                })
+            })
+            .collect()
+    }
+}
 
 /// `laneFsProof` for a given statement, its input accumulator `acc` with its equation `lin`, and
 /// the fold's `f`: the proof as the `Hash` role's tape (canonical words), and the claims at `ρ`,
@@ -295,7 +322,7 @@ impl<'s> LaneFresh<'s> {
             let n = setup.live_elements();
             let (Some(offsets), Some(cpu)) = (setup.layout().packed_offsets(), backend.reference_cpu()) else { return Err(ProveError::ForeignState) };
             let dest = out.get_mut(..n * pgl_arith::D).ok_or(ProveError::ForeignState)?;
-            let outside = crate::folding::claims::prover::encode_signed(offsets, &z, dest, cpu.threads());
+            let outside = crate::backend::claims::encode_signed(offsets, &z, dest, cpu.threads());
             let projected = project_public(setup, &mut z);
             Ok((Self { setup, backend, z, public, projected, deferred: true, witness: Default::default(), outside: Some(outside) }, n))
         })
@@ -412,7 +439,7 @@ fn fresh_check<'s>(kernels: &mut dyn StepKernels<'_>, setup: &'s LaneSetup, poin
 pub(crate) struct FreshCheck<'s> {
     pub(crate) point: Vec<E>,
     pub(crate) claims: SecretVec<Rq>,
-    pub(crate) columns: Option<crate::folding::SparseColumnWeights<'s>>,
+    pub(crate) columns: Option<crate::backend::SparseColumnWeights<'s>>,
 }
 
 /// `laneDecide` on the backend that holds the run's witness: the opening, the equation over the

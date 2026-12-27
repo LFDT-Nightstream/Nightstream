@@ -8,7 +8,7 @@ use pgl_arith::{E, Fq};
 use super::extension::{ChunkedExtRun, ExtChunk, ExtPhase, ExtStorage, eval_ext_chunk_sparse};
 use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
 use crate::backend::{Secret, SecretVec};
-use crate::folding::claims::merged::prover::{Power, kept};
+use crate::backend::merged::{Power, kept};
 use crate::support::sumcheck::eq_prefix;
 
 #[inline]

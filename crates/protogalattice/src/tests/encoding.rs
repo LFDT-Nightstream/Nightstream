@@ -10,7 +10,8 @@ use std::vec::Vec;
 use pgl_arith::{Challenge, D, DRAW, E, Fq, Q, Rq};
 
 use crate::backend::{ChallengeRows, Reason, Secret, SecretVec};
-use crate::folding::{Layout, Owners, encode};
+use crate::folding::{Layout, Owners};
+use crate::backend::claims::encode;
 use crate::folding::claims::range::range_poly;
 
 /// Each value's digits on v1's 41 lanes, a ring element each, and whether it fits them.
@@ -397,7 +398,7 @@ fn uniform_boolean_gate_index_requires_every_cell_of_the_block() {
 #[test]
 fn position_lines_with_sparse_seventh_powers_match_full_polynomial_evaluation() {
     use crate::ccs::row;
-    use crate::folding::claims::merged::prover::{Power, PositionView, position_evals};
+    use crate::backend::merged::{Power, PositionView, position_evals};
     let mut ccs: Vec<SecretVec<E>> = (0..4).map(|i| SecretVec::new(random_elements(8, 73 + i).collect())).collect();
     let support = [true, false, false, false, false, true, false];
     for (row, s) in ccs[3].iter_mut().enumerate() {
@@ -414,7 +415,7 @@ fn position_lines_with_sparse_seventh_powers_match_full_polynomial_evaluation() 
 
 #[test]
 fn one_bound_digit_range_matches_cached_extension_entries() {
-    use crate::folding::claims::merged::prover::{Lines, range_front, range_lines};
+    use crate::backend::merged::{Lines, range_front, range_lines};
     let eq: Vec<_> = random_elements((D / 2) as u64, 0).collect();
     for r in edge_elements().into_iter().chain(random_elements(5, 1)) {
         let lo_eq = [E::ONE - r, r];
@@ -446,7 +447,7 @@ fn one_bound_digit_range_matches_cached_extension_entries() {
 
 #[test]
 fn four_point_ternary_range_matches_the_field_kernel() {
-    use crate::folding::claims::merged::prover::{Lines, range_front, range_lines};
+    use crate::backend::merged::{Lines, range_front, range_lines};
     for r in edge_elements().into_iter().chain(random_elements(4, 7)) {
         let eq: Vec<_> = (0..D).map(|i| if i % 3 == 0 { -r } else { r }).collect();
         let actual_lines = range_lines(&eq, &[E::ONE], pgl_arith::LOG_SLOTS, 4, 2);

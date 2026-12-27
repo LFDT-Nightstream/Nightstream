@@ -22,22 +22,14 @@
 
 use alloc::vec::Vec;
 
-#[cfg(feature = "prover")]
-use pgl_arith::Fq;
 use pgl_arith::{D, E, LOG_SLOTS, Ring, Rq};
 
 use crate::folding::LaneAccInstance;
 use crate::folding::transcript::schedule::ROWS;
 use super::twist::{Multiplier, twist};
-#[cfg(feature = "prover")]
-use crate::backend::{Secret, SecretVec};
 use crate::folding::claims::merged::{e_tilde, eq_lo_elements, row_powers, weighted_sum};
 use crate::folding::claims::range::derived_claim;
 use crate::support::sumcheck::{eq_at, eq_table};
-
-/// `u`, E's second basis element.
-#[cfg(feature = "prover")]
-const U: E = E { re: Fq::ZERO, im: Fq::ONE };
 
 /// `e_0`: the constant term's reading of a claim, `ct(X) = Σ_t e_{0,t} X_t`.
 #[cfg(any(feature = "prover", test))]
@@ -67,12 +59,17 @@ impl Readings<'_> {
         self.k.len() + 2
     }
 
+    #[cfg(any(feature = "prover", test))]
+    pub(crate) fn claim_count(&self) -> usize {
+        self.k.len() + 1
+    }
+
     /// `C_{k,l}` as a scalar and a vector, or `None` where it is 0: `ê` for `(0, 0)`, `e_0` for
     /// `(k, k)` with `1 ≤ k ≤ s`, and for `k = s + 1` `μ_0 ê` on claim 0 and `K_{l−1}` on claim
     /// `l ≥ 1`.
     #[cfg(any(feature = "prover", test))]
-    fn vector(&self, k: usize, l: usize) -> Option<(E, &[E])> {
-        if k == self.k.len() + 1 {
+    pub(crate) fn vector(&self, k: usize, l: usize) -> Option<(E, &[E])> {
+        if k == self.claim_count() {
             Some(if l == 0 { (self.mu0, &self.e_hat[..]) } else { (E::ONE, &self.k[l - 1][..]) })
         } else if k != l {
             None
@@ -96,27 +93,12 @@ impl Readings<'_> {
         core::iter::once(Multiplier::of(&witness)).chain(matrices).collect()
     }
 
-    /// `readCfC` of each reading `k < J` on one instance's secret claims `x`, `2(s + 1)` ring
-    /// elements: `v_k = Σ_l Σ_t C_{k,l,t} (x_{2l,t} + x_{2l+1,t} u)`, the prover's values. Secret
-    /// arithmetic only.
-    #[cfg(feature = "prover")]
-    pub(crate) fn read_secret(&self, x: &[Secret<Rq>]) -> SecretVec<E> {
-        (0..self.count())
-            .map(|k| {
-                (0..=self.k.len()).fold(Secret::new(E::ZERO), |sum, l| match self.vector(k, l) {
-                    Some((scale, v)) => sum + inner(scale, v, &x[2 * l], &x[2 * l + 1]),
-                    None => sum,
-                })
-            })
-            .collect()
-    }
-
-    /// [`Readings::read_secret`] on public claims: the tests read the honest values with it.
+    /// `Readings::read_secret` on public claims: the tests read the honest values with it.
     #[cfg(test)]
     pub(crate) fn read(&self, x: &[Rq]) -> Vec<E> {
         (0..self.count())
             .map(|k| {
-                (0..=self.k.len()).fold(E::ZERO, |sum, l| match self.vector(k, l) {
+                (0..self.claim_count()).fold(E::ZERO, |sum, l| match self.vector(k, l) {
                     Some((scale, v)) => v.iter().enumerate().fold(sum, |sum, (t, &vt)| sum + scale * vt * E { re: x[2 * l].coeff(t), im: x[2 * l + 1].coeff(t) }),
                     None => sum,
                 })
@@ -169,15 +151,6 @@ pub(crate) fn weights_k(weights: &[Rq], r: &[E], beta_lo: &[E], rho: &[E]) -> Ve
             out
         })
         .collect()
-}
-
-/// `Σ_t s·v_t (x_{0,t} + x_{1,t} u)` on a secret claim `x_0 + x_1 u`.
-#[cfg(feature = "prover")]
-fn inner(scale: E, v: &[E], x0: &Secret<Rq>, x1: &Secret<Rq>) -> Secret<E> {
-    v.iter().enumerate().fold(Secret::new(E::ZERO), |sum, (t, &vt)| {
-        let c = scale * vt;
-        sum + c * Secret::<E>::from_base(x0.coeff(t)) + (c * U) * Secret::<E>::from_base(x1.coeff(t))
-    })
 }
 
 /// `stackClaimC`: `Ŷ = Σ_l G_l · X_l` of one instance's claims `x` (claim `l` at `2l` and

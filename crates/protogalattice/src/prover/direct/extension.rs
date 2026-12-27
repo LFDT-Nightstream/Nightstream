@@ -7,7 +7,7 @@ use pgl_arith::E;
 
 use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
 use crate::backend::{RangeProduct, Secret, SecretVec};
-use crate::folding::claims::merged::prover::{Power, f_at, kept};
+use crate::backend::merged::{Power, f_at, kept};
 use crate::support::sumcheck::{eq_prefix, fold_table};
 
 pub(super) struct ExtChunk {

@@ -2,7 +2,7 @@
 //! mask, multiply both by the same public key, then subtract their ring products on the host.
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
-use crate::folding::FixedTileSum;
+use super::FixedTileSum;
 use crate::folding::commitment::{CommitKey, key_elements};
 use crate::support::par::{on_large_stacks, run_without_stealing};
 use alloc::{string::String, vec, vec::Vec};

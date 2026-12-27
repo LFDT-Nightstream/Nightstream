@@ -56,13 +56,13 @@ Not here: one composed bound for this setup. The two halves above are in two exp
 game half is on the fixed Poseidon2 with any oracle for the experiment's queries. The
 extraction half is over a uniform permutation. The step that joins them is replacing the
 uniform permutation by Poseidon2 inside the one event `AnchoredExtractionFails`. It is not
-proved, and no proposition here names it: for one fixed permutation the bound does not hold
-for every experiment, since an experiment can have a collision of that permutation built in.
-The two halves are also stated at different instances: the game half at every side gadget and
-block, the extraction half at the ideal step circuits and a bounded block. And
-`AnchoredExtractionFails` takes a permutation, while this setup is on the function
-`Duplex.poseidonZ`: no declaration here gives Poseidon2 on these blocks as a permutation.
-Also not here: the cells of the honest prover, which are in
+proved: for one fixed permutation the bound does not hold for every experiment, since an
+experiment can have a collision of that permutation built in. In this file the two halves are
+stated at different instances: the game half at every side gadget and block, the extraction
+half at the ideal step circuits and a bounded block. `tests/V1R/TwoSlotRDirectCloseAccEvery.lean`
+states both for one experiment at one instance, for every state-restoration prover, with
+Poseidon2 as the permutation `Poseidon2.Pinned.fieldPermutation`, and names the one term that
+is left. Also not here: the cells of the honest prover, which are in
 `tests/V1R/TwoSlotRDirectCloseAccHonest.lean`.
 -/
 

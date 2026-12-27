@@ -38,14 +38,15 @@ experiment names that the list it carries was asked already, and that each accum
 is fixed on that list: the experiment has queried the hash call that outputs the root, or one
 that reads the root as a child. A prover that builds the tree under the root does so. A prover
 that sends a root that no query fixes is outside the statement, and so is a list that holds a
-pair the permutation did not answer. The experiment with ideal openings, which an assumption
-on the opening argument supplies, must satisfy it.
+pair the permutation did not answer.
 
-Neither condition is derived. The list is not a message of the argument, so an experiment can
-carry the queries it had asked when it first named a first message, and that list is a prefix.
-No lemma here turns a run of the game without the list into a run with legal positions.
-`RootFixed` does not follow from the prefix condition. One forward query on an input whose
-first child is the root gives it, and no theorem here adds that query to an experiment.
+Neither condition is derived in this file. Both are reached from every state-restoration
+prover of the game without the list in `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLift`: the
+lift there records the queries asked when an opening is first named, and asks one forward
+query on an input whose first child is the root (`CompiledStep.rootFixed_touch`), at most
+`2 · (restorations + 1)` queries in all. The theorems here are about the lifted run. Its
+queries are the prover's with those root queries inserted, and its declared word is the one
+read from the list.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

@@ -41,11 +41,10 @@ What the lift does not keep. The lift's queries are the prover's with the root q
 inserted, so an event that reads the queries is not the same event of the lift. The declared
 word of the lift's transcript is the word read from its list, not the prover's.
 
-The second sentence of the scope of `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLogged` is
-discharged here: every prover is lifted to a run with legal positions, for every setup. The
-positions' draw of two first messages can be the same node of the game; the lift then records
-one list for both, since they have the same opening wherever a transcript is accepted below
-them.
+Why the list is recorded for an opening and not for a first message. The positions' draw of
+two first messages can be the same node of the game, and a draw answered at one is then
+answered at the other. The lift records one list for both. Wherever a transcript is accepted
+below them they have the same opening, so the one list has both roots fixed.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh

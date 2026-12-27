@@ -15,7 +15,9 @@ such a run, and the game accepts it with probability one.
 
 * `DirectCloseCoin.withLog_lossless`: the encodings of the game with the list lose nothing
   when those of the game without it lose nothing. `Clears` is the same proposition in both.
-* `DirectCloseCoin.honest_run`: **a run with legal positions that the game accepts.**
+* `DirectCloseCoin.honest_run`: **a run with legal positions that the game accepts.** Its
+  number of restorations is stated in
+  `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinHonestWithin`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

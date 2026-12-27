@@ -39,10 +39,12 @@ certificates. It asks nothing of the declared word. The word is anchored by the 
 the theorems take a run with legal positions (`Interaction.Restores` with
 `DirectCloseCoin.LogLegal`), in which each first message carries a list of queries that the
 experiment has asked and on which each accumulator's root is fixed (`RootFixed`), and the
-declared word is the one read from that list. This is a restriction on the experiments
-covered, and the experiment with ideal openings must satisfy it: an experiment that sends a
-root that none of its queries fixes is not such a run. The event is not a bound on accepting a
-false statement.
+declared word is the one read from that list. An experiment that sends a root that none of
+its queries fixes is not such a run. `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinEvery` removes
+the restriction: it takes any state-restoration prover of the game without the list, lifts it
+to such a run (`Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLift`), and states the bounds of this
+file for the lift, at `2 · (restorations + 1)` more queries. The event is not a bound on
+accepting a false statement.
 
 The register is idealised. The composed theorems take a setup for every permutation, and a
 setup's `binds` gives openings of a tree on that permutation. The extraction half is over a
@@ -55,10 +57,12 @@ for every experiment: an experiment can have a collision of that permutation bui
 
 The runs covered are not an empty class on one oracle: `DirectCloseCoin.honest_run`
 (`Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLoggedComplete`) gives one for a prover whose table
-clears the register and whose queries hold the top hash call of each accumulator's tree. That
-experiment is built for its oracle. The composed theorems ask one experiment that is such a
-run on every permutation, and no experiment with an accumulator is exhibited for that
-hypothesis.
+clears the register and whose queries hold the top hash call of each accumulator's tree, and
+`DirectCloseCoin.honest_run_within` counts its restorations. That experiment is built for its
+oracle. The composed theorems here ask one experiment that is such a run on every permutation,
+with a setup on each. The lift of any prover is such an experiment for one setup's data whose
+register binds on every permutation (`DirectCloseCoin.composed_extraction_every`), and no
+setup with an accumulator is exhibited whose register does.
 
 The queries that `Restores` and `Interaction.QueryBound` count are those of the experiment
 `I`. The game's verifier asks none: its draws are coins and its checks are the setup's fields.

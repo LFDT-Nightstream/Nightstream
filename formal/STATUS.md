@@ -16,14 +16,14 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 719 targets in 112 test modules.
-- 692 depend on: choice, Quot.sound, propext.
+- 720 targets in 112 test modules.
+- 693 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 25 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 12 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
-- 30 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 31 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 20 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -1222,6 +1222,7 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RDirectCloseAccSetupDeployed` | `v1RDirectCloseAccSetupDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `ff2defcb4223ecad` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run past its first refresh. |
 | `V1RDirectCloseAccSetupExists` | `v1RDirectCloseAccSetupExists` | choice, Quot.sound, propext | setup | `acac27c2d8925ad0` | **The type of setups of the game with drawn positions has a member at the deployed seeded instance on Poseidon2 that opens to every statement and first table, a statement with no binding content**, since a member whose main message type is empty has every property asked here and binds nothing: `binds`, `bundle_end` and `Lossless` quantify over main messages. |
 | `V1RDirectCloseAccSetupExistsOne` | `v1RDirectCloseAccSetupExistsOne` | choice, Quot.sound, propext | setup | `bd0d7530121ecb05` | **The same for the light kind's accumulator alone, with no binding content either**: the type of setups has a member with those sizes that opens to every statement and first table with no accumulator of the refresh kind, and a member with an empty main message type has those properties as well. |
+| `V1RDirectCloseAccSetupSeeded` | `v1RDirectCloseAccSetupSeeded` | choice, Quot.sound, propext | setup | `939fc34b54e7664b` | The setup past the first refresh at the seeded instance with 9 children, as the named setup `rAccSetup`: its first and main messages, its opening, declared word and table, its sizes, `Fits (1 / 2 ^ 119)` and `Lossless`. |
 | `V1RDirectCloseAccSetupTen` | `v1RDirectCloseAccSetupTen` | choice, Quot.sound, propext | Akita, setup | `c165ac85de2c2a12` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseCoin`

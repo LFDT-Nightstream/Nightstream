@@ -16,15 +16,26 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 687 targets in 107 test modules.
-- 660 depend on: choice, Quot.sound, propext.
+- 693 targets in 108 test modules.
+- 666 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 16 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 18 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
+- 6 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
+- 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
+- 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
+- 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.OracleOpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`, `register complete` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+
+`setup` is a structure with proof fields that the statement takes as an argument and
+that no theorem constructs: each of its fields is a hypothesis. `open` and a name is an
+open proposition of `Claims.OpenCompiler`, `Claims.OpenCost` or `Claims.OpenSecurity`
+that the statement takes as a hypothesis.
 
 ## Open public claims
 
@@ -126,6 +137,8 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRDirectCloseCoin.RDirectCloseCoin` (tests.V1R.TwoSlotRDirectCloseCoin)
+- `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` (tests.V1R.TwoSlotRDirectCloseCoin)
 - `TwoSlotRDirectCloseCompact.RDirectCloseCompact` (tests.V1R.TwoSlotRDirectCloseCompact)
 - `TwoSlotRDirectCloseComposed.RDirectCloseComposedFor` (tests.V1R.TwoSlotRDirectCloseComposed)
 - `TwoSlotRDirectCloseCompression.RDirectCloseCompression` (tests.V1R.TwoSlotRDirectCloseCompression)
@@ -164,6 +177,8 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRDirectCloseCoin.rDirectCloseCoin_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoin` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseCoin.rDirectCloseCoinComposed_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
 - `TwoSlotRDirectCloseCompact.rDirectCloseCompact_of` states `TwoSlotRDirectCloseCompact.RDirectCloseCompact` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseComposed.rDirectCloseComposed_of` states `TwoSlotRDirectCloseComposed.RDirectCloseComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
 - `TwoSlotRDirectCloseCompression.rDirectCloseCompression_of` states `TwoSlotRDirectCloseCompression.RDirectCloseCompression` given `hK (LT.lt)`.
@@ -1179,37 +1194,48 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
 | `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
 
+## `tests.V1R.TwoSlotRDirectCloseCoin`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCoin` | `v1RDirectCloseCoin` | choice, Quot.sound, propext | Akita, setup | `32a0c7b52eab6b66` | **The compact game of the direct close of variant R with drawn positions, with 9 children.** |
+| `V1RDirectCloseCoinComposed` | `v1RDirectCloseCoinComposed` | choice, Quot.sound, propext | Akita, setup | `11168477bf59684e` | **The game with drawn positions composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseCoinComposedFor` at the ideal layouts. |
+| `V1RDirectCloseCoinComposedAt` | `v1RDirectCloseCoinComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `25c4d9a41edfc7d1` | The statement of `V1RDirectCloseCoinComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCoinComposedTen` | `v1RDirectCloseCoinComposedTen` | choice, Quot.sound, propext | Akita, setup | `1ad0d1b8251a2b17` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
+| `V1RDirectCloseCoinComposedTenAt` | `v1RDirectCloseCoinComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `d382f4c11ede777e` | The statement of `V1RDirectCloseCoinComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCoinTen` | `v1RDirectCloseCoinTen` | choice, Quot.sound, propext | Akita, setup | `53cb9518c985aacd` | **The same with 10 children.** |
+
 ## `tests.V1R.TwoSlotRDirectCloseCompact`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseCompact` | `v1RDirectCloseCompact` | choice, Quot.sound, propext | Akita | `7689152415a253e4` | **The compact compression game of the direct close of variant R with 9 children.** |
-| `V1RDirectCloseCompactDeployed` | `v1RDirectCloseCompactDeployed` | choice, Quot.sound, propext | Akita | `a6779bd29aebec24` | **The deployed step circuits with the compact direct close, under two named hypotheses and no other.** At the deployed v1 instance with nine children, a block that fits from row 1,374,051, an encoding of clear claims, a bound on the steps, two machine profiles and an error `εTransfer`, assume * the open proposition `OpenSecurity.two_slot_direct_close_transfer` at the deployed instance with the error `εTransfer`, and * for a seed and a setup `S` of the compact game on Poseidon2 with sizes of at most 300, Akita's opening knowledge `OpeningKnowledge` for `S.game` and the event `CloseForged`, with the error `εAkita`. |
-| `V1RDirectCloseCompactTen` | `v1RDirectCloseCompactTen` | choice, Quot.sound, propext | Akita | `cf5b181d1fff5c49` | **The compact compression game of the direct close of variant R with 10 children.** |
+| `V1RDirectCloseCompact` | `v1RDirectCloseCompact` | choice, Quot.sound, propext | Akita, setup | `7689152415a253e4` | **The compact compression game of the direct close of variant R with 9 children.** |
+| `V1RDirectCloseCompactDeployed` | `v1RDirectCloseCompactDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `a6779bd29aebec24` | **The deployed step circuits with the compact direct close, under two named hypotheses and a setup that is not constructed.** The second conclusion is for a setup `S` of the compact game, whose field `binds` no theorem proves at the deployed layout, so the setup is a third hypothesis. |
+| `V1RDirectCloseCompactTen` | `v1RDirectCloseCompactTen` | choice, Quot.sound, propext | Akita, setup | `cf5b181d1fff5c49` | **The compact compression game of the direct close of variant R with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseComposed`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseComposed` | `v1RDirectCloseComposed` | choice, Quot.sound, propext |  | `0cd53d54249e26f8` | **The direct close's compression game composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. |
-| `V1RDirectCloseComposedAt` | `v1RDirectCloseComposedAt`, for its parameters | choice, Quot.sound, propext |  | `081052d9e3fa2dd7` | The statement of `V1RDirectCloseComposed` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseComposedTen` | `v1RDirectCloseComposedTen` | choice, Quot.sound, propext |  | `2cd5993cee6e8f76` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
-| `V1RDirectCloseComposedTenAt` | `v1RDirectCloseComposedTenAt`, for its parameters | choice, Quot.sound, propext |  | `7f35f62142c7e1eb` | The statement of `V1RDirectCloseComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseComposed` | `v1RDirectCloseComposed` | choice, Quot.sound, propext | Akita, setup | `0cd53d54249e26f8` | **The direct close's compression game composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. |
+| `V1RDirectCloseComposedAt` | `v1RDirectCloseComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `081052d9e3fa2dd7` | The statement of `V1RDirectCloseComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseComposedTen` | `v1RDirectCloseComposedTen` | choice, Quot.sound, propext | Akita, setup | `2cd5993cee6e8f76` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
+| `V1RDirectCloseComposedTenAt` | `v1RDirectCloseComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `7f35f62142c7e1eb` | The statement of `V1RDirectCloseComposedTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseCompression`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseCompression` | `v1RDirectCloseCompression` | choice, Quot.sound, propext | Akita | `7f4dc458707f1247` | **The compression game of the direct close of variant R with 9 children.** |
-| `V1RDirectCloseCompressionDeployed` | `v1RDirectCloseCompressionDeployed` | choice, Quot.sound, propext | Akita | `78698c71d0df6e40` | **The deployed step circuits with the compressed direct close, under two named hypotheses and no other.** At the deployed v1 instance with nine children, a block that fits from row 1,374,051, an encoding of clear claims, a bound on the steps, two machine profiles and an error `εTransfer`, assume * the open proposition `OpenSecurity.two_slot_direct_close_transfer` at the deployed instance with the error `εTransfer`, and * for a seed and a setup `S` of the game on Poseidon2 with sizes of at most 300, Akita's opening knowledge `OpeningKnowledge` for `S.game` and the event `CloseForged`, with the error `εAkita`. |
-| `V1RDirectCloseCompressionTen` | `v1RDirectCloseCompressionTen` | choice, Quot.sound, propext | Akita | `8c915aba14cb3592` | **The compression game of the direct close of variant R with 10 children.** |
+| `V1RDirectCloseCompression` | `v1RDirectCloseCompression` | choice, Quot.sound, propext | Akita, setup | `7f4dc458707f1247` | **The compression game of the direct close of variant R with 9 children.** |
+| `V1RDirectCloseCompressionDeployed` | `v1RDirectCloseCompressionDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `78698c71d0df6e40` | **The deployed step circuits with the compressed direct close, under two named hypotheses and a setup that is not constructed.** The second conclusion is for a setup `S` of the game, whose field `binds` no theorem proves at the deployed layout, so the setup is a third hypothesis. |
+| `V1RDirectCloseCompressionTen` | `v1RDirectCloseCompressionTen` | choice, Quot.sound, propext | Akita, setup | `8c915aba14cb3592` | **The compression game of the direct close of variant R with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseGameComplete`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseGameComplete` | `v1RDirectCloseGameComplete` | choice, Quot.sound, propext |  | `6b816f682f6659e0` | **The direct close's game accepts the honest prover, with 9 children.** |
-| `V1RDirectCloseGameCompleteTen` | `v1RDirectCloseGameCompleteTen` | choice, Quot.sound, propext |  | `90543607f51f507b` | **The direct close's game accepts the honest prover, with 10 children.** |
+| `V1RDirectCloseGameComplete` | `v1RDirectCloseGameComplete` | choice, Quot.sound, propext | register complete, setup | `6b816f682f6659e0` | **The direct close's game accepts the honest prover, with 9 children.** |
+| `V1RDirectCloseGameCompleteTen` | `v1RDirectCloseGameCompleteTen` | choice, Quot.sound, propext | register complete, setup | `90543607f51f507b` | **The direct close's game accepts the honest prover, with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseRun`
 

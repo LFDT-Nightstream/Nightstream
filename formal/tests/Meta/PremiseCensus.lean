@@ -732,6 +732,14 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_output_count
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_output_cases
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_compact_output_breakdown
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_spot_count
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_near
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_reduction
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_knowledge_ideal
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_knowledge
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_complete
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_composed_knowledge
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_composed_knowledge_real
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.covariance
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_law
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_single

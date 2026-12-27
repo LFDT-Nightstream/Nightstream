@@ -157,7 +157,7 @@ theorem direct_close_honest_acc (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (Params.TwoSlot.limit X.K) (X.opens (X.b - 1) 0 lat) 0)
     (z0 : X.shape.State) (ω : X.shape.Witness)
-    (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 (ω :: ωs))
+    (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 (ω :: ωs))
     (short : (ω :: ωs).length < q) :
     ∃ p, R.proveDirectWith Ds H G lay D O z0 (ω :: ωs) = some p ∧
       (∀ kind, (p.close.pending kind).length ≤ X.cap) ∧

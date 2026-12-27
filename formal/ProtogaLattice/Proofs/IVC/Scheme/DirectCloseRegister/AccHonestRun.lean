@@ -268,11 +268,11 @@ state after step `i ≥ 1`, along witnesses valid from `z_i`, while the step cou
 `q`. -/
 theorem runWith_carries : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState),
     ps.Honest R O C₀ lat z0 i → ps.Carries → 1 ≤ i → i + ωs.length < q →
-      R.scheme.ValidRun ps.zi ωs → (R.runWith H G lay D O z0 i ps ωs).Carries
+      R.ScheduledRun (afterFolds X.cap i) ps.zi ωs → (R.runWith H G lay D O z0 i ps ωs).Carries
   | [], _, _, _, carries, _, _, _ => carries
   | ω :: ωs, i, ps, h, carries, hi, fits, ⟨valid, later⟩ => by
     have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi
-      (by simp only [List.length_cons] at fits; omega) ω valid
+      (by simp only [List.length_cons] at fits; omega) ω (h.kindValid R hi valid)
     exact runWith_carries ωs (i + 1) _ next
       (R.advance_carries H G O (lay (R.foldCert G D O ps)) z0 i carries ω) (by omega)
       (by simp only [List.length_cons] at fits; omega) later
@@ -286,7 +286,7 @@ step as its slot reads it, and no accumulator of the refresh kind when
 `n ≤ (cap + 1) * (cap + 2)`. It has an accumulator of the light kind when `cap + 2 ≤ n` and one
 of the refresh kind when `(cap + 1) * (cap + 2) < n`. -/
 theorem directAccWith_of_correct (z0 : X.shape.State) (ω : X.shape.Witness)
-    (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 (ω :: ωs))
+    (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 (ω :: ωs))
     (short : (ω :: ωs).length < q) :
     ∃ p, R.proveDirectWith Ds H G lay D O z0 (ω :: ωs) = some p ∧
       (∀ kind, (p.close.pending kind).length ≤ X.cap) ∧
@@ -337,7 +337,7 @@ theorem directAcc_explicit (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
     (z0 : X.shape.State) (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q) :
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q) :
     ∃ p, R.proveDirectWith Ds (X.prover lat) (R.honestCertifier O C₀) lay D O z0 (ω :: ωs) =
         some p ∧
       (∀ kind, (p.close.pending kind).length ≤ X.cap) ∧

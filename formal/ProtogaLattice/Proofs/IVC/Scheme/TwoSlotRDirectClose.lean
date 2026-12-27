@@ -299,7 +299,7 @@ theorem directCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.step
     (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     R.DirectCloseAccepts Ds O ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
       R.proveDirectWith Ds H G lay D O z0 ωs⟩ := by
@@ -325,7 +325,7 @@ theorem directIdealCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R
     (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     R.DirectCloseIdealAccepts Ds O bound
@@ -357,7 +357,7 @@ theorem directExportsWith_length (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
     (z0 : X.shape.State) (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     (kind : CircuitKind) :
     (R.directExportsWith H G lay D O z0 (ω :: ωs) kind).length =
       refreshCount X.cap kind ((ω :: ωs).length - 1) :=
@@ -385,7 +385,7 @@ theorem directClose_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     R.DirectCloseAccepts Ds O ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
       R.proveDirectWith Ds (X.prover lat) (R.honestCertifier O C₀) lay D O z0 ωs⟩ :=
@@ -417,7 +417,7 @@ theorem directClose_ideal_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     R.DirectCloseIdealAccepts Ds O bound
@@ -451,7 +451,7 @@ theorem directClose_exports_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N 
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
     (z0 : X.shape.State) (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     (kind : CircuitKind) :
     (R.directExportsWith (X.prover lat) (R.honestCertifier O C₀) lay D O z0 (ω :: ωs)
       kind).length = refreshCount X.cap kind ((ω :: ωs).length - 1) :=
@@ -483,7 +483,7 @@ theorem directClose_complete_poseidon (P : X.VariantR K 4 ν lam l₂ sp tq ρ)
     (hnF : ∀ kind, 2 ^ ν ≤ (P.steps kind).fresh.arity ^ (P.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (P.steps kind).acc.arity ^ (P.steps kind).accHeight)
     (hwidth : ∀ kind, (P.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : P.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : P.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     P.DirectCloseAccepts Ds (Duplex.poseidonZ q) ⟨ωs.length, z0, ωs.foldl P.scheme.step z0,
       P.proveDirectWith Ds (X.prover lat) (P.honestCertifier (Duplex.poseidonZ q) C₀) lay D

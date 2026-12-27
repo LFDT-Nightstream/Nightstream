@@ -156,7 +156,7 @@ variable (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
 include hlay hD hread in
 /-- **The walk at the base step of the honest run** ends with the step's witness and the
 witnesses found. -/
-theorem walk_firstWith (hq : 1 < q) (ω : X.shape.Witness) (valid : X.valid z0 ω)
+theorem walk_firstWith (hq : 1 < q) (ω : X.shape.Witness) (valid : X.kindValid .light z0 ω)
     (w : IdealWalk R.shape) (ws : List X.shape.Witness)
     (hF : R.Follows Rel (R.firstWith H lay D z0 ω) w) :
     (R.ideal rd).walk ext 1 z0 (R.firstWith H lay D z0 ω).zi
@@ -164,10 +164,10 @@ theorem walk_firstWith (hq : 1 < q) (ω : X.shape.Witness) (valid : X.valid z0 �
   have htr : R.scheme.Transition
       ⟨X.ppElems, 0, z0, z0, R.scheme.default, H.blank, ω, (H.blankProof, R.blankStmt)⟩
       ⟨X.F z0 ω, R.scheme.default, R.stateHash ⟨X.ppElems, 1, z0, X.F z0 ω, R.scheme.default⟩⟩ :=
-    (Scheme.extend_transition X.scheme R.extension _ _).mpr
-      ⟨valid, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
-  have hbinds := R.binds_of_transition (kind := .light) htr (fun h => absurd h (lt_irrefl 0))
-    nofun
+    (Scheme.extend_transition X.schemeWithRest R.extension _ _).mpr
+      ⟨Or.inl valid, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
+  have hbinds := R.binds_of_transition (kind := .light) htr valid
+    (fun h => absurd h (lt_irrefl 0)) nofun
   obtain ⟨h0, -⟩ := hlay .light D _ _ hbinds hq (Or.inl rfl) hD nofun
   obtain ⟨rnext, -, -, rwit, -, -⟩ := hread .light D _ _ hbinds hq (Or.inl rfl) nofun
     (fun slot => by cases slot <;> exact Nat.pos_of_ne_zero (NeZero.ne q))
@@ -187,7 +187,7 @@ after step `i ≥ 1`, the walk from step `i + 1` is the walk from step `i` at a 
 follows the state before, with the step's witness found, when at a refresh fold the extractor
 of one certificate recovers the certificate over the folded instance's kind. -/
 theorem walk_advanceWith {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 i)
-    (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.valid ps.zi ω)
+    (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.kindValid (ps.running.1.schedule.kind X.cap) ps.zi ω)
     (hrec : ps.running.1.schedule.kind X.cap = .refresh →
       R.Recovers ext Rel G O ps ps.running.1.schedule.previous)
     (w : IdealWalk R.shape) (ws : List X.shape.Witness)
@@ -215,7 +215,7 @@ step `i`, with the run's witnesses found, when the extractor of one certificate 
 certificate of every state on the trail and kind whose certificate meets `Chk`, which every
 certificate of the last state's books does. -/
 theorem walk_runWith : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState),
-    ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.scheme.ValidRun ps.zi ωs →
+    ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.ScheduledRun (afterFolds X.cap i) ps.zi ωs →
     (∀ kind, ∀ C ∈ ((R.runWith H G lay D O z0 i ps ωs).book kind).exports, Chk kind C) →
     (∀ p ∈ R.trailWith H G lay D O z0 i ps ωs, ∀ kind, R.tailSet p kind ≠ [] →
       Chk kind ((p.book kind).certify G O (R.tailSet p kind)).1 →
@@ -231,12 +231,12 @@ theorem walk_runWith : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.Prover
     have hlt : i + 1 < q := by
       simp only [List.length_cons] at fits
       omega
-    have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi hlt ω valid
+    have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi hlt ω (h.kindValid R hi valid)
     obtain ⟨w₁, hF₁, e₁⟩ := walk_runWith ωs (i + 1) _ next (by omega)
       (by simp only [List.length_cons] at fits; omega) later hexp
       (fun p hp => hrec p (List.mem_cons_of_mem _ hp)) w ws hF
     obtain ⟨w₂, hF₂, e₂⟩ := R.walk_advanceWith hb hsys hG hwidth hlay hgood hD correct hcapq
-      hread h hi hlt ω valid (fun hk => hrec ps (List.mem_cons_self ..) _ (by
+      hread h hi hlt ω (h.kindValid R hi valid) (fun hk => hrec ps (List.mem_cons_self ..) _ (by
         rw [R.tailSet_previous]
         exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
         (hexp _ _ (R.exports_runWith ωs (i + 1) _ (R.certify_mem_exports hk)))) w₁ (ωs ++ ws) hF₁
@@ -258,7 +258,7 @@ of the ideal scheme with `ext`, on the honest prover's claim of a valid run of `
 with `n < q`, returns the run's witnesses: no check of its walk fails, so it returns no two
 inputs of a hash. -/
 theorem extractionWith_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     (hrec : ∀ p ∈ R.trailWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs, ∀ kind,
       R.tailSet p kind ≠ [] →
       ((p.book kind).certify G O (R.tailSet p kind)).1 ∈

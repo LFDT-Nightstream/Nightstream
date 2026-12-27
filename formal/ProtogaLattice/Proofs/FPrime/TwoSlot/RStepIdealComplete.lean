@@ -231,7 +231,7 @@ theorem idealSides_fill (hc : TowerCoords Z) (kind : CircuitKind) (inp : Input �
         openStmt Z 𝐓 (idealOpening Z 𝐓 inp.proof.2) = inp.proof.2 := fun hp =>
       idealOpening_spec Z (hchk rfl hp)
     have hchecks : 0 < inp.iteration → 𝐑.RefreshChecks inp.running inp.fresh inp.proof.2 :=
-      fun hp => (hb.2 hp).1
+      fun hp => (hb.2.2 hp).1
     refine ⟨refreshMv 𝐓 (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)
       (sideVals inp.running.2 inp.running.1.schedule.previous)
       (openStmt Z 𝐓 (idealOpening Z 𝐓 inp.proof.2)),
@@ -264,8 +264,8 @@ encodes the prover's assignment of every step. No certificate, no compiled verif
 function on the sponge's states is named. -/
 theorem idealStep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : TowerCoords Z)
     (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
       (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
       (𝐗).LaneEncodes kind
@@ -285,8 +285,8 @@ the layout hypothesis of `VariantR.ideal_complete`, and no hypothesis here names
 theorem idealStep_complete_certified (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
     (hc : TowerCoords Z) {rt : ℕ} (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4)
     (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
       (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
       (𝐗).LaneEncodes kind
@@ -369,9 +369,9 @@ number of refresh folds.
 No hypothesis asks a step circuit to be complete, names a certificate that a circuit accepts,
 or restricts `O`. -/
 theorem idealScheme_complete (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
-    (hR : ∀ kind, 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤
+    (hR : ∀ kind, 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + (kindBlock X kind).rows.length ≤
       2 ^ (ℓ₀ + ℓ₁))
-    (hC : ∀ kind, 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hC : ∀ kind, 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (hE : ∀ kind inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
       (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
       (𝐗).LaneEncodes kind ((𝐋 kind).write inp out))
@@ -384,7 +384,7 @@ theorem idealScheme_complete (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
     (hnF : 2 ^ ν ≤ Z.fresh.arity ^ Z.freshHeight) (hnA : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
     (hwidth : Z.fresh.width = X.cap + 1) {rt : ℕ}
     (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4) (z0 : (𝐗).shape.State)
-    (ωs : List (𝐗).shape.Witness) (valid : 𝐑.scheme.ValidRun z0 ωs) (short : ωs.length < Q)
+    (ωs : List (𝐗).shape.Witness) (valid : 𝐑.ScheduledRun base z0 ωs) (short : ωs.length < Q)
     (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     𝐑.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl 𝐑.scheme.step z0,

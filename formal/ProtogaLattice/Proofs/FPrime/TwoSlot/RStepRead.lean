@@ -274,8 +274,8 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
       · rcases hcase' with ⟨h0', -⟩ | ⟨-, -, hver', hrn2'⟩
         · omega
         · have hk := hkind.resolve_left (by omega)
-          obtain ⟨hfk, hpk, -, o, ho, hUo⟩ := verify_some 𝐁 hver
-          obtain ⟨-, -, -, o', ho', hUo'⟩ := verify_some 𝐁 hver'
+          obtain ⟨hfk, hpk, -, o, ho, hUo⟩ := verify_some 𝐁 (i := 0) hver
+          obtain ⟨-, -, -, o', ho', hUo'⟩ := verify_some 𝐁 (i := 0) hver'
           have hu : u = inp.fresh := by
             obtain ⟨uk, ui⟩ := u
             dsimp only at e_inst e_fk

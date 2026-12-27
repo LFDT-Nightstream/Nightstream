@@ -140,7 +140,7 @@ block's in `2^{ℓ₀+ℓ₁}`. The refresh circuit runs no compiled verifier, s
 one. -/
 theorem idealStep_sound (hX : X.sponge = Duplex.v1)
     (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
     𝐑.StepSound kind (rStepLayout X h8 G 𝐓 𝐈 lays words Z S hold cols kind) fun _ _ => True := by
   cases kind with
   | light =>

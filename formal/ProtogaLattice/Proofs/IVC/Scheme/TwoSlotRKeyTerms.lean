@@ -39,9 +39,9 @@ theorem cs_rStepIVC (kind : CircuitKind) :
       linkedCCS (2 ^ (ℓ₀ + ℓ₁)) 4 (rBlock (G kind) T (Ms kind)) (2 ^ ℓz) := by
   cases kind <;> rfl
 
-/-- The terms that bound a kind's cells: its rows' and the block's. -/
+/-- The terms that bound a kind's cells: its rows' and its block's. -/
 def rCellBound (kind : CircuitKind) : ℕ :=
-  cellBound (rRows (G kind) T (Ms kind)) + cellBound X.app.rows
+  cellBound (rRows (G kind) T (Ms kind)) + cellBound (kindBlock X kind).rows
 
 /-- **A kind's constraint system is at most 170 words and three for each term of the kind's rows
 and the block's.** -/
@@ -51,7 +51,7 @@ theorem length_ccsWords_rStepIVC_le (kind : CircuitKind) :
   have h := length_ccsWords_linkedCCS_le (q := Q) (2 ^ (ℓ₀ + ℓ₁)) 4
     (rBlock (G kind) T (Ms kind)) (2 ^ ℓz)
   have hb : cellBound (rBlock (G kind) T (Ms kind)) ≤
-      cellBound (rRows (G kind) T (Ms kind)) + cellBound X.app.rows :=
+      cellBound (rRows (G kind) T (Ms kind)) + cellBound (kindBlock X kind).rows :=
     cellBound_assemble_le _ _ _ _
   rw [cs_rStepIVC, rCellBound]
   omega

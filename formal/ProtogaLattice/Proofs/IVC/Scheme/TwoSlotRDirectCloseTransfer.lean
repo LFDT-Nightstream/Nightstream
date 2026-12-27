@@ -112,7 +112,7 @@ def two_slot_direct_close_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : �
             (R seed).DirectCloseAccepts (Ds seed) (Exec.Duplex.poseidonZ q) c ∧
             ¬ ((∃ ws : List (Fin (X seed).ww → Fin q),
                 extracted = seedBits (Exec.Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
-                  ws.length = c.steps ∧ (R seed).scheme.ValidRun c.z0 ws ∧
+                  ws.length = c.steps ∧ (R seed).ScheduledRun Protocols.TwoSlot.base c.z0 ws ∧
                   ws.foldl (R seed).scheme.step c.z0 = c.zn) ∨
               ∃ a b : List (Fin q), extracted = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
                 a.length = b.length ∧

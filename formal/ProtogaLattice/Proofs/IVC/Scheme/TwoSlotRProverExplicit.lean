@@ -201,7 +201,7 @@ variable (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
 include hb hlay hgood hD correct in
 /-- **The base step of `runWith` is honest**: the invariant of `TwoSlotRComplete` after step
 `1`, for a witness valid at `z_0` and `1 < q`. -/
-theorem firstWith_honest (hq : 1 < q) (ω : X.shape.Witness) (valid : X.valid z0 ω) :
+theorem firstWith_honest (hq : 1 < q) (ω : X.shape.Witness) (valid : X.kindValid .light z0 ω) :
     (R.firstWith H lay D z0 ω).Honest R O C₀ lat z0 1 := by
   obtain ⟨lay', hcomp, hwrite⟩ := R.exists_layout hlay hgood D hD
   have heq : R.firstWith H lay D z0 ω = R.first H lay' z0 ω := by
@@ -215,7 +215,7 @@ include hb hsys hG hwidth hlay hgood hD correct in
 valid at `z_i`. The circuit of the step is handed the certificates of the fold, which meet
 `Good`, and at a refresh fold the one whose statement the fold exports. -/
 theorem advanceWith_honest {i : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat z0 i)
-    (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.valid ps.zi ω) :
+    (hi : 1 ≤ i) (hlt : i + 1 < q) (ω : X.shape.Witness) (valid : X.kindValid (ps.running.1.schedule.kind X.cap) ps.zi ω) :
     (R.advanceWith H G lay D O z0 i ps ω).Honest R O C₀ lat z0 (i + 1) := by
   have hentry : (R.steps ps.running.1.schedule.previous).step.system.Sat
       (R.entryOf ps.running.1.schedule.previous ps.z).1
@@ -238,13 +238,13 @@ include hb hsys hG hwidth hlay hgood hD correct in
 `i ≥ 1`, with witnesses valid along the run from `z_i`, the steps keep the invariant while the
 step count stays below `q`, and take `z_i` through the application. -/
 theorem runWith_honest : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState),
-    ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.scheme.ValidRun ps.zi ωs →
+    ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.ScheduledRun (afterFolds X.cap i) ps.zi ωs →
       (R.runWith H G lay D O z0 i ps ωs).Honest R O C₀ lat z0 (i + ωs.length) ∧
         (R.runWith H G lay D O z0 i ps ωs).zi = ωs.foldl R.scheme.step ps.zi
   | [], _, _, h, _, _, _ => ⟨h, rfl⟩
   | ω :: ωs, i, ps, h, hi, fits, ⟨valid, later⟩ => by
     have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi
-      (by simp only [List.length_cons] at fits; omega) ω valid
+      (by simp only [List.length_cons] at fits; omega) ω (h.kindValid R hi valid)
     obtain ⟨honest, state⟩ := runWith_honest ωs (i + 1) _ next (by omega)
       (by simp only [List.length_cons] at fits; omega) later
     rw [show i + 1 + ωs.length = i + (ω :: ωs).length by simp only [List.length_cons]; omega]
@@ -255,7 +255,7 @@ include hb hsys hG hwidth hlay hgood hD correct in
 /-- **The last state of `runWith` is honest**: after a valid run of `n ≥ 1` steps with `n < q`,
 the state has the invariant after step `n` and holds `F^n(z_0)`. -/
 theorem proveWith_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q) :
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q) :
     (R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs).Honest R O C₀ lat z0
         (ω :: ωs).length ∧
       (R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs).zi =
@@ -289,7 +289,7 @@ theorem completeWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     R.RAccepts O ⟨ωs.length, z0, ωs.foldl R.scheme.step z0, R.proveWith H G lay D O z0 ωs⟩ := by
   cases ωs with
@@ -313,7 +313,7 @@ theorem idealCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps
     (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     R.IdealAccepts O bound
@@ -344,7 +344,7 @@ theorem exportsWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) Good)
     (hgood : ∀ k C, R.Verified O k C → Good k C) (hD : ∀ k, Good k (D k))
     (correct : H.Correct X.config (limit X.K) (X.opens (X.b - 1) 0 lat) 0)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q)
     {p : FinalProof R.types (Slots X.shape.AccWitness × R.IdealFinal)}
     (hp : R.proveIdealWith H G lay D O z0 ωs = some p) (kind : CircuitKind) :
@@ -381,7 +381,7 @@ theorem r_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (h
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     R.RAccepts O ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
       R.proveWith (X.prover lat) (R.honestCertifier O C₀) lay D O z0 ωs⟩ :=
@@ -413,7 +413,7 @@ theorem ideal_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
@@ -443,7 +443,7 @@ theorem ideal_exports_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M)
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q)
     {p : FinalProof R.types (Slots X.shape.AccWitness × R.IdealFinal)}
     (hp : R.proveIdealWith (X.prover lat) (R.honestCertifier O C₀) lay D O z0 ωs = some p)
@@ -476,7 +476,7 @@ theorem r_complete_poseidon_explicit (P : X.VariantR K 4 ν lam l₂ sp tq ρ) (
     (hnF : ∀ kind, 2 ^ ν ≤ (P.steps kind).fresh.arity ^ (P.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (P.steps kind).acc.arity ^ (P.steps kind).accHeight)
     (hwidth : ∀ kind, (P.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : P.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : P.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     P.RAccepts (Duplex.poseidonZ q) ⟨ωs.length, z0, ωs.foldl P.scheme.step z0,
       P.proveWith (X.prover lat) (P.honestCertifier (Duplex.poseidonZ q) C₀) lay D

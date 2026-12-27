@@ -162,7 +162,7 @@ theorem variant_r_ideal_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
@@ -201,7 +201,7 @@ theorem variant_r_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZ
     (hnF : ∀ kind, 2 ^ ν ≤ (D.steps kind).fresh.arity ^ (D.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (D.steps kind).acc.arity ^ (D.steps kind).accHeight)
     (hwidth : ∀ kind, (D.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : D.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : D.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     D.RAccepts (Duplex.poseidonZ q) ⟨ωs.length, z0, ωs.foldl D.scheme.step z0,
       D.prove (X.prover lat) (D.certifier (Duplex.poseidonZ q) C₀) lay (Duplex.poseidonZ q) z0
@@ -270,7 +270,7 @@ theorem variant_r_complete_explicit {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : 
     (hnF : ∀ kind, 2 ^ ν ≤ (P.steps kind).fresh.arity ^ (P.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (P.steps kind).acc.arity ^ (P.steps kind).accHeight)
     (hwidth : ∀ kind, (P.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : P.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : P.ScheduledRun base z0 ωs)
     (short : ωs.length < q) :
     P.RAccepts (Duplex.poseidonZ q) ⟨ωs.length, z0, ωs.foldl P.scheme.step z0,
       P.proveWith (X.prover lat) (P.honestCertifier (Duplex.poseidonZ q) C₀) lay D
@@ -314,7 +314,7 @@ theorem variant_r_ideal_complete_explicit {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ�
     (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
-    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.scheme.ValidRun z0 ωs)
+    (z0 : X.shape.State) (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 ωs)
     (short : ωs.length < q) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount X.cap kind (ωs.length - 1) ≤ bound kind) :
     R.IdealAccepts O bound ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
@@ -654,7 +654,7 @@ theorem variant_r_step_sound {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (N
     (kind : CircuitKind)
     (hR : 4 + 4 + (rRows (G kind) (rConsts X (CompiledStep.accLen Z))
         (rSides Z (rConsts X (CompiledStep.accLen Z)) A η₀ hold hν kind)).length +
-      X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+      (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
     (rVariant X h8 G (rConsts X (CompiledStep.accLen Z))
         (rSides Z (rConsts X (CompiledStep.accLen Z)) A η₀ hold hν) lays words Z S
         hold).StepSound kind
@@ -692,7 +692,7 @@ theorem variant_r_ideal_step_sound {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ}
     (kind : CircuitKind)
     (hR : 4 + 4 + (rRows (G kind) (rConsts X (CompiledStep.accLen Z))
         (idealSides (rConsts X (CompiledStep.accLen Z)) Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁)
-          (4 + 4) ν kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+          (4 + 4) ν kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
     (rVariant X h8 G (rConsts X (CompiledStep.accLen Z))
         (idealSides (rConsts X (CompiledStep.accLen Z)) Z.fresh.width Z.acc.digest (ℓ₀ + ℓ₁)
           (4 + 4) ν) lays words Z S hold).StepSound kind

@@ -113,14 +113,14 @@ include hb hsys hG hwidth hlay hgood hD correct in
 /-- **Every state of the trail of an honest run is honest**: from an honest state after step
 `i ≥ 1`, with witnesses valid along the run from `z_i` and a step count below `q`. -/
 theorem trailWith_honest : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverState),
-    ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.scheme.ValidRun ps.zi ωs →
+    ps.Honest R O C₀ lat z0 i → 1 ≤ i → i + ωs.length < q → R.ScheduledRun (afterFolds X.cap i) ps.zi ωs →
     ∀ p ∈ R.trailWith H G lay D O z0 i ps ωs, ∃ j, p.Honest R O C₀ lat z0 j
   | [], i, _, h, _, _, _, p, hp => ⟨i, by rwa [List.mem_singleton.mp hp]⟩
   | ω :: ωs, i, ps, h, hi, fits, ⟨valid, later⟩, p, hp => by
     rcases List.mem_cons.mp hp with rfl | hp
     · exact ⟨i, h⟩
     · have next := R.advanceWith_honest hb hsys hG hwidth hlay hgood hD correct h hi
-        (by simp only [List.length_cons] at fits; omega) ω valid
+        (by simp only [List.length_cons] at fits; omega) ω (h.kindValid R hi valid)
       exact trailWith_honest ωs (i + 1) _ next (by omega)
         (by simp only [List.length_cons] at fits; omega) later p hp
 
@@ -265,7 +265,7 @@ theorem idealExtractionOf_honest {σ : Perm (Block (ZMod q) rt cp)} {G : R.Certi
     {dist : ℕ} (hdist : HasDist (C₀.words : Set (Fin (2 ^ ν) → ZMod q)) dist)
     (hrad : ∀ kind, (R.steps kind).step.radius < dist)
     (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     {bound : CircuitKind → ℕ}
     (hclaim : A.run (answer σ) = ⟨(ω :: ωs).length, z0, (ω :: ωs).foldl R.scheme.step z0,
       R.proveIdealWith H G lay D σ z0 (ω :: ωs)⟩)
@@ -357,7 +357,7 @@ theorem ideal_honest_trace
     {dist : ℕ} (hdist : HasDist (C₀.words : Set (Fin (2 ^ ν) → ZMod q)) dist)
     (hrad : ∀ kind, (R.steps kind).step.radius < dist)
     (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     (hend : ∀ kind, (afterFolds X.cap ((ω :: ωs).length - 1)).depths.get kind +
       (if kind = (afterFolds X.cap ((ω :: ωs).length - 1)).previous then 1 else 0) ≤ 1)
     {Q : ℕ} (hA : A.QueryBound Q) (bound : CircuitKind → ℕ)
@@ -434,7 +434,7 @@ theorem ideal_honest_explicit
     {dist : ℕ} (hdist : HasDist (C₀.words : Set (Fin (2 ^ ν) → ZMod q)) dist)
     (hrad : ∀ kind, (R.steps kind).step.radius < dist)
     (ω : X.shape.Witness) (ωs : List X.shape.Witness)
-    (valid : R.scheme.ValidRun z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
+    (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)
     (hend : ∀ kind, (afterFolds X.cap ((ω :: ωs).length - 1)).depths.get kind +
       (if kind = (afterFolds X.cap ((ω :: ωs).length - 1)).previous then 1 else 0) ≤ 1)
     {Q : ℕ} (hA : A.QueryBound Q) (bound : CircuitKind → ℕ)

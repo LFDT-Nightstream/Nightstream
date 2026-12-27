@@ -3202,6 +3202,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Labels.lean](tests/Whiteout/Labels.lean): Adaptive residue labels in the transport sampler
 * [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
 * [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
+* [LinearTensor.lean](tests/Whiteout/LinearTensor.lean): Contracting the two padded Whiteout columns at independent points
 * [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
 * [NativeBatch.lean](tests/Whiteout/NativeBatch.lean): Constant coefficient of the aggregated native quadratic
 * [NativeCompiled.lean](tests/Whiteout/NativeCompiled.lean): The compressed scalarity term agrees at every homogeneous input

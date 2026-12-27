@@ -1,11 +1,11 @@
 import tests.Meta.AxiomAudit
-import tests.Whiteout.Authentication
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
+import tests.Whiteout.LinearTensor
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
@@ -634,6 +634,11 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Sigma.sampler_path
 #audit_axioms Whiteout.Sigma.sampler_step
 #audit_axioms Whiteout.Sigma.small
+#audit_axioms Whiteout.Tensor.aux_sum private_in tests.Whiteout.LinearTensor
+#audit_axioms Whiteout.Tensor.dense_eq private_in tests.Whiteout.LinearTensor
+#audit_axioms Whiteout.Tensor.expand private_in tests.Whiteout.LinearTensor
+#audit_axioms Whiteout.Tensor.restore private_in tests.Whiteout.LinearTensor
+#audit_axioms Whiteout.Tensor.z_sum private_in tests.Whiteout.LinearTensor
 #audit_axioms Whiteout.Transcript.Agree.shorten private_in tests.Whiteout.Transcript
 #audit_axioms Whiteout.Transcript.batch_prefix private_in tests.Whiteout.Transcript
 #audit_axioms Whiteout.Transcript.evaluation_independent

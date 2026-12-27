@@ -1,6 +1,8 @@
 import tests.Whiteout.Generate
 import tests.Whiteout.Retry
 
+/-! # Existence of honest messages for registered inputs -/
+
 namespace Whiteout
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.Exec.Circuit
 open ProtogaLattice.Math ProtogaLattice.Exec

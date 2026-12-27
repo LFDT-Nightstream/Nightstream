@@ -1,5 +1,7 @@
 import tests.Whiteout.Sampler
 
+/-! # Exact density transport over a sequence of stages -/
+
 namespace Whiteout.Sampler
 noncomputable section
 

@@ -1,5 +1,7 @@
 import tests.Whiteout.Application
 
+/-! # Quadratic response equations and three-response extraction -/
+
 namespace Whiteout.Sigma
 
 variable {R V T : Type} [CommRing R] [AddCommGroup V] [Module R V]

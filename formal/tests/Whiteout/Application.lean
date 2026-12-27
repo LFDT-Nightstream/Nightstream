@@ -1,6 +1,8 @@
 import tests.Whiteout.Slots
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 
+/-! # Registered application rows and their initial claims -/
+
 namespace Whiteout
 open ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh
 noncomputable section

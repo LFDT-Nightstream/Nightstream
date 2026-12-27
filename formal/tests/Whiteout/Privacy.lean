@@ -3,6 +3,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 
+/-! # Statistical distance and finite simulation games -/
+
 namespace Whiteout.Privacy
 open Retry
 noncomputable section

@@ -1,5 +1,7 @@
 import tests.Whiteout.ResidualProof
 
+/-! # Indices and sizes of the residual rows -/
+
 namespace Whiteout.Residual
 
 variable {K : Type} {n : ℕ}

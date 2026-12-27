@@ -1,5 +1,7 @@
 import Std
 
+/-! # Output lengths and prefix consistency of the BLAKE3 implementation -/
+
 namespace Whiteout.Blake3
 
 private abbrev CV := Vector UInt32 8

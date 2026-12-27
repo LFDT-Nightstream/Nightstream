@@ -1,5 +1,7 @@
 import tests.Whiteout.Online
 
+/-! # Layout of the honest registered prover -/
+
 namespace Whiteout.Canonical
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.Compression.Lib

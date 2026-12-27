@@ -1,6 +1,8 @@
 import tests.Whiteout.Prover
 import tests.Whiteout.HistoryPrivacy
 
+/-! # Joint simulation of commitments, masked rounds and retries -/
+
 namespace Whiteout.Execution
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open ProtogaLattice.Exec.IVC.DirectFresh Privacy Retry

@@ -1,5 +1,7 @@
 import tests.Whiteout.RunPrivacy
 
+/-! # Composition of privacy across commands and observed retries -/
+
 namespace Whiteout.Privacy
 open Retry
 noncomputable section

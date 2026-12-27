@@ -1,5 +1,7 @@
 import tests.Whiteout.ForkSuccess
 
+/-! # Returning three packets with a bounded oracle computation -/
+
 namespace Whiteout.Forking
 open ProtogaLattice.RoK OracleComp Function
 noncomputable section

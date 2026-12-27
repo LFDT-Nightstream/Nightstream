@@ -4,6 +4,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 
+/-! # Gaussian moves and success over 64 stages -/
+
 namespace Whiteout.Sampler
 noncomputable section
 

@@ -1,5 +1,7 @@
 import tests.Whiteout.ProverLayout
 
+/-! # Causality and correctness of the masked issuance schedule -/
+
 namespace Whiteout.Canonical
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open ProtogaLattice.Exec.IVC.DirectFresh

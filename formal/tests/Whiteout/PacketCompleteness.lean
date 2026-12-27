@@ -1,5 +1,7 @@
 import tests.Whiteout.Verification
 
+/-! # Honest packet verification across three attempts -/
+
 namespace Whiteout.Execution
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

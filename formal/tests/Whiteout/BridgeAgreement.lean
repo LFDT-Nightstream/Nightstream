@@ -1,6 +1,8 @@
 import tests.Whiteout.Receipt
 import tests.Whiteout.Verification
 
+/-! # Agreement between public verifier responses and the modeled packet check -/
+
 namespace Whiteout.Execution
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

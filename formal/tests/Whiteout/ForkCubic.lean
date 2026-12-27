@@ -1,5 +1,7 @@
 import tests.Whiteout.ForkCounting
 
+/-! # Probability of three distinct responses at one address -/
+
 namespace Whiteout.Forking
 
 open ProtogaLattice.Compression.Game Finset

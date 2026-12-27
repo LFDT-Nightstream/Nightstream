@@ -1,6 +1,8 @@
 import tests.Whiteout.Adapter
 import tests.Whiteout.CompletionProof
 
+/-! # Completion checks at the verifier boundary -/
+
 namespace Whiteout.Completion
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 attribute [local instance] Circuit.fact_nonSquare_v1

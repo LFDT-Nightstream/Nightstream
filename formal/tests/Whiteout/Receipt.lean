@@ -1,5 +1,7 @@
 import tests.Whiteout.Gate
 
+/-! # Exact bytes of successful prover and verifier checks -/
+
 namespace Whiteout.Completion
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

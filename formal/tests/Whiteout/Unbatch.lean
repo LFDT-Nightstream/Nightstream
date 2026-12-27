@@ -1,5 +1,7 @@
 import tests.Whiteout.Batching
 
+/-! # Separation of the fused completion equation -/
+
 namespace Whiteout.Completion
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument ProtogaLattice.Exec.Circuit

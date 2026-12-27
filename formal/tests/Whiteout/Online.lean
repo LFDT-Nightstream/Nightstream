@@ -2,6 +2,8 @@ import tests.Whiteout.Canonical
 import tests.Whiteout.AdaptivePrivacy
 import tests.Whiteout.Transcript
 
+/-! # Dependence of canonical messages on earlier rounds -/
+
 namespace Whiteout.Canonical
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.Compression.Lib

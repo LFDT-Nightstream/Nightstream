@@ -1,6 +1,8 @@
 import tests.Whiteout.Transcript
 import tests.Whiteout.ResidualShape
 
+/-! # Public inputs and executable row checks for a masked create -/
+
 namespace Whiteout.Adapter
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open ProtogaLattice.Compression.Lib CompressedPrefix

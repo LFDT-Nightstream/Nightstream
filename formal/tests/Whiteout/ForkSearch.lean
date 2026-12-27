@@ -1,5 +1,7 @@
 import tests.Whiteout.AdaptiveFork
 
+/-! # Searching a finite replay schedule for two fresh labels -/
+
 namespace Whiteout.Forking
 
 open Finset Function ProtogaLattice.RoK ProtogaLattice.Compression.Game

@@ -1,6 +1,8 @@
 import tests.Whiteout.Verification
 import tests.Whiteout.InteractiveSoundness
 
+/-! # Restoring a registered attempt from a verified opening certificate -/
+
 namespace Whiteout.Execution
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

@@ -1,5 +1,7 @@
 import tests.Whiteout.Generate
 
+/-! # Canonical sumcheck messages for a registered create -/
+
 namespace Whiteout.Canonical
 open Polynomial ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh
 noncomputable section

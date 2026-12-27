@@ -1,5 +1,7 @@
 import tests.Whiteout.InteractiveBatches
 
+/-! # Interactive create attempts and the masked wire -/
+
 namespace Whiteout.Interactive
 
 open ProtogaLattice.Compression ProtogaLattice.Compression.Lib

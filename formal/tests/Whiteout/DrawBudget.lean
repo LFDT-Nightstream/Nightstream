@@ -1,5 +1,7 @@
 import tests.Whiteout.Transcript
 
+/-! # Exhaustion of bounded transcript sampling -/
+
 namespace Whiteout.Transcript
 
 open ProtogaLattice.Exec ProtogaLattice.Compression.Game

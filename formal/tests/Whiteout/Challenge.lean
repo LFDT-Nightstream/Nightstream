@@ -1,5 +1,7 @@
 import tests.Whiteout.Verification
 
+/-! # Three accepted scalar challenges at a fixed prefix -/
+
 namespace Whiteout.Challenge
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open ProtogaLattice.Exec.IVC.DirectFresh

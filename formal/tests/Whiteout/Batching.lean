@@ -1,5 +1,7 @@
 import tests.Whiteout.CompletionPadding
 
+/-! # Error bounds for random linear and multilinear checks -/
+
 namespace Whiteout.Completion
 
 open ProtogaLattice.Exec.IVC.Lane CompressedArgument ProtogaLattice.Exec.Circuit

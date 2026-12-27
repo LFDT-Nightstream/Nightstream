@@ -1,6 +1,8 @@
 import tests.Whiteout.Rounds
 import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 
+/-! # Evaluation of fresh and main sumcheck messages -/
+
 namespace Whiteout
 
 open ProtogaLattice.Exec.IVC.Lane CompressedArgument

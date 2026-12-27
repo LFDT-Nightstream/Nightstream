@@ -1,5 +1,7 @@
 import tests.Whiteout.Transport
 
+/-! # Adaptive residue labels in the transport sampler -/
+
 namespace Whiteout.Sampler
 noncomputable section
 

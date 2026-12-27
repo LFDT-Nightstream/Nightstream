@@ -1,5 +1,7 @@
 import tests.Whiteout.ResidualShape
 
+/-! # Bilinear representation of the residual rows -/
+
 namespace Whiteout.Residual
 
 noncomputable section

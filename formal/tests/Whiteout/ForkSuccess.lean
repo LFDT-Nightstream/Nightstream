@@ -2,6 +2,8 @@ import tests.Whiteout.ForkAverage
 import tests.Whiteout.ForkEvidence
 import tests.Whiteout.ForkRing
 
+/-! # Two-rerun success for randomized provers -/
+
 namespace Whiteout.FiatShamir
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

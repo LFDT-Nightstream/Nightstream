@@ -1,5 +1,7 @@
 import tests.Whiteout.Public
 
+/-! # From the registered lane checks to execution extraction -/
+
 namespace Whiteout
 open ProtogaLattice.Compression ProtogaLattice.Compression.Game
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.Exec.Circuit

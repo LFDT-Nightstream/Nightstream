@@ -1,6 +1,8 @@
 import tests.Whiteout.ForkSuccess
 import tests.Whiteout.Checkpoint
 
+/-! # From randomized replay to a registered execution certificate -/
+
 namespace Whiteout.FiatShamir.ScalarModel
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

@@ -1,5 +1,7 @@
 import tests.Whiteout.Residual
 
+/-! # Evaluation of the compiled residual relation -/
+
 namespace Whiteout.Residual
 
 open ProtogaLattice.Compression.Lib

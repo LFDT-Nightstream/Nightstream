@@ -1,5 +1,7 @@
 import tests.Whiteout.Registered
 
+/-! # Public and private columns of the registered circuits -/
+
 namespace Whiteout
 
 open ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh

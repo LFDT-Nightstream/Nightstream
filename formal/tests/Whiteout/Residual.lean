@@ -1,5 +1,7 @@
 import tests.Whiteout.SparseRows
 
+/-! # Construction of the residual relation -/
+
 namespace Whiteout.Residual
 
 variable {K : Type} [Field K] {n : ℕ}

@@ -1,5 +1,7 @@
 import tests.Whiteout.Unbatch
 
+/-! # Integer interpretation of the opened squared response length -/
+
 namespace Whiteout.Completion
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument ProtogaLattice.Exec.Circuit
 open ProtogaLattice.Compression.Lib

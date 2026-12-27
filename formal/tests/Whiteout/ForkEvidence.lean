@@ -1,5 +1,7 @@
 import tests.Whiteout.ForkTranscript
 
+/-! # Building registered extraction evidence from local packet checks -/
+
 namespace Whiteout.FiatShamir
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

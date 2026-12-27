@@ -1,6 +1,8 @@
 import tests.Whiteout.Registered
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 
+/-! # Recovery of honest sumcheck values from their coefficients -/
+
 namespace Whiteout
 open Polynomial ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh
 noncomputable section

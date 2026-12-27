@@ -1,5 +1,7 @@
 import tests.Whiteout.ResidualForms
 
+/-! # Cancellation probability for a fixed residual input -/
+
 namespace Whiteout.Residual
 
 noncomputable section

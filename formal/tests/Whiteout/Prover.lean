@@ -1,6 +1,8 @@
 import tests.Whiteout.Execution
 import tests.Whiteout.OnlineMask
 
+/-! # Correctness and distribution of honest issuance -/
+
 namespace Whiteout.Execution
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

@@ -1,5 +1,7 @@
 import tests.Whiteout.Transfer
 
+/-! # Public columns and terminal sums for the three runs -/
+
 namespace Whiteout
 open ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh
 noncomputable section

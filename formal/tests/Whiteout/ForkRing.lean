@@ -1,5 +1,7 @@
 import tests.Whiteout.ForkTranscript
 
+/-! # Invertible challenge differences and extraction in the v1 ring -/
+
 namespace Whiteout.FiatShamir
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

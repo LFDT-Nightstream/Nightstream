@@ -1,6 +1,8 @@
 import tests.Whiteout.Application
 import tests.Whiteout.Retry
 
+/-! # Uniform masking of an adaptive message sequence -/
+
 namespace Whiteout.Privacy
 noncomputable section
 

@@ -1,5 +1,7 @@
 import tests.Whiteout.Verification
 
+/-! # Work bit, residue label and signed lift decoding -/
+
 namespace Whiteout.OracleLabel
 
 open ProtogaLattice.Compression.Lib

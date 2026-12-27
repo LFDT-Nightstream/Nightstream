@@ -1,5 +1,7 @@
 import tests.Whiteout.Verification
 
+/-! # First visits and the final verifier query in an adaptive oracle run -/
+
 namespace Whiteout.Forking
 open ProtogaLattice.RoK
 

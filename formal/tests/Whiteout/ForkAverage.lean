@@ -1,5 +1,7 @@
 import tests.Whiteout.ForkTwo
 
+/-! # Averaging the three-response bound over prover coins -/
+
 namespace Whiteout.Forking
 open ProtogaLattice.Compression.Game Finset
 open scoped BigOperators Classical

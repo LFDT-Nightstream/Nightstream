@@ -3047,6 +3047,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Digits.lean](PGLToMathlib/Data/Int/Digits.lean): Signed and balanced digits of integers
 
+`tests/`
+
+* [Whiteout.lean](tests/Whiteout.lean): Whiteout experimental theorem audits
+
 `tests/Compression/`
 
 * [CheckpointRegression.lean](tests/Compression/CheckpointRegression.lean): Checkpoint loss and rejection boundaries of the registered kind-15 verifier
@@ -3150,3 +3154,84 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+
+`tests/Whiteout/`
+
+* [Adapter.lean](tests/Whiteout/Adapter.lean): Public inputs and executable row checks for a masked create
+* [AdaptiveFork.lean](tests/Whiteout/AdaptiveFork.lean): Replay failure bounds at adaptively selected oracle addresses
+* [AdaptivePrivacy.lean](tests/Whiteout/AdaptivePrivacy.lean): Uniform masking of an adaptive message sequence
+* [Application.lean](tests/Whiteout/Application.lean): Registered application rows and their initial claims
+* [Batching.lean](tests/Whiteout/Batching.lean): Error bounds for random linear and multilinear checks
+* [Blake3.lean](tests/Whiteout/Blake3.lean): Output lengths and prefix consistency of the BLAKE3 implementation
+* [BridgeAgreement.lean](tests/Whiteout/BridgeAgreement.lean): Agreement between public verifier responses and the modeled packet check
+* [Canonical.lean](tests/Whiteout/Canonical.lean): Canonical sumcheck messages for a registered create
+* [Challenge.lean](tests/Whiteout/Challenge.lean): Three accepted scalar challenges at a fixed prefix
+* [Checkpoint.lean](tests/Whiteout/Checkpoint.lean): Restoring a registered attempt from a verified opening certificate
+* [Completeness.lean](tests/Whiteout/Completeness.lean): Existence of honest messages for registered inputs
+* [Completion.lean](tests/Whiteout/Completion.lean): Product and fused sumcheck verification
+* [CompletionPadding.lean](tests/Whiteout/CompletionPadding.lean): Opening identities at the padded completion points
+* [CompletionProof.lean](tests/Whiteout/CompletionProof.lean): Cubic interpolation and replay of completion checks
+* [CreateRegistration.lean](tests/Whiteout/CreateRegistration.lean): Layout and challenge path for the three registered runs
+* [DrawBudget.lean](tests/Whiteout/DrawBudget.lean): Exhaustion of bounded transcript sampling
+* [Envelope.lean](tests/Whiteout/Envelope.lean): Agreement of outer and inner copies in the opening
+* [Executable.lean](tests/Whiteout/Executable.lean): Evaluation of fresh and main sumcheck messages
+* [Execution.lean](tests/Whiteout/Execution.lean): Registration of application queries and execution extraction
+* [ForkAverage.lean](tests/Whiteout/ForkAverage.lean): Averaging the three-response bound over prover coins
+* [ForkCounting.lean](tests/Whiteout/ForkCounting.lean): Unique and repeated labels in unsuccessful replay samples
+* [ForkCubic.lean](tests/Whiteout/ForkCubic.lean): Probability of three distinct responses at one address
+* [ForkEvidence.lean](tests/Whiteout/ForkEvidence.lean): Building registered extraction evidence from local packet checks
+* [ForkPacket.lean](tests/Whiteout/ForkPacket.lean): Typed challenge addresses and acceptance of a single packet
+* [ForkProcedure.lean](tests/Whiteout/ForkProcedure.lean): Returning three packets with a bounded oracle computation
+* [ForkRegistered.lean](tests/Whiteout/ForkRegistered.lean): From randomized replay to a registered execution certificate
+* [ForkRing.lean](tests/Whiteout/ForkRing.lean): Invertible challenge differences and extraction in the v1 ring
+* [ForkSearch.lean](tests/Whiteout/ForkSearch.lean): Searching a finite replay schedule for two fresh labels
+* [ForkSuccess.lean](tests/Whiteout/ForkSuccess.lean): Two-rerun success for randomized provers
+* [ForkTranscript.lean](tests/Whiteout/ForkTranscript.lean): Accepted reruns with the same prefix and distinct challenges
+* [ForkTwo.lean](tests/Whiteout/ForkTwo.lean): Charging two reruns to the distinct addresses queried
+* [Gate.lean](tests/Whiteout/Gate.lean): Completion checks at the verifier boundary
+* [Generate.lean](tests/Whiteout/Generate.lean): Construction of honest fresh and main round messages
+* [HistoryPrivacy.lean](tests/Whiteout/HistoryPrivacy.lean): Composition of privacy across commands and observed retries
+* [Honest.lean](tests/Whiteout/Honest.lean): Recovery of honest sumcheck values from their coefficients
+* [IntegerNorm.lean](tests/Whiteout/IntegerNorm.lean): Integer interpretation of the opened squared response length
+* [InteractiveBatches.lean](tests/Whiteout/InteractiveBatches.lean): Challenge error bounds for interactive batches
+* [InteractiveCreate.lean](tests/Whiteout/InteractiveCreate.lean): Interactive create attempts and the masked wire
+* [InteractiveRounds.lean](tests/Whiteout/InteractiveRounds.lean): Accounting for errors across adaptive rounds
+* [InteractiveSoundness.lean](tests/Whiteout/InteractiveSoundness.lean): Soundness of the ideal interactive create game
+* [JointPrivacy.lean](tests/Whiteout/JointPrivacy.lean): Joint simulation of commitments, masked rounds and retries
+* [Labels.lean](tests/Whiteout/Labels.lean): Adaptive residue labels in the transport sampler
+* [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
+* [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
+* [Online.lean](tests/Whiteout/Online.lean): Dependence of canonical messages on earlier rounds
+* [OnlineMask.lean](tests/Whiteout/OnlineMask.lean): Causality and correctness of the masked issuance schedule
+* [Opening.lean](tests/Whiteout/Opening.lean): Parsing and framing the Akita opening
+* [OracleLabel.lean](tests/Whiteout/OracleLabel.lean): Work bit, residue label and signed lift decoding
+* [OracleTree.lean](tests/Whiteout/OracleTree.lean): First visits and the final verifier query in an adaptive oracle run
+* [Packet.lean](tests/Whiteout/Packet.lean): Parsing a joint proof and preparing the registered query
+* [PacketCompleteness.lean](tests/Whiteout/PacketCompleteness.lean): Honest packet verification across three attempts
+* [Paths.lean](tests/Whiteout/Paths.lean): Reaching and clearing the joint application checks
+* [Privacy.lean](tests/Whiteout/Privacy.lean): Statistical distance and finite simulation games
+* [PrivacyMargin.lean](tests/Whiteout/PrivacyMargin.lean): Error budget for the simulated view
+* [Prover.lean](tests/Whiteout/Prover.lean): Correctness and distribution of honest issuance
+* [ProverLayout.lean](tests/Whiteout/ProverLayout.lean): Layout of the honest registered prover
+* [Public.lean](tests/Whiteout/Public.lean): Public columns and terminal sums for the three runs
+* [Receipt.lean](tests/Whiteout/Receipt.lean): Exact bytes of successful prover and verifier checks
+* [Registered.lean](tests/Whiteout/Registered.lean): From the registered lane checks to execution extraction
+* [RegisteredColumns.lean](tests/Whiteout/RegisteredColumns.lean): Public and private columns of the registered circuits
+* [RegisteredLayout.lean](tests/Whiteout/RegisteredLayout.lean): Output points and the layout of private lanes
+* [Residual.lean](tests/Whiteout/Residual.lean): Construction of the residual relation
+* [ResidualForms.lean](tests/Whiteout/ResidualForms.lean): Bilinear representation of the residual rows
+* [ResidualLabels.lean](tests/Whiteout/ResidualLabels.lean): Cancellation probability for a fixed residual input
+* [ResidualProof.lean](tests/Whiteout/ResidualProof.lean): Evaluation of the compiled residual relation
+* [ResidualShape.lean](tests/Whiteout/ResidualShape.lean): Indices and sizes of the residual rows
+* [Retry.lean](tests/Whiteout/Retry.lean): Failure accounting for bounded issuance attempts
+* [Rounds.lean](tests/Whiteout/Rounds.lean): Degrees, sums and evaluations of the application rounds
+* [RunPrivacy.lean](tests/Whiteout/RunPrivacy.lean): Simulation across successive protocol steps
+* [Sampler.lean](tests/Whiteout/Sampler.lean): Gaussian moves and success over 64 stages
+* [Sigma.lean](tests/Whiteout/Sigma.lean): Quadratic response equations and three-response extraction
+* [Slots.lean](tests/Whiteout/Slots.lean): Packing and decoding the masked application slots
+* [SparseRows.lean](tests/Whiteout/SparseRows.lean): Evaluation of sparse affine rows and products
+* [Transcript.lean](tests/Whiteout/Transcript.lean): Sampling and prefix agreement in the masked transcript
+* [Transfer.lean](tests/Whiteout/Transfer.lean): Soundness of the application round transitions
+* [Transport.lean](tests/Whiteout/Transport.lean): Exact density transport over a sequence of stages
+* [Unbatch.lean](tests/Whiteout/Unbatch.lean): Separation of the fused completion equation
+* [Verification.lean](tests/Whiteout/Verification.lean): Verification of registered packets and response evidence

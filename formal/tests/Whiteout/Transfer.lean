@@ -1,6 +1,8 @@
 import tests.Whiteout.Application
 import tests.Whiteout.Paths
 
+/-! # Soundness of the application round transitions -/
+
 namespace Whiteout
 open Polynomial ProtogaLattice.Compression ProtogaLattice.Compression.Lib
 open ProtogaLattice.Compression.Game ProtogaLattice.Exec.IVC.DirectFresh

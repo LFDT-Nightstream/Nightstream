@@ -1,6 +1,8 @@
 import tests.Whiteout.Rounds
 import tests.Whiteout.Lane
 
+/-! # Packing and decoding the masked application slots -/
+
 namespace Whiteout
 
 @[ext] structure Values (K : Type) where

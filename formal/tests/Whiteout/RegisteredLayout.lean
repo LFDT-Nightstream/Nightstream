@@ -1,5 +1,7 @@
 import tests.Whiteout.RegisteredColumns
 
+/-! # Output points and the layout of private lanes -/
+
 namespace Whiteout
 
 open ProtogaLattice.Compression ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh

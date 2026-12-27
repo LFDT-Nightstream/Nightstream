@@ -1,6 +1,8 @@
 import tests.Whiteout.ForkCounting
 import tests.Whiteout.OracleTree
 
+/-! # Replay failure bounds at adaptively selected oracle addresses -/
+
 namespace Whiteout.Forking
 
 open ProtogaLattice.RoK Finset Function ProtogaLattice.Compression.Game

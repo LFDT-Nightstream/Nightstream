@@ -1,6 +1,8 @@
 import tests.Whiteout.Sigma
 import tests.Whiteout.ResidualLabels
 
+/-! # A shared opening of the pads and witness table -/
+
 namespace Whiteout.LinearOpening
 open ProtogaLattice.Compression.Lib
 

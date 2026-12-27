@@ -1,6 +1,8 @@
 import tests.Whiteout.Packet
 import tests.Whiteout.CreateRegistration
 
+/-! # Registration of application queries and execution extraction -/
+
 namespace Whiteout.Execution
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

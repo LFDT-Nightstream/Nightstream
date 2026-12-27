@@ -1,5 +1,7 @@
 import tests.Whiteout.Envelope
 
+/-! # Parsing and framing the Akita opening -/
+
 namespace Whiteout.Opening
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument LaneAccCodec

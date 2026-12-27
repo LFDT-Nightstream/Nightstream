@@ -1,5 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 
+/-! # Reaching and clearing the joint application checks -/
+
 namespace Whiteout
 
 open ProtogaLattice.Compression ProtogaLattice.Compression.Game

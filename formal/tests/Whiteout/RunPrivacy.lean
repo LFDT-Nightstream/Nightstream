@@ -1,5 +1,7 @@
 import tests.Whiteout.Privacy
 
+/-! # Simulation across successive protocol steps -/
+
 namespace Whiteout.Privacy
 open Retry
 noncomputable section

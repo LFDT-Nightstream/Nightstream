@@ -1,6 +1,8 @@
 import tests.Whiteout.AdaptiveFork
 import tests.Whiteout.ForkCubic
 
+/-! # Charging two reruns to the distinct addresses queried -/
+
 namespace Whiteout.Forking
 open ProtogaLattice.Compression.Game ProtogaLattice.RoK Finset Function
 open scoped BigOperators Classical

@@ -1,6 +1,8 @@
 import tests.Whiteout.Completeness
 import tests.Whiteout.Executable
 
+/-! # Agreement of outer and inner copies in the opening -/
+
 namespace Whiteout.Envelope
 open ProtogaLattice.Exec.IVC.Lane CompressedArgument ProtogaLattice.Exec.Circuit
 attribute [local instance] fact_nonSquare_v1

@@ -1,5 +1,7 @@
 import tests.Whiteout.ForkPacket
 
+/-! # Accepted reruns with the same prefix and distinct challenges -/
+
 namespace Whiteout.FiatShamir
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

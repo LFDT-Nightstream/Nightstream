@@ -1,5 +1,7 @@
 import tests.Whiteout.CreateRegistration
 
+/-! # Accounting for errors across adaptive rounds -/
+
 namespace Whiteout.Interactive
 
 open Polynomial ProtogaLattice.Compression ProtogaLattice.Compression.Lib

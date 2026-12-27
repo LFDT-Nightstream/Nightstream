@@ -1,5 +1,7 @@
 import tests.Whiteout.RunPrivacy
 
+/-! # Error budget for the simulated view -/
+
 namespace Whiteout.Privacy
 open Retry
 noncomputable section

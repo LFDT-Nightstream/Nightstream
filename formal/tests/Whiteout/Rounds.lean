@@ -1,5 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Lib.FactoredRound
 
+/-! # Degrees, sums and evaluations of the application rounds -/
+
 namespace Whiteout
 open Polynomial ProtogaLattice.Compression.Lib
 noncomputable section

@@ -1,6 +1,8 @@
 import tests.Whiteout.Blake3
 import tests.Whiteout.Envelope
 
+/-! # Sampling and prefix agreement in the masked transcript -/
+
 namespace Whiteout
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 

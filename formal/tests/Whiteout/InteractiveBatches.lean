@@ -1,5 +1,7 @@
 import tests.Whiteout.InteractiveRounds
 
+/-! # Challenge error bounds for interactive batches -/
+
 namespace Whiteout.Interactive
 
 open Polynomial ProtogaLattice.Compression ProtogaLattice.Compression.Lib

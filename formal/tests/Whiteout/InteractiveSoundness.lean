@@ -1,5 +1,7 @@
 import tests.Whiteout.InteractiveCreate
 
+/-! # Soundness of the ideal interactive create game -/
+
 namespace Whiteout.Interactive
 
 open ProtogaLattice.Compression ProtogaLattice.Compression.Game

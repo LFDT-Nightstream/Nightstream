@@ -2,6 +2,8 @@ import tests.Whiteout.Adapter
 import tests.Whiteout.Opening
 import tests.Whiteout.LinearOpening
 
+/-! # Parsing a joint proof and preparing the registered query -/
+
 namespace Whiteout.Packet
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument
 open Adapter

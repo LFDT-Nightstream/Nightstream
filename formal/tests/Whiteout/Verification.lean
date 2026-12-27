@@ -2,6 +2,8 @@ import tests.Whiteout.Prover
 import tests.Whiteout.Gate
 import tests.Whiteout.IntegerNorm
 
+/-! # Verification of registered packets and response evidence -/
+
 namespace Whiteout.Execution
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

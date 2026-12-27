@@ -1,5 +1,7 @@
 import tests.Whiteout.Completion
 
+/-! # Cubic interpolation and replay of completion checks -/
+
 namespace Whiteout.Completion
 
 open ProtogaLattice.Exec.IVC.Lane CompressedArgument ProtogaLattice.Exec.Circuit

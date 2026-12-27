@@ -1,6 +1,8 @@
 import tests.Whiteout.ForkSearch
 import tests.Whiteout.OracleLabel
 
+/-! # Typed challenge addresses and acceptance of a single packet -/
+
 namespace Whiteout.FiatShamir
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

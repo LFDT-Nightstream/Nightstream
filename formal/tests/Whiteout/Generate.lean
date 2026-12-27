@@ -1,5 +1,7 @@
 import tests.Whiteout.Honest
 
+/-! # Construction of honest fresh and main round messages -/
+
 namespace Whiteout
 open Polynomial ProtogaLattice.Compression.Lib ProtogaLattice.Exec.IVC.DirectFresh
 noncomputable section

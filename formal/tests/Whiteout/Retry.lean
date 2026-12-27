@@ -2,6 +2,8 @@ import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
 
+/-! # Failure accounting for bounded issuance attempts -/
+
 namespace Whiteout.Retry
 
 variable {α Ω : Type}

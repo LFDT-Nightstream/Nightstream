@@ -1,6 +1,8 @@
 import tests.Whiteout.RegisteredLayout
 import tests.Whiteout.Completeness
 
+/-! # Layout and challenge path for the three registered runs -/
+
 namespace Whiteout
 
 open ProtogaLattice.Compression ProtogaLattice.Exec.IVC.DirectFresh

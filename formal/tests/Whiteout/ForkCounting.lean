@@ -1,5 +1,7 @@
 import tests.Whiteout.Verification
 
+/-! # Unique and repeated labels in unsuccessful replay samples -/
+
 namespace Whiteout.Forking
 
 open Finset Function ProtogaLattice.Compression.Game

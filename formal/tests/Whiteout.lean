@@ -9,6 +9,8 @@ import tests.Whiteout.Labels
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 
+/-! # Whiteout experimental theorem audits -/
+
 #audit_axioms Whiteout.Adapter.checked_iff
 #audit_axioms Whiteout.Adapter.prepare_iff
 #audit_axioms Whiteout.Adapter.rows_eq
@@ -16,6 +18,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Blake3.hash_size
 #audit_axioms Whiteout.Blake3.xof_prefix
 #audit_axioms Whiteout.Blake3.xof_size
+#audit_axioms Whiteout.Canonical.draw_point private_in tests.Whiteout.ProverLayout
 #audit_axioms Whiteout.Canonical.fresh_online
 #audit_axioms Whiteout.Canonical.fresh_replay
 #audit_axioms Whiteout.Canonical.honest
@@ -29,6 +32,8 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Canonical.named_online
 #audit_axioms Whiteout.Canonical.online
 #audit_axioms Whiteout.Canonical.quotientTail_fresh
+#audit_axioms Whiteout.Canonical.replay_of_messages private_in tests.Whiteout.Canonical
+#audit_axioms Whiteout.Canonical.same_prior private_in tests.Whiteout.Canonical
 #audit_axioms Whiteout.Canonical.schedule_causal
 #audit_axioms Whiteout.Canonical.schedule_exact
 #audit_axioms Whiteout.Canonical.shape_of_layout
@@ -49,6 +54,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Completion.cube_miss_bound
 #audit_axioms Whiteout.Completion.cubic_degree
 #audit_axioms Whiteout.Completion.cubic_recover
+#audit_axioms Whiteout.Completion.empty_tail private_in tests.Whiteout.Unbatch
 #audit_axioms Whiteout.Completion.exact_norm
 #audit_axioms Whiteout.Completion.fused_degree
 #audit_axioms Whiteout.Completion.fused_eval
@@ -59,11 +65,13 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Completion.honest_opened
 #audit_axioms Whiteout.Completion.honest_separate
 #audit_axioms Whiteout.Completion.linear_miss_bound
+#audit_axioms Whiteout.Completion.low private_in tests.Whiteout.CompletionPadding
 #audit_axioms Whiteout.Completion.pointwise
 #audit_axioms Whiteout.Completion.prover_bytes
 #audit_axioms Whiteout.Completion.separate
 #audit_axioms Whiteout.Completion.split_equation
 #audit_axioms Whiteout.Completion.suffix_mle
+#audit_axioms Whiteout.Completion.sweep_mle private_in tests.Whiteout.CompletionPadding
 #audit_axioms Whiteout.Completion.tail_dot
 #audit_axioms Whiteout.Completion.transfer
 #audit_axioms Whiteout.Completion.transfer_opened
@@ -71,6 +79,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Completion.transpose_dot
 #audit_axioms Whiteout.Completion.unbatch
 #audit_axioms Whiteout.Completion.verifier_bytes
+#audit_axioms Whiteout.CreateDraws.cast_point private_in tests.Whiteout.RegisteredLayout
 #audit_axioms Whiteout.CreateDraws.output_point
 #audit_axioms Whiteout.CreateProfile.layout
 #audit_axioms Whiteout.CreateProfile.path
@@ -92,17 +101,21 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Execution.correspondence
 #audit_axioms Whiteout.Execution.extracted
 #audit_axioms Whiteout.Execution.honest_response
+#audit_axioms Whiteout.Execution.inputs private_in tests.Whiteout.Prover
 #audit_axioms Whiteout.Execution.inputs_eq
 #audit_axioms Whiteout.Execution.issue_correct
 #audit_axioms Whiteout.Execution.issue_uniform
+#audit_axioms Whiteout.Execution.next_observation private_in tests.Whiteout.JointPrivacy
 #audit_axioms Whiteout.Execution.ordered_words
 #audit_axioms Whiteout.Execution.packet_bound
 #audit_axioms Whiteout.Execution.packet_complete
+#audit_axioms Whiteout.Execution.points private_in tests.Whiteout.Prover
 #audit_axioms Whiteout.Execution.refill
 #audit_axioms Whiteout.Execution.restore_wire
 #audit_axioms Whiteout.Execution.run_words
 #audit_axioms Whiteout.Execution.same_opening
 #audit_axioms Whiteout.Execution.sound
+#audit_axioms Whiteout.Execution.swap private_in tests.Whiteout.JointPrivacy
 #audit_axioms Whiteout.Execution.three_attempts
 #audit_axioms Whiteout.Execution.verify_iff
 #audit_axioms Whiteout.Execution.width
@@ -172,6 +185,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Forking.finish_le_of_mem
 #audit_axioms Whiteout.Forking.flag_mono
 #audit_axioms Whiteout.Forking.flag_nonneg
+#audit_axioms Whiteout.Forking.fresh_mass private_in tests.Whiteout.ForkCubic
 #audit_axioms Whiteout.Forking.isolated_bound
 #audit_axioms Whiteout.Forking.isolated_count
 #audit_axioms Whiteout.Forking.isolated_symmetry
@@ -212,21 +226,27 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Interactive.batch_safe
 #audit_axioms Whiteout.Interactive.budget
 #audit_axioms Whiteout.Interactive.checkpoint
+#audit_axioms Whiteout.Interactive.coefficient_bound private_in tests.Whiteout.InteractiveBatches
 #audit_axioms Whiteout.Interactive.error_add
 #audit_axioms Whiteout.Interactive.error_nonneg
 #audit_axioms Whiteout.Interactive.extraction_bound
 #audit_axioms Whiteout.Interactive.failure_bad
 #audit_axioms Whiteout.Interactive.false_accept
+#audit_axioms Whiteout.Interactive.finished_main private_in tests.Whiteout.InteractiveCreate
 #audit_axioms Whiteout.Interactive.fresh_avoids
 #audit_axioms Whiteout.Interactive.fresh_budget
 #audit_axioms Whiteout.Interactive.good_bound
 #audit_axioms Whiteout.Interactive.main_avoids
 #audit_axioms Whiteout.Interactive.main_budget
+#audit_axioms Whiteout.Interactive.main_step private_in tests.Whiteout.InteractiveBatches
 #audit_axioms Whiteout.Interactive.named_density
 #audit_axioms Whiteout.Interactive.outside_pair
 #audit_axioms Whiteout.Interactive.paired_density
 #audit_axioms Whiteout.Interactive.play_avoids
 #audit_axioms Whiteout.Interactive.play_budget
+#audit_axioms Whiteout.Interactive.play_safe private_in tests.Whiteout.InteractiveBatches
+#audit_axioms Whiteout.Interactive.quadratic_draw private_in tests.Whiteout.InteractiveBatches
+#audit_axioms Whiteout.Interactive.quadratic_early private_in tests.Whiteout.InteractiveBatches
 #audit_axioms Whiteout.Interactive.restored_bound
 #audit_axioms Whiteout.Interactive.run_budget
 #audit_axioms Whiteout.Interactive.run_safe
@@ -240,18 +260,25 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.LinearOpening.valid_of_opened
 #audit_axioms Whiteout.OpenDraw.length
 #audit_axioms Whiteout.Opening.decode_iff
+#audit_axioms Whiteout.Opening.framing private_in tests.Whiteout.Opening
 #audit_axioms Whiteout.Opening.pad_bytes
 #audit_axioms Whiteout.Opening.pad_size
 #audit_axioms Whiteout.Opening.parse_pins
+#audit_axioms Whiteout.Opening.sections private_in tests.Whiteout.Opening
 #audit_axioms Whiteout.Opening.zero_padding
 #audit_axioms Whiteout.OracleLabel.bytes_density
 #audit_axioms Whiteout.OracleLabel.embedded_ne
+#audit_axioms Whiteout.OracleLabel.fiber_card private_in tests.Whiteout.OracleLabel
 #audit_axioms Whiteout.OracleLabel.fromBytes_bijective
+#audit_axioms Whiteout.OracleLabel.fromBytes_injective private_in tests.Whiteout.OracleLabel
 #audit_axioms Whiteout.OracleLabel.ignored_card
 #audit_axioms Whiteout.OracleLabel.label_card
 #audit_axioms Whiteout.OracleLabel.lifted_mod
 #audit_axioms Whiteout.OracleLabel.lifted_ne
 #audit_axioms Whiteout.OracleLabel.lifted_range
+#audit_axioms Whiteout.OracleLabel.mask_fifteen private_in tests.Whiteout.OracleLabel
+#audit_axioms Whiteout.OracleLabel.mask_one private_in tests.Whiteout.OracleLabel
+#audit_axioms Whiteout.OracleLabel.mask_three private_in tests.Whiteout.OracleLabel
 #audit_axioms Whiteout.OracleLabel.native_digit
 #audit_axioms Whiteout.OracleLabel.native_passing
 #audit_axioms Whiteout.OracleLabel.native_residue
@@ -260,6 +287,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.OracleLabel.passing_card
 #audit_axioms Whiteout.OracleLabel.passing_density
 #audit_axioms Whiteout.OracleLabel.raw_card
+#audit_axioms Whiteout.OracleLabel.residue_at private_in tests.Whiteout.OracleLabel
 #audit_axioms Whiteout.OracleLabel.residue_injective
 #audit_axioms Whiteout.Packet.pinned
 #audit_axioms Whiteout.Packet.prepare_iff
@@ -294,6 +322,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Privacy.masked_uniform
 #audit_axioms Whiteout.Privacy.observed_result
 #audit_axioms Whiteout.Privacy.ordered_creates
+#audit_axioms Whiteout.Privacy.pads_injective private_in tests.Whiteout.AdaptivePrivacy
 #audit_axioms Whiteout.Privacy.privacy_margin
 #audit_axioms Whiteout.Privacy.shared_setup_simulation
 #audit_axioms Whiteout.Privacy.simulated_proofs
@@ -301,6 +330,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Privacy.wrapper_run
 #audit_axioms Whiteout.PrivateLanes.ccs
 #audit_axioms Whiteout.PrivateLanes.data
+#audit_axioms Whiteout.PrivateLanes.known_zero private_in tests.Whiteout.RegisteredColumns
 #audit_axioms Whiteout.PrivateLanes.lane
 #audit_axioms Whiteout.PrivateLanes.noShift
 #audit_axioms Whiteout.Residual.Affine.eval_addScaled
@@ -333,13 +363,25 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Residual.eval_powers
 #audit_axioms Whiteout.Residual.eval_rounds
 #audit_axioms Whiteout.Residual.eval_slot
+#audit_axioms Whiteout.Residual.extend_get private_in tests.Whiteout.ResidualLabels
 #audit_axioms Whiteout.Residual.forms_iff
 #audit_axioms Whiteout.Residual.forms_length
+#audit_axioms Whiteout.Residual.indices_accumulate private_in tests.Whiteout.ResidualShape
+#audit_axioms Whiteout.Residual.indices_addScaled private_in tests.Whiteout.ResidualShape
+#audit_axioms Whiteout.Residual.indices_freshClaim private_in tests.Whiteout.ResidualShape
+#audit_axioms Whiteout.Residual.indices_jointClaim private_in tests.Whiteout.ResidualShape
+#audit_axioms Whiteout.Residual.indices_powers private_in tests.Whiteout.ResidualShape
+#audit_axioms Whiteout.Residual.indices_scale private_in tests.Whiteout.ResidualShape
+#audit_axioms Whiteout.Residual.indices_slot private_in tests.Whiteout.ResidualShape
 #audit_axioms Whiteout.Residual.interleaving_layout
 #audit_axioms Whiteout.Residual.operand_shape
+#audit_axioms Whiteout.Residual.ordered_layout private_in tests.Whiteout.ResidualShape
 #audit_axioms Whiteout.Residual.ordered_rows
 #audit_axioms Whiteout.Residual.powers_succ
 #audit_axioms Whiteout.Residual.powers_zero
+#audit_axioms Whiteout.Residual.required_iff private_in tests.Whiteout.ResidualLabels
+#audit_axioms Whiteout.Residual.required_update private_in tests.Whiteout.ResidualLabels
+#audit_axioms Whiteout.Residual.sum_apply private_in tests.Whiteout.ResidualForms
 #audit_axioms Whiteout.Residual.vanish
 #audit_axioms Whiteout.Residual.wasm_layout
 #audit_axioms Whiteout.Retry.failure_partition
@@ -348,12 +390,18 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Retry.returned_accepted
 #audit_axioms Whiteout.Sampler.Stage.transport
 #audit_axioms Whiteout.Sampler.adaptive_label
+#audit_axioms Whiteout.Sampler.below_cross private_in tests.Whiteout.Sampler
+#audit_axioms Whiteout.Sampler.below_next private_in tests.Whiteout.Sampler
+#audit_axioms Whiteout.Sampler.crossing private_in tests.Whiteout.Sampler
 #audit_axioms Whiteout.Sampler.dummy_correction
 #audit_axioms Whiteout.Sampler.gaussian_moves
 #audit_axioms Whiteout.Sampler.interlace
 #audit_axioms Whiteout.Sampler.iterate_exact
 #audit_axioms Whiteout.Sampler.on_success
+#audit_axioms Whiteout.Sampler.preserve_run private_in tests.Whiteout.Labels
+#audit_axioms Whiteout.Sampler.shifted private_in tests.Whiteout.Sampler
 #audit_axioms Whiteout.Sampler.success_64
+#audit_axioms Whiteout.Sampler.summable_below private_in tests.Whiteout.Sampler
 #audit_axioms Whiteout.Sampler.uniform_label
 #audit_axioms Whiteout.Sigma.complete
 #audit_axioms Whiteout.Sigma.expand
@@ -362,16 +410,20 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Sigma.sampler_path
 #audit_axioms Whiteout.Sigma.sampler_step
 #audit_axioms Whiteout.Sigma.small
+#audit_axioms Whiteout.Transcript.Agree.shorten private_in tests.Whiteout.Transcript
+#audit_axioms Whiteout.Transcript.batch_prefix private_in tests.Whiteout.Transcript
 #audit_axioms Whiteout.Transcript.evaluation_independent
 #audit_axioms Whiteout.Transcript.exhaustion_bound
 #audit_axioms Whiteout.Transcript.exhausts_iff
 #audit_axioms Whiteout.Transcript.fromSlots_causal
 #audit_axioms Whiteout.Transcript.partition
+#audit_axioms Whiteout.Transcript.points_prefix private_in tests.Whiteout.Transcript
 #audit_axioms Whiteout.Transcript.replay_digest_size
 #audit_axioms Whiteout.Transcript.sample_append
 #audit_axioms Whiteout.Transcript.sample_exhausted
 #audit_axioms Whiteout.Transcript.sample_iff
 #audit_axioms Whiteout.Transcript.sample_xof_extend
+#audit_axioms Whiteout.Transcript.union_le private_in tests.Whiteout.DrawBudget
 #audit_axioms Whiteout.attempts_complete
 #audit_axioms Whiteout.batch_path
 #audit_axioms Whiteout.batch_recover

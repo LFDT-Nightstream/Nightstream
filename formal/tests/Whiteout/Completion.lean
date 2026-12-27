@@ -1,5 +1,7 @@
 import tests.Whiteout.Opening
 
+/-! # Product and fused sumcheck verification -/
+
 namespace Whiteout.Completion
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane CompressedArgument

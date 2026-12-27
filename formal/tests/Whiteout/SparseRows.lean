@@ -1,5 +1,7 @@
 import tests.Whiteout.Application
 
+/-! # Evaluation of sparse affine rows and products -/
+
 namespace Whiteout.Residual
 
 structure Affine (K : Type) where

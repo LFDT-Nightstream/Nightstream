@@ -1,5 +1,7 @@
 import tests.Whiteout.CompletionProof
 
+/-! # Opening identities at the padded completion points -/
+
 namespace Whiteout.Completion
 
 open ProtogaLattice.Exec.IVC.Lane CompressedArgument ProtogaLattice.Exec.Circuit

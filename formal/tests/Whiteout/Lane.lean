@@ -1,5 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Lib.FactoredRound
 
+/-! # Lane validity and residual auxiliary checks -/
+
 namespace Whiteout
 
 noncomputable section

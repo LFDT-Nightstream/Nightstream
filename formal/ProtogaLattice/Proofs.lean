@@ -73,6 +73,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaim
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaimComplete
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedLane
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedLaneForm
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge

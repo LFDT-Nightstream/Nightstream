@@ -16,7 +16,7 @@ theorem Stage.complete (a : Stage) (i : Fin 3) (ok : a.Holds i s)
     (sc : ∀ k, k < 24 → IsScalar s (packed 99 k)) (j : ℕ) (hj : j < 3) :
     atWitness s (a.row i j) = 0 := by
   have r : IsScalar s (a.image i) := masked_scalar (sc _ (by omega)) _
-  have u : IsScalar s (a.square i) := masked_scalar (sc _ (by omega)) _
+  have u : IsScalar s (a.squareTerm i) := masked_scalar (sc _ (by omega)) _
   have w' : IsScalar s (a.w i) := masked_scalar (sc _ (by omega)) _
   interval_cases j <;>
     simp only [row,ite_true,ite_false,Nat.one_ne_zero,Nat.reduceEqDiff,

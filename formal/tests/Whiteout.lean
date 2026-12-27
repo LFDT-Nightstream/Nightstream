@@ -344,6 +344,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.endpoint_pad
 #audit_axioms Whiteout.Native.exceptional_iff
 #audit_axioms Whiteout.Native.execution
+#audit_axioms Whiteout.Native.expand private_in tests.Whiteout.NativeRecovery
 #audit_axioms Whiteout.Native.extract
 #audit_axioms Whiteout.Native.finish_decode
 #audit_axioms Whiteout.Native.group_injective

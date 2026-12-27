@@ -49,7 +49,7 @@ theorem ClaimForm.decoded (a : ClaimForm) (s : Vec n) :
 variable (a : Stage) (i : Fin 3)
 
 def Stage.image : Term n := constant a.rangeMasked - packed 99 (15 + 3*i.val)
-def Stage.square : Term n := constant a.squareMasked - packed 99 (16 + 3*i.val)
+def Stage.squareTerm : Term n := constant a.squareMasked - packed 99 (16 + 3*i.val)
 def Stage.w : Term n := constant a.evalMasked - packed 99 (17 + 3*i.val)
 
 def Stage.leaf (x : E) :=
@@ -59,23 +59,23 @@ def Stage.oracle (x : E) := x * (a.binary * (x + 1) + a.linear)
 
 -- akita-types/src/stage_checks.rs, check_range_leaf and check_stage2_oracle.
 def Stage.row (j : ℕ) : Quad n :=
-  if j = 0 then product (a.image i) (a.image i) - affine (a.square i)
+  if j = 0 then product (a.image i) (a.image i) - affine (a.squareTerm i)
   else if j = 1 then
-    product (a.square i) (times (a.c 4) (a.square i) + times (a.c 3) (a.image i) + constant (a.c 2)) -
+    product (a.squareTerm i) (times (a.c 4) (a.squareTerm i) + times (a.c 3) (a.image i) + constant (a.c 2)) -
     affine (a.rangeClaim.term - times (a.c 1) (a.image i) - constant (a.c 0))
   else
     product (a.w i) (times a.binary (a.w i) + constant (a.binary + a.linear)) -
     affine a.evalClaim.term
 
 structure Stage.Holds (s : Vec n) : Prop where
-  square_ok : value s (a.square i) = value s (a.image i)^2
+  square_ok : value s (a.squareTerm i) = value s (a.image i)^2
   range_ok : a.rangeClaim.decode s = a.leaf (value s (a.image i))
   eval_ok : a.evalClaim.decode s = a.oracle (value s (a.w i))
 
 theorem Stage.holds {s : Vec n} (sc : ∀ k, k < 24 → IsScalar s (packed 99 k))
     (rows : ∀ j, j < 3 → atWitness s (a.row i j) = 0) : a.Holds i s := by
   have r : IsScalar s (a.image i) := masked_scalar (sc _ (by omega)) _
-  have u : IsScalar s (a.square i) := masked_scalar (sc _ (by omega)) _
+  have u : IsScalar s (a.squareTerm i) := masked_scalar (sc _ (by omega)) _
   have w' : IsScalar s (a.w i) := masked_scalar (sc _ (by omega)) _
   have sq := rows 0 (by decide)
   have range := rows 1 (by decide)

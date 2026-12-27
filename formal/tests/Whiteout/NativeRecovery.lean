@@ -27,15 +27,22 @@ def Linear.commit (s y : Vec n) : First T :=
   ⟨p.matrix y, p.blind y + f (0,y) (0,y), p.blind s + f (1,s) (0,y) + f (0,y) (1,s),
     f (1,s) (1,s)⟩
 
+private theorem expand (f : Quad n) (g : Vec n →ₗ[ChallengeRing] ExtRing)
+    (c : ChallengeRing) (y s : Vec n) :
+    f (c,y+c • s) (c,y+c • s) + g (y+c • s) =
+      (g y + f (0,y) (0,y)) + c • (g s + f (1,s) (0,y) + f (0,y) (1,s)) +
+        c^2 • f (1,s) (1,s) := by
+  have split : (c,y+c • s) = (0,y) + c • ((1 : ChallengeRing),s) := by ext <;> simp
+  simp only [split,map_add,LinearMap.add_apply,map_smul,LinearMap.smul_apply,smul_add,
+    base_smul,map_pow]
+  ring
+
 theorem Linear.complete (s y : Vec n) (c : ChallengeRing) (matrix : p.matrix s = p.target)
     (all : Separated (rows rel pre) s 11) :
     p.Response rel pre rho (p.commit rel pre rho s y) c (y+c • s) := by
-  have split : (c,y+c • s) = (0,y) + c • ((1 : ChallengeRing),s) := by ext <;> simp
   refine ⟨by simp [Linear.commit,matrix],?_,?_⟩
-  · simp only [evaluate,Linear.commit,← compiled_eq,split,map_add,LinearMap.add_apply,map_smul,
-      LinearMap.smul_apply]
-    simp only [base_smul,map_pow]
-    ring
+  · simp only [evaluate,Linear.commit,← compiled_eq]
+    exact expand _ _ c y s
   · dsimp only [Linear.commit]
     rw [← compiled_eq]
     exact aggregate_complete _ _ _ (by simpa only [List.length_ofFn] using all)

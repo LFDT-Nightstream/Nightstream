@@ -481,73 +481,6 @@ impl Secret<RangeProduct> {
     }
 }
 
-pub(crate) struct WordDot<const N: usize> {
-    pub(crate) limbs: [[[i32; N]; 2]; 2],
-}
-impl<const N: usize> WordDot<N> {
-    pub(crate) fn new(weights: impl Fn(usize) -> [i64; 2]) -> Self {
-        Self {
-            limbs: core::array::from_fn(|a| {
-                [core::array::from_fn(|i| (weights(i)[a] as i32) ^ i32::MIN), core::array::from_fn(|i| (weights(i)[a] >> 32) as i32)]
-            }),
-        }
-    }
-    #[inline(always)]
-    pub(crate) fn dot(&self, c: &[i16; N]) -> [i128; 2] {
-        let bias = i128::from(c.iter().map(|&x| i32::from(x)).sum::<i32>()) << 31;
-        self.limbs.each_ref().map(|axis| {
-            let [lo, hi] = axis.each_ref().map(|w| c.iter().zip(w).map(|(&a, &b)| i64::from(a) * i64::from(b)).sum::<i64>());
-            (i128::from(hi) << 32) + i128::from(lo) + bias
-        })
-    }
-}
-#[inline(always)]
-pub(crate) fn one_bound(digits: &[i8; 64], x: i16) -> [i16; 64] {
-    let mut out = [0i16; 64];
-    for (d, terms) in digits.as_chunks::<4>().0.iter().zip(out.as_chunks_mut::<4>().0) {
-        let [a, b, c, d] = d.map(i16::from);
-        let u = a + x * (c - a);
-        let v = b + x * (d - b) - u;
-        let u2 = u * u;
-        let v2 = v * v;
-        *terms = [u * (u2 - 1), v * (3 * u2 - 1), 3 * u * v2, v * v2];
-    }
-    out
-}
-
-#[inline(always)]
-pub(crate) fn zero_bound(digits: &[i8; 64], x: i16) -> [i16; 32] {
-    core::array::from_fn(|j| {
-        let a = i16::from(digits[2 * j]);
-        let b = i16::from(digits[2 * j + 1]);
-        let u = a + x * (b - a);
-        u * (u * u - 1)
-    })
-}
-
-pub(crate) enum DigitLines {
-    First(Vec<WordDot<32>>),
-    Second(Vec<WordDot<64>>),
-}
-impl DigitLines {
-    #[inline(always)]
-    pub(crate) fn evaluate(&self, digits: &[i8; D], out: &mut [Secret<E>]) {
-        let make = |[re, im]: [i128; 2]| Secret(E { re: reduce_i128(re), im: reduce_i128(im) });
-        match self {
-            Self::First(points) => {
-                for (x, (dst, weights)) in out.iter_mut().zip(points).enumerate() {
-                    *dst = if x < 2 { Secret::new(E::ZERO) } else { make(weights.dot(&zero_bound(digits, x as i16))) };
-                }
-            }
-            Self::Second(points) => {
-                for (x, (dst, weights)) in out.iter_mut().zip(points).enumerate() {
-                    *dst = make(weights.dot(&one_bound(digits, x as i16)));
-                }
-            }
-        }
-    }
-}
-
 impl Secret<Scaled> {
     /// `self += c · x` with a public scalar `c`, unreduced: 64 word products, each added with its
     /// carry counted. Below `2^40` additions a sum keeps [`reduce_wraps`]' bound.
@@ -801,10 +734,6 @@ impl Secret<Rq> {
         Secret(Rq::from_coeffs(sum.map(|s| Fq::from_i64(s.into()))))
     }
 
-    #[inline(always)]
-    pub(crate) fn from_signed(digits: &[i8; D]) -> Self {
-        Secret(Rq::from_coeffs(digits.map(|x| Fq::from_i64(i64::from(x)))))
-    }
     /// Round 0's range term of the merged sum-check on a digit element (Lean's
     /// `coord_roundZero`): at each point `x`, `out[x] = Σ_y NC(d_{2y} + x(d_{2y+1} − d_{2y})) · e_{x,y}`
     /// with `NC(v) = ∏_{|a| < b} (v − a)`, the digits `d = centre(self)` and `eq[x][y]` the centred

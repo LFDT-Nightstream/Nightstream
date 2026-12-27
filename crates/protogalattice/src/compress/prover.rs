@@ -45,7 +45,7 @@ pub(crate) struct Committed<'k> {
 
 /// The same base cells consumed by the Akita commitment and the first sum-check.
 pub(crate) enum WitnessCells {
-    Signed { digits: Arc<Vec<i8>>, live: Vec<usize> },
+    Signed(Vec<i8>),
     Field(Arc<Vec<u64>>),
 }
 
@@ -121,13 +121,11 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
         });
         if fits {
             // Akita zero-extends its source. Only copy the occupied rows of each padded claim.
-            let live: Vec<_> = witnesses.iter().map(Source::len).collect();
-            let ranges = layout.cells.iter().zip(&live).map(|(cells, &blocks)| {
+            let ranges = layout.cells.iter().zip(witnesses).map(|(cells, witness)| {
                 let offset = cells.witness.offset;
-                offset..offset + blocks * D
+                offset..offset + witness.len() * D
             });
             let prefix = ranges.clone().filter(|r| !r.is_empty()).map(|r| r.end).max().unwrap_or(0);
-            let digits = Arc::new(digits);
             let mut source = vec![0i8; prefix];
             for range in ranges.filter(|r| !r.is_empty()) {
                 source[range.clone()].copy_from_slice(&digits[range]);
@@ -137,7 +135,7 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             } else {
                 key.akita.commit_signed_witness(layout.shape(), source)?
             };
-            return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed });
+            return Ok(Committed { key, layout, witness: WitnessCells::Signed(digits), codes: Arc::default(), committed });
         }
     }
     let mut witness = vec![0u64; layout.witness_len.next_multiple_of(akita::prover::SHARED_WORDS_ALIGN)];
@@ -203,21 +201,6 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
     Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed })
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-pub(crate) fn commit_compact<'k>(key: &'k ProverKey, layout: Layout, digits: Arc<Vec<i8>>, live: Vec<usize>) -> Result<Committed<'k>, CompressError> {
-    if layout.key_block_vars() != key.verification_key().blocks().trailing_zeros() as usize
-        || layout.tables().next().is_some()
-        || live.len() != layout.cells.len()
-        || digits.len() != layout.witness_len
-        || live.iter().zip(&layout.cells).any(|(&n, c)| n > c.blocks)
-    {
-        return Err(CompressError::Statement("signed witness shape"));
-    }
-    let prefix = live.iter().zip(&layout.cells).filter(|(n, _)| **n != 0).map(|(&n, c)| c.witness.offset + n * D).max().unwrap_or(0);
-    let committed = key.akita.commit_shared_witness(layout.shape(), Arc::clone(&digits), prefix)?;
-    Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed })
-}
-
 /// Each table's slice of `W` and its inverses, with the claim's index.
 pub(crate) fn table_inverses(layout: &Layout, taus: &[Fq; LOOKUPS]) -> Result<Vec<(usize, Slice, Inverses)>, CompressError> {
     layout.tables().map(|(claim, slice, bound, _)| Ok((claim, slice, Inverses::new(bound, taus)?))).collect()
@@ -261,7 +244,7 @@ pub(crate) fn verified_live(layout: &Layout, witness: &WitnessCells, codes: &[u1
                     let start = cells.witness.offset + task * chunk_cells;
                     let end = start + chunk_cells;
                     let witness_nonzero = match witness {
-                        WitnessCells::Signed { digits, .. } => {
+                        WitnessCells::Signed(digits) => {
                             let stop = end.min(digits.len());
                             start < stop && digits[start..stop].iter().any(|&d| d != 0)
                         }
@@ -457,20 +440,10 @@ impl Committed<'_> {
                 ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
                 _ => CompressError::Statement("the backend failed on a run's last fresh instance"),
             };
-            let shared_digits = match &self.witness {
-                WitnessCells::Signed { digits, live } if live.len() == witnesses.len() && witnesses.iter().all(|w| w.carried.is_none() && w.instance.deferred) => {
-                    Some((digits, live))
-                }
-                _ => None,
-            };
             std::thread::scope(|scope| {
                 let mut pending: Option<std::thread::ScopedJoinHandle<'_, _>> = None;
                 for (index, (run, witness)) in runs.iter().zip(witnesses).enumerate() {
                     let instance = witness.instance;
-                    let signed: &[i8] = shared_digits.map_or(&[], |(digits, live)| {
-                        let start = self.layout.cells[index].witness.offset;
-                        &digits[start..start + live[index] * D]
-                    });
                     let count = run.fresh_counts();
                     let (alpha, gamma) = phase.start(count.rounds);
                     let mut rounds = Vec::with_capacity(count.rounds);
@@ -478,7 +451,7 @@ impl Committed<'_> {
                     let round_workers = if index == 0 { crate::support::par::threads() } else { round_workers };
                     let claim_workers = if index + 1 == runs.len() { crate::support::par::threads() } else { claim_workers };
                     let point = instance
-                        .fresh_rounds(signed, round_workers, &alpha, gamma, &mut |coefficients| {
+                        .fresh_rounds(round_workers, &alpha, gamma, &mut |coefficients| {
                             rounds.push(coefficients.to_vec());
                             phase.round(coefficients)
                         })
@@ -502,7 +475,7 @@ impl Committed<'_> {
                         .max()
                         .unwrap_or(0);
                     pending = Some(scope.spawn(move || {
-                        let mut checked = instance.fresh_claims(signed, claim_workers, point, column_budget + credit).map_err(failed)?;
+                        let mut checked = instance.fresh_claims(claim_workers, point, column_budget + credit).map_err(failed)?;
                         let mut bytes = checked.columns.as_ref().map_or(0, |c| c.bytes() - credit.min(c.shared_index_bytes()));
                         if bytes > column_budget {
                             checked.columns = None;
@@ -567,7 +540,7 @@ impl Committed<'_> {
         let (folded, prepared) = rayon::join(fold, prepare);
         let folded = folded?;
         let signed = match &self.witness {
-            WitnessCells::Signed { digits, .. } if self.codes.is_empty() => Some(digits.as_slice()),
+            WitnessCells::Signed(digits) if self.codes.is_empty() => Some(digits.as_slice()),
             _ => None,
         };
         let (weights, tails, initial) = weights::assemble(&self.layout, &challenges, &folded, prepared, signed)?;
@@ -577,7 +550,7 @@ impl Committed<'_> {
         let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Arc::default()));
         let sum = claimed_sum(&claims, &named, &challenges);
         let (rounds, rho, witness_value) = match witness {
-            WitnessCells::Signed { digits, .. } => sumcheck::prove(
+            WitnessCells::Signed(digits) => sumcheck::prove(
                 &mut main,
                 First { witness: &digits, initial, weights, span: 0, lookup: |_| [E::ZERO; 4], lookup_tails: &lookup_tails },
                 sum,

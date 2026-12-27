@@ -46,11 +46,6 @@ mod cpu;
 mod inputs;
 pub(crate) mod merged;
 mod tables;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-mod fixed_tiles;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-pub(crate) use fixed_tiles::FixedTileSum;
-
 #[cfg(feature = "compress")]
 #[cfg_attr(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")), path = "no_metal.rs")]
 mod metal_probe;
@@ -212,7 +207,6 @@ pub trait StepKernels<'a> {
 /// One step on the lane cube's job: its inputs and the run's resident witness `w₀`, lent for the
 /// step.
 pub struct LaneJob<'a> {
-    pub(crate) signed: &'a [i8],
     pub(crate) projected: bool,
     pub(crate) encoding: Option<(&'a Witness, Secret<Fq>)>,
     inputs: LaneInputs<'a>,
@@ -395,7 +389,7 @@ pub(crate) fn lane_job<'a>(
         used_rows: setup.used_rows(),
         live: setup.live_elements(),
     };
-    Ok(LaneJob { inputs, w0, signed: &[], projected: false, encoding: None })
+    Ok(LaneJob { inputs, w0, projected: false, encoding: None })
 }
 
 /// Load a final check on the lane cube into `backend`: the accumulator's whole carried point and
@@ -417,7 +411,5 @@ pub(crate) fn open_lane_decide<'a>(
     let inputs = LaneDecideInputs { shape, private: setup.private_matrices(), columns: setup.columns(), owners: setup.owners(), layout: setup.layout(), key: setup.key(), point, slack, used_rows: setup.used_rows() };
     backend.open_lane_decide(LaneDecideJob { inputs, w })
 }
-
-pub(crate) use secret::DigitLines;
 
 pub(crate) use secret::ResidualBits;

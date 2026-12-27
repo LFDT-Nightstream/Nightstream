@@ -2,9 +2,6 @@
 
 use alloc::vec::Vec;
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-use pgl_arith::D;
-
 use super::{CompressedFinalProof, RunPart};
 use crate::compress::{self, CompressError, ProverKey, Run};
 use crate::compress::layout::Layout;
@@ -110,121 +107,6 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
         }).count().max(1);
         groups.push(offset..offset + width);
         offset += width;
-    }
-    let prefix_batch = (2..=crate::backend::MAX_COMMIT_BATCH).contains(&runs.len())
-        && runs[..runs.len() - 1].iter().all(|(_, run)| runs[0].1.fresh_context().0.key().shares_prepared_columns(run.fresh_context().0.key()));
-    if prefix_batch
-        && runs.iter().all(|(_, run)| run.steps() == 1 && run.fresh_context().1.reference_cpu().is_some())
-    {
-        let mut jobs = Vec::with_capacity(runs.len());
-        let mut states = Vec::new();
-        for (ivc, run) in runs {
-            let (setup, backend) = run.fresh_context();
-            let z = run.last_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
-            if setup.verifier_key().pp() != ivc.lane_key().pp() {
-                return Err(CompressError::Statement("a run is not of its key's assembly"));
-            }
-            states.push(run.running().accumulator().clone());
-            jobs.push((setup, backend, z));
-        }
-        let last_index = runs.len() - 1;
-        let (prefix_setup, prefix_backend) = runs[0].1.fresh_context();
-        let (last_setup, last_backend) = runs[last_index].1.fresh_context();
-        let failed = |_| CompressError::Statement("the backend failed on a run's last fresh instance");
-        let (setup, backend, z) = jobs.pop().expect("nonempty create batch");
-        let gpu = key.masked_committer();
-        let compact = gpu.is_some()
-            && prefix_setup.key().shares_prepared_columns(last_setup.key())
-            && layout.tables().next().is_none();
-        let mut packed = compact.then(|| alloc::vec![0i8;layout.witness_len]);
-        let mut extents = Vec::with_capacity(runs.len());
-        let direct = packed.is_some()
-            && runs.iter().all(|(_, r)| r.fresh_context().0.layout().packed_offsets().is_some());
-        let instances = if direct {
-            let mut instances = Vec::new();
-            let digits = packed.as_mut().expect("compact source");
-            for ((setup, backend, z), cells) in jobs.into_iter().chain(core::iter::once((setup, backend, z))).zip(&layout.cells) {
-                let (instance, len) = LaneFresh::prepare_signed(setup, backend, z, &mut digits[cells.witness.range()]).map_err(failed)?;
-                extents.push(len);
-                instances.push(instance);
-            }
-            instances
-        } else {
-            std::thread::scope(|scope| {
-                let prepare = |(setup, backend, z)| LaneFresh::prepare(setup, backend, z, |_| Ok(())).map(|(instance, ())| instance);
-                let last = scope.spawn(move || prepare((setup, backend, z)));
-                let prefix = jobs.into_iter().map(prepare);
-                let mut result = Vec::with_capacity(runs.len());
-                for instance in prefix.chain(core::iter::once_with(|| last.join().expect("worker panicked"))) {
-                    let mut instance = instance.map_err(failed)?;
-                    if let Some(block) = packed.as_mut() {
-                        let digits = &mut block[layout.cells[result.len()].witness.range()];
-                        let len = instance.move_ternary_digits(digits).ok_or(CompressError::Statement("witness shape"))?;
-                        extents.push(len);
-                    }
-                    result.push(instance);
-                }
-                Ok::<_, CompressError>(result)
-            })?
-        };
-        let encoded: Vec<_> = instances.iter().map(|ins| ins.witness()).collect();
-        let (committed, rows) = if let Some(packed) = packed {
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            {
-                let packed = alloc::sync::Arc::new(packed);
-                let slices: Vec<_> = layout.cells.iter().zip(&extents).map(|(c, &n)| &packed[c.witness.offset..c.witness.offset + n * D]).collect();
-                let fixed = runs.iter().map(|(_, run)| run.fixed_tiles()).collect::<Option<Vec<_>>>();
-                let (rows, committed) = std::thread::scope(|scope| {
-                    let handle = scope.spawn(|| {
-                        crate::backend::with_dit(|| {
-                            let gpu = gpu.expect("a compact source is for the GPU");
-                            prefix_backend.reference_cpu().unwrap().commit_digit_batch(gpu, prefix_setup.key(), &slices, fixed.as_deref())
-                        })
-                    });
-                    let committed = compress::prover::commit_compact(key, layout, alloc::sync::Arc::clone(&packed), extents);
-                    (handle.join().expect("masked commitment worker panicked"), committed)
-                });
-                (committed?, rows.map_err(CompressError::Metal)?)
-            }
-            #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-            {
-                let _ = packed;
-                unreachable!()
-            }
-        } else {
-            std::thread::scope(|scope| {
-                let together = prefix_setup.key().shares_prepared_columns(last_setup.key());
-                let prefix = if together { encoded.as_slice() } else { &encoded[..last_index] };
-                let batch = scope
-                    .spawn(move || crate::backend::with_dit(|| prefix_backend.reference_cpu().unwrap().commit_batch(gpu, prefix_setup.key(), prefix)));
-                let last = &encoded[last_index..];
-                let single = (!together).then(|| scope.spawn(move || crate::backend::with_dit(|| last_backend.reference_cpu().unwrap().commit_batch(gpu, last_setup.key(), last))));
-                let sources: Vec<_> = encoded.iter().map(|w| compress::prover::Source::Host(w)).collect();
-                let committed = compress::prover::commit(key, layout, &sources)?;
-                let mut rows = batch.join().expect("batch commitment worker panicked").map_err(CompressError::Metal)?;
-                if let Some(single) = single {
-                    rows.extend(single.join().expect("last lane commitment worker panicked").map_err(CompressError::Metal)?);
-                }
-                Ok::<_, CompressError>((committed, rows))
-            })?
-        };
-        let mut parts = Vec::new();
-        let mut public = Vec::new();
-        for ((((ivc, _), acc), instance), rows) in runs.iter().zip(states).zip(&instances).zip(rows) {
-            let fresh = crate::prover::commitment(ivc.lane_key(), rows).map_err(failed)?;
-            let input_state = instance.public()[..ivc.lane_key().shape().state_width()].to_vec();
-            parts.push(RunPart { running: acc, fresh: Some(fresh), input_state });
-            public.push(instance.public().to_vec());
-        }
-        let statements = runs
-            .iter()
-            .zip(&parts)
-            .zip(&public)
-            .map(|(((ivc, run), part), state)| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), state))
-            .collect::<Result<Vec<_>, _>>()?;
-        let witnesses = instances.into_iter().map(|instance| PreparedRun { carried: None, instance }).collect();
-        let argument = committed.prove_prepared(&statements, witnesses)?;
-        return Ok(CompressedFinalProof { runs: parts, argument });
     }
     macro_rules! prepare {
         ($group:expr) => {{

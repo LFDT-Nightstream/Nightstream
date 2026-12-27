@@ -3,7 +3,6 @@ use core::ops::{Mul, Range};
 
 use pgl_arith::{D, E, Fq, LOG_SLOTS, Rq};
 
-use super::secret::{DigitLines, WordDot};
 use crate::backend::{Secret, SecretVec, chunks, split};
 use crate::ccs::Term;
 use crate::folding::claims::range::derived_claim;
@@ -399,41 +398,4 @@ pub(crate) fn bind_positions<'t>(threads: usize, r: E, positions: usize, secret:
     let mut halves: Vec<Halve<'_>> = secret.map(Halve::Secret).chain(public.map(Halve::Public)).collect();
     let entries = halves.iter().map(Halve::len).sum();
     chunks(crate::support::par::threads_for(threads, entries, 1 << 12), &mut halves, |_, part| part.iter_mut().for_each(|t| t.bind(r, positions)));
-}
-
-impl DigitLines {
-    pub(crate) fn prepare(lines: &Lines) -> Option<Self> {
-        fn centre(lo: u32, hi: u32) -> i64 {
-            Fq::reduce(u64::from(lo) | (u64::from(hi) << 32)).centre()
-        }
-        match lines {
-            Lines::Digits(v) if v.len() <= 5 => Some(Self::First(v.iter().map(|w| WordDot::new(|i| w[i])).collect())),
-            Lines::DigitsTernary(lines) => {
-                let points = (0..4)
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            if x < 2 {
-                                return [0; 2];
-                            }
-                            let k = x - 2;
-                            [centre(lines.re_lo[k][i], lines.re_hi[k][i]), centre(lines.im_lo[k][i], lines.im_hi[k][i])]
-                        })
-                    })
-                    .collect();
-                Some(Self::First(points))
-            }
-            Lines::OneBound { re_lo, re_hi, im_lo, im_hi, .. } => {
-                let points = (0..re_lo.len())
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            let (k, y) = (i % 4, i / 4);
-                            [centre(re_lo[x][k][y], re_hi[x][k][y]), centre(im_lo[x][k][y], im_hi[x][k][y])]
-                        })
-                    })
-                    .collect();
-                Some(Self::Second(points))
-            }
-            _ => None,
-        }
-    }
 }

@@ -377,18 +377,6 @@ fn add_columns<P: MaskedProducts, const N: usize>(
     }
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-fn expand_digits(digits: &[i8]) -> Witness {
-    use rayon::prelude::*;
-    let entries = crate::support::par::on_large_stacks(|| {
-        digits
-            .par_chunks_exact(pgl_arith::D)
-            .map(|ring| Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
-            .collect()
-    });
-    SecretVec::from_secrets(entries)
-}
-
 /// The CPU reference backend, with a memory budget in bytes and a number of threads.
 #[derive(Clone, Copy, Debug)]
 pub struct Cpu {
@@ -440,7 +428,6 @@ impl Cpu {
         &self,
         setup: &'s crate::folding::LaneSetup,
         witness: &Witness,
-        signed: &[i8],
         point: &[E],
         budget: usize,
         workers: usize,
@@ -448,15 +435,14 @@ impl Cpu {
         let threads = self.threads().min(workers);
         let columns = SparseColumnWeights::new(setup, point, budget, threads);
         let count = 1 << setup.verifier_key().shape().ellz();
-        let digits = signed.as_chunks::<D>().0;
         let claims = secret_claims::<1, TernaryScaled>(
             setup.private_matrices(),
             setup.columns(),
             setup.owners(),
             count,
             &[Rq::ONE],
-            |j| [digits.get(j).map_or_else(|| witness[j], Secret::<Rq>::from_signed)],
-            witness.len().max(digits.len()),
+            |j| [witness[j]],
+            witness.len(),
             setup.used_rows(),
             point,
             threads,
@@ -482,25 +468,6 @@ impl Cpu {
 
 #[cfg(feature = "compress")]
 impl Cpu {
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn commit_digit_batch(
-        &self,
-        gpu: &super::MaskedCommitter,
-        key: &commitment::CommitKey,
-        digits: &[&[i8]],
-        fixed: Option<&[&super::FixedTileSum]>,
-    ) -> Result<Vec<SecretVec<Rq>>, alloc::string::String> {
-        let mut seeds = zeroize::Zeroizing::new(alloc::vec![[0u8;32];digits.len()]);
-        for seed in seeds.iter_mut() {
-            getrandom::fill(seed).expect("operating system randomness");
-        }
-        if let Some(rows) = gpu.digits(key, &seeds, digits, fixed)? {
-            return Ok(rows);
-        }
-        let full: Vec<_> = digits.iter().map(|slice| expand_digits(slice)).collect();
-        self.commit_batch(None, key, &full.iter().collect::<Vec<_>>())
-    }
-
     /// The commitments of `witnesses`. With `gpu`, its kernels compute a batch of a shape they
     /// serve, and their failure is the error.
     pub(crate) fn commit_batch(
@@ -691,7 +658,6 @@ impl Backend for Cpu {
         self.fits("lane step", lane_step_bytes(&job.inputs()))?;
         let encoded = job.encoding;
         let projected = job.projected;
-        let signed = job.signed.as_chunks::<D>().0;
         let (inputs, w0) = job.into_parts::<CpuWitness>()?;
         let threads = self.threads();
         let (w1, outside) = if let Some((w, count)) = encoded {
@@ -701,7 +667,7 @@ impl Backend for Cpu {
             (Cow::Owned(w), count)
         };
         let zbar = OnceCell::new();
-        Ok(Box::new(CpuLane { inputs, w0, w1, signed, outside, zbar, projected, threads }))
+        Ok(Box::new(CpuLane { inputs, w0, w1, outside, zbar, projected, threads }))
     }
 
     fn open_lane_decide<'a>(&'a self, job: LaneDecideJob<'a>) -> Result<Box<dyn DecideKernels + 'a>, BackendError> {
@@ -716,7 +682,6 @@ impl Backend for Cpu {
 /// value of `z`), the count of columns that do not fit their spans, and the assignment as `F`
 /// reads it.
 struct CpuLane<'a> {
-    signed: &'a [[i8; D]],
     projected: bool,
     inputs: LaneInputs<'a>,
     w0: &'a mut CpuWitness,
@@ -764,7 +729,7 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
             weights: i.weights(),
             claims: i.claims(),
             zbar: if self.projected { i.assignment() } else { self.zbar.get_or_init(|| pub_z(i.layout(), i.shape().state_width(), i.assignment())) },
-            w1: &self.w1,signed:self.signed,
+            w1: &self.w1,
             w0: self.w0.entries(),
             w0_live: self.w0.live,
             used_rows: i.used_rows(),

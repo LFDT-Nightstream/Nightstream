@@ -164,8 +164,6 @@ pub struct LaneIvc<'a> {
     i: u32,
     run: LaneRunState,
     last: Option<Pending>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    fixed_program: bool,
 }
 
 impl fmt::Debug for LaneIvc<'_> {
@@ -206,8 +204,6 @@ impl<'a> LaneIvc<'a> {
             i: 0,
             run,
             last: None,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            fixed_program: false,
         })
     }
 
@@ -261,16 +257,6 @@ impl<'a> LaneIvc<'a> {
         } else {
             package.assignment(&slot)?
         };
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        {
-            let head = slot_head(shape.state_width());
-            self.fixed_program = self.i == 0
-                && self
-                    .assembly
-                    .initial_program
-                    .get()
-                    .is_some_and(|plan| plan.covers_slot(&slot, 2 * shape.state_width(), head, head + 3 * self.z0.len()));
-        }
         self.last = Some(Pending { fprime, own, own_range });
         self.zi = next;
         self.i += 1;
@@ -308,14 +294,6 @@ impl<'a> LaneIvc<'a> {
 impl<'a> LaneIvc<'a> {
     pub(super) fn fresh_context(&self) -> (&'a LaneSetup, &'a dyn Backend) {
         (self.setup, self.backend)
-    }
-
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(super) fn fixed_tiles(&self) -> Option<&crate::backend::FixedTileSum> {
-        if self.i != 1 || !self.fixed_program {
-            return None;
-        }
-        self.assembly.initial_program.get()?.fixed_tiles(self.setup)
     }
 
     pub(super) fn running(&self) -> &LaneRunState {

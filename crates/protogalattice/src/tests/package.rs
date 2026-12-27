@@ -221,11 +221,6 @@ fn initial_package_matches_assignment_and_first_rejected_row() {
         let mut changed = input.clone();
         changed[i] += Fq::ONE;
         assert_eq!(run(&changed), package.assignment(&changed), "input {i}");
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        {
-            let public = 2 * package.state_width();
-            assert_eq!(cache.get().unwrap().covers_slot(&changed, public, head, end), i < public || (head..end).contains(&i));
-        }
     }
     assert_eq!(run(&input[1..]), package.assignment(&input[1..]));
     assert_eq!(run(&input).unwrap(), expected);

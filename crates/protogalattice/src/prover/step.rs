@@ -232,7 +232,6 @@ fn on_fresh<R>(
     z: &Assignment,
     projected: bool,
     encoding: Option<(&Witness, backend::Secret<Fq>)>,
-    signed: &[i8],
     f: impl FnOnce(Box<dyn StepKernels<'_> + '_>) -> Result<R, ProveError>,
 ) -> Result<R, ProveError> {
     let mut zero = LaneRunState::initial(setup, backend)?;
@@ -241,7 +240,6 @@ fn on_fresh<R>(
     let mut job = backend::lane_job(setup, acc.instance(), &lin.weights, claims, &mut **w, z)?;
     job.encoding = encoding;
     job.projected = projected;
-    job.signed = signed;
     f(backend.open_lane_step(job)?)
 }
 
@@ -257,7 +255,6 @@ pub(crate) struct LaneFresh<'s> {
     backend: &'s dyn Backend,
     z: Assignment,
     projected: bool,
-    pub(crate) deferred: bool,
     public: Vec<Fq>,
     witness: Witness,
     outside: Option<backend::Secret<Fq>>,
@@ -295,9 +292,9 @@ impl<'s> LaneFresh<'s> {
         backend::with_dit(|| {
             let key = setup.verifier_key();
             let (mut z, public) = padded(setup.assignment_len(), key.shape(), z)?;
-            let (fresh, (witness, outside)) = on_fresh(setup, backend, &z, false, None, &[], |mut kernels| Ok((finish(&mut *kernels)?, kernels.fresh_encoding())))?;
+            let (fresh, (witness, outside)) = on_fresh(setup, backend, &z, false, None, |mut kernels| Ok((finish(&mut *kernels)?, kernels.fresh_encoding())))?;
             let projected = outside.is_some() && backend.reference_cpu().is_some() && project_public(setup, &mut z);
-            Ok((LaneFresh { setup, backend, z, projected, deferred: false, public, witness, outside }, fresh))
+            Ok((LaneFresh { setup, backend, z, projected, public, witness, outside }, fresh))
         })
     }
 
@@ -315,47 +312,12 @@ impl<'s> LaneFresh<'s> {
         &self.public
     }
 
-    pub(crate) fn prepare_signed(setup: &'s LaneSetup, backend: &'s dyn Backend, z: Assignment, out: &mut [i8]) -> Result<(Self, usize), ProveError> {
-        backend::with_dit(|| {
-            let key = setup.verifier_key();
-            let (mut z, public) = padded(setup.assignment_len(), key.shape(), z)?;
-            let n = setup.live_elements();
-            let (Some(offsets), Some(cpu)) = (setup.layout().packed_offsets(), backend.reference_cpu()) else { return Err(ProveError::ForeignState) };
-            let dest = out.get_mut(..n * pgl_arith::D).ok_or(ProveError::ForeignState)?;
-            let outside = crate::backend::claims::encode_signed(offsets, &z, dest, cpu.threads());
-            let projected = project_public(setup, &mut z);
-            Ok((Self { setup, backend, z, public, projected, deferred: true, witness: Default::default(), outside: Some(outside) }, n))
-        })
-    }
-
-    pub(crate) fn move_ternary_digits(&mut self, out: &mut [i8]) -> Option<usize> {
-        use rayon::prelude::*;
-        let n = self.witness.len();
-        if n > out.len() / pgl_arith::D {
-            return None;
-        }
-        out[..n * pgl_arith::D].par_chunks_exact_mut(pgl_arith::D).zip(self.witness.par_iter()).for_each(|(dst, ring)| {
-            for (to, coef) in dst.iter_mut().zip(ring.declassify(Reason::Export).coeffs()) {
-                *to = coef.centre() as i8;
-            }
-        });
-        self.release_encoding();
-        Some(n)
-    }
-
-    fn release_encoding(&mut self) {
-        self.witness.wipe_parallel();
-        drop(core::mem::take(&mut self.witness));
-        self.deferred = true;
-    }
-
     pub(crate) fn fresh_workers(&self) -> Option<[usize; 2]> {
         self.outside.and(self.backend.reference_cpu().map(backend::Cpu::fresh_workers))
     }
 
     pub(crate) fn fresh_rounds(
         &self,
-        signed: &[i8],
         workers: usize,
         alpha: &[E],
         gamma: E,
@@ -366,22 +328,22 @@ impl<'s> LaneFresh<'s> {
             let encoding = self.outside.map(|count| (&self.witness, count));
             let limit = self.backend.reference_cpu().map(|cpu| cpu.limited_threads(workers));
             let backend = limit.as_ref().map_or(self.backend, |cpu| cpu as &dyn Backend);
-            on_fresh(self.setup, backend, &self.z, self.projected, encoding, signed, |mut kernels| fresh_point(&mut *kernels, shape, alpha, gamma, round))
+            on_fresh(self.setup, backend, &self.z, self.projected, encoding, |mut kernels| fresh_point(&mut *kernels, shape, alpha, gamma, round))
         })
     }
 
-    pub(crate) fn fresh_claims(self, signed: &[i8], workers: usize, point: Vec<E>, budget: usize) -> Result<FreshCheck<'s>, ProveError> {
+    pub(crate) fn fresh_claims(self, workers: usize, point: Vec<E>, budget: usize) -> Result<FreshCheck<'s>, ProveError> {
         backend::with_dit(|| {
             if let Some(cpu) = self.backend.reference_cpu() {
                 drop(self.z);
-                let (claims, columns) = cpu.fresh_claim_values(self.setup, &self.witness, signed, &point, budget, workers);
+                let (claims, columns) = cpu.fresh_claim_values(self.setup, &self.witness, &point, budget, workers);
                 if claims.len() != self.setup.verifier_key().shape().claim_rows() {
                     return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
                 }
                 return Ok(FreshCheck { point, claims, columns });
             }
             let encoding = self.outside.map(|count| (&self.witness, count));
-            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], |mut kernels| fresh_check(&mut *kernels, self.setup, point, budget))
+            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, |mut kernels| fresh_check(&mut *kernels, self.setup, point, budget))
         })
     }
 
@@ -399,7 +361,7 @@ impl<'s> LaneFresh<'s> {
         let shape = self.setup.verifier_key().shape();
         backend::with_dit(|| {
             let encoding = self.outside.map(|count| (&self.witness, count));
-            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], |mut kernels| {
+            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, |mut kernels| {
                 let point = fresh_point(&mut *kernels, shape, alpha, gamma, round)?;
                 fresh_check(&mut *kernels, self.setup, point, column_budget)
             })

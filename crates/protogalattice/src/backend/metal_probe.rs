@@ -2,7 +2,6 @@
 //! mask, multiply both by the same public key, then subtract their ring products on the host.
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
-use super::FixedTileSum;
 use crate::folding::commitment::{CommitKey, key_elements};
 use crate::support::par::{on_large_stacks, run_without_stealing};
 use alloc::{string::String, vec, vec::Vec};
@@ -43,21 +42,8 @@ impl MaskedCommitter {
     ) -> Commitments {
         let lengths: Vec<_> = witnesses.iter().map(|w| w.len()).collect();
         run_without_stealing(|| {
-            with_dit(|| self.batch(key, seeds, &lengths, None, |w, i| witnesses[w][i]))
+            with_dit(|| self.batch(key, seeds, &lengths, |w, i| witnesses[w][i]))
         })
-    }
-
-    pub(super) fn digits(
-        &self,
-        key: &CommitKey,
-        seeds: &[[u8; 32]],
-        digits: &[&[i8]],
-        fixed: Option<&[&FixedTileSum]>,
-    ) -> Commitments {
-        let rings: Vec<_> = digits.iter().map(|w| w.as_chunks::<D>().0).collect();
-        let lengths: Vec<_> = rings.iter().map(|w| w.len()).collect();
-        let read = |w: usize, i: usize| Secret::<Rq>::from_signed(&rings[w][i]);
-        run_without_stealing(|| with_dit(|| self.batch(key, seeds, &lengths, fixed, read)))
     }
 
     #[cfg(test)]
@@ -74,7 +60,6 @@ impl MaskedCommitter {
         key: &CommitKey,
         seeds: &[[u8; 32]],
         lengths: &[usize],
-        fixed: Option<&[&FixedTileSum]>,
         read: impl Fn(usize, usize) -> Secret<Rq> + Sync,
     ) -> Commitments {
         let live = lengths.iter().copied().max().unwrap_or(0);
@@ -92,22 +77,9 @@ impl MaskedCommitter {
         {
             return Ok(None);
         }
-        let fixed = fixed.filter(|parts| {
-            parts.len() == lengths.len()
-                && parts.iter().all(|p| {
-                    p.tiles == parts[0].tiles && p.rows.len() == ROWS && p.belongs_to(words)
-                })
-                && parts[0]
-                    .tiles
-                    .last()
-                    .is_some_and(|last| lengths.iter().all(|len| *last < len / TILE_RINGS))
-        });
-        let tiles: Vec<_> = (0..total)
-            .filter(|t| fixed.is_none_or(|p| p[0].tiles.binary_search(t).is_err()))
-            .collect();
         let operands = 2 * lengths.len();
         let mut sums = Zeroizing::new(vec![0; ROWS * operands * PRODUCT_SLOTS]);
-        if !tiles.is_empty() {
+        {
             let mut open = device.lock().unwrap_or_else(PoisonError::into_inner);
             let mut gpu = match open.take() {
                 Some(gpu) => gpu,
@@ -116,7 +88,7 @@ impl MaskedCommitter {
             let tile_words = TILE_RINGS * D;
             let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
             let fill = |index: usize, output: &MappedTile| {
-                let start = tiles[index] * TILE_RINGS;
+                let start = index * TILE_RINGS;
                 let write_public = || {
                     (0..ROWS).into_par_iter().for_each(|row| {
                         let from = (row * blocks + start) * D;
@@ -135,7 +107,7 @@ impl MaskedCommitter {
                 };
                 on_large_stacks(|| rayon::join(write_public, write_masked));
             };
-            gpu.compute(tiles.len(), fill, |out| sums.copy_from_slice(out))?;
+            gpu.compute(total, fill, |out| sums.copy_from_slice(out))?;
             *open = Some(gpu);
         }
         let value = |r: usize, op: usize| {
@@ -146,10 +118,7 @@ impl MaskedCommitter {
             (0..lengths.len())
                 .map(|w| {
                     (0..ROWS)
-                        .map(|r| {
-                            let delta = value(r, 2 * w) - value(r, 2 * w + 1);
-                            Secret::new(fixed.map_or(delta, |p| delta + p[w].rows[r]))
-                        })
+                        .map(|r| Secret::new(value(r, 2 * w) - value(r, 2 * w + 1)))
                         .collect()
                 })
                 .collect()

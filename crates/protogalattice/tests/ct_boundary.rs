@@ -26,8 +26,6 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Claims", "prover/step.rs", "prove_on"),
     ("Commitment", "prover/mod.rs", "commitment"),
     ("Export", "compress/prover.rs", "commit"),
-    ("Export", "backend/claims.rs", "encode_signed"),
-    ("Export", "prover/step.rs", "move_ternary_digits"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
     ("Export", "prover/mod.rs", "export_witness"),

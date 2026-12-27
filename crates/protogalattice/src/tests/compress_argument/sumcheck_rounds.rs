@@ -135,7 +135,7 @@ fn separable_key_weights_match_every_dense_round_and_the_full_opening() {
 }
 
 #[test]
-fn compact_fresh_rounds_and_claims_match_the_field_witness() {
+fn staged_fresh_rounds_and_claims_match_sumcheck() {
     let (setup, original) = toy_setup(19, SEED);
     let cpu = Cpu::default().with_threads(2);
     let rounds = setup.verifier_key().shape().ell();
@@ -149,26 +149,24 @@ fn compact_fresh_rounds_and_claims_match_the_field_witness() {
             z[9] = Fq::reduce(1 << 40);
         }
         let (field, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
-        let (mut small, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
-        let mut digits = vec![0; field.witness().len() * D];
-        assert_eq!(small.move_ternary_digits(&mut []), None);
-        assert_eq!(small.move_ternary_digits(&mut digits), Some(field.witness().len()));
-        let execute = |instance: &LaneFresh<'_>, bytes: &[i8]| {
-            let mut coefficients = Vec::new();
-            let value = instance.fresh_rounds(bytes, 20, &alpha, gamma, &mut |round| {
+        let mut expected = Vec::new();
+        let reference = field.sumcheck(&alpha, gamma, 1 << 20, &mut |round| {
+            expected.push(round.to_vec());
+            challenges[expected.len() - 1]
+        });
+        let mut coefficients = Vec::new();
+        let result = field
+            .fresh_rounds(20, &alpha, gamma, &mut |round| {
                 coefficients.push(round.to_vec());
                 challenges[coefficients.len() - 1]
-            });
-            (value, coefficients)
-        };
-        let reference = execute(&field, &[]);
-        assert_eq!(execute(&small, &digits), reference);
-        assert_eq!(reference.0.is_err(), invalid);
-        if !invalid {
-            let point = reference.0.unwrap();
-            let a = cpu.fresh_claim_values(&setup, field.witness(), &[], &point, 1 << 20, 12).0;
-            let b = cpu.fresh_claim_values(&setup, small.witness(), &digits, &point, 1 << 20, 12).0;
-            assert_eq!(a.declassify(Reason::Claims), b.declassify(Reason::Claims));
+            })
+            .and_then(|point| field.fresh_claims(12, point, 1 << 20));
+        assert_eq!(coefficients, expected);
+        assert_eq!(reference.is_err(), invalid);
+        assert_eq!(result.as_ref().err(), reference.as_ref().err());
+        if let (Ok(a), Ok(b)) = (reference, result) {
+            assert_eq!(a.point, b.point);
+            assert_eq!(a.claims.declassify(Reason::Claims), b.claims.declassify(Reason::Claims));
         }
     }
 }

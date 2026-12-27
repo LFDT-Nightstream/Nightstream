@@ -219,40 +219,6 @@ pub(crate) struct InitialProgram {
     template: Vec<Fq>,
     operations: Vec<(usize, usize, usize)>,
     row_windows: Option<Vec<Vec<core::ops::Range<usize>>>>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    tile_plan: std::sync::OnceLock<Option<crate::backend::FixedTileSum>>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    varying_columns: Vec<bool>,
-}
-
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-impl InitialProgram {
-    pub(crate) fn covers_slot(&self, slot: &[Fq], public: usize, head: usize, end: usize) -> bool {
-        let Some(base) = self.template.get(1 + public..).and_then(|c| c.get(..slot.len())) else { return false };
-        self.row_windows.is_some()
-            && public <= head
-            && head <= end
-            && end <= slot.len()
-            && (self.head, self.dynamic_end) == (head, end)
-            && base[public..head] == slot[public..head]
-            && base[end..] == slot[end..]
-    }
-    pub(crate) fn fixed_tiles(&self, setup: &crate::folding::LaneSetup) -> Option<&crate::backend::FixedTileSum> {
-        let (head, _) = setup.layout().spans()?;
-        if head != self.template.len() || setup.layout().digits() != 41 {
-            return None;
-        }
-        if *setup.layout().packed_offsets()?.get(head)? as usize != (head - 1) * 41 {
-            return None;
-        }
-        let key = setup.key();
-        let (words, _) = key.probe_key_words()?;
-        if self.tile_plan.get().is_none() {
-            let plan = crate::backend::FixedTileSum::build(setup, &self.template, &self.varying_columns);
-            self.tile_plan.get_or_init(|| plan);
-        }
-        self.tile_plan.get()?.as_ref().filter(|sum| sum.belongs_to(words))
-    }
 }
 
 #[cfg(feature = "prover")]
@@ -383,18 +349,6 @@ impl Package {
                 })
                 .collect()
         });
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        let varying_columns = core::iter::once(false).chain(core::iter::repeat_n(true, public)).chain(dynamic).collect();
-        InitialProgram {
-            template,
-            operations,
-            head,
-            dynamic_end,
-            row_windows,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            tile_plan: Default::default(),
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            varying_columns,
-        }
+        InitialProgram { template, operations, head, dynamic_end, row_windows }
     }
 }

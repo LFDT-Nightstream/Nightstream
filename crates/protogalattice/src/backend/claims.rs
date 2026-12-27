@@ -582,66 +582,6 @@ fn encode_packed(offsets: &[u32], z: &[Secret<Fq>], elements: usize, threads: us
     (w, outside)
 }
 
-#[cfg(feature = "compress")]
-pub(crate) fn encode_signed(offsets: &[u32], z: &[Secret<Fq>], output: &mut [i8], threads: usize) -> Secret<Fq> {
-    use crate::backend::Reason;
-    let export_digit = |digit: &Secret<Fq>| digit.declassify(Reason::Export).centre() as i8;
-    const TILE: usize = 64;
-    let elements = output.len() / D;
-    assert_eq!(elements * D, output.len());
-    let mut counts = SecretVec::<Fq>::zeros(elements.div_ceil(TILE));
-    let mut tasks: Vec<_> = output.chunks_mut(TILE * D).zip(counts.iter_mut()).collect();
-    let occupied = offsets.partition_point(|v| v < offsets.last().expect("a layout has a constant column"));
-    chunks(threads, &mut tasks, |first_tile, tasks| {
-        for (tile, (rings, count)) in tasks.iter_mut().enumerate() {
-            let first = (first_tile + tile) * TILE * D;
-            let end = first + rings.len();
-            let column = offsets.partition_point(|&v| v as usize <= first).saturating_sub(1);
-            for c in column..occupied {
-                let start = offsets[c] as usize;
-                let stop = offsets[c + 1] as usize;
-                if start >= end {
-                    break;
-                }
-                let width = stop - start;
-                if width == 0 {
-                    continue;
-                }
-                let outside = if width == 1 {
-                    let (digit, outside) = z[c].single_lane_digit();
-                    rings[start - first] = export_digit(&digit);
-                    outside
-                } else {
-                    let (digits, outside) = z[c].lane_digits(width);
-                    let mut pos = start.max(first);
-                    let limit = stop.min(end).min(start + D);
-                    while pos < limit {
-                        let n = (D - pos % D).min(limit - pos);
-                        for (out, digit) in rings[pos - first..pos - first + n].iter_mut().zip(&digits[pos - start..pos - start + n]) {
-                            *out = export_digit(digit);
-                        }
-                        pos += n;
-                    }
-                    outside
-                };
-                if start >= first {
-                    **count = **count + outside;
-                }
-            }
-        }
-    });
-    let end = elements * D;
-    let suffix = offsets[..occupied].partition_point(|&v| (v as usize) < end);
-    let mut outside = counts.iter().copied().fold(Secret::new(Fq::ZERO), |a, b| a + b);
-    for c in suffix..occupied {
-        let width = (offsets[c + 1] - offsets[c]) as usize;
-        if width != 0 {
-            outside = outside + z[c].outside_span(width);
-        }
-    }
-    outside
-}
-
 /// `w₁ = encodeLaneC(z)` on its first `elements` elements, the caller's statement that `z`'s lanes
 /// past them are zero (`LaneSetup::live_elements`, from the assignment's length), and the count of
 /// the columns that do not fit their spans ([`Secret::lane_digits`]): lane `(k, t)` holds digit `i` of
@@ -697,10 +637,6 @@ pub(crate) fn pub_z(layout: &Layout, state_width: usize, z: &[Secret<Fq>]) -> Se
         })
         .collect()
 }
-
-#[cfg(all(test, feature = "compress"))]
-#[path = "../tests/lane_signed_encoding.rs"]
-mod signed_encoding;
 
 #[cfg(test)]
 mod tests {

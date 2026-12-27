@@ -158,93 +158,51 @@ fn split_seventh_matches_dense_gate_after_every_coefficient_bind() {
 fn streamed_digit_binds_preserve_every_row_and_range_sample() {
     let weights = [[3, 7], [13, 2], [-29, 5], [11, -9]];
     for count in [0, 1, 63, 64, 65, 129, 1051] {
-        let digits: Vec<[i8; D]> = (0..count).map(|p| core::array::from_fn(|j| ((p * 11 + j * 7 + p * j) % 3) as i8 - 1)).collect();
-        let rings: Vec<_> = digits.iter().map(Secret::<Rq>::from_signed).collect();
+        let digits: Vec<[i64; D]> = (0..count).map(|p| core::array::from_fn(|j| ((p * 11 + j * 7 + p * j) % 3) as i64 - 1)).collect();
+        let rings: Vec<_> = digits.iter().map(|d| Secret::new(Rq::from_coeffs(d.map(Fq::from_i64)))).collect();
         let hi: Vec<_> = (0..count).map(|p| word(p + 5)).collect();
-        for (w1, signed) in [(&rings[..], &[][..]), (&[][..], &digits[..])] {
-            let mut rows: Vec<_> = digits.iter().map(|d| Secret::<Rq>::bind_signed_four(&d.map(i64::from), &weights)).collect();
-            let mut low: Vec<_> = (0..16).map(|p| word(p + 77)).collect();
-            let mut packed = CompactDigits::zeros(count);
-            let mut previous: Option<SecretVec<E>> = None;
-            let assert_rows = |packed: &CompactDigits, rows: &[[Secret<E>; D / 4]], lanes: usize| {
-                for (p, row) in rows.iter().enumerate() {
-                    let got = packed.get(p).unwrap();
-                    assert_eq!(got.len(), lanes);
-                    for (a, b) in row[..lanes].iter().zip(got) {
-                        assert_eq!(a.declassify(Reason::RoundMessage), b.declassify(Reason::RoundMessage));
-                    }
+        let mut rows: Vec<_> = digits.iter().map(|d| Secret::<Rq>::bind_signed_four(d, &weights)).collect();
+        let mut low: Vec<_> = (0..16).map(|p| word(p + 77)).collect();
+        let mut packed = CompactDigits::zeros(count);
+        let mut previous: Option<SecretVec<E>> = None;
+        let assert_rows = |packed: &CompactDigits, rows: &[[Secret<E>; D / 4]], lanes: usize| {
+            for (p, row) in rows.iter().enumerate() {
+                let got = packed.get(p).unwrap();
+                assert_eq!(got.len(), lanes);
+                for (a, b) in row[..lanes].iter().zip(got) {
+                    assert_eq!(a.declassify(Reason::RoundMessage), b.declassify(Reason::RoundMessage));
                 }
-                assert!(packed.get(count).is_none());
-            };
-            for lanes in [16, 8, 4, 2] {
-                let challenge = word(12 + lanes);
-                if lanes != 16 {
-                    for row in &mut rows {
-                        fold_table(&mut row[..2 * lanes], &Secret::new(challenge));
-                    }
-                    halve(&mut low, challenge);
-                }
-                let raw = packed.update_with_range(lanes, w1, signed, &weights, challenge, &hi, 2, previous.is_some());
-                assert_rows(&packed, &rows, lanes);
-                let (samples, weighted) = finish_range_polynomials(raw, &low, previous.as_deref(), challenge);
-                for (t, sum) in weighted.iter().enumerate() {
-                    let mut expected = Secret::new(E::ZERO);
-                    for (row, &hi) in rows.iter().zip(&hi) {
-                        for (pair, eq) in row[..lanes].as_chunks::<2>().0.iter().zip(low.as_chunks::<2>().0) {
-                            let value = pair[0] + (pair[1] - pair[0]).scale(Fq::reduce(t as u64));
-                            expected = expected + value.ternary_range() * hi * (eq[0] + eq[1]);
-                        }
-                    }
-                    assert_eq!(sum.declassify(Reason::RoundMessage), expected.declassify(Reason::RoundMessage));
-                }
-                previous = Some(samples);
             }
-            let challenge = word(29);
-            packed.bind(challenge, 2);
-            for row in &mut rows {
-                fold_table(&mut row[..2], &Secret::new(challenge));
+            assert!(packed.get(count).is_none());
+        };
+        for lanes in [16, 8, 4, 2] {
+            let challenge = word(12 + lanes);
+            if lanes != 16 {
+                for row in &mut rows {
+                    fold_table(&mut row[..2 * lanes], &Secret::new(challenge));
+                }
+                halve(&mut low, challenge);
             }
-            assert_rows(&packed, &rows, 1);
-        }
-    }
-}
-
-#[test]
-fn word_split_matches_scalar_ternary_range_messages() {
-    use crate::backend::merged::{range_front, range_lines};
-    let mut seed = 879128193u64;
-    let mut draw = || {
-        seed ^= seed << 13;
-        seed ^= seed >> 7;
-        seed ^= seed << 17;
-        seed
-    };
-    let mut field = || E { re: Fq::reduce(draw()), im: Fq::reduce(draw()) };
-    let eq: Vec<_> = (0..D).map(|_| field()).collect();
-    let r = field();
-    let first = range_lines(&eq, &[E::ONE], LOG_SLOTS, 4, 2);
-    let second = range_lines(&eq[..D / 2], &[E::ONE - r, r], LOG_SLOTS - 1, 5, 2);
-    for (original, n) in [(first, 4), (second, 5)] {
-        let packed = crate::backend::DigitLines::prepare(&original).unwrap();
-        for i in 0..64 {
-            let digits = core::array::from_fn(|j| match i {
-                0 => 0,
-                1 => 1,
-                2 => -1,
-                3 => {
-                    if j % 2 == 0 {
-                        1
-                    } else {
-                        -1
+            let raw = packed.update_with_range(lanes, &rings, &weights, challenge, &hi, 2, previous.is_some());
+            assert_rows(&packed, &rows, lanes);
+            let (samples, weighted) = finish_range_polynomials(raw, &low, previous.as_deref(), challenge);
+            for (t, sum) in weighted.iter().enumerate() {
+                let mut expected = Secret::new(E::ZERO);
+                for (row, &hi) in rows.iter().zip(&hi) {
+                    for (pair, eq) in row[..lanes].as_chunks::<2>().0.iter().zip(low.as_chunks::<2>().0) {
+                        let value = pair[0] + (pair[1] - pair[0]).scale(Fq::reduce(t as u64));
+                        expected = expected + value.ternary_range() * hi * (eq[0] + eq[1]);
                     }
                 }
-                _ => ((draw() % 3) as i8) - 1,
-            });
-            let mut actual = [Secret::new(E::ZERO); 5];
-            packed.evaluate(&digits, &mut actual);
-            let mut expected = actual;
-            range_front(&Secret::<Rq>::from_signed(&digits), 2, &original, &mut expected[..n]);
-            assert_eq!(actual.map(|x| x.declassify(Reason::RoundMessage)), expected.map(|x| x.declassify(Reason::RoundMessage)));
+                assert_eq!(sum.declassify(Reason::RoundMessage), expected.declassify(Reason::RoundMessage));
+            }
+            previous = Some(samples);
         }
+        let challenge = word(29);
+        packed.bind(challenge, 2);
+        for row in &mut rows {
+            fold_table(&mut row[..2], &Secret::new(challenge));
+        }
+        assert_rows(&packed, &rows, 1);
     }
 }

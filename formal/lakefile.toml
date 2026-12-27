@@ -242,6 +242,7 @@ roots = [
   "tests.Compression.GameCompileComposed",
   "tests.Compression.GameCompileJoint",
   "tests.Compression.GameCompileSimulator",
+  "tests.Compression.GameCompileSimulatorRound",
   "tests.Compression.GameCompileHandles",
   "tests.Compression.GameCompileNecessity",
   "tests.Compression.GameCompileNumbers",

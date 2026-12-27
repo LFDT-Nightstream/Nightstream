@@ -23,6 +23,7 @@ each position once (`Restorer.prob_replay_of_fresh`).
   `Interaction.share_const`, `Interaction.share_eq_zero`: a share is a probability.
 * `Interaction.seq`, `Interaction.All`, `Interaction.mean`, `Interaction.shareMean`: one
   experiment after another, a property of every end, and the mean of a function of the result.
+* `Interaction.prob_le_of_all`: an event that implies another at every end is no more probable.
 * `Interaction.prob_seq_fst`: **an event of the first of two experiments has the first one's
   probability.**
 * `Step`, `logOf`, `answerAt`: an answered restoration, the log of a list of them, and the
@@ -35,8 +36,8 @@ each position once (`Restorer.prob_replay_of_fresh`).
   position once, has no more restorations, and has the same runs.
 * `Restorer.prob_replay_of_fresh`, `Restorer.prob_replay`: **the run on the empty table is the
   tree's experiment.**
-* `Rewinder`, `Rewinder.against`, `experiment`: **an extractor with rewinding access, and the
-  extraction experiment.**
+* `Rewinder`, `Rewinder.against`, `experiment`: **a rewinding strategy and the extraction
+  experiment.** A `Rewinder` is any tree of Lean: nothing bounds what it computes.
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -167,6 +168,20 @@ theorem prob_zero_of_all (O : T → F) {E : α → Prop} (I : Interaction T F α
   | draw C next ih =>
     simp only [prob, fun c => ih c (h c)]
     exact Finset.expect_const Finset.univ_nonempty (0 : ℝ)
+  | query t k ih => exact ih (O t) (h (O t))
+
+/-- An event that implies another at every end is no more probable. -/
+theorem prob_le_of_all (O : T → F) {E E' : α → Prop} (I : Interaction T F α)
+    (h : All I fun a => E a → E' a) :
+    prob O I (fun _ a => E a) ≤ prob O I (fun _ a => E' a) := by
+  classical
+  induction I with
+  | done a =>
+    simp only [prob]
+    by_cases e : E a
+    · simp [e, h e]
+    · simp only [e, ite_false]; split <;> norm_num
+  | draw C next ih => exact Finset.expect_le_expect fun c _ => ih c (h c)
   | query t k ih => exact ih (O t) (h (O t))
 
 /-- **The mean of a function of the result**, over the coins, on the oracle `O`. -/
@@ -500,9 +515,13 @@ end Restorer
 
 /-! ## The extractor -/
 
-/-- **An extractor with rewinding access** to a prover of the game `g` with outputs in `α`. It
-returns a result in `W`, flips coins of its own, or reruns the prover on a challenge table of
-its choice and reads that run. -/
+/-- **A rewinding strategy** against a prover of the game `g` with outputs in `α`. It returns
+a result in `W`, flips coins of its own, or reruns the prover on a challenge table of its
+choice and reads that run.
+
+The type bounds the access and nothing else. A `Rewinder` reads the prover only through its
+runs, but each node is a function of Lean, so it may return what no algorithm finds
+(`chooser_pair_iff_sound`). -/
 inductive Rewinder {β : Type} (g : Game β) (α W : Type) : Type 1 where
   | out (w : W) : Rewinder g α W
   | flip (C : Type) [Fintype C] [Nonempty C] (k : C → Rewinder g α W) : Rewinder g α W

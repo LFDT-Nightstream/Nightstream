@@ -15,6 +15,7 @@ does not read has no such property: the prover fills those cells. Here the hypot
 prover's message, `Clears`, which a register's completeness theorem gives for the table that
 the honest prover fills.
 
+* `DirectCloseCompact.side_absent`: two tables with no hash accumulator have no side claim.
 * `DirectCloseCoin.Clears`: a main message's table clears the batch of the view at given
   positions and challenges.
 * `DirectCloseCoin.Lossless`: the round encoding has a message for each true round polynomial,
@@ -40,6 +41,36 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
   {Ds : CircuitKind → SpotDecider (ZMod q) cp} {E : Type}
   [Field E] [Algebra E K] [Fintype E] [DecidableEq E] [Fact (NonSquare q r)] [NeZero N]
   [DecidableEq K]
+
+namespace DirectCloseCompact
+
+variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+  (S : R.DirectCloseCompact Ds Shown O E)
+
+omit [DecidableEq K] in
+/-- **Two tables with no hash accumulator have no side claim**: its sum and its round
+polynomials are zero at every point. -/
+theorem side_absent (T : R.CloseTranscript Ds E) (absent : ∀ kind, T.opening.first kind = none)
+    (ζ : E) (point : List E) :
+    (S.side T ζ).truth point = 0 ∧ (S.side T ζ).round point = 0 := by
+  have truth : ∀ kind, S.truthOf T kind = fun _ => 0 := fun kind => by
+    unfold truthOf
+    rw [absent kind]
+  have round : ∀ kind, S.roundOf T kind = fun _ => 0 := fun kind => by
+    unfold roundOf
+    rw [absent kind]
+  constructor
+  · change ∑ j : Fin (S.coords + S.coords), ζ ^ (j : ℕ) *
+      S.coord (S.slot j).2 (S.truthOf T (S.slot j).1 (embed point)) = 0
+    refine Finset.sum_eq_zero fun j _ => ?_
+    rw [truth, map_zero, mul_zero]
+  · change ∑ j : Fin (S.coords + S.coords), C (ζ ^ (j : ℕ)) *
+      mapCoeffs (S.coord (S.slot j).2) (S.roundOf T (S.slot j).1 (embed point)) = 0
+    refine Finset.sum_eq_zero fun j _ => ?_
+    rw [round]
+    unfold mapCoeffs
+    simp
+end DirectCloseCompact
 
 namespace DirectCloseCoin
 

@@ -105,12 +105,14 @@ theorem lane_cleared (holds : clear) (T : Fin 3 × Option (Fin 4) → ℕ → E)
   rw [lane]
   exact map_zero _
 
-/-- **The batch has degree 8** when no term of either CCS has more than 7 matrices: the rows
-have degree 7, a shared lane has the degree of its longest term, and the equality factor adds
-one. -/
-theorem degree [Fintype E] [DecidableEq E] (long : ∀ kind, (C kind).longest ≤ 7) :
-    (batch (E := E) C count read L index clear).Degree := by
-  refine degree_of_members _ (d := 7) rfl fun j => ?_
+/-- **Each member has degree at most 7** when no term of either CCS has more than 7 matrices:
+the rows have degree 7, a shared lane has the degree of its longest term, and a range
+polynomial is constant. -/
+theorem members (long : ∀ kind, (C kind).longest ≤ 7)
+    (j : Fin (batch (E := E) C count read L index clear).members) :
+    ((batch (E := E) C count read L index clear).lane j).totalDegree ≤ 7 ∧
+      ((batch (E := E) C count read L index clear).ccs j).totalDegree ≤ 7 := by
+  change Fin 3 at j
   fin_cases j
   · exact ⟨by change (0 : MvPolynomial _ E).totalDegree ≤ 7; simp,
       (poly_degree (C .light) _).trans (long .light)⟩
@@ -119,5 +121,10 @@ theorem degree [Fintype E] [DecidableEq E] (long : ∀ kind, (C kind).longest �
   · refine ⟨?_, rowGateAt_totalDegree _ _⟩
     change (if clear then (0 : MvPolynomial _ E) else 1).totalDegree ≤ 7
     split_ifs <;> simp
+
+/-- **The batch has degree 8**: the equality factor adds one to the members' degree. -/
+theorem degree [Fintype E] [DecidableEq E] (long : ∀ kind, (C kind).longest ≤ 7) :
+    (batch (E := E) C count read L index clear).Degree :=
+  degree_of_members _ (d := 7) rfl (members C count read L index clear long)
 
 end ProtogaLattice.Exec.IVC.DirectFresh.Register

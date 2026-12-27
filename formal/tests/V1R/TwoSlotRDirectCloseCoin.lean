@@ -426,10 +426,11 @@ theorem v1RDirectCloseCoinTen : V1RDirectCloseCoinTen := fun _ _ =>
 /-! ## The game and the ideal extractor in one experiment -/
 
 /-- **The composed bound of the game with drawn positions and the ideal direct close**, for
-variant R `R` at its sizes and the layouts `L`, with 134 positions a kind.
+variant R `R` at its sizes and the layouts `L`, with 134 positions a kind, **on a setup** `S σ`
+of the game with drawn positions on every permutation `σ` of the certificates and the
+accumulators' trees, whose sizes are at most 300.
 
-Take a setup `S σ` of the game with drawn positions on every permutation `σ` of the
-certificates and the accumulators' trees, with sizes of at most 300. Take an experiment `I` of
+Take an experiment `I` of
 at most `n ≤ 2^64` forward and backward queries to `σ` that on each `σ` is a run of the
 state-restoration experiment of `(S σ).game` with `queries` restorations, and a bound of at
 most `2^49` exported certificates a kind.
@@ -447,21 +448,18 @@ most `2^49` exported certificates a kind.
   `queries / 2^119 + rCoinError + εAkita`.
 
 The positions' draw is inside `queries / 2^119`: it costs one count for each restoration, where
-the sponge of `RDirectCloseComposedFor` costs one for each query of the permutation. No setup
-is constructed here, `εAkita` has no number, and the register is on a uniform permutation. -/
-def RDirectCloseCoinComposedFor {children : ℕ} {hK : children + 1 < 2 ^ 32} {params : List ℕ}
+the sponge of `RDirectCloseComposedFor` costs one for each query of the permutation. `εAkita`
+has no number, and the register is on a uniform permutation. -/
+def RDirectCloseCoinComposedOn {children : ℕ} {hK : children + 1 < 2 ^ 32} {params : List ℕ}
     {seed : List UInt8} {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)} {B : Block Q 4}
     {T : V1Tags} {Ms : CircuitKind → SideGadget} {lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)}
     {words : Slots (List ℕ)} (tags : List ℕ)
-    (L : ∀ kind, (rScheme children hK params seed circuits B T Ms lays words).Layout kind) :
-    Prop :=
+    (L : ∀ kind, (rScheme children hK params seed circuits B T Ms lays words).Layout kind)
+    {Shown : Type} (S : ∀ σ : Perm (Block (ZMod Q) 12 4),
+      (rScheme children hK params seed circuits B T Ms lays words).DirectCloseCoin (rSpot tags)
+        Shown σ (Fq2 Q 2)) : Prop :=
   let R := rScheme children hK params seed circuits B T Ms lays words
-  ∀ (Shown : Type) (S : ∀ σ : Perm (Block (ZMod Q) 12 4),
-      R.DirectCloseCoin (rSpot tags) Shown σ (Fq2 Q 2)),
-    (∀ σ, (S σ).coords ≤ 150) →
-    (∀ σ V, ((S σ).batch V).n + (S σ).degree + ((S σ).batch V).members ≤ 300) →
-    (∀ σ, (S σ).lanes + (S σ).values + 2 ≤ 300) →
-    ∀ (Y : Type) (res : Y → Option (Option (R.CoinTranscript (rSpot tags) (Fq2 Q 2))))
+  ∀ (Y : Type) (res : Y → Option (Option (R.CoinTranscript (rSpot tags) (Fq2 Q 2))))
       (claimOf : Y → R.DirectCloseIdealClaim (rSpot tags)) (n queries : ℕ), n ≤ 2 ^ 64 →
     ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
       (∀ I : Interaction (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4) Y,
@@ -482,6 +480,25 @@ def RDirectCloseCoinComposedFor {children : ℕ} {hK : children + 1 < 2 ^ 32} {p
           ∀ real, winsOf real ≤ queries * (1 / 2 ^ 119) +
             ((rCoinError (bound .light) (bound .refresh)
               (n + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) + εAkita
+
+/-- **The composed bound for every setup with sizes of at most 300**:
+`RDirectCloseCoinComposedOn` at every type of clear values and every setup `S σ` on every
+permutation with at most 150 coordinates, whose one batch has at most 300 for rounds, degree
+and members together and whose register has at most 298 lanes and named values together. No
+setup is constructed here; `tests/V1R/TwoSlotRDirectCloseSetup.lean` has one for a run with no
+hash accumulator. -/
+def RDirectCloseCoinComposedFor {children : ℕ} {hK : children + 1 < 2 ^ 32} {params : List ℕ}
+    {seed : List UInt8} {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)} {B : Block Q 4}
+    {T : V1Tags} {Ms : CircuitKind → SideGadget} {lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)}
+    {words : Slots (List ℕ)} (tags : List ℕ)
+    (L : ∀ kind, (rScheme children hK params seed circuits B T Ms lays words).Layout kind) :
+    Prop :=
+  ∀ (Shown : Type) (S : ∀ σ : Perm (Block (ZMod Q) 12 4),
+      (rScheme children hK params seed circuits B T Ms lays words).DirectCloseCoin (rSpot tags)
+        Shown σ (Fq2 Q 2)),
+    (∀ σ, (S σ).coords ≤ 150) →
+    (∀ σ V, ((S σ).batch V).n + (S σ).degree + ((S σ).batch V).members ≤ 300) →
+    (∀ σ, (S σ).lanes + (S σ).values + 2 ≤ 300) → RDirectCloseCoinComposedOn tags L S
 
 section Scheme
 

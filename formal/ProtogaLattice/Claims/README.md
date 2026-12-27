@@ -10,7 +10,7 @@
 | Nebula memory | [Memory argument](Nebula/Memory.lean) and [event binding](Nebula/EventBinding.lean) |
 | Compiler and costs | [Compiler compatibility](Compiler/Compatibility.lean) and [resource bounds](Cost/Bounds.lean) |
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
-| Two-accumulator refresh, outside v1 | [Refresh step](TwoAccumulator/Refresh.lean), [run](TwoAccumulator/Chain.lean), [scheme](TwoAccumulator/Scheme.lean), [instance](TwoAccumulator/Instance.lean), [one fold](TwoAccumulator/FoldKnowledge.lean), [long runs](TwoAccumulator/LongRun.lean), the [accumulation step](TwoAccumulator/AccumulationStep.lean) and [certificate log](TwoAccumulator/Certificate.lean) of variant L, [variant R](TwoAccumulator/VariantR.lean), [step circuits](TwoAccumulator/StepCircuit.lean), [parameters](TwoAccumulator/Parameters.lean) and the [earlier reader](TwoAccumulator/Reader.lean) with its [coverage](TwoAccumulator/Coverage.lean) |
+| Two-accumulator refresh, outside v1 | [Refresh step](TwoAccumulator/Refresh.lean), [run](TwoAccumulator/Chain.lean), [scheme](TwoAccumulator/Scheme.lean), [instance](TwoAccumulator/Instance.lean), [one fold](TwoAccumulator/FoldKnowledge.lean), [long runs](TwoAccumulator/LongRun.lean), [machine classes](TwoAccumulator/Classes.lean), the [accumulation step](TwoAccumulator/AccumulationStep.lean) and [certificate log](TwoAccumulator/Certificate.lean) of variant L, [variant R](TwoAccumulator/VariantR.lean), [step circuits](TwoAccumulator/StepCircuit.lean), [parameters](TwoAccumulator/Parameters.lean) and the [earlier reader](TwoAccumulator/Reader.lean) with its [coverage](TwoAccumulator/Coverage.lean) |
 | Security | [Deployed verifier](Security/Deployed/Verifier.lean), [reductions](Security/Reductions/) and [open obligations](Security/Open/) |
 
 ## Kind-14 history extraction
@@ -448,6 +448,16 @@ The tree is a hypothesis of the first four claims. `NIFS.V` draws its challenges
 - `TwoAccumulator.additive_fold_of_kernel` is the assumption's limit. For a key with more Boolean inputs than commitments and a Module-SIS bound of at least 1, some vector is a break of the relations. Every break gives the assumption with error zero for every class, at every overhead within which a machine writes that vector over each pending fold. The claim builds no such machine: the premise on it is a hypothesis.
 
 `tests/V1/TwoSlotLongRun.lean` states the three results on the v1 instance at K = 9 and K = 10, where both step circuits are proved sound. The assumption stays a hypothesis of those targets.
+
+[TwoAccumulator/Classes.lean](TwoAccumulator/Classes.lean) names machine classes at which the class hypotheses of the claims above hold. `TwoAccumulator.lane_knowledge_sound`, `TwoAccumulator.knowledge_sound_of_tree_coverage`, `TwoAccumulator.assumption1_of_tree_coverage` and `TwoAccumulator.reference_from_a1` quantify over classes of fold adversaries, stages and extractors that the caller chooses. At an empty class they say nothing. The three claims below take a key with more Boolean inputs than commitments and a Module-SIS bound of at least 1.
+
+- `TwoAccumulator.lane_knowledge_sound_classes` gives, for every stage and so for every adversary's first stage, classes of machines that hold it and at which `Assumption1` holds with error zero and `Closed` holds. The stage class is `stageBounded`: at most 2^bits tapes, encoded by their index, and every record that openings reach within `width` bits. The fold adversaries are those that one table machine within `FiniteStageAdvance.boundedProfile bits width` computes. The extractors are those within a constant-output profile, which draw no coins.
+- `TwoAccumulator.tree_coverage_classes` gives `OpenSecurity.two_slot_fold_tree_coverage` with error zero, `Closed` and the stage at the same classes.
+- `TwoAccumulator.reference_from_a1_classes` gives, for every projected one-fold adversary, a class of machines that holds it and at which `Assumption1` holds with error zero.
+
+All three hold through the extractor of `TwoAccumulator.tree_coverage_of_kernel`, which writes one kernel vector of the key. They show that the hypotheses are satisfiable together at nonempty classes. They do not show an extractor that finds its output. `tests/V1/TwoSlotClasses.lean` applies `V1TwoSlotStepsKnowledge` at these classes at K = 9 and K = 10.
+
+No claim names such a class for `OpenSecurity.two_slot_additive_fold_knowledge`. Its three consumers, `TwoAccumulator.knowledge_sound_of_additive_fold`, `TwoAccumulator.assumption1_of_additive_fold` and `TwoAccumulator.opening_of_additive_fold`, have no instance at a class with an admitted stage. An instance needs one machine that computes the next stage from the stage's machine within a fixed overhead, under the encodings of `wire`. The library has no such composition for an arbitrary `wire`, and the table machines of `stageBounded` grow with the tape and not by a fixed overhead.
 
 ### Certificate log, variant L
 

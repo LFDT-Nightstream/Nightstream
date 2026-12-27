@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 import ProtogaLattice.Proofs.History.Extraction.Stage.Reach.Saturation
 import ProtogaLattice.Proofs.History.Extraction.Stage.Indexed.Tape
+import ProtogaLattice.Proofs.Folding.TwoSlot.Reference
 import Mathlib.Data.Set.Finite.List
 
 /-!
@@ -27,8 +28,9 @@ extractor that has to find its output.
   are finitely many. `exists_foldAdmitted`: one table machine computes any fold adversary.
 * `LaneTwoSlotIVC.assumption1_of_kernel`: `Assumption1` with error zero against the fold
   adversaries of any machine budget, for a key with more Boolean inputs than commitments.
-* `LaneTwoSlotIVC.knowledge_classes`, `tree_coverage_classes`, `fold_classes`: for each stage, or
-  each fold adversary, classes that hold it and at which the hypotheses hold with error zero.
+* `LaneTwoSlotIVC.knowledge_classes`, `tree_coverage_classes`, `fold_classes`,
+  `reference_classes`: for each stage, or each fold adversary, classes that hold it and at which
+  the hypotheses hold with error zero.
 -/
 
 namespace ProtogaLattice.Exec.IVC.AdaptiveFoldGame
@@ -281,6 +283,19 @@ theorem fold_classes (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (hβ : 1 ≤
   obtain ⟨control, member⟩ := exists_foldAdmitted wire A
   obtain ⟨n, fold⟩ := X.assumption1_of_kernel βf β lay hβ wide wire ⟨control, 0, Polynomial.X + 1⟩
   exact ⟨n, control, fold, member⟩
+
+/-- `fold_classes` for the one-fold adversary projected from a uniform finite tape, the adversary
+of `LocalWalk.reference_from_a1`. -/
+theorem reference_classes (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (hβ : 1 ≤ β)
+    (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool))
+    (wire : StageWire X.types) {V Tape : Type} [Fintype Tape] [Nonempty Tape]
+    (attempt : V → Option (FoldClaim X.types)) (v : Tape → V) :
+    ∃ n control,
+      Assumption1 X.scheme (X.relations βf β lay)
+        (foldAdmitted ⟨control, 0, Polynomial.X + 1⟩ wire)
+        (extractorEfficient (ConstantOutput.profile n) wire) 0 ∧
+      foldAdmitted ⟨control, 0, Polynomial.X + 1⟩ wire (LocalWalk.projected attempt v) :=
+  X.fold_classes βf β lay hβ wide wire (LocalWalk.projected attempt v)
 
 end LaneTwoSlotIVC
 

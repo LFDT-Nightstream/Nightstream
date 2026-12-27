@@ -83,6 +83,7 @@ roots = [
   "tests.Meta.WeightTableCostAxioms",
   "tests.Meta.WeightStructureAxioms",
   "tests.Meta.CloseLaneAxioms",
+  "tests.Meta.DirectCloseRegisterAxioms",
   "tests.Meta.DirectCloseAxioms",
   "tests.Meta.TwoSlotIdealAxioms",
   "tests.Meta.TwoSlotIdealNonVacuity",

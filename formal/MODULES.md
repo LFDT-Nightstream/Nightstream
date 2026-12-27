@@ -3163,6 +3163,17 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Application.lean](tests/Whiteout/Application.lean): Registered application rows and their initial claims
 * [Authentication.lean](tests/Whiteout/Authentication.lean): Deriving the native response equations from the create verifier rows
 * [Batching.lean](tests/Whiteout/Batching.lean): Error bounds for random linear and multilinear checks
+* [BindingLift.lean](tests/Whiteout/BindingLift.lean): The signed lift and the fixed-point Whiteout challenge check
+* [BindingMasked.lean](tests/Whiteout/BindingMasked.lean): Public messages, canonical work nonces and the three masked layers at cut two
+* [BindingOpenings.lean](tests/Whiteout/BindingOpenings.lean): All five evaluations for a single accepted registered replay
+* [BindingPCS.lean](tests/Whiteout/BindingPCS.lean): Two singleton completion commitments at the shared fused point
+* [BindingPrefix.lean](tests/Whiteout/BindingPrefix.lean): Rebuilding the Whiteout setup from the registered application and masked prefix
+* [BindingProjection.lean](tests/Whiteout/BindingProjection.lean): The Akita projection transpose at the registered create's fused point
+* [BindingRecord.lean](tests/Whiteout/BindingRecord.lean): Constructing the 241 verifier fields from recomputed challenges
+* [BindingReplay.lean](tests/Whiteout/BindingReplay.lean): Replaying the product, batching and fused challenges on the same channel
+* [BindingResponse.lean](tests/Whiteout/BindingResponse.lean): Response equations and three accepted runs with the same setup
+* [BindingSponge.lean](tests/Whiteout/BindingSponge.lean): The Akita verifier's Keccak transcript and Q64 challenge tape
+* [BindingVerifier.lean](tests/Whiteout/BindingVerifier.lean): Registered local verification with a single runChannel and two committed sources
 * [Blake3.lean](tests/Whiteout/Blake3.lean): Output lengths and prefix consistency of the BLAKE3 implementation
 * [BridgeAgreement.lean](tests/Whiteout/BridgeAgreement.lean): Agreement between public verifier responses and the modeled packet check
 * [Canonical.lean](tests/Whiteout/Canonical.lean): Canonical sumcheck messages for a registered create

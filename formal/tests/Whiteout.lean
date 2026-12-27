@@ -1,11 +1,11 @@
 import tests.Meta.AxiomAudit
+import tests.Whiteout.BindingResponse
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
-import tests.Whiteout.LinearResponse
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
@@ -106,6 +106,102 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.weighted_sum private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.z_basis_coeff private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.z_expansion private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.BindingLift.correlation_bound private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.cosine_le private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.decoded_le private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.liftCheck_iff private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.margins_fit private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.margins_iff private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.sign_iff private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingLift.value_bound private_in tests.Whiteout.BindingLift
+#audit_axioms Whiteout.BindingMasked.points private_in tests.Whiteout.BindingMasked
+#audit_axioms Whiteout.BindingMasked.selected private_in tests.Whiteout.BindingMasked
+#audit_axioms Whiteout.BindingOpenings.all_fields private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.authenticated private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.authenticated_fields private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.challenge_eq private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.direct_packet private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.direct_run private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.exists_run private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.inst_eq private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.passed private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.prefix_bound private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.public_check private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.same_setup private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.scan private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingOpenings.shared_start private_in tests.Whiteout.BindingOpenings
+#audit_axioms Whiteout.BindingPCS.Prepared.committed private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.Prepared.digest private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.Prepared.transcript private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.Prepared.unique private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.altered_terminal private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.batch_eq private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.centered private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.centered_signed private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.checked_iff private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.decodeRoot_iff private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.entry_signed private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.extracted private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.lagrange_eq private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.pcs_fields private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.prepared private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.session_injective private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.signed_columns private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.source_unique private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.sources_exist private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPCS.split_claims private_in tests.Whiteout.BindingPCS
+#audit_axioms Whiteout.BindingPrefix.app_eq private_in tests.Whiteout.BindingPrefix
+#audit_axioms Whiteout.BindingPrefix.bound_prefix private_in tests.Whiteout.BindingPrefix
+#audit_axioms Whiteout.BindingPrefix.canonical private_in tests.Whiteout.BindingPrefix
+#audit_axioms Whiteout.BindingPrefix.group_exact private_in tests.Whiteout.BindingPrefix
+#audit_axioms Whiteout.BindingPrefix.key_eq private_in tests.Whiteout.BindingPrefix
+#audit_axioms Whiteout.BindingPrefix.residual_exact private_in tests.Whiteout.BindingPrefix
+#audit_axioms Whiteout.BindingProjection.base3_lt private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.batches_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.bottom_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.chunks private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.coefficient_cases private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.dotProduct_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.flatten_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.limbSum_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.lookup_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.mle_digit private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.mle_step private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.padded_sum private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.pairSum_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.productCoord_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.productCoord_lt private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.projection_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.reduceLimbs_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.reduceProducts_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.select_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.slotSum_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.streamDot_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.streamed_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.upper_eq private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingProjection.weighted_step private_in tests.Whiteout.BindingProjection
+#audit_axioms Whiteout.BindingRecord.consistent private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingRecord.read_fused private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingRecord.read_product private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingRecord.read_tauAux private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingRecord.read_tauPad private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingRecord.read_weights private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingRecord.roundtrip private_in tests.Whiteout.BindingRecord
+#audit_axioms Whiteout.BindingReplay.channel_iff private_in tests.Whiteout.BindingReplay
+#audit_axioms Whiteout.BindingReplay.input_independent private_in tests.Whiteout.BindingReplay
+#audit_axioms Whiteout.BindingReplay.native_replay private_in tests.Whiteout.BindingReplay
+#audit_axioms Whiteout.BindingReplay.specialize private_in tests.Whiteout.BindingReplay
+#audit_axioms Whiteout.BindingResponse.checked private_in tests.Whiteout.BindingResponse
+#audit_axioms Whiteout.BindingResponse.equations_of_replay private_in tests.Whiteout.BindingResponse
+#audit_axioms Whiteout.BindingResponse.registered_execution private_in tests.Whiteout.BindingResponse
+#audit_axioms Whiteout.BindingSponge.after_grind private_in tests.Whiteout.BindingSponge
+#audit_axioms Whiteout.BindingSponge.pool_widths private_in tests.Whiteout.BindingSponge
+#audit_axioms Whiteout.BindingVerifier.captured private_in tests.Whiteout.BindingVerifier
+#audit_axioms Whiteout.BindingVerifier.direct_eq private_in tests.Whiteout.BindingVerifier
+#audit_axioms Whiteout.BindingVerifier.execution_eq private_in tests.Whiteout.BindingVerifier
+#audit_axioms Whiteout.BindingVerifier.packet_iff private_in tests.Whiteout.BindingVerifier
+#audit_axioms Whiteout.BindingVerifier.unique private_in tests.Whiteout.BindingVerifier
+#audit_axioms Whiteout.BindingVerifier.verify_iff private_in tests.Whiteout.BindingVerifier
 #audit_axioms Whiteout.Blake3.hash_size
 #audit_axioms Whiteout.Blake3.xof_prefix
 #audit_axioms Whiteout.Blake3.xof_size

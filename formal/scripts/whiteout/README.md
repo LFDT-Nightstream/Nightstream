@@ -1,6 +1,6 @@
 # Reproduce the Whiteout create checks
 
-The [decision record](../../../paper/decisions/DR-041-whiteout-create.md) lists the guarantees and assumptions. The scripts here use the experimental adapter in the accompanying Whiteout evidence directory. The production verifier never dispatches to it.
+The [create decision](../../../paper/decisions/DR-041-whiteout-create.md) and [replay decision](../../../paper/decisions/DR-042-whiteout-fork.md) list the guarantees and assumptions. The scripts here use the experimental adapter in the accompanying Whiteout evidence directory. The production verifier never dispatches to it.
 
 ## Lean checks
 
@@ -19,6 +19,8 @@ The script audits all declarations in the imported Whiteout modules, replays eac
 | `samples/*.bin` | The public joint proof extracted from a ledger transaction |
 | `samples/*.trace` | The native public key and three ordered runs, two digests, 110 extension-field challenges and 18 public coefficients |
 | `reductions/*.bin` | 241 extension-field values recorded at the two native completion checks. The [capture order](../../tests/Whiteout/Gate.lean) includes the challenges and expected intermediate values. |
+
+[ForkTest.lean](ForkTest.lean) checks the search on all 768 combinations of an accepted original label and four replies over three labels plus rejection. It also checks zero and one rerun, repeated adaptive lookup, both cache overrides and two vectors from Akita’s `challenge_lift.rs`. The replay experiment in the security proof reuses the same prover tape with new challenge replies. Rechecking recorded transactions exercises only the public verifier path.
 
 The first ten packets came from the original experimental verifier. The next three used a Lean check on both paths for application rows. The last three also checked the two completion reductions during verification. Each saved transaction used a fresh capture. The samples are public and contain no clear witness or private pad vector.
 

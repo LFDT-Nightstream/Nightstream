@@ -43,7 +43,8 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-038](DR-038-incremental-memory.md) | Fold computation and memory together | Decided 2026-12-11 | DR-040 changes the boundary digest for independent runs |
 | [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Implemented 2026-12-13. No acceptance recorded |  |
 | [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented 2026-12-14. No acceptance recorded |  |
-| [DR-041](DR-041-whiteout-create.md) | Check Whiteout on one Starstream create | Proposed 2026-12-27. Internal experiment only. | |
+| [DR-041](DR-041-whiteout-create.md) | Check Whiteout on one Starstream create | Proposed 2026-12-27. Internal experiment only. | Amended by DR-042 |
+| [DR-042](DR-042-whiteout-fork.md) | Obtain three Whiteout responses from a prover that emits one packet | Proposed 2026-12-27. Experimental Lean result. | |
 
 Three numbers have no file here:
 

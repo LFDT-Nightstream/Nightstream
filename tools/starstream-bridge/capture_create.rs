@@ -154,15 +154,14 @@ async fn capture_create() {
             )
             .unwrap();
             assert!(instance.last.is_terminal() && !instance.last.trapped);
-            assert_eq!(
-                state_words(instance.initial),
-                run.start
-                    .initial
-                    .iter()
-                    .map(|x| x.get())
-                    .collect::<Vec<_>>()
-                    .as_slice()
-            );
+            let first = &run.steps.first().unwrap().values;
+            let last = &run.steps.last().unwrap().values;
+            let input = &first[circuit.app_in.start as usize..circuit.app_in.end as usize];
+            let output = &last[circuit.app_out.start as usize..circuit.app_out.end as usize];
+            assert_eq!(input, run.start.initial);
+            assert_eq!(words(input), state_words(instance.initial));
+            assert_eq!(words(output), state_words(instance.last));
+            assert_eq!(roots.get(&id), Some(&instance.last.comm_chain));
             lane(&destination.join(i.to_string()), &circuit, &run);
         }
         lane(&destination.join("2"), &template, &execution);

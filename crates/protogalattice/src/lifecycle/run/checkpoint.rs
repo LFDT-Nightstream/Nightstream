@@ -47,7 +47,10 @@ impl<'a> LaneIvc<'a> {
             0
         };
         let own = &pending.own[pending.own_range.clone()];
-        out.words(&pending.fprime).reserve(own.len() * codec::WORD_BYTES + live * codec::RQ_BYTES);
+        out.reserve((pending.fprime.len() + own.len()) * codec::WORD_BYTES + live * codec::RQ_BYTES);
+        for x in &pending.fprime {
+            out.bytes(&x.get().to_le_bytes());
+        }
         for x in own {
             out.bytes(&x.declassify(Reason::Export).get().to_le_bytes());
         }

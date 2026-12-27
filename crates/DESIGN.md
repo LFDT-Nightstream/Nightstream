@@ -690,19 +690,19 @@ The first `push` establishes the ordered WASM roles and programs, followed by
 interleaving. Every append checks all lane capacities, layouts and memory
 operations before advancing any lane. Rejected input leaves the prefix usable.
 An error during folding invalidates the run because some lanes may have advanced.
-`compress` borrows a complete prefix. The caller can push more steps afterward.
+`compress` borrows a complete prefix. The run keeps its witnesses in memory
+during compression so the caller can push more steps afterward.
 
 The [scheduler](pgl-starstream/src/live/prove.rs) counts the folds due on
 each push. The first step of an empty lane leaves a pending assignment.
 Every later step folds the previous assignment, including after a resume.
-The prover handles lanes with no folds first so they do not reserve threads
-while longer lanes fold. In these batches interleaving gets half an equal
-share rounded up and the WASM lanes divide the rest evenly.
+The prover runs lanes with no folds first, in concurrent batches bounded
+by the available CPU threads. These lanes do not use the folding backend.
 
 Each folding lane gets one thread, then the lanes divide the remaining
 threads in proportion to their fold counts. Each batch fits the host's CPU
-budget. A lone lane can use the whole CPU. Scheduling changes execution
-order only. The proof keeps the original lane order.
+budget. A lone lane and compression can use the whole CPU. Scheduling
+changes execution order only. The proof keeps the original lane order.
 
 The verifier chooses the transition when registering trusted templates.
 Native executions carry memory and application state between segments. Each
@@ -714,6 +714,13 @@ transaction and bind both boundaries and its digest. For both public formats,
 [`TransactionVerifier::verify`](pgl-starstream/src/live/verify.rs) checks the
 [transaction rules](pgl-starstream/src/transaction.rs) against the supplied
 statements before verifying one joint proof.
+
+When migrating from `load_sizes`, choose the loader by RAM disclosure.
+`TransactionProver::load` and `TransactionVerifier::load` commit to RAM.
+To preserve the old full-RAM opening, use
+`TransactionCircuits::load_public(...).into_prover()` and
+`TransactionVerifier::load_public`. For histories use `load_history` on
+both the circuits and verifier.
 
 The batch pads every circuit to the widest one, so both sides must load the same
 set of circuits. The prover holds the witnesses of all runs in memory. One
@@ -728,7 +735,8 @@ accumulator, live witness columns and pending fresh assignment. The transaction
 also stores the lane order, claims and history inputs. Neither the setup nor
 worker scheduling is serialized. `TransactionProver::resume` restores the prefix
 with the same registered circuits and setup without replaying prior transactions.
-Native callers still supply the next segment's initial state and RAM.
+Lane timings measure only work since the latest resume. Native callers still
+supply the next segment's initial state and RAM.
 
 The bytes contain private witnesses. The caller must protect confidentiality
 and authenticate storage. The version and checksum catch incompatible formats

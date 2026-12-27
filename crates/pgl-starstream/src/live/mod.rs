@@ -237,15 +237,24 @@ impl<T> Circuits<T> {
 pub struct TransactionCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
 
 impl TransactionCircuits {
-    /// Compile one circuit per distinct WASM geometry and ROM and one for interleaving.
+    /// Compile public traces that disclose the entire terminal RAM of every lane.
+    /// Use `TransactionProver::load` for native executions with committed RAM.
     /// Each template must include its full padded ROM from the trusted program.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
-    pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
+    pub fn load_public(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+    ) -> Result<Self, LiveError> {
         Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::Boundary)
     }
 
-    /// Register one-step application templates for independent transactions in an ordered history.
-    pub fn history(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
+    /// Register one-step templates for an ordered history. Each transaction opens its terminal RAM.
+    pub fn load_history(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+    ) -> Result<Self, LiveError> {
         Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::History)
     }
 
@@ -308,7 +317,7 @@ impl TransactionCircuits {
 }
 
 impl TransactionProver {
-    /// Load the lane F′ package and build joint circuits from the trusted application templates.
+    /// Load the lane F′ package for native executions. Each lane commits to its terminal RAM.
     /// Each template supplies its application's static relation, layout, names and padded ROM.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
     pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
@@ -591,7 +600,7 @@ impl TransactionVerifier {
             ))
     }
 
-    /// Build verifier keys from trusted templates and their exact padded ROM images.
+    /// Build verifier keys for native executions with committed terminal RAM.
     /// This does not commit an Akita prover key.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
     pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
@@ -684,13 +693,11 @@ mod tests {
     }
 
     #[test]
-    fn only_fresh_batches_reserve_a_smaller_interleaving_share() {
-        assert_eq!(lane_threads(12, &[0, 0, 0], true), [5, 5, 2]);
-        assert_eq!(lane_threads(12, &[0, 0, 0], false), [4, 4, 4]);
-        assert_eq!(lane_threads(30, &[15], false), [30]);
-        assert_eq!(lane_threads(30, &[3; 5], true), [6; 5]);
-        assert_eq!(lane_threads(18, &[1, 7], true), [3, 15]);
-        assert_eq!(lane_threads(18, &[7, 1], false), [15, 3]);
+    fn extra_threads_follow_pending_folds() {
+        assert_eq!(lane_threads(30, &[15]), [30]);
+        assert_eq!(lane_threads(30, &[3; 5]), [6; 5]);
+        assert_eq!(lane_threads(18, &[1, 7]), [3, 15]);
+        assert_eq!(lane_threads(18, &[7, 1]), [15, 3]);
     }
 
     #[test]
@@ -699,14 +706,10 @@ mod tests {
             for lanes in 1..=threads {
                 let mut uneven = vec![1; lanes];
                 uneven[lanes - 1] = 64;
-                for folds in [vec![0; lanes], uneven] {
-                    for interleaving in [false, true] {
-                        let counts = lane_threads(threads, &folds, interleaving);
-                        assert_eq!(counts.len(), lanes);
-                        assert!(counts.iter().all(|&n| n > 0));
-                        assert_eq!(counts.iter().sum::<usize>(), threads);
-                    }
-                }
+                let counts = lane_threads(threads, &uneven);
+                assert_eq!(counts.len(), lanes);
+                assert!(counts.iter().all(|&n| n > 0));
+                assert_eq!(counts.iter().sum::<usize>(), threads);
             }
         }
     }

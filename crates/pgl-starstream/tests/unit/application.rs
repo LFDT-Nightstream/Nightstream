@@ -379,6 +379,35 @@ fn execution(rom: [u32; 4]) -> Execution {
 }
 
 #[test]
+#[ignore = "proves a two-step lane against the v1 lane package in release mode"]
+fn a_recomputed_checksum_cannot_make_an_altered_witness_verify() {
+    use sha2::{Digest, Sha256};
+
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let template = relation(&program(ROM, RAM));
+    let prover = TransactionProver::load(&package, &[], &template).unwrap();
+    let execution = execution(ROM);
+    let mut run = prover.start();
+    run.push(&Transaction::new(&[], &execution)).unwrap();
+    let mut saved = run.checkpoint().unwrap();
+    let (body, checksum) = saved.split_last_chunk_mut::<32>().unwrap();
+    let terminal_words = execution.start.initial.len();
+    let ram_commitment_words = 4;
+    let witness_end = body.len() - (terminal_words + ram_commitment_words) * 8;
+    body[witness_end - 8] ^= 1;
+    checksum.copy_from_slice(&Sha256::digest(&*body));
+
+    let resumed = prover.resume(&saved).unwrap();
+    let proof = resumed.compress().unwrap();
+    assert!(matches!(
+        prover
+            .verifier()
+            .verify(&[Statement::new(&[], &execution.start)], &proof),
+        Err(LiveError::Transaction(TransactionReject::Proof(_)))
+    ));
+}
+
+#[test]
 #[ignore = "proves four lanes across different CPU budgets in release mode"]
 fn four_lanes_resume_in_smaller_batches_without_changing_the_proof() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
@@ -595,7 +624,7 @@ fn public_and_committed_memory_openings_do_not_replace_each_other() {
             .ops
             .push(step.ops.iter().map(|&op| op_slot(op).unwrap()).collect());
     }
-    let public = TransactionCircuits::load(&fprime, &[], &relation)
+    let public = TransactionCircuits::load_public(&fprime, &[], &relation)
         .unwrap()
         .into_prover()
         .unwrap();

@@ -93,7 +93,7 @@ fn public_create_proves_and_verifies_one_joint_proof() {
     let (statement, wasm, interleaving) = create();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let templates = [&wasm[0].1];
-    let prover = TransactionCircuits::load(&fprime, &templates, &interleaving)
+    let prover = TransactionCircuits::load_public(&fprime, &templates, &interleaving)
         .unwrap()
         .into_prover()
         .unwrap();
@@ -196,7 +196,7 @@ fn exported_runs_must_use_the_registered_auxiliary_and_operation_columns() {
     }
 
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::load(&fprime, &[], &template)
+    let prover = TransactionCircuits::load_public(&fprime, &[], &template)
         .unwrap()
         .into_prover()
         .unwrap();
@@ -220,7 +220,7 @@ fn exported_runs_must_use_the_registered_auxiliary_and_operation_columns() {
 fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
     let (_, _, good) = create();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::load(&fprime, &[], &good)
+    let prover = TransactionCircuits::load_public(&fprime, &[], &good)
         .unwrap()
         .into_prover()
         .unwrap();
@@ -260,7 +260,7 @@ fn histories_bind_order_ids_and_both_memory_images() {
     );
     il.geometry.n = 1;
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::history(&fprime, &[&wasm[0].1], &il)
+    let prover = TransactionCircuits::load_history(&fprime, &[&wasm[0].1], &il)
         .unwrap()
         .into_prover()
         .unwrap();
@@ -318,6 +318,15 @@ fn histories_bind_order_ids_and_both_memory_images() {
         [0, 1].map(|i| Statement::history(&digests[i], &statement, &wasm_starts[i], &il_start));
     prover.verifier().verify(&first_two, &prefix).unwrap();
     statements(&wasm_starts, &digests, &proof).unwrap();
+    let reordered = [1, 0, 2].map(|i| {
+        Statement::history(
+            &digests[i],
+            &captures[i].statement,
+            &wasm_starts[i],
+            &il_start,
+        )
+    });
+    assert!(prover.verifier().verify(&reordered, &proof).is_err());
     let mut wrong = digests;
     wrong[1][31] ^= 1;
     assert!(statements(&wasm_starts, &wrong, &proof).is_err());

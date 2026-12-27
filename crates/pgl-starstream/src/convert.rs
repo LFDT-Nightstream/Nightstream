@@ -311,7 +311,7 @@ mod tests {
         let no_witness = || run(false, vec![Vec::new(); GEOMETRY.n]);
         let interleaving = no_witness();
         let wasm: Vec<_> = (0..8).map(|i| (Coroutine::Utxo(i), no_witness())).collect();
-        let prover = TransactionCircuits::load(&package, &[&wasm[0].1], &interleaving).unwrap().into_prover().unwrap();
+        let prover = TransactionCircuits::load_public(&package, &[&wasm[0].1], &interleaving).unwrap().into_prover().unwrap();
         assert!(matches!(
             prover.start().push(&Transaction::public(&wasm[..7], &interleaving)),
             Err(LiveError::Input(_))
@@ -335,7 +335,7 @@ mod tests {
                 g.n = n;
                 g.s_max = capacity;
                 for error in [
-                    TransactionCircuits::history(missing, &[&app], &interleaving).err(),
+                    TransactionCircuits::load_history(missing, &[&app], &interleaving).err(),
                     TransactionVerifier::load_history(missing, &[&app], &interleaving).err(),
                 ] {
                     assert!(matches!(error, Some(LiveError::Input("invalid joint run length"))), "{error:?}");

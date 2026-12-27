@@ -349,20 +349,19 @@ impl TransactionProver {
                 input.run.advance(lane, transition, digest)?;
                 continue;
             }
-            std::thread::scope(|scope| {
+            let has_folds = batch[0].2 > 0;
+            if has_folds {
                 let folds: Vec<_> = batch.iter().map(|job| job.2).collect();
-                let interleaving = batch.last().is_some_and(|(lane, _, _)| lane.role.is_none());
-                let threads = lane_threads(cpus.len(), &folds, interleaving);
+                for ((lane, _, _), count) in batch.iter_mut().zip(lane_threads(cpus.len(), &folds))
+                {
+                    lane.ivc.use_cpu(&cpus[count - 1]).map_err(LiveError::Ivc)?;
+                }
+            }
+            std::thread::scope(|scope| {
                 let handles: Vec<_> = batch
                     .iter_mut()
-                    .zip(threads)
-                    .map(|((lane, input, _), count)| {
-                        let cpu = &cpus[count - 1];
-                        scope.spawn(move || {
-                            lane.ivc.use_cpu(cpu).map_err(LiveError::Ivc)?;
-                            input.run.advance(lane, transition, digest)?;
-                            lane.ivc.use_cpu(&self.cpu).map_err(LiveError::Ivc)
-                        })
+                    .map(|(lane, input, _)| {
+                        scope.spawn(move || input.run.advance(lane, transition, digest))
                     })
                     .collect();
                 for handle in handles {
@@ -370,6 +369,11 @@ impl TransactionProver {
                 }
                 Ok::<_, LiveError>(())
             })?;
+            if has_folds {
+                for (lane, _, _) in batch {
+                    lane.ivc.use_cpu(&self.cpu).map_err(LiveError::Ivc)?;
+                }
+            }
         }
         Ok(())
     }
@@ -387,20 +391,11 @@ pub(super) fn new_folds(previous_steps: u32, added_steps: usize) -> usize {
     added_steps - usize::from(previous_steps == 0)
 }
 
-pub(super) fn lane_threads(threads: usize, folds: &[usize], interleaving: bool) -> Vec<usize> {
+pub(super) fn lane_threads(threads: usize, folds: &[usize]) -> Vec<usize> {
     let lanes = folds.len();
     debug_assert!((1..=threads).contains(&lanes));
+    debug_assert!(folds.iter().all(|&count| count > 0));
     let total: usize = folds.iter().sum();
-    if total == 0 {
-        let last = interleaving && lanes > 1;
-        let runs = lanes - usize::from(last);
-        let reserved = if last { threads.div_ceil(2 * lanes) } else { 0 };
-        let available = threads - reserved;
-        return (0..runs)
-            .map(|i| available / runs + usize::from(i < available % runs))
-            .chain(last.then_some(reserved))
-            .collect();
-    }
     let mut cumulative = 0;
     let mut assigned = 0;
     folds

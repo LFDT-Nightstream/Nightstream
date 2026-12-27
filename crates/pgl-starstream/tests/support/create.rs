@@ -141,7 +141,7 @@ pub(super) fn capture() -> CapturedTransaction {
 }
 
 pub(super) fn prover(tx: &CapturedTransaction) -> TransactionProver {
-    let mut prover = TransactionCircuits::history(
+    let mut prover = TransactionCircuits::load_history(
         &Path::new(VECTORS).join("lane_package"),
         &[&tx.wasm[0].1],
         &tx.interleaving,

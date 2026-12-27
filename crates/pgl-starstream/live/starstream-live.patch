@@ -3078,7 +3078,7 @@ index 41f2b8d..7ea801f 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..d215ba2
+index 0000000..0d8be60
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
 @@ -0,0 +1,1174 @@
@@ -3801,7 +3801,7 @@ index 0000000..d215ba2
 +            self.prover = None;
 +            let setup_start = Instant::now();
 +            let (mut wasm, mut interleaving) = self.templates(&images)?;
-+            let circuits = live::TransactionCircuits::load(
++            let circuits = live::TransactionCircuits::load_public(
 +                &self.packages.fprime,
 +                &wasm.values().collect::<Vec<_>>(),
 +                &interleaving,
@@ -4623,7 +4623,7 @@ index 0000000..3c34a2a
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/change.rs b/starstream-proving-runtime/src/prove/pgl/change.rs
 new file mode 100644
-index 0000000..e75935a
+index 0000000..61365df
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/change.rs
 @@ -0,0 +1,217 @@
@@ -4666,7 +4666,7 @@ index 0000000..e75935a
 +        "expected one shared change WASM program"
 +    );
 +    let prover =
-+        live::TransactionCircuits::history(&packages.fprime, &[wasm], &txs[0].interleaving)
++        live::TransactionCircuits::load_history(&packages.fprime, &[wasm], &txs[0].interleaving)
 +            .and_then(live::TransactionCircuits::into_prover)
 +            .map_err(pgl_error)?;
 +    let mut run = prover.start();

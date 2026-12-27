@@ -29,7 +29,7 @@ fn prove(wasm_runs: u32, interleaving_steps: usize) {
     let interleaving = run(&INTERLEAVING_STATE, &states(interleaving_steps), [3, 4]);
     let templates: Vec<_> = wasm.iter().take(1).map(|(_, run)| run).collect();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::load(&fprime, &templates, &interleaving)
+    let prover = TransactionCircuits::load_public(&fprime, &templates, &interleaving)
         .unwrap()
         .into_prover()
         .unwrap();

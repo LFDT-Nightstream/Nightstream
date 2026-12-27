@@ -3,7 +3,12 @@ mod create;
 
 use create::{capture, fixture, prover, start};
 use pgl_starstream::live::{Statement, Transaction};
-use std::{env, fs, path::Path};
+use std::{
+    env, fs,
+    io::{Read, Write},
+    path::Path,
+};
+use zeroize::Zeroizing;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = env::args_os().skip(1).collect::<Vec<_>>();
@@ -28,14 +33,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let proof = run.compress()?;
         prover.verifier().verify(&statements[..2], &proof)?;
         let mut bytes = run.checkpoint()?;
-        use std::io::Write;
-        fs::File::create_new(path)?.write_all(&bytes)?;
+        let mut options = fs::File::options();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        options.open(path)?.write_all(&bytes)?;
         println!("Saved {} bytes after two creates", bytes.len());
         let middle = bytes.len() / 2;
         bytes[middle] ^= 1;
         assert!(prover.resume(&bytes).is_err());
     } else if action == "resume" {
-        let mut run = prover.resume(&fs::read(path)?)?;
+        let mut file = fs::File::open(path)?;
+        let mut bytes = Zeroizing::new(vec![0; usize::try_from(file.metadata()?.len())?]);
+        file.read_exact(&mut bytes)?;
+        let mut run = prover.resume(&bytes)?;
+        drop(bytes);
         run.push(&input)?;
         let proof = run.compress()?;
         prover.verifier().verify(&statements, &proof)?;

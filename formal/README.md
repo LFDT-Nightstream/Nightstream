@@ -3252,6 +3252,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRWalkExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalkExplicit.lean): The ideal scheme's extractor on the honest prover's claim returns the run
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
+`ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/`
+
+* [CloseLaneChecks.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneChecks.lean): The closing lane of the register, check by check
+* [CloseLaneFit.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneFit.lean): The size of the closing lane of the register
+* [CloseLaneInterface.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneInterface.lean): The closing lane in the register of the direct close: what it exposes
+* [CloseLaneRows.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneRows.lean): The closing lane's rows as a lane of the direct close's batch
+* [RowLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/RowLane.lean): A circuit's rows as a lane of a direct batch
+
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
 
 * [ComputedRecursiveUpdate.lean](ProtogaLattice/Proofs/IVC/Scheme/Update/ComputedRecursiveUpdate.lean): Computing the full recursive successor record from its stage and opening
@@ -3994,6 +4002,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CoordinateClaimAxioms.lean](tests/Meta/CoordinateClaimAxioms.lean): Axiom audit for the coordinate claim: the tower, the subfield sum-check and the reduction
 * [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
 * [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
+* [DirectCloseRegisterAxioms.lean](tests/Meta/DirectCloseRegisterAxioms.lean): Axiom audit for the closing lane in the register of the direct close
 * [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions

@@ -635,6 +635,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionRuns.lean](ProtogaLattice/Claims/TwoAccumulator/CompressionRuns.lean): Two-slot IVC, variant R: the compression games as runs, with the oracle sampled
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
 * [DirectClose.lean](ProtogaLattice/Claims/TwoAccumulator/DirectClose.lean): Two-slot IVC, variant R: the direct close, a final proof with no tail certificate and no lattice witness
+* [DirectCloseAccHonest.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseAccHonest.lean): Two-slot IVC, variant R: the honest prover of the direct close past the first refresh
 * [DirectCloseAccSetup.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseAccSetup.lean): Two-slot IVC, variant R: the constructed setup of the direct close past the first refresh
 * [DirectCloseCoin.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCoin.lean): Two-slot IVC, variant R: the compact game of the direct close with drawn positions
 * [DirectCloseCompact.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompact.lean): Two-slot IVC, variant R: the compact compression game of the direct close
@@ -3267,6 +3268,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [AccDecode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccDecode.lean): The register of the direct close with a hash accumulator: what the table decodes to
 * [AccForms.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccForms.lean): Linear forms over `F_{q^4}` on a packed table of cells of `ℤ_q`
+* [AccHonestCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestCells.lean): The honest prover's cells of the register past the first refresh
+* [AccHonestClaim.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestClaim.lean): The honest prover of the register past the first refresh
+* [AccHonestOpens.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestOpens.lean): The honest prover's table past the first refresh has the hypotheses of `accSetup_clears`
+* [AccHonestReads.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestReads.lean): The honest prover's table of the register past the first refresh, cell by cell
+* [AccHonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestRun.lean): The honest run past its first refresh: what its final proof holds
 * [AccLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccLane.lean): The register of the direct close with a hash accumulator: the batch and its binding
 * [AccSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetup.lean): The register of the direct close with a hash accumulator: the setup
 * [AccSetupClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetupClears.lean): The register's completeness with a hash accumulator: a table whose cells open clears the batch
@@ -4027,6 +4033,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
 * [CoordinateClaimAxioms.lean](tests/Meta/CoordinateClaimAxioms.lean): Axiom audit for the coordinate claim: the tower, the subfield sum-check and the reduction
 * [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
+* [DirectCloseAccHonestAxioms.lean](tests/Meta/DirectCloseAccHonestAxioms.lean): Axiom audit for the honest prover of the direct close past the first refresh
 * [DirectCloseAccSetupAxioms.lean](tests/Meta/DirectCloseAccSetupAxioms.lean): Axiom audit for the register and the setup of the direct close past the first refresh
 * [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
 * [DirectCloseHonestAxioms.lean](tests/Meta/DirectCloseHonestAxioms.lean): Axiom audit for the honest prover of the register of the direct close with drawn positions
@@ -4190,6 +4197,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
 * [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
+* [TwoSlotRDirectCloseAccHonest.lean](tests/V1R/TwoSlotRDirectCloseAccHonest.lean): Variant R at its sizes: the setup past the first refresh accepts an accepted claim
 * [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh
 * [TwoSlotRDirectCloseCoin.lean](tests/V1R/TwoSlotRDirectCloseCoin.lean): Variant R at its sizes: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCompact.lean](tests/V1R/TwoSlotRDirectCloseCompact.lean): Variant R at its sizes: the compact compression game of the direct close

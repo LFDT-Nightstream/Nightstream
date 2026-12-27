@@ -16,14 +16,14 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 720 targets in 112 test modules.
-- 693 depend on: choice, Quot.sound, propext.
+- 730 targets in 113 test modules.
+- 703 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 25 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 12 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
-- 31 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 41 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 20 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -137,6 +137,9 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAccHonest)
+- `TwoSlotRDirectCloseAccHonest.RAccAccepted` (tests.V1R.TwoSlotRDirectCloseAccHonest)
+- `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` (tests.V1R.TwoSlotRDirectCloseAccHonest)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseCoin.RDirectCloseCoin` (tests.V1R.TwoSlotRDirectCloseCoin)
 - `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` (tests.V1R.TwoSlotRDirectCloseCoin)
@@ -184,6 +187,8 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRDirectCloseAccHonest.rAccSetup_honest` states `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), hle (LE.le), hfin (LE.le), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Protocols.IVC.Scheme.ValidRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le)`.
+- `TwoSlotRDirectCloseAccHonest.rDirectCloseAccSetupComplete_of` states `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccSetup_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseCoin.rDirectCloseCoin_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoin` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseCoin.rDirectCloseCoinComposed_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
@@ -215,6 +220,7 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotRDirectCloseAccHonest.rAccSetup_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAccSetup.rAccSetup_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAccSetup.rAccSetup_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAccSetup.rAccSetup_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1213,6 +1219,21 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RCommitTight` | `v1RCommitTight` | choice, Quot.sound, propext |  | `ec9d2857fe8b3e4d` | **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are `k` words of `3^16` rows of the fresh tree whose commitments are computed within `k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate tags of the parameter words. |
 | `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
 | `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccSetupComplete` | `v1RDirectCloseAccSetupComplete` | choice, Quot.sound, propext | setup | `0b1f2f9a6005265f` | **The game on the constructed setup past the first refresh accepts what the clear final verifier accepts, with 9 children**: `RDirectCloseAccSetupComplete` at the deployed words and tags, at every shape, on Poseidon2. |
+| `V1RDirectCloseAccSetupCompleteTen` | `v1RDirectCloseAccSetupCompleteTen` | choice, Quot.sound, propext | setup | `82b0022282b39ad3` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupHonest` | `v1RDirectCloseAccSetupHonest` | choice, Quot.sound, propext | setup | `a82c56760321b741` | **The game on the constructed setup past the first refresh accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
+| `V1RDirectCloseAccSetupHonestAt` | `v1RDirectCloseAccSetupHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `4cce852337ba445b` | The statement of `V1RDirectCloseAccSetupHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupHonestTen` | `v1RDirectCloseAccSetupHonestTen` | choice, Quot.sound, propext | setup | `fc3bb6148bc254c9` | **The same with 10 children**, for a block that fits from row 1,392,643 and column 1,465,654. |
+| `V1RDirectCloseAccSetupHonestTenAt` | `v1RDirectCloseAccSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `29db7277f42fe8d5` | The statement of `V1RDirectCloseAccSetupHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupNonVacuous` | `v1RDirectCloseAccSetupNonVacuous` | choice, Quot.sound, propext | setup | `51e06374977b882f` | **The register past the first refresh is cleared, and the game's verifier accepts**: `V1RDirectCloseAccSetupHonest` is not empty. |
+| `V1RDirectCloseAccSetupNonVacuousAt` | `v1RDirectCloseAccSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `6bdeb9568fb46f17` | The statement of `V1RDirectCloseAccSetupNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupNonVacuousTen` | `v1RDirectCloseAccSetupNonVacuousTen` | choice, Quot.sound, propext | setup | `3013008f8eba0002` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupNonVacuousTenAt` | `v1RDirectCloseAccSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `6f0d53e8eb5421d1` | The statement of `V1RDirectCloseAccSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseAccSetup`
 

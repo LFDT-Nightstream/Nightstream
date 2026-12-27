@@ -35,6 +35,19 @@ The probability is over the oracle and the coins as a share, as the library stat
   for the event inside `Q`.
 * `OracleOpeningKnowledge`, `OracleOpeningKnowledge.transfer`: the same under opening
   knowledge for the joint experiment.
+* `Interaction.Restores`: **a run of the state-restoration experiment indexed by the queries
+  asked so far.** `Plays` forgets when a position was named. `Restores` keeps the queries
+  asked before each named position and asks that the position is `Legal` at them, so a
+  position may carry a value that the oracle's query table fixes (the committed oracle read
+  from the query table, ePrint 2016/116).
+* `Restores.plays`, `Restores.prob_unkept`, `Restores.prob_not_le`, `Restores.prob_le_add`:
+  such a run is a run of `restore`; a property that legality gives every counted path holds
+  of the result with probability one; the game's bound with that property; and the
+  composition on one oracle.
+* `Interaction.share_le_add`, `share_le_of_computation`: the same over the oracles, and a
+  share that bounds every computation bounds the experiment.
+* `RestoreKnowledge`, `OracleRestoreKnowledge` and their `transfer`: opening knowledge for
+  runs with legal positions, on one oracle and over the oracles.
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -298,6 +311,156 @@ theorem share_composed_restore [Fintype F] {Ω : Type} [Fintype Ω] [Nonempty Ω
   rw [share, div_le_iff₀ card]
   exact composed_restore ans res I hI G Q queries plays avoids density nonneg Fails clear
 
+/-- **A run of the state-restoration experiment of `g` on the oracle `O`, indexed by the
+queries asked so far.** `Restores O res g Legal pre n log I`: after the queries `pre`, with
+`n` restorations left and the draws `log` answered, the experiment `I` continues the run. A
+query extends `pre`. Each position that the experiment names, for a draw, for a restoration
+that draws nothing, or for the final path, is `Legal` at the queries asked before it. The
+result is the game's result on the final path, through `res`.
+
+Legality at the queries asked so far is what `Plays` cannot say: it lets a position carry a
+value read from the oracle's query table (ePrint 2016/116). -/
+inductive Restores (O : T → F) (res : α → Option β) (g : Game β)
+    (Legal : List (T × F) → Pos g → Prop) :
+    List (T × F) → ℕ → Log β → Interaction T F α → Prop
+  | query {pre : List (T × F)} {n : ℕ} {log : Log β} {t : T} {k : F → Interaction T F α}
+      (h : Restores O res g Legal (pre ++ [(t, O t)]) n log (k (O t))) :
+      Restores O res g Legal pre n log (.query t k)
+  | name {pre : List (T × F)} {log : Log β} {a : α} (p : Pos g) (legal : Legal pre p)
+      (result : res a = walk log g p) : Restores O res g Legal pre 0 log (.done a)
+  | draw {pre : List (T × F)} {n : ℕ} {log : Log β} {C : Type} [Fintype C] [Nonempty C]
+      {bad : Finset C} {after : C → Game β} {next : C → Interaction T F α} (p : Pos g)
+      (legal : Legal pre p) (node : Pos.node g p = .draw C bad after)
+      (h : ∀ c, Restores O res g Legal pre n ((Game.draw C bad after, after c) :: log) (next c)) :
+      Restores O res g Legal pre (n + 1) log (.draw C next)
+  | idle {pre : List (T × F)} {n : ℕ} {log : Log β} {I : Interaction T F α} (p : Pos g)
+      (legal : Legal pre p)
+      (still : ∀ k : Log β → Game (Option β), answer k log (Pos.node g p) = k log)
+      (h : Restores O res g Legal pre n log I) : Restores O res g Legal pre (n + 1) log I
+
+/-- A run with legal positions is a run of the state-restoration experiment. -/
+theorem Restores.plays {O : T → F} {res : α → Option β} {g : Game β}
+    {Legal : List (T × F) → Pos g → Prop} {pre : List (T × F)} {n : ℕ} {log : Log β}
+    {I : Interaction T F α} (run : Restores O res g Legal pre n log I) :
+    Plays O res I (restore g n log) := by
+  induction run with
+  | query h ih => exact .query ih
+  | @name pre log a p legal result =>
+      refine Plays.send (after := fun p => Game.pure (walk log g p)) p ?_
+      rw [← result]
+      exact .done a
+  | @draw pre n log C _ _ bad after next p legal node h ih =>
+      refine Plays.send
+        (after := fun p => answer (fun log' => restore g n log') log (Pos.node g p)) p ?_
+      show Plays O res _ (answer (fun log' => restore g n log') log (Pos.node g p))
+      rw [node]
+      exact .draw ih
+  | @idle pre n log I p legal still h ih =>
+      refine Plays.send
+        (after := fun p => answer (fun log' => restore g n log') log (Pos.node g p)) p ?_
+      show Plays O res _ (answer (fun log' => restore g n log') log (Pos.node g p))
+      rw [still]
+      exact ih
+
+/-- **What legality gives every counted path holds of the result, surely.** If a legal
+position's counted path always ends in a result with `Kept` at the queries asked before it,
+and `Kept` at the final queries is what the event reads, then the result of a run lacks `Kept`
+with probability zero. `Kept` is read at `pre ++ tr`, the queries of the whole run: `kept`
+gives it at the queries before the final path, which is the whole run's, since a result ends
+the experiment. -/
+theorem Restores.prob_unkept {O : T → F} {res : α → Option β} {g : Game β}
+    {Legal : List (T × F) → Pos g → Prop} {pre : List (T × F)} {n : ℕ} {log : Log β}
+    {I : Interaction T F α} (run : Restores O res g Legal pre n log I)
+    (Kept : List (T × F) → β → Prop)
+    (kept : ∀ pre log p b, Legal pre p → walk log g p = some b → Kept pre b) :
+    prob O I (fun tr a => ∃ b, res a = some b ∧ ¬ Kept (pre ++ tr) b) = 0 := by
+  classical
+  induction run with
+  | @query pre n log t k h ih =>
+      simp only [prob]
+      simpa [List.append_assoc] using ih
+  | @name pre log a p legal result =>
+      simp only [prob, List.append_nil]
+      refine ite_eq_right ?_
+      rintro ⟨b, hb, bad⟩
+      exact bad (kept pre log p b legal (result ▸ hb))
+  | @draw pre n log C _ _ bad after next p legal node h ih =>
+      simp only [prob, ih]
+      exact Finset.expect_const Finset.univ_nonempty (0 : ℝ)
+  | idle p legal still h ih => exact ih
+
+/-- **The game's bound for a run with legal positions.** If each path of `g` that avoids the
+bad sets ends in `Q`, each draw of `g` has density at most `ε`, and legality gives every
+counted path `Kept` at the queries asked, then the result of a run with `n` restorations is
+outside `Q`, or lacks `Kept` at the run's queries, with probability at most `n · ε`, on any
+oracle. -/
+theorem Restores.prob_not_le {O : T → F} {res : α → Option β} {g : Game β}
+    {Legal : List (T × F) → Pos g → Prop} {n : ℕ} {I : Interaction T F α}
+    (run : Restores O res g Legal [] n [] I) (Q : β → Prop) (Kept : List (T × F) → β → Prop)
+    {ε : ℝ} (avoids : g.Avoids Q) (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
+    (kept : ∀ pre log p b, Legal pre p → walk log g p = some b → Kept pre b) :
+    prob O I (fun tr a => ¬ ∀ b, res a = some b → Q b ∧ Kept tr b) ≤ n * ε := by
+  classical
+  have game := run.plays.prob_not_le (fun r => ∀ b, r = some b → Q b) (n * ε)
+    (restore_avoids g Q avoids n [] (by simp [Keeps])) (restore_cost g ε density nonneg n [])
+  have sure := run.prob_unkept Kept kept
+  simp only [List.nil_append] at sure
+  refine (prob_mono O I (E' := fun tr a => (¬ ∀ b, res a = some b → Q b) ∨
+    ∃ b, res a = some b ∧ ¬ Kept tr b) fun tr a fails => ?_).trans
+      ((prob_or_le O I _ _).trans (by rw [sure, add_zero]; exact game))
+  by_contra none
+  rw [not_or] at none
+  exact fails fun b hb => ⟨not_not.mp none.1 b hb, not_not.mp fun bad => none.2 ⟨b, hb, bad⟩⟩
+
+/-- **The composition on one oracle.** Under the hypotheses of `Restores.prob_not_le`, any
+event `Fails` of a run has probability at most `n · ε` plus the probability of `Fails` together
+with a result in `Q` that has `Kept` at the run's queries. No oracle is sampled. -/
+theorem Restores.prob_le_add {O : T → F} {res : α → Option β} {g : Game β}
+    {Legal : List (T × F) → Pos g → Prop} {n : ℕ} {I : Interaction T F α}
+    (run : Restores O res g Legal [] n [] I) (Q : β → Prop) (Kept : List (T × F) → β → Prop)
+    {ε : ℝ} (avoids : g.Avoids Q) (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
+    (kept : ∀ pre log p b, Legal pre p → walk log g p = some b → Kept pre b)
+    (Fails : List (T × F) → α → Prop) :
+    prob O I Fails ≤ n * ε +
+      prob O I fun tr a => (∀ b, res a = some b → Q b ∧ Kept tr b) ∧ Fails tr a := by
+  classical
+  refine (prob_mono O I (E' := fun tr a => (¬ ∀ b, res a = some b → Q b ∧ Kept tr b) ∨
+    ((∀ b, res a = some b → Q b ∧ Kept tr b) ∧ Fails tr a)) fun tr a fails => ?_).trans
+      ((prob_or_le O I _ _).trans
+        (add_le_add_left (run.prob_not_le Q Kept avoids density nonneg kept) _))
+  by_cases shown : ∀ b, res a = some b → Q b ∧ Kept tr b
+  · exact Or.inr ⟨shown, fails⟩
+  · exact Or.inl shown
+
+/-- A bound that holds on each oracle with the same constant holds over the oracles. -/
+theorem share_le_add {Ω : Type} [Fintype Ω] [Nonempty Ω] (ans : Ω → T → F)
+    (I : Interaction T F α) (E E' : Ω → List (T × F) → α → Prop) {cost : ℝ}
+    (each : ∀ ω, prob (ans ω) I (E ω) ≤ cost + prob (ans ω) I (E' ω)) :
+    share ans I E ≤ cost + share ans I E' := by
+  have card : (0 : ℝ) < Fintype.card Ω := by exact_mod_cast Fintype.card_pos
+  rw [share, share, div_le_iff₀ card, add_mul, div_mul_cancel₀ _ card.ne']
+  calc ∑ ω, prob (ans ω) I (E ω) ≤ ∑ ω, (cost + prob (ans ω) I (E' ω)) :=
+        Finset.sum_le_sum fun ω _ => each ω
+    _ = cost * Fintype.card Ω + ∑ ω, prob (ans ω) I (E' ω) := by
+        rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
+
+open Classical in
+/-- **A share that bounds every computation bounds the experiment.** If every computation that
+flips no coin and asks at most `n` queries wins on at most a `δ` share of the oracles, an
+experiment of at most `n` queries wins, over the oracle and the coins, with probability at
+most `δ`. It asks nothing of the experiment but its query bound. -/
+theorem share_le_of_computation [Fintype F] {Ω : Type} [Fintype Ω] [Nonempty Ω]
+    (ans : Ω → T → F) (I : Interaction T F α) {n : ℕ} (hI : I.QueryBound n)
+    (Wins : Ω → List (T × F) → α → Prop) {δ : ℝ}
+    (clear : ∀ A : OracleComp T F α, A.QueryBound n →
+      ((univ.filter fun ω => Wins ω (A.trace (ans ω)) (A.run (ans ω))).card : ℝ) ≤
+        δ * Fintype.card Ω) :
+    share ans I Wins ≤ δ := by
+  obtain ⟨A, bound, wins⟩ := exists_computation ans I hI Wins
+  have card : (0 : ℝ) < Fintype.card Ω := by exact_mod_cast Fintype.card_pos
+  rw [share, div_le_iff₀ card]
+  exact wins.trans (by convert clear A bound)
+
 end Interaction
 
 open Interaction in
@@ -329,5 +492,75 @@ theorem OracleOpeningKnowledge.transfer {T F α β : Type} [Fintype F] {Ω : Typ
   obtain ⟨I, bound, plays, simulated⟩ := knowledge real
   exact simulated.trans (add_le_add_left
     (share_composed_restore ans res I bound G Q queries plays avoids density nonneg Fails clear) _)
+
+open Interaction in
+/-- **Opening knowledge on one oracle, for runs with legal positions.** For each real prover
+there is an experiment with ideal openings, of at most `n` queries, that on the oracle `O` is
+a run of the state-restoration experiment of `g` whose named positions are `Legal` at the
+queries asked before them (`Interaction.Restores`), and that has the event `Fails` with at
+least the real prover's probability less `εOpening`. The oracle is fixed and not sampled. -/
+def RestoreKnowledge {T F α β : Type} {Real : Type*} (O : T → F) (res : α → Option β)
+    (g : Game β) (Legal : List (T × F) → Pos g → Prop) (winsOf : Real → ℝ)
+    (Fails : List (T × F) → α → Prop) (n queries : ℕ) (εOpening : ℝ) : Prop :=
+  ∀ real, ∃ I : Interaction T F α, I.QueryBound n ∧
+    Restores O res g Legal [] queries [] I ∧
+      winsOf real ≤ Interaction.prob O I Fails + εOpening
+
+open Interaction in
+/-- Under opening knowledge on one oracle, each real prover has the event with probability at
+most `queries · ε`, plus the probability that some experiment of at most `n` queries has the
+event with a result in `Q` that has `Kept` at its queries, plus `εOpening`. The middle term is
+left as a probability on the fixed oracle: no theorem here bounds it for a fixed oracle. -/
+theorem RestoreKnowledge.transfer {T F α β : Type} {Real : Type*} {O : T → F}
+    {res : α → Option β} {g : Game β} {Legal : List (T × F) → Pos g → Prop}
+    {winsOf : Real → ℝ} {Fails : List (T × F) → α → Prop} {n queries : ℕ} {εOpening ε : ℝ}
+    (knowledge : RestoreKnowledge O res g Legal winsOf Fails n queries εOpening)
+    (Q : β → Prop) (Kept : List (T × F) → β → Prop) (avoids : g.Avoids Q)
+    (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
+    (kept : ∀ pre log p b, Legal pre p → walk log g p = some b → Kept pre b) (real : Real) :
+    ∃ I : Interaction T F α, I.QueryBound n ∧
+      winsOf real ≤ queries * ε +
+        Interaction.prob O I
+          (fun tr a => (∀ b, res a = some b → Q b ∧ Kept tr b) ∧ Fails tr a) + εOpening := by
+  obtain ⟨I, bound, run, simulated⟩ := knowledge real
+  exact ⟨I, bound, simulated.trans
+    (add_le_add_left (run.prob_le_add Q Kept avoids density nonneg kept Fails) _)⟩
+
+open Interaction in
+/-- **Opening knowledge for the joint experiment, for runs with legal positions.** As
+`OracleOpeningKnowledge`, with the run on each oracle `ans ω` a run whose named positions are
+`Legal ω` at the queries asked before them (`Interaction.Restores`). -/
+def OracleRestoreKnowledge {T F α β : Type} {Ω : Type} [Fintype Ω] {Real : Type*}
+    (ans : Ω → T → F) (res : α → Option β) (G : Ω → Game β)
+    (Legal : ∀ ω, List (T × F) → Pos (G ω) → Prop) (winsOf : Real → ℝ)
+    (Fails : Ω → List (T × F) → α → Prop) (n queries : ℕ) (εOpening : ℝ) : Prop :=
+  ∀ real, ∃ I : Interaction T F α, I.QueryBound n ∧
+    (∀ ω, Restores (ans ω) res (G ω) (Legal ω) [] queries [] I) ∧
+    winsOf real ≤ share ans I Fails + εOpening
+
+open Interaction Classical in
+/-- Under opening knowledge for runs with legal positions, each real prover has the event with
+probability at most `queries · ε + δ + εOpening`, where `δ` bounds, for every computation of
+at most `n` queries, the share of the oracles on which its result is in `Q ω`, has `Kept ω` at
+its queries, and has `Fails ω`. The three terms stay apart. -/
+theorem OracleRestoreKnowledge.transfer {T F α β : Type} [Fintype F] {Ω : Type} [Fintype Ω]
+    [Nonempty Ω] {Real : Type*} {ans : Ω → T → F} {res : α → Option β} {G : Ω → Game β}
+    {Legal : ∀ ω, List (T × F) → Pos (G ω) → Prop} {winsOf : Real → ℝ}
+    {Fails : Ω → List (T × F) → α → Prop} {n queries : ℕ} {εOpening ε δ : ℝ}
+    (knowledge : OracleRestoreKnowledge ans res G Legal winsOf Fails n queries εOpening)
+    (Q : Ω → β → Prop) (Kept : Ω → List (T × F) → β → Prop)
+    (avoids : ∀ ω, (G ω).Avoids (Q ω)) (density : ∀ ω, (G ω).DensityLe ε) (nonneg : 0 ≤ ε)
+    (kept : ∀ ω pre log p b, Legal ω pre p → walk log (G ω) p = some b → Kept ω pre b)
+    (clear : ∀ A : OracleComp T F α, A.QueryBound n →
+      ((univ.filter fun ω => (∀ b, res (A.run (ans ω)) = some b →
+          Q ω b ∧ Kept ω (A.trace (ans ω)) b) ∧
+        Fails ω (A.trace (ans ω)) (A.run (ans ω))).card : ℝ) ≤ δ * Fintype.card Ω)
+    (real : Real) : winsOf real ≤ queries * ε + δ + εOpening := by
+  obtain ⟨I, bound, runs, simulated⟩ := knowledge real
+  refine simulated.trans (add_le_add_left ((share_le_add ans I Fails
+    (fun ω tr a => (∀ b, res a = some b → Q ω b ∧ Kept ω tr b) ∧ Fails ω tr a)
+    fun ω => (runs ω).prob_le_add (Q ω) (Kept ω) (avoids ω) (density ω) nonneg (kept ω)
+      (Fails ω)).trans (add_le_add_right
+        (share_le_of_computation ans I bound _ fun A hA => by convert clear A hA) _)) _)
 
 end ProtogaLattice.Compression.Game

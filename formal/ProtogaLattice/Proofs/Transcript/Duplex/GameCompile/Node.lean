@@ -378,8 +378,11 @@ theorem replay :
   | pure b =>
     intro cod' st proof pre T a hplay hrun
     simp only [compiledRun] at hrun ⊢
-    obtain rfl : b = a := Option.some.inj hrun
-    exact ⟨[], st, by simp only [List.append_nil, OracleComp.trace]; exact hplay⟩
+    have result : (if proof = [] then some b else none) = some a := hrun
+    split at result
+    · obtain rfl : b = a := Option.some.inj result
+      exact ⟨[], st, by simp only [List.append_nil, OracleComp.trace]; exact hplay⟩
+    · cases result
   | recv M next ih =>
     rintro ⟨len, enc, cods⟩ st proof pre T a hplay hrun
     simp only [compiledRun] at hrun ⊢

@@ -25,7 +25,8 @@ sponge (`Spec.Transcript.Duplex.Model`). The theorem is `Game.compiled_le_restor
   restoration experiment cannot redraw one and keep the other; a game with such draws is compiled
   after merging them into one draw.
 * `compiledRun`: the verifier from a sponge state. At a message it parses the next elements of the
-  proof and absorbs them; at a draw it squeezes and decodes.
+  proof and absorbs them; at a draw it squeezes and decodes; at a leaf it rejects a proof with
+  elements left over.
 * `compiledVerify`, `CompiledFails`: the verifier from the tag, its calls forward queries of the
   permutation, and the event that it accepts an adversary's proof with a result in `E`.
 * `Codec.callsFrom`, `Codec.calls`: the verifier's permutation calls on the longest path.
@@ -75,10 +76,10 @@ variable {F : Type} [Add F] [Zero F] {r c : ℕ}
 open Classical in
 /-- The compiled verifier from the sponge state `st` on the rest of the proof. At a message it
 takes the next `len` elements, rejects unless they encode a message, and absorbs them. At a draw
-it squeezes `len` elements and decodes them. -/
+it squeezes `len` elements and decodes them. At a leaf it rejects unless the proof is used up. -/
 noncomputable def compiledRun :
     (g : Game α) → Codec F g → DState F r c → List F → BlockComp F r c (Option α)
-  | pure a, _, _, _ => .pure (some a)
+  | pure a, _, _, proof => .pure (if proof = [] then some a else none)
   | recv _M next, ⟨len, enc, cods⟩, st, proof =>
     if h : ∃ m, List.ofFn (enc.1 m) = proof.take len then
       (Duplex.absorb st (proof.take len)).bind fun st' =>

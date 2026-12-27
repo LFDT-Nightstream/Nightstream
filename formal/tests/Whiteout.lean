@@ -448,6 +448,20 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.LinearRows.split_dense private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.LinearRows.split_rows private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.LinearRows.z_origin private_in tests.Whiteout.LinearRows
+#audit_axioms Whiteout.LinearStream.aux_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.aux_setup_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.chain_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.emit_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.encode_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.localAux_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.localZ_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.outer_add private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.scanned_dense private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.streamAux_eq private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.streamZ_eq private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.stream_answers_iff private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.stream_error private_in tests.Whiteout.LinearStream
+#audit_axioms Whiteout.LinearStream.stream_matches private_in tests.Whiteout.LinearStream
 #audit_axioms Whiteout.Native.ClaimForm.decoded
 #audit_axioms Whiteout.Native.ClaimForm.mul_decode
 #audit_axioms Whiteout.Native.ClaimForm.plus_decode

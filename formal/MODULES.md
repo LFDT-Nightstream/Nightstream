@@ -3212,6 +3212,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [LinearPad.lean](tests/Whiteout/LinearPad.lean): Contraction of native pad columns, slots and lanes
 * [LinearResponse.lean](tests/Whiteout/LinearResponse.lean): Supplying both authenticated linear fields to the response proof
 * [LinearRows.lean](tests/Whiteout/LinearRows.lean): Separating the eight gadget planes from the shared matrix rows
+* [LinearStream.lean](tests/Whiteout/LinearStream.lean): The tiled verifier against dense forward columns from the same coefficient stream
 * [LinearTensor.lean](tests/Whiteout/LinearTensor.lean): Contracting the two padded Whiteout columns at independent points
 * [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
 * [NativeBatch.lean](tests/Whiteout/NativeBatch.lean): Constant coefficient of the aggregated native quadratic

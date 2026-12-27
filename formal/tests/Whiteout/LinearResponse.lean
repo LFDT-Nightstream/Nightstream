@@ -1,4 +1,4 @@
-import tests.Whiteout.LinearEvaluation
+import tests.Whiteout.LinearStream
 
 /-! # Supplying both authenticated linear fields to the response proof -/
 
@@ -29,6 +29,10 @@ run_cmd do
   let ns := Lean.mkPrivateNameCore `tests.Whiteout.LinearEvaluation `Whiteout.LinearEvaluation
   Lean.Elab.Command.modifyScope fun s => { s with openDecls := .simple ns [] :: s.openDecls }
 
+run_cmd do
+  let ns := Lean.mkPrivateNameCore `tests.Whiteout.LinearStream `Whiteout.LinearStream
+  Lean.Elab.Command.modifyScope fun s => { s with openDecls := .simple ns [] :: s.openDecls }
+
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.RoK
 open ProtogaLattice.Compression.Game ProtogaLattice.Protocols.IVC
 open Whiteout.Forking
@@ -43,7 +47,7 @@ private def Computed (x : Instance) (eta : Chunk 15) (p : Chunk 21) (out : E × 
 private theorem computed_eq {x : Instance} {eta : Chunk 15} {p : Chunk 21} {out : E × E}
     (h : Computed x eta p out) : out = dense x eta p p := by
   rcases h with ⟨stream,key,rfl⟩ | rfl | ⟨answers,ok,rfl⟩
-  · exact scanned_eq x eta p p stream key
+  · exact (scanned_dense stream x eta p p).trans (stream_matches stream x eta p p key)
   · exact optimized_eq x eta p p
   · exact (answers_iff x eta p p answers).mpr ok
 

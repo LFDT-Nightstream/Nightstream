@@ -32,6 +32,7 @@ at the positions of the clear decider's sponge, are not read.
 * `accSetup_honest_clears`: the same at each draw of the game.
 * `coinClaim_relaxed`: the claim with the honest paths at any elements has the relaxed final
   predicate there.
+* `routedClaim_coinClaim`: that claim is as its slots read it when the claim's steps are.
 * `accSetup_complete`: **completeness.** The game of `accSetup` accepts with probability 1,
   on a transcript whose clear claim is `routedClaim` of `coinClaim` at the drawn elements,
   whose declared words are the codewords, and that has `DirectCloseRelaxed` and
@@ -629,6 +630,23 @@ theorem coinClaim_relaxed (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj mapped)
         exact spotAcceptsAt_coinOpen (Z := (𝐑).steps kind) (D := Ds kind) hleaves
           ⟨roots kind _ opening' some, rfl, (spot kind _ opening' some).2.2.2⟩ (l kind)
+
+/-- **The claim with the honest openings is already as its slots read it** when each pending
+step and the last step of the claim is. -/
+theorem routedClaim_coinClaim {rt : ℕ}
+    (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4) (l : CircuitKind → List (ZMod Q))
+    (claim : (𝐑).DirectCloseClaim Ds)
+    (fixed : ∀ p, claim.proof = some p →
+      (∀ kind, (p.close.pending kind).map routedStep = p.close.pending kind) ∧
+        routedStep p.close.last = p.close.last) :
+    routedClaim G Ms lays words Z S hold (coinClaim G Ms lays words Z S hold O l claim) =
+      coinClaim G Ms lays words Z S hold O l claim := by
+  refine routedClaim_eq G Ms lays words Z S hold _ fun placed held => ?_
+  obtain ⟨n, z0, zn, proof⟩ := claim
+  rcases proof with _ | p
+  · cases held
+  · obtain rfl := Option.some.inj held
+    exact fixed p rfl
 
 /-- The word that the honest first message declares under a root is the codeword of the
 message in the first table. -/

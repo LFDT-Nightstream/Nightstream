@@ -24,6 +24,12 @@ hidden part has its table as its clear part.
   verifier's view with the verdict: the accepted result of the closing check, or the bit of
   the opening argument.
 * `CommitProtocol.IdealAccepts`, `CommitProtocol.RealAccepts`: the two verifiers accept.
+* `Committed`, `Committed.protocol`, `Committed.real`, `Committed.idealAt`: **a protocol whose
+  first message holds the committed table**, its committed game, and its ideal game after the
+  first message for a candidate table.
+* `CommitProtocol.ClearAfter`, `Committed.InShape`: **the shape of ePrint 2026/1983,
+  Definition 10.16 and Theorem 10.45**: one commitment, in the first message, and after it
+  every message is its own clear part and the ideal check is a test with no move.
 -/
 
 namespace ProtogaLattice.Compression
@@ -74,6 +80,57 @@ def IdealAccepts (y : V × Option A) : Prop :=
 def RealAccepts (y : V × Bool) : Prop :=
   y.2 = true
 
+/-- Every message is its own clear part, and the ideal check is a test with no move. So the
+node of the ideal game that a public transcript reaches is a function of the transcript and
+the tables sent before this protocol (ePrint 2026/1983, Definition 10.16: the maps of the
+definition read nothing else). -/
+def ClearAfter : {Ts Cs : Type} → CommitProtocol Key V A Ts Cs → Prop
+  | _, _, close _ check _ => ∀ ts, ∃ r, check ts = Game.pure r
+  | _, _, draw _ _ next => ∀ c, ClearAfter (next c)
+  | _, _, send _ _ _ clear _ next =>
+      (∀ ts, Function.Injective (clear ts)) ∧ ∀ x, ClearAfter (next x)
+
 end CommitProtocol
+
+/-- **A protocol whose first message holds the committed table.** The table is in `M`, its
+clear part in `X` and its commitment in `Com`. The rest is a `CommitProtocol` from that
+table, chosen by the clear part. -/
+structure Committed (Key V A : Type) where
+  M : Type
+  X : Type
+  Com : Type
+  [nonemptyM : Nonempty M]
+  [nonemptyX : Nonempty X]
+  [nonemptyCom : Nonempty Com]
+  clear : M → X
+  commit : Key → M → Com
+  rest : X → CommitProtocol Key V A (Unit × M) (Unit × Com)
+
+attribute [instance] Committed.nonemptyM Committed.nonemptyX Committed.nonemptyCom
+
+namespace Committed
+
+variable {Key V A : Type} (S : Committed Key V A)
+
+/-- The protocol as a `CommitProtocol` from no table. -/
+def protocol : CommitProtocol Key V A Unit Unit :=
+  .send S.M S.X S.Com (fun _ => S.clear) S.commit S.rest
+
+/-- **The committed game**: the first message, then the rest with the opening argument last.
+It is `S.protocol.real key ()`. -/
+def real (key : Key) : Game (V × Bool) :=
+  .recv (S.X × S.Com) fun m => (S.rest m.1).real key ((), m.2)
+
+/-- **The ideal game after the first message** with the clear part `x`, for the candidate
+table `m`. -/
+def idealAt (x : S.X) (m : S.M) : Game (V × Option A) :=
+  (S.rest x).ideal ((), m)
+
+/-- **The protocol is in the published shape**: after the first message every message is its
+own clear part and the ideal check is a test with no move. -/
+def InShape : Prop :=
+  ∀ x, (S.rest x).ClearAfter
+
+end Committed
 
 end ProtogaLattice.Compression

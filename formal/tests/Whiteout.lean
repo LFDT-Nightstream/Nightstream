@@ -2,10 +2,11 @@ import tests.Meta.AxiomAudit
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
-import tests.Whiteout.ForkProcedure
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
+import tests.Whiteout.NativeBase
+import tests.Whiteout.NativeWeights
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 
@@ -258,6 +259,17 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.LinearOpening.opened_of_valid
 #audit_axioms Whiteout.LinearOpening.valid_iff
 #audit_axioms Whiteout.LinearOpening.valid_of_opened
+#audit_axioms Whiteout.Native.baseMap_injective
+#audit_axioms Whiteout.Native.base_smul
+#audit_axioms Whiteout.Native.cancelled_bound
+#audit_axioms Whiteout.Native.cf_baseMap
+#audit_axioms Whiteout.Native.cf_project
+#audit_axioms Whiteout.Native.cf_zero_of_project
+#audit_axioms Whiteout.Native.combine_bound
+#audit_axioms Whiteout.Native.combine_step
+#audit_axioms Whiteout.Native.coord_mul private_in tests.Whiteout.NativeBase
+#audit_axioms Whiteout.Native.project_ext
+#audit_axioms Whiteout.Native.weight_bit
 #audit_axioms Whiteout.OpenDraw.length
 #audit_axioms Whiteout.Opening.decode_iff
 #audit_axioms Whiteout.Opening.framing private_in tests.Whiteout.Opening

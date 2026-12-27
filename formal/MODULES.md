@@ -3201,6 +3201,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Labels.lean](tests/Whiteout/Labels.lean): Adaptive residue labels in the transport sampler
 * [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
 * [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
+* [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
+* [NativeWeights.lean](tests/Whiteout/NativeWeights.lean): Squarefree aggregation labels for the native residual relation
 * [Online.lean](tests/Whiteout/Online.lean): Dependence of canonical messages on earlier rounds
 * [OnlineMask.lean](tests/Whiteout/OnlineMask.lean): Causality and correctness of the masked issuance schedule
 * [Opening.lean](tests/Whiteout/Opening.lean): Parsing and framing the Akita opening

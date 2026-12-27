@@ -140,7 +140,7 @@ theorem directTransfer_reads
 
 /-- **The eight hypotheses of `OpenSecurity.two_slot_direct_close_transfer` hold together at
 the deployed v1 instance of variant R** with nine children, for every base list and every block
-that fits from row 1,374,051, with the one error `rStepError` for the compiled steps of all
+that fits from row 120,278, with the one error `rStepError` for the compiled steps of all
 seeds. The first seven are those of `OpenSecurity.two_slot_recursion_transfer` on the same
 family `v1Instance`, which `V1RTransferPremises` proves, and the eighth is that each decider of
 `v1Deciders` opens at least 134 positions. It says that the hypotheses of the open proposition
@@ -174,7 +174,7 @@ theorem v1RDirectCloseTransferPremises : V1RDirectCloseTransferPremises := by
 
 /-- **What the open proposition of the direct close buys at the deployed instance: exactly
 `V1RDirectCloseDeployedKnowledgeSoundStatement`.** For every base list, every block that fits
-from row 1,374,051, every encoding of claims, bound on the steps, pair of machine profiles and
+from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and
 error,
 `OpenSecurity.two_slot_direct_close_transfer` at the deployed v1 instance of variant R with
 nine children and the deciders `v1Deciders` holds if and only if

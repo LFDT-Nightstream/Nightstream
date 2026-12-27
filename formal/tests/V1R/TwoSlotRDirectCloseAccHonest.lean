@@ -485,7 +485,7 @@ theorem v1RDirectCloseAccSetupNonVacuousAt (params : List ℕ) (seed : List UInt
 /-- **The game on the constructed setup past the first refresh accepts the honest prover of a
 run, with 9 children, on Poseidon2.** The step circuits are the deployed ones of
 `V1RDirectCloseComplete`. Take any base list and seed, at the deployed words and tags, a block
-that fits with its spans from row 1,374,051 and column 1,445,848, a run on the schedule of `1 ≤ n <
+that fits with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n <
 q` steps and a shape of the register that hosts an accumulator: `oneAccumulatorShape` for `n ≤
 4290`, `bothAccumulatorsShape` for every `n`. For the claim with the final proof `rProveDirectAt` of
 the run (`AccAcceptsRun`):
@@ -582,8 +582,8 @@ theorem v1RDirectCloseAccSetupNonVacuousTenAt (params : List ℕ) (seed : List U
       chainApp.block.fields words rStepFits_chain.1 lat _ ω ωs run (length ▸ short) s hosted
       (fun one => length ▸ early one)
 
-/-- **The same with 10 children**, for a block that fits from row 1,392,643 and column
-1,465,654. -/
+/-- **The same with 10 children**, for a block that fits from row 120,278 and column
+126,071. -/
 def V1RDirectCloseAccSetupHonestTen : Prop :=
   AtDeployed V1RDirectCloseAccSetupHonestTenAt
 

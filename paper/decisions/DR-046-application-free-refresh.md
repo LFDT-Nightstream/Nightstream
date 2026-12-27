@@ -81,7 +81,7 @@ All in `formal/`. The audited list is `formal/STATUS.md`.
 - **The step circuits.** `kindBlock_valid_iff`, `rstep_sound`, `rstep_complete`, `idealStep_sound`, `idealStep_complete`, with each kind's block.
 - **The scheme.** Completeness for runs on the schedule, the honest extraction, and the direct close with its register, at the declarations that DR-041, DR-044 and DR-045 name. Their run hypotheses are now `ScheduledRun`.
 - **The fit.** `shapes_fit_light` for the two measured shapes and the joint one; `ShapeFits.rStepFits` turns the numbers into `RStepFits` for every block with those dimensions whose `lane` columns hold `−1`, `0` or `1`.
-- **Non-vacuity.** For every `n < q` the reference block has a run on the schedule of `n` steps that the deployed final verifier accepts (`V1RCompleteNonVacuous`). For `n ≥ 66` that run holds a rest (`restCount_r`).
+- **Non-vacuity.** For every `n < q` the reference block has a run on the schedule of `n` steps that the deployed final verifier accepts (`V1RCompleteNonVacuous`). For `n ≥ 66` that run holds a rest (`restCount_r`). At the ideal scheme's v1 instance, `V1RIdealApplicationSound` bounds the share of the permutations on which the verifier accepts a claim whose extraction is not the application's run of exactly `n − restCount 64 base n` steps, and `V1RIdealApplicationNonVacuous` gives a valid run of 66 steps of the reference application whose run on the schedule holds a rest and whose honest claim the ideal final verifier accepts on every permutation.
 
 ## What is not measured or proved
 
@@ -89,4 +89,6 @@ All in `formal/`. The audited list is `formal/STATUS.md`.
 2. **The `lane` columns.** `ShapeFits.rStepFits` asks that every own column on a `lane` span holds `−1`, `0` or `1` in every valid witness. That is a property of the real blocks, and Lean has no model of them.
 3. **Run time.** No rest step has been timed.
 4. **Rust.** The prover and the circuits in Rust do not implement the rest block.
-5. **The lattice fold.** As DR-045 says, under the direct close nothing that the final verifier accepts depends on the lattice commitment. This record does not change that.
+5. **The older count.** `refreshCount cap kind i` counts each kind's refresh folds and bounds the exported certificates. No theorem relates it to `restCount`.
+6. **Ten children and the direct close at v1.** The application's run is stated at the v1 instance for the ideal scheme with nine children alone. With ten children, and for the direct close, it is stated at the scheme level (`variant_r_ideal_application_sound`, `direct_close_ideal_application_sound`) and not at the instance.
+7. **The lattice fold.** As DR-045 says, under the direct close nothing that the final verifier accepts depends on the lattice commitment. This record does not change that.

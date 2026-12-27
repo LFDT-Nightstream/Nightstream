@@ -595,7 +595,7 @@ theorem v1RDirectCloseAnchoredExtractionAt (params : List ℕ) (seed : List UInt
 
 /-- **The extraction half for a run past its first refresh, over a uniform permutation, with 9
 children.** At the deployed words and tags and the ideal step circuits of
-`V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`:
+`V1RDirectCloseSound`, for a block whose rows from row 120,278 end within `2^26`:
 `RDirectCloseAnchoredExtractionFor` at the ideal layouts.
 
 With `V1RDirectCloseAccSetupAnchored` it splits the bound for the setup past the first
@@ -632,7 +632,7 @@ theorem v1RDirectCloseAnchoredExtractionTenAt (params : List ℕ) (seed : List U
         (TwoSlotRIdealTen.rIdeal_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind)
       (rIdealStep_ranged 10 ten_children params seed circuits B T lays words)
 
-/-- **The same with 10 children**, for a block whose rows from row 332,901 end within
+/-- **The same with 10 children**, for a block whose rows from row 120,278 end within
 `2^26`. -/
 def V1RDirectCloseAnchoredExtractionTen : Prop :=
   AtDeployed V1RDirectCloseAnchoredExtractionTenAt
@@ -738,7 +738,7 @@ theorem v1RDirectCloseAccSetup_nonempty (base : List ℕ)
 open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame in
 /-- **The deployed step circuits with the game with drawn positions on the constructed setup,
 under two named hypotheses**, for a run past its first refresh. At the deployed v1 instance
-with nine children, a block that fits from row 1,374,051, an encoding of clear claims, a bound
+with nine children, a block that fits from row 120,278, an encoding of clear claims, a bound
 on the steps, two machine profiles and an error `εTransfer`, assume
 
 * the open proposition `OpenSecurity.two_slot_direct_close_transfer` at the deployed instance

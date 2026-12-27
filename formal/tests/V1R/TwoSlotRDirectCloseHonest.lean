@@ -419,7 +419,7 @@ theorem v1RDirectCloseSetupHonestAt (params : List ℕ) (seed : List UInt8) (T :
 /-- **The game on the constructed setup accepts the honest prover of a run before its first
 refresh, with 9 children, on Poseidon2.** The step circuits are the deployed ones of
 `V1RDirectCloseComplete`. Take any base list and seed, at the deployed words and tags, a block
-that fits with its spans from row 1,374,051 and column 1,445,848, a run on the schedule of `n ≥ 1`
+that fits with its spans from row 120,278 and column 126,071, a run on the schedule of `n ≥ 1`
 steps and a shape of the register with at least `n − 1` places a kind: `oneStepShape` for one step,
 `sevenStepShape` up to 7 steps, `beforeRefreshShape` and `bothKindsShape` up to 65 steps. For the
 claim with the final proof `rProveDirectAt` of the run (`RegisterAcceptsRun`):
@@ -466,8 +466,8 @@ theorem v1RDirectCloseSetupHonestTenAt (params : List ℕ) (seed : List UInt8) (
       (rDeployed_refresh_ten params seed circuits B T).1 rRestFits_ten.1 spans fits
       lat z0 ω ωs valid s early
 
-/-- **The same with 10 children**, for a block that fits from row 1,392,643 and column
-1,465,654. -/
+/-- **The same with 10 children**, for a block that fits from row 120,278 and column
+126,071. -/
 def V1RDirectCloseSetupHonestTen : Prop :=
   AtDeployed V1RDirectCloseSetupHonestTenAt
 

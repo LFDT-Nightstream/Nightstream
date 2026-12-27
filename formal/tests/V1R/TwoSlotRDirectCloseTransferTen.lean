@@ -9,7 +9,7 @@ Decision record: `paper/decisions/DR-044-direct-close.md`.
 `tests/V1R/TwoSlotRDirectCloseTransfer.lean` proves that the eight hypotheses of
 `OpenSecurity.two_slot_direct_close_transfer` hold together for the deployed v1 instance with
 nine children. This module proves the same for ten children, the other supported count, for
-every block that fits from row 1,392,643.
+every block that fits from row 120,278.
 
 It does not prove the open proposition, and no theorem derives a statement of another kind from
 it.
@@ -148,7 +148,7 @@ theorem directTransfer_reads_ten
 
 /-- **The eight hypotheses of `OpenSecurity.two_slot_direct_close_transfer` hold together at
 the deployed v1 instance of variant R** with ten children, for every base list and every block
-that fits from row 1,392,643, with the one error `rStepError` for the compiled steps of all
+that fits from row 120,278, with the one error `rStepError` for the compiled steps of all
 seeds. The first seven are those of `OpenSecurity.two_slot_recursion_transfer` on the same
 family `v1InstanceTen`, and the eighth is that each decider of `v1Deciders` opens at least 134
 positions. It says that the hypotheses of the open proposition
@@ -189,7 +189,7 @@ theorem v1RDirectCloseTransferPremisesTen : V1RDirectCloseTransferPremisesTen :=
 
 /-- **What the open proposition of the direct close buys at the deployed instance: exactly
 `V1RDirectCloseDeployedKnowledgeSoundStatementTen`.** For every base list, every block that fits
-from row 1,392,643, every encoding of claims, bound on the steps, pair of machine profiles and
+from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and
 error,
 `OpenSecurity.two_slot_direct_close_transfer` at the deployed v1 instance of variant R with
 ten children and the deciders `v1Deciders` holds if and only if

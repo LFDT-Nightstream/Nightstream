@@ -158,7 +158,7 @@ theorem v1RCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
 key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
 `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a
 certificate on Poseidon2. Take any base list and seed, at the deployed words and tags (`rWords`,
-`rCertTags`), and a block that fits with its spans from row 1,374,051 and column 1,445,848.
+`rCertTags`), and a block that fits with its spans from row 120,278 and column 126,071.
 
 * For every run on the schedule of fewer than `q` steps, the deployed final verifier on Poseidon2
   accepts the honest prover's claim. The honest prover's certificates are those of the compiled

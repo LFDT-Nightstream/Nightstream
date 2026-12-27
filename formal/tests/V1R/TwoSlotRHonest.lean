@@ -520,8 +520,8 @@ theorem v1RIdealExplicitNonVacuousAt (params : List ℕ) (seed : List UInt8) (T 
       rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RIdealCompleteExplicit` hold together and its conclusion is not empty.**
-The reference block fits the ideal circuits on its `field` spans from row 314,309 and column
-330,810. For every base list, seed, circuits and lane words, at the deployed words and tags
+The reference block fits the ideal circuits on its `field` spans from row 120,278 and column
+126,071. For every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`), every function `O` on the sponge's states, so every permutation, and every
 `n ≤ 65 · 2^49`, there are an initial state and witnesses of a run on the schedule of `n` steps such
 that, for every choice of lattice layouts,
@@ -568,7 +568,7 @@ theorem v1RCompleteExplicitNonVacuousAt (params : List ℕ) (seed : List UInt8) 
       rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RCompleteExplicit` hold together and its conclusion is not empty.** The
-reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every
+reference block fits on its `field` spans from row 120,278 and column 126,071, and for every
 base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
 and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps
 whose claim with the final proof `rProve`, on every choice of lattice layouts, the deployed final

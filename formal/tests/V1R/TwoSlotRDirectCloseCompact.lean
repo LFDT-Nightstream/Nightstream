@@ -225,7 +225,7 @@ open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame in
 a setup that is not constructed.** The second conclusion is for a setup `S` of the compact
 game, whose field `binds` no theorem proves at the deployed layout, so the setup is a third
 hypothesis. At the deployed v1 instance with nine children, a block that fits from row
-1,374,051, an encoding of clear claims, a bound on the steps, two machine profiles and an error
+120,278, an encoding of clear claims, a bound on the steps, two machine profiles and an error
 `εTransfer`, assume
 
 * the open proposition `OpenSecurity.two_slot_direct_close_transfer` at the deployed instance

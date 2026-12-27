@@ -308,7 +308,7 @@ theorem v1RDirectCloseAccEveryAt (params : List ℕ) (seed : List UInt8) (T : V1
 
 /-- **Every prover past the first refresh, with the terms on Poseidon2 named, with 9
 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`,
-the setup `rAccSetup` at those circuits' side gadgets, and a block whose rows from row 314,309
+the setup `rAccSetup` at those circuits' side gadgets, and a block whose rows from row 120,278
 end within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts.
 
 For any state-restoration prover of the game without the list with at most `n` restorations,
@@ -347,7 +347,7 @@ theorem v1RDirectCloseAccEveryTenAt (params : List ℕ) (seed : List UInt8) (T :
       (by omega) kind)
     (rIdealStep_ranged 10 ten_children params seed circuits B T lays words) s
 
-/-- **The same with 10 children**, for a block whose rows from row 332,901 end within
+/-- **The same with 10 children**, for a block whose rows from row 120,278 end within
 `2^26`. -/
 def V1RDirectCloseAccEveryTen : Prop :=
   AtDeployed V1RDirectCloseAccEveryTenAt
@@ -545,7 +545,7 @@ theorem v1RDirectCloseAccEveryHonestAt (params : List ℕ) (seed : List UInt8) (
 /-- **The bound for every prover and an honest prover that the game accepts, at one experiment
 and one instance, with 9 children.** At the deployed words and tags, the ideal step circuits
 of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, a block that
-fits the ideal circuits with its spans from row 314,309 and column 330,810, a valid run of
+fits the ideal circuits with its spans from row 120,278 and column 330,810, a valid run of
 `1 ≤ n < q` steps, a shape of the register that hosts the run's accumulators and a bound that
 is at least each kind's number of refresh folds:
 

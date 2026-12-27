@@ -512,7 +512,7 @@ exported certificates, checks that their statements open the kind's export diges
 each of at most `bound kind` of them on the permutation `σ`.
 
 Take any base list, seed and lane layouts, at the deployed words and tags (`rWords`,
-`rCertTags`), and a block whose rows from row 314,309 end within `2^26`. For every adversary of
+`rCertTags`), and a block whose rows from row 120,278 end within `2^26`. For every adversary of
 at most `n ≤ 2^64` forward and backward queries to `σ` and every bound of at most `2^49`
 exported certificates a kind:
 
@@ -594,7 +594,7 @@ theorem v1RDirectCloseIdealCompleteAt (params : List ℕ) (seed : List UInt8) (T
 function, on every function on the sponge's states**, so on every permutation. The instance is
 that of `V1RDirectCloseSound`. Take any base list and seed, at the deployed words and tags
 (`rWords`, `rCertTags`), and a block that fits the ideal circuits with its spans from row
-314,309 and column 330,810. For every run on the schedule of fewer than `q` steps and every function
+120,278 and column 126,071. For every run on the schedule of fewer than `q` steps and every function
 `O`, the ideal direct close accepts on `O` the claim with the final proof `rProveDirectIdealAt` of
 the run and the certificates `rDirectExportsAt`, at every bound that is at least each kind's number
 of refresh folds among the run's `n − 1` folds, and the prover hands exactly that many certificates
@@ -642,7 +642,7 @@ theorem v1RDirectCloseCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1
 Poseidon2, for the honest prover as a function.** The step circuits are the deployed ones of
 `V1RCompleteExplicit`, whose refresh circuit verifies its certificate. Take any base list and
 seed, at the deployed words and tags (`rWords`, `rCertTags`), and a block that fits with its
-spans from row 1,374,051 and column 1,445,848. For every run on the schedule of fewer than `q`
+spans from row 120,278 and column 126,071. For every run on the schedule of fewer than `q`
 steps, the clear final verifier of the direct close `DirectCloseAccepts` accepts on Poseidon2 the
 claim with the final proof `rProveDirectAt` of the run.
 
@@ -698,8 +698,8 @@ theorem v1RDirectCloseIdealNonVacuousAt (params : List ℕ) (seed : List UInt8) 
       rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RDirectCloseIdealComplete` hold together and its conclusion is not
-empty.** The reference block fits the ideal circuits on its `field` spans from row 314,309 and
-column 330,810. For every base list, seed, circuits and lane words, at the deployed words and
+empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and
+column 126,071. For every base list, seed, circuits and lane words, at the deployed words and
 tags (`rWords`, `rCertTags`), every function `O` on the sponge's states, so every permutation,
 and every `n ≤ 65 · 2^49`, there are an initial state and witnesses of a run on the schedule of `n`
 steps such that, for every choice of lattice layouts,
@@ -749,7 +749,7 @@ theorem v1RDirectCloseNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : 
       rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RDirectCloseComplete` hold together and its conclusion is not
-empty.** The reference block fits on its `field` spans from row 1,374,051 and column 1,445,848,
+empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071,
 and for every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a run on
 the schedule of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of

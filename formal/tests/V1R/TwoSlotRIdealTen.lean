@@ -25,9 +25,10 @@ the compiled steps and the export bounds, not the number of children, so the bou
 
 * `rIdeal_refresh_ten`: the ideal refresh circuit with 10 children ends at column 350,607 with
   332,893 rows.
-* `rIdealTen_growth`: the first block row and column with 10 children, 332,901 and 350,616, and
-  their distance from those with 9 children.
-* `rIdealLaysTen`, `rStepFits_chain.1`: the span layouts, and the reference block fits.
+* `rIdealTen_growth`: the refresh circuit's first block row and column with 10 children,
+  332,901 and 350,616, and their distance from those with 9 children.
+* `rIdealLaysTen`, `rIdealRestFits_ten`: the span layouts, and the refresh circuit holds the
+  rest block.
 * `V1RIdealSoundTen`: **knowledge soundness of the ideal scheme of variant R with 10 children,
   at most a `2^-54` share of the permutations**, with no hypothesis on a step circuit.
 * `V1RIdealCompleteTen`: **the ideal final verifier accepts the honest prover on every function
@@ -75,8 +76,8 @@ theorem rIdeal_refresh_ten (params : List ℕ) (seed : List UInt8)
   idealRefresh_end_ten (rTwoSlot 10 params seed circuits B) rColumns rfl ten_children cap_lt rfl
     rfl rfl _
 
-/-- **The first block row and column of the ideal circuits with 10 children are 332,901 and
-350,616**: the 8 link rows and the refresh circuit's 332,893 rows, and the constant's column,
+/-- **The first block row and column of the ideal refresh circuit with 10 children are 332,901
+and 350,616**: the 8 link rows and the refresh circuit's 332,893 rows, and the constant's column,
 the 8 public ones and the refresh circuit's 350,607. They are 18,592 rows and 19,806 columns
 past those with 9 children, 314,309 and 330,810, the growth of the deployed circuits. -/
 theorem rIdealTen_growth :
@@ -156,7 +157,7 @@ their statements open the kind's export digest, and checks each of at most `boun
 and the tail certificate on the permutation `σ`.
 
 Take any base list, seed and lane layouts, at the deployed words and tags (`rWords`, `rCertTags`),
-and a block whose rows from row 332,901 end within `2^26`. For every adversary of at most `n ≤ 2^64`
+and a block whose rows from row 120,278 end within `2^26`. For every adversary of at most `n ≤ 2^64`
 forward and backward queries to `σ` and every bound of at most `2^49` exported certificates a kind:
 
 * the permutations `σ` on which the verifier accepts the adversary's claim and the extractor, on
@@ -241,7 +242,7 @@ theorem v1RIdealCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
 /-- **The ideal final verifier of variant R with 10 children accepts the honest prover on every
 function on the sponge's states**, so on every permutation. Take any base list and seed, at the
 deployed words and tags (`rWords`, `rCertTags`), and a block that fits the ideal circuits with its
-spans from row 332,901 and column 350,616. For every run on the schedule of fewer than `q` steps and
+spans from row 120,278 and column 126,071. For every run on the schedule of fewer than `q` steps and
 every function `O`, the ideal final verifier accepts on `O` the honest prover's claim with its
 certificates, at every bound that is at least each kind's number of refresh folds among the run's `n
 − 1` folds.
@@ -294,8 +295,8 @@ theorem v1RIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : V1T
   exact ⟨_, ωs, hlen, hrun, h⟩
 
 /-- **The hypotheses of `V1RIdealSoundTen` hold together and its acceptance event is not empty.**
-The reference block fits the ideal circuits on its `field` spans from row 332,901 and column
-350,616, and for every base list, seed, circuits and lane words, at the deployed words and tags
+The reference block fits the ideal circuits on its `field` spans from row 120,278 and column
+126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the
 ideal final verifier of variant R with 10 children accepts on `σ`, at the bound of `2^49` exported
 certificates a kind, the claim of the honest prover of `V1RIdealCompleteTen` for a run on the

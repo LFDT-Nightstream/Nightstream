@@ -116,10 +116,12 @@ The deployed refresh circuit computes Poseidon2, and the clear verifier reads no
 
 Proved, with no hypothesis beyond those stated (`#audit_axioms` reports `propext`, `Classical.choice` and `Quot.sound` alone):
 
+A run on the schedule holds one rest witness at each refresh step, which runs no step of the application (DR-046). `direct_close_ideal_application_sound` and `direct_close_complete_application` restate the soundness and completeness below for the application's own run, of exactly n − `restCount` cap n steps.
+
 | Claim (`Claims/TwoAccumulator/DirectClose.lean`) | Statement |
 |---|---|
-| `direct_close_ideal_knowledge_sound` | The share of the permutations on which the ideal direct close accepts and the extractor returns neither a valid run nor a collision of a fixed sponge is at most `directError` at the adversary's and the verifier's queries |
-| `direct_close_ideal_history_sound` | With a bound `ε` on the share with a collision, at most `directError + ε` with no valid run |
+| `direct_close_ideal_knowledge_sound` | The share of the permutations on which the ideal direct close accepts and the extractor returns neither a run on the schedule nor a collision of a fixed sponge is at most `directError` at the adversary's and the verifier's queries |
+| `direct_close_ideal_history_sound` | With a bound `ε` on the share with a collision, at most `directError + ε` with no run on the schedule |
 | `direct_close_ideal_accepts_iff` | The ideal verifier accepts exactly when the clear one does and the certificates are within the bound, verify and open the export digests |
 | `direct_close_complete_explicit`, `direct_close_ideal_complete_explicit` | Both verifiers accept the honest prover as a function |
 | `direct_close_accepts_iff_verifier` | The clear verifier is the counted computation |

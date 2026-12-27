@@ -156,7 +156,7 @@ theorem transfer_reads (claim : ∀ seed, Encoding (Claim (𝐑 seed).types
 
 /-- **The seven hypotheses of `OpenSecurity.two_slot_recursion_transfer` hold together at the
 deployed v1 instance of variant R** with nine children, for every base list and every block
-that fits from row 1,374,051, with the one error `rStepError` for the compiled steps of all
+that fits from row 120,278, with the one error `rStepError` for the compiled steps of all
 seeds. The family is `v1Instance`: the instance of the other v1 targets, keyed by its seed. This
 says that the hypotheses of the open proposition are met by the deployed instance. It does not
 prove the proposition, and no theorem assumes the proposition. -/
@@ -194,7 +194,7 @@ theorem v1RTransferPremises : V1RTransferPremises := by
 
 
 /-- **What the open proposition buys at the deployed instance: exactly
-`V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 1,374,051,
+`V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 120,278,
 every encoding of claims, bound on the steps, pair of machine profiles and error,
 `OpenSecurity.two_slot_recursion_transfer` at the deployed v1 instance of variant R with nine
 children holds if and only if `V1RDeployedKnowledgeSound` does. From left to right the seven

@@ -22,10 +22,10 @@ calls and the deciders' witnesses do not read the number of children.
 
 * `rDeployed_refresh_ten`: the deployed refresh circuit with 10 children ends at column
   1,465,645 with 1,392,635 rows.
-* `rTen_growth`: the first block row and column with 10 children, 1,392,643 and 1,465,654, and
-  their distance from those with 9 children.
-* `rLaysTen`, `rStepFits_chain_ten`: the span layouts, and the reference block fits, taking
-  939,031 of the key's `2^20` ring elements.
+* `rTen_growth`: the refresh circuit's first block row and column with 10 children, 1,392,643
+  and 1,465,654, and their distance from those with 9 children.
+* `rLaysTen`, `rRestFits_ten`: the span layouts, and the refresh circuit holds the rest block,
+  taking 938,934 of the key's `2^20` ring elements.
 * `RDeployedSoundTen`, `RDeployedCompleteTen`: **with 10 children, each kind's deployed step
   circuit is sound and complete for its layout**, for every block that fits.
 * `V1RCompleteTen`: **completeness of deployed variant R with 10 children on Poseidon2**, with
@@ -72,8 +72,8 @@ theorem rDeployed_refresh_ten (params : List ℕ) (seed : List UInt8)
   rRefresh_end_ten (rTwoSlot 10 params seed circuits B) rColumns rfl ten_children cap_lt rfl rfl
     rfl (rCompiled_rSizes rBaseSystem T) _ _ Nat.one_pos (by norm_num)
 
-/-- **The first block row and column of the deployed circuits with 10 children are 1,392,643 and
-1,465,654**: the 8 link rows and the refresh circuit's 1,392,635 rows, and the constant's
+/-- **The first block row and column of the deployed refresh circuit with 10 children are
+1,392,643 and 1,465,654**: the 8 link rows and the refresh circuit's 1,392,635 rows, and the constant's
 column, the 8 public ones and the refresh circuit's 1,465,645. They are 18,592 rows and 19,806
 columns past those with 9 children, 1,374,051 and 1,445,848, and the light kind's first block
 column is 126,071 at both counts. -/
@@ -116,7 +116,7 @@ theorem rDeployedSoundTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
       (rDeployed_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind
 
 /-- **Both deployed step circuits of variant R with 10 children are sound for their layouts**,
-under any lane layouts, for every block whose rows from row 1,392,643 end within `2^26`
+under any lane layouts, for every block whose rows from row 120,278 end within `2^26`
 (`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a
 kind's CCS reads as an input and output that the circuit binds, with an iteration `i` such that
 `i + 1 < q`. Past the base step, `0 < i`, the schedule selects the circuit's kind and a refresh
@@ -157,7 +157,7 @@ theorem rDeployedCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Ta
 
 /-- **Both deployed step circuits of variant R with 10 children are complete for their
 layouts**, on the span layouts `rLaysTen`, for every block that fits with its spans from row
-1,392,643 and column 1,465,654: every input and output that a kind's circuit binds, with an
+120,278 and column 126,071: every input and output that a kind's circuit binds, with an
 iteration `i` such that `i + 1 < q`, at the base step or at a step whose fold the schedule
 selects with the circuit's kind, and for a refresh circuit past the base step with an exported
 statement that has a certificate that the compiled verifier accepts on Poseidon2
@@ -204,7 +204,7 @@ theorem v1RCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
 key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of
 `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a
 certificate on Poseidon2. Take any base list and seed, at the deployed words and tags (`rWords`,
-`rCertTags`), and a block that fits with its spans from row 1,392,643 and column 1,465,654.
+`rCertTags`), and a block that fits with its spans from row 120,278 and column 126,071.
 
 * For every run on the schedule of fewer than `q` steps, the deployed final verifier on Poseidon2
   accepts the honest prover's claim. The honest prover's certificates are those of the compiled
@@ -277,7 +277,7 @@ the certificates' permutation:
   statements open the kind's export digest in the last running instance. This unfolds the two
   verifiers' definitions: it holds with any function in the place of Poseidon2 and for any step
   circuits (`VariantR.idealAccepts_withExports_iff`);
-* for a block that fits from row 1,392,643 and column 1,465,654, it accepts the honest prover's
+* for a block that fits from row 120,278 and column 126,071, it accepts the honest prover's
   claim of every run on the schedule of fewer than `q` steps with the honest certificates, at every
   bound that is at least each kind's number of refresh folds among the run's `n − 1` folds.
 
@@ -327,7 +327,7 @@ theorem v1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : 
   exact ⟨_, ωs, hlen, hrun, h⟩
 
 /-- **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The
-reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
+reference block fits on its `field` spans from row 120,278 and column 126,071, and for every
 base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
 and every `n < q`, the deployed final verifier of variant R with 10 children accepts on Poseidon2
 the claim of the honest prover of `V1RCompleteTen` for a run on the schedule of `n` steps, which the

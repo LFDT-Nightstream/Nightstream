@@ -152,7 +152,7 @@ theorem v1RDirectCloseComposedAt (params : List ℕ) (seed : List UInt8) (T : V1
 /-- **The direct close's compression game composed with the ideal direct close, in one
 experiment over the permutation and the coins, with 9 children.** At the deployed words and
 tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row
-314,309 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. The term
+120,278 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. The term
 `queries / 2^119` is the game's, `rDirectError` below `2^−54` is the ideal direct close's at the
 experiment's queries, and `εAkita` is the opening's.
 
@@ -184,7 +184,7 @@ theorem v1RDirectCloseComposedTenAt (params : List ℕ) (seed : List UInt8) (T :
       (rIdeal_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind)
     (rIdealStep_ranged 10 ten_children params seed circuits B T lays words)
 
-/-- **The same with 10 children**, for a block whose rows from row 332,901 end within
+/-- **The same with 10 children**, for a block whose rows from row 120,278 end within
 `2^26`. -/
 def V1RDirectCloseComposedTen : Prop :=
   AtDeployed V1RDirectCloseComposedTenAt

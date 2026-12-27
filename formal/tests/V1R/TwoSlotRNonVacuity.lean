@@ -141,7 +141,7 @@ theorem v1RCompleteNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1T
   exact ⟨_, ωs, hlen, hrun, h⟩
 
 /-- **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The reference
-block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every base list,
+block fits on its `field` spans from row 120,278 and column 126,071, and for every base list,
 seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n
 < q`, the deployed final verifier of variant R with 9 children accepts on Poseidon2 the claim of the
 honest prover of `V1RComplete` for a run on the schedule of `n` steps, which the statement names

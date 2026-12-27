@@ -655,7 +655,7 @@ theorem v1RDirectCloseSetupComposedTenAt (params : List ℕ) (seed : List UInt8)
 
 /-- **The composed bound on the constructed setup, with 10 children**: the bound of
 `V1RDirectCloseCoinComposedTen` with the setup `rRegisterSetup` on every permutation, at every
-shape, for the event `CoinExtractionFails` and a block whose rows from row 332,901 end
+shape, for the event `CoinExtractionFails` and a block whose rows from row 120,278 end
 within `2^26`. As
 `V1RDirectCloseSetupComposed`, it is an experiment over a uniform permutation and the coins for
 the ideal step circuits, and not a statement on the fixed Poseidon2. -/
@@ -668,7 +668,7 @@ theorem v1RDirectCloseSetupComposedTen : V1RDirectCloseSetupComposedTen := fun _
 open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame in
 /-- **The deployed step circuits with the game with drawn positions on the constructed setup,
 under two named hypotheses**, for a run with no hash accumulator. At the deployed v1 instance
-with nine children, a block that fits from row 1,374,051, an encoding of clear claims, a bound
+with nine children, a block that fits from row 120,278, an encoding of clear claims, a bound
 on the steps, two machine profiles and an error `εTransfer`, assume
 
 * the open proposition `OpenSecurity.two_slot_direct_close_transfer` at the deployed instance
@@ -732,7 +732,7 @@ theorem v1RDirectCloseSetupDeployed : V1RDirectCloseSetupDeployed := by
 
 open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame in
 /-- **The same with 10 children**, at the deployed v1 instance with ten children
-(`v1InstanceTen`, `v1SchemeTen`) and a block that fits from row 1,392,643: under the open
+(`v1InstanceTen`, `v1SchemeTen`) and a block that fits from row 120,278: under the open
 proposition `OpenSecurity.two_slot_direct_close_transfer` at that instance with the error
 `εTransfer`, `V1RDirectCloseDeployedKnowledgeSoundStatementTen` holds at `εTransfer`, and
 under `OpeningKnowledge` for the game of `rRegisterSetup` with 10 children on Poseidon2 with

@@ -11,8 +11,10 @@ Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (var
 (`Params.TwoSlot.fits_ten`). Each `def … : Prop` states one claim, and the `theorem` after it
 proves it from the theorems of those files at any number of children.
 
-What the tenth child changes is the first block row and column: 1,392,643 and 1,465,654 for the
-deployed circuits and 332,901 and 350,616 for the ideal ones. The certificates are those of
+What the tenth child changes is the refresh circuit, which holds the rest block from row
+1,392,643 and column 1,465,654 in the deployed scheme and from row 332,901 and column 350,616
+in the ideal one. The application's block is in the light circuit, from row 120,278 and column
+126,071 at both counts. The certificates are those of
 `rCompiled`, whose sizes do not read the number of children, so the honest adversary's
 6,644,395,846,137 queries, its one exported certificate over 66 steps and the bound below
 `2^-54` are those with 9 children.
@@ -81,8 +83,8 @@ theorem v1RCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T : V1
 
 /-- **Completeness of deployed variant R with 10 children on Poseidon2, for the honest prover as a
 function.** The instance is that of `V1RCompleteTen`. Take any base list and seed, at the deployed
-words and tags (`rWords`, `rCertTags`), and a block that fits with its spans from row 1,392,643 and
-column 1,465,654. For every run on the schedule of fewer than `q` steps, the deployed final verifier
+words and tags (`rWords`, `rCertTags`), and a block that fits with its spans from row 120,278 and
+column 126,071. For every run on the schedule of fewer than `q` steps, the deployed final verifier
 on Poseidon2 accepts the claim with the final proof `rProveAt` of the run.
 
 `rProveAt` picks no certificate and no witness column among those that exist: each certificate
@@ -130,8 +132,8 @@ theorem v1RIdealCompleteExplicitTenAt (params : List ℕ) (seed : List UInt8) (T
 /-- **The ideal final verifier of variant R with 10 children accepts the honest prover as a
 function, on every function on the sponge's states**, so on every permutation. The instance is that
 of `V1RIdealCompleteTen`. Take any base list and seed, at the deployed words and tags (`rWords`,
-`rCertTags`), and a block that fits the ideal circuits with its spans from row 332,901 and column
-350,616. For every run on the schedule of fewer than `q` steps and every function `O`, the ideal
+`rCertTags`), and a block that fits the ideal circuits with its spans from row 120,278 and column
+126,071. For every run on the schedule of fewer than `q` steps and every function `O`, the ideal
 final verifier accepts on `O` the claim with the final proof `rProveIdealAt` of the run, at every
 bound that is at least each kind's number of refresh folds among the run's `n − 1` folds.
 
@@ -178,8 +180,8 @@ theorem v1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) 
       rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RIdealCompleteExplicitTen` hold together and its conclusion is not
-empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
-column 350,616. For every base list, seed, circuits and lane words, at the deployed words and tags
+empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and
+column 126,071. For every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`), every function `O` on the sponge's states, so every permutation, and every
 `n ≤ 65 · 2^49`, there are an initial state and witnesses of a run on the schedule of `n` steps such
 that, for every choice of lattice layouts,
@@ -226,7 +228,7 @@ theorem v1RCompleteExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt
       (rDeployed_refresh_ten params seed circuits chainApp.block T).1 rRestFits_ten.1 rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RCompleteExplicitTen` hold together and its conclusion is not empty.**
-The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
+The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every
 base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
 and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps
 whose claim with the final proof `rProveAt`, on every choice of lattice layouts, the deployed final

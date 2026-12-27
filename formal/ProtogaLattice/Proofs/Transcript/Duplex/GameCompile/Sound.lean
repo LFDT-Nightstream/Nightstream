@@ -1,0 +1,240 @@
+import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Simulate
+import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Lazy
+import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
+
+/-!
+# The compiled game is as sound as its state-restoration experiment
+
+Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1.
+
+Chiesa and Orrù, "A Fiat-Shamir Transformation From Duplex Sponges" (ePrint 2025/536),
+Theorem 5.1: the soundness error of the compiled argument against an adversary of `Q`
+permutation queries is at most the state-restoration soundness error of the interactive argument
+and a term for the collisions of the sponge. This module proves that statement for a
+`Compression.Game` compiled as in `Spec.Transcript.Duplex.GameCompile`, as a count of
+permutations.
+
+* `Game.compiled_le_restore`: for a game with a spaced codec, the share of the permutations on
+  which a `Q`-query adversary makes the compiled verifier accept with a result in `E` is at most
+  `permSlack` times the probability that one strategy wins the state-restoration experiment of
+  `Q` and the verifier's calls restorations, and the capacity collisions of that many queries.
+* `Game.compiled_le_density`: with `Game.restore_sound`, for a game whose paths off the bad sets
+  end in `P` and whose bad sets have density at most `ε`, the share with a result outside `P` is
+  at most `permSlack · N · ε` and the collisions.
+
+The proof counts in two parts. On the permutations with a capacity collision the existing bound
+`capCollision_le` applies. On the others, `card_win_le_potential` compares the permutation with
+independent uniform answers, for the simulator of `GameCompile.Simulate` and the potential
+`pendValue`.
+-/
+
+namespace ProtogaLattice.Compression.Game
+
+open Finset Equiv
+open scoped BigOperators
+open ProtogaLattice.RoK PermQuery
+
+variable {α : Type} {F : Type}
+
+theorem Codec.finiteRecv [Finite F] : ∀ (g : Game α), Codec F g → FiniteRecv g
+  | pure _, _ => trivial
+  | draw _C _bad next, ⟨_, _, cods⟩ => fun c => finiteRecv (next c) (cods c)
+  | recv _M next, ⟨_, enc, cods⟩ =>
+    ⟨Codec.finite_recv enc, fun m => finiteRecv (next m) (cods m)⟩
+
+theorem permSlack_eq_slackFrom (S N : ℕ) : permSlack S N = slackFrom S 0 N := by
+  simp [permSlack, slackFrom]
+
+theorem permSlack_nonneg (S N : ℕ) : 0 ≤ permSlack S N :=
+  prod_nonneg fun _ _ => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+
+section Sound
+
+variable [AddCommGroup F] [Fintype F] [DecidableEq F] {r c : ℕ} {g : Game α} {cod : Codec F g}
+  {tag : Fin c → F} {roots : Finset (Fin c → F)}
+
+/-- A transcript plays on `σ` to the result of the run, which is in `E`, with calls among the
+pairs. -/
+def Wins (g : Game α) (cod : Codec F g) (tag : Fin c → F) (E : α → Prop) (res : Option α)
+    (h : List (Block F r c × Block F r c)) (σ : Perm (Block F r c)) : Prop :=
+  ∃ a, res = some a ∧ E a ∧ ∃ (tr : List (Item F)) (st : DState F r c)
+    (T : List (Block F r c × Block F r c)),
+    play g cod tag σ tr = some (⟨Game.pure a, ()⟩, st, T) ∧ ∀ e ∈ T, e ∈ h
+
+omit [Fintype F] [DecidableEq F] in
+/-- Where the compiled verifier accepts the adversary's proof with a result in `E`, a transcript
+plays to that result with calls among the pairs that the run revealed. -/
+theorem wins_of_compiledFails {E : α → Prop}
+    {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {σ : Perm (Block F r c)}
+    (fails : CompiledFails g tag cod E A σ) :
+    Wins g cod tag E ((A.bind fun proof => compiledVerify g tag cod proof).run (PermQuery.answer σ))
+      (known [] ((A.bind fun proof => compiledVerify g tag cod proof).trace (PermQuery.answer σ))) σ := by
+  obtain ⟨a, hrun, inE⟩ := fails
+  have accepted : (compiledRun g cod (Duplex.init tag) (A.run (PermQuery.answer σ))).run σ = some a := by
+    rw [compiledVerify, OracleComp.run_mapQuery] at hrun
+    exact hrun
+  obtain ⟨tr, st, hplay⟩ := replay g cod (Duplex.init tag) (A.run (PermQuery.answer σ)) [] [] a
+    (play_nil g cod tag σ) accepted
+  refine ⟨a, by rw [OracleComp.run_bind]; exact hrun, inE, tr, st, _, hplay, fun e he => ?_⟩
+  rw [mem_known]
+  refine Or.inr ⟨(Sum.inl e.1, e.2), ?_, rfl⟩
+  rw [OracleComp.trace_bind, compiledVerify, OracleComp.trace_mapQuery]
+  exact List.mem_append_right _ (List.mem_map.mpr ⟨e, he, rfl⟩)
+
+/-- **The simulator's step at a fresh query.** For each answer whose capacity is not known it
+keeps the invariant, and the value after it, averaged over a uniform answer, is at most the value
+with one more query. -/
+theorem simulate_fresh (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) (hr : 0 < r)
+    (E : α → Prop) (h : List (Block F r c × Block F r c)) (x : Log α × List (Pending α F r c))
+    (t : PermQuery (Block F r c)) (n : ℕ) (inv : Inv g cod tag roots h x)
+    (unknown : ¬ Known h t) :
+    ∃ upd : Block F r c → Log α × List (Pending α F r c),
+      (∀ u, u ∉ capEsc roots h t → (∃ σ : Perm (Block F r c), Agrees σ (reveal t u :: h)) →
+        Inv g cod tag roots (reveal t u :: h) (upd u)) ∧
+      𝔼 u, (if u ∈ capEsc roots h t then 0 else pendValue g E n (upd u).2 (upd u).1) ≤
+        pendValue g E (n + 1) x.2 x.1 := by
+  refine ⟨simulate g cod tag h x t, fun u hu consistent => ?_, ?_⟩
+  · have hc : u.2 ∉ knownCaps roots h t := fun mem => hu (by simp [capEsc, mem])
+    cases t with
+    | inl y => exact inv.forward htag spaced hr unknown hc consistent
+    | inr y => exact inv.backward htag hc consistent
+  · have dropped : 𝔼 u, (if u ∈ capEsc roots h t then 0
+          else pendValue g E n (simulate g cod tag h x t u).2 (simulate g cod tag h x t u).1) ≤
+        𝔼 u, pendValue g E n (simulate g cod tag h x t u).2 (simulate g cod tag h x t u).1 :=
+      expect_le_expect fun u _ => by
+        split
+        · exact pendValue_nonneg g E n _ _
+        · exact le_rfl
+    refine dropped.trans ?_
+    cases t with
+    | inl y => exact expect_simulate_le htag spaced hr E n inv unknown
+    | inr y =>
+      simp only [simulate]
+      rw [Fintype.expect_const]
+      exact pendValue_le_succ g E n x.2 x.1
+
+open Classical in
+/-- **The compile theorem** (Chiesa and Orrù, ePrint 2025/536, Theorem 5.1, for a
+`Compression.Game`). Let `cod` be a spaced codec of `g`, the rate be positive and `tag` be among
+the roots. For an adversary of at most `Q` permutation queries, with `N = Q + calls g cod r` at
+most `|F|^r` and `2 ≤ |F|^c`, some strategy of the state-restoration experiment of `g` with `N`
+restorations satisfies: the share of the permutations on which the compiled verifier accepts the
+adversary's proof with a result in `E` is at most `permSlack` times the probability that the
+strategy ends on a counted path with a result in `E`, plus the capacity collisions
+`(N² + #roots · N)/(|F|^c − 1)`. -/
+theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+    (hr : 0 < r) (htag : tag ∈ roots) (E : α → Prop)
+    {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
+    (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
+    (hC : 2 ≤ Fintype.card F ^ c) :
+    ∃ st : Strategy (Option α),
+      (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ) /
+          (Fintype.card (Block F r c)).factorial ≤
+        permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
+            prob st (restore g (Q + calls g cod r) []) (fun res => ∃ a, res = some a ∧ E a) +
+          ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
+            (Q + calls g cod r) : ℚ) : ℝ) := by
+  refine ⟨best fun res => ∃ a, res = some a ∧ E a, ?_⟩
+  rw [prob_best_restore (Codec.finiteRecv g cod) E]
+  generalize hNdef : Q + calls g cod r = N at hN ⊢
+  have hB : (A.bind fun proof => compiledVerify g tag cod proof).QueryBound N := by
+    rw [← hNdef]
+    exact hA.bind (OracleComp.Ensures.of_forall (fun _ => trivial) A) fun proof (_ : True) =>
+      compiledVerify_queryBound g tag cod proof
+  have cardR : Fintype.card (Fin r → F) = Fintype.card F ^ r := by simp
+  have cardC : Fintype.card (Fin c → F) = Fintype.card F ^ c := by simp
+  have cardS : Fintype.card (Block F r c) = Fintype.card F ^ r * Fintype.card F ^ c := by
+    rw [Fintype.card_prod, cardR, cardC]
+  have room : #(dom ([] : List (Block F r c × Block F r c))) + N ≤
+      Fintype.card (Block F r c) := by
+    rw [cardS]
+    simp only [dom, List.map_nil, List.toFinset_nil, card_empty, Nat.zero_add]
+    exact hN.trans (Nat.le_mul_of_pos_right _ (by omega))
+  have won := card_win_le_potential (capEsc roots) (Inv g cod tag roots)
+    (fun n x => pendValue g E n x.2 x.1) (Wins g cod tag E)
+    (fun n x => pendValue_nonneg g E n x.2 x.1) (fun n x => pendValue_le_succ g E n x.2 x.1)
+    (fun h x p inv known => inv.again known)
+    (fun h x t n inv unknown _ => simulate_fresh htag spaced hr E h x t n inv unknown)
+    (fun h x n b σ inv hσ wins => by
+      obtain ⟨a, -, inE, tr, st, T, hplay, sub⟩ := wins
+      exact one_le_of_play E n inv hσ hplay sub inE)
+    hB [] ([], []) (Inv.nil spaced hr) room
+  have escaped := capCollision_le roots hB (by rw [cardR]; exact hN) (by rw [cardC]; exact hC)
+  have cover : #{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} ≤
+      #{σ : Perm (Block F r c) |
+          PermEscapes (capEsc roots) (A.bind fun proof => compiledVerify g tag cod proof) [] σ} +
+        #{σ : Perm (Block F r c) | Agrees σ [] ∧
+          ¬ PermEscapes (capEsc roots) (A.bind fun proof => compiledVerify g tag cod proof) [] σ ∧
+          Wins g cod tag E ((A.bind fun proof => compiledVerify g tag cod proof).run (PermQuery.answer σ))
+            (known [] ((A.bind fun proof => compiledVerify g tag cod proof).trace (PermQuery.answer σ)))
+            σ} := by
+    refine (card_le_card fun σ hσ => ?_).trans (card_union_le _ _)
+    simp only [mem_filter, mem_univ, true_and, mem_union] at hσ ⊢
+    by_cases esc :
+        PermEscapes (capEsc roots) (A.bind fun proof => compiledVerify g tag cod proof) [] σ
+    · exact Or.inl esc
+    · exact Or.inr ⟨by simp [Agrees], esc, wins_of_compiledFails hσ⟩
+  have positive : (0 : ℝ) < (Fintype.card (Block F r c)).factorial := by
+    exact_mod_cast Nat.factorial_pos _
+  have all : (#{σ : Perm (Block F r c) | Agrees σ []} : ℝ) =
+      (Fintype.card (Block F r c)).factorial := by
+    rw [filter_true_of_mem fun σ _ => by simp [Agrees], card_univ, Fintype.card_perm]
+  have collisions : (#{σ : Perm (Block F r c) |
+        PermEscapes (capEsc roots) (A.bind fun proof => compiledVerify g tag cod proof) [] σ} :
+        ℝ) ≤
+      ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N : ℚ) : ℝ) *
+        (Fintype.card (Block F r c)).factorial := by
+    rw [← div_le_iff₀ positive]
+    have bound : (#{σ : Perm (Block F r c) | PermEscapes (capEsc roots)
+          (A.bind fun proof => compiledVerify g tag cod proof) [] σ} : ℚ) /
+          (Fintype.card (Block F r c)).factorial ≤
+        Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N := by
+      refine escaped.trans (le_of_eq ?_)
+      simp [Duplex.spongeError, cardC]
+    have cast := (Rat.cast_le (K := ℝ)).mpr bound
+    rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast] at cast
+    exact cast
+  rw [div_le_iff₀ positive, add_mul, permSlack_eq_slackFrom]
+  rw [all] at won
+  simp only [dom, List.map_nil, List.toFinset_nil, card_empty] at won
+  calc (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ)
+      ≤ ((#{σ : Perm (Block F r c) | PermEscapes (capEsc roots)
+            (A.bind fun proof => compiledVerify g tag cod proof) [] σ} +
+          #{σ : Perm (Block F r c) | Agrees σ [] ∧ ¬ PermEscapes (capEsc roots)
+              (A.bind fun proof => compiledVerify g tag cod proof) [] σ ∧
+            Wins g cod tag E
+              ((A.bind fun proof => compiledVerify g tag cod proof).run (PermQuery.answer σ))
+              (known [] ((A.bind fun proof => compiledVerify g tag cod proof).trace (PermQuery.answer σ)))
+              σ} : ℕ) : ℝ) := by exact_mod_cast cover
+    _ ≤ _ := by
+      rw [Nat.cast_add, add_comm]
+      exact add_le_add won collisions
+
+open Classical in
+/-- **The counting form** (with `Game.restore_sound`). For a game whose paths off the bad sets end
+in `P` and whose bad sets have density at most `ε`, under the hypotheses of
+`compiled_le_restore`, the share of the permutations on which the compiled verifier accepts the
+adversary's proof with a result outside `P` is at most `permSlack · N · ε` plus the capacity
+collisions, with `N = Q + calls g cod r`. -/
+theorem compiled_le_density (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+    (hr : 0 < r) (htag : tag ∈ roots) (P : α → Prop) (avoids : g.Avoids P) {ε : ℝ}
+    (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
+    {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
+    (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
+    (hC : 2 ≤ Fintype.card F ^ c) :
+    (#{σ : Perm (Block F r c) | CompiledFails g tag cod (fun a => ¬ P a) A σ} : ℝ) /
+        (Fintype.card (Block F r c)).factorial ≤
+      permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
+          (((Q + calls g cod r : ℕ) : ℝ) * ε) +
+        ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
+          (Q + calls g cod r) : ℚ) : ℝ) := by
+  obtain ⟨st, bound⟩ := compiled_le_restore g cod spaced hr htag (fun a => ¬ P a) hA hN hC
+  refine bound.trans (add_le_add (mul_le_mul_of_nonneg_left ?_ (permSlack_nonneg _ _)) le_rfl)
+  have same : (fun res : Option α => ∃ a, res = some a ∧ ¬ P a) =
+      fun res => ¬ ∀ a, res = some a → P a := funext fun res => propext (by simp)
+  rw [same]
+  exact restore_sound g st P ε avoids density nonneg (Q + calls g cod r)
+
+end Sound
+
+end ProtogaLattice.Compression.Game

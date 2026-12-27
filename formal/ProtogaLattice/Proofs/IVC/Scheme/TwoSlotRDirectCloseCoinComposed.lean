@@ -44,11 +44,16 @@ false statement.
 
 The register is idealised. The composed theorems take a setup for every permutation, and a
 setup's `binds` gives openings of a tree on that permutation. The extraction half is over a
-uniform permutation (the ideal-permutation model, ePrint 2025/536). `extraction_at` and
-`DirectCloseCoin.restores_anchored` hold on one permutation, the fixed Poseidon2 permutation
-among them. Replacing the uniform permutation by Poseidon2 in the extraction half is not
-proved, and for a fixed permutation it does not hold for every experiment: an experiment can
-have a collision of that permutation built in.
+uniform permutation (the ideal-permutation model, ePrint 2025/536). The game half samples
+nothing: `DirectCloseCoin.restores_anchored` and `restores_le_add` are for a setup on any
+function, the fixed Poseidon2 among them, and any oracle for the experiment's queries, and
+`extraction_at` is their case at a permutation `σ`. Replacing the uniform permutation by
+Poseidon2 in the extraction half is not proved, and for a fixed permutation it does not hold
+for every experiment: an experiment can have a collision of that permutation built in.
+
+The runs covered are not an empty class: `DirectCloseCoin.honest_run`
+(`Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLoggedComplete`) gives one for a prover whose table
+clears the register and whose queries hold the top hash call of each accumulator's tree.
 
 The queries that `Restores` and `Interaction.QueryBound` count are those of the experiment
 `I`. The game's verifier asks none: its draws are coins and its checks are the setup's fields.

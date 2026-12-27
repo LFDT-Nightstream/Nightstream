@@ -570,6 +570,46 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
+### Generating the joint step
+
+The [Lean reference](../formal/scripts/Create/Joint.lean) builds a concrete
+registration from the geometry, transition, application fragment and padded
+ROM. It separates circuit construction from execution. Routing topology comes
+from the dimensions. Only the assignments depend on the captured accesses.
+`registerTemplate_eq` proves that substituting the ROM and its recomputed
+digest before lowering gives the same Lean result as direct registration,
+including errors, spans, row order and assignment instructions. Substitution
+precedes sparse normalization because a zero constant can remove a cell.
+
+[JointProgram](../formal/scripts/Create/JointProgram.lean) supplies the slot
+equations, record expressions, switch equations, digest tags and history order.
+[The generator](../formal/scripts/joint_rust.lean) renders these into a private
+[native module](protogalattice/src/circuit/memory/joint/generated.rs).
+Run `python3 tools/joint/generate.py` after changing it. The module uses the
+existing Rust builder, Waksman traversal and hash gadgets. It calls the
+application once between memory routing and the final digest. The closure may
+allocate intermediates or return affine forms. The Rust package needs no Lean
+installation, new artifact or runtime dispatch. Geometry selection, setup
+reuse, F′ and the verifier's registration rules are unchanged.
+
+The [source proof](../formal/scripts/Create/JointRust.lean) checks the
+formatted Rust file against the reference for each geometry and transition.
+It interprets the generated subset using builder and hash operations as
+primitives. The callback receives the same state, auxiliary variables and port
+fields on both paths. The registration theorem specializes this comparison to
+application fragments with assertion rows and affine outputs. See the
+[host contracts](../TRUST.md#generated-rust-and-native-registrations).
+
+[Local comparisons](../tools/joint/README.md) export both native registrations.
+Rust checks the number of private inputs, the column defined by each row,
+the assignment and zero padding. Lean decodes the generated matrices, checks
+the wiring and compares the registration with the specialized Lean template.
+[Native.certify_iff](../formal/scripts/Create/JointAssignment.lean) includes a
+separate pass over the sparse equations. See [TRUST.md](../TRUST.md) for the
+application and registration assumptions behind the refinement theorem.
+
+### Routing
+
 The joint circuit orders targets by slot, terminal ROM cell, then terminal RAM
 cell. `waksman::OutputMask` tracks one omitted interval. A merge needs both
 inputs if either output matters. The child intervals omit pairs entirely inside

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 493 targets in 64 test modules.
-- 473 depend on: choice, Quot.sound, propext.
+- 502 targets in 65 test modules.
+- 482 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -308,6 +308,20 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `e11070a755fd6398` | DR-034 and DR-038. |
 | `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `2ec8845d28e271ab` | DR-038. |
+
+## `tests.Exec.ExecJointEndpoints`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CommittedComplete` | `v1CommittedComplete` | choice, Quot.sound, propext |  | `faaf2b1dc198f832` | Given bounded geometry, injective packing and fitting spans and layout, each run of at most 64 steps from bounded memory matching the ROM has an accepted DR-040 proof. |
+| `V1CommittedSound` | `v1CommittedSound` | choice, Quot.sound, propext |  | `b8ef4dd7d3d727db` | For bounded geometry and injective packing, a valid DR-040 witness run from trusted 32-bit memory matching the ROM reaches the opened application state and RAM commitment or exhibits an inner or outer digest collision. |
+| `V1CommittedSteps` | `v1CommittedSteps` | choice, Quot.sound, propext |  | `d576d444f1311937` | With bounded geometry and injective record packing, the DR-040 block checks and realizes the joint relation using the fixed ROM and both nested boundary digests. |
+| `V1HistoryComplete` | `v1HistoryComplete` | choice, Quot.sound, propext |  | `5a982f5327ff9dd3` | With bounded geometry, injective packing and fitting layout and spans, up to 64 independent legal invocations yield an accepted DR-039 proof from zero in the given order. |
+| `V1HistoryStep` | `v1HistoryStep` | choice, Quot.sound, propext |  | `6411b4263ef6ca02` | For bounded geometry and injective packing, each valid DR-039 witness executes one invocation and advances the prior digest by its transaction words and two full roots. |
+| `V1HistoryStepComplete` | `v1HistoryStepComplete` | choice, Quot.sound, propext |  | `bb6ed300a2ad4717` | For bounded geometry and injective packing, each legal invocation from bounded memory matching the ROM has a DR-039 witness with the same ports and frame at any prior digest. |
+| `V1OrderedHistory` | `v1OrderedHistory` | choice, Quot.sound, propext |  | `e6e491e42cabcd43` | For bounded geometry and injective packing, a valid run matching a trusted count, start and final history agrees on the ordered frames or exhibits a history collision. |
+| `V1ThreeInvocations` | `v1ThreeInvocations` | choice, Quot.sound, propext |  | `e249c1c0bfaa447b` | With bounded geometry, injective packing and fitting endpoint widths, a valid three-invocation run from zero at the expected digest matches all three DR-039 openings or exhibits an endpoint or history collision. |
+| `V1TransactionWords` | `transactionWords_injective` | choice, Quot.sound, propext |  | `eb8f4d2088629793` | The eight little-endian DR-039 transaction words uniquely determine all 32 bytes. |
 
 ## `tests.Exec.ExecJointLive`
 

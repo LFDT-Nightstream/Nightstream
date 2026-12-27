@@ -7,6 +7,7 @@ use pgl_hash::poseidon2::{self, Lane, WIDTH};
 
 use crate::{Affine, BuildError, MAX_LOG_SIZE, Row, StepBuilder, StepCircuit, Var};
 
+mod generated;
 #[cfg(feature = "prover")]
 mod public_trace;
 #[cfg(all(test, feature = "prover"))]
@@ -16,16 +17,11 @@ mod waksman;
 #[cfg(feature = "prover")]
 pub use public_trace::{MemoryOperation, MemoryWitness};
 
+use generated::{BOUNDARY_DOMAIN, COMMITTED_DOMAIN, HISTORY_DOMAIN, RAM_DOMAIN, ROM_DOMAIN, TX_WORDS};
+
 const WORD_BITS: usize = 32;
 const WORD_STRIDE: u64 = 1 << WORD_BITS;
 const ROOT_WIDTH: usize = 4;
-const ROM_DOMAIN: u64 = 0x50474c52414d02;
-const BOUNDARY_DOMAIN: u64 = 0x50474c52414d03;
-const HISTORY_DOMAIN: u64 = 0x50474c52414d04;
-const RAM_DOMAIN: u64 = 0x50474c52414d05;
-const COMMITTED_DOMAIN: u64 = 0x50474c52414d06;
-const TX_WORDS: usize = 8;
-const ROUTE_TERM_CAP: usize = 9;
 const SLOT_FLAGS: usize = 3;
 
 /// Why a joint application and memory step could not be built or supplied with inputs.
@@ -255,28 +251,6 @@ impl JointMemoryShape {
         ))
     }
 
-    fn circuit_boundary(
-        &self,
-        builder: &mut StepBuilder<Row>,
-        transition: JointTransition,
-        ram: &[Affine],
-        app: &[Affine],
-    ) -> [Affine; ROOT_WIDTH] {
-        match transition {
-            JointTransition::CommittedBoundary => {
-                let commitment = circuit_digest(builder, RAM_DOMAIN, ram);
-                circuit_digest(
-                    builder,
-                    COMMITTED_DOMAIN,
-                    &self.boundary_words(&commitment, app),
-                )
-            }
-            JointTransition::Boundary | JointTransition::History => {
-                circuit_digest(builder, BOUNDARY_DOMAIN, &self.boundary_words(ram, app))
-            }
-        }
-    }
-
     /// Builds one joint IVC step. The callback reads the authenticated input application state,
     /// the configured private application inputs, and the ordered operation ports, then returns
     /// the next application state. The callback must enforce the application's rules on those
@@ -299,89 +273,7 @@ impl JointMemoryShape {
         transition: JointTransition,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
-        let extra = match transition {
-            JointTransition::Boundary | JointTransition::CommittedBoundary => 0,
-            JointTransition::History => TX_WORDS,
-        };
-        let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
-        let private = builder.private_inputs();
-        let (private, tx) = private.split_at(self.private_inputs);
-        let (bit_inputs, fields) = private.split_at(self.bit_inputs);
-        let (app_input_state, fields) = fields.split_at(self.app_state_width);
-        let (app_input, route_inputs) = fields.split_at(self.app_input_width);
-        let app_input_state: Vec<_> = app_input_state.iter().copied().map(Affine::from).collect();
-        let mut bits = bit_inputs.iter().copied();
-
-        let rom = self.rom.iter().map(|&value| Affine::from(word(value)));
-        let initial_ram: Vec<_> = (0..self.ram_words)
-            .map(|_| take_word(&mut builder, &mut bits).0)
-            .collect();
-        let initial =
-            self.circuit_boundary(&mut builder, transition, &initial_ram, &app_input_state);
-        if transition != JointTransition::History {
-            for (public, computed) in builder.input_state().into_iter().zip(&initial) {
-                builder.assert_eq(public, computed.clone());
-            }
-        }
-
-        let mut sources = Vec::with_capacity(self.wires());
-        let mut targets = Vec::with_capacity(self.slots + self.ram_words);
-        sources.extend(
-            rom.chain(initial_ram)
-                .enumerate()
-                .map(|(address, value)| value + self.cell_prefix(address)),
-        );
-        let mut ports = Vec::with_capacity(self.slots);
-        let mut prior = Affine::default();
-        for slot in 0..self.slots {
-            let (port, source, target) = self.operation(&mut builder, &mut bits, &prior);
-            if slot + 1 < self.slots {
-                prior = builder.mul(prior + port.active, Fq::ONE).into();
-            }
-            ports.push(port);
-            sources.push(source);
-            targets.push(target);
-        }
-        let final_ram: Vec<_> = (0..self.ram_words)
-            .map(|_| take_word(&mut builder, &mut bits).0)
-            .collect();
-        for (index, value) in final_ram.iter().cloned().enumerate() {
-            let address = self.rom.len() + index;
-            let stamp = take_packed(&mut builder, &mut bits, self.stamp_bits);
-            targets.push(value + stamp * Fq::reduce(WORD_STRIDE) + self.cell_prefix(address));
-        }
-        assert!(bits.next().is_none(), "every declared bit input is checked");
-        assert_routing(
-            &mut builder,
-            self.outputs(),
-            &sources,
-            targets,
-            route_inputs,
-        );
-
-        let app_output = application(&mut builder, &app_input_state, app_input, &ports);
-        if app_output.len() != self.app_state_width {
-            return Err(JointMemoryError::AppOutputLength {
-                expected: self.app_state_width,
-                found: app_output.len(),
-            });
-        }
-        let terminal = self.circuit_boundary(&mut builder, transition, &final_ram, &app_output);
-        let output = match transition {
-            JointTransition::Boundary | JointTransition::CommittedBoundary => terminal,
-            JointTransition::History => {
-                let words = builder
-                    .input_state()
-                    .into_iter()
-                    .chain(tx.iter().copied())
-                    .map(Affine::from)
-                    .chain(initial)
-                    .chain(terminal)
-                    .collect::<Vec<_>>();
-                circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
-            }
-        };
-        builder.finish(&output).map_err(JointMemoryError::Build)
+        self.generated_circuit(transition, application)
     }
 
     /// Computes Lean `ProtogaLattice.Tests.ExecChange.advance` on the previous history,
@@ -399,65 +291,6 @@ impl JointMemoryShape {
             .chain(terminal)
             .collect::<Vec<_>>();
         digest(HISTORY_DOMAIN, &words, poseidon2::permute)
-    }
-
-    fn operation(
-        &self,
-        builder: &mut StepBuilder<Row>,
-        bits: &mut impl Iterator<Item = Var>,
-        prior: &Affine,
-    ) -> (MemoryPort, Affine, Affine) {
-        let [active, store, is_ram]: [Var; SLOT_FLAGS] =
-            core::array::from_fn(|_| take_bit(builder, bits));
-        let local_address_bits: Vec<_> = (0..self.local_bits())
-            .map(|_| take_bit(builder, bits))
-            .collect();
-        let local_address = pack(&local_address_bits);
-        let (read, read_bits) = take_word(builder, bits);
-        let (write, write_bits) = take_word(builder, bits);
-        let stamp = take_packed(builder, bits, self.stamp_bits);
-        let gap = take_packed(builder, bits, self.stamp_bits);
-        let inactive = Affine::from(Fq::ONE) - active;
-        let is_rom = Affine::from(Fq::ONE) - is_ram;
-        let is_read_or_padding = Affine::from(Fq::ONE) - store;
-        builder.assert_mul(
-            inactive,
-            is_ram + store + local_address.clone() + read.clone() + stamp.clone() + gap.clone(),
-            Fq::ZERO,
-        );
-        builder.assert_mul(is_read_or_padding, write.clone() - read.clone(), Fq::ZERO);
-        builder.assert_mul(store, is_rom.clone(), Fq::ZERO);
-        builder.assert_mul(
-            is_rom,
-            pack(&local_address_bits[self.rom.len().ilog2() as usize..]),
-            Fq::ZERO,
-        );
-        builder.assert_mul(
-            is_ram,
-            pack(&local_address_bits[self.ram_words.ilog2() as usize..]),
-            Fq::ZERO,
-        );
-        builder.assert_mul(active, prior.clone(), stamp.clone() + gap.clone());
-        let address = local_address.clone() + is_ram * Fq::reduce(self.rom.len() as u64);
-        let prefix = address.clone() * Fq::reduce(self.address_stride);
-        let target = prefix.clone() + stamp.clone() * Fq::reduce(WORD_STRIDE) + read.clone();
-        let source = prefix + (stamp + gap + active) * Fq::reduce(WORD_STRIDE) + write.clone();
-        (
-            MemoryPort {
-                active,
-                store,
-                is_ram,
-                address,
-                local_address,
-                local_address_bits,
-                read,
-                read_bits,
-                write,
-                write_bits,
-            },
-            source,
-            target,
-        )
     }
 
     fn cells(&self) -> usize {
@@ -520,38 +353,6 @@ fn word(value: u32) -> Fq {
     Fq::reduce(u64::from(value))
 }
 
-fn take_bit(builder: &mut StepBuilder<Row>, bits: &mut impl Iterator<Item = Var>) -> Var {
-    let bit = bits.next().expect("shape counts each bit input");
-    builder.assert_mul(bit, bit, bit);
-    bit
-}
-
-fn take_word(
-    builder: &mut StepBuilder<Row>,
-    bits: &mut impl Iterator<Item = Var>,
-) -> (Affine, [Var; WORD_BITS]) {
-    let word_bits = core::array::from_fn(|_| take_bit(builder, bits));
-    (pack(&word_bits), word_bits)
-}
-
-fn take_packed(
-    builder: &mut StepBuilder<Row>,
-    bits: &mut impl Iterator<Item = Var>,
-    width: usize,
-) -> Affine {
-    (0..width)
-        .map(|bit| (take_bit(builder, bits), Fq::reduce(1 << bit)))
-        .collect()
-}
-
-fn pack(bits: &[Var]) -> Affine {
-    bits.iter()
-        .copied()
-        .enumerate()
-        .map(|(i, bit)| (bit, Fq::reduce(1 << i)))
-        .collect()
-}
-
 fn digest<T: Lane>(
     domain: u64,
     input: &[T],
@@ -577,46 +378,4 @@ fn circuit_digest(
     digest(domain, input, |state| {
         poseidon2::permute_with(state, &mut |lane| builder.pow7(lane).into())
     })
-}
-
-fn assert_routing(
-    builder: &mut StepBuilder<Row>,
-    outputs: waksman::OutputMask,
-    sources: &[Affine],
-    targets: Vec<Affine>,
-    inputs: &[Var],
-) {
-    let wires: Vec<_> = sources
-        .iter()
-        .map(|source| (builder.mul(source.clone(), Fq::ONE).into(), 1))
-        .collect();
-    let mut inputs = inputs.iter().copied();
-    let routed = waksman::network(
-        &wires,
-        outputs,
-        &mut |(a, a_terms): (Affine, usize), (b, b_terms), right_live| {
-            let left = inputs.next().expect("shape counts each routing switch");
-            builder.assert_mul(left - a.clone(), left - b.clone(), Fq::ZERO);
-            let right = a + b - left;
-            let right_terms = a_terms + b_terms + 1;
-            let right = if right_live && right_terms > ROUTE_TERM_CAP {
-                (builder.mul(right, Fq::ONE).into(), 1)
-            } else {
-                (right, right_terms)
-            };
-            ((left.into(), 1), right)
-        },
-    );
-    assert!(
-        inputs.next().is_none(),
-        "every declared routing input is checked"
-    );
-    assert_eq!(
-        outputs.retain(&routed).count(),
-        targets.len(),
-        "every target has a routing output"
-    );
-    for ((wire, _), target) in outputs.retain(&routed).zip(targets) {
-        builder.assert_eq(wire.clone(), target);
-    }
 }

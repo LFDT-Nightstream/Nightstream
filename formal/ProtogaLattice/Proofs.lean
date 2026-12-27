@@ -148,6 +148,7 @@ import ProtogaLattice.Proofs.IVC.Verifier.Key.Seeded.EntryComparison
 import ProtogaLattice.Proofs.IVC.Verifier.Key.Tag.Root
 import ProtogaLattice.Proofs.IVC.Verifier.Registered.RegisteredDeterministic
 import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
+import ProtogaLattice.Proofs.Nebula.Circuit.JointCommittedLane
 import ProtogaLattice.Proofs.Nebula.Circuit.WholeRun.JoinedComplete
 import ProtogaLattice.Proofs.Nebula.Fingerprint.Packing
 import ProtogaLattice.Proofs.Nebula.Memory.Batch

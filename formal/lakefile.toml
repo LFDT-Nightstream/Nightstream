@@ -94,6 +94,7 @@ roots = [
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
   "tests.Exec.ExecJointBlock",
+  "tests.Exec.ExecJointEndpoints",
   "tests.Exec.ExecChange",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
@@ -179,4 +180,34 @@ leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 [[lean_lib]]
 name = "CreateHistory"
 roots = ["scripts.Create"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "pgl-joint-registration"
+root = "scripts.joint_registration"
+
+[[lean_exe]]
+name = "pgl-export-create-registration"
+root = "scripts.export_create_registration"
+
+[[lean_exe]]
+name = "pgl-verify-create-file"
+root = "scripts.verify_create_file"
+
+[[lean_exe]]
+name = "pgl-joint-counter"
+root = "scripts.Create.JointCounter"
+
+[[lean_exe]]
+name = "pgl-check-direct-terminal"
+root = "scripts.check_direct_terminal"
+
+[[input_file]]
+name = "jointRust"
+path = "../crates/protogalattice/src/circuit/memory/joint/generated.rs"
+
+[[lean_lib]]
+name = "JointRustSource"
+roots = ["scripts.Create.JointRustSyntax"]
+needs = ["jointRust"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

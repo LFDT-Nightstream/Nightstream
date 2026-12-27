@@ -385,8 +385,8 @@ packing and header conditions of the registered direct assignment.
 `v1JointDirectFile` checks canonical framing at the automatic W22 profile and
 replays the transcript given a terminal checker. The combined model checks the
 input words against the registered headers, each fresh terminal equation and the
-aggregate matrix evaluation. It delegates the Akita opening with the replayed
-session, commitment, evaluation point, value and opening bytes.
+aggregate matrix evaluation. The direct reader supplies the replayed session,
+commitment, evaluation point, value and opening bytes to the W22 verifier below.
 
 `v1JointDirectCheckpoint` assumes a coupling between actual submissions and the
 ideal opening game. Its bound adds the number of queries times the draw bound
@@ -404,15 +404,155 @@ to the registration before program or key setup and builds interleaving ROM
 from the registered table. The create fixture derives this table from its
 trusted contract and ABI. Other programs need their own trusted registration.
 The adapter discloses final RAM and uses data-dependent access and routing.
-Use only public traces and images. The counter fixture checks Rust witnesses
-against Lean rows. Equivalence of the Rust compiler, Starstream templates and
-ledger verifier to the Lean definitions remains unproved.
+Use only public traces and images. The [local checks](tools/joint/README.md) compare the three modes on the
+captured lanes and test translated counter witnesses.
 
-`TransactionVerifier::verify` takes the starts from its caller and the step counts from
-the proof. The caller must authenticate each start. If the proof selects the
-method dictionary or step counts, only the bound for proof-selected statements
-above applies. Starstream reads these from the proof. It requires a strictly increasing dictionary, and Starstream's
-circuit rejects a lookup past its end.
+[The specialization theorem](formal/scripts/Create/Joint.lean)
+[registerTemplate_eq](formal/scripts/Create/Joint.lean#L249) holds for every layout, application fragment and ROM
+of the declared length. Both paths use the same Lean lowering. In
+[JointSlotProof](formal/scripts/Create/JointSlotProof.lean), [rows_iff](formal/scripts/Create/JointSlotProof.lean#L60) relates
+the bit and operation rows to `ValidSlot` when the prior form evaluates to the
+clock. [honest_assignment](formal/scripts/Create/JointSlotProof.lean#L104) requires bounded geometry, a fitting legal operation,
+an admissible stamp and clock, and a disjoint prior. [switch_iff](formal/scripts/Create/JointSlotProof.lean#L13) checks one
+routing switch over the v1 field. In
+[JointEndpointProof](formal/scripts/Create/JointEndpointProof.lean),
+[boundary_rows_iff](formal/scripts/Create/JointEndpointProof.lean#L127) and [invocation_iff](formal/scripts/Create/JointEndpointProof.lean#L154) require matching ROM, correctly
+evaluated inputs, four digest outputs and the specified hash equations.
+
+For any linear form and environment with column zero equal to one,
+[appendCells_correct](formal/scripts/Create/JointSparseProof.lean#L14)
+proves that coalescing terms and pruning zeros preserves evaluation. The
+appended cells have strictly increasing columns and nonzero canonical values.
+
+### What the local Lean verifiers establish
+
+[Lowering.register_iff](formal/scripts/Create/JointLoweringProof.lean) proves that
+after successful registration, for **every** assignment with column zero equal to
+one, the sparse equations hold exactly when all gates emitted during construction
+hold. The builder records the gates in an erased list. This includes the auxiliary
+columns used by the hashes, clock and routing switches.
+[Routing.covers](formal/scripts/Create/JointRoutingProof.lean) requires the checked
+wire indices, single use of each retained wire, and the per-switch permutations.
+It gives multiset inclusion after the final ROM wires are omitted.
+
+[Lowering.register_refines](formal/scripts/Create/JointRefinement.lean) takes successful registration,
+[Native.checkRouting](formal/scripts/Create/JointNative.lean#L41) and [Implements](formal/scripts/Create/JointRefinement.lean#L547). The last premise requires matching state
+and input widths and a proof that the application gates imply the registered
+program step. Every satisfying assignment with column zero equal to one then
+gives a logical block witness and an `accessAll` execution with the same ports
+and endpoints, including the transaction words in history mode.
+[admits_iff_executes](formal/scripts/Create/JointRefinement.lean#L454) proves both directions between logical block admission and
+machine execution under `GeometryBounds` and `FitsWord`.
+
+#### Constructing physical assignments
+
+[realize_execution](formal/scripts/Create/JointEquivalence.lean) constructs a
+field assignment satisfying every sparse row for **any** execution with the
+registered ROM. It preserves both public roots and the ordered list of ports.
+Only history has transaction columns. The hypotheses are successful registration,
+matching ROM words, [checkLayout](formal/scripts/Create/JointEquivalence.lean)
+and [CompleteApp](formal/scripts/Create/JointSeed.lean). For each program step
+the callback must supply values for its own auxiliary columns that make its
+assertions hold and produce the specified output for every checked encoding of
+the same input state and ports. A callback that always rejects would satisfy
+the one-way correctness condition vacuously.
+
+The layout checks depend only on the registration. They check wire use and
+bounds, compare switch inputs and retained outputs with a Waksman construction,
+and check the order and form of auxiliary definitions.
+[routable_of_checkTopology](formal/scripts/Create/JointRoutable.lean) extends
+the target records to a permutation by filling the omitted ROM positions.
+[seed_exists](formal/scripts/Create/JointSeed.lean) fills the input columns,
+including the switches. [solve_aux](formal/scripts/Create/JointSolve.lean)
+extends those values in column order. [complete](formal/scripts/Create/JointComplete.lean)
+then proves all assertions and definitions, including the published outputs.
+Adding [Implements](formal/scripts/Create/JointRefinement.lean) gives
+[realizes_iff_admits and realizes_iff_executes](formal/scripts/Create/JointEquivalence.lean)
+in all three modes. The existence theorem concerns field assignments. It does
+not certify a particular witness algorithm or the bit spans selected by a caller.
+
+#### Generated Rust and native registrations
+
+[parse_source](formal/scripts/Create/JointRustSyntax.lean) reads the checked-in
+[generated.rs](crates/protogalattice/src/circuit/memory/joint/generated.rs)
+with a grammar for this generator. Lean checks the full source, including the
+end marker. The grammar fixes the loop and method bodies and parses their
+variable parts, including the affine operands, domains and history order.
+[generated_callback](formal/scripts/Create/JointRust.lean) proves that the
+denotation of that source agrees with the reference extended to call the same
+modeled callback, given a checked routing plan and the geometry's ROM size.
+This includes the state, input variables, [port fields](formal/scripts/Create/JointRust.lean)
+and builder effects, even when the callback allocates intermediate columns.
+
+For a callback represented by the registered assertion rows and affine outputs,
+[generated_template](formal/scripts/Create/JointRust.lean) takes a successful
+template registration and checked routing. It gives the same ordered matrices,
+column definitions, input count and adapter spans. With the application,
+layout and ROM hypotheses above,
+[generated_iff_executes](formal/scripts/Create/JointRust.lean) relates row
+satisfaction for that source to execution.
+
+The source proof uses the UTF-8 import and the handwritten meaning of the
+accepted Rust constructs. Applying it to a native run requires an accepted
+shape, the same Waksman traversal and liveness flags, and matching field,
+builder, digest and callback operations. The adapter supplies the bit spans.
+A successful Lean registration alone does not imply that the Rust constructor
+accepts the shape or that a public callback can emit those rows. Rust compilation,
+external method implementations and the Starstream callback contracts remain
+trusted. The following checks exercise that interface on concrete data.
+
+[Native.certify_iff](formal/scripts/Create/JointAssignment.lean) checks the
+decoded native registration against Lean registration, the routing plan, the
+assignment produced by `Registration.execute`, column zero and every sparse
+equation. [certified_execution](formal/scripts/Create/JointAssignment.lean#L92) applies the refinement to that assignment given
+[Implements](formal/scripts/Create/JointRefinement.lean#L547). For the memory part alone, [validated_execution](formal/scripts/Create/JointRefinement.lean)
+requires matching dimensions, a validated registration and a satisfying assignment.
+It derives the decoded final image for every machine with the same initial
+image without assuming callback correctness.
+
+The native comparisons rely on the test exporter and the comparison of the
+definition and assignment trace. They do not certify the ledger or the
+Starstream templates.
+
+#### Submitted proofs
+
+[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean) relates the
+executable to `Base.accepts` with the same W22 verifier for every byte string.
+It requires a fitting one-step batch, valid packing and support, and [Linked](formal/scripts/Create/DirectProof.lean#L692)
+including the pinned seed and key, statements, parameter words, geometry,
+matrix entries, lane selectors and column offsets.
+[W22.verify_iff and W22.verified](formal/scripts/Create/W22.lean) require successful
+replay of the single-group schedule. They link it to the terminal equations,
+norm bound and exact end of input. Lean uses the fixed setup seed and the
+descriptor digests, geometry and norm limits for the W22 row of
+[key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks). [terminal_schedule](formal/scripts/Create/W22.lean#L228) identifies the common final five-block
+draw. The row constants and agreement with upstream Akita remain conformance
+assumptions. The ideal opening-game coupling above is still required.
+
+[Folded.verify_iff](formal/scripts/Create/FoldedProof.lean#L581) relates the folded
+reader to `AkitaRegisteredJoin.verifyRegisteredBits` on every byte string.
+It assumes `4 + 4 < 2^e`, a [`CompressSetup` for the runs built with the pinned seed](formal/scripts/Create/FoldedProof.lean#L313),
+a key whose bytes equal `key30Bytes`, and
+[Registered](formal/scripts/Create/FoldedProof.lean#L524) agreement on parameter
+words, row bounds, factored private matrices and public row coefficients.
+The [standard setup](formal/scripts/Create/FoldedProof.lean#L318) fixes the
+layout internally.
+[verify_runs_iff](formal/scripts/Create/FoldedProof.lean#L611) identifies
+the returned public runs with those decoded from the same file.
+Both file results require trusted registration
+data supplied independently of the proof. The theorems do not authenticate
+the registration directory or establish the ledger's choice of statement.
+
+The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L161)
+must authenticate each start and, for histories, the ordered transaction
+digests. For a history, the verifier requires [one step per lane per transaction](crates/pgl-starstream/src/live/verify.rs#L129)
+and sets each lane's total step count to the [number of caller-supplied statements](crates/pgl-starstream/src/live/verify.rs#L211).
+Outside history mode, the verifier reads each lane's step count from the
+proof and checks it against the registered circuit.
+
+If the proof selects the method dictionary or step counts, only the bound for
+proof-selected statements above applies. Starstream requires a strictly
+increasing dictionary, and its circuit rejects a lookup past the end.
 
 ## Committed Starstream memory (DR-040)
 
@@ -421,8 +561,13 @@ terminal boundary from the final application state and RAM commitment,
 then checks that boundary against the compressed proof. Binding relies on
 collision resistance of both hashes. The commitment permits offline
 guesses. The proof omits the raw final RAM image but provides no
-zero-knowledge guarantee. The joint block theorems above do not cover
-this boundary encoding.
+zero-knowledge guarantee. For the [committed block](formal/tests/Exec/ExecJointEndpoints.lean),
+`v1CommittedSound` assumes bounded geometry, injective packing, a trusted
+bounded starting machine matching the ROM, a valid witness run and the
+claimed final opening. It yields sequential execution with that commitment
+or an inner or outer digest collision. `v1CommittedComplete` also requires
+fitting spans and layout and covers at most 64 steps. The soundness result
+starts with witnesses. Extracting them from submitted files is separate.
 
 For native executions, Starstream must also check that the authenticated
 programs, method and token bindings, terminal words and transaction
@@ -460,6 +605,16 @@ into each lane history before verifying the joint proof. The lower-level API
 requires independently authenticated lane templates, starts and transaction
 statements. Do not let the prover choose them. The openings disclose all
 terminal RAM, including unchanged cells.
+
+In the [history block](formal/tests/Exec/ExecJointEndpoints.lean),
+`v1HistoryStep` uses bounded geometry and injective packing to obtain one
+legal invocation from a valid witness. `v1OrderedHistory` also requires the
+trusted count, start and final digest. It yields the ordered transaction
+words and roots or a history collision. `transactionWords_injective` covers
+the little-endian encoding of a 32-byte digest. The ledger still has to
+authenticate the bytes. `v1HistoryComplete` requires fitting spans and layout
+and covers up to 64 invocations. These logical blocks have different auxiliary
+columns from the physical registrations.
 
 The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
 and resolving outpoints. The public soundness theorem assumes extraction

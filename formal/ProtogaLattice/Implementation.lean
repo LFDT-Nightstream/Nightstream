@@ -106,6 +106,9 @@ import ProtogaLattice.Implementation.Nebula.Circuit.Field
 import ProtogaLattice.Implementation.Nebula.Circuit.FixedColumn
 import ProtogaLattice.Implementation.Nebula.Circuit.Joint
 import ProtogaLattice.Implementation.Nebula.Circuit.JointBlock
+import ProtogaLattice.Implementation.Nebula.Circuit.JointCommitted
+import ProtogaLattice.Implementation.Nebula.Circuit.JointEndpoints
+import ProtogaLattice.Implementation.Nebula.Circuit.JointHistory
 import ProtogaLattice.Implementation.Nebula.Circuit.JointBundle
 import ProtogaLattice.Implementation.Nebula.Circuit.JointColumns
 import ProtogaLattice.Implementation.Nebula.Circuit.JointDigest

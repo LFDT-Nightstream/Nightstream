@@ -172,9 +172,8 @@ theorem variant_r_ideal_application_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ�
           ((logGame A (idealClaimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
       (idealError R.steps rt roots err bound (Q + idealCalls R.steps rt bound) + ε) *
         (Fintype.card (Block (ZMod q) rt cp)).factorial :=
-  le_trans (R.card_not_application_le _ _ _)
-    (variant_r_ideal_history_sound R sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har hr
-      hw hmid hA bound hcol)
+  Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_application_trace R sound ranged hsys hcap hq hstep hfl
+    hfn hal han hfr had har hr hw hmid hA bound hcol
 
 /-- DR-041, section 7, variant R. The final verifier that checks every exported certificate
 accepts the honest prover with its certificates. It takes the hypotheses of `lane_complete` on
@@ -245,14 +244,9 @@ theorem variant_r_ideal_complete_application {q r N M κ ℓ₀ ℓ₁ ℓz s �
     R.IdealAccepts O bound ⟨(X.withRests z0 ωs).length, z0, ωs.foldl X.F z0,
         R.proveIdeal (X.prover lat) (R.certifier O C₀) lay O z0 (X.withRests z0 ωs)⟩ ∧
       (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
-        ωs.length := by
-  obtain ⟨hrun, -, hend⟩ := X.scheduledRun_withRests hpos valid
-  refine ⟨?_, X.withRests_length hpos z0 ωs⟩
-  have h := variant_r_ideal_complete R hq h5 hM hb Ch hC hT hcap fits lat lay hlay hsys C₀ hcode
-    hdeg hnF hnA hwidth z0 (X.withRests z0 ωs) hrun short bound hbound
-  have e : (X.withRests z0 ωs).foldl R.scheme.step z0 = ωs.foldl X.F z0 := hend
-  rw [← e]
-  exact h
+        ωs.length :=
+  Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete_application R hq h5 hM hb Ch hC hT hcap fits
+    lat lay hlay hsys C₀ hcode hdeg hnF hnA hwidth hpos z0 ωs valid short bound hbound
 
 /-- DR-041, section 7, variant R. Completeness of the deployed final verifier on DR-008's
 Poseidon2, the function `Duplex.poseidonZ q` on the sponge's states, which is a permutation at

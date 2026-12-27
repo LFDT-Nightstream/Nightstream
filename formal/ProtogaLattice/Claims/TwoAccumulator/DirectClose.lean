@@ -183,9 +183,8 @@ theorem direct_close_ideal_application_sound {q r N M κ ℓ₀ ℓ₁ ℓz s �
           ((logGame A (directCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
       (directError R.steps Ds rt roots err bound (Q + directCalls R.steps Ds rt bound) + ε) *
         (Fintype.card (Block (ZMod q) rt cp)).factorial :=
-  le_trans (R.card_not_application_le _ _ _)
-    (direct_close_ideal_history_sound R sound ranged hsys hcap hq hstep hfl hfn hal han htag hfr
-      had har haa hr hw hmid hn hval hlt hA bound hcol)
+  R.directClose_application_trace sound ranged hsys hcap hq hstep hfl hfn hal han htag hfr had
+    har haa hr hw hmid hn hval hlt hA bound hcol
 
 /-- DR-044, section 3: the ideal and the clear final verifier of the direct close read one
 state and one final proof. The ideal direct close accepts a claim with certificates on `O`
@@ -278,14 +277,9 @@ theorem direct_close_complete_application {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ�
         R.proveDirectWith Ds (X.prover lat) (R.honestCertifier O C₀) lay D O z0
           (X.withRests z0 ωs)⟩ ∧
       (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
-        ωs.length := by
-  obtain ⟨hrun, -, hend⟩ := X.scheduledRun_withRests hpos valid
-  refine ⟨?_, X.withRests_length hpos z0 ωs⟩
-  have h := direct_close_complete_explicit R (Ds := Ds) hq h5 hM hb Ch hC hT hcap fits lat lay D hlay hD
-    hsys C₀ hcode hdeg hnodes hnF hnA hwidth z0 (X.withRests z0 ωs) hrun short
-  have e : (X.withRests z0 ωs).foldl R.scheme.step z0 = ωs.foldl X.F z0 := hend
-  rw [← e]
-  exact h
+        ωs.length :=
+  R.directClose_complete_application hq h5 hM hb Ch hC hT hcap fits lat lay D hlay hD hsys C₀
+    hcode hdeg hnodes hnF hnA hwidth hpos z0 ωs valid short
 
 /-- DR-044, section 4: the ideal direct close accepts the honest prover as a function, with its
 certificates. Under the hypotheses of `direct_close_complete_explicit` with any predicate

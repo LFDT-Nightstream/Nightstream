@@ -230,6 +230,44 @@ theorem directClose_history_trace {lay : ∀ kind, R.Layout kind}
   refine le_trans ?_ (add_le_add h hcol)
   exact_mod_cast R.card_not_history_le _ _ _
 
+open Classical in
+/-- **`directClose_history_trace` for the application.** Under its hypotheses, the share on which
+the ideal direct close accepts a claim of `n` steps and the extraction holds no valid run of the
+application from `z_0` to `z_n` of exactly `n − restCount X.cap base n` steps
+(`IsApplicationRun`) is at most `directError` at `Q + directCalls rt bound` queries plus `ε`. -/
+theorem directClose_application_trace {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (htag : ∀ kind, (Ds kind).tag ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (haa : ∀ kind, (R.steps kind).acc.arity * (R.steps kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (hn : ∀ kind, 0 < (Ds kind).queries)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    {Q : ℕ} (hA : A.QueryBound Q) (bound : CircuitKind → ℕ) {ε : ℝ}
+    (hcol : (#{σ : Perm (Block (ZMod q) rt cp) |
+        R.DirectCloseIdealAccepts Ds σ bound (A.run (answer σ)) ∧
+        R.IsCollision (R.directExtractionOf Ds lay C₀ ec
+          ((logGame A (directCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      ε * (Fintype.card (Block (ZMod q) rt cp)).factorial) :
+    (#{σ : Perm (Block (ZMod q) rt cp) |
+        R.DirectCloseIdealAccepts Ds σ bound (A.run (answer σ)) ∧
+        ¬ R.IsApplicationRun (A.run (answer σ)).1.statement (R.directExtractionOf Ds lay C₀ ec
+          ((logGame A (directCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      (directError R.steps Ds rt roots err bound (Q + directCalls R.steps Ds rt bound) + ε) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  le_trans (R.card_not_application_le _ _ _)
+    (R.directClose_history_trace sound ranged hsys hcap hq hstep hfl hfn hal han htag hfr had har
+      haa hr hw hmid hn hval hlt hA bound hcol)
+
 end Sound
 
 /-! ## Completeness -/
@@ -394,6 +432,42 @@ theorem directClose_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N
       hnA)
     hcode hnA hwidth hlay (fun _ _ h => h) hD
     (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ωs valid short
+
+/-- **`directClose_complete_explicit` for a run of the application.** The honest prover puts a
+rest at every refresh step that the schedule places (`withRests`). For a positive cap and every
+valid run `ωs` of the application whose run with rests has fewer than `q` steps, the clear final
+verifier of the direct close accepts on `O` the honest claim from `z_0` to the application's
+last state, and the claim's steps less the schedule's refresh steps are the application's. -/
+theorem directClose_complete_application (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M)
+    (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
+    (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)
+    (hcap : X.cap ≤ Params.TwoSlot.cap) (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K)
+    (lat : ∀ kind, X.Layout kind) (lay : (∀ k, R.Cert k) → ∀ kind, R.Layout kind)
+    (D : ∀ k, R.Cert k)
+    (hlay : ∀ kind, R.StepCompleteWith kind (fun C => lay C kind) (R.Verified O))
+    (hD : ∀ k, R.Verified O k (D k))
+    (hsys : X.Compiles R.steps) (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (R.steps kind).step.degree)
+    (hnodes : ∀ kind, Function.Injective
+      fun j : Fin ((R.steps kind).step.roundDegree + 1) => (j.val : K))
+    (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (hpos : 0 < X.cap) (z0 : X.shape.State) (ωs : List X.shape.Witness)
+    (valid : X.scheme.ValidRun z0 ωs) (short : (X.withRests z0 ωs).length < q) :
+    R.DirectCloseAccepts Ds O ⟨(X.withRests z0 ωs).length, z0, ωs.foldl X.F z0,
+        R.proveDirectWith Ds (X.prover lat) (R.honestCertifier O C₀) lay D O z0
+          (X.withRests z0 ωs)⟩ ∧
+      (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
+        ωs.length := by
+  obtain ⟨hrun, -, hend⟩ := X.scheduledRun_withRests hpos valid
+  refine ⟨?_, X.withRests_length hpos z0 ωs⟩
+  have h := R.directClose_complete_explicit (Ds := Ds) hq h5 hM hb Ch hC hT hcap fits lat lay D
+    hlay hD hsys C₀ hcode hdeg hnodes hnF hnA hwidth z0 (X.withRests z0 ωs) hrun short
+  have e : (X.withRests z0 ωs).foldl R.scheme.step z0 = ωs.foldl X.F z0 := hend
+  rw [← e]
+  exact h
 
 /-- **The ideal direct close accepts the honest prover as a function, with its certificates**:
 under the hypotheses of `directClose_complete_explicit` with any predicate `Good` on

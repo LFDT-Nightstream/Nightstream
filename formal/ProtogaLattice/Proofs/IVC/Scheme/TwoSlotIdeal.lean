@@ -29,6 +29,8 @@ those of `Proofs.FPrime.TwoSlot.RStepIdealSound`.
   application of exactly the claim's steps less the schedule's refresh steps**.
 * `ideal_knowledgeSound_trace`: **knowledge soundness of the ideal scheme of variant R, with
   the extractor of the trace alone.**
+* `ideal_application_trace`: `ideal_history_trace` with a valid run of the application of
+  exactly the claim's steps less the schedule's refresh steps as the conclusion.
 * `ideal_history_trace`: under a bound on the collisions that the extractor returns, an
   accepted claim has a valid history.
 -/
@@ -369,5 +371,37 @@ theorem ideal_history_trace {lay : ∀ kind, R.Layout kind}
   rw [add_mul]
   refine le_trans ?_ (add_le_add h hcol)
   exact_mod_cast R.card_not_history_le _ _ _
+
+open Classical in
+/-- **`ideal_history_trace` for the application.** Under its hypotheses, the share on which the
+verifier accepts a claim of `n` steps and the extraction holds no valid run of the application
+from `z_0` to `z_n` of exactly `n − restCount X.cap base n` steps (`IsApplicationRun`) is at most
+`idealError` at `Q + idealCalls rt bound` queries plus `ε`. -/
+theorem ideal_application_trace {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
+    (hmid : ∀ kind, 0 < (R.steps kind).midSize) {Q : ℕ} (hA : A.QueryBound Q)
+    (bound : CircuitKind → ℕ) {ε : ℝ}
+    (hcol : (#{σ : Perm (Block (ZMod q) rt cp) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+        R.IsCollision (R.idealExtractionOf lay C₀ ec
+          ((logGame A (idealClaimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      ε * (Fintype.card (Block (ZMod q) rt cp)).factorial) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+        ¬ R.IsApplicationRun (A.run (answer σ)) (R.idealExtractionOf lay C₀ ec
+          ((logGame A (idealClaimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      (idealError R.steps rt roots err bound (Q + idealCalls R.steps rt bound) + ε) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  le_trans (R.card_not_application_le _ _ _)
+    (R.ideal_history_trace sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har hr hw hmid
+      hA bound hcol)
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

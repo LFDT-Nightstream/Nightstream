@@ -870,6 +870,39 @@ theorem ideal_complete (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2
     (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat)
     z0 ωs valid short bound hbound
 
+/-- **`ideal_complete` for a run of the application.** The honest prover puts a rest at every
+refresh step that the schedule places (`withRests`). For a positive cap and every valid run `ωs`
+of the application whose run with rests has fewer than `q` steps, the certificate-checking final
+verifier accepts on `O` the honest claim from `z_0` to the application's last state, and the
+claim's steps less the schedule's refresh steps are the application's. -/
+theorem ideal_complete_application (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
+    (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
+    (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)
+    (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K) (lat : ∀ kind, X.Layout kind)
+    (lay : ∀ kind, R.Layout kind)
+    (hlay : ∀ kind, R.StepComplete kind (lay kind) (R.Certified O))
+    (hsys : X.Compiles R.steps) (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (R.steps kind).step.degree)
+    (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (hpos : 0 < X.cap) (z0 : X.shape.State) (ωs : List X.shape.Witness)
+    (valid : X.scheme.ValidRun z0 ωs) (short : (X.withRests z0 ωs).length < q)
+    (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount X.cap kind ((X.withRests z0 ωs).length - 1) ≤ bound kind) :
+    R.IdealAccepts O bound ⟨(X.withRests z0 ωs).length, z0, ωs.foldl X.F z0,
+        R.proveIdeal (X.prover lat) (R.certifier O C₀) lay O z0 (X.withRests z0 ωs)⟩ ∧
+      (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
+        ωs.length := by
+  obtain ⟨hrun, -, hend⟩ := X.scheduledRun_withRests hpos valid
+  refine ⟨?_, X.withRests_length hpos z0 ωs⟩
+  have h := R.ideal_complete hq h5 hM hb Ch hC hT hcap fits lat lay hlay hsys C₀ hcode hdeg hnF
+    hnA hwidth z0 (X.withRests z0 ωs) hrun short bound hbound
+  have e : (X.withRests z0 ωs).foldl R.scheme.step z0 = ωs.foldl X.F z0 := hend
+  rw [← e]
+  exact h
+
 /-- **Completeness of deployed variant R on DR-008's Poseidon2**: `r_complete` at
 `O := Duplex.poseidonZ q`, the function that the deployed refresh circuit computes, for a
 sponge of rate `12` and capacity `4`. It is stated for any prime `q` and is a permutation at

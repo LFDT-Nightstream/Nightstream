@@ -1,0 +1,43 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduled
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdeal
+import ProtogaLattice.Claims.TwoAccumulator.VariantR
+import ProtogaLattice.Claims.TwoAccumulator.DirectClose
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for runs on the two-slot schedule and the rest block -/
+
+#audit_axioms ProtogaLattice.Exec.Circuit.Block.step_of_rests
+#audit_axioms ProtogaLattice.Exec.Circuit.rests_restWitness
+#audit_axioms ProtogaLattice.Exec.Circuit.Block.rest_valid_iff
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.restCount_succ
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.afterFolds_eq_iterate
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.restCount_base_succ
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.lightSteps_length
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.lightSteps_length_eq
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.ScheduledRun.lightSteps
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.Schedule.light_after_two
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.scheduledRun_insertRests
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.lightSteps_insertRests
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.foldl_insertRests
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.kindValid_stepOrRest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.F_of_rests
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.F_restWitness
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.F_of_refresh
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheduledRun_validRun
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheduledRun_application
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.scheduledRun_withRests
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.withRests_length
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindBlock_k_le
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindBlock_valid_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rWitnessOf_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ProverState.Honest.kindValid
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.isHistory_application
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.card_not_application_le
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_application_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_complete_application
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_ideal_application_sound
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_complete_application
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_application_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete_application
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_application_trace
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.directClose_complete_application

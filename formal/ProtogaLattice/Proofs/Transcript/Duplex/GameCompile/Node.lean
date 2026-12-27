@@ -180,7 +180,7 @@ theorem stepAt_positive {g' : Game α} {cod' : Codec F g'} {it : Item F} {K : No
 
 omit [Zero F] in
 /-- A game with runs of at most `D` draws after `k` draws has them after fewer. -/
-theorem RunsLe.mono {D : ℕ} {g' : Game α} {k k' : ℕ} (h : RunsLe D g' k) (le : k' ≤ k) :
+theorem RunsLe.mono_count {D : ℕ} {g' : Game α} {k k' : ℕ} (h : RunsLe D g' k) (le : k' ≤ k) :
     RunsLe D g' k' := by
   induction g' generalizing k k' with
   | pure a => trivial
@@ -212,7 +212,7 @@ theorem stepAt_runs {D : ℕ} {g' : Game α} {cod' : Codec F g'} {it : Item F} {
       split at h
       next e =>
         obtain rfl := Option.some.inj h
-        exact (runs.2 _).mono (Nat.zero_le _)
+        exact (runs.2 _).mono_count (Nat.zero_le _)
       next => cases h
 
 omit [Zero F] in

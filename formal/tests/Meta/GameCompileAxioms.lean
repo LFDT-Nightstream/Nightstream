@@ -142,7 +142,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.play_positive
 #audit_axioms ProtogaLattice.Compression.Game.play_runs
 #audit_axioms ProtogaLattice.Compression.Game.RunsLe.child
-#audit_axioms ProtogaLattice.Compression.Game.RunsLe.mono
+#audit_axioms ProtogaLattice.Compression.Game.RunsLe.mono_count
 #audit_axioms ProtogaLattice.Compression.Game.stepAt_positive
 #audit_axioms ProtogaLattice.Compression.Game.stepAt_runs
 #audit_axioms ProtogaLattice.Compression.Game.subset_chain

@@ -159,6 +159,10 @@ name = "pgl-akita-terminal-vector"
 root = "scripts.akita_terminal_vector"
 
 [[lean_exe]]
+name = "pgl-create-history"
+root = "scripts.create_history"
+
+[[lean_exe]]
 name = "pgl-kind15-vector"
 root = "scripts.kind15_vector"
 
@@ -171,3 +175,8 @@ name = "V1Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "CreateHistory"
+roots = ["scripts.Create"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

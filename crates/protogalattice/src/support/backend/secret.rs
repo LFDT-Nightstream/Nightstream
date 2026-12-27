@@ -20,8 +20,9 @@
 //! written. Buffers of secrets are [`SecretVec`], wiped with `zeroize` on drop (spare capacity
 //! included); register and stack temporaries are not.
 //!
-//! v1 is not zero-knowledge: the messages reveal linear functions of the witness. This boundary
-//! keeps side channels from revealing more than that.
+//! v1 is not zero-knowledge: the messages reveal linear functions of the witness. In the step prover
+//! and the prover's final check, this boundary keeps side channels from revealing more than that.
+//! Compression declassifies its witnesses under [`Reason::Export`], and Akita is not constant time.
 
 use alloc::vec::Vec;
 use core::fmt;
@@ -76,7 +77,7 @@ pub(crate) enum Reason {
     /// The final check's one bit.
     Verdict,
     /// Whether an application's `execute` gives an assignment that satisfies every row of its
-    /// block, a `StepCircuit`'s or a `LeanBlock`'s: one bit, to the caller who supplied the inputs.
+    /// block: one bit, to the caller who supplied the inputs.
     Satisfied,
     /// The prover's own state, written out for storage (`LaneRunState::export_witness`), the
     /// final proof's witness, which v1 reveals (DR-002), and the compression's witnesses, `U_n`'s
@@ -86,10 +87,6 @@ pub(crate) enum Reason {
     /// `execute`: the run's public state, which `F'`'s input slot holds, the state
     /// hash absorbs, and the IVC verifier is given as `zn` after the last step (DR-018).
     NextState,
-    /// A whole memory run's claim, its final timestamp's word and its final memory root
-    /// (`RunWitness::public`, Lean `WholeRun.Statement`): the verifier hashes them with the final
-    /// state and `D_init` into the close's output (`whole_run_checks`, `claimWords`).
-    RunClaim,
 }
 
 impl<T> Secret<T> {
@@ -217,24 +214,12 @@ impl ResidualBits {
         self.0 |= residual.0.get();
     }
 
-    #[inline(always)]
-    pub(crate) fn include_bit(&mut self, value: Secret<Fq>) {
-        self.0 |= value.0.get() >> 1;
-    }
-
     pub(crate) fn satisfied(self) -> Secret<Choice> {
         Secret(self.0.ct_eq(&0))
     }
 }
 
 impl Secret<Fq> {
-    /// Apply the fixed-round native permutation without releasing any sponge lanes.
-    pub(crate) fn permute_sponge(state: &mut [Self; pgl_hash::poseidon2::WIDTH]) {
-        let mut words = state.map(|lane| lane.0);
-        pgl_hash::poseidon2::permute(&mut words);
-        *state = words.map(Secret);
-    }
-
     /// DR-030's digits of a column of `width` lanes (`encodeLaneC`): the first `min(width, 64)` of
     /// DR-010's balanced ternary digits `d_t ∈ {−1, 0, 1}` of `c = centre(z)`, as residues, zero
     /// after them, and whether `c` does not fit, `1` when the rest `(c − Σ_{i<width} d_i 3^i) / 3^width`
@@ -294,24 +279,9 @@ impl Secret<Fq> {
         Secret(Fq::reduce(u64::from(outside)))
     }
 
-    /// The canonical field word is 0 or 1 precisely when all its upper bits are zero.
-    pub(crate) fn is_bit(self) -> Secret<Choice> {
-        Secret((self.0.get() >> 1).ct_eq(&0))
-    }
-
     /// Constant-time equality with a public field element.
     pub fn ct_eq(&self, public: Fq) -> Secret<Choice> {
         Secret(self.0.get().ct_eq(&public.get()))
-    }
-}
-
-impl<const N: usize> Secret<[Secret<E>; N]> {
-    pub(crate) fn entries(&self) -> &[Secret<E>; N] {
-        &self.0
-    }
-
-    pub(crate) fn entries_mut(&mut self) -> &mut [Secret<E>; N] {
-        &mut self.0
     }
 }
 
@@ -512,45 +482,6 @@ impl Secret<RangeProduct> {
     }
 }
 
-impl Secret<Rq> {
-    pub(crate) fn early_range_terms(rings: &[Self], signed: &[[i8; D]], hi: &[E], first_bind: bool, threads: usize) -> SecretVec<E> {
-        let (pairs, terms) = if first_bind { (D / 4, 4) } else { (D / 2, 1) };
-        let count = pairs * 2 * terms;
-        let work = |part: &mut SecretVec<E>, rows: core::ops::Range<usize>| {
-            let mut sums = [[0i128; 2]; D * 2];
-            for p in rows {
-                let digits = signed.get(p).map_or_else(|| rings[p].0.centred(), |row| row.map(i64::from));
-                let weight = [i128::from(hi[p].re.centre()), i128::from(hi[p].im.centre())];
-                if first_bind {
-                    for (d, sums) in digits.as_chunks::<4>().0.iter().zip(sums.as_chunks_mut::<8>().0.iter_mut()) {
-                        for (x, out) in (2..=3).zip(sums.as_chunks_mut::<4>().0.iter_mut()) {
-                            let u = d[0] + x * (d[2] - d[0]);
-                            let v = d[1] + x * (d[3] - d[1]) - u;
-                            for (sum, c) in out.iter_mut().zip([u * (u * u - 1), v * (3 * u * u - 1), 3 * u * v * v, v * v * v]) {
-                                sum[0] += i128::from(c) * weight[0];
-                                sum[1] += i128::from(c) * weight[1];
-                            }
-                        }
-                    }
-                } else {
-                    for (d, sums) in digits.as_chunks::<2>().0.iter().zip(sums.as_chunks_mut::<2>().0.iter_mut()) {
-                        for (x, sum) in (2..=3).zip(sums) {
-                            let u = d[0] + x * (d[1] - d[0]);
-                            let c = i128::from(u * (u * u - 1));
-                            sum[0] += c * weight[0];
-                            sum[1] += c * weight[1];
-                        }
-                    }
-                }
-            }
-            for (v, sum) in part.iter_mut().zip(sums) {
-                *v = *v + Secret(E { re: reduce_i128(sum[0]), im: reduce_i128(sum[1]) });
-            }
-        };
-        super::split(threads, rings.len().max(signed.len()), || SecretVec::zeros(count), work, crate::folding::claims::merged::prover::add)
-    }
-}
-
 pub(crate) struct WordDot<const N: usize> {
     pub(crate) limbs: [[[i32; N]; 2]; 2],
 }
@@ -728,13 +659,6 @@ impl ClaimScale for TernaryScaled {
 
 #[cfg(feature = "compress")]
 impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
-    pub(crate) fn add_public_product(
-        &mut self,
-        public: &pgl_arith::rq::evaluations::Evaluations,
-        secret: &Secret<pgl_arith::rq::evaluations::Evaluations>,
-    ) {
-        self.0.add(public, &secret.0);
-    }
     pub(crate) fn add_evaluations<const N: usize>(
         &mut self, mask: &mut Self, public: [&pgl_arith::rq::evaluations::Evaluations; N],
         masked_words: &[Secret<pgl_arith::rq::evaluations::Evaluations>; N], mask_words: &[Secret<pgl_arith::rq::evaluations::Evaluations>; N],
@@ -854,17 +778,6 @@ impl Secret<Rq> {
     pub fn from_coeffs(c: [Secret<Fq>; D]) -> Secret<Rq> {
         Secret(Rq::from_coeffs(c.map(|x| x.0)))
     }
-    pub(crate) fn add_scaled_coefficient(&mut self, slot: usize, witness: Secret<Fq>, scale: Fq) {
-        let value = &mut self.0.coeffs_mut()[slot];
-        if scale == Fq::ONE {
-            *value += witness.0;
-        } else if scale == -Fq::ONE {
-            *value -= witness.0;
-        } else {
-            *value += witness.0 * scale;
-        }
-    }
-
     /// Coefficient `i` (a structural index).
     pub fn coeff(&self, i: usize) -> Secret<Fq> {
         Secret(self.0.coeff(i))
@@ -1151,54 +1064,6 @@ impl Secret<Rq> {
         })
     }
 
-    pub(crate) fn bound_digit_entries(entries: &[Secret<E>], b: usize, lines: &[[[u64; 3]; D / 4]], out: &mut [Secret<E>]) {
-        let entry = |i: usize| entries[i].0;
-        // There are at most 32 bound entries after the first coefficient round.
-        match (entries.len(), b) {
-            (32, 2) => Self::eval_bound_lines::<16, true>(entry, b, lines, out),
-            (16, 2) => Self::eval_bound_lines::<8, true>(entry, b, lines, out),
-            (8, 2) => Self::eval_bound_lines::<4, true>(entry, b, lines, out),
-            (4, 2) => Self::eval_bound_lines::<2, true>(entry, b, lines, out),
-            (2, 2) => Self::eval_bound_lines::<1, true>(entry, b, lines, out),
-            _ => unreachable!("the bound cubic rounds have two to 32 entries"),
-        }
-    }
-
-    #[inline(always)]
-    fn eval_bound_lines<const P: usize, const CUBIC: bool>(entry: impl Fn(usize) -> E, b: usize, eq: &[[[u64; 3]; D / 4]], out: &mut [Secret<E>]) {
-        let mut at = [E::ZERO; P];
-        let mut slope = [E::ZERO; P];
-        for y in 0..P {
-            at[y] = entry(2 * y);
-            slope[y] = entry(2 * y + 1) - at[y];
-        }
-        for (o, line) in out.iter_mut().zip(eq) {
-            // Each coordinate's `Σ_y` of word products, as `sum + 2^128 · wraps`.
-            let mut sum = [0u128; 2];
-            let mut wraps = [0u64; 2];
-            let mut mac = |i: usize, a: Fq, w: u64| {
-                let (s, wrapped) = sum[i].overflowing_add(a.get() as u128 * w as u128);
-                sum[i] = s;
-                wraps[i] += wrapped as u64;
-            };
-            for y in 0..P {
-                let v = at[y];
-                let nc = if CUBIC {
-                    Secret(v).ternary_range().0
-                } else {
-                    (1..b as u64).fold(v, |p, k| p * (v * v - E::from_base(Fq::reduce(k * k))))
-                };
-                let [re, im, im2] = line[y];
-                mac(0, nc.re, re);
-                mac(0, nc.im, im2);
-                mac(1, nc.re, im);
-                mac(1, nc.im, re);
-                at[y] = v + slope[y];
-            }
-            *o = Secret(E { re: reduce_wraps(sum[0], wraps[0]), im: reduce_wraps(sum[1], wraps[1]) });
-        }
-    }
-
     /// `Σ_b k_b · cf(self)_{first+b}` for a public `k ∈ E^n`, `first + n ≤ 64`, a product in E a
     /// coefficient: a slot block's entry (`folding::claims::merged::prover::entry`), and on all 64 coefficients a
     /// reading `ct(c · self)` from its multipliers (Lean's `ctAtC_mul_eq_sum`). Each coordinate's
@@ -1336,30 +1201,17 @@ impl<T: Copy + Default + Send> SecretVec<T> {
         if self.0.capacity() < 4 * chunk {
             return;
         }
-        self.0.par_chunks_mut(chunk).for_each(|s| s.zeroize());
-        self.0.spare_capacity_mut().par_chunks_mut(chunk).for_each(|s| s.zeroize());
+        crate::support::par::on_large_stacks(|| {
+            self.0.par_chunks_mut(chunk).for_each(|s| s.zeroize());
+            self.0.spare_capacity_mut().par_chunks_mut(chunk).for_each(|s| s.zeroize());
+        });
         drop(core::mem::take(&mut self.0));
     }
 }
 impl<T: Copy + Default> Drop for SecretVec<T> {
     fn drop(&mut self) {
-        #[cfg(feature = "std")]
-        if self.0.capacity().saturating_mul(core::mem::size_of::<T>()) >= 1024 * 1024 {
-            let flags = |name: &str| std::env::var_os(name).is_some();
-            let sample = flags("PGL_WIPE_PROFILE").then(std::time::Instant::now);
-            let (size, len, cap) = (core::mem::size_of::<T>(), self.0.len(), self.0.capacity());
-            if flags("PGL_SLICE_WIPE") {
-                self.0.as_mut_slice().zeroize();
-                self.0.spare_capacity_mut().zeroize();
-            } else {
-                self.0.zeroize();
-            }
-            if let Some(begin) = sample {
-                std::eprintln!("SCRUB element={size} len={len} capacity={cap} us={}", begin.elapsed().as_micros());
-            }
-            return;
-        }
-        self.0.zeroize();
+        self.0.as_mut_slice().zeroize();
+        self.0.spare_capacity_mut().zeroize();
     }
 }
 

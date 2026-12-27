@@ -128,8 +128,8 @@ impl JointMemoryShape {
     ) {
         let mut source_order: Vec<_> = (0..sources.len()).collect();
         let mut target_order: Vec<_> = (0..targets.len()).collect();
-        source_order.sort_unstable_by_key(|&i| sources[i]);
-        target_order.sort_unstable_by_key(|&i| targets[i]);
+        source_order.sort_by_key(|&i| sources[i]);
+        target_order.sort_by_key(|&i| targets[i]);
         let mut destination = vec![0; sources.len()];
         for (source, target) in source_order.into_iter().zip(target_order) {
             debug_assert_eq!(sources[source], targets[target]);

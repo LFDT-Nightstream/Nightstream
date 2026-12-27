@@ -1,8 +1,7 @@
 //! # Test vectors as raw values, with provenance
 //!
-//! Reads `vectors/<family>/<file>.json` (schemas: `vectors/README.md`), and the step circuit's
-//! and the whole-run memory blocks (`vectors/lane_package/`, `vectors/memory_run/`) as their
-//! metadata and their decompressed files. It hands back
+//! Reads `vectors/<family>/<file>.json` (schemas: `vectors/README.md`), and the step circuit
+//! (`vectors/lane_package/`) as its metadata and its decompressed files. It hands back
 //! decimal strings as `u64` words, ring elements as `[u64; 64]`, E elements as `[u64; 2]`, C
 //! challenges and centred values as `[i64; 64]`, a layout's lanes as `(k, t)`, and hex as bytes. It checks nothing about canonicity:
 //! decode-reject cases hold words ≥ q on purpose, and each test converts raw words into its own
@@ -11,17 +10,10 @@
 //! **Provenance.** Every `load` first checks the file's SHA-256 against `vectors/MANIFEST.sha256`
 //! (written by `vectors/manifest.py`). A file missing from the manifest, or with another hash, is
 //! a test failure naming the file: a stale or hand-edited vector cannot pass silently.
-//!
-//! `PGL_VECTORS` overrides the directory. The default is the repository's `vectors/`: the nearest
-//! `vectors/MANIFEST.sha256` at or above the crate being run, from the `CARGO_MANIFEST_DIR` that
-//! cargo sets when it runs a test or a binary (`<repo>/crates/<crate>`, or `<repo>/fuzz` under
-//! `cargo run` and `cargo fuzz`). This crate's own `CARGO_MANIFEST_DIR`, fixed when it was
-//! compiled, is only the fallback: a build reused from another checkout, as CI's shared cache
-//! does, would otherwise read that checkout's vectors.
 #![forbid(unsafe_code)]
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 pub use serde_json::Value;
@@ -75,15 +67,14 @@ pub struct RawTerm {
     pub mats: Vec<u32>,
 }
 
+/// Read the active checkout's manifest-backed vectors, including when Cargo reuses a build.
 pub fn vectors_dir() -> PathBuf {
-    std::env::var_os("PGL_VECTORS").map(PathBuf::from).unwrap_or_else(|| {
-        let crate_dir = std::env::var_os("CARGO_MANIFEST_DIR").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")), PathBuf::from);
-        crate_dir
-            .ancestors()
-            .map(|dir| dir.join("vectors"))
-            .find(|vectors| vectors.join("MANIFEST.sha256").is_file())
-            .unwrap_or_else(|| panic!("no vectors/MANIFEST.sha256 at or above {}", crate_dir.display()))
-    })
+    let cwd = std::env::current_dir().expect("test working directory");
+    cwd.ancestors()
+        .chain(Path::new(env!("CARGO_MANIFEST_DIR")).ancestors())
+        .map(|dir| dir.join("vectors"))
+        .find(|dir| dir.join("MANIFEST.sha256").is_file())
+        .expect("test checkout with vectors/MANIFEST.sha256")
 }
 
 /// `MANIFEST.sha256`: `<hex sha256>  <relative path>` per line.
@@ -143,12 +134,6 @@ pub fn load_in(family: &str, file: &str) -> VectorFile {
 /// `lane_package/fprime_v1.json`. Its files are read with [`package_file`].
 pub fn lane_package_meta() -> Value {
     serde_json::from_slice(&read_pinned("lane_package/fprime_v1.json")).expect("lane_package/fprime_v1.json is JSON")
-}
-
-/// DR-037's whole-run step and close blocks of the first test plan and its honest run,
-/// `memory_run/memory_run_v1.json`. Its files are read with [`package_file`].
-pub fn memory_run_meta() -> Value {
-    serde_json::from_slice(&read_pinned("memory_run/memory_run_v1.json")).expect("memory_run/memory_run_v1.json is JSON")
 }
 
 /// A list of decimal words in the metadata's golden assembly (`z0`, `z1`, `h_in`, `x`, `key`).

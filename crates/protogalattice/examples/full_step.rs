@@ -31,7 +31,7 @@ use std::time::Instant;
 use pgl_hash::shake::shake256;
 use pgl_testvec::{circuit_files, lane_package_meta};
 use protogalattice::circuits::counter;
-use protogalattice::{Affine, Application, Cpu, Fq, LaneAssembly, LaneIvc, LaneIvcKey, Package, Row, Secret, StepBuilder, StepCircuit, verify_lane_ivc};
+use protogalattice::{Affine, Cpu, Fq, LaneAssembly, LaneIvc, LaneIvcKey, Package, Row, Secret, StepBuilder, StepCircuit, verify_lane_ivc};
 
 const USAGE: &str = "usage: full_step toy|bits|field";
 /// Lean's `v1LaneFits_room` at `2^17` columns: the most own columns and rows a block takes.
@@ -151,7 +151,6 @@ fn main() -> ExitCode {
     phase("build block", build);
 
     let ((assembly, key, setup), setup_time) = timed(|| {
-        let block = Application::from(block);
         let spans = block.fields();
         let assembly = LaneAssembly::new(fprime, block, &spans).expect("the block fits");
         let key = LaneIvcKey::new(assembly.clone(), seed);

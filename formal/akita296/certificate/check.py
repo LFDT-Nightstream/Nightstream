@@ -3,7 +3,6 @@ import os
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from graphlib import TopologicalSorter
 from pathlib import Path
 
@@ -16,7 +15,7 @@ def imports(path):
         return {line.split()[1] for line in source if line.startswith("import ")}
 
 
-def check(directory, workers):
+def check(directory):
     for stage in ("inner", "seed", "outer"):
         subprocess.run([sys.executable, "-B", CERTIFICATE / stage / "generate.py", directory], check=True)
 
@@ -29,8 +28,6 @@ def check(directory, workers):
             continue
         dependencies[name] = imports(modules[name]) & modules.keys()
         queue.extend(dependencies[name])
-    graph = TopologicalSorter(dependencies)
-    graph.prepare()
 
     env = os.environ.copy()
     env["LEAN_PATH"] = os.pathsep.join(map(str, [
@@ -47,24 +44,12 @@ def check(directory, workers):
         if name == "PinnedW24":
             print(result.stdout, end="", flush=True)
 
-    ready = []
-    running = {}
-    completed = 0
-    with ThreadPoolExecutor(workers) as pool:
-        while graph.is_active():
-            ready.extend(graph.get_ready())
-            while ready and len(running) < workers:
-                name = ready.pop()
-                running[pool.submit(compile_module, name)] = name
-            finished, _ = wait(running, return_when=FIRST_COMPLETED)
-            for future in finished:
-                future.result()
-                graph.done(running.pop(future))
-                completed += 1
-                if completed % 100 == 0:
-                    print(f"Checked {completed}/{len(dependencies)} W24 certificate modules", flush=True)
+    for completed, name in enumerate(TopologicalSorter(dependencies).static_order(), 1):
+        compile_module(name)
+        if completed % 100 == 0:
+            print(f"Checked {completed}/{len(dependencies)} W24 certificate modules", flush=True)
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="w24-certificate-") as scratch:
-        check(Path(scratch), int(os.environ.get("PGL_LEAN_JOBS", "1")))
+        check(Path(scratch))

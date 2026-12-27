@@ -84,29 +84,6 @@ use layout::{LOOKUPS, Layout};
 use sumcheck::{KeyRound, Round};
 use weights::Challenges;
 
-/// The prover's and the verifier's phase timers (DR-030's unit H10). With `PGL_COMPRESS_PHASES`
-/// set, each phase prints its seconds and the Unix time at its end to stderr, so that a sampler of
-/// the process's memory reads against them. Unset, a phase costs one branch.
-pub(crate) struct Phases {
-    side: &'static str,
-    last: Option<std::time::Instant>,
-}
-
-impl Phases {
-    pub(crate) fn start(side: &'static str) -> Self {
-        Self { side, last: std::env::var_os("PGL_COMPRESS_PHASES").map(|_| std::time::Instant::now()) }
-    }
-
-    /// The phase that ends now.
-    pub(crate) fn end(&mut self, phase: &str) {
-        if let Some(last) = &mut self.last {
-            let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64());
-            std::eprintln!("compress {} phase {phase}: {:.3} s (measured), ends at {unix:.3}", self.side, last.elapsed().as_secs_f64());
-            *last = std::time::Instant::now();
-        }
-    }
-}
-
 /// Why the compression refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -124,7 +101,7 @@ pub enum CompressError {
     Challenge,
     /// Akita refused, with its message.
     Akita(String),
-    /// Required Metal compression could not run, with the backend’s reason.
+    /// A GPU operation failed during proving. The CPU does not repeat the operation.
     Metal(String),
 }
 

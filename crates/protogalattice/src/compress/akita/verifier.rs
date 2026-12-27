@@ -13,7 +13,8 @@ use akita_types::{AkitaExpandedSetup, AkitaSetupDescriptor, AkitaVerifierSetup, 
 use akita_verifier::{AkitaVerifier, SetupPolicy};
 use pgl_arith::E;
 
-use super::{Config, Polynomial, SCHEDULES, Schedules, Shape, commitment, commitment_len, extension, failed, fresh_commitment_len, fresh_profile, fresh_row, on_large_stacks, profile, row, setup_prefixes};
+use super::{Config, Polynomial, SCHEDULES, Schedules, Shape, commitment, commitment_len, extension, failed, fresh_commitment_len, fresh_profile, fresh_row, profile, row, setup_prefixes};
+use crate::support::par::on_large_stacks;
 use crate::compress::CompressError;
 
 pub(crate) struct Opening<'a> {

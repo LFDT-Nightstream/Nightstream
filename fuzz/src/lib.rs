@@ -5,7 +5,7 @@ use pgl_testvec::{Case, LANE_GOLDEN, LANE_RUN, Value, circuit_files, lane_packag
 use protogalattice::circuits::chain;
 use protogalattice::compress::VerificationKey;
 use protogalattice::{
-    Affine, Application, Ccs, Cell, Commitment, CompressedFinalProof, E, Fq, LaneAccInstance, LaneAccumulator, LaneAssembly, LaneBundle, LaneFinalProof, LaneGenerators, LaneIvcKey, LaneKey, Package,
+    Affine, Ccs, Cell, Commitment, CompressedFinalProof, E, Fq, LaneAccInstance, LaneAccumulator, LaneAssembly, LaneBundle, LaneFinalProof, LaneGenerators, LaneIvcKey, LaneKey, Package,
     PpDigest, Profile, Row, Rq, RunStatement, IvcReject, StepBuilder, StepCircuit, Term, verify_lane_ivc, verify_lane_ivc_compressed,
 };
 
@@ -75,7 +75,7 @@ pub fn ivc_fixture() -> &'static IvcFixture {
             let (ccs, witness, inputs) = circuit_files(&lane_package_meta());
             Package::from_bytes(&ccs, &witness, inputs).expect("Lean's package loads")
         };
-        let block = Application::from(chain::circuit());
+        let block = chain::circuit();
         let spans = block.fields();
         let assembly = LaneAssembly::new(package, block, &spans).expect("the reference block fits");
         let key = LaneIvcKey::new(assembly, seed(&vector));

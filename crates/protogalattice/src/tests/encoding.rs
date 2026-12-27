@@ -428,9 +428,17 @@ fn one_bound_digit_range_matches_cached_extension_entries() {
                 Secret::<E>::from_base(low) + Secret::<E>::from_base(digit.coeff(2 * i + 1) - low) * r
             });
             let mut actual = SecretVec::zeros(5);
-            let mut expected = SecretVec::zeros(5);
             range_front(&digit, 2, &lines, &mut actual);
-            Secret::<Rq>::bound_digit_entries(&entries, 2, &raw, &mut expected);
+            let expected: SecretVec<E> = raw
+                .iter()
+                .enumerate()
+                .map(|(x, weights)| {
+                    entries.as_chunks::<2>().0.iter().zip(weights).fold(Secret::new(E::ZERO), |sum, (pair, &[re, im, _])| {
+                        let value = pair[0] + (pair[1] - pair[0]).scale(Fq::reduce(x as u64));
+                        sum + value.ternary_range() * E { re: Fq::reduce(re), im: Fq::reduce(im) }
+                    })
+                })
+                .collect();
             assert_eq!(actual.declassify(Reason::RoundMessage), expected.declassify(Reason::RoundMessage));
         }
     }

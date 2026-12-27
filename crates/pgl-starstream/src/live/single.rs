@@ -1,11 +1,12 @@
 use std::{path::Path, sync::Arc};
 
+use pgl_application::nebula::live::Step;
 use protogalattice::{SharedCommitmentKey, compress_finished_runs};
 
 use super::{
     Cpu, Fq, JointBlock, JointMemoryShape, JointTransition, LaneAssembly, LaneIvc, LiveError,
-    ProverCircuit, ProverKey, Run, RunStart, RunStatement, SEED, VerificationKey, VerifierCircuit,
-    check_joint_kind, packages, verify_lane_ivc_compressed,
+    ProverCircuit, ProverKey, Run, RunStart, RunStatement, SEED, VerificationKey,
+    VerifierCircuit, check_joint_kind, packages, prove::PreparedStep, verify_lane_ivc_compressed,
 };
 
 /// A single DR-038 lane. The caller checks transaction rules across verified runs.
@@ -25,7 +26,6 @@ pub struct RunVerifier {
 struct Compression {
     prover: ProverKey,
     commitment: SharedCommitmentKey,
-    metal: bool,
 }
 
 pub struct RunProver {
@@ -96,33 +96,24 @@ impl RunVerifier {
 
 impl RunProver {
     /// Supply the same trusted inputs as [`RunVerifier::load`]. A shared prover may use
-    /// another ROM but must have the same backend and pinned key. Required Metal failures
-    /// are returned to the caller.
+    /// another ROM but must have the same pinned key. A key mismatch returns an error.
     pub fn load(
         fprime_dir: &Path,
         template: &Run,
-        metal: bool,
         shared: Option<&Self>,
     ) -> Result<Self, LiveError> {
         let (assembly, shape, inputs) = assemble(fprime_dir, template)?;
         let (key, mut circuit) = ProverCircuit::build(assembly, shape, inputs, template);
         let verifier = RunVerifier::new(key)?;
         let compression = if let Some(other) = shared {
-            if metal != other.compression.metal {
-                return Err(LiveError::Input("compression backends differ"));
-            }
             Arc::clone(&other.compression)
         } else {
-            let (mut prover, commitment) =
+            let (prover, commitment) =
                 ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
                     .map_err(LiveError::Compression)?;
-            if metal {
-                prover.require_metal().map_err(LiveError::Compression)?;
-            }
             Arc::new(Compression {
                 prover,
                 commitment,
-                metal,
             })
         };
         if compression.prover.verification_key() != &verifier.pinned
@@ -158,13 +149,49 @@ impl RunProver {
 
 impl RunFold<'_> {
     /// Append steps and operations in order. Memory continues from the previous step.
-    /// Discard the fold on error because earlier steps may have succeeded.
+    /// Returns an error before folding if the run would exceed its step limit or if the
+    /// layout or a memory operation is invalid. If folding fails, discard the fold because
+    /// earlier steps may have succeeded.
     pub fn push(&mut self, part: &Run) -> Result<(), LiveError> {
         let circuit = &self.prover.circuit;
         let verifier = &self.prover.verifier.circuit;
-        circuit.check_layout(verifier, part)?;
-        for (row, ops) in part.steps.iter().zip(&part.ops) {
-            let witness = circuit.witness(verifier, &self.ram, row, ops)?;
+        circuit.check_export_layout(verifier, part)?;
+        let steps = part.steps.iter().zip(&part.ops);
+        self.fold(
+            steps.map(|(row, ops)| circuit.prepare_exported_step(verifier.geometry, row, ops)),
+        )
+    }
+
+    /// Append the next steps that [`pgl_application::nebula::Run::steps`] returned for this
+    /// circuit's application and program, in order. Returns an error before folding if the run
+    /// would exceed its step limit or if a step's layout or memory operation is invalid.
+    /// If folding fails, including when a step breaks the relation, discard the fold because
+    /// earlier steps may have succeeded.
+    pub fn push_steps(&mut self, steps: &[Step]) -> Result<(), LiveError> {
+        let circuit = &self.prover.circuit;
+        let geometry = self.prover.verifier.circuit.geometry;
+        self.fold(
+            steps
+                .iter()
+                .map(|step| circuit.prepare_application_step(geometry, step)),
+        )
+    }
+
+    fn fold<'s>(
+        &mut self,
+        steps: impl ExactSizeIterator<Item = Result<PreparedStep<'s>, LiveError>>,
+    ) -> Result<(), LiveError> {
+        let RunProver {
+            verifier, circuit, ..
+        } = self.prover;
+        if (self.ivc.steps() as usize)
+            .checked_add(steps.len())
+            .is_none_or(|total| total > verifier.circuit.max_steps())
+        {
+            return Err(LiveError::Input("invalid joint run length"));
+        }
+        for step in steps.collect::<Result<Vec<_>, _>>()? {
+            let witness = circuit.witness(&verifier.circuit, &self.ram, &step)?;
             self.ivc
                 .step(&witness.private_inputs)
                 .map_err(LiveError::Ivc)?;

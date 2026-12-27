@@ -104,17 +104,6 @@ fn exports_tagged_rows_field_values_memory_ports_and_carry() {
 fn committed_lean_fixture_matches_export() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../lean/tests");
     let expected = fixture();
-    if std::env::var_os("UPDATE_LEAN_FIXTURE").is_some() {
-        let dir = root.join("test_fixture");
-        if dir.exists() {
-            fs::remove_dir_all(&dir).unwrap();
-        }
-        for (path, source) in &expected {
-            let file = root.join(path);
-            fs::create_dir_all(file.parent().unwrap()).unwrap();
-            fs::write(file, source).unwrap();
-        }
-    }
     let mut actual = BTreeMap::new();
     let root_file = PathBuf::from("test_fixture.lean");
     actual.insert(root_file.clone(), fs::read_to_string(root.join(&root_file)).unwrap());
@@ -124,4 +113,15 @@ fn committed_lean_fixture_matches_export() {
         actual.insert(rel, fs::read_to_string(&path).unwrap());
     }
     assert_eq!(actual, expected);
+}
+
+#[test]
+#[ignore = "write regenerated files to frontend/target/lean-fixture"]
+fn regenerate_lean_fixture() {
+    let root = Path::new("../target/lean-fixture");
+    for (path, source) in fixture() {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, source).unwrap();
+    }
 }

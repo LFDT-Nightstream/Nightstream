@@ -11,17 +11,19 @@ use prover_akita_config as config;
 use prover_akita_params::{self as params, BasisMode};
 use prover_akita_types as types;
 use akita_pcs::{
-    AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GroupContext, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
+    AkitaError, AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GroupContext, MetalKernels, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
 };
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
 
-use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed, on_large_stacks};
+use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed};
+use crate::support::par::on_large_stacks;
 #[allow(clippy::duplicate_mod, reason = "Akita’s prover fork and upstream verifier must instantiate their own schedule types.")]
 #[path = "schedule.rs"]
 mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use crate::compress::CompressError;
+use crate::support::backend::MaskedCommitter;
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
@@ -31,8 +33,28 @@ pub(crate) struct Prover {
     setup: AkitaProverSetup<Base>,
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
-    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-    metal_probes: bool,
+    pub(crate) gpu: Option<Gpu>,
+}
+
+pub(crate) struct Gpu {
+    pub(crate) committer: MaskedCommitter,
+    pub(crate) kernels: MetalKernels,
+}
+
+impl Gpu {
+    fn open() -> Result<Self, CompressError> {
+        Ok(Self {
+            committer: MaskedCommitter::open().map_err(CompressError::Metal)?,
+            kernels: MetalKernels::open().map_err(kernel_failed)?,
+        })
+    }
+}
+
+pub(crate) fn kernel_failed(error: AkitaError) -> CompressError {
+    match error {
+        AkitaError::Device(reason) => CompressError::Metal(reason),
+        error => failed(error),
+    }
 }
 
 #[derive(Clone)]
@@ -44,22 +66,20 @@ pub(crate) struct Committed {
 
 impl Prover {
     pub(crate) fn new(schedules: &Schedules) -> Result<Self, CompressError> {
+        let gpu = Gpu::open().ok();
         on_large_stacks(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
             let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
             let backend = Arc::new(CpuBackend::new(setup.expanded.clone()).map_err(failed)?);
             Ok(Self {
-                scheme, setup, backend, empty_lookup: Default::default(),
-                #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-                metal_probes: true,
+                scheme,
+                setup,
+                backend,
+                empty_lookup: Default::default(),
+                gpu,
             })
         })
-    }
-
-    #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
-    pub(crate) fn disable_metal_probes(&mut self) {
-        self.metal_probes = false;
     }
 
     /// The commitment to the polynomial whose first cells are `prefix` and whose others are zero.
@@ -86,6 +106,7 @@ impl Prover {
         }).map(|(committed, _)| committed)
     }
 
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn commit_shared_witness(&self, shape: Shape, digits: Arc<Vec<i8>>, prefix: usize) -> Result<Committed, CompressError> {
         struct Shared(Arc<Vec<i8>>);
         impl akita_pcs::custom_source::SignedBlockDecoder for Shared {
@@ -94,20 +115,7 @@ impl Prover {
             }
         }
         on_large_stacks(|| {
-            let poly = if std::env::var_os("PGL_RESIDENT_W").is_some() {
-                akita_pcs::custom_source::SignedBlockPoly::shared_i8_prefix(digits, prefix, shape.witness)
-            } else {
-                akita_pcs::custom_source::SignedBlockPoly::decoded_i8(Arc::new(Shared(digits)), prefix, shape.witness)
-            }
-            .map_err(failed)?;
-            let source = self.backend.import_source(vec![poly]).map_err(failed)?;
-            self.commit_source(shape, Polynomial::Witness, source)
-        })
-    }
-
-    pub(crate) fn commit_packed_witness(&self, shape: Shape, packed: Vec<u8>, len: usize) -> Result<Committed, CompressError> {
-        on_large_stacks(|| {
-            let poly = akita_pcs::custom_source::SignedBlockPoly::decoded_i8(Arc::new(PackedDigits(packed)), len, shape.witness).map_err(failed)?;
+            let poly = akita_pcs::custom_source::SignedBlockPoly::decoded_i8(Arc::new(Shared(digits)), prefix, shape.witness).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             self.commit_source(shape, Polynomial::Witness, source)
         })
@@ -152,13 +160,13 @@ impl Prover {
         let groups = vec![PolynomialGroupClaims::new(point, vec![extension(value)], committed.commitment).map_err(failed)?];
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, vec![committed.handle], self.scheme.schedules()).map_err(failed)?;
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        self.prove_opening(opening, session)
+    }
+
+    fn prove_opening(&self, opening: SelectedProverOpeningData<'_, Extension, CommitmentHandle<Base, Extension>, Base>, session: &[u8]) -> Result<Vec<u8>, CompressError> {
+        let metal = self.gpu.as_ref().map(|gpu| self.backend.with_metal_kernels(gpu.kernels));
         let backend = metal.as_ref().unwrap_or(&self.backend);
-        #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
-        let backend = &*self.backend;
-        on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
+        on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(kernel_failed))
     }
 
     pub(crate) fn commit_key_words(
@@ -189,8 +197,7 @@ impl Prover {
                 poly
             };
             // Akita clones canonical sources and their prepared cache by reference.
-            let rows = (key && shared_words && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1")))
-                .then(|| poly.clone());
+            let rows = (key && shared_words && self.gpu.is_some()).then(|| poly.clone());
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             Ok((self.commit_source(shape, polynomial, source)?, rows))
         })
@@ -267,42 +274,7 @@ impl Prover {
         }
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, handles, self.scheme.schedules()).map_err(failed)?;
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let backend = metal.as_ref().unwrap_or(&self.backend);
-        #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
-        let backend = &*self.backend;
-        let prove = || self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed);
-        if let Some(threads) = std::env::var("PGL_OPEN_WORKERS").ok().and_then(|n| n.parse::<usize>().ok()).filter(|n| *n > 0) {
-            static OPEN: std::sync::OnceLock<rayon::ThreadPool> = std::sync::OnceLock::new();
-            let pool =
-                OPEN.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(threads).stack_size(64 << 20).build().expect("opening thread pool"));
-            return pool.install(prove);
-        }
-        on_large_stacks(prove)
-    }
-}
-
-struct PackedDigits(Vec<u8>);
-
-impl akita_pcs::custom_source::SignedBlockDecoder for PackedDigits {
-    fn decode_i8(&self, start: usize, out: &mut [i8]) {
-        let digit = |i: usize| ((self.0[i / 4] << (6 - 2 * (i % 4))) as i8) >> 6;
-        let head = ((4 - start % 4) % 4).min(out.len());
-        let (left, rest) = out.split_at_mut(head);
-        for (i, value) in left.iter_mut().enumerate() {
-            *value = digit(start + i);
-        }
-        let (groups, tail) = rest.as_chunks_mut::<4>();
-        let first = start + head;
-        for (dst, &byte) in groups.iter_mut().zip(&self.0[first / 4..]) {
-            *dst = [(byte << 6) as i8 >> 6, (byte << 4) as i8 >> 6, (byte << 2) as i8 >> 6, byte as i8 >> 6];
-        }
-        let end = first + groups.len() * 4;
-        for (i, value) in tail.iter_mut().enumerate() {
-            *value = digit(end + i);
-        }
+        self.prove_opening(opening, session)
     }
 }
 
@@ -310,24 +282,4 @@ fn bytes_of(value: &impl AkitaSerialize) -> Result<Vec<u8>, CompressError> {
     let mut bytes = Vec::new();
     value.serialize_compressed(&mut bytes).map_err(failed)?;
     Ok(bytes)
-}
-
-#[cfg(test)]
-mod packed_digit_tests {
-    use super::PackedDigits;
-    use akita_pcs::custom_source::SignedBlockDecoder;
-
-    #[test]
-    fn decodes_unaligned_signed_digits_through_the_last_byte() {
-        let sequence = [1i8, -1, 0, -1, 1, 0, 1, 1, -1, -1, 1, 0, 0, 1, -1, 0, 1];
-        let decoder =
-            PackedDigits(sequence.chunks(4).map(|chunk| chunk.iter().enumerate().fold(0, |n, (i, x)| n | ((*x as u8 & 3) << (2 * i)))).collect());
-        for first in 0..=sequence.len() {
-            for end in first..=sequence.len() {
-                let mut got = alloc::vec![5; end-first];
-                decoder.decode_i8(first, &mut got);
-                assert_eq!(got, sequence[first..end]);
-            }
-        }
-    }
 }

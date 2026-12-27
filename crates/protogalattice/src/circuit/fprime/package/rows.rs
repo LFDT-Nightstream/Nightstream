@@ -6,9 +6,8 @@ use alloc::vec::Vec;
 
 use core::ops::Mul;
 
-use pgl_arith::{DRAW, Fq, Q, Ring, U320};
+use pgl_arith::{Fq, Ring};
 
-use super::recipe::NatStep;
 use crate::circuit::ccs::{Ccs, Cell, combine};
 
 /// The first row of `ccs` that fails on `z`, its columns past `z` zero.
@@ -30,7 +29,7 @@ pub(super) fn failing_row(ccs: &Ccs, z: &[Fq]) -> Option<usize> {
                         let end = cells.partition_point(|c| (c.row as usize) < range.end);
                         &cells[start..end]
                     }).collect();
-                    visit_rows(terms, z, |col| col, &slices, |row, v| {
+                    visit_rows(terms, z, &slices, |row, v| {
                         if v != Fq::ZERO {
                             let r = row as usize;
                             *best = Some(best.map_or(r, |b| b.min(r)));
@@ -61,7 +60,7 @@ pub(super) fn failing_row(ccs: &Ccs, z: &[Fq]) -> Option<usize> {
 /// Lean writes every matrix row by row (`ccs.bin` at v1, checked), so its cells are walked where
 /// they lie; a matrix out of row order is walked through a sorted copy. Which rows it walks
 /// depends on the cells alone.
-pub(super) fn each_row<V: Value>(ccs: &Ccs, z: &[V], f: impl FnMut(u32, V) -> bool) {
+pub(super) fn each_row(ccs: &Ccs, z: &[Fq], f: impl FnMut(u32, Fq) -> bool) {
     let mats: Vec<Cow<'_, [Cell]>> = ccs
         .matrices()
         .iter()
@@ -74,18 +73,17 @@ pub(super) fn each_row<V: Value>(ccs: &Ccs, z: &[V], f: impl FnMut(u32, V) -> bo
             }
         })
         .collect();
-    visit_rows(ccs.summary().terms(), z, |col| col, &mats, f);
+    visit_rows(ccs.summary().terms(), z, &mats, f);
 }
 
-pub(super) fn visit_rows<V: Value>(terms: &[crate::circuit::ccs::Term], z: &[V], local_column: impl Fn(usize) -> usize, mats: &[impl AsRef<[Cell]>], mut f: impl FnMut(u32, V) -> bool) {
+pub(super) fn visit_rows<V: Ring + Copy + Mul<Fq, Output = V>>(terms: &[crate::circuit::ccs::Term], z: &[V], mats: &[impl AsRef<[Cell]>], mut f: impl FnMut(u32, V) -> bool) {
     if let [a, b, c, s] = mats
         && terms == crate::circuit::ccs::row::terms()
     {
         #[inline(always)]
-        fn sum_matrix<V: Value>(cells: &mut &[Cell], row: u32, z: &[V], local_column: &impl Fn(usize) -> usize) -> V {
+        fn sum_matrix<V: Ring + Copy + Mul<Fq, Output = V>>(cells: &mut &[Cell], row: u32, z: &[V]) -> V {
             let term = |cell: &Cell| {
-                let column = local_column(cell.col as usize);
-                let x = z.get(column).copied().unwrap_or_else(V::zero);
+                let x = z.get(cell.col as usize).copied().unwrap_or_else(V::zero);
                 if cell.val == Fq::ONE {
                     x
                 } else if cell.val == -Fq::ONE {
@@ -120,12 +118,12 @@ pub(super) fn visit_rows<V: Value>(terms: &[crate::circuit::ccs::Term], z: &[V],
             if row == u32::MAX {
                 break;
             }
-            let va = if ra == row { sum_matrix(&mut ma, row, z, &local_column) } else { V::zero() };
-            let vb = if rb == row { sum_matrix(&mut mb, row, z, &local_column) } else { V::zero() };
-            let vc = if rc == row { sum_matrix(&mut mc, row, z, &local_column) } else { V::zero() };
+            let va = if ra == row { sum_matrix(&mut ma, row, z) } else { V::zero() };
+            let vb = if rb == row { sum_matrix(&mut mb, row, z) } else { V::zero() };
+            let vc = if rc == row { sum_matrix(&mut mc, row, z) } else { V::zero() };
             let mut residual = va * vb - vc;
             if rs == row {
-                let vs = sum_matrix(&mut ms, row, z, &local_column);
+                let vs = sum_matrix(&mut ms, row, z);
                 let s3 = (vs * vs) * vs;
                 residual = residual + (s3 * s3) * vs;
             }
@@ -140,44 +138,13 @@ pub(super) fn visit_rows<V: Value>(terms: &[crate::circuit::ccs::Term], z: &[V],
         for ((cells, i), yl) in mats.iter().zip(&mut at).zip(&mut y) {
             *yl = V::zero();
             while let Some(c) = cells.as_ref().get(*i).filter(|c| c.row == row) {
-                *yl = *yl + z.get(local_column(c.col as usize)).copied().unwrap_or(V::zero()) * c.val;
+                *yl = *yl + z.get(c.col as usize).copied().unwrap_or(V::zero()) * c.val;
                 *i += 1;
             }
         }
         if !f(row, combine(terms, &y)) {
             return;
         }
-    }
-}
-
-/// What a program computes on: public `Fq`, or `Secret<Fq>` on the prover, where only the
-/// arithmetic runs.
-pub(super) trait Value: Ring + Copy + Mul<Fq, Output = Self> + From<Fq> {
-    /// `Expr.ofNat`: `Fin.ofNat` of the base's natural number after `steps`.
-    fn of_nat(steps: &[NatStep], base: Self) -> Self;
-    /// `Expr.ofLimbs`: the same of the natural number whose base-q digits are `limbs`.
-    fn of_limbs(steps: &[NatStep], limbs: &[Self]) -> Self;
-}
-
-impl Value for Fq {
-    fn of_nat(steps: &[NatStep], base: Fq) -> Fq {
-        Fq::reduce(steps.iter().fold(base.get(), |v, s| match *s {
-            NatStep::Div(d) => v.checked_div(d).unwrap_or(0),
-            NatStep::Mod(d) => v.checked_rem(d).unwrap_or(v),
-        }))
-    }
-
-    fn of_limbs(steps: &[NatStep], limbs: &[Fq]) -> Fq {
-        let mut draw = [Fq::ZERO; DRAW];
-        draw[..limbs.len()].copy_from_slice(limbs);
-        let mut n = U320::from_limbs(&draw);
-        for s in steps {
-            match *s {
-                NatStep::Div(d) => _ = n.div_rem(d),
-                NatStep::Mod(d) => n = U320::from_u64(n.div_rem(d)),
-            }
-        }
-        Fq::reduce(n.div_rem(Q))
     }
 }
 
@@ -209,7 +176,7 @@ mod tests {
         let circuit = Ccs::unpadded(8, 8, matrices, row::terms(), 0).unwrap();
         let assignment = [Fq::ONE, Fq::from_i64(-13), Fq::reduce(7), Fq::reduce(29)];
         let mut visited = Vec::new();
-        visit_rows(circuit.summary().terms(), &assignment, |col| col, circuit.matrices(), |row, result| {
+        visit_rows(circuit.summary().terms(), &assignment, circuit.matrices(), |row, result| {
             let values: Vec<_> = circuit.matrices().iter().map(|m| {
                 m.iter().filter(|cell| cell.row == row).fold(Fq::ZERO, |sum, cell| sum + cell.val * assignment.get(cell.col as usize).copied().unwrap_or(Fq::ZERO))
             }).collect();

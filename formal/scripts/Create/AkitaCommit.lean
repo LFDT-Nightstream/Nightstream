@@ -1,0 +1,171 @@
+import scripts.Create.KeyCommit
+import ProtogaLattice.Implementation.Compression.Akita.Setup.Page
+import ProtogaLattice.Spec.Compression.Profile
+
+namespace CreateHistory.Akita
+
+open ProtogaLattice ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane
+open VCVio.Algorithms.Keccak (State)
+open CompressedProfile (Profile)
+
+/-- Block i holds coefficients 64i through 64i+63 in evaluation-table order.
+Every word must be canonical. The source supplies zeros for padding. -/
+abbrev Source := Nat → Array UInt64
+
+private def keyRows := (Array.range 17).map keyRowSeed
+
+def keySource : Source := fun j =>
+  if j < 17 * 2^19 then keyColumn (keyRows.getD (j / 2^19) (State.ofArray #[])) (j % 2^19) else Array.replicate 64 0
+
+def setupPage (page : Nat) : Array UInt64 := Id.run do
+  let bytes := AkitaSetupPage.input AkitaSetupPage.fixedSeed page.toUInt64
+  let pad := Keccak.shake256Rate - bytes.length % Keccak.shake256Rate
+  let data := ((bytes ++ [0x1f] ++ List.replicate (pad-1) 0).toArray).modify (bytes.length+pad-1) (· ||| 0x80)
+  let mut st := State.ofArray #[]
+  for i in [:data.size/136] do
+    let mut lanes := st.toArray
+    for j in [:17] do
+      lanes := lanes.modify j (· ^^^ Keccak.loadLane data (136*i+8*j))
+    st := (State.ofArray lanes).keccakF
+  let mut output := Array.emptyWithCapacity AkitaSetupPage.pageSize
+  for _ in [:AkitaSetupPage.pageSize] do
+    let lanes := st.toArray
+    for i in [:17] do
+      let x := lanes[i]!
+      if x < Native.P.toUInt64 then
+        output := output.push x
+        if output.size == AkitaSetupPage.pageSize then return output
+    st := st.keccakF
+  return #[]
+
+private def width := 120
+
+example : 2^23 * (2^64 - 1) * (2^28 - 1) + (Native.P <<< 53) < 2^width := by decide
+
+def pack (x : Nat → Nat) : Nat → Nat → Nat
+  | 0, i => x i
+  | n+1, i => pack x n i + (pack x n (i + 2^n) <<< (width * 2^n))
+
+def packedMatrix (d n : Nat) : Array Nat := Id.run do
+  let per := 4096 / d
+  let mut cols := Array.emptyWithCapacity n
+  for page in [:((n+per-1)/per)] do
+    let a := setupPage page
+    for j in [:per] do
+      cols := cols.push (pack (fun t => a[t]!.toNat) d.log2 (j*d))
+  return cols
+
+def packedOnes (d : Nat) : Nat := ((1 <<< (width*d)) - 1) / ((1 <<< width) - 1)
+
+private def unpack (words : Nat) (n : Nat) (acc : Array UInt64) : Array UInt64 :=
+  match n with
+  | 0 => acc.push ((words % Native.P).toUInt64)
+  | n+1 =>
+    let offset := width * 2^n
+    unpack (words >>> offset) n (unpack (words &&& ((1 <<< offset)-1)) n acc)
+
+structure Product where
+  image : Array UInt64
+  quotient : Array UInt64
+  deriving Inhabited
+
+def reduce (d pos neg : Nat) : Product :=
+  let offset := packedOnes (d+d) * (Native.P <<< 53)
+  let full := unpack (offset + pos - neg) (d.log2 + 1) (Array.emptyWithCapacity (d+d))
+  ⟨(Array.range d).map (fun i => Native.submod full[i]! full[i+d]!), full.extract d (d+d)⟩
+
+structure Digits where
+  a : Nat
+  b : Nat
+  c : Nat
+  d : Nat
+
+private def digitPlane (w : UInt64) : Digits :=
+  let v := w + 0x8000800080008000 + if w > 0x7fff7fff7fff7fff then 59 else 0
+  ⟨v.toUInt16.toNat, (v >>> 16).toUInt16.toNat, (v >>> 32).toUInt16.toNat, (v >>> 48).toNat⟩
+
+def digitBlock (bits : Nat) (x : Array UInt64) : Nat → Nat → Digits
+  | 0, i => digitPlane x[i]!
+  | n+1, i =>
+    let a := digitBlock bits x n i
+    let b := digitBlock bits x n (i + 2^n)
+    let offset := bits * 2^n
+    ⟨a.a + (b.a <<< offset), a.b + (b.b <<< offset), a.c + (b.c <<< offset), a.d + (b.d <<< offset)⟩
+
+private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
+  let positions := matrix.size/4
+  let mut pos := 0
+  let mut sum := 0
+  for j in [:positions] do
+    let mut x := Array.emptyWithCapacity 2048
+    for k in [:32] do
+      x := x ++ p (32 * (block*positions + j) + k)
+    if x.any (· != 0) then
+      let digits := digitBlock width x 11 0
+      let a := matrix[4*j]!
+      let b := matrix[4*j+1]!
+      let c := matrix[4*j+2]!
+      let d := matrix[4*j+3]!
+      pos := pos + a*digits.a + b*digits.b + c*digits.c + d*digits.d
+      sum := sum + a + b + c + d
+  return reduce 2048 pos (sum * packedOnes 2048 * 32768)
+
+private def biasedDigit (x : UInt64) (k : Nat) : Nat :=
+  let value := x.toNat
+  let bias := (4 * (2^66 - 1)) / 7
+  let centered := value + bias - if value > Native.P/2 then Native.P else 0
+  (centered >>> (3*k)) % 8
+
+private def outerBlock (d : Nat) (matrix : Array Nat) (blocks : Array Product) (i : Nat) : Product := Id.run do
+  let sub := 2048/d
+  let per := matrix.size / (22 * sub)
+  let mut pos := 0
+  let mut sum := 0
+  for k in [:per] do
+    let x := blocks[i * per + k]!.image
+    if x.any (· != 0) then
+      for j in [:sub] do
+        for plane in [:22] do
+          let digits := pack (fun t => biasedDigit x[t]! plane) d.log2 (d*j)
+          let a := matrix[22 * (k * sub+j) + plane]!
+          pos := pos + a * digits
+          sum := sum + a
+  return reduce d pos (sum * packedOnes d * 4)
+
+def compressionMap (d : Nat) (x : Array UInt64) : Product := Id.run do
+  let matrix := packedMatrix d (64*x.size/d)
+  let mut magnitude := 0
+  for b in [:64] do
+    for j in [:x.size/d] do
+      let digit := fun t => ((Native.submod 0 x[t]! >>> b.toUInt64) &&& 1).toNat
+      magnitude := magnitude + matrix[b * (x.size/d) + j]! * pack digit d.log2 (j*d)
+  return reduce d 0 magnitude
+
+structure Committed where
+  bytes : List UInt8
+  source : Source
+  inner : Array Product
+  outer : Array Product
+  first : Product
+  last : Product
+  deriving Inhabited
+
+def row := (28,29)
+
+def commit (group : Fin 3) (p : Source) : IO Committed := do
+  let some (witness, inverse) := CompressedProfile.catalog.lookup row
+    | throw (IO.userError "missing Akita root profile")
+  let profile : Profile := (![CompressedProfile.key30, witness, inverse] : Fin 3 → Profile) group
+  let a := packedMatrix profile.inner.dimension profile.inner.width
+  let jobs := (Array.range profile.geometry.blocks).map fun i => Task.spawn fun _ => innerBlock p a i
+  let inner := jobs.map (·.get)
+  let b := packedMatrix profile.outer.dimension profile.outer.width
+  let tasks := (Array.range profile.geometry.slices).map fun i =>
+    Task.spawn fun _ => outerBlock profile.outer.dimension b inner i
+  let outer := tasks.map (·.get)
+  let first := compressionMap 64 (outer.flatMap (·.image))
+  let last := compressionMap 32 first.image
+  let bytes := CompressedProfile.encode profile fun i => Fin.ofNat Params.v1Modulus last.image[i.val]!.toNat
+  return ⟨bytes,p,inner,outer,first,last⟩
+
+end CreateHistory.Akita

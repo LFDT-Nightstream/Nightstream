@@ -124,3 +124,8 @@ fn evaluate_ring(lane: u32, ring: u32, offset: u32) {
     }
     result[row*126u+p] = addq(result[row*126u+p], x);
 }
+
+@compute @workgroup_size(1) fn count_tile() {
+    let count = 17u*OPERANDS*126u;
+    result[count] = result[count]+1lu;
+}

@@ -1,13 +1,14 @@
 //! Honest arguments of one to four runs verify, a run of one step among them.
 
+use std::boxed::Box;
 use std::vec;
 use std::vec::Vec;
 
 use pgl_arith::{E, Fq, Rq};
 
-use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs};
-use crate::tests::compress::small_key;
-use crate::support::backend::{Assignment, Cpu, Secret};
+use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs_on};
+use crate::tests::compress::{assert_finishes, small_key};
+use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::compress::key::SEED;
 use crate::compress::{self, CompressError, ProverKey, Run, RunWitness, layout as layout_of};
@@ -34,16 +35,88 @@ fn honest_arguments_of_one_to_four_runs_verify() {
     }
 }
 
+#[test]
+fn separate_keys_can_prove_concurrently() {
+    let runs = fixture().runs(&[0, 1]);
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| {
+                let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
+                assert_eq!(&prove_runs(&key, &runs, &[0, 1]).unwrap(), honest());
+            });
+        }
+    });
+}
+
+#[test]
+fn proofs_that_share_a_fresh_key_finish() {
+    fn prove_together(callers: impl FnOnce(&(dyn Fn() + Sync)) + Send + 'static) {
+        assert_finishes(|| {
+            let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
+            callers(&|| assert_eq!(&prove_runs(&key, &fixture().runs(&[0, 1]), &[0, 1]).unwrap(), honest()));
+        });
+    }
+    honest();
+    prove_together(|prove| {
+        std::thread::scope(|scope| {
+            scope.spawn(prove);
+            scope.spawn(prove);
+        });
+    });
+    for threads in [1, 4] {
+        prove_together(move |prove| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
+            pool.install(|| rayon::join(prove, prove));
+        });
+    }
+}
+
+struct DeviceBackend(Cpu);
+
+impl Backend for DeviceBackend {
+    fn name(&self) -> &'static str {
+        "device"
+    }
+    fn zero_witness(&self, m: usize) -> Result<Box<dyn ResidentWitness>, BackendError> {
+        self.0.zero_witness(m)
+    }
+    fn upload_witness(&self, w: Upload) -> Result<Box<dyn ResidentWitness>, BackendError> {
+        self.0.upload_witness(w)
+    }
+    fn open_lane_step<'a>(&'a self, job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {
+        self.0.open_lane_step(job)
+    }
+    fn open_lane_decide<'a>(&'a self, job: LaneDecideJob<'a>) -> Result<Box<dyn DecideKernels + 'a>, BackendError> {
+        self.0.open_lane_decide(job)
+    }
+}
+
+#[test]
+fn a_backend_without_a_reference_cpu_gives_the_same_proof() {
+    let backend = DeviceBackend(Cpu::default());
+    assert!(backend.reference_cpu().is_none());
+    assert_eq!(&prove_runs_on(&backend, small_key(), &fixture().runs(&[0, 1]), &[0, 1]).unwrap(), honest());
+}
+
+#[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
+#[test]
+fn a_build_without_metal_uses_the_cpu() {
+    let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
+    assert!(key.akita.gpu.is_none());
+}
+
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 #[test]
 #[ignore = "requires an Apple GPU"]
 fn metal_folded_argument_matches_the_cpu_proof() {
-    let (mut prover, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
-    prover.require_metal().unwrap();
     let runs = fixture().runs(&[0, 1]);
-    let proof = prove_runs(&prover, &runs, &[0, 1]).unwrap();
-    assert_eq!(&proof, honest());
-    accepts(&runs, &proof).unwrap();
+    let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
+    assert!(key.akita.gpu.is_some());
+    let metal = prove_runs(&key, &runs, &[0, 1]).unwrap();
+    let (mut cpu, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
+    cpu.akita.gpu = None;
+    assert_eq!(prove_runs(&cpu, &runs, &[0, 1]).unwrap(), metal);
+    accepts(&runs, &metal).unwrap();
 }
 
 #[test]
@@ -170,6 +243,8 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
 
     let (deferred, dense_key) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
     let one_proof = compress::prove(&deferred, &[run_stmt], vec![RunWitness { running: None, instance: fresh_inst }]).expect("direct fresh proof");
+    let (again, _) = LaneFresh::new(&setup, &cpu, z_sec.clone()).expect("fresh");
+    assert_eq!(compress::prove(small_key(), &[run_stmt], vec![RunWitness { running: None, instance: again }]).as_ref(), Ok(&one_proof));
     assert!(dense_key.words.get().is_none());
     let fresh_proof = one_proof.fresh_only.as_ref().expect("direct fresh-only proof");
     assert_eq!(fresh_proof.named.len(), 1);

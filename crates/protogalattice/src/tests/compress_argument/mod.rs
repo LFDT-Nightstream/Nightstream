@@ -31,7 +31,7 @@ use std::vec::Vec;
 use pgl_arith::{D, E, Fq, Rq};
 
 use super::compress::small_key;
-use crate::support::backend::{self, Assignment, Cpu, ResidentWitness, Secret, SecretVec};
+use crate::support::backend::{self, Assignment, Backend, Cpu, ResidentWitness, Secret, SecretVec};
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::compress::akita::SCHEDULES;
 use crate::compress::key::SEED;
@@ -227,9 +227,9 @@ impl Fixture {
         which.iter().map(|&toy| self.run(toy)).collect()
     }
     /// Toy `toy`'s last fresh instance.
-    fn fresh<'a>(&'a self, toy: usize, cpu: &'a Cpu) -> LaneFresh<'a> {
+    fn fresh<'a>(&'a self, toy: usize, backend: &'a dyn Backend) -> LaneFresh<'a> {
         let toy = &self.toys[toy];
-        let (instance, _) = LaneFresh::new(&self.setups[toy.setup], cpu, assignment(&toy.z)).expect("the last fresh instance");
+        let (instance, _) = LaneFresh::new(&self.setups[toy.setup], backend, assignment(&toy.z)).expect("the last fresh instance");
         instance
     }
     /// The claims `X_l(u, w)` at `U_n`'s point that toy `toy`'s run carried.
@@ -243,9 +243,12 @@ impl Fixture {
 /// The argument for the toys `which` of the runs `runs`, under `key`, with each toy's witnesses:
 /// `U_n`'s and the claims its run carried, and its last fresh instance's.
 fn prove_runs(key: &ProverKey, runs: &[Run<'_>], which: &[usize]) -> Result<Proof, CompressError> {
+    prove_runs_on(&Cpu::default(), key, runs, which)
+}
+
+fn prove_runs_on(backend: &dyn Backend, key: &ProverKey, runs: &[Run<'_>], which: &[usize]) -> Result<Proof, CompressError> {
     let f = fixture();
-    let cpu = Cpu::default();
-    let fresh: Vec<LaneFresh<'_>> = which.iter().map(|&toy| f.fresh(toy, &cpu)).collect();
+    let fresh: Vec<LaneFresh<'_>> = which.iter().map(|&toy| f.fresh(toy, backend)).collect();
     let held: Vec<Held> = which.iter().map(|&toy| (resident(&f.toys[toy].witness), f.carried(toy))).collect();
     let witnesses: Vec<RunWitness<'_>> = which
         .iter()

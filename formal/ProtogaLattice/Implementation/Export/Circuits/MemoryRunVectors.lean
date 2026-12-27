@@ -17,8 +17,7 @@ its prover's recipes and the forms of its next state. Neither block takes the pl
 * The first test plan (`Implementation.Nebula.Circuit.FirstPlan`) with its two-word machine, into
   `vectors/memory_run/`: the step block of the plan's `N = 2` steps and the close block, and an
   honest run of the plan's program `loadi 5; store 0; load 0; halt` from the start carry, two step
-  blocks and the close, whose claim holds the plan's `D_init`. `vectors/memory_run_check.py`
-  compresses the binary files and checks them.
+  blocks and the close, whose claim holds the plan's `D_init`.
 * A named geometry's step block of `n` steps or close block (`MemoryPackage.named`), with the free
   application of `width` state words, into `step/` or `close/` of any directory and without a run.
 * A trace-selected WASM geometry (`MemoryPackage.automaticGeometry`), with the free application of

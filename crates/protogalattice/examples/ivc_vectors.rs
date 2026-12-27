@@ -25,7 +25,7 @@ use std::path::PathBuf;
 
 use pgl_testvec::{circuit_files, golden_words, lane_package_meta, sha256_hex, vectors_dir};
 use protogalattice::circuits::chain;
-use protogalattice::{Application, Cpu, Fq, LaneAccumulator, LaneAssembly, LaneIvc, LaneIvcKey, Package, Reject, IvcError, IvcReject, verify_lane_ivc};
+use protogalattice::{Cpu, Fq, LaneAccumulator, LaneAssembly, LaneIvc, LaneIvcKey, Package, Reject, IvcError, IvcReject, verify_lane_ivc};
 
 const STEPS: u32 = 64;
 
@@ -150,7 +150,7 @@ fn main() {
     let meta = lane_package_meta();
     let (ccs, witness, inputs) = circuit_files(&meta);
     let package = Package::from_bytes(&ccs, &witness, inputs).expect("the package loads");
-    let block = Application::from(chain::circuit());
+    let block = chain::circuit();
     let spans = block.fields();
     let assembly = LaneAssembly::new(package, block, &spans).expect("the reference block fits");
     let seed_hex = meta["golden"]["seed"].as_str().expect("seed");

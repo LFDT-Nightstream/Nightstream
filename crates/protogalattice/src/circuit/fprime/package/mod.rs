@@ -19,11 +19,8 @@
 //! which come after them, are read by its own rows alone.
 //!
 //! `F'`'s program computes on public `Fq`, since every input of `F'`'s is public, the
-//! application's next state included. A block Lean emits whole ([`LeanBlock`]) runs the same
-//! program format on secrets, its private words, under `prover`: on `Secret<Fq>`, with the
-//! arithmetic alone, since its loader rejects the natural-number steps
-//! ([`BatchError::NaturalNumber`]). The rest builds without `prover`, and the verifier-build fuzz
-//! targets reach it (`fuzz/`).
+//! application's next state included. The loader builds without `prover`, and the verifier-build
+//! fuzz targets reach it (`fuzz/`).
 //!
 //! The assignment is `1`, the public states and the circuit's columns: CCS column `1 + 2w + c`
 //! holds circuit column `c`, and columns `1..=2w` repeat the circuit's first `2w`, which the link
@@ -31,7 +28,6 @@
 
 #[cfg(feature = "prover")]
 mod assignment;
-mod block;
 mod recipe;
 mod rows;
 
@@ -54,7 +50,6 @@ use rows::{each_row, visit_rows};
 
 #[cfg(feature = "prover")]
 pub(crate) use assignment::check_application_rows;
-pub use block::LeanBlock;
 
 /// Why a package did not load, or its program's assignment failed. Public data only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,7 +60,6 @@ pub enum PackageError {
     /// The witness batch at zero-based index `batch` violates `rule`.
     /// `start` is its expected first column, just past the inputs or the preceding batch.
     /// [`Package::from_bytes`] counts circuit columns.
-    /// [`LeanBlock::from_bytes`] counts the block's local columns, where `1`, `z_i`, `z_{i+1}` and the private words come first.
     Batch { batch: usize, start: usize, rule: BatchError },
     /// The circuit's columns do not fit the CCS after `1` and the public states, or are fewer
     /// than the `2w` public ones, or a cell of the CCS reads a column past them.
@@ -74,11 +68,6 @@ pub enum PackageError {
     Inputs { want: usize, got: usize },
     /// Row `row` fails on the program's assignment.
     Row { row: usize },
-    /// A block's forms of `z_{i+1}` do not decode, are not `w`, or read a state or a column past
-    /// the block's.
-    Next,
-    /// A block's span runs do not cover its own columns, one span each.
-    Spans,
 }
 
 /// The loader rule a batch breaks ([`PackageError::Batch`]). Public data only.
@@ -107,11 +96,6 @@ pub enum BatchError {
     ZeroStep,
     /// A column or a count does not fit the platform's `usize`, or the batch's end overflows it.
     Index,
-    /// [`LeanBlock::from_bytes`] alone: a value uses `Expr.ofNat` or `Expr.ofLimbs`.
-    /// A block's program runs on secrets with field arithmetic only.
-    NaturalNumber,
-    /// [`LeanBlock::from_bytes`] alone: a value reads column `column`, a word of `z_{i+1}`.
-    ReadsNextState { column: usize },
 }
 
 impl From<FormatError> for PackageError {
@@ -246,7 +230,6 @@ impl InitialProgram {
     pub(crate) fn covers_slot(&self, slot: &[Fq], public: usize, head: usize, end: usize) -> bool {
         let Some(base) = self.template.get(1 + public..).and_then(|c| c.get(..slot.len())) else { return false };
         self.row_windows.is_some()
-            && !self.varying_columns.is_empty()
             && public <= head
             && head <= end
             && end <= slot.len()
@@ -264,8 +247,11 @@ impl InitialProgram {
         }
         let key = setup.key();
         let (words, _) = key.probe_key_words()?;
-        let sum = self.tile_plan.get_or_init(|| crate::folding::FixedTileSum::build(setup, &self.template, &self.varying_columns)).as_ref()?;
-        sum.belongs_to(words).then_some(sum)
+        if self.tile_plan.get().is_none() {
+            let plan = crate::folding::FixedTileSum::build(setup, &self.template, &self.varying_columns);
+            self.tile_plan.get_or_init(|| plan);
+        }
+        self.tile_plan.get()?.as_ref().filter(|sum| sum.belongs_to(words))
     }
 }
 
@@ -312,7 +298,6 @@ impl Package {
             visit_rows(
                 self.ccs.summary().terms(),
                 &z,
-                |c| c,
                 &slices,
                 |row, residual| {
                     if residual != Fq::ZERO {
@@ -398,38 +383,8 @@ impl Package {
                 })
                 .collect()
         });
-        if std::env::var_os("PGL_INITIAL_GEOMETRY").is_some() {
-            std::eprintln!(
-                "INITIAL_PROGRAM columns={} dynamic_columns={} rows={} dynamic_rows={} valid={valid}",
-                self.columns,
-                dynamic.iter().filter(|&&x| x).count(),
-                self.rows,
-                varying.iter().filter(|&&x| x).count()
-            );
-        }
-        #[cfg(test)]
-        if std::env::var_os("PGL_INITIAL_GEOMETRY").is_some() {
-            let digit_width = 41;
-            let ring_count = (template.len() - 1) * digit_width / pgl_arith::D;
-            let mut fixed = vec![true; ring_count];
-            let mut zero = fixed.clone();
-            for col in 1..template.len() {
-                let variable = col < offset || dynamic[col - offset];
-                let start = (col - 1) * digit_width / pgl_arith::D;
-                let end = (col * digit_width).div_ceil(pgl_arith::D).min(ring_count);
-                for i in start..end {
-                    fixed[i] &= !variable;
-                    zero[i] &= !variable && template[col] == Fq::ZERO;
-                }
-            }
-            let full = fixed.as_chunks::<4096>().0.iter().filter(|tile| tile.iter().all(|&x| x)).count();
-            let longest = fixed.split(|x| !*x).map(|r| r.len()).max().unwrap_or(0);
-            std::eprintln!(
-                "INITIAL_GEOMETRY prefix_rings={ring_count} fixed_rings={} guaranteed_zero_rings={} complete_fixed_4096_tiles={full} longest_fixed_span={longest}",
-                fixed.iter().filter(|&&x| x).count(),
-                zero.iter().filter(|&&x| x).count()
-            );
-        }
+        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        let varying_columns = core::iter::once(false).chain(core::iter::repeat_n(true, public)).chain(dynamic).collect();
         InitialProgram {
             template,
             operations,
@@ -439,14 +394,7 @@ impl Package {
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             tile_plan: Default::default(),
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            varying_columns: if std::env::var_os("PGL_FIXED_COMMIT_TILES").is_some() {
-                let mut v = vec![true; offset];
-                v[0] = false;
-                v.extend(dynamic);
-                v
-            } else {
-                Vec::new()
-            },
+            varying_columns,
         }
     }
 }

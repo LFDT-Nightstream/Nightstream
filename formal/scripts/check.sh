@@ -163,10 +163,10 @@ while IFS= read -r name; do
   fail "theorem $name has no #audit_axioms line in tests/"
 done < <(comm -23 <(library_theorems | sort -u) <(printf '%s\n' "$audited"))
 
-# 7. Every module has a `# Title` docstring, and README.md's module index lists them all, current.
+# 7. Every module has a `# Title` docstring, and MODULES.md lists them all, current.
 if ! python3 scripts/module_index.py --check >/dev/null; then
   python3 scripts/module_index.py --check || true
-  fail "README.md module index is stale or a module lacks a # Title docstring"
+  fail "MODULES.md is stale or a module lacks a # Title docstring"
 fi
 
 # 8. SPEC.md's pins carry STATUS.md's fingerprints, and its parameters table is v1.json's, current.

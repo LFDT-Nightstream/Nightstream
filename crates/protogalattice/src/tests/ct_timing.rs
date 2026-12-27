@@ -18,16 +18,14 @@
 //! interleaved in a random order; time each call; crop the slowest percentiles; Welch's t-test per
 //! crop. The test fails when any |t| reaches 4.5 or a crop has too few samples or a nonfinite
 //! statistic. Each kernel has its own count of measurements per class, chosen from its per-call
-//! time, and `PGL_CT_ROUNDS` overrides it for every kernel. It complements, and does not replace,
-//! reading the release assembly for jumps that depend on a secret (open question 8 in
-//! `crates/DESIGN.md`). It times the kernels under `with_dit`, as `prove_lane` and `decide_lane`
-//! run them.
+//! time. The test complements inspection of the release assembly for secret-dependent jumps
+//! (open question 8 in `crates/DESIGN.md`). It times the kernels under `with_dit`, as
+//! `prove_lane` and `decide_lane` run them.
 //!
 //! CI runs it in the `ct-timing` job of `.github/workflows/rust.yml`, nightly and by manual
 //! dispatch, not on a push, when the runner is busiest:
 //! `cargo test -p protogalattice --release -- --ignored --nocapture ct_timing`. It needs a quiet
-//! machine: a fuzzer or a Lean build beside it makes the t values meaningless. Each kernel prints
-//! its wall time. `PGL_CT_ROUNDS=1000` is a smoke run of the harness.
+//! machine: a fuzzer or a Lean build beside it makes the t values meaningless.
 //!
 //! wasm32 is out of scope by threat model: only the verifier runs there, on public data, so the
 //! `u128` products lowering to `__multi3` and the engine's JIT are irrelevant to secrecy.
@@ -35,7 +33,7 @@
 use core::hint::black_box;
 use std::time::Instant;
 use std::vec::Vec;
-use std::{env, println};
+use std::println;
 
 use pgl_arith::{D, E, Fq, Rq};
 
@@ -51,13 +49,6 @@ const GOLDEN_M: usize = 256;
 const DIGIT_VALUES: usize = 1024;
 /// The row kind's matrices, `[A, B, C, S]`.
 const MATRICES: usize = 4;
-/// Measurements per class when `PGL_CT_ROUNDS` is unset. A run makes 2.2 times this many calls
-/// (both classes and the warm-up). On the Apple M5 Pro in release (2026-11-22, a smoke run at load
-/// 4.6, measured), the median call took 2.82 ms for commit, 62 µs for encode, 141 µs for the
-/// twisted reads, 10.2 µs for `dot` and 6.9 µs for the scaled sums. So dudect's 10^6 would take
-/// 1.7 hours for commit and 5.2 minutes for the twisted reads (computed). Commit keeps 2·10^4,
-/// which at κ = 16 resolved a few nanoseconds per ring product (the run prints the difference it
-/// resolves), the twisted reads take 10^5, and the rest 10^6.
 const ROUNDS_COMMIT: usize = 20_000;
 const ROUNDS_READS: usize = 100_000;
 const ROUNDS: usize = 1_000_000;
@@ -196,8 +187,6 @@ fn dudect<I, O>(name: &'static str, rounds: usize, rng: &mut SplitMix64, build: 
 #[test]
 #[ignore = "timing: run in release on a quiet machine (see the module docs)"]
 fn ct_timing_lane_prover() {
-    let rounds_override = env::var("PGL_CT_ROUNDS").ok().map(|s| s.parse::<usize>().expect("PGL_CT_ROUNDS is a count"));
-    let rounds = |default: usize| rounds_override.unwrap_or(default);
     let mut rng = SplitMix64(SEED);
 
     let key = CommitKey::new(KAPPA, GOLDEN_M, KeySource::Explicit((0..KAPPA * GOLDEN_M).map(|_| rng.rq(SplitMix64::fq)).collect())).unwrap();
@@ -230,7 +219,7 @@ fn ct_timing_lane_prover() {
     let outcomes = with_dit(|| [
         dudect(
             "commit_blinded (κ = 17, m = 256)",
-            rounds(ROUNDS_COMMIT),
+            ROUNDS_COMMIT,
             &mut rng,
             |rng, class| -> Vec<Secret<Rq>> {
                 match class {
@@ -240,17 +229,17 @@ fn ct_timing_lane_prover() {
             },
             |w| commit_blinded(&key, 1, key.m(), |j| w[j]),
         ),
-        dudect("lane::encode (256 columns of 41 digits)", rounds(ROUNDS), &mut rng, values(GOLDEN_M), |z| black_box(encode(&layout, &owners, z, GOLDEN_M, 1))),
-        dudect("Secret::lane_digits (1024 values, 1 lane)", rounds(ROUNDS), &mut rng, values(DIGIT_VALUES), |z| z.iter().for_each(|x| _ = black_box(x.lane_digits(1)))),
-        dudect("Secret::<Scaled>::add, then value (256 elements)", rounds(ROUNDS), &mut rng, elements, |w| {
+        dudect("lane::encode (256 columns of 41 digits)", ROUNDS, &mut rng, values(GOLDEN_M), |z| black_box(encode(&layout, &owners, z, GOLDEN_M, 1))),
+        dudect("Secret::lane_digits (1024 values, 1 lane)", ROUNDS, &mut rng, values(DIGIT_VALUES), |z| z.iter().for_each(|x| _ = black_box(x.lane_digits(1)))),
+        dudect("Secret::<Scaled>::add, then value (256 elements)", ROUNDS, &mut rng, elements, |w| {
             let mut sum = Secret::new(Scaled::default());
             for (c, x) in scalars.iter().zip(w) {
                 sum.add(*c, x);
             }
             sum.value()
         }),
-        dudect("Secret::dot (256 elements, 64 coefficients)", rounds(ROUNDS), &mut rng, elements, |w| w.iter().for_each(|x| _ = black_box(x.dot(0, &multipliers)))),
-        dudect("lane::twisted_reads (256 columns by pieces, 8 reads)", rounds(ROUNDS_READS), &mut rng, elements, |w| {
+        dudect("Secret::dot (256 elements, 64 coefficients)", ROUNDS, &mut rng, elements, |w| w.iter().for_each(|x| _ = black_box(x.dot(0, &multipliers)))),
+        dudect("lane::twisted_reads (256 columns by pieces, 8 reads)", ROUNDS_READS, &mut rng, elements, |w| {
             twisted_reads(&layout, &owners, &private, &columns, &g, &u0, w, GOLDEN_M, 1)
         }),
     ]);

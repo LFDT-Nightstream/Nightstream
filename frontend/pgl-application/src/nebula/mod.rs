@@ -91,6 +91,11 @@ impl Program {
         }
         Ok(Self { geometry, rom, ram })
     }
+
+    /// The valid geometry whose sizes the images have.
+    pub fn geometry(&self) -> &Geometry {
+        &self.geometry
+    }
 }
 
 fn check_port_count<A: Application>(geometry: &Geometry, app: &A) -> Result<(), crate::Error> {

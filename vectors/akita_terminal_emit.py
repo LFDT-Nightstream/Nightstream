@@ -284,9 +284,9 @@ def capture():
         scratch = Path(directory)
         wrapper = scratch / "rustc-wrapper"
         wrapper.write_text(
-            f'#!/bin/sh\nexec "{sys.executable}" "{Path(__file__).resolve()}" --rustc "$@"\n')
+            f'#!/bin/sh\nexec "{sys.executable}" "{Path(__file__).resolve()}" --rustc "$0" "$@"\n')
         wrapper.chmod(0o700)
-        env = dict(os.environ, PGL_TERMINAL_SCRATCH=directory, RUSTC_WRAPPER=str(wrapper),
+        env = dict(os.environ, RUSTC_WRAPPER=str(wrapper),
                    CARGO_TARGET_DIR=str(scratch / "target"))
         with (scratch / "cargo.log").open("w+") as log:
             command = ["cargo", "test", "--locked", "--release", "--lib", "-p", "protogalattice",
@@ -680,7 +680,7 @@ def render_kind15(trace, proof):
 
 def main(argv):
     if argv and argv[0] == "--rustc":
-        rustc(argv[1:], Path(os.environ["PGL_TERMINAL_SCRATCH"]))
+        rustc(argv[2:], Path(argv[1]).parent)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace", type=Path, help="read a saved native test log")
     parser.add_argument("--check", action="store_true", help="compare instead of writing")

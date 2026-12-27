@@ -193,7 +193,6 @@ fn prove_step(setup: &LaneSetup, backend: &dyn Backend, state: &mut LaneRunState
 /// The step's kernels on the assignment `z`, padded, from the starting state `u_⊥`, whose witness
 /// and claims are zero: the fresh instance's alone, for `f`.
 #[cfg(feature = "compress")]
-#[allow(clippy::too_many_arguments)]
 fn on_fresh<R>(
     setup: &LaneSetup,
     backend: &dyn Backend,
@@ -201,7 +200,6 @@ fn on_fresh<R>(
     projected: bool,
     encoding: Option<(&Witness, backend::Secret<Fq>)>,
     signed: &[i8],
-    prepared_rows: Option<Vec<super::MatrixRows>>,
     f: impl FnOnce(Box<dyn StepKernels<'_> + '_>) -> Result<R, ProveError>,
 ) -> Result<R, ProveError> {
     let mut zero = LaneRunState::initial(setup, backend)?;
@@ -209,7 +207,6 @@ fn on_fresh<R>(
     let lin = linear(acc.instance());
     let mut job = backend::lane_job(setup, acc.instance(), &lin.weights, claims, &mut **w, z)?;
     job.encoding = encoding;
-    job.prepared_rows = prepared_rows;
     job.projected = projected;
     job.signed = signed;
     f(backend.open_lane_step(job)?)
@@ -233,6 +230,21 @@ pub(crate) struct LaneFresh<'s> {
     outside: Option<backend::Secret<Fq>>,
 }
 
+/// Lean's `pubZC` in place. False leaves `z` unchanged.
+#[cfg(feature = "compress")]
+fn project_public(setup: &LaneSetup, z: &mut Assignment) -> bool {
+    let layout = setup.layout();
+    let Some((head, spans)) = layout.spans() else { return false };
+    if head <= 1 || z.len() <= 1 || layout.width(1) == 0 {
+        return false;
+    }
+    z[0] = backend::Secret::new(Fq::ONE);
+    let public_end = 1 + 2 * setup.verifier_key().shape().state_width();
+    let end = head.saturating_add(spans.len()).max(public_end).min(setup.assignment_len());
+    z[end..setup.assignment_len()].fill(backend::Secret::new(Fq::ZERO));
+    true
+}
+
 #[cfg(feature = "compress")]
 impl<'s> LaneFresh<'s> {
     /// The last fresh instance of the assignment `z`, with its commitment `A·w₁` and its witness
@@ -250,16 +262,9 @@ impl<'s> LaneFresh<'s> {
         backend::with_dit(|| {
             let key = setup.verifier_key();
             let (mut z, public) = padded(setup.assignment_len(), key.shape(), z)?;
-            let (fresh, (witness, outside)) = on_fresh(setup, backend, &z, false, None, &[], None, |mut kernels| Ok((finish(&mut *kernels)?, kernels.fresh_encoding())))?;
-            let projected = if std::env::var_os("PGL_BORROW_PROJECTION").is_some() && outside.is_some() && backend.reference_cpu().is_some()
-                && let Some((head, spans)) = setup.layout().spans()
-                && head > 1 && z.len() > 1 && setup.layout().width(1) > 0 {
-                z[0] = backend::Secret::new(Fq::ONE);
-                let end = (head.saturating_add(spans.len())).max(1 + 2 * key.shape().state_width()).min(setup.assignment_len());
-                z[end..setup.assignment_len()].fill(backend::Secret::new(Fq::ZERO));
-                true
-            } else {false};
-            Ok((LaneFresh { setup, backend, z, projected, deferred:false, public, witness, outside }, fresh))
+            let (fresh, (witness, outside)) = on_fresh(setup, backend, &z, false, None, &[], |mut kernels| Ok((finish(&mut *kernels)?, kernels.fresh_encoding())))?;
+            let projected = outside.is_some() && backend.reference_cpu().is_some() && project_public(setup, &mut z);
+            Ok((LaneFresh { setup, backend, z, projected, deferred: false, public, witness, outside }, fresh))
         })
     }
 
@@ -285,18 +290,7 @@ impl<'s> LaneFresh<'s> {
             let (Some(offsets), Some(cpu)) = (setup.layout().packed_offsets(), backend.reference_cpu()) else { return Err(ProveError::ForeignState) };
             let dest = out.get_mut(..n * pgl_arith::D).ok_or(ProveError::ForeignState)?;
             let outside = crate::folding::claims::prover::encode_signed(offsets, &z, dest, cpu.threads());
-            let projected = if let Some((head, spans)) = setup.layout().spans()
-                && head > 1
-                && z.len() > 1
-                && setup.layout().width(1) > 0
-            {
-                z[0] = backend::Secret::new(Fq::ONE);
-                let end = (head.saturating_add(spans.len())).max(1 + 2 * key.shape().state_width()).min(setup.assignment_len());
-                z[end..setup.assignment_len()].fill(backend::Secret::new(Fq::ZERO));
-                true
-            } else {
-                false
-            };
+            let projected = project_public(setup, &mut z);
             Ok((Self { setup, backend, z, public, projected, deferred: true, witness: Default::default(), outside: Some(outside) }, n))
         })
     }
@@ -316,24 +310,21 @@ impl<'s> LaneFresh<'s> {
         Ok(n)
     }
 
-    pub(crate) fn release_encoding(&mut self) {
-        if std::env::var_os("PGL_PAR_ROW_WIPE").is_some() {
-            self.witness.wipe_parallel();
-        }
+    fn release_encoding(&mut self) {
+        self.witness.wipe_parallel();
         drop(core::mem::take(&mut self.witness));
         self.deferred = true;
     }
 
-    pub(crate) fn restore_encoding(&mut self, digits: &[i8]) {
-        self.witness = Self::expand_digits(digits);
-        self.deferred = false;
-    }
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn expand_digits(digits: &[i8]) -> Witness {
         use rayon::prelude::*;
-        let entries = digits
-            .par_chunks_exact(pgl_arith::D)
-            .map(|ring| backend::Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
-            .collect();
+        let entries = crate::support::par::on_large_stacks(|| {
+            digits
+                .par_chunks_exact(pgl_arith::D)
+                .map(|ring| backend::Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
+                .collect()
+        });
         backend::SecretVec::from_secrets(entries)
     }
 
@@ -341,87 +332,35 @@ impl<'s> LaneFresh<'s> {
         self.outside.and(self.backend.reference_cpu().map(backend::Cpu::fresh_workers))
     }
 
-    pub(crate) fn prepare_rows(&self, threads: usize) -> Option<Vec<super::MatrixRows>> {
-        if !self.projected || self.backend.reference_cpu().is_none() {
-            return None;
-        }
-        let setup = self.setup;
-        Some(backend::with_dit(|| {
-            crate::folding::sumcheck::tables::rows_by_element(
-                setup.private_matrices(),
-                setup.verifier_key().summary().public_cells(),
-                setup.rows(),
-                &self.z,
-                setup.used_rows().div_ceil(pgl_arith::D),
-                threads,
-            )
-        }))
-    }
-
     pub(crate) fn fresh_rounds(
         &self,
         signed: &[i8],
         workers: usize,
-        prepared_rows: Option<Vec<super::MatrixRows>>,
         alpha: &[E],
         gamma: E,
         round: &mut dyn FnMut(&[E]) -> E,
     ) -> Result<Vec<E>, ProveError> {
         let shape = self.setup.verifier_key().shape();
-        crate::support::par::with_fresh_pool(|| {
-            backend::with_dit(|| {
-                let encoding = self.outside.map(|count| (&self.witness, count));
-                let limit = self.backend.reference_cpu().map(|cpu| cpu.limited_threads(workers));
-                let backend = limit.as_ref().map_or(self.backend, |cpu| cpu as &dyn Backend);
-                on_fresh(self.setup, backend, &self.z, self.projected, encoding, signed, prepared_rows, |mut kernels| {
-                    let profile = std::env::var_os("PGL_ROUND_TIMINGS").is_some();
-                    let mut start = std::time::Instant::now();
-                    let mut times = Vec::new();
-                    let mut rounds = ProverRounds::new(kernels.sumcheck(alpha, &[E::ZERO; LOG_SLOTS], gamma), E::ZERO);
-                    let mut point = Vec::with_capacity(shape.ell());
-                    if profile {
-                        times.push(start.elapsed().as_micros());
-                        start = std::time::Instant::now();
-                    }
-                    for _ in 0..shape.ell() {
-                        let coefficients = rounds.coefficients(point.last().copied(), shape.kh())?;
-                        point.push(round(&coefficients));
-                        if profile {
-                            times.push(start.elapsed().as_micros());
-                            start = std::time::Instant::now();
-                        }
-                    }
-                    if profile {
-                        std::eprintln!("FRESH_ROUNDS workers={workers} us={times:?}");
-                    }
-                    Ok(point)
-                })
-            })
+        backend::with_dit(|| {
+            let encoding = self.outside.map(|count| (&self.witness, count));
+            let limit = self.backend.reference_cpu().map(|cpu| cpu.limited_threads(workers));
+            let backend = limit.as_ref().map_or(self.backend, |cpu| cpu as &dyn Backend);
+            on_fresh(self.setup, backend, &self.z, self.projected, encoding, signed, |mut kernels| fresh_point(&mut *kernels, shape, alpha, gamma, round))
         })
     }
 
     pub(crate) fn fresh_claims(self, signed: &[i8], workers: usize, point: Vec<E>, budget: usize) -> Result<FreshCheck<'s>, ProveError> {
-        crate::support::par::with_fresh_pool(|| {
-            backend::with_dit(|| {
-                if let Some(cpu) = self.backend.reference_cpu() {
-                    drop(self.z);
-                    let (claims, columns) = cpu.fresh_claim_values(self.setup, &self.witness, signed, &point, budget, workers);
-                    if claims.len() != self.setup.verifier_key().shape().claim_rows() {
-                        return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
-                    }
-                    return Ok(FreshCheck { point, claims, columns });
+        backend::with_dit(|| {
+            if let Some(cpu) = self.backend.reference_cpu() {
+                drop(self.z);
+                let (claims, columns) = cpu.fresh_claim_values(self.setup, &self.witness, signed, &point, budget, workers);
+                if claims.len() != self.setup.verifier_key().shape().claim_rows() {
+                    return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
                 }
-                let encoding = self.outside.map(|count| (&self.witness, count));
-                on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], None, |mut kernels| {
-                    let (mut claims, columns) = kernels.claims_retaining_column_weights(&point, self.setup, budget);
-                    let count = self.setup.verifier_key().shape().claim_rows();
-                    if claims.len() != 2 * count {
-                        return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
-                    }
-                    claims.truncate(count);
-                    Ok(FreshCheck { point, claims, columns })
-                })
-            })
+                return Ok(FreshCheck { point, claims, columns });
+            }
+            let encoding = self.outside.map(|count| (&self.witness, count));
+            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], |mut kernels| fresh_check(&mut *kernels, self.setup, point, budget))
         })
     }
 
@@ -437,47 +376,42 @@ impl<'s> LaneFresh<'s> {
         round: &mut dyn FnMut(&[E]) -> E,
     ) -> Result<FreshCheck<'s>, ProveError> {
         let shape = self.setup.verifier_key().shape();
-        crate::support::par::with_fresh_pool(|| {
-            backend::with_dit(|| {
+        backend::with_dit(|| {
             let encoding = self.outside.map(|count| (&self.witness, count));
-                on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], None, |mut kernels| {
-                    let profile = std::env::var_os("PGL_FRESH_PROFILE").is_some();
-                    let clock = std::time::Instant::now();
-                    let mut measurements = Vec::new();
-                    let mut rho = Vec::with_capacity(shape.ell());
-                    {
-                        let mut rounds = ProverRounds::new(kernels.sumcheck(alpha, &[E::ZERO; LOG_SLOTS], gamma), E::ZERO);
-                        if profile {
-                            measurements.push(clock.elapsed().as_micros());
-                        }
-                        for _ in 0..shape.ell() {
-                            let coefficients = rounds.coefficients(rho.last().copied(), shape.kh())?;
-                            rho.push(round(&coefficients));
-                            if profile {
-                                measurements.push(clock.elapsed().as_micros());
-                            }
-                        }
-                    }
-                    if profile {
-                        measurements.push(clock.elapsed().as_micros());
-                    }
-                let (mut claims, columns) = kernels.claims_retaining_column_weights(&rho, self.setup, column_budget);
-                    if profile {
-                        measurements.push(clock.elapsed().as_micros());
-                        for n in (1..measurements.len()).rev() {
-                            measurements[n] -= measurements[n - 1];
-                        }
-                        std::eprintln!("fresh-measure setup, rounds, release, claims (us) {measurements:?}");
-                    }
-                if claims.len() != 2 * shape.claim_rows() {
-                    return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
-                }
-                claims.truncate(shape.claim_rows());
-                Ok(FreshCheck { point: rho, claims, columns })
-                })
+            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], |mut kernels| {
+                let point = fresh_point(&mut *kernels, shape, alpha, gamma, round)?;
+                fresh_check(&mut *kernels, self.setup, point, column_budget)
             })
         })
     }
+}
+
+#[cfg(feature = "compress")]
+fn fresh_point(
+    kernels: &mut dyn StepKernels<'_>,
+    shape: &crate::circuit::ccs::shape::StepShape,
+    alpha: &[E],
+    gamma: E,
+    round: &mut dyn FnMut(&[E]) -> E,
+) -> Result<Vec<E>, ProveError> {
+    let mut rounds = ProverRounds::new(kernels.sumcheck(alpha, &[E::ZERO; LOG_SLOTS], gamma), E::ZERO);
+    let mut point = Vec::with_capacity(shape.ell());
+    for _ in 0..shape.ell() {
+        let coefficients = rounds.coefficients(point.last().copied(), shape.kh())?;
+        point.push(round(&coefficients));
+    }
+    Ok(point)
+}
+
+#[cfg(feature = "compress")]
+fn fresh_check<'s>(kernels: &mut dyn StepKernels<'_>, setup: &'s LaneSetup, point: Vec<E>, budget: usize) -> Result<FreshCheck<'s>, ProveError> {
+    let (mut claims, columns) = kernels.claims_retaining_column_weights(&point, setup, budget);
+    let count = setup.verifier_key().shape().claim_rows();
+    if claims.len() != 2 * count {
+        return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
+    }
+    claims.truncate(count);
+    Ok(FreshCheck { point, claims, columns })
 }
 
 #[cfg(feature = "compress")]

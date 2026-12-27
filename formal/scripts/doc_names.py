@@ -34,8 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 DOCS = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "errata.md",
-        REPO / "paper" / "recursion-costs.md", REPO / "TRUST.md", ROOT / "README.md", ROOT / "DEVIATIONS.md",
-        ROOT / "PGLToMathlib" / "README.md", REPO / "vectors" / "README.md", REPO / "SPEC.md",
+        REPO / "paper" / "recursion-costs.md", REPO / "TRUST.md", ROOT / "README.md", ROOT / "MODULES.md",
+        ROOT / "DEVIATIONS.md", ROOT / "PGLToMathlib" / "README.md", REPO / "vectors" / "README.md", REPO / "SPEC.md",
         REPO / "AUDIT.md", REPO / "README.md", REPO / "VERIFY.md"]
 
 # Names of code outside this Lean package that the documents cite: Lean options and attributes,
@@ -200,7 +200,7 @@ REMOVED = {
     "V1LaneMemoryBlock", "LinkedCreateRealSound", "CompactRegisteredSmall512Sound",
     "RegisteredSmall512Sound", "Small512CheckpointSound",
 }
-HISTORY = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "recursion-costs.md"]
+HISTORY = [*sorted((REPO / "paper" / "decisions").glob("DR-*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")
 SUBSCRIPT = re.compile(r"[A-Za-z]'?_[A-Za-z0-9]{1,4}")
 VERSION = re.compile(r"v?[0-9]+(\.[0-9]+)+")

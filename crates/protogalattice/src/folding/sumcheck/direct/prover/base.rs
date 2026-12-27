@@ -136,7 +136,7 @@ impl BasePhase<'_> {
         }
 
         let betas = &self.betas;
-        let mat_results: Vec<(usize, usize, ExtChunk, SecretVec<E>)> = crate::compress::akita::on_large_stacks(|| {
+        let mat_results: Vec<(usize, usize, ExtChunk, SecretVec<E>)> = crate::support::par::on_large_stacks(|| {
             chunk_tasks
                 .into_par_iter()
                 .map(|(run_idx, ci, out_len, live, src)| {
@@ -255,7 +255,7 @@ impl BasePhase<'_> {
                     z_tasks.push((run_idx, setup_idx, ci, out_len, live));
                 }
             }
-            let z_results: Vec<(usize, usize, SecretVec<E>, SecretVec<E>)> = crate::compress::akita::on_large_stacks(|| {
+            let z_results: Vec<(usize, usize, SecretVec<E>, SecretVec<E>)> = crate::support::par::on_large_stacks(|| {
                 z_tasks
                     .into_par_iter()
                     .map(|(run_idx, setup_idx, ci, out_len, live)| {

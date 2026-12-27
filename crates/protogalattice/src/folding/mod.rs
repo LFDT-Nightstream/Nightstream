@@ -78,7 +78,7 @@ pub(crate) use prove::LaneFresh;
 pub(crate) use {
     claims::prover::{encode, pub_z, secret_claims},
     claims::layout::Owners,
-    sumcheck::tables::{LaneTableInputs, LaneTables, MatrixRows},
+    sumcheck::tables::{LaneTableInputs, LaneTables},
 };
 // A multiplier's action, which the tables and the compression's check read.
 pub(crate) use claims::twist::Multiplier;
@@ -242,5 +242,3 @@ impl LaneBundle {
 mod fixed_tiles;
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 pub(crate) use fixed_tiles::FixedTileSum;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-pub(crate) use fixed_tiles::RINGS as FIXED_TILE_RINGS;

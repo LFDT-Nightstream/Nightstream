@@ -11,26 +11,12 @@
 
 use core::ops::Range;
 
+#[cfg(feature = "compress")]
+mod workers;
+#[cfg(feature = "compress")]
+pub(crate) use workers::on_large_stacks;
 #[cfg(all(feature = "compress", feature = "prover"))]
-std::thread_local! { static FRESH_POOL: core::cell::Cell<bool> = const { core::cell::Cell::new(false) }; }
-
-#[cfg(all(feature = "compress", feature = "prover"))]
-pub(crate) fn with_fresh_pool<R>(f: impl FnOnce() -> R) -> R {
-    if std::env::var_os("PGL_FRESH_POOL").is_none() {
-        return f();
-    }
-    FRESH_POOL.with(|enabled| {
-        let previous = enabled.replace(true);
-        struct Restore<'a>(&'a core::cell::Cell<bool>, bool);
-        impl Drop for Restore<'_> {
-            fn drop(&mut self) {
-                self.0.set(self.1);
-            }
-        }
-        let _guard = Restore(enabled, previous);
-        f()
-    })
-}
+pub(crate) use workers::run_without_stealing;
 
 /// The threads to use: every core `std::thread::available_parallelism` reports, or 1 without
 /// `std`.
@@ -61,23 +47,6 @@ pub(crate) fn split<R: Send>(
 ) -> R {
     #[cfg(feature = "std")]
     if threads > 1 && n > 1 {
-        #[cfg(all(feature = "compress", feature = "prover"))]
-        if FRESH_POOL.get() {
-            use rayon::prelude::*;
-            use core::sync::atomic::{AtomicUsize, Ordering};
-            let next = AtomicUsize::new(0);
-            let chunk = n.div_ceil(16 * threads);
-            let results: alloc::vec::Vec<_> = (0..threads.min(n)).into_par_iter().map(|_| {
-                let mut result = zero();
-                loop {
-                    let start = next.fetch_add(chunk, Ordering::Relaxed);
-                    if start >= n { break; }
-                    work(&mut result, start..n.min(start + chunk));
-                }
-                result
-            }).collect();
-            return results.into_iter().reduce(add).expect("at least one worker");
-        }
         return scoped(threads, n, zero, work, add);
     }
     let mut r = zero();
@@ -92,14 +61,6 @@ pub(crate) fn split<R: Send>(
 pub(crate) fn chunks<T: Send>(threads: usize, out: &mut [T], work: impl Fn(usize, &mut [T]) + Sync) {
     #[cfg(feature = "std")]
     if threads > 1 && out.len() > 1 {
-        #[cfg(all(feature = "compress", feature = "prover"))]
-        if FRESH_POOL.get() {
-            use rayon::prelude::*;
-            let pieces = if threads >= rayon::current_num_threads() { threads * 16 } else { threads };
-            let chunk = out.len().div_ceil(pieces);
-            out.par_chunks_mut(chunk).enumerate().for_each(|(i, part)| work(i * chunk, part));
-            return;
-        }
         return scoped_chunks(threads, out, work);
     }
     work(0, out)

@@ -5,7 +5,6 @@
 //! The Small create's direct layout is checked against Lean's.
 
 use std::format;
-use std::path::PathBuf;
 use std::string::String;
 use std::sync::OnceLock;
 use std::vec;
@@ -14,7 +13,7 @@ use std::vec::Vec;
 use akita_serialization::AkitaSerialize;
 use akita_types::{AkitaSetupSeed, SetupPrefixVerifierRegistry};
 use pgl_arith::{D, E, Fq, Rq};
-use pgl_testvec::{Value, lane_package_meta, sha256_hex};
+use pgl_testvec::{lane_package_meta, sha256_hex};
 
 use crate::compress::akita::verifier::Opening;
 use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
@@ -24,10 +23,6 @@ use crate::compress::{CompressError, place_runs};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
 use crate::circuit::ccs::shape::Profile;
-use crate::circuit::fprime::assembly::LaneAssembly;
-use crate::circuit::fprime::package::LeanBlock;
-use crate::circuit::memory::{CloseWords, MemoryGeometry};
-use crate::folding::{LaneSetup, Span};
 
 /// Evaluate each negacyclic shift directly, including the singular cases for the fast transform.
 #[test]
@@ -128,74 +123,26 @@ fn direct_fresh_capacity_depends_on_packed_width_and_run_count() {
     assert_eq!(place_direct_fresh_runs(&[1; 65], V1_BLOCKS), Err(CompressError::Layout("more than 64 runs")));
 }
 
-/// One lane of Lean's `CompactLane.Direct.smallCreate` and `smallCreateSplit`.
-struct DirectLane {
-    cols: usize,
-    rounds: usize,
-    has_lane: bool,
-    chunk_offset: usize,
-}
-
-const fn direct_lane(cols: usize, rounds: usize, has_lane: bool, chunk_offset: usize) -> DirectLane {
-    DirectLane { cols, rounds, has_lane, chunk_offset }
-}
-
-/// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order.
-const SMALL_CREATE: [DirectLane; 6] = [
-    direct_lane(2_369_167, 22, true, 0),
-    direct_lane(1_233_770, 21, false, 73),
-    direct_lane(2_369_167, 22, true, 111),
-    direct_lane(1_233_770, 21, false, 184),
-    direct_lane(1_189_155, 21, true, 222),
-    direct_lane(620_847, 20, false, 259),
+/// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order, each its columns
+/// and its first chunk (Lean's `CompactLane.Direct.smallCreate` and `smallCreateSplit`).
+const SMALL_CREATE: [(usize, usize); 6] = [
+    (2_369_167, 0),
+    (1_233_770, 73),
+    (2_369_167, 111),
+    (1_233_770, 184),
+    (1_189_155, 222),
+    (620_847, 259),
 ];
 
 /// Rust packs the Small create's six lanes' direct columns as Lean's `smallCreate` does: chunks of
 /// `2^15` cells at its offsets, in a table of `2^24` cells.
 #[test]
 fn the_small_creates_direct_chunks_are_leans() {
-    let cols = SMALL_CREATE.map(|lane| lane.cols);
+    let cols = SMALL_CREATE.map(|(cols, _)| cols);
     let layout = Layout::new_direct_fresh(&cols, V1_BLOCKS).expect("the Small create's layout");
     let offsets: Vec<usize> = layout.cells.iter().map(|cells| cells.witness.offset >> layout.chunk_vars).collect();
     assert_eq!((layout.chunk_vars, layout.witness_vars), (15, 24));
-    assert_eq!(offsets, SMALL_CREATE.map(|lane| lane.chunk_offset));
-}
-
-/// Rust's setup, on the compact `F'`, of the close block that `pgl-memory-run close` writes.
-fn close_setup(dir_var: &str, geometry_name: &str) -> LaneSetup {
-    let dir = PathBuf::from(std::env::var_os(dir_var).unwrap_or_else(|| panic!("{dir_var} is unset"))).join("close");
-    let read = |file: &str| std::fs::read(dir.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
-    let meta: Value = String::from_utf8(read(&format!("close_{geometry_name}.json"))).expect("UTF-8").parse().expect("JSON");
-    let num = |v: &Value| v.as_u64().unwrap_or_else(|| panic!("{v} is not a count")) as usize;
-    let g = |k: &str| num(&meta["geometry"][k]);
-    let geometry = MemoryGeometry { r: g("r"), mu: g("mu"), w_ts: g("w_ts"), b_ops: g("b_ops"), b_scan: g("b_scan"), n: g("n"), s_max: g("s_max") };
-    let spans: Vec<(Span, usize)> = meta["close"]["spans"]
-        .as_array()
-        .expect("the span runs")
-        .iter()
-        .map(|r| (if r["span"] == "lane" { Span::Lane } else { Span::Field }, num(&r["len"])))
-        .collect();
-    let file = |key: &str| read(meta["files"][key].as_str().unwrap_or_else(|| panic!("no `files.{key}`")));
-    let words = CloseWords::new(geometry).count(num(&meta["close"]["layout"]["app_width"]));
-    let block = LeanBlock::from_bytes(&file("ccs"), &file("witness"), &file("next"), words, &spans).expect("Lean's close block loads");
-    let spans = block.spans().to_vec();
-    let assembly = LaneAssembly::new(super::lane_ivc::compact_fprime(), block, &spans).expect("the close block fits the compact F'");
-    LaneSetup::from_assembly(assembly, SEED)
-}
-
-/// Rust's setups of Lean's Small and interleaving close blocks, the Small create's lanes 1, 3 and
-/// 5, have Lean's direct columns and rounds, degree 8 and no uncovered width-one column.
-#[test]
-#[ignore = "sets up Lean's Small and interleaving close blocks, from the directories PGL_MEMORY_SMALL and PGL_MEMORY_INTERLEAVING name, on the compact F': run in release"]
-fn the_small_creates_close_lanes_are_leans() {
-    for (dir_var, geometry_name, lanes) in [("PGL_MEMORY_SMALL", "small", &[1, 3][..]), ("PGL_MEMORY_INTERLEAVING", "interleaving", &[5])] {
-        let setup = close_setup(dir_var, geometry_name);
-        let rust = (setup.direct_cols(), setup.direct_fresh_rounds(), setup.direct_fresh_degree(), !setup.lane_ranges().is_empty());
-        for &c in lanes {
-            let lean = &SMALL_CREATE[c];
-            assert_eq!(rust, (lean.cols, lean.rounds, 8, lean.has_lane), "{geometry_name}'s close, lane {c}");
-        }
-    }
+    assert_eq!(offsets, SMALL_CREATE.map(|(_, chunk)| chunk));
 }
 
 #[test]
@@ -287,7 +234,7 @@ fn the_key_two_elements_at_a_time_is_the_key_one_at_a_time() {
             lanes
         })
         .collect();
-    assert_eq!(small_key().fold(omega).unwrap(), one_at_a_time.into_iter().map(crate::compress::key::coordinates).collect::<Vec<_>>(), "the fold");
+    assert_eq!(*small_key().fold(omega).unwrap(), one_at_a_time.into_iter().map(crate::compress::key::coordinates).collect::<Vec<_>>(), "the fold");
     let polynomial: Vec<_> = key_polynomial(SMALL.blocks(), KAPPA * SMALL.blocks() * D).into_iter().map(base).collect();
     assert!(key_cells(&SEED, SMALL.blocks()) == polynomial, "the key's cells");
 }
@@ -305,7 +252,7 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
         &VerificationKey::new(&SEED, blocks).unwrap()
     );
     for omega in [E::ZERO, E::ONE, E { re: -Fq::ONE, im: Fq::reduce(11) }] {
-        assert_eq!(prover.fold(omega).unwrap(), small_key().fold(omega).unwrap());
+        assert_eq!(*prover.fold(omega).unwrap(), *small_key().fold(omega).unwrap());
     }
     assert!(Arc::strong_count(&shared.words) >= 2);
     let seeded = CommitKey::new(KAPPA, blocks + 2, KeySource::Seed(SEED)).unwrap();
@@ -370,7 +317,7 @@ fn prover_key_fold_matches_reference_across_edge_challenges() {
         let expected: Vec<[u64; 2]> = (0..width)
             .map(|lane| crate::compress::key::coordinates(E::weighted_words(&weights, |row| words[row * width + lane])))
             .collect();
-        assert_eq!(prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
+        assert_eq!(*prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
     }
 }
 
@@ -632,7 +579,7 @@ pub(super) fn seeded_prefix(seed: [u8; 32], kappa: usize, columns: usize) -> cra
             words.extend(key_element(&seed, row as u32, column as u64).coeffs().iter().map(|x| x.get()));
         }
     }
-    crate::SharedCommitmentKey::new(seed, columns, alloc::sync::Arc::new(words))
+    crate::SharedCommitmentKey::of_words(seed, columns, words)
 }
 
 #[test]
@@ -692,9 +639,60 @@ fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
     assert_eq!(shared.prepare_evaluations(2, usize::MAX), 2 * column_bytes);
 }
 
+pub(super) fn assert_finishes(work: impl FnOnce() + Send + 'static) {
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+    let (done, finished) = channel();
+    let worker = std::thread::spawn(move || {
+        work();
+        let _ = done.send(());
+    });
+    let outcome = finished.recv_timeout(std::time::Duration::from_secs(300));
+    assert_ne!(outcome, Err(RecvTimeoutError::Timeout), "the work waits for itself");
+    worker.join().unwrap();
+}
+
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+fn metal_batches(columns: usize) -> impl Fn(Option<&crate::support::backend::MaskedCommitter>) -> Result<Vec<Vec<Rq>>, String> {
+    use crate::support::backend::{Cpu, Reason, Secret, Witness};
+    use crate::support::commitment::{CommitKey, KeySource};
+
+    let shared = seeded_prefix(SEED, KAPPA, columns);
+    let mut key = CommitKey::new(KAPPA, columns, KeySource::Seed(SEED)).unwrap();
+    assert!(key.share(&shared));
+    let witness: Witness = (0..columns).map(|j| Secret::new(Rq::from_coeffs(core::array::from_fn(|h| Fq::reduce((j + h) as u64))))).collect();
+    move |gpu| Ok(Cpu::default().commit_batch(gpu, &key, &[&witness; 4])?.into_iter().map(|rows| rows.declassify(Reason::Export)).collect())
+}
+
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn one_rayon_worker_finishes_two_metal_commitments() {
+    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+    assert_finishes(move || {
+        let commit = metal_batches(pgl_metal::TILE_RINGS);
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+        let (first, second) = pool.install(|| rayon::join(|| commit(Some(&gpu)), || commit(Some(&gpu))));
+        let expected = commit(None);
+        assert_eq!(first, expected);
+        assert_eq!(second, expected);
+    });
+}
+
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn a_lost_device_fails_its_batch_and_the_next_one_opens_another() {
+    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+    let commit = metal_batches(pgl_metal::TILE_RINGS);
+    let expected = commit(None);
+    assert_eq!(commit(Some(&gpu)), expected);
+    gpu.lose_devices();
+    let lost = commit(Some(&gpu));
+    assert!(lost.is_err(), "the CPU took over from a lost GPU");
+    assert_eq!(commit(Some(&gpu)), expected);
+}
+
 #[test]
 fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
-    use crate::support::backend::{Cpu, Reason, Secret, Witness};
+    use crate::support::backend::{Cpu, MaskedCommitter, Reason, Secret, Witness};
     use crate::support::commitment::{CommitKey, KeySource, commit};
 
     let mut shared = seeded_prefix(SEED, KAPPA, 19);
@@ -706,11 +704,12 @@ fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
     let views = witnesses.iter().collect::<Vec<_>>();
     let expected = lengths.iter().enumerate().map(|(run, &len)| pgl_arith::codec::encode_rq_vec(&commit(&key, |j| if j < len { word(run, j) } else { Rq::ZERO }))).collect::<Vec<_>>();
     let cpu = Cpu::default().with_threads(3);
+    let gpu = MaskedCommitter::open().ok();
     for covered in [0, 1, 7, 8, 9, 16, 18, 19] {
         shared.prepare_evaluations(covered, usize::MAX);
-        let got: Vec<_> = cpu.commit_batch(&key, &views).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
+        let got: Vec<_> = cpu.commit_batch(gpu.as_ref(), &key, &views).unwrap().into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
         assert_eq!(got, expected);
-        let quartet: Vec<_> = cpu.commit_batch(&key, &views[4..]).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
+        let quartet: Vec<_> = cpu.commit_batch(gpu.as_ref(), &key, &views[4..]).unwrap().into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
         assert_eq!(quartet, expected[4..]);
     }
 }

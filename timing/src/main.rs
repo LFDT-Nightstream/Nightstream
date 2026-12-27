@@ -20,9 +20,6 @@
 //!   `entries`, picks one), or `blinded`: an entry at a time on `w + r` minus on `r`, for a random
 //!   `r` (the commitment is linear), with the plain row-order commitment beside it as a control.
 //!
-//! `PGL_DIT=on` or `off` runs one DIT setting, and `PGL_QOS=interactive` or `background` sets the
-//! thread's macOS QoS class, which steers it to performance or efficiency cores.
-//!
 //! The kernels:
 //!
 //! - `commit`: one row of `setup::commit`, `Σ_j A_j · w_j` over 256 ternary ring elements with
@@ -52,26 +49,6 @@ const CROPS: [Option<f64>; 6] = [None, Some(0.50), Some(0.75), Some(0.90), Some(
 const WARMUP_DIVISOR: usize = 10;
 const BATCH: usize = 100;
 const SEED: u64 = 0x7067_6c5f_6374_5f32;
-
-/// The calling thread's macOS quality-of-service class, which steers it to performance cores
-/// (`interactive`) or efficiency cores (`background`).
-#[cfg(target_os = "macos")]
-fn set_qos(name: &str) {
-    unsafe extern "C" {
-        fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
-    }
-    let class = match name {
-        "interactive" => 0x21,
-        "background" => 0x09,
-        _ => panic!("PGL_QOS is interactive or background"),
-    };
-    assert_eq!(unsafe { pthread_set_qos_class_self_np(class, 0) }, 0, "the QoS class is set");
-}
-
-#[cfg(not(target_os = "macos"))]
-fn set_qos(_: &str) {
-    panic!("PGL_QOS needs macOS");
-}
 
 fn dit_supported() -> bool {
     #[cfg(target_arch = "aarch64")]
@@ -307,16 +284,7 @@ fn main() -> Result<(), &'static str> {
     zeros.sort();
     zeros.dedup();
     let has_dit = dit_supported();
-    let dits: &[bool] = match (has_dit, std::env::var("PGL_DIT").as_deref()) {
-        (true, Ok("on")) => &[true],
-        (_, Ok("off")) => &[false],
-        (true, _) => &[false, true],
-        (false, _) => &[false],
-    };
-    if let Ok(qos) = std::env::var("PGL_QOS") {
-        set_qos(&qos);
-        println!("QoS class {qos}");
-    }
+    let dits: &[bool] = if has_dit { &[false, true] } else { &[false] };
     if !has_dit {
         println!("DIT is unavailable; running baseline measurements only");
     }

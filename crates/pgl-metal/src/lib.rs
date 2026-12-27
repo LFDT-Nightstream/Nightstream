@@ -3,8 +3,69 @@
 mod product;
 pub use product::{ProductSumcheck, ProductTable};
 
-use std::sync::mpsc;
-use wgpu::{self as g, util::DeviceExt};
+use std::sync::{Arc, OnceLock, mpsc};
+use wgpu as g;
+
+struct DeviceFailure(Arc<OnceLock<String>>);
+
+impl DeviceFailure {
+    fn check(&self) -> Result<(), String> {
+        match self.0.get() {
+            Some(detail) => Err(format!("Metal device or dispatch failed: {detail}")),
+            None => Ok(()),
+        }
+    }
+}
+
+fn open_device() -> Result<(g::Device, g::Queue, DeviceFailure), String> {
+    let mut options = g::InstanceDescriptor::new_without_display_handle();
+    options.backends = g::Backends::METAL;
+    let instance = g::Instance::new(options);
+    let adapter = pollster::block_on(instance.request_adapter(&Default::default()))
+        .map_err(|e| e.to_string())?;
+    let info = adapter.get_info();
+    if info.backend != g::Backend::Metal || info.device_type == g::DeviceType::Cpu {
+        return Err("hardware Metal adapter required".into());
+    }
+    let (device, queue) = pollster::block_on(adapter.request_device(&g::DeviceDescriptor {
+        required_features: g::Features::SHADER_INT64 | g::Features::MAPPABLE_PRIMARY_BUFFERS,
+        ..Default::default()
+    }))
+    .map_err(|e| e.to_string())?;
+    let failure = Arc::new(OnceLock::new());
+    let lost = Arc::clone(&failure);
+    device.set_device_lost_callback(move |_, detail| {
+        let _ = lost.set(detail);
+    });
+    let errors = Arc::clone(&failure);
+    device.on_uncaptured_error(Arc::new(move |e: g::Error| {
+        let _ = errors.set(e.to_string());
+    }));
+    Ok((device, queue, DeviceFailure(failure)))
+}
+
+fn upload(
+    device: &g::Device,
+    label: &str,
+    usage: g::BufferUsages,
+    data: &[u8],
+) -> Result<g::Buffer, String> {
+    let buffer = device.create_buffer(&g::BufferDescriptor {
+        label: Some(label),
+        size: data.len() as u64,
+        usage,
+        mapped_at_creation: true,
+    });
+    buffer
+        .get_mapped_range_mut(..)
+        .map_err(|error| error.to_string())?
+        .copy_from_slice(data);
+    buffer.unmap();
+    Ok(buffer)
+}
+
+/// Ring elements that each input channel of a [`Batch`] holds per dispatch.
+pub const TILE_RINGS: usize = 4096;
 
 /// Write-only input tile. Concurrent writes must cover disjoint ranges of words.
 pub struct MappedTile<'a>(&'a g::Buffer);
@@ -20,14 +81,16 @@ impl MappedTile<'_> {
     }
 }
 
-/// A Metal kernel specialized to the public witness count and tile size.
+/// A Metal kernel specialized to the public witness count.
 pub struct Batch {
     device: g::Device,
     queue: g::Queue,
-    tile: usize,
+    failure: DeviceFailure,
     operands: usize,
-    pipelines: [g::ComputePipeline; 3],
+    pipelines: [g::ComputePipeline; 4],
     weights: g::Buffer,
+    #[cfg(test)]
+    lost_submission: Option<usize>,
 }
 
 impl Batch {
@@ -36,55 +99,53 @@ impl Batch {
         if !(1..=5).contains(&witnesses) {
             return Err("expected one to five witnesses".into());
         }
-        let instance = g::Instance::new(g::InstanceDescriptor::new_without_display_handle());
-        let adapter = pollster::block_on(instance.request_adapter(&Default::default()))
-            .map_err(|e| e.to_string())?;
-        let (device, queue) = pollster::block_on(adapter.request_device(&g::DeviceDescriptor {
-            required_features: g::Features::SHADER_INT64 | g::Features::MAPPABLE_PRIMARY_BUFFERS,
-            ..Default::default()
-        }))
-        .map_err(|e| e.to_string())?;
-        let tile = std::env::var("PGL_PROBE_TILE")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .filter(|n| matches!(n, 1024 | 2048 | 4096))
-            .unwrap_or(2048);
+        let (device, queue, failure) = open_device()?;
         let operands = 2 * witnesses;
         let shader = device.create_shader_module(g::ShaderModuleDescriptor {
             label: Some("PGL masked commitment"),
-            source: g::ShaderSource::Wgsl(concat!(include_str!("field.wgsl"), include_str!("commit.wgsl")).into()),
+            source: g::ShaderSource::Wgsl(
+                concat!(include_str!("field.wgsl"), include_str!("commit.wgsl")).into(),
+            ),
         });
-        let pipelines = ["evaluate", "dots", "collapse"].map(|entry| {
+        let pipelines = ["evaluate", "dots", "collapse", "count_tile"].map(|entry| {
             device.create_compute_pipeline(&g::ComputePipelineDescriptor {
                 label: Some(entry),
                 layout: None,
                 module: &shader,
                 entry_point: Some(entry),
                 compilation_options: g::PipelineCompilationOptions {
-                    constants: &[("TILE_RINGS", tile as f64), ("OPERANDS", operands as f64)],
+                    constants: &[
+                        ("TILE_RINGS", TILE_RINGS as f64),
+                        ("OPERANDS", operands as f64),
+                    ],
                     ..Default::default()
                 },
                 cache: None,
             })
         });
-        let weights = device.create_buffer_init(&g::util::BufferInitDescriptor {
-            label: Some("ring evaluation weights"),
-            contents: bytemuck::cast_slice(pgl_arith::rq::evaluations::POWERS.as_flattened()),
-            usage: g::BufferUsages::STORAGE,
-        });
+        failure.check()?;
+        let weights = upload(
+            &device,
+            "ring evaluation weights",
+            g::BufferUsages::STORAGE,
+            bytemuck::cast_slice(pgl_arith::rq::evaluations::POWERS.as_flattened()),
+        )?;
+        failure.check()?;
         Ok(Self {
+            failure,
             device,
             queue,
-            tile,
             operands,
             pipelines,
             weights,
+            #[cfg(test)]
+            lost_submission: None,
         })
     }
 
-    /// Number of ring elements per input channel per dispatch.
-    pub fn tile(&self) -> usize {
-        self.tile
+    /// Closes the device. Every later [`Self::compute`] is an error, as after a device loss.
+    pub fn close(&self) {
+        self.device.destroy();
     }
 
     fn map(&self, buffer: &g::Buffer, mode: g::MapMode) -> Result<(), String> {
@@ -93,6 +154,10 @@ impl Batch {
             let _ = tx.send(result);
         });
         loop {
+            if let Err(error) = self.failure.check() {
+                buffer.unmap();
+                return Err(error);
+            }
             match rx.try_recv() {
                 Ok(result) => return result.map_err(|e| e.to_string()),
                 Err(mpsc::TryRecvError::Disconnected) => {
@@ -121,15 +186,49 @@ impl Batch {
         })
     }
 
+    fn submit(&self, _index: usize, encoder: g::CommandEncoder) {
+        #[cfg(test)]
+        if self.lost_submission == Some(_index) {
+            return;
+        }
+        self.queue.submit([encoder.finish()]);
+    }
+
+    fn read(
+        &self,
+        out: &g::Buffer,
+        expected_tiles: usize,
+        consume: impl FnOnce(&[u64]),
+    ) -> Result<(), String> {
+        self.map(out, g::MapMode::Read)?;
+        let result = (|| {
+            let data = out
+                .slice(..)
+                .get_mapped_range()
+                .map_err(|e| e.to_string())?;
+            self.failure.check()?;
+            match bytemuck::cast_slice(&data) {
+                [values @ .., tiles] if *tiles == expected_tiles as u64 => {
+                    consume(values);
+                    Ok(())
+                }
+                _ => Err("Metal did not finish every tile of the batch".into()),
+            }
+        })();
+        out.unmap();
+        result
+    }
+
     /// Accumulates the masked channels across tiles. The caller fills every input word for each tile.
-    /// Delivers 126 field elements per row and operand, or returns a mapping or device error.
+    /// Delivers 126 field elements per row and operand. Returns an error if the device fails or if it
+    /// does not finish every tile and then clear its buffers.
     pub fn compute(
         &mut self,
         tiles: usize,
         mut fill: impl FnMut(usize, &MappedTile),
         consume: impl FnOnce(&[u64]),
     ) -> Result<(), String> {
-        let tile = self.tile;
+        self.failure.check()?;
         let rows = 17 * self.operands;
         let channels = 17 + self.operands;
         let buffer = |words: usize, usage| {
@@ -140,15 +239,17 @@ impl Batch {
                 mapped_at_creation: false,
             })
         };
-        let raw = [0, 1].map(|_| buffer(tile * channels * 64, g::BufferUsages::MAP_WRITE));
-        let spec = buffer(channels * tile * 126, g::BufferUsages::empty());
-        let partial = buffer(rows * (tile / 64) * 126, g::BufferUsages::empty());
-        let out = buffer(rows * 126, g::BufferUsages::MAP_READ);
+        let raw = [0, 1].map(|_| buffer(TILE_RINGS * channels * 64, g::BufferUsages::MAP_WRITE));
+        let spec = buffer(channels * TILE_RINGS * 126, g::BufferUsages::empty());
+        let partial = buffer(rows * (TILE_RINGS / 64) * 126, g::BufferUsages::empty());
+        let out = buffer(rows * 126 + 1, g::BufferUsages::MAP_READ);
+        self.failure.check()?;
         let eval = raw
             .each_ref()
             .map(|b| self.group(0, &[(0, b), (1, &spec), (2, &self.weights)]));
         let dots = self.group(1, &[(1, &spec), (3, &partial)]);
         let collapse = self.group(2, &[(3, &partial), (4, &out)]);
+        let count = self.group(3, &[(4, &out)]);
         let result = (|| {
             for i in 0..tiles {
                 let slot = i % raw.len();
@@ -159,38 +260,37 @@ impl Batch {
                 if i == 0 {
                     enc.clear_buffer(&out, 0, None);
                 }
-                for (pipeline, group, [x, y, z]) in [
-                    (0, &eval[slot], [(channels * tile / 4) as u32, 1, 1]),
-                    (1, &dots, [1, rows as u32, (tile / 64) as u32]),
-                    (2, &collapse, [1, rows as u32, 1]),
-                ] {
+                {
+                    // wgpu-hal 30.0.2 (`metal::Fence::get_latest`) reports a failed command buffer
+                    // as finished and gives each pass its own command buffer. One pass holds the
+                    // tile's kernels, so a failure in any of them also stops the count.
                     let mut pass = enc.begin_compute_pass(&Default::default());
-                    pass.set_pipeline(&self.pipelines[pipeline]);
-                    pass.set_bind_group(0, group, &[]);
-                    pass.dispatch_workgroups(x, y, z);
+                    for (pipeline, group, [x, y, z]) in [
+                        (0, &eval[slot], [(channels * TILE_RINGS / 4) as u32, 1, 1]),
+                        (1, &dots, [1, rows as u32, (TILE_RINGS / 64) as u32]),
+                        (2, &collapse, [1, rows as u32, 1]),
+                        (3, &count, [1, 1, 1]),
+                    ] {
+                        pass.set_pipeline(&self.pipelines[pipeline]);
+                        pass.set_bind_group(0, group, &[]);
+                        pass.dispatch_workgroups(x, y, z);
+                    }
                 }
-                self.queue.submit([enc.finish()]);
+                self.submit(i, enc);
+                self.failure.check()?;
             }
-            self.map(&out, g::MapMode::Read)?;
-            {
-                let data = out
-                    .slice(..)
-                    .get_mapped_range()
-                    .map_err(|e| e.to_string())?;
-                consume(bytemuck::cast_slice(&data));
-            }
-            out.unmap();
-            Ok(())
+            self.read(&out, tiles, consume)
         })();
         let mut erase = self.device.create_command_encoder(&Default::default());
         for buffer in raw.iter().chain([&spec, &partial, &out]) {
             erase.clear_buffer(buffer, 0, None);
         }
-        self.queue.submit([erase.finish()]);
+        self.submit(tiles, erase);
         self.device
             .poll(g::PollType::wait_indefinitely())
             .map_err(|e| e.to_string())?;
-        result
+        result?;
+        self.read(&out, 0, |_| ())
     }
 }
 
@@ -201,9 +301,58 @@ mod tests {
 
     #[test]
     #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn lost_device_returns_a_batch_error() {
+        let mut batch = Batch::new(4).unwrap();
+        let zeros = vec![0; TILE_RINGS * D * (17 + batch.operands)];
+        let fill = |_: usize, tile: &MappedTile<'_>| tile.write(0, &zeros);
+        batch
+            .compute(1, fill, |out| assert!(out.iter().all(|&x| x == 0)))
+            .unwrap();
+
+        batch.close();
+        let result = batch.compute(1, fill, |_| panic!("lost device produced output"));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn device_loss_while_filling_a_mapped_tile_returns_an_error() {
+        let mut batch = Batch::new(1).unwrap();
+        let device = batch.device.clone();
+        let zeros = vec![0; TILE_RINGS * D * (17 + batch.operands)];
+        let result = batch.compute(
+            1,
+            |_, tile| {
+                device.destroy();
+                tile.write(0, &zeros);
+            },
+            |_| panic!("lost device produced output"),
+        );
+        assert!(result.is_err());
+    }
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn a_tile_or_an_erasure_that_never_ran_is_an_error() {
+        const TILES: usize = 3;
+        let mut batch = Batch::new(1).unwrap();
+        let zeros = vec![0; TILE_RINGS * D * (17 + batch.operands)];
+        let fill = |_: usize, tile: &MappedTile<'_>| tile.write(0, &zeros);
+        for tile in 0..TILES {
+            batch.lost_submission = Some(tile);
+            let result = batch.compute(TILES, fill, |_| panic!("tile {tile} is missing"));
+            assert!(result.is_err(), "tile {tile}");
+        }
+        batch.lost_submission = Some(TILES);
+        assert!(batch.compute(TILES, fill, |_| ()).is_err(), "erasure");
+        batch.lost_submission = None;
+        batch.compute(TILES, fill, |_| ()).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
     fn metal_tiles_match_ring_products() {
         let mut batch = Batch::new(1).unwrap();
-        let tile = batch.tile();
         let mut sequence = u64::MAX;
         let mut next_ring = || {
             Rq::from_coeffs(core::array::from_fn(|_| {
@@ -215,18 +364,18 @@ mod tests {
             [next_ring(), next_ring(), next_ring()],
             [next_ring(), next_ring(), next_ring()],
         ];
-        let zeros = vec![0; tile * D];
+        let zeros = vec![0; TILE_RINGS * D];
         batch
             .compute(
                 2,
                 |i, upload| {
                     for ch in 0..19 {
-                        upload.write(ch * tile * D, &zeros);
+                        upload.write(ch * TILE_RINGS * D, &zeros);
                         let value = inputs[i][ch.saturating_sub(16)];
-                        let position = if i == 0 { tile - 1 } else { 0 };
+                        let position = if i == 0 { TILE_RINGS - 1 } else { 0 };
                         let words: [u64; D] =
                             core::array::from_fn(|index| value.coeff(index).get());
-                        upload.write((ch * tile + position) * D, &words);
+                        upload.write((ch * TILE_RINGS + position) * D, &words);
                     }
                 },
                 |out| {

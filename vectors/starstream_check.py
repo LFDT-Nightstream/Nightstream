@@ -15,7 +15,7 @@ import lane_package_check as package
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "vectors/starstream"
-RUST_TRANSCRIPT = "f7cd46f9b0d2e643e7105f92898df049480aab1f43fce6ae0f73cccb1353c689"
+RUST_TRANSCRIPT = "b7af5d7282d13769a80e2146d2b81bcd2a19ad0f1250783b22e732ea11765c22"
 
 
 def decode(data, *, arrays=None):
@@ -50,7 +50,10 @@ def joint_proof():
     tx = (FIXTURE / "create.bin").read_bytes()
     if (len(tx), hashlib.sha256(tx).hexdigest()) != benchmark["PGL_TRANSACTIONS"]["automatic"]:
         raise ValueError("expected the pinned automatic benchmark transaction")
-    _, _, _, proof = decode(tx)
+    *fields, proof = decode(tx)
+    capture = (FIXTURE / "create_history/create.cbor").read_bytes()
+    if decode(capture) != [*fields, b""]:
+        raise ValueError("history capture differs from the proofless benchmark transaction")
     if (len(proof), hashlib.sha256(proof).hexdigest()) != benchmark["AUTOMATIC_PROOF"]:
         raise ValueError("submitted proof differs from the benchmark")
     contract, script, _, _, lanes = decode(proof)

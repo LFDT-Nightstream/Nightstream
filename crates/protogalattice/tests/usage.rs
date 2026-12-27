@@ -9,7 +9,7 @@
 
 use protogalattice::backend::BackendError;
 use protogalattice::{
-    Application, AssemblyError, BuildError, Cpu, Fq, IvcError, IvcReject, KeySpec, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, Package, PackageError, Row, Secret, SetupError,
+    AssemblyError, BuildError, Cpu, Fq, IvcError, IvcReject, KeySpec, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, Package, PackageError, Row, Secret, SetupError,
     StepBuilder, StepCircuit, verify_lane_ivc,
 };
 
@@ -105,7 +105,7 @@ struct Prover {
 impl Prover {
     fn new(fprime: &Published, seed: [u8; 32]) -> Result<Prover, NodeError> {
         // The application attached, in Rust, every own column a field value on 41 lanes.
-        let app = Application::from(application()?);
+        let app = application()?;
         let assembly = LaneAssembly::new(fprime.load()?, app.clone(), &app.fields())?;
         let setup = LaneSetup::new(assembly.to_ccs(), assembly.layout().clone(), assembly.profile(), KeySpec::Seed(seed))?;
         Ok(Prover { assembly, setup, cpu: Cpu::default() })
@@ -129,7 +129,7 @@ impl Prover {
 /// copy of the application to Lean's package, so the key derives `pgl/pp` and the public cells
 /// from a CCS it built itself.
 fn check_trace(fprime: &Published, seed: [u8; 32], n: u32, z0: &[Fq], zn: &[Fq], proof: Option<&[u8]>) -> Result<(), NodeError> {
-    let app = Application::from(application()?);
+    let app = application()?;
     let key = LaneIvcKey::new(LaneAssembly::new(fprime.load()?, app.clone(), &app.fields())?, seed);
     verify_lane_ivc(&key, n, z0, zn, proof)?; // Err(IvcReject::OutputHash), Err(IvcReject::Step(Reject::IndexAtCap)) past 64 steps, …
     Ok(())

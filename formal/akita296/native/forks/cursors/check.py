@@ -32,15 +32,12 @@ def run(source, out, lake):
     subprocess.run(["git", "apply", HERE / "reader.patch"], cwd=out / "spongefish", check=True)
     target = Path(os.environ.get("CARGO_TARGET_DIR", out / "target")).resolve()
     env = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_PROFILE_RELEASE_LTO="false")
-    for key in ("PGL_AUDIT_DUPLEX", "PGL_FORK_PREFIX", "PGL_CURSOR_LOG", "PGL_FOLD_ANSWER"):
-        env.pop(key, None)
     subprocess.run(["cargo", "build", "--locked", "--release", "-p", "protogalattice",
                     "--no-default-features", "--features", "compress,prover", "--example", "field_fork"],
                    cwd=out / "pgl", env=env, check=True)
     binary = target / "release/examples/field_fork"
     fresh_trace = out / "control.trace"
-    subprocess.run([binary, "verify", out / "fixture"], check=True,
-                   env=dict(env, PGL_AUDIT_DUPLEX=str(fresh_trace), PGL_CURSOR_LOG=str(out / "control.cursor")))
+    subprocess.run([binary, "verify", "fixture", fresh_trace], cwd=out, check=True)
     raw = fresh_trace.read_bytes()
     if raw != (out / "native.trace").read_bytes() or consumed(out / "control.cursor", len(proof)) != len(proof):
         raise ValueError("expected the original accepted capture and complete read")
@@ -62,9 +59,7 @@ def run(source, out, lake):
         for fixture, capture in (("fixture", "fork"), ("short", "short")):
             log = case / f"{capture}.cursor"
             trace = case / f"{capture}.trace"
-            subprocess.run([binary, "reject", out / fixture], check=True, env=dict(
-                env, PGL_FORK_PREFIX=str(case / "prefix"), PGL_FOLD_ANSWER=str(case / "answer.bin"),
-                PGL_CURSOR_LOG=str(log), PGL_AUDIT_DUPLEX=str(trace)))
+            subprocess.run([binary, "reject", out / fixture, trace], cwd=case, check=True)
             sizes.append(consumed(log, (out / fixture / "proof.bin").stat().st_size))
         if sizes[0] != sizes[1] or (case / "fork.trace").read_bytes() != (case / "short.trace").read_bytes():
             raise ValueError("removing the last byte changed the native path")

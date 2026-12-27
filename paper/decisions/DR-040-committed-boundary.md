@@ -1,5 +1,7 @@
 # DR-040. Open a DR-038 boundary without sending RAM
 
+**Status.** Implemented in Rust on 2026-12-14 for independent runs (`crates/pgl-starstream/src/live/single.rs`). It changes DR-038's boundary digest for those runs only. The record states no acceptance by the owner.
+
 Starstream checks a coroutine's final application state against its trace
 root. Its verifier does not need a dump of the machine's scratch memory.
 DR-038 hashes RAM and application state together. Accepting that digest

@@ -1,5 +1,29 @@
 # Audit scope and threat model
 
+**This document is a dated snapshot. It does not describe the current tree.** It scopes an audit of v1
+at DR-030's unit H6e, 2026-11-22. Its line counts are of revision `2161e56` in the former repository,
+`dcSpark/ProtogaLattice`, and DR-033's changes of 2026-11-23 were worked in afterwards. This
+repository starts at the import `98bcf7b` of 2026-12-06. It does not hold `2161e56` or the other
+project revisions that the sections below cite, and their pull request numbers are the former
+repository's. After the import, `fcd700b` of 2026-12-10 updated two passages for DR-037, and no
+later commit changed the scope. Read each "now", "today", path, count and statement about CI as of
+those dates. Sentences that begin "Since the snapshot" were added on 2026-12-21 and state the tree
+at `923b4cd`.
+
+Since the snapshot, these parts were added or moved, and the scope below does not cover them:
+
+- `crates/` holds seven crates, with `pgl-metal`, in 168 Rust files of 50,513 lines
+  (`git ls-files crates | grep '\.rs$' | xargs cat | wc -l`), and `frontend/` is a second workspace.
+- `lane::` and `lane_ivc::` are no longer module paths. The crate root exports the entry points
+  (`crates/protogalattice/src/lib.rs`).
+- The direct one-step proofs, wire kinds 16 and 17 (DR-034), and the compact lane, version 2 of the
+  lane formats (DR-035).
+- The whole-run memory check (DR-037), the joint memory circuits (DR-038), the change chain (DR-039),
+  the committed boundary (DR-040) and the live Starstream adapter.
+
+For the current tree read [SPEC.md](SPEC.md), [TRUST.md](TRUST.md), [formal/STATUS.md](formal/STATUS.md)
+and [crates/DESIGN.md](crates/DESIGN.md).
+
 This document covers ProtogaLattice v1: DR-030's step on the lane cube, DR-027's stacked light step
 with its rows on the `2^25` lanes of `2^19` ring elements, with DR-018's IVC in one slot, at most
 64 steps a run. It describes the protocol, the Lean development and the Rust at DR-030's unit H6e
@@ -30,7 +54,7 @@ one size and κ = 17. DR-033, accepted on 2026-11-23, makes `2^19` v1's one size
 compression key, at κ = 17 (item 5). The protocol, the Lean development, the vectors, the Rust and this
 document's computed numbers are DR-030's, on DR-026's parameters at κ = 17. Each Rust time and
 memory figure below names the commit or the tree it was measured on. The lane IVC's figures are
-from DR-030's units H6c and H6d, measured on 2026-11-22 (`crates/DESIGN.md`). The stacked IVC's
+from DR-030's units H6c and H6d, measured on 2026-11-22 (`crates/DESIGN-HISTORY.md`). The stacked IVC's
 are DR-027's unit A7's, measured at `c061bb5`, and the flip's, measured on the flip's tree, both on 2026-11-18.
 The others are of the two-slot IVC at `fe93152` (DR-026), which the flip deleted. No figure below
 measures the lane IVC's verifier's memory alone. A figure marked "before DR-022" was measured on
@@ -42,7 +66,7 @@ the Goldilocks profile.
 |---|---|---|
 | Verifier | `crates/protogalattice` built with `--no-default-features`, `crates/pgl-arith`, `crates/pgl-hash`, and `keccak` with the crates it pulls in (`cfg-if`, `hybrid-array`, `typenum`, and `cpufeatures` and `libc` on aarch64; `cargo tree -p protogalattice --no-default-features -e normal,build`). `pgl-hash/src/shake.rs` writes the SHAKE sponge on `keccak`'s permutation | `lane_ivc::verify_lane_ivc`, `LaneFinalProof::from_bytes`, `LaneIvcKey::new`, `Package::from_bytes` (Lean's package for `F'` on the lane cube), `LaneAssembly::new` and `LaneAssembly::to_ccs` (the application attached to `F'` on v1's layout), `StepBuilder` or `LeanBlock::from_bytes` (the verifier's own copy of the application), `lane::verify_lane`, `LaneKey::new`, `LaneKey::from_bytes`, `LaneSetup::new`, `Ccs::new`, `Ccs::from_bytes`, `CcsSummary::new`, `LaneAccumulator::from_bytes`, `Commitment::from_bytes`, `LaneBundle::from_bytes` |
 | Prover | The same crates with the `prover` feature, plus the `subtle`, `zeroize` and `getrandom` crates, and `aarch64-dit` on aarch64 | `Package::assignment` (Lean's witness program, which also builds without `prover`), `LaneIvc::start`, `LaneIvc::step`, `LaneIvc::finish`, `StepCircuit::execute`, `lane::prove_lane`, `lane::decide_lane`, `Witness::from_bytes`, the `backend` module |
-| Compression (DR-028) | The `compress` feature, on by default, with `crates/protogalattice/src/compress/`, `crates/protogalattice/src/lifecycle/compressed/`, the pinned schedules and verification keys in `crates/protogalattice/artifacts/`, and Akita's and Jolt's crates at the revisions in the workspace's `Cargo.toml`, with the crates `deny.toml` lists | `verify_lane_ivc_compressed`, `CompressedFinalProof::from_bytes`, `compress_lane_ivc`, `compress::key::VerificationKey::from_bytes`, which accepts the pinned bytes alone, `compress::key::ProverKey::new`, `compress::akita::Schedules::catalog` |
+| Compression (DR-028) | The `compress` feature, on by default, with `crates/protogalattice/src/compress/`, `crates/protogalattice/src/lifecycle/compressed/`, the worker threads in `crates/protogalattice/src/support/par/workers.rs`, the pinned schedules and verification keys in `crates/protogalattice/artifacts/`, and Akita's and Jolt's crates at the revisions in the workspace's `Cargo.toml`, with the crates `deny.toml` lists | `verify_lane_ivc_compressed`, `CompressedFinalProof::from_bytes`, `compress_lane_ivc`, `compress::key::VerificationKey::from_bytes`, which accepts the pinned bytes alone, `compress::key::ProverKey::new`, `compress::akita::Schedules::catalog` |
 | Lean statements | The targets in `formal/tests/`, which `formal/STATUS.md` lists with their axioms and fingerprints | The kernel checks every proof. A person has to check that each statement says what it claims to say (`TRUST.md` section 3). |
 | Numbers outside Lean | `paper/checks/msis_cost.py`, `paper/checks/v1_security.py`, `paper/checks/poseidon2_params.py` | `TRUST.md` section 5 |
 
@@ -63,7 +87,7 @@ These parts are out of scope:
   joins a segment's rows to Lean's whole-run step block (`JoinedBlock::new`, Lean's
   `RunBlock.joinCells`) and attaches the joined block with `LaneAssembly::new` on its spans, which
   `V1LaneRunMemoryJoined` covers. No theorem states that its rewritten rows mean SuperNeo's
-  (`crates/DESIGN.md`), and the joined Small block is at `ℓz = 22`, where `F'` alone is the package
+  (`98bcf7b:crates/DESIGN.md`), and the joined Small block is at `ℓz = 22`, where `F'` alone is the package
   widened (`v1LaneAlone_eq_padCols`).
 - The paper's protocol as printed. v1 differs from it in the places that `SPEC.md` section 7
   lists, and `paper/errata.md` records 18 errata.
@@ -104,7 +128,7 @@ These parts are out of scope:
   take no other key type, and `LaneIvcKey::new` takes only an assembly, `F'` with a block, so the
   verifier has no key on `F'` alone, whose `z_{i+1}` is free. The assembly takes one span an own
   column (`Span`), and the layout's words enter `pgl/pp`, so the key fixes the layout
-  (`crates/DESIGN.md`, DR-030's unit H7b2). How a deployment chooses the seed is open (DR-011,
+  (`crates/DESIGN-HISTORY.md`, DR-030's unit H7b2). How a deployment chooses the seed is open (DR-011,
   Open).
 - **A light client** can check single bundles with `lane::verify_lane` and a lane step key (`lane::LaneKey`).
   It trusts its key's public cells and `pgl/pp` (DR-014, Open). Step verification alone gives no
@@ -172,15 +196,15 @@ builds a key has to stay inside the rest of the envelope.
   should be a stated multiple of the proof's length plus what the decider key's shape fixes. The
   lane IVC's verifier took 0.212 to 0.213 s on a 3-step final proof of 56,853,109 bytes, inside a
   test process that also proved the run (measured 2026-11-22, DR-030's unit H6c;
-  `crates/DESIGN.md`). Its memory has not been measured, nor was the stacked IVC verifier's. At `fe93152`, DR-026, on v1's then `2^20`, the
+  `crates/DESIGN-HISTORY.md`). Its memory has not been measured, nor was the stacked IVC verifier's. At `fe93152`, DR-026, on v1's then `2^20`, the
   verifying process of the two-slot IVC, which DR-027's unit F1 deleted, peaked at 4,407.2 MiB in
   its key's constructor (`IvcKey::new`), which built both circuits' decider keys, and its verifier
   (`ivc::verify_ivc`) ran on the 66-step proof of 370,891,925 bytes at a 1,988.9 MiB footprint
-  (measured 2026-11-15, 3 runs; `crates/DESIGN.md`, open question 6). So the keys, not
+  (measured 2026-11-15, 3 runs; `crates/DESIGN-HISTORY.md`, open question 6). So the keys, not
   the proof, set the peak there. The figures in the rest of this item are from before DR-022, at
   sizes that v1 no longer has. With the reference application at `04a1b04`, the IVC verifier's process peaked at 689 MiB on a final
   proof of 168 MiB at `2^19` and at 5,996 MiB on one of 2,688 MiB at `2^23`, so its multiple was
-  about 2.1 plus 335 MiB (inferred from the measurements in `crates/DESIGN.md`, open question 6).
+  about 2.1 plus 335 MiB (inferred from the measurements in `crates/DESIGN-HISTORY.md`, open question 6).
   At `d6e7a7c` the `2^19` peak is 532.7 MiB on the same raw package, against 688.8 MiB at
   `7bd7264` (maximum resident set size under `/usr/bin/time -l`, three runs each, on a proof that
   `d6e7a7c`'s memory example wrote, measured by the review of Phase 9). `2^23` was not measured
@@ -198,7 +222,7 @@ builds a key has to stay inside the rest of the envelope.
   that date, which have since been replaced. On aarch64, the speed changes of 2026-11-19 and
   2026-11-20 read their kernels: the ring product (`Rq::pieces`, `Products::add`), the next
   witness with `ccs::encode_entry`, the coefficient and position rounds and the bind to E
-  (`crates/DESIGN.md`, "The value-shaped operations are branchless"). On 2026-11-20 the same
+  (`crates/DESIGN-HISTORY.md`, "The value-shaped operations are branchless"). On 2026-11-20 the same
   kernels, with `Secret<Rq>::inf_norm_le` and the field's masks, were read in the x86_64 release
   assembly of a cross build. No conditional jump there compares a witness word, a digit, a mask or
   a sum, beyond the rejection of the blinding stream's words of `q` or more that
@@ -209,11 +233,11 @@ builds a key has to stay inside the rest of the envelope.
   Gracemont, and the prover does not set it. The reading did not check those lists or AMD's
   documentation, so it says nothing about these instructions' timing. On x86_64
   the field also leans on `core::hint::black_box`, which Rust provides on a best-effort basis
-  (`crates/DESIGN.md`, open question 8). Those readings are of the kernels before DR-030. Nobody
+  (`crates/DESIGN-HISTORY.md`, open question 8). Those readings are of the kernels before DR-030. Nobody
   has read the lane prover's new kernels in the release assembly. They are the lane encoding
   (`Secret::lane_digits`, `lane::encode`), the claims' scaled sums (`Secret::<Scaled>::add`),
   `Secret::dot` and the twisted reads (`lane::twisted_reads`). Nobody has read the readings and
-  stacked claims jump by jump either, which the prover computes from its secret claims (`crates/DESIGN.md`,
+  stacked claims jump by jump either, which the prover computes from its secret claims (`crates/DESIGN-HISTORY.md`,
   DR-030's units H6b, H6c and H6f). Before DR-030 the dudect test found that the commitment and the
   encoding took a different time on some inputs that are almost all zero, an all-zero input among
   them, than on random inputs. The prover runs its kernels under DIT and blinds its commitments,
@@ -250,7 +274,8 @@ Three take Akita's opening knowledge for DR-037's create (`OpeningKnowledge`),
 take its checkpoint coupling (`CheckpointOpening`), `CompactRegisteredSmallCreateSound`,
 `CompactRegisteredWholeRunSound`, `RegisteredWholeRunSound` and `WholeRunCheckpointSound`. No
 target takes another
-(`formal/STATUS.md`, Summary). Fifteen of the twenty-nine decision records state that
+(`formal/STATUS.md`, Summary). Since the snapshot these counts have grown, and `formal/STATUS.md`
+gives the current ones. At the snapshot fifteen of the twenty-nine decision records state that
 their choices were not confirmed with the paper's authors, and none states that they were.
 
 v1 targets 120 bits (DR-012, "Security target"). The owner counts the interactive step's 120 bits
@@ -303,8 +328,8 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    (`ivc::verify_ivc`), took 2.604 s on its 66-step proof of 370,891,925 bytes (median of 3 runs,
    2.602 to 2.618), and the verifying process peaked at 4,407.2 MiB in its key's constructor
    (`IvcKey::new`), which built both circuits' decider keys (measured
-   2026-11-15; DR-026, Measured; `crates/DESIGN.md`, open question 6). `codec::decode_rq_vec`
-   decodes the witness straight into ring elements, and DESIGN's open question 6 keeps the
+   2026-11-15; DR-026, Measured; `crates/DESIGN-HISTORY.md`, open question 6). `codec::decode_rq_vec`
+   decodes the witness straight into ring elements, and DESIGN-HISTORY's open question 6 keeps the
    earlier figures.
 2. **Fuzzing and the property tests cover small fixtures only.** On 2026-10-31 each target in
    `fuzz/` ran for 10 minutes under AddressSanitizer with debug assertions and a 1 GiB allocation
@@ -351,7 +376,8 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    accumulator's bodies, and DR-020 the final proof's, without a new version. The decider key
    has no framing (DR-014, Open; `crates/DESIGN.md`, open question 2). DR-017, proposed, sets out
    each format and the choices the owner has to make. It was written for the run package, which
-   DR-018's Phase 8 deleted, and gives kind 5 to it.
+   DR-018's Phase 8 deleted, and gives kind 5 to it. Since the snapshot kinds 16 and 17 carry the
+   direct one-step proofs (DR-034), and version 2 marks the compact lane's formats (DR-035).
 4. **The prover's commitment and encoding took a different time on some inputs that are almost
    all zero, and the lane kernels have not been timed in full.** Before DR-030 the dudect test in
    `crates/protogalattice/src/tests/ct_timing.rs` failed on an Apple M5 Pro with its all-zero
@@ -371,14 +397,14 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    the prover commits `w + r` and subtracts the commitment to a fresh random `r`, at 12.6% of a
    proving run. Under DIT and blinding the dudect test passed one of three full runs and failed
    two by a small margin (max |t| 4.7 and 5.8 for the commitment, against 17.9 to 34.6 before;
-   at most 3.6 for the encoding) (`crates/DESIGN.md`, open question 8). The cause of what
+   at most 3.6 for the encoding) (`crates/DESIGN-HISTORY.md`, open question 8). The cause of what
    remained is not known, and x86_64 is not measured. Since DR-030's unit H6f the test
    (`tests::ct_timing::ct_timing_lane_prover`) times the lane prover's kernels at κ = 17 against an all-zero fixed
    class. They are the commitment, the lane encoding, the digits at one lane, the claims' scaled
    sums, `Secret::dot` and the twisted reads. It has run only twice, as smoke runs at a load of 2.7 to
    3.0. At `PGL_CT_ROUNDS=1000` the scaled sums gave max |t| 8.2 and failed, and at 10,000 every
    kernel gave at most 1.8 (measured 2026-11-22). Neither means anything on a loaded machine. The
-   full run takes about 6.2 minutes after its build (computed; `crates/DESIGN.md`, DR-030's unit
+   full run takes about 6.2 minutes after its build (computed; `crates/DESIGN-HISTORY.md`, DR-030's unit
    H6f), and it is pending on a quiet machine.
 5. **Rust does not regenerate Poseidon2's round constants.** DR-022 deleted the unfinished
    test-only Grain generator that would have, a `todo!()` body, and no body is `todo!()` since. The
@@ -402,7 +428,9 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    Mathlib's compiled files come from `lake exe cache get`, and nothing checks them again
    (`TRUST.md` section 2). To check every proof, build from an empty `formal/.lake` (`VERIFY.md`,
    step 4). The nightly `dependencies` and `ct-timing` jobs and the `fuzz` job's 10-minute runs
-   run only from the default branch, so they start once they are merged.
+   run only from the default branch, so they start once they are merged. Since the snapshot
+   the Rust jobs other than `ct-timing` moved to GitHub-hosted runners
+   (`.github/workflows/rust.yml`).
 8. **CI's largest jobs.** The Lean job's longest program is `pgl-lane-golden`, which writes the
    golden circuit, setup and run at κ = 17 in 705 s beside a Lean build, and `pgl-lane-package`
    writes v1's `F'` on the lane cube and its package in about 64 s (measured 2026-11-22 and in
@@ -438,7 +466,8 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    whether the audit lists (A1) as an assumption with no security level, as decision 2 offers for
    Fiat–Shamir.
 5. **The license.** `Cargo.toml` declares Apache-2.0 for the crates. The repository has no license
-   file, and the GitHub repository is internal with no license.
+   file, and the GitHub repository is internal with no license. Since the snapshot this is settled in
+   part: this repository has held the Apache-2.0 text in [LICENSE](LICENSE) since its import.
 6. **PR #8.** Whether the Aeneas extraction of `pgl-arith` (DR-016, proposed in that PR) is part of
    the audit.
 7. **The pinned paper.** How the auditor receives the Markdown copy that `paper/errata.py` pins.

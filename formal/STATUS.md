@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 744 targets in 115 test modules.
-- 717 depend on: choice, Quot.sound, propext.
+- 748 targets in 115 test modules.
+- 721 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -25,16 +25,16 @@ which include their module paths. Moving those constants can change a fingerprin
 - 25 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 51 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
-- 30 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
-- 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
+- 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
+- 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.OracleOpeningKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.RestoreKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.OracleRestoreKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `Akita` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.LiftedOpeningKnowledge`, `legal run` = `ProtogaLattice.Compression.Game.Interaction.Restores`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`, `register complete` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 
-`setup` is a structure with proof fields that the statement takes as an argument and
+`setup` is a structure with proof fields that the statement binds as a hypothesis and
 that no theorem constructs: each of its fields is a hypothesis. `open` and a name is an
 open proposition of `Claims.OpenCompiler`, `Claims.OpenCost` or `Claims.OpenSecurity`
 that the statement takes as a hypothesis.
@@ -139,6 +139,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRDirectCloseAccEvery.HonestProverCertified` (tests.V1R.TwoSlotRDirectCloseAccEvery)
 - `TwoSlotRDirectCloseAccEvery.RDirectCloseAccEveryFor` (tests.V1R.TwoSlotRDirectCloseAccEvery)
 - `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAccHonest)
 - `TwoSlotRDirectCloseAccHonest.RAccAccepted` (tests.V1R.TwoSlotRDirectCloseAccHonest)
@@ -194,6 +195,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRDirectCloseAccEvery.rAccSetup_honest_ideal` states `TwoSlotRDirectCloseAccEvery.HonestProverCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), hle (LE.le), hfin (LE.le), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Protocols.IVC.Scheme.ValidRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le), hbound (LE.le)`.
 - `TwoSlotRDirectCloseAccEvery.rDirectCloseAccEvery_of` states `TwoSlotRDirectCloseAccEvery.RDirectCloseAccEveryFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
 - `TwoSlotRDirectCloseAccHonest.rAccSetup_honest` states `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), hle (LE.le), hfin (LE.le), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Protocols.IVC.Scheme.ValidRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le)`.
 - `TwoSlotRDirectCloseAccHonest.rDirectCloseAccSetupComplete_of` states `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` given `hK (LT.lt)`.
@@ -232,17 +234,6 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
-- `TwoSlotRDirectCloseAccHonest.rAccSetup_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseAccLogged.rAccSetup_honest_run` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseAccLogged.rAccSetup_honest_run_within` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseAccSetup.rAccSetup_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseAccSetup.rAccSetup_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseAccSetup.rAccSetup_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseHonest.rRegisterSetup_clears` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseHonest.rRegisterSetup_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseSetup.rRegisterSetup_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseSetup.rRegisterSetup_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRDirectCloseSetup.rRegisterSetup_shape_both` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -1238,47 +1229,51 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAccEvery` | `v1RDirectCloseAccEvery` | choice, Quot.sound, propext | setup | `af0e2a2e6879031a` | **Every prover past the first refresh, with the one term on Poseidon2, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, and a block whose rows from row 314,309 end within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts. |
-| `V1RDirectCloseAccEveryAt` | `v1RDirectCloseAccEveryAt`, for its parameters | choice, Quot.sound, propext | setup | `23eb141af0b42197` | The statement of `V1RDirectCloseAccEvery` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseAccEveryTen` | `v1RDirectCloseAccEveryTen` | choice, Quot.sound, propext | setup | `41b16f4568d283fa` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
-| `V1RDirectCloseAccEveryTenAt` | `v1RDirectCloseAccEveryTenAt`, for its parameters | choice, Quot.sound, propext | setup | `e5c38a4af9e59810` | The statement of `V1RDirectCloseAccEveryTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEvery` | `v1RDirectCloseAccEvery` | choice, Quot.sound, propext |  | `dec42e49e6e9276d` | **Every prover past the first refresh, with the terms on Poseidon2 named, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, and a block whose rows from row 314,309 end within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts. |
+| `V1RDirectCloseAccEveryAt` | `v1RDirectCloseAccEveryAt`, for its parameters | choice, Quot.sound, propext |  | `c014f23893c0005c` | The statement of `V1RDirectCloseAccEvery` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEveryHonest` | `v1RDirectCloseAccEveryHonest` | choice, Quot.sound, propext |  | `32e0bf472944ac7c` | **The bound for every prover and an honest prover that the game accepts, at one experiment and one instance, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, a block that fits the ideal circuits with its spans from row 314,309 and column 330,810, a valid run of `1 ≤ n < q` steps, a shape of the register that hosts the run's accumulators and a bound that is at least each kind's number of refresh folds: * `RDirectCloseAccEveryFor` holds at the ideal layouts on those span layouts: the bound for every state-restoration prover of the game without the list; * `HonestProverCertified`: some prover of that same game, with 72 restorations and `m + 2 · 73 ≤ 2^64` for its `m` queries, is accepted with valid certificates (`CoinCertified`) with probability 1 on Poseidon2, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseAccEveryHonestAt` | `v1RDirectCloseAccEveryHonestAt`, for its parameters | choice, Quot.sound, propext |  | `71084349231d5361` | The statement of `V1RDirectCloseAccEveryHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEveryHonestTen` | `v1RDirectCloseAccEveryHonestTen` | choice, Quot.sound, propext |  | `c9dd079e5deadaa5` | **The same with 10 children**, for a block that fits from row 332,901 and column 350,616. |
+| `V1RDirectCloseAccEveryHonestTenAt` | `v1RDirectCloseAccEveryHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `9f664bd375a49411` | The statement of `V1RDirectCloseAccEveryHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEveryTen` | `v1RDirectCloseAccEveryTen` | choice, Quot.sound, propext |  | `7bfa51e1e0007054` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
+| `V1RDirectCloseAccEveryTenAt` | `v1RDirectCloseAccEveryTenAt`, for its parameters | choice, Quot.sound, propext |  | `12cd6bbfac88856a` | The statement of `V1RDirectCloseAccEveryTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseAccHonest`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAccSetupComplete` | `v1RDirectCloseAccSetupComplete` | choice, Quot.sound, propext | setup | `0b1f2f9a6005265f` | **The game on the constructed setup past the first refresh accepts what the clear final verifier accepts, with 9 children**: `RDirectCloseAccSetupComplete` at the deployed words and tags, at every shape, on Poseidon2. |
-| `V1RDirectCloseAccSetupCompleteTen` | `v1RDirectCloseAccSetupCompleteTen` | choice, Quot.sound, propext | setup | `82b0022282b39ad3` | **The same with 10 children.** |
-| `V1RDirectCloseAccSetupHonest` | `v1RDirectCloseAccSetupHonest` | choice, Quot.sound, propext | setup | `a82c56760321b741` | **The game on the constructed setup past the first refresh accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
-| `V1RDirectCloseAccSetupHonestAt` | `v1RDirectCloseAccSetupHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `4cce852337ba445b` | The statement of `V1RDirectCloseAccSetupHonest` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseAccSetupHonestTen` | `v1RDirectCloseAccSetupHonestTen` | choice, Quot.sound, propext | setup | `fc3bb6148bc254c9` | **The same with 10 children**, for a block that fits from row 1,392,643 and column 1,465,654. |
-| `V1RDirectCloseAccSetupHonestTenAt` | `v1RDirectCloseAccSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `29db7277f42fe8d5` | The statement of `V1RDirectCloseAccSetupHonestTen` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseAccSetupNonVacuous` | `v1RDirectCloseAccSetupNonVacuous` | choice, Quot.sound, propext | setup | `51e06374977b882f` | **The register past the first refresh is cleared, and the game's verifier accepts**: `V1RDirectCloseAccSetupHonest` is not empty. |
-| `V1RDirectCloseAccSetupNonVacuousAt` | `v1RDirectCloseAccSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `6bdeb9568fb46f17` | The statement of `V1RDirectCloseAccSetupNonVacuous` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseAccSetupNonVacuousTen` | `v1RDirectCloseAccSetupNonVacuousTen` | choice, Quot.sound, propext | setup | `3013008f8eba0002` | **The same with 10 children.** |
-| `V1RDirectCloseAccSetupNonVacuousTenAt` | `v1RDirectCloseAccSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `6f0d53e8eb5421d1` | The statement of `V1RDirectCloseAccSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupComplete` | `v1RDirectCloseAccSetupComplete` | choice, Quot.sound, propext |  | `0b1f2f9a6005265f` | **The game on the constructed setup past the first refresh accepts what the clear final verifier accepts, with 9 children**: `RDirectCloseAccSetupComplete` at the deployed words and tags, at every shape, on Poseidon2. |
+| `V1RDirectCloseAccSetupCompleteTen` | `v1RDirectCloseAccSetupCompleteTen` | choice, Quot.sound, propext |  | `82b0022282b39ad3` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupHonest` | `v1RDirectCloseAccSetupHonest` | choice, Quot.sound, propext |  | `a82c56760321b741` | **The game on the constructed setup past the first refresh accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
+| `V1RDirectCloseAccSetupHonestAt` | `v1RDirectCloseAccSetupHonestAt`, for its parameters | choice, Quot.sound, propext |  | `4cce852337ba445b` | The statement of `V1RDirectCloseAccSetupHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupHonestTen` | `v1RDirectCloseAccSetupHonestTen` | choice, Quot.sound, propext |  | `fc3bb6148bc254c9` | **The same with 10 children**, for a block that fits from row 1,392,643 and column 1,465,654. |
+| `V1RDirectCloseAccSetupHonestTenAt` | `v1RDirectCloseAccSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `29db7277f42fe8d5` | The statement of `V1RDirectCloseAccSetupHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupNonVacuous` | `v1RDirectCloseAccSetupNonVacuous` | choice, Quot.sound, propext |  | `51e06374977b882f` | **The register past the first refresh is cleared, and the game's verifier accepts**: `V1RDirectCloseAccSetupHonest` is not empty. |
+| `V1RDirectCloseAccSetupNonVacuousAt` | `v1RDirectCloseAccSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `6bdeb9568fb46f17` | The statement of `V1RDirectCloseAccSetupNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupNonVacuousTen` | `v1RDirectCloseAccSetupNonVacuousTen` | choice, Quot.sound, propext |  | `3013008f8eba0002` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupNonVacuousTenAt` | `v1RDirectCloseAccSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `6f0d53e8eb5421d1` | The statement of `V1RDirectCloseAccSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseAccLogged`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAccLoggedHonest` | `v1RDirectCloseAccLoggedHonest` | choice, Quot.sound, propext | setup | `645623cf3e6d1737` | **The honest experiment past the first refresh is a run with legal positions that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonest` at the deployed words and tags. |
-| `V1RDirectCloseAccLoggedHonestTen` | `v1RDirectCloseAccLoggedHonestTen` | choice, Quot.sound, propext | setup | `3225a514bfe92599` | **The same with 10 children.** |
-| `V1RDirectCloseAccLoggedHonestWithin` | `v1RDirectCloseAccLoggedHonestWithin` | choice, Quot.sound, propext | setup | `02aaf1cd9f5e2e6c` | **The honest experiment past the first refresh is a run with legal positions and 72 restorations that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonestWithin` at the deployed words and tags. |
-| `V1RDirectCloseAccLoggedHonestWithinTen` | `v1RDirectCloseAccLoggedHonestWithinTen` | choice, Quot.sound, propext | setup | `2fc646b7456c4f48` | **The same with 10 children.** |
+| `V1RDirectCloseAccLoggedHonest` | `v1RDirectCloseAccLoggedHonest` | choice, Quot.sound, propext |  | `645623cf3e6d1737` | **The honest experiment past the first refresh is a run with legal positions that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonest` at the deployed words and tags. |
+| `V1RDirectCloseAccLoggedHonestTen` | `v1RDirectCloseAccLoggedHonestTen` | choice, Quot.sound, propext |  | `3225a514bfe92599` | **The same with 10 children.** |
+| `V1RDirectCloseAccLoggedHonestWithin` | `v1RDirectCloseAccLoggedHonestWithin` | choice, Quot.sound, propext |  | `02aaf1cd9f5e2e6c` | **The honest experiment past the first refresh is a run with legal positions and 72 restorations that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonestWithin` at the deployed words and tags. |
+| `V1RDirectCloseAccLoggedHonestWithinTen` | `v1RDirectCloseAccLoggedHonestWithinTen` | choice, Quot.sound, propext |  | `2fc646b7456c4f48` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseAccSetup`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAccSetup` | `v1RDirectCloseAccSetup` | choice, Quot.sound, propext | Akita, setup | `010e89410a134701` | **The game with drawn positions on the constructed setup, past the first refresh, with 9 children**: `RDirectCloseAccSetup` at the deployed words and tags. |
-| `V1RDirectCloseAccSetupAnchored` | `v1RDirectCloseAccSetupAnchored` | choice, Quot.sound, propext | legal run, setup | `bc6d9a148c29e914` | **The word is anchored on the constructed setup past the first refresh, on Poseidon2, for runs with legal positions, with 9 children**: `RDirectCloseAccAnchored` at the deployed words and tags. |
-| `V1RDirectCloseAccSetupAnchoredTen` | `v1RDirectCloseAccSetupAnchoredTen` | choice, Quot.sound, propext | legal run, setup | `2830e9eb5e5b70bb` | **The same with 10 children.** |
-| `V1RDirectCloseAccSetupDeployed` | `v1RDirectCloseAccSetupDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `ff2defcb4223ecad` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run past its first refresh. |
-| `V1RDirectCloseAccSetupExists` | `v1RDirectCloseAccSetupExists` | choice, Quot.sound, propext | setup | `acac27c2d8925ad0` | **The type of setups of the game with drawn positions has a member at the deployed seeded instance on Poseidon2 that opens to every statement and first table, a statement with no binding content**, since a member whose main message type is empty has every property asked here and binds nothing: `binds`, `bundle_end` and `Lossless` quantify over main messages. |
-| `V1RDirectCloseAccSetupExistsOne` | `v1RDirectCloseAccSetupExistsOne` | choice, Quot.sound, propext | setup | `bd0d7530121ecb05` | **The same for the light kind's accumulator alone, with no binding content either**: the type of setups has a member with those sizes that opens to every statement and first table with no accumulator of the refresh kind, and a member with an empty main message type has those properties as well. |
-| `V1RDirectCloseAccSetupSeeded` | `v1RDirectCloseAccSetupSeeded` | choice, Quot.sound, propext | setup | `939fc34b54e7664b` | The setup past the first refresh at the seeded instance with 9 children, as the named setup `rAccSetup`: its first and main messages, its opening, declared word and table, its sizes, `Fits (1 / 2 ^ 119)` and `Lossless`. |
-| `V1RDirectCloseAccSetupTen` | `v1RDirectCloseAccSetupTen` | choice, Quot.sound, propext | Akita, setup | `c165ac85de2c2a12` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetup` | `v1RDirectCloseAccSetup` | choice, Quot.sound, propext | Akita | `010e89410a134701` | **The game with drawn positions on the constructed setup, past the first refresh, with 9 children**: `RDirectCloseAccSetup` at the deployed words and tags. |
+| `V1RDirectCloseAccSetupAnchored` | `v1RDirectCloseAccSetupAnchored` | choice, Quot.sound, propext | legal run | `bc6d9a148c29e914` | **The word is anchored on the constructed setup past the first refresh, on Poseidon2, for runs with legal positions, with 9 children**: `RDirectCloseAccAnchored` at the deployed words and tags. |
+| `V1RDirectCloseAccSetupAnchoredTen` | `v1RDirectCloseAccSetupAnchoredTen` | choice, Quot.sound, propext | legal run | `2830e9eb5e5b70bb` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupDeployed` | `v1RDirectCloseAccSetupDeployed` | choice, Quot.sound, propext | Akita, open `two_slot_direct_close_transfer` | `ff2defcb4223ecad` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run past its first refresh. |
+| `V1RDirectCloseAccSetupExists` | `v1RDirectCloseAccSetupExists` | choice, Quot.sound, propext |  | `acac27c2d8925ad0` | **The type of setups of the game with drawn positions has a member at the deployed seeded instance on Poseidon2 that opens to every statement and first table, a statement with no binding content**, since a member whose main message type is empty has every property asked here and binds nothing: `binds`, `bundle_end` and `Lossless` quantify over main messages. |
+| `V1RDirectCloseAccSetupExistsOne` | `v1RDirectCloseAccSetupExistsOne` | choice, Quot.sound, propext |  | `bd0d7530121ecb05` | **The same for the light kind's accumulator alone, with no binding content either**: the type of setups has a member with those sizes that opens to every statement and first table with no accumulator of the refresh kind, and a member with an empty main message type has those properties as well. |
+| `V1RDirectCloseAccSetupSeeded` | `v1RDirectCloseAccSetupSeeded` | choice, Quot.sound, propext |  | `939fc34b54e7664b` | The setup past the first refresh at the seeded instance with 9 children, as the named setup `rAccSetup`: its first and main messages, its opening, declared word and table, its sizes, `Fits (1 / 2 ^ 119)` and `Lossless`. |
+| `V1RDirectCloseAccSetupTen` | `v1RDirectCloseAccSetupTen` | choice, Quot.sound, propext | Akita | `c165ac85de2c2a12` | **The same with 10 children.** |
 | `V1RDirectCloseAnchoredExtraction` | `v1RDirectCloseAnchoredExtraction` | choice, Quot.sound, propext |  | `63241a10a0a299c4` | **The extraction half for a run past its first refresh, over a uniform permutation, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseAnchoredExtractionFor` at the ideal layouts. |
 | `V1RDirectCloseAnchoredExtractionAt` | `v1RDirectCloseAnchoredExtractionAt`, for its parameters | choice, Quot.sound, propext |  | `8868757bf32ada96` | The statement of `V1RDirectCloseAnchoredExtraction` at a parameter list, a seed and any five tags. |
 | `V1RDirectCloseAnchoredExtractionTen` | `v1RDirectCloseAnchoredExtractionTen` | choice, Quot.sound, propext |  | `305510b648f7826c` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
@@ -1289,10 +1284,10 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1RDirectCloseCoin` | `v1RDirectCloseCoin` | choice, Quot.sound, propext | Akita, setup | `32a0c7b52eab6b66` | **The compact game of the direct close of variant R with drawn positions, with 9 children.** |
-| `V1RDirectCloseCoinComposed` | `v1RDirectCloseCoinComposed` | choice, Quot.sound, propext | Akita, legal run, setup | `d4907abff14e7539` | **The game with drawn positions composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseCoinComposedFor` at the ideal layouts. |
-| `V1RDirectCloseCoinComposedAt` | `v1RDirectCloseCoinComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, legal run, setup | `43de97e6a7d7a04f` | The statement of `V1RDirectCloseCoinComposed` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseCoinComposedTen` | `v1RDirectCloseCoinComposedTen` | choice, Quot.sound, propext | Akita, legal run, setup | `ca82c857479100fc` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
-| `V1RDirectCloseCoinComposedTenAt` | `v1RDirectCloseCoinComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, legal run, setup | `e2308deee47f43d0` | The statement of `V1RDirectCloseCoinComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCoinComposed` | `v1RDirectCloseCoinComposed` | choice, Quot.sound, propext | Akita, legal run | `d4907abff14e7539` | **The game with drawn positions composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseCoinComposedFor` at the ideal layouts. |
+| `V1RDirectCloseCoinComposedAt` | `v1RDirectCloseCoinComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, legal run | `43de97e6a7d7a04f` | The statement of `V1RDirectCloseCoinComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCoinComposedTen` | `v1RDirectCloseCoinComposedTen` | choice, Quot.sound, propext | Akita, legal run | `ca82c857479100fc` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
+| `V1RDirectCloseCoinComposedTenAt` | `v1RDirectCloseCoinComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, legal run | `e2308deee47f43d0` | The statement of `V1RDirectCloseCoinComposedTen` at a parameter list, a seed and any five tags. |
 | `V1RDirectCloseCoinTen` | `v1RDirectCloseCoinTen` | choice, Quot.sound, propext | Akita, setup | `53cb9518c985aacd` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseCompact`
@@ -1307,10 +1302,10 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseComposed` | `v1RDirectCloseComposed` | choice, Quot.sound, propext | Akita, setup | `0cd53d54249e26f8` | **The direct close's compression game composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. |
-| `V1RDirectCloseComposedAt` | `v1RDirectCloseComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `081052d9e3fa2dd7` | The statement of `V1RDirectCloseComposed` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseComposedTen` | `v1RDirectCloseComposedTen` | choice, Quot.sound, propext | Akita, setup | `2cd5993cee6e8f76` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
-| `V1RDirectCloseComposedTenAt` | `v1RDirectCloseComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `7f35f62142c7e1eb` | The statement of `V1RDirectCloseComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseComposed` | `v1RDirectCloseComposed` | choice, Quot.sound, propext | Akita | `0cd53d54249e26f8` | **The direct close's compression game composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 314,309 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. |
+| `V1RDirectCloseComposedAt` | `v1RDirectCloseComposedAt`, for its parameters | choice, Quot.sound, propext | Akita | `081052d9e3fa2dd7` | The statement of `V1RDirectCloseComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseComposedTen` | `v1RDirectCloseComposedTen` | choice, Quot.sound, propext | Akita | `2cd5993cee6e8f76` | **The same with 10 children**, for a block whose rows from row 332,901 end within `2^26`. |
+| `V1RDirectCloseComposedTenAt` | `v1RDirectCloseComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita | `7f35f62142c7e1eb` | The statement of `V1RDirectCloseComposedTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseCompression`
 
@@ -1331,16 +1326,16 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseSetupComplete` | `v1RDirectCloseSetupComplete` | choice, Quot.sound, propext | setup | `943d1817f3adf6a1` | **The game on the constructed setup accepts what the clear final verifier accepts, with 9 children**, for a claim with no hash accumulator: `RDirectCloseSetupComplete` at the deployed words and tags, at every shape and on every `O`, Poseidon2 among them. |
-| `V1RDirectCloseSetupCompleteTen` | `v1RDirectCloseSetupCompleteTen` | choice, Quot.sound, propext | setup | `1c6c9d7df36fb786` | **The same with 10 children.** |
-| `V1RDirectCloseSetupHonest` | `v1RDirectCloseSetupHonest` | choice, Quot.sound, propext | setup | `c710a9466c3c3bc6` | **The game on the constructed setup accepts the honest prover of a run before its first refresh, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
-| `V1RDirectCloseSetupHonestAt` | `v1RDirectCloseSetupHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `4183a3f188faa0a6` | The statement of `V1RDirectCloseSetupHonest` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseSetupHonestTen` | `v1RDirectCloseSetupHonestTen` | choice, Quot.sound, propext | setup | `3d8123a0b50cec27` | **The same with 10 children**, for a block that fits from row 1,392,643 and column 1,465,654. |
-| `V1RDirectCloseSetupHonestTenAt` | `v1RDirectCloseSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `d24f1bce408dc4fa` | The statement of `V1RDirectCloseSetupHonestTen` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseSetupNonVacuous` | `v1RDirectCloseSetupNonVacuous` | choice, Quot.sound, propext | setup | `9ae5cea593e5c1c1` | **The register of the constructed setup is cleared, and the game's verifier accepts**: `V1RDirectCloseSetupHonest` is not empty. |
-| `V1RDirectCloseSetupNonVacuousAt` | `v1RDirectCloseSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `4dbbc399cb029239` | The statement of `V1RDirectCloseSetupNonVacuous` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseSetupNonVacuousTen` | `v1RDirectCloseSetupNonVacuousTen` | choice, Quot.sound, propext | setup | `f183b8deb6a82930` | **The same with 10 children.** |
-| `V1RDirectCloseSetupNonVacuousTenAt` | `v1RDirectCloseSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `3f2897136ea875ef` | The statement of `V1RDirectCloseSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupComplete` | `v1RDirectCloseSetupComplete` | choice, Quot.sound, propext |  | `943d1817f3adf6a1` | **The game on the constructed setup accepts what the clear final verifier accepts, with 9 children**, for a claim with no hash accumulator: `RDirectCloseSetupComplete` at the deployed words and tags, at every shape and on every `O`, Poseidon2 among them. |
+| `V1RDirectCloseSetupCompleteTen` | `v1RDirectCloseSetupCompleteTen` | choice, Quot.sound, propext |  | `1c6c9d7df36fb786` | **The same with 10 children.** |
+| `V1RDirectCloseSetupHonest` | `v1RDirectCloseSetupHonest` | choice, Quot.sound, propext |  | `c710a9466c3c3bc6` | **The game on the constructed setup accepts the honest prover of a run before its first refresh, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
+| `V1RDirectCloseSetupHonestAt` | `v1RDirectCloseSetupHonestAt`, for its parameters | choice, Quot.sound, propext |  | `4183a3f188faa0a6` | The statement of `V1RDirectCloseSetupHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupHonestTen` | `v1RDirectCloseSetupHonestTen` | choice, Quot.sound, propext |  | `3d8123a0b50cec27` | **The same with 10 children**, for a block that fits from row 1,392,643 and column 1,465,654. |
+| `V1RDirectCloseSetupHonestTenAt` | `v1RDirectCloseSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `d24f1bce408dc4fa` | The statement of `V1RDirectCloseSetupHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupNonVacuous` | `v1RDirectCloseSetupNonVacuous` | choice, Quot.sound, propext |  | `9ae5cea593e5c1c1` | **The register of the constructed setup is cleared, and the game's verifier accepts**: `V1RDirectCloseSetupHonest` is not empty. |
+| `V1RDirectCloseSetupNonVacuousAt` | `v1RDirectCloseSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `4dbbc399cb029239` | The statement of `V1RDirectCloseSetupNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupNonVacuousTen` | `v1RDirectCloseSetupNonVacuousTen` | choice, Quot.sound, propext |  | `f183b8deb6a82930` | **The same with 10 children.** |
+| `V1RDirectCloseSetupNonVacuousTenAt` | `v1RDirectCloseSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `3f2897136ea875ef` | The statement of `V1RDirectCloseSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseRun`
 
@@ -1361,15 +1356,15 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseSetup` | `v1RDirectCloseSetup` | choice, Quot.sound, propext | Akita, setup | `4475a684bd4fc80a` | **The game with drawn positions on the constructed setup, with 9 children**, for a run with no hash accumulator: `RDirectCloseSetup` at the deployed words and tags. |
-| `V1RDirectCloseSetupComposed` | `v1RDirectCloseSetupComposed` | choice, Quot.sound, propext | Akita, setup | `e03ce1a0488b6f9e` | **The composed bound on the constructed setup, with 9 children**: the bound of `V1RDirectCloseCoinComposed` with the setup `rRegisterSetup` on every permutation, at every shape, for the event `CoinExtractionFails` (`RDirectCloseClearComposedOn`). |
-| `V1RDirectCloseSetupComposedAt` | `v1RDirectCloseSetupComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `d7db63f7fc3a5bff` | The statement of `V1RDirectCloseSetupComposed` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseSetupComposedTen` | `v1RDirectCloseSetupComposedTen` | choice, Quot.sound, propext | Akita, setup | `71fbe0b9c5ad087c` | **The composed bound on the constructed setup, with 10 children**: the bound of `V1RDirectCloseCoinComposedTen` with the setup `rRegisterSetup` on every permutation, at every shape, for the event `CoinExtractionFails` and a block whose rows from row 332,901 end within `2^26`. |
-| `V1RDirectCloseSetupComposedTenAt` | `v1RDirectCloseSetupComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, setup | `0b30ee2c546368a5` | The statement of `V1RDirectCloseSetupComposedTen` at a parameter list, a seed and any five tags. |
-| `V1RDirectCloseSetupDeployed` | `v1RDirectCloseSetupDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `93ddb3edbe497517` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run with no hash accumulator. |
-| `V1RDirectCloseSetupDeployedTen` | `v1RDirectCloseSetupDeployedTen` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `4e5bc1d1d3b4fc20` | **The same with 10 children**, at the deployed v1 instance with ten children (`v1InstanceTen`, `v1SchemeTen`) and a block that fits from row 1,392,643: under the open proposition `OpenSecurity.two_slot_direct_close_transfer` at that instance with the error `εTransfer`, `V1RDirectCloseDeployedKnowledgeSoundStatementTen` holds at `εTransfer`, and under `OpeningKnowledge` for the game of `rRegisterSetup` with 10 children on Poseidon2 with the error `εAkita`, each prover wins with probability at most `queries / 2^119 + εAkita`. |
-| `V1RDirectCloseSetupSeeded` | `v1RDirectCloseSetupSeeded` | choice, Quot.sound, propext | setup | `739510149d2931f3` | **The constructed setup at the deployed seeded instance on Poseidon2**, with the sizes that `V1RDirectCloseCoin` asks. |
-| `V1RDirectCloseSetupTen` | `v1RDirectCloseSetupTen` | choice, Quot.sound, propext | Akita, setup | `ad81287c8078959d` | **The same with 10 children.** |
+| `V1RDirectCloseSetup` | `v1RDirectCloseSetup` | choice, Quot.sound, propext | Akita | `4475a684bd4fc80a` | **The game with drawn positions on the constructed setup, with 9 children**, for a run with no hash accumulator: `RDirectCloseSetup` at the deployed words and tags. |
+| `V1RDirectCloseSetupComposed` | `v1RDirectCloseSetupComposed` | choice, Quot.sound, propext | Akita | `e03ce1a0488b6f9e` | **The composed bound on the constructed setup, with 9 children**: the bound of `V1RDirectCloseCoinComposed` with the setup `rRegisterSetup` on every permutation, at every shape, for the event `CoinExtractionFails` (`RDirectCloseClearComposedOn`). |
+| `V1RDirectCloseSetupComposedAt` | `v1RDirectCloseSetupComposedAt`, for its parameters | choice, Quot.sound, propext | Akita | `d7db63f7fc3a5bff` | The statement of `V1RDirectCloseSetupComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupComposedTen` | `v1RDirectCloseSetupComposedTen` | choice, Quot.sound, propext | Akita | `71fbe0b9c5ad087c` | **The composed bound on the constructed setup, with 10 children**: the bound of `V1RDirectCloseCoinComposedTen` with the setup `rRegisterSetup` on every permutation, at every shape, for the event `CoinExtractionFails` and a block whose rows from row 332,901 end within `2^26`. |
+| `V1RDirectCloseSetupComposedTenAt` | `v1RDirectCloseSetupComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita | `0b30ee2c546368a5` | The statement of `V1RDirectCloseSetupComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupDeployed` | `v1RDirectCloseSetupDeployed` | choice, Quot.sound, propext | Akita, open `two_slot_direct_close_transfer` | `93ddb3edbe497517` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run with no hash accumulator. |
+| `V1RDirectCloseSetupDeployedTen` | `v1RDirectCloseSetupDeployedTen` | choice, Quot.sound, propext | Akita, open `two_slot_direct_close_transfer` | `4e5bc1d1d3b4fc20` | **The same with 10 children**, at the deployed v1 instance with ten children (`v1InstanceTen`, `v1SchemeTen`) and a block that fits from row 1,392,643: under the open proposition `OpenSecurity.two_slot_direct_close_transfer` at that instance with the error `εTransfer`, `V1RDirectCloseDeployedKnowledgeSoundStatementTen` holds at `εTransfer`, and under `OpeningKnowledge` for the game of `rRegisterSetup` with 10 children on Poseidon2 with the error `εAkita`, each prover wins with probability at most `queries / 2^119 + εAkita`. |
+| `V1RDirectCloseSetupSeeded` | `v1RDirectCloseSetupSeeded` | choice, Quot.sound, propext |  | `739510149d2931f3` | **The constructed setup at the deployed seeded instance on Poseidon2**, with the sizes that `V1RDirectCloseCoin` asks. |
+| `V1RDirectCloseSetupTen` | `v1RDirectCloseSetupTen` | choice, Quot.sound, propext | Akita | `ad81287c8078959d` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseTen`
 

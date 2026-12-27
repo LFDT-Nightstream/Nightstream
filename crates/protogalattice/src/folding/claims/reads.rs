@@ -30,7 +30,7 @@ use crate::folding::LaneAccInstance;
 use crate::folding::transcript::schedule::ROWS;
 use super::twist::{Multiplier, twist};
 #[cfg(feature = "prover")]
-use crate::support::backend::{Secret, SecretVec};
+use crate::backend::{Secret, SecretVec};
 use crate::folding::claims::merged::{e_tilde, eq_lo_elements, row_powers, weighted_sum};
 use crate::folding::claims::range::derived_claim;
 use crate::support::sumcheck::{eq_at, eq_table};

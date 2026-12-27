@@ -21,7 +21,7 @@ use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCK
 use crate::compress::layout::{CAPACITY, Layout};
 use crate::compress::{CompressError, place_runs};
 use crate::compress::weights::powers;
-use crate::support::commitment::{key_element, key_elements};
+use crate::folding::commitment::{key_element, key_elements};
 use crate::ccs::shape::Profile;
 
 /// Evaluate each negacyclic shift directly, including the singular cases for the fast transform.
@@ -207,7 +207,7 @@ fn key_polynomial(blocks: usize, len: usize) -> Vec<Fq> {
     (0..KAPPA as u32).flat_map(|i| (0..blocks as u64).map(move |j| (i, j))).take(len.div_ceil(D)).flat_map(|(i, j)| *key_element(&SEED, i, j).coeffs()).take(len).collect()
 }
 
-/// Two SHAKE128 states at a time give the key elements of one at a time (`support::commitment::key_elements`),
+/// Two SHAKE128 states at a time give the key elements of one at a time (`folding::commitment::key_elements`),
 /// for pairs of blocks of every row over a range of indices, the last of v1's blocks and a block
 /// index past `2^32`. So the fold and the key's cells, which derive the key two blocks at a time,
 /// are `Σ_i ω^i A_i` and the key polynomial of the elements one at a time.
@@ -241,8 +241,8 @@ fn the_key_two_elements_at_a_time_is_the_key_one_at_a_time() {
 
 #[test]
 fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
-    use crate::support::backend::{Reason, Secret, commit_blinded};
-    use crate::support::commitment::{CommitKey, KeySource, commit};
+    use crate::backend::{Reason, Secret, commit_blinded};
+    use crate::folding::commitment::{CommitKey, KeySource, commit};
     use alloc::sync::Arc;
 
     let blocks = SMALL.blocks();
@@ -584,7 +584,7 @@ pub(super) fn seeded_prefix(seed: [u8; 32], kappa: usize, columns: usize) -> cra
 
 #[test]
 fn deferred_evaluation_budget_is_materialized_on_demand_and_can_be_released() {
-    use crate::support::commitment::{CommitKey, KeySource};
+    use crate::folding::commitment::{CommitKey, KeySource};
     use pgl_arith::rq::evaluations::Evaluations;
     let (_, mut shared) = ProverKey::deferred_pinned(&SEED, SMALL.blocks()).unwrap();
     let mut attached = CommitKey::new(KAPPA, SMALL.blocks(), KeySource::Seed(SEED)).unwrap();
@@ -602,8 +602,8 @@ fn deferred_evaluation_budget_is_materialized_on_demand_and_can_be_released() {
 
 #[test]
 fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
-    use crate::support::backend::{Reason, Secret, commit_blinded};
-    use crate::support::commitment::{CommitKey, KeySource, commit};
+    use crate::backend::{Reason, Secret, commit_blinded};
+    use crate::folding::commitment::{CommitKey, KeySource, commit};
     use pgl_arith::rq::evaluations::Evaluations;
 
     let mut shared = seeded_prefix(SEED, KAPPA, 17);
@@ -652,9 +652,9 @@ pub(super) fn assert_finishes(work: impl FnOnce() + Send + 'static) {
 }
 
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-fn metal_batches(columns: usize) -> impl Fn(Option<&crate::support::backend::MaskedCommitter>) -> Result<Vec<Vec<Rq>>, String> {
-    use crate::support::backend::{Cpu, Reason, Secret, Witness};
-    use crate::support::commitment::{CommitKey, KeySource};
+fn metal_batches(columns: usize) -> impl Fn(Option<&crate::backend::MaskedCommitter>) -> Result<Vec<Vec<Rq>>, String> {
+    use crate::backend::{Cpu, Reason, Secret, Witness};
+    use crate::folding::commitment::{CommitKey, KeySource};
 
     let shared = seeded_prefix(SEED, KAPPA, columns);
     let mut key = CommitKey::new(KAPPA, columns, KeySource::Seed(SEED)).unwrap();
@@ -666,7 +666,7 @@ fn metal_batches(columns: usize) -> impl Fn(Option<&crate::support::backend::Mas
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 #[test]
 fn one_rayon_worker_finishes_two_metal_commitments() {
-    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+    let Ok(gpu) = crate::backend::MaskedCommitter::open() else { return };
     assert_finishes(move || {
         let commit = metal_batches(pgl_metal::TILE_RINGS);
         let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
@@ -680,7 +680,7 @@ fn one_rayon_worker_finishes_two_metal_commitments() {
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 #[test]
 fn a_lost_device_fails_its_batch_and_the_next_one_opens_another() {
-    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+    let Ok(gpu) = crate::backend::MaskedCommitter::open() else { return };
     let commit = metal_batches(pgl_metal::TILE_RINGS);
     let expected = commit(None);
     assert_eq!(commit(Some(&gpu)), expected);
@@ -692,8 +692,8 @@ fn a_lost_device_fails_its_batch_and_the_next_one_opens_another() {
 
 #[test]
 fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
-    use crate::support::backend::{Cpu, MaskedCommitter, Reason, Secret, Witness};
-    use crate::support::commitment::{CommitKey, KeySource, commit};
+    use crate::backend::{Cpu, MaskedCommitter, Reason, Secret, Witness};
+    use crate::folding::commitment::{CommitKey, KeySource, commit};
 
     let mut shared = seeded_prefix(SEED, KAPPA, 19);
     let mut key = CommitKey::new(KAPPA, 19, KeySource::Seed(SEED)).unwrap();

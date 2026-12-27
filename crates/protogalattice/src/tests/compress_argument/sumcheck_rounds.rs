@@ -6,10 +6,10 @@ use std::vec::Vec;
 use pgl_arith::{D, E, Fq};
 
 use super::{Rng, assignment, toy_setup};
-use crate::support::backend::{Cpu, Reason};
+use crate::backend::{Cpu, Reason};
 use crate::compress::key::SEED;
 use crate::compress::weights::equality;
-use crate::folding::LaneFresh;
+use crate::prover::LaneFresh;
 
 /// Compare each polynomial sent by the blocked prover against the six dense multilinear tables.
 #[test]

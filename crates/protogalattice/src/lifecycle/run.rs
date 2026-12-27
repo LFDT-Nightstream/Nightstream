@@ -19,7 +19,7 @@
 //! **Secrets.** The private inputs and the block's own columns are `Secret` from the caller to the
 //! step prover, `z_{i+1}` is the run's public state (`Reason::NextState`, in [`run_block`]), `F'`'s
 //! columns are public, and the final proof carries `U_{n+1}`'s witness, a fold of the assignments,
-//! in the clear (DR-002, `support::prover::into_rings`). The compression takes the run before its last
+//! in the clear (DR-002, `prover::into_rings`). The compression takes the run before its last
 //! fold (`last`), commits `U_n`'s witness as its backend holds it, and names `U_n`'s values from
 //! the claims the run carried (`Reason::Claims`).
 
@@ -30,12 +30,12 @@ use pgl_arith::{D, Fq, codec};
 
 use super::{LaneFinalProof, LaneLastFold, state_hash};
 use crate::circuit::fprime::assembly::{LaneAssembly, slot_head};
-use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
+use crate::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
 use crate::circuit::builder::{ExecuteError, StepCircuit};
 use crate::folding::transcript::bundle::Commitment;
-use crate::folding::{LaneKey, LaneRunState, LaneSetup, prove_lane};
+use crate::folding::{LaneKey, LaneSetup};
+use crate::prover::{LaneRunState, ProveError, prove_lane};
 use crate::circuit::fprime::package::PackageError;
-use crate::support::prover::ProveError;
 use crate::ccs::shape::{Profile, StepShape};
 
 mod checkpoint;

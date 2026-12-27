@@ -198,7 +198,8 @@ Starstream's circuits ([below](#the-starstream-front-end-without-the-old-nightst
 ## The step and its fold
 
 The step on the lane cube (DR-030) is v1's only step. It folds one fresh instance into an
-accumulator. Its code is in `folding/`, and Lean's definitions are in
+accumulator. Its verifier and setup live in `folding/`. The driver in `prover/step.rs` uses the
+backend to prove each step. Lean's definitions are in
 `Implementation/Folding/Lane/Computation/`.
 
 ### Sizes come from one record
@@ -242,7 +243,7 @@ error. Each operation names its label and its count from the shape. The chain is
 tape. Short messages are padded, long ones are cut, and `finish()` reports it.
 
 The accumulator's digest (`digest_schedule` in `folding/accumulator.rs`) and the public parameters'
-digest (`pp_schedule` in `support/commitment.rs`) are schedules too, so every pattern has one source.
+digest (`pp_schedule` in `folding/commitment.rs`) are schedules too, so every pattern has one source.
 `StackTags` holds the step's tag, the proof's word count and the accumulator's tag, recorded once per
 key. `StackTrace` holds every challenge and message from α on. Only the last phase hands one out, and
 then it is complete. `tests/lane.rs::lane_tags_json` checks the recorded schedules against
@@ -302,7 +303,7 @@ elements (`Layout::from_spans`, Lean's `spanLayoutC`).
 
 ### The prover
 
-`prove_lane` in `folding/prove.rs` pads the assignment, commits it, proves the step, runs the verifier
+`prove_lane` in `prover/step.rs` pads the assignment, commits it, proves the step, runs the verifier
 on its own bundle and then computes the next witness. The verifier's output is the next accumulator.
 
 - **The run's state** is `LaneRunState`: the accumulator, its witness and its claims. The backend owns
@@ -331,9 +332,9 @@ polynomial in its own form.
 
 Each form has a Lean lemma that it equals the plain sums (`RoundZero.lean`, `RangeBound.lean`,
 `PositionRound.lean`, `BindLinear.lean`) and a test that compares them. The host checks every round's
-sum (`support::sumcheck::ProverRounds`).
+sum (`prover::rounds::ProverRounds`).
 
-`folding/sumcheck/direct/` holds the sum-check of the
+`prover/direct/` holds the sum-check of the
 [direct proofs](#direct-proofs-for-one-step-runs), which runs over the packed assignments (DR-034).
 
 The witnesses are zero from a public element on, and every kernel stops there. The bounds are lengths:
@@ -788,15 +789,15 @@ Akita's commitment and opening are not constant time.
 
 ### Where a secret can become public
 
-- **`Secret<T>`** is defined in `support/backend/secret.rs`, with arithmetic between secrets and
+- **`Secret<T>`** is defined in `backend/secret.rs`, with arithmetic between secrets and
   public values that delegates to `pgl-arith`. It has no `PartialEq`, `Ord`, `Hash` or value-printing
   `Debug`. A comparison is `ct_eq`, which returns `Secret<Choice>`.
-- **`expose`** is visible only inside `support::backend`. Its only callers are the two device-upload
+- **`expose`** is visible only inside `backend`. Its only callers are the two device-upload
   staging points, `Upload::stage` and `LaneInputs::stage_assignment`.
 - **`declassify(Reason)`** is crate-private. The `Reason` enum is the complete list of what v1 reveals.
   Its comments say what each crossing sends and why.
 - **The prover's math takes secret slices**, a function of an index that returns secret entries, or a
-  generic ring. It lives outside `support::backend`, so it cannot call `expose`. The step's commitment
+  generic ring. It lives outside `backend`, so it cannot call `expose`. The step's commitment
   reads each column as a `Secret<Rq>`, which has no comparison. So a shortcut that skips zero columns
   needs an `expose` or a `declassify`, and the boundary test flags a new one of either. Compression's
   signed-digit paths do read raw digits, after `Reason::Export`.
@@ -813,7 +814,7 @@ Akita's commitment and opening are not constant time.
 ### The value-shaped operations are branchless
 
 Each operation whose result depends on the shape of a secret value is written once, in
-`pgl-arith` or `support/backend/secret.rs`:
+`pgl-arith` or `backend/secret.rs`:
 
 - `lane_digits` and `single_lane_digit` (the encoding), and `outside_span`, which tells whether a
   column fits its span;
@@ -879,7 +880,7 @@ aarch64.
 
 ## Compute backends
 
-`backend` is a versioned public interface (`support/backend/mod.rs`, `SPI_VERSION`) that a GPU crate can
+`backend` is a versioned public interface (`backend/mod.rs`, `SPI_VERSION`) that a GPU crate can
 implement. `Cpu` is the reference, and every backend must reproduce its bytes.
 `pgl_conformance::all(&dyn Backend)` checks that against the vectors.
 
@@ -974,7 +975,7 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
   - DR-009's circuit: `circuit/apps/poseidon2.rs`;
   - the layout of DR-030 and DR-033: `folding/claims/layout.rs`;
   - DR-027's transcript: `folding/transcript/schedule.rs`;
-  - DR-011's key and DR-014's digest of the setup: `support/commitment.rs`;
+  - DR-011's key and DR-014's digest of the setup: `folding/commitment.rs`;
   - the final proof's layout, a Rust wire format (`SPEC.md` section 4.6): `lifecycle/final_proof.rs`;
   - the canonical bytes, which no accepted record covers: `support/wire.rs`;
   - DR-028's schedules: `compress/akita.rs`, and the key polynomial, the verification key's bytes and
@@ -1045,8 +1046,8 @@ build verifies uncompressed final proofs only.
 - **The prover re-runs the whole verifier on every step.** That costs the `Check` walk's permutations, the
   decode and the final check. In exchange the prover's next state is the verifier's output by
   construction.
-- **A boundary only a test enforces.** `support/backend/cpu.rs` and `metal_probe.rs` sit inside
-  `support::backend`, where `expose` is visible, so there `ct_boundary.rs` enforces the boundary and the
+- **A boundary only a test enforces.** `backend/cpu.rs` and `metal_probe.rs` sit inside
+  `backend`, where `expose` is visible, so there `ct_boundary.rs` enforces the boundary and the
   type system does not. Elsewhere, reading a raw word takes a `declassify`, whose call sites the same
   test lists.
 - **Zeroization of owned buffers only.** Register and stack temporaries are not covered.
@@ -1171,11 +1172,11 @@ and every measurement behind them.
 | Lean (`formal/ProtogaLattice/…`) | Definitions | Rust home (`crates/…`) |
 |---|---|---|
 | `Foundations/Ring/Rq/Native.lean` | `mulWide`, `mulmod`, `addmod`, `submod`, `negaCoeffW` | `pgl-arith/src/fq.rs` (`mul_words`, `add_words`, `sub_words`, branchless) |
-| `Foundations/Ring/Rq/Crt.lean` | `halveN`, `convN`, `foldBack`, `crtJoin`, `karaPart`, `karaLeaf`, `karaJoin`, `karaUp`, `crtR`, `crtHalf`, `crtHalfOverR`, `leafWords`, `convNat`; the slots' `lazyStep` (`Proofs/Folding/Merged/Computation/RangeBound.lean`) | `pgl-arith/src/rq.rs` (`Rq::pieces`, `Pieces`, `parts`, `Products::{add, value}`, `join`, `R`, `HALF`, `HALF_OVER_R`; `Rq::mul_acc` is one pair), `protogalattice/src/support/backend/cpu.rs::commit_blinded`, `support/commitment.rs::commit` |
-| `Foundations/Ring/Rq/Basic.lean` | `RqC` ops, `centre`, `ofInt`, `infNorm`, `oneNorm`, `isChallenge` | `pgl-arith/src/{fq,rq}.rs`; secret forms `Secret<Rq>::inf_norm_le`, `ct_eq` (`protogalattice/src/support/backend/secret.rs`) |
+| `Foundations/Ring/Rq/Crt.lean` | `halveN`, `convN`, `foldBack`, `crtJoin`, `karaPart`, `karaLeaf`, `karaJoin`, `karaUp`, `crtR`, `crtHalf`, `crtHalfOverR`, `leafWords`, `convNat`; the slots' `lazyStep` (`Proofs/Folding/Merged/Computation/RangeBound.lean`) | `pgl-arith/src/rq.rs` (`Rq::pieces`, `Pieces`, `parts`, `Products::{add, value}`, `join`, `R`, `HALF`, `HALF_OVER_R`; `Rq::mul_acc` is one pair), `protogalattice/src/backend/cpu.rs::commit_blinded`, `folding/commitment.rs::commit` |
+| `Foundations/Ring/Rq/Basic.lean` | `RqC` ops, `centre`, `ofInt`, `infNorm`, `oneNorm`, `isChallenge` | `pgl-arith/src/{fq,rq}.rs`; secret forms `Secret<Rq>::inf_norm_le`, `ct_eq` (`protogalattice/src/backend/secret.rs`) |
 | `Foundations/Ring/Rq/Digits.lean` | `balDigits 3 1` (DR-010's encoding) | `Secret<Fq>::lane_digits`, a column's digits on its lanes |
-| `Foundations/Ring/Rq/Basic.lean`, `Foundations/Ring/Rq/Ajtai.lean` | `commit`, `ofRowMajor` | `protogalattice/src/support/commitment.rs::commit`, `KeySource::Explicit` |
-| `Foundations/Ring/Rq/Setup.lean` | `setupId`, `keyInput`, `keyStream`, `keyElement`, `deriveKey`, `seedWords`, `ppPattern`, `ppDigest` | `support/commitment.rs` (`SETUP_ID`, `key_elements` and `key_element`, which squeeze `keyStream`'s words with `shake128` into `u64`, `KeySource::Seed`, `setup_words`, `pp_schedule` with `pp/layout`, `pp_tag`, `pp_digest`, `PpDigest::derive_lane` on a layout); `ccsWords` (ending with `w` when `w > 0`) → `ccs/mod.rs::Ccs::words` |
+| `Foundations/Ring/Rq/Basic.lean`, `Foundations/Ring/Rq/Ajtai.lean` | `commit`, `ofRowMajor` | `protogalattice/src/folding/commitment.rs::commit`, `KeySource::Explicit` |
+| `Foundations/Ring/Rq/Setup.lean` | `setupId`, `keyInput`, `keyStream`, `keyElement`, `deriveKey`, `seedWords`, `ppPattern`, `ppDigest` | `folding/commitment.rs` (`SETUP_ID`, `key_elements` and `key_element`, which squeeze `keyStream`'s words with `shake128` into `u64`, `KeySource::Seed`, `setup_words`, `pp_schedule` with `pp/layout`, `pp_tag`, `pp_digest`, `PpDigest::derive_lane` on a layout); `ccsWords` (ending with `w` when `w > 0`) → `ccs/mod.rs::Ccs::words` |
 | `Implementation/Transcript/Encoding/Bytes.lean` | `wordBytes`, `decodeCoeff`, `encode`/`decode`, `encodeVec`/`decodeVec`, `challengeOfDraw` | `pgl-arith/src/codec.rs`; `challengeOfDraw` → `rq.rs::Challenge::from_draw` |
 | `Foundations/Field/Fq2/Basic.lean`, `Foundations/Field/Fq2/Field.lean` | `Fq2` ops, `ofBase`, `conj` | `pgl-arith/src/e.rs` (`E::conj`) |
 | `Foundations/Polynomials/Computation/UPoly.lean` | `UPoly`, `eval` | `support/sumcheck.rs`: a round polynomial is a `Vec<E>`, constant first (`eval`) |
@@ -1184,23 +1185,23 @@ and every measurement behind them.
 | `Spec/Transcript/FiatShamir/Transcript.lean` | `Op`, `frame`, `frames`, `kindC/E/F`, `sampleE`, `sampleChallenge` | `pgl-hash/src/pattern.rs`, `sample.rs` (`Sample` for `E`, `Challenge`, `Fq`) |
 | `Spec/Transcript/Duplex/Model.lean`, `Implementation/Transcript/FiatShamir/Duplex.lean` | `absorb`, `squeeze` (the first); `init`, `tag`, `hash`, `oracle`, `run` | `pgl-hash/src/duplex.rs`, `pattern.rs::tag`; `oracle`/`run` → `role.rs` (`Hash`, `Check`: one running sponge, `sSqueeze_track`) |
 | `Implementation/Folding/Stack/Computation/Step.lean`: the order | `stackStepPattern`, `encodeStackProof`/`decodeStackProof`, `stackProofLen`, `StackChallenges`, `StackProof`; `scRounds(S)` (`Implementation/Transcript/FiatShamir/Rounds.lean`), `mergedKh` (`Implementation/Transcript/FiatShamir/StepParts.lean`) | `protogalattice/src/folding/transcript/schedule.rs` (the phase chain after `folding/transcript/rounds.rs`'s statement and rounds, `replay`, `replay_proof`, `StackTags`, `StackTrace`, `record_step`) under `pgl-hash/src/role.rs` (`Record`: pattern and tape length; `Hash`: the tape is the proof; `Check`: reads it), at `kl = kh` (`StepShape::kh`) |
-| `Implementation/Folding/Merged/Computation/Verifier.lean`, `Implementation/Transcript/FiatShamir/Rounds.lean`, `Implementation/Transcript/FiatShamir/StepParts.lean`: rounds | `roundPoly`, `roundClaim`, `compress`, `scRoundsProve` | `support/sumcheck.rs` (`round_poly`, `compress`, `replay` from the claimed sum, `ProverRounds` with a degree per round and the host round-sum check) |
+| `Implementation/Folding/Merged/Computation/Verifier.lean`, `Implementation/Transcript/FiatShamir/Rounds.lean`, `Implementation/Transcript/FiatShamir/StepParts.lean`: rounds | `roundPoly`, `roundClaim`, `compress`, `scRoundsProve` | `support/sumcheck.rs` (`round_poly`, `compress`, `replay` from the claimed sum) and `prover/rounds.rs` (`ProverRounds` with a degree per round and the host round-sum check) |
 | `Implementation/Folding/Lane/Computation/Step.lean`, `Implementation/Transcript/FiatShamir/StepParts.lean`: step | `LaneStatement` (with `state`), `RejectReason` | `LaneStatement` → `folding/transcript/rounds.rs::StatementInput`; `RejectReason` → `folding/transcript/bundle.rs::Reject`; `pgl/state` → `folding/transcript/rounds.rs::statement` |
 | `Implementation/Folding/Stack/Computation/Reads.lean`: the readings | `readCfC`, `stackCfC`, `stackClaimC` | `folding/claims/reads.rs` (`Readings::read_secret` and, in the tests, `Readings::read` for `readCfC`, `Readings::multipliers` for `stackCfC`, `stack` for `stackClaimC`) |
 | `Implementation/Folding/Stack/Computation/Twist.lean` | `negaTwRC`, `twRC`, `mulCoordC`, `ctRC` | `folding/claims/twist.rs` (`twist`, `Multiplier::{of, act, coeff}`) |
 | `Implementation/Folding/Stack/Computation/Acc.lean`, `Implementation/Folding/Merged/Computation/Verifier.lean`: the accumulator | `mulCoordCoeffC`, `vAccLC`, `eqLoEltC`, `eTildeC` | `folding/claims/twist.rs::Multiplier::coeff` for `mulCoordCoeffC`, read by `folding/claims/reads.rs::linear`; `folding/claims/reads.rs::v_acc`; `folding/claims/merged.rs` (`eq_lo_elements`, `e_tilde`); `ctAtC` → `folding::claims::range::derived_claim` with a zero second part |
 | `Implementation/Folding/Merged/Computation/Prover.lean` | `kVecP` | `folding/claims/merged.rs::prover::k_table`, which `folding/sumcheck/tables/mod.rs` reads; DR-030's tables are `laneTabs` (below) |
 | `Implementation/Folding/Merged/Computation/Columns.lean` | `colWeightC`, `toZ_foldr_col` | `ccs/mod.rs::Columns`, the private cells by column, built with the setup (`LaneSetup::columns`), which `folding/decide.rs::claims` and `folding/claims/prover.rs::secret_claims` read |
-| `Implementation/Folding/Merged/Computation/CoeffRounds.lean` | `accClaimsC`, `accClaimsC_fold` | the run's carried claims at the accumulator's point, `LaneInputs::claims`, which `folding/sumcheck/tables/coefficients.rs` reads with `folding::claims::merged::prover::entry`; `accClaimsC_fold` → `folding/prove.rs::prove_step`'s `x₀ + c·x₁` |
-| `Implementation/Folding/Merged/Computation/RoundZero.lean` | `ncInt`, `ofInt_centre`, `coord_roundZero`, `ofInt_split` | `support/backend/secret.rs::Secret::range_round0` (round 0's range term on `w₁`'s digits in `i64` and `i128`, one reduction a coordinate), called by `folding/claims/merged.rs::prover::range_front` with `eq(·, α_lo)`'s lines, centred, from `folding/sumcheck/tables/coefficients.rs`'s coefficient rounds |
-| `Proofs/Folding/Merged/Computation/RangeBound.lean` | `coord_entry_int`, `nc_square`, `coord_sum_mul_words`, `lazyStep`, `lazyStep_wrap`, `lazy_sum`, `two_pow_128_v1`, `lazy_residue`, `sum_add_mul_factor` | `support/backend/secret.rs::Secret::range_bound` (rounds 1 to 5's range term: the entries in `i128`, `NC` through a square, the products with the lines in 128 bits and a wrap count, one reduction a coordinate through `reduce_i128`, which `range_round0` shares), called by `folding/claims/merged.rs::prover::range_front` with `eq(ρ, ·)` centred and the lines' words, from `folding/sumcheck/tables/coefficients.rs`'s coefficient rounds |
+| `Implementation/Folding/Merged/Computation/CoeffRounds.lean` | `accClaimsC`, `accClaimsC_fold` | the run's carried claims at the accumulator's point, `LaneInputs::claims`, which `folding/sumcheck/tables/coefficients.rs` reads with `folding::claims::merged::prover::entry`; `accClaimsC_fold` → `prover/step.rs::prove_step`'s `x₀ + c·x₁` |
+| `Implementation/Folding/Merged/Computation/RoundZero.lean` | `ncInt`, `ofInt_centre`, `coord_roundZero`, `ofInt_split` | `backend/secret.rs::Secret::range_round0` (round 0's range term on `w₁`'s digits in `i64` and `i128`, one reduction a coordinate), called by `folding/claims/merged.rs::prover::range_front` with `eq(·, α_lo)`'s lines, centred, from `folding/sumcheck/tables/coefficients.rs`'s coefficient rounds |
+| `Proofs/Folding/Merged/Computation/RangeBound.lean` | `coord_entry_int`, `nc_square`, `coord_sum_mul_words`, `lazyStep`, `lazyStep_wrap`, `lazy_sum`, `two_pow_128_v1`, `lazy_residue`, `sum_add_mul_factor` | `backend/secret.rs::Secret::range_bound` (rounds 1 to 5's range term: the entries in `i128`, `NC` through a square, the products with the lines in 128 bits and a wrap count, one reduction a coordinate through `reduce_i128`, which `range_round0` shares), called by `folding/claims/merged.rs::prover::range_front` with `eq(ρ, ·)` centred and the lines' words, from `folding/sumcheck/tables/coefficients.rs`'s coefficient rounds |
 | `Implementation/Folding/Merged/Computation/PositionRound.lean` | `lineStep`, `lineStep_eq`, `powSq`, `powSq_foldl`, `powSq_eq`, `foldl_mul_eq_prod_powSq`, `sum_mul_lines`, `sum_position_factor` | `folding/claims/merged.rs::prover::position_evals` (each line stepped by its slope; claim `i`'s term from three sums a pair; `eq_lo`, `K_i` and `γ²` applied once a round), which `folding/sumcheck/tables/positions.rs`'s position rounds call; `powSq` → `pow`, `foldl_mul_eq_prod_powSq` → `Power` and `f_at` |
 | `Implementation/Folding/Merged/Computation/BindLinear.lean` | `entryC`, `ofBase_mul` | `entryC` → `folding/claims/merged.rs::prover::entry`; `ofBase_mul` → `Secret<E>::scale` and `E::scale` |
-| `Implementation/Folding/Merged/Computation/NextWitness.lean` | `negaConv`, `negaRows`, `rowAt`, `coeff_mul_negaConv`, `negaConv_eq_rows`, `abs_sum_rows_le`, `mul_rows_v1` | `support/backend/secret.rs::Secret::mul_challenge` (the next witness's `c · d` on a digit element in `i16`, one reduction a coefficient); `negaRows` → `ChallengeRows`; called by `support/backend/cpu.rs::CpuLane::next_witness` |
+| `Implementation/Folding/Merged/Computation/NextWitness.lean` | `negaConv`, `negaRows`, `rowAt`, `coeff_mul_negaConv`, `negaConv_eq_rows`, `abs_sum_rows_le`, `mul_rows_v1` | `backend/secret.rs::Secret::mul_challenge` (the next witness's `c · d` on a digit element in `i16`, one reduction a coefficient); `negaRows` → `ChallengeRows`; called by `backend/cpu.rs::CpuLane::next_witness` |
 | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `Proofs/Folding/Range/NC.lean` | `binEquiv`, `eqVec`, `foldVec`, `eqVal`, `roundChecksC`, `TExpr.prover` | `support/sumcheck.rs` (`eq_table`, `cubeGet_eqVec`'s product from the two halves' tables, over the threads; generic `fold_table`, `eq_val`, `eval`); `TExpr.prover` on `laneTExpr` → `folding/sumcheck/tables/mod.rs::LaneTables::{evals, bind}`; `roundChecksC`, Π_NC alone's uncompressed rounds (`Implementation/Folding/Range/Computation/NC.lean`), has none, since v1 sends compressed rounds |
 | `Foundations/Polynomials/Computation/Tabulate.lean` | `withTab*` | none needed (Rust is strict) |
 | `Implementation/Folding/Range/Computation/NC.lean`, `Implementation/Folding/Range/Computation/Rq.lean` | `ncTheta`, `cfTabVec`, `derivedClaim`, `scale` | `folding/claims/range.rs` (`range_poly`, `derived_claim`); `cfTabVec` → `folding::claims::merged::prover::entry`, read from the ring elements; `Rq::scale` |
-| `Implementation/CCS/Computation/Field.lean` | `FqCell`, `FqCCS` (with `w`), `degree`, `thetaC`, `isPub`, `pubOf`, `privCCS` | `ccs/mod.rs` (`Cell`, `Term`, `Ccs`, `CcsSummary::new`, `Ccs::from_r1cs`, `is_public`, `Ccs::into_parts` for `privCCS`); `thetaC` → `Rq::theta`; `pubOf` → `support::prover::padded`; DR-030's encoding is `encodeLaneC` (below) |
+| `Implementation/CCS/Computation/Field.lean` | `FqCell`, `FqCCS` (with `w`), `degree`, `thetaC`, `isPub`, `pubOf`, `privCCS` | `ccs/mod.rs` (`Cell`, `Term`, `Ccs`, `CcsSummary::new`, `Ccs::from_r1cs`, `is_public`, `Ccs::into_parts` for `privCCS`); `thetaC` → `Rq::theta`; `pubOf` → `prover::padded`; DR-030's encoding is `encodeLaneC` (below) |
 | `Implementation/CCS/Computation/Prover.lean` | `mulVecVec`, `combineC`, `claimValC`, `pubValC` | `mulVecVec` → `folding/sumcheck/tables/mod.rs`, a row at a time from `Rows`, the prover's setup's; `ccs/mod.rs` (`combine`, `public_term`); `claimValC` → `Rq::theta_pair` |
 | `Implementation/CCS/Computation/Poseidon2.lean` | `Form`, `symRun`, `formCells`, `formRows`, `lhsForms`, `circuit`, `honest` | `circuit/builder.rs` (`Affine` for `Form`; `StepBuilder<Pow7>`'s rows for `formRows`/`lhsForms`; `StepCircuit::execute` for `honest`); `circuit/apps/poseidon2.rs::circuit` (`symRun`: `permute_with` on `Affine` with `pow7` as its S-box: the input state at 1–16, the output state at 17–32, the S-boxes from 33) |
 | `Implementation/CCS/Computation/Field.lean` | `satC`, `rowValC` | `circuit/builder.rs` (`StepCircuit::execute`'s row check, `ccs::combine` on `Secret<Fq>`) |
@@ -1214,17 +1215,17 @@ and every measurement behind them.
 | `Implementation/Circuits/Assembly/Block.lean`, `Proofs/Circuits/Assembly/ChainApp.lean` | `assemble`, `blockColumn`, `chainApp` | `circuit/fprime/assembly.rs` (`Interface::place`, `LaneAssembly::{new, to_ccs}`); `circuit/apps/chain.rs` (the reference block, built with `StepBuilder`) |
 | `Implementation/Folding/Lane/Computation/Compress.lean` | `params`, `keyOf`, `colWeight`, `laneForm`, `honestValues`, `namedClaims`, `namedMult`, `ClaimCheck`, `laneScale` | `compress/` (units C7b and H6d): `Run` and `layout` for `params`, `weights::table` and `matrix_part` for `laneForm` and `colWeight`, `claim::named` for `honestValues`, `claim::check` for `namedClaims`, `namedMult` and `ClaimCheck`, `Run::scale` for `laneScale`, `key::fold` for `folded` on `keyOf` |
 | `Implementation/Folding/Lane/Computation/CompressError.lean` | `error_params`, `error_le_v1`, `v1_error_128`, `error_gt_v1` | `compress/layout.rs` (`error_bits`, `TARGET_BITS`, which `compress::layout` checks) |
-| `Implementation/Folding/Lane/Computation/Fresh.lean` | `freshGame`, `freshTables`, `freshComb`, `FreshCheck` | `folding/prove.rs` (`LaneFresh`, the step's kernels from `u_⊥`, its rounds as `ProverRounds::coefficients`); `compress/claim.rs` (`fresh_value` for `FreshCheck`); `compress/verifier.rs` (each fresh sum-check from `0`); `compress/layout.rs` (`fresh_bits`) |
+| `Implementation/Folding/Lane/Computation/Fresh.lean` | `freshGame`, `freshTables`, `freshComb`, `FreshCheck` | `prover/step.rs` (`LaneFresh`, the step's kernels from `u_⊥`, its rounds as `ProverRounds::coefficients`); `compress/claim.rs` (`fresh_value` for `FreshCheck`); `compress/verifier.rs` (each fresh sum-check from `0`); `compress/layout.rs` (`fresh_bits`) |
 | `Implementation/IVC/Verifier/Final.lean` | `RunProof`, `RunProof.Pre`, `claimList`, `Checks`, `CompressSetup.game` | `lifecycle/compressed/` (`RunPart`, whose decoding gives `Pre`, `RunStatement`, `CompressedFinalProof`, `compress_lane_ivc`, `verify_lane_ivc_compressed` in the game's order, `CompressedReject`); `compress::claims` for `claimList`; `compress/verifier.rs` for `Checks` |
 | `Proofs/Compression/Verifier/*.lean`, `Proofs/Compression/Algebra/*.lean` | `Params`, `Statement`, `Challenges`, `claimWeights`, `claimedSum`, `Accepts`, `game`, `laneForm`, `uses`, `closedPart`, `keyPart`, `weightTable`, `weightAt`, `rowPoint`, `rowScale` | `compress/` as SuperNeo's `ns-compress` ports them: `weights.rs`, `key.rs`, `sumcheck.rs`, `ring.rs`, `prover.rs`, `verifier.rs` (`checks` for `Accepts`), `transcript.rs` for `game`'s order |
 | `Implementation/Export/*.lean` | the emitters | not ported: `pgl-testvec` reads their output |
 | `Implementation/Folding/Lane/Computation/Layout.lean` | `LaneLayoutC`, `decodeLaneC`, `colDigC`, `colDigC_eq`, `encodeLaneC`, `Span`, `spanLayoutC`, `spanPlace`, `spanWords`, `FqCCS.padRows` | `folding/claims/layout.rs` (`Layout`, `LayoutError`, `Layout::decode`; `Span` → `Span`; `spanLayoutC` → `Layout::from_spans`; `spanWords` → `Layout::words`; `LaneLayoutC.owner` → `Owners`); `colDigC` → `folding/decide.rs::column_value`; `encodeLaneC` → `folding/claims/prover.rs::encode` on `Secret<Fq>::lane_digits`, Lean's on every column that fits; `FqCCS.padRows` → `CcsSummary::pad_rows` in `LaneSetup::new` |
 | `Implementation/Folding/Lane/Computation/Verifier.lean` | `LaneAccC`, `laneCfOfC`, `laneToLinC`, `kCoeffLC`, `twReadC`, `kCoeffLC_eq_twRead`, `laneWt0C`, `laneWtKC`, `laneFinalVC`, `laneHolds` | `folding/accumulator.rs` (`LaneAccInstance`, `LaneGenerators`, `LaneAccInstance::multipliers`); `folding/claims/reads.rs` (`Readings`, `linear`, `weight0`, `weights_k`; `twReadC` → `folding/claims/twist.rs::twist`); `laneFinalVC` and `laneHolds` → `folding/verify.rs::checks`, the public term at `ρ` |
 | `Implementation/Folding/Lane/Computation/Step.lean` | `LaneHash`, `LaneStatement`, `laneChallenges`, `laneOut`, `laneFsCheck`, `laneFsVerify`, `laneAccBytes`, `laneAccPattern`, `laneHash` | `folding/verify.rs` (`verify_lane`, `verify_traced`, `output`, `fold`); the transcript → `folding/transcript/schedule.rs::replay_proof`; `folding/accumulator.rs` (`digest_schedule`, `record_acc`); `folding/mod.rs` (`LaneKey`, whose tags are `StackTags::record`) |
-| `Implementation/Folding/Lane/Computation/Prover.lean`, `Implementation/Folding/Lane/Computation/Decide.lean` | `laneValC`, `laneRowsC`, `laneDecide`, `laneInitAcc` | `folding/decide.rs` (`claims`, `equation` on `equation_of`, `lane_decide`); `folding/setup.rs` (`LaneSetup`); `LaneAccInstance::zero`; `laneDecide` through a backend → `folding/prove.rs::decide_lane` |
-| `Implementation/Folding/Lane/Computation/Prover.lean` | `pubZC`, `laneVPoly`, `laneVK`, `laneVTab`, `laneTabs`, `laneTExpr`, `laneScC`, `laneCfC`, `laneHonestC` | `folding/sumcheck/tables/` (`LaneTables`: the coefficient rounds by ring element, the position rounds on `folding::claims::merged::prover::position_evals`; `laneVTab` summed over `l` as `U_a`); `pubZC` → `folding/claims/prover.rs::pub_z`; `laneVK` and `laneVTab` → `folding/claims/prover.rs::twisted_reads`, `row_reads`; `laneValC` on secret witnesses → `folding/claims/prover.rs::secret_claims`; `laneCfC` → `folding/claims/reads.rs::Readings` at the output's generators, in `folding/prove.rs::prove_on` |
-| `Implementation/Folding/Lane/Computation/Step.lean`, `Implementation/Folding/Lane/Computation/Run.lean` | `StackClaimsProverC.toLaneC`, `laneHonestClaimsC`, `laneFsProof`, `laneFsProve`, `LaneRunState`, `laneHonestStep`, `laneInitState` | `folding/prove.rs` (`prove_on`, DR-027's prover body, `prove_lane`, `LaneRunState`); the kernels → `support/backend/cpu.rs` (`CpuLane`, `CpuLaneDecide`) |
-| `Implementation/Circuits/Lane/Package.lean` | `pp_laneFprimeIVC`, `laneFprimeAlone`, `v1LaneAlone`, `assembleCells_laneFprimeCCS`, `v1_laneAssembleCells` | `LaneSetup::new` with `KeySpec::Seed` and `PpDigest::derive_lane`, both `support::commitment::pp_digest` at the lane shape on the unpadded CCS (`folding::lane_shape`) with the layout's words; `v1LaneAlone` → `circuit/fprime/package/mod.rs::Package` loaded from `vectors/lane_package/`, whose profile is `Profile::V1`; `assembleCells` with `M = 2^ℓz` → `circuit/fprime/assembly.rs::LaneAssembly::to_ccs`, on `Attached` |
+| `Implementation/Folding/Lane/Computation/Prover.lean`, `Implementation/Folding/Lane/Computation/Decide.lean` | `laneValC`, `laneRowsC`, `laneDecide`, `laneInitAcc` | `folding/decide.rs` (`claims`, `equation` on `equation_of`, `lane_decide`); `folding/setup.rs` (`LaneSetup`); `LaneAccInstance::zero`; `laneDecide` through a backend → `prover/step.rs::decide_lane` |
+| `Implementation/Folding/Lane/Computation/Prover.lean` | `pubZC`, `laneVPoly`, `laneVK`, `laneVTab`, `laneTabs`, `laneTExpr`, `laneScC`, `laneCfC`, `laneHonestC` | `folding/sumcheck/tables/` (`LaneTables`: the coefficient rounds by ring element, the position rounds on `folding::claims::merged::prover::position_evals`; `laneVTab` summed over `l` as `U_a`); `pubZC` → `folding/claims/prover.rs::pub_z`; `laneVK` and `laneVTab` → `folding/claims/prover.rs::twisted_reads`, `row_reads`; `laneValC` on secret witnesses → `folding/claims/prover.rs::secret_claims`; `laneCfC` → `folding/claims/reads.rs::Readings` at the output's generators, in `prover/step.rs::prove_on` |
+| `Implementation/Folding/Lane/Computation/Step.lean`, `Implementation/Folding/Lane/Computation/Run.lean` | `StackClaimsProverC.toLaneC`, `laneHonestClaimsC`, `laneFsProof`, `laneFsProve`, `LaneRunState`, `laneHonestStep`, `laneInitState` | `prover/step.rs` (`prove_on`, DR-027's prover body, `prove_lane`, `LaneRunState`); the kernels → `backend/cpu.rs` (`CpuLane`, `CpuLaneDecide`) |
+| `Implementation/Circuits/Lane/Package.lean` | `pp_laneFprimeIVC`, `laneFprimeAlone`, `v1LaneAlone`, `assembleCells_laneFprimeCCS`, `v1_laneAssembleCells` | `LaneSetup::new` with `KeySpec::Seed` and `PpDigest::derive_lane`, both `folding::commitment::pp_digest` at the lane shape on the unpadded CCS (`folding::lane_shape`) with the layout's words; `v1LaneAlone` → `circuit/fprime/package/mod.rs::Package` loaded from `vectors/lane_package/`, whose profile is `Profile::V1`; `assembleCells` with `M = 2^ℓz` → `circuit/fprime/assembly.rs::LaneAssembly::to_ccs`, on `Attached` |
 | `Implementation/Circuits/Assembly/Assembly.lean` | `assembleCells` (the CCS's rows and its `M` columns apart), `CellBlock.WellFormed` | `circuit/fprime/assembly.rs` (`Attached::{new, to_ccs, is_split_into}`, `Interface::place`, `broken_rule`), which `LaneAssembly` holds |
 | `Implementation/FPrime/CCS.lean`, `Proofs/FPrime/V1.lean` | `laneAccSlot`, `laneInSlot`, `laneInputVals`, `laneZiColumn`, `laneFprimeEnd`, `laneFprimeCCS`, `laneFprimeIVC`, `laneFprimeLayout`, `v1LaneBase`, `laneInSlot_width_v1`, `v1LaneFirstRow`, `v1LaneFirstColumn`, `V1LaneFits`, `spanLayout_laneEncodes` | `circuit/fprime/assembly.rs` (`LaneAssembly::new`: the interface from the package as `Interface::of`, the fit as `V1LaneFits`, v1's layout `Layout::from_spans`); `laneInputVals` → `lifecycle/run.rs::input_slot` with `LaneAccInstance::words`, `laneAccBytes`'s order; `laneInSlot`'s width → `lifecycle/run.rs::slot_width` |
 | `Spec/IVC/Scheme/V1.lean`, `Proofs/IVC/Scheme/Complete.lean`, `Proofs/IVC/Scheme/Knowledge.lean` | `LaneIVC`, `LaneIVC.stateElems`, `LaneIVC.stateHash`, `LaneIVC.finalCheck`, `LaneIVC.verify`, `LaneIVC.fold`, `LaneIVC.proveStep`, `LaneIVC.prove`, `verifyAccepts`, `v1Lane_complete`, `v1Lane_knowledgeSound` | `lifecycle/setup.rs` and `lifecycle/final_proof.rs` (`LaneIvcKey`, `LaneLastFold`, `LaneFinalProof`, `verify_lane_ivc`, whose reasons are `IvcReject`, `StackIVC.IVCReject`, `state_hash`); `circuit/fprime/assembly.rs` (`slot_head`); `lifecycle/run.rs` (`LaneIvc::{start, step, finish}`, `IvcError`, `run_block`, `input_slot`, `Pending`, `slot_width`); `finalCheck`'s `laneDecide` → `folding/decide.rs::lane_decide` |

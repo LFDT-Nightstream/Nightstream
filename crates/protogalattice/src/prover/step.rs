@@ -10,14 +10,14 @@
 //! computes from the input's equation as the verifier does (`laneWt0C`, `laneWtKC`) and sends
 //! before `λ⃗`, and their stacks under `G(ρ_lo, μ_0', K', λ⃗)`, which it sends after. Those are the
 //! step's two crossings, both `Reason::Claims`, and the fresh commitment and the public state are
-//! `crate::support::prover`'s. The fold's `F` is a parameter: the honest prover's is zero (`laneHonestC`),
+//! `crate::prover`'s. The fold's `F` is a parameter: the honest prover's is zero (`laneHonestC`),
 //! and `tests::lane` passes the one each `lane_fs/` case sends. Product code has no test variant.
 //!
 //! [`prove_lane`] is `laneHonestStep`: the assignment padded to the CCS's columns, the fresh
 //! witness `encodeLaneC z` made by the backend from it and the layout, its commitment, the proof,
 //! the verifier's output and the next witness `w₀ + c·w₁`. It is deterministic (v1 draws no
 //! randomness), so a retry gives identical bytes, and transactional: the state advances only after
-//! the finished proof has passed [`verify_lane`](super::verify_lane), and on any error it is
+//! the finished proof has passed [`verify_lane`](crate::verify_lane), and on any error it is
 //! unchanged.
 //!
 //! **The carried claims.** The sum-check's coefficient rounds read the accumulator's witness claim
@@ -36,14 +36,13 @@ use pgl_hash::Hash;
 
 use crate::folding::claims::reads::{Linear, Readings, linear, stack, v_acc, weight0, weights_k};
 use crate::folding::transcript::schedule::{self, T};
-use crate::folding::verify::verify_traced;
-use super::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup};
-use crate::support::backend::{self, Assignment, Backend, BackendError, Reason, ResidentWitness, SecretVec, StepKernels, Witness};
+use crate::folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup, equation, verify_traced};
+use crate::backend::{self, Assignment, Backend, BackendError, Reason, ResidentWitness, SecretVec, StepKernels, Witness};
 #[cfg(feature = "compress")]
 use crate::folding::transcript::bundle::Commitment;
-use crate::support::prover::{ProveError, commitment, export_witness, into_rings, padded};
+use super::{ProveError, commitment, export_witness, into_rings, padded};
 use crate::folding::transcript::rounds::StatementInput;
-use crate::support::sumcheck::ProverRounds;
+use super::rounds::ProverRounds;
 
 /// `laneFsProof` for a given statement, its input accumulator `acc` with its equation `lin`, and
 /// the fold's `f`: the proof as the `Hash` role's tape (canonical words), and the claims at `ρ`,
@@ -139,14 +138,14 @@ impl LaneRunState {
         &self.claims
     }
 
-    /// The witness as bytes (`encodeVec`), for storage (`support::prover::export_witness`). This is the
+    /// The witness as bytes (`encodeVec`), for storage (`export_witness`). This is the
     /// prover's secret in plain bytes; store it as such (`Witness::from_bytes` reads it back).
     pub fn export_witness(&self) -> Result<Vec<u8>, ProveError> {
         export_witness(&*self.w)
     }
 
     /// The witness, moved out of the backend for the lane IVC's final proof
-    /// (`support::prover::into_rings`).
+    /// (`into_rings`).
     pub(crate) fn into_rings(self) -> Result<Vec<Rq>, ProveError> {
         into_rings(self.w)
     }
@@ -163,7 +162,7 @@ impl fmt::Debug for LaneRunState {
 /// fresh witness `encodeLaneC z` on the setup's layout, and an assignment with a column that does
 /// not fit its span fails the first round's sum (`ProveError::RoundSum`). The state advances to
 /// the verifier's output, the witness `w₀ + c·w₁` and the claims `x₀ + c·x₁` only after the
-/// finished proof has passed [`verify_lane`](super::verify_lane); on any error it is unchanged.
+/// finished proof has passed [`verify_lane`](crate::verify_lane); on any error it is unchanged.
 /// `F = 0`.
 pub fn prove_lane(setup: &LaneSetup, backend: &dyn Backend, state: &mut LaneRunState, z: Assignment) -> Result<LaneBundle, ProveError> {
     backend::with_dit(|| prove_step(setup, backend, state, z))
@@ -323,18 +322,6 @@ impl<'s> LaneFresh<'s> {
         self.deferred = true;
     }
 
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn expand_digits(digits: &[i8]) -> Witness {
-        use rayon::prelude::*;
-        let entries = crate::support::par::on_large_stacks(|| {
-            digits
-                .par_chunks_exact(pgl_arith::D)
-                .map(|ring| backend::Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
-                .collect()
-        });
-        backend::SecretVec::from_secrets(entries)
-    }
-
     pub(crate) fn fresh_workers(&self) -> Option<[usize; 2]> {
         self.outside.and(self.backend.reference_cpu().map(backend::Cpu::fresh_workers))
     }
@@ -425,7 +412,7 @@ fn fresh_check<'s>(kernels: &mut dyn StepKernels<'_>, setup: &'s LaneSetup, poin
 pub(crate) struct FreshCheck<'s> {
     pub(crate) point: Vec<E>,
     pub(crate) claims: SecretVec<Rq>,
-    pub(crate) columns: Option<super::SparseColumnWeights<'s>>,
+    pub(crate) columns: Option<crate::folding::SparseColumnWeights<'s>>,
 }
 
 /// `laneDecide` on the backend that holds the run's witness: the opening, the equation over the
@@ -441,7 +428,7 @@ pub fn decide_lane(setup: &LaneSetup, backend: &dyn Backend, state: &LaneRunStat
         if claims.len() != setup.verifier_key().shape().claim_rows() {
             return Err(BackendError::WrongLength { what: "claim rows" });
         }
-        let equation = super::decide::equation(acc, &claims).ct_eq(acc.e());
+        let equation = equation(acc, &claims).ct_eq(acc.e());
         let norm = k.norm_within(bound);
         Ok((opening & equation & norm).verdict())
     })

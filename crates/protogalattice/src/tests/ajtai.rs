@@ -1,14 +1,14 @@
 //! `vectors/rq/ajtai.json`: `A·w` for (κ, m) ∈ {(1,1), (1,3), (2,3), (3,2), (2,4)}, `A` row-major.
 //! Shapes with m = 3 have no step, so this calls the commitments directly: they are shape-free.
 //! The prover's `commit_blinded` runs on a `Secret` witness, on one thread and on several, and the
-//! IVC verifier's `support::commitment::commit` on a public one.
+//! IVC verifier's `folding::commitment::commit` on a public one.
 
 use alloc::vec::Vec;
 use pgl_testvec::load;
 
 use super::rqs;
-use crate::support::backend::{Reason, SecretVec, commit_blinded};
-use crate::support::commitment::{CommitKey, KeySource, commit, key_element};
+use crate::backend::{Reason, SecretVec, commit_blinded};
+use crate::folding::commitment::{CommitKey, KeySource, commit, key_element};
 
 #[test]
 fn ajtai_json() {

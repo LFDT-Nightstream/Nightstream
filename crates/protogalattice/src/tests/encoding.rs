@@ -9,7 +9,7 @@ use std::vec::Vec;
 
 use pgl_arith::{Challenge, D, DRAW, E, Fq, Q, Rq};
 
-use crate::support::backend::{ChallengeRows, Reason, Secret, SecretVec};
+use crate::backend::{ChallengeRows, Reason, Secret, SecretVec};
 use crate::folding::{Layout, Owners, encode};
 use crate::folding::claims::range::range_poly;
 
@@ -53,7 +53,7 @@ fn digits_by_division(value: i64, width: usize) -> ([Fq; D], Fq) {
 
 #[test]
 fn scaled_ring_products_keep_all_low_word_carries() {
-    let mut sum = Secret::new(crate::support::backend::Scaled::default());
+    let mut sum = Secret::new(crate::backend::Scaled::default());
     let x = Rq::from_coeffs(core::array::from_fn(|i| [Fq::ZERO, Fq::ONE, -Fq::ONE, -Fq::reduce(2)][i % 4]));
     let mut weight = Fq::ZERO;
     for i in 0..4097 {
@@ -66,7 +66,7 @@ fn scaled_ring_products_keep_all_low_word_carries() {
 
 #[test]
 fn fresh_digit_claims_match_ring_scaling_across_word_boundaries() {
-    use crate::support::backend::{ClaimScale, TernaryScaled};
+    use crate::backend::{ClaimScale, TernaryScaled};
     let mut sum = Secret::new(TernaryScaled::default());
     let mut expected = Rq::ZERO;
     for i in 0..257 {

@@ -24,11 +24,13 @@ use crate::compress::{
     self, CompressError, FreshMainRounds, FreshOnlyProof, Proof, Run, RunWitness, claim,
     inverse_point, layout as layout_of,
 };
-use crate::folding::sumcheck::direct::DirectFresh;
-use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout, Span, claims};
-use crate::support::backend::{Assignment, Cpu, Secret};
-use crate::support::commitment::KeySpec;
-use crate::support::sumcheck::{Interp, eq_table, eval, fold_table};
+use crate::prover::direct::DirectFresh;
+use crate::folding::{LaneAccInstance, LaneSetup, Layout as LaneLayout, Span, claims};
+use crate::prover::LaneFresh;
+use crate::backend::{Assignment, Cpu, Secret};
+use crate::folding::commitment::KeySpec;
+use crate::prover::rounds::Interp;
+use crate::support::sumcheck::{eq_table, eval, fold_table};
 use crate::tests::compress::small_key;
 
 /// The honest argument of runs 0 and 1 with `W`'s cells and codes changed after its commitment.

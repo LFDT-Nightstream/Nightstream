@@ -440,7 +440,7 @@ mod prover_side {
     use subtle::Choice;
 
     use super::*;
-    use crate::support::backend::{Assignment, Reason, Secret, SecretVec};
+    use crate::backend::{Assignment, Reason, Secret, SecretVec};
     use crate::ccs::combine;
 
     /// Why `execute` returned no assignment.
@@ -499,7 +499,7 @@ mod prover_side {
             let satisfied = if fixed_row {
                 crate::circuit::fprime::package::check_application_rows(matrices, terms, &z, self.defines.len(), threads)
             } else {
-                crate::support::backend::split(
+                crate::backend::split(
                     threads,
                     self.defines.len(),
                     || Secret::new(Choice::from(1)),

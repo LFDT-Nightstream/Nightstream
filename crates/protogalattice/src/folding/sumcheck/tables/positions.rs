@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 
 use pgl_arith::E;
 
-use crate::support::backend::SecretVec;
+use crate::backend::SecretVec;
 use crate::folding::claims::merged::prover::{Power, PositionView, bind_positions, position_evals};
 use crate::support::sumcheck::eq_prefix;
 

@@ -3,11 +3,11 @@
 //! `Secret<T>` wraps every value derived from the witness before it is sent or committed.
 //! It has the arithmetic,
 //! delegating to `pgl-arith`'s branchless operations, so kernels compute *on* secrets; it is defined
-//! here, inside `crate::support::backend`, so this visibility rule holds:
+//! here, inside `crate::backend`, so this visibility rule holds:
 //!
 //! * [`Secret::new`] classifies, and anyone may call it. Classifying public data (a challenge, a
 //!   key entry) to combine it with secrets is free.
-//! * `expose` is visible only inside `crate::support::backend`, where a device backend's upload is staged
+//! * `expose` is visible only inside `crate::backend`, where a device backend's upload is staged
 //!   (`LaneInputs::stage_assignment`, `Upload::stage`). Protocol modules, prover math and the CPU
 //!   kernels cannot read a raw secret; the `ct_boundary` test also pins the call sites.
 //! * `declassify` is crate-private and takes a [`Reason`]. `Reason` is the complete list of what
@@ -95,8 +95,8 @@ impl<T> Secret<T> {
         Secret(value)
     }
 
-    /// The value, for staging a device upload. Visible only inside `crate::support::backend`.
-    pub(in crate::support::backend) fn expose(&self) -> &T {
+    /// The value, for staging a device upload. Visible only inside `crate::backend`.
+    pub(in crate::backend) fn expose(&self) -> &T {
         &self.0
     }
 

@@ -25,7 +25,7 @@ SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache Licen
       the layout of the modulus's Lucas certificate (NightstreamFPrime/Spec/GoldilocksPrime.lean)
   formal/ProtogaLattice/Foundations/Ring/Rq/Setup.lean
       the SHAKE128 key derivation's input layout (NightstreamFPrime/Spec/AjtaiSetupV1.lean)
-  crates/protogalattice/src/support/commitment.rs
+  crates/protogalattice/src/folding/commitment.rs
       the same input layout in Rust, `key_element` (neo-ajtai/src/nightstream_fprime_setup.rs)
   formal/ProtogaLattice/Implementation/Transcript/Hash/Poseidon2.lean
       the layout of the Poseidon2 permutation (NightstreamFPrime/Spec/Poseidon2.lean)

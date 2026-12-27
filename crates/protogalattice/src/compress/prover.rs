@@ -29,8 +29,8 @@ use super::weights::{self, Challenges, Uses};
 #[cfg(test)]
 use super::RunWitness;
 use super::{CompressError, Named, Proof, Run, claimed_sum, claims, inverse_point};
-use crate::support::backend::{Reason, ResidentWitness, Secret};
-use crate::support::prover::ProveError;
+use crate::backend::{Reason, ResidentWitness, Secret};
+use crate::prover::ProveError;
 
 const CELLS_PER_TASK: usize = 1 << 16;
 
@@ -51,7 +51,7 @@ pub(crate) enum WitnessCells {
 
 pub(crate) struct PreparedRun<'a> {
     pub(crate) carried: Option<&'a [Secret<Rq>]>,
-    pub(crate) instance: crate::folding::LaneFresh<'a>,
+    pub(crate) instance: crate::prover::LaneFresh<'a>,
 }
 
 /// A claim's witness as the prover holds it, still secret: a run's `U_n`'s, resident in its
@@ -631,7 +631,7 @@ impl Committed<'_> {
     }
 
     /// DR-034, steps 3 and 4.
-    pub(crate) fn prove_fresh_only(mut self, runs: &[Run<'_>], instances: Vec<crate::folding::sumcheck::direct::DirectFresh<'_>>) -> Result<Proof, CompressError> {
+    pub(crate) fn prove_fresh_only(mut self, runs: &[Run<'_>], instances: Vec<crate::prover::direct::DirectFresh<'_>>) -> Result<Proof, CompressError> {
         let verification = self.key.verification_key();
         if !super::all_fresh(runs) {
             return Err(CompressError::Statement("fresh-only argument requires direct-fresh one-step runs"));
@@ -660,13 +660,13 @@ impl Committed<'_> {
         for (fresh_counts, members) in &batches {
             let (alpha, gamma, beta) = phase.start(fresh_counts.rounds);
             let mut rounds = Vec::with_capacity(fresh_counts.rounds);
-            let batch_instances: Vec<&crate::folding::sumcheck::direct::DirectFresh<'_>> = members.iter().map(|&idx| &instances[idx]).collect();
+            let batch_instances: Vec<&crate::prover::direct::DirectFresh<'_>> = members.iter().map(|&idx| &instances[idx]).collect();
             let mut round = |coefficients: &[E], quotient_tail: &[E]| {
                 rounds.push(quotient_tail.to_vec());
                 phase.round(coefficients)
             };
             let (point, raw_values) = crate::support::par::on_large_stacks(|| {
-                crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
+                crate::prover::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
             })
             .map_err(|error| match error {
                 ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),

@@ -37,7 +37,7 @@ use core::ops::Range;
 use pgl_arith::{D, E, Fq, LOG_SLOTS, Pieces, Products, Rq};
 
 use super::layout::{Layout, Owners};
-use crate::support::backend::{ClaimScale, Secret, SecretVec, chunks, split, with_dit};
+use crate::backend::{ClaimScale, Secret, SecretVec, chunks, split, with_dit};
 use crate::ccs::{Cell, Columns};
 use crate::folding::claims::merged::prover::fill;
 use super::twist::twist;
@@ -583,8 +583,8 @@ fn encode_packed(offsets: &[u32], z: &[Secret<Fq>], elements: usize, threads: us
 }
 
 #[cfg(feature = "compress")]
-pub(in crate::folding) fn encode_signed(offsets: &[u32], z: &[Secret<Fq>], output: &mut [i8], threads: usize) -> Secret<Fq> {
-    use crate::support::backend::Reason;
+pub(crate) fn encode_signed(offsets: &[u32], z: &[Secret<Fq>], output: &mut [i8], threads: usize) -> Secret<Fq> {
+    use crate::backend::Reason;
     let export_digit = |digit: &Secret<Fq>| digit.declassify(Reason::Export).centre() as i8;
     const TILE: usize = 64;
     let elements = output.len() / D;

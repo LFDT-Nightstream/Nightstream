@@ -9,7 +9,7 @@ use super::{CompressedFinalProof, RunPart};
 use crate::compress::{self, CompressError, ProverKey, Run};
 use crate::compress::layout::Layout;
 use crate::compress::prover::PreparedRun;
-use crate::folding::LaneFresh;
+use crate::prover::LaneFresh;
 use crate::lifecycle::{LaneIvc, LaneIvcKey};
 
 impl ProverKey {
@@ -76,7 +76,7 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
             use rayon::prelude::*;
             prepared_inputs
                 .into_par_iter()
-                .map(|(setup, z)| crate::folding::sumcheck::direct::DirectFresh::new(setup, z).map_err(failed))
+                .map(|(setup, z)| crate::prover::direct::DirectFresh::new(setup, z).map_err(failed))
                 .collect::<Result<Vec<_>, CompressError>>()
         })?;
         let (parts, publics): (Vec<_>, Vec<_>) = states
@@ -104,14 +104,14 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
         let (setup, backend) = runs[offset].1.fresh_context();
         let cpu = backend.reference_cpu();
         // Bound the number of simultaneous masked accumulators even in a large batch.
-        let width = runs[offset..].iter().take(crate::support::backend::MAX_COMMIT_BATCH).take_while(|(_, run)| {
+        let width = runs[offset..].iter().take(crate::backend::MAX_COMMIT_BATCH).take_while(|(_, run)| {
             let (other, other_backend) = run.fresh_context();
             cpu.zip(other_backend.reference_cpu()).is_some_and(|(a, b)| core::ptr::eq(a, b)) && setup.key().shares_prepared_columns(other.key())
         }).count().max(1);
         groups.push(offset..offset + width);
         offset += width;
     }
-    let prefix_batch = (2..=crate::support::backend::MAX_COMMIT_BATCH).contains(&runs.len())
+    let prefix_batch = (2..=crate::backend::MAX_COMMIT_BATCH).contains(&runs.len())
         && runs[..runs.len() - 1].iter().all(|(_, run)| runs[0].1.fresh_context().0.key().shares_prepared_columns(run.fresh_context().0.key()));
     if prefix_batch
         && runs.iter().all(|(_, run)| run.steps() == 1 && run.fresh_context().1.reference_cpu().is_some())
@@ -176,7 +176,7 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
                 let fixed = runs.iter().map(|(_, run)| run.fixed_tiles()).collect::<Option<Vec<_>>>();
                 let (rows, committed) = std::thread::scope(|scope| {
                     let handle = scope.spawn(|| {
-                        crate::support::backend::with_dit(|| {
+                        crate::backend::with_dit(|| {
                             let gpu = gpu.expect("a compact source is for the GPU");
                             prefix_backend.reference_cpu().unwrap().commit_digit_batch(gpu, prefix_setup.key(), &slices, fixed.as_deref())
                         })
@@ -196,9 +196,9 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
                 let together = prefix_setup.key().shares_prepared_columns(last_setup.key());
                 let prefix = if together { encoded.as_slice() } else { &encoded[..last_index] };
                 let batch = scope
-                    .spawn(move || crate::support::backend::with_dit(|| prefix_backend.reference_cpu().unwrap().commit_batch(gpu, prefix_setup.key(), prefix)));
+                    .spawn(move || crate::backend::with_dit(|| prefix_backend.reference_cpu().unwrap().commit_batch(gpu, prefix_setup.key(), prefix)));
                 let last = &encoded[last_index..];
-                let single = (!together).then(|| scope.spawn(move || crate::support::backend::with_dit(|| last_backend.reference_cpu().unwrap().commit_batch(gpu, last_setup.key(), last))));
+                let single = (!together).then(|| scope.spawn(move || crate::backend::with_dit(|| last_backend.reference_cpu().unwrap().commit_batch(gpu, last_setup.key(), last))));
                 let sources: Vec<_> = encoded.iter().map(|w| compress::prover::Source::Host(w)).collect();
                 let committed = compress::prover::commit(key, layout, &sources)?;
                 let mut rows = batch.join().expect("batch commitment worker panicked").map_err(CompressError::Metal)?;
@@ -211,7 +211,7 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
         let mut parts = Vec::new();
         let mut public = Vec::new();
         for ((((ivc, _), acc), instance), rows) in runs.iter().zip(states).zip(&instances).zip(rows) {
-            let fresh = crate::support::prover::commitment(ivc.lane_key(), rows).map_err(failed)?;
+            let fresh = crate::prover::commitment(ivc.lane_key(), rows).map_err(failed)?;
             let input_state = instance.public()[..ivc.lane_key().shape().state_width()].to_vec();
             parts.push(RunPart { running: acc, fresh: Some(fresh), input_state });
             public.push(instance.public().to_vec());
@@ -253,9 +253,9 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
         }
         if !batch.is_empty() {
             let witnesses: Vec<_> = batch.iter().map(|(_, _, instance)| instance.witness()).collect();
-            let rows = crate::support::backend::with_dit(|| cpu.expect("only the CPU batches prepared commitments").commit_batch(key.masked_committer(), setup.key(), &witnesses)).map_err(CompressError::Metal)?;
+            let rows = crate::backend::with_dit(|| cpu.expect("only the CPU batches prepared commitments").commit_batch(key.masked_committer(), setup.key(), &witnesses)).map_err(CompressError::Metal)?;
             for ((setup, running, instance), rows) in batch.into_iter().zip(rows) {
-                let fresh = crate::support::prover::commitment(setup.verifier_key(), rows).map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
+                let fresh = crate::prover::commitment(setup.verifier_key(), rows).map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
                 let input_state = instance.public()[..setup.verifier_key().shape().state_width()].to_vec();
                 held.push((RunPart { running, fresh: Some(fresh), input_state }, instance));
             }

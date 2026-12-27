@@ -4,8 +4,8 @@
 //! declassification. A backend owns the arithmetic on the step's secret data: the Ajtai
 //! commitment, the merged sum-check's tables, the claims and the next witness. This is SuperNeo's seam (`PaperJointRoundOracle`,
 //! `neo-reductions/src/engines/pi_ccs_joint_protocol.rs:28`) with its accelerator policy: no silent
-//! CPU fallback, and the host re-checks every returned round message (`support::sumcheck::ProverRounds`) and
-//! runs the verifier on every finished proof (`folding::prove_lane`).
+//! CPU fallback, and the host re-checks every returned round message (`prover::rounds::ProverRounds`) and
+//! runs the verifier on every finished proof (`prover::prove_lane`).
 //!
 //! **Stability.** This module is part of the public API and versioned as such: [`SPI_VERSION`]
 //! names the contract below (the traits, the job accessors, [`BackendError`]). A breaking change
@@ -69,7 +69,7 @@ pub(crate) use cpu::MAX_COMMIT_BATCH;
 pub use crate::folding::SparseColumnWeights;
 pub(crate) use secret::{ChallengeRows, ClaimScale, Reason, Scaled, TernaryScaled, with_dit};
 pub use secret::{Assignment, Secret, SecretVec, Witness};
-pub use crate::support::commitment::{CommitKey, KeySource};
+pub use crate::folding::commitment::{CommitKey, KeySource};
 
 use crate::ccs::{Cell, Columns, Rows, Term};
 use crate::folding::{LaneAccInstance, LaneSetup, Layout, Owners};

@@ -3,7 +3,7 @@
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
 use crate::folding::FixedTileSum;
-use crate::support::commitment::{CommitKey, key_elements};
+use crate::folding::commitment::{CommitKey, key_elements};
 use crate::support::par::{on_large_stacks, run_without_stealing};
 use alloc::{string::String, vec, vec::Vec};
 use pgl_arith::{D, Rq, rq::evaluations::EvaluationProducts};

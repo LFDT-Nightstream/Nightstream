@@ -74,10 +74,10 @@
 //! | `circuit::apps::chain` | `Proofs/Circuits/Assembly/ChainApp.lean` (`chainF`, `chainApp`): DR-018's reference application, built through `circuit::builder` |
 //! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::builder`, which the tests run |
 //! | `support::wire` | canonical bytes beyond Lean's (not covered by any DR yet) |
-//! | `support::sumcheck` | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `roundPoly`, `roundClaim`, `compress` |
-//! | `support::prover` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |
-//! | `support::commitment` | `Foundations/Ring/Rq/Setup.lean`, `Foundations/Ring/Rq/Ajtai.lean`, `ppPattern` |
-//! | `support::backend` | the compute SPI, the secret type and the CPU reference kernels |
+//! | `support::sumcheck`, `prover::rounds` | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `roundPoly`, `roundClaim`, `compress` |
+//! | `prover`, `prover::step` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |
+//! | `folding::commitment` | `Foundations/Ring/Rq/Setup.lean`, `Foundations/Ring/Rq/Ajtai.lean`, `ppPattern` |
+//! | `backend` | the compute SPI, the secret type and the CPU reference kernels |
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -86,6 +86,8 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+#[cfg(feature = "prover")]
+pub mod backend;
 mod ccs;
 mod circuit;
 #[cfg(feature = "compress")]
@@ -94,6 +96,8 @@ mod folding;
 #[cfg(feature = "compress")]
 pub mod joint;
 mod lifecycle;
+#[cfg(feature = "prover")]
+mod prover;
 mod support;
 
 #[cfg(test)]
@@ -102,8 +106,6 @@ mod tests;
 pub use pgl_arith::{Challenge, E, Fq, Rq};
 
 pub use circuit::apps as circuits;
-#[cfg(feature = "prover")]
-pub use support::backend;
 
 pub use circuit::fprime::assembly::{AssemblyError, CellRule, LaneAssembly};
 pub use circuit::builder::{Affine, BuildError, Pow7, Row, RowKind, StepBuilder, StepCircuit, Var};
@@ -120,21 +122,22 @@ pub use circuit::memory::joint::{JointMemoryError, JointMemoryShape, MemoryPort}
 pub use circuit::memory::joint::{MemoryOperation, MemoryWitness};
 pub use circuit::memory::MemoryGeometry;
 pub use circuit::fprime::package::{BatchError, Package, PackageError};
-pub use support::commitment::{KeySpec, PpDigest, SetupError};
+pub use folding::commitment::{KeySpec, PpDigest, SetupError};
 #[cfg(all(feature = "prover", feature = "compress"))]
-pub use support::commitment::{SharedCommitmentKey, SharedKeyCoverage};
+pub use folding::commitment::{SharedCommitmentKey, SharedKeyCoverage};
 pub use ccs::shape::{Profile, ShapeError, StepShape};
 pub use support::wire::FormatError;
 
 #[cfg(feature = "prover")]
-pub use support::backend::{Assignment, Cpu, Secret, SecretVec, Witness};
+#[doc(inline)]
+pub use backend::{Assignment, Cpu, Secret, SecretVec, Witness};
 #[cfg(feature = "prover")]
 pub use circuit::builder::ExecuteError;
 #[cfg(feature = "prover")]
-pub use folding::{LaneRunState, decide_lane, prove_lane};
+pub use prover::{LaneRunState, decide_lane, prove_lane};
 #[cfg(feature = "prover")]
 pub use lifecycle::{IvcError, LaneIvc};
 #[cfg(feature = "prover")]
 pub use circuit::memory::OpSlot;
 #[cfg(feature = "prover")]
-pub use support::prover::ProveError;
+pub use prover::ProveError;

@@ -7,7 +7,7 @@ use pgl_arith::{D, E, Fq, Rq};
 
 use super::{fixture, honest, pinned, replayed, resident};
 use crate::tests::compress::small_key;
-use crate::support::backend::Secret;
+use crate::backend::Secret;
 use crate::compress::akita::{Polynomial, SCHEDULES};
 use crate::compress::prover::{Source, commit};
 use crate::compress::verifier::commitments;

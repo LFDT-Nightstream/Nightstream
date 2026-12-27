@@ -23,6 +23,7 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+#[cfg(feature = "prover")]
 use pgl_arith::D;
 
 #[cfg(feature = "prover")]
@@ -32,9 +33,9 @@ use super::{LaneKey, Layout};
 use crate::ccs::Rows;
 #[cfg(feature = "compress")]
 use crate::ccs::ConstantColumn;
-use crate::ccs::{Ccs, CcsSummary, Cell, Columns};
-use crate::support::commitment::{CommitKey, KeySource, KeySpec, SetupError, pp_digest};
-use crate::ccs::shape::{Profile, StepShape};
+use crate::ccs::{Ccs, Cell, Columns};
+use crate::folding::commitment::{CommitKey, KeySource, KeySpec, SetupError, lane_shape, pp_digest};
+use crate::ccs::shape::Profile;
 
 /// What a step on the lane cube and its final check read beyond the accumulator (`laneDecide`'s
 /// layout, CCS and key, `laneHonestStep`'s too): the verifier key, the layout, the private cells by
@@ -340,14 +341,4 @@ impl LaneSetup {
     pub(crate) fn direct_used_rows(&self) -> usize {
         self.relation.used_rows
     }
-}
-
-/// The summary of `ccs` with its rows padded to the `64 m` lanes of `m` elements
-/// (`FqCCS.padRows`), and the shape of DR-030's step on it under `profile`. A CCS of more rows than
-/// lanes is `SetupError::Layout`.
-pub(crate) fn lane_shape(ccs: &Ccs, m: usize, profile: &Profile) -> Result<(CcsSummary, StepShape), SetupError> {
-    let lanes = m.checked_mul(D).ok_or(SetupError::Layout)?;
-    let summary = ccs.summary().clone().pad_rows(lanes).map_err(|_| SetupError::Layout)?;
-    let shape = StepShape::new(&summary, profile)?;
-    Ok((summary, shape))
 }

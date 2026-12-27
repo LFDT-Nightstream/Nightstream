@@ -5,7 +5,7 @@
 //! Ported from SuperNeo at commit `b4e170d`, `crates/ns-compress/src/key.rs` (Apache-2.0; see
 //! `NOTICE`). It holds the key polynomial, the prover key that commits it once, the verification
 //! key that holds the commitment, the key's fold and the weights of its sum-check. The key is ours,
-//! DR-011's from a seed (`support::commitment::key_elements`), not SuperNeo's, and the prover key folds
+//! DR-011's from a seed (`folding::commitment::key_elements`), not SuperNeo's, and the prover key folds
 //! those cells when shared, otherwise from the seed. Akita's commitment to the key keeps the cells, 4.6 GB at
 //! v1, for the opening.
 //!
@@ -50,9 +50,9 @@ use super::weights::{Uses, equality, prefix_equality};
 #[cfg(feature = "prover")]
 use super::weights::{Equality, powers};
 #[cfg(feature = "prover")]
-use crate::support::backend::MaskedCommitter;
+use crate::backend::MaskedCommitter;
 #[cfg(feature = "prover")]
-use crate::support::commitment::SharedCommitmentKey;
+use crate::folding::commitment::SharedCommitmentKey;
 use crate::ccs::shape::Profile;
 
 /// A ring element's `D = 64` lanes.
@@ -420,7 +420,7 @@ pub(crate) fn extension([re, im]: [u64; 2]) -> E {
 
 #[cfg(all(test, feature = "prover"))]
 pub(crate) fn key_cells(seed: &[u8; 32], blocks: usize) -> Vec<Base> {
-    crate::support::commitment::key_coefficients(seed, blocks, base)
+    crate::folding::commitment::key_coefficients(seed, blocks, base)
 }
 
 /// The point of the key polynomial's row variables at which its rows weigh `ω^i / scale`, and the

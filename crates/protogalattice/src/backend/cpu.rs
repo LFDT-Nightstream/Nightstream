@@ -3,7 +3,7 @@
 //! Constant-time in the secret inputs, on every core by default. A thin layer: each kernel calls
 //! the pure math the protocol modules own (`folding`'s encoding, tables and claims, `folding::claims::merged::prover`,
 //! `commitment::key_elements`), and that math takes `Secret` slices, so neither this file nor those
-//! modules can read a raw witness word. (`expose` is visible here, being inside `crate::support::backend`; the `ct_boundary` test forbids
+//! modules can read a raw witness word. (`expose` is visible here, being inside `crate::backend`; the `ct_boundary` test forbids
 //! it in this file.) This file decides only where data lives (the heap, for one step) and how much
 //! of it the machine allows.
 //!
@@ -51,7 +51,7 @@ use super::{
 };
 use crate::folding::{self, LaneTables};
 use crate::support::par;
-use crate::support::commitment;
+use crate::folding::commitment;
 
 /// `commit A w` computed as `A(w + r) − A·r`, for an `r` derived with DR-011's key layout from a
 /// fresh secret seed. Every product then has a uniformly random secret operand whatever `w` is:
@@ -401,6 +401,18 @@ pub(crate) fn chunks<T: Send>(threads: usize, out: &mut [T], work: impl Fn(usize
     par::chunks(threads, out, |first, piece| with_dit(|| work(first, piece)));
 }
 
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+fn expand_digits(digits: &[i8]) -> Witness {
+    use rayon::prelude::*;
+    let entries = crate::support::par::on_large_stacks(|| {
+        digits
+            .par_chunks_exact(pgl_arith::D)
+            .map(|ring| Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
+            .collect()
+    });
+    SecretVec::from_secrets(entries)
+}
+
 /// The CPU reference backend, with a memory budget in bytes and a number of threads.
 #[derive(Clone, Copy, Debug)]
 pub struct Cpu {
@@ -509,7 +521,7 @@ impl Cpu {
         if let Some(rows) = gpu.digits(key, &seeds, digits, fixed)? {
             return Ok(rows);
         }
-        let full: Vec<_> = digits.iter().map(|slice| crate::folding::LaneFresh::expand_digits(slice)).collect();
+        let full: Vec<_> = digits.iter().map(|slice| expand_digits(slice)).collect();
         self.commit_batch(None, key, &full.iter().collect::<Vec<_>>())
     }
 

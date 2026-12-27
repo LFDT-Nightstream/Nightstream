@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use pgl_arith::E;
 
 use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
-use crate::support::backend::{RangeProduct, Secret, SecretVec};
+use crate::backend::{RangeProduct, Secret, SecretVec};
 use crate::folding::claims::merged::prover::{Power, f_at, kept};
 use crate::support::sumcheck::{eq_prefix, fold_table};
 
@@ -549,7 +549,7 @@ impl ExtPhase {
             mat_tasks
                 .into_par_iter()
                 .map(|(run_idx, ci, out_len, live, left, right)| {
-                    crate::support::backend::with_dit(|| {
+                    crate::backend::with_dit(|| {
                         let out_all_bool = live == out_len && left.all_bool && right.as_ref().is_none_or(|ri| ri.all_bool);
                         let out_has_s = left.has_s || right.as_ref().is_some_and(|ri| ri.has_s);
                         let s_count = left.mats.len();
@@ -666,7 +666,7 @@ impl ExtPhase {
                 z_tasks
                     .into_par_iter()
                     .map(|(run_idx, setup_idx, ci, out_len, mut left, mut right)| {
-                        crate::support::backend::with_dit(|| {
+                        crate::backend::with_dit(|| {
                             let mut dst = SecretVec::<E>::zeros(out_len);
                             if let Some(l) = left.take() {
                                 for y in 0..l.len() / 2 {

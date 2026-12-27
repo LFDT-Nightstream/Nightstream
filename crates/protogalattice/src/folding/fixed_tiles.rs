@@ -1,5 +1,5 @@
 use super::LaneSetup;
-use crate::support::backend::SecretVec;
+use crate::backend::SecretVec;
 use alloc::{vec, vec::Vec};
 use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
 use pgl_arith::{D, Fq, Rq};

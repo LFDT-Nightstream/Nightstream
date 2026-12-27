@@ -73,7 +73,7 @@ use alloc::vec::Vec;
 use pgl_arith::{D, E, Fq, Rq};
 
 use crate::folding::{LaneAccInstance, LaneSetup};
-use crate::support::commitment::KeySource;
+use crate::folding::commitment::KeySource;
 use crate::support::sumcheck::eq_at;
 use key::{KAPPA, LANE_VARS, V1_BLOCKS};
 use layout::{LOOKUPS, Layout};
@@ -379,8 +379,8 @@ pub(crate) fn place_direct_fresh_runs(direct_cols: &[usize], key_blocks: usize) 
 /// instance's witness `w₁` and its sum-check's prover.
 #[cfg(all(test, feature = "prover"))]
 pub(crate) struct RunWitness<'a> {
-    pub(crate) running: Option<(&'a dyn crate::support::backend::ResidentWitness, &'a [crate::support::backend::Secret<Rq>])>,
-    pub(crate) instance: crate::folding::LaneFresh<'a>,
+    pub(crate) running: Option<(&'a dyn crate::backend::ResidentWitness, &'a [crate::backend::Secret<Rq>])>,
+    pub(crate) instance: crate::prover::LaneFresh<'a>,
 }
 
 /// The argument for `runs` with the prover's witnesses of each.
@@ -391,10 +391,10 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
     }
     if all_fresh(runs) {
         let layout = layout_fresh(runs, key.verification_key().blocks())?;
-        let instances: Vec<crate::folding::sumcheck::direct::DirectFresh<'_>> = runs
+        let instances: Vec<crate::prover::direct::DirectFresh<'_>> = runs
             .iter()
             .zip(witnesses)
-            .map(|(run, w)| crate::folding::sumcheck::direct::DirectFresh::new(run.setup(), w.instance.into_assignment()))
+            .map(|(run, w)| crate::prover::direct::DirectFresh::new(run.setup(), w.instance.into_assignment()))
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
         let sources: Vec<prover::Source<'_>> = instances.iter().map(|i| prover::Source::Field(i.z_priv())).collect();

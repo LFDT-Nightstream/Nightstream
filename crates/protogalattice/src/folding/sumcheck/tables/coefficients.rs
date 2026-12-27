@@ -20,7 +20,7 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Ring, Rq};
 
 use super::positions::Positions;
 use super::Slots;
-use crate::support::backend::{Secret, SecretVec, chunks, split};
+use crate::backend::{Secret, SecretVec, chunks, split};
 use crate::folding::claims::merged::prover::{Power, add, entry, extend, f_at, fill, halve, kept, range_front, range_lines};
 use crate::support::sumcheck::fold_table;
 
@@ -99,7 +99,7 @@ impl CompactDigits {
         let known = if known_endpoints { 2 } else { 0 };
         chunks(threads, &mut tasks, |first, tasks| {
             for (task, (cells, out)) in (first..).zip(tasks) {
-                let mut sums = [crate::support::backend::RangeProduct::default(); 32];
+                let mut sums = [crate::backend::RangeProduct::default(); 32];
                 for (stripe, storage) in cells.chunks_mut(Self::STRIPE).enumerate() {
                     let first_row = task * rows_per_task + stripe * Self::STRIPE_ROWS;
                     for row in 0..storage.len() / (D / 4) {
@@ -196,7 +196,7 @@ impl Coefficients<'_> {
         let known = points.min(if factored { 4 } else { 2 * self.b + 1 });
         let lines = range_lines(if factored { &constant_lines } else { &self.eq_lo }, &self.lo_eq, self.lo_bits, known, self.b);
         let digit_lines = if factored && !self.signed.is_empty() && self.range_cache.is_none() {
-            crate::support::backend::DigitLines::prepare(&lines)
+            crate::backend::DigitLines::prepare(&lines)
         } else {
             None
         };

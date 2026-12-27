@@ -1,7 +1,7 @@
 //! The masked-commitment kernels of a build without Metal, which never open.
 
 use super::{SecretVec, Witness};
-use crate::support::commitment::CommitKey;
+use crate::folding::commitment::CommitKey;
 use alloc::{string::String, vec::Vec};
 use pgl_arith::Rq;
 

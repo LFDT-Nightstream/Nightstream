@@ -8,12 +8,13 @@ use pgl_arith::{E, Fq, Rq};
 
 use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs_on};
 use crate::tests::compress::{assert_finishes, small_key};
-use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
+use crate::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
 use crate::ccs::{Ccs, Cell, row};
 use crate::compress::key::SEED;
 use crate::compress::{self, CompressError, ProverKey, Run, RunWitness, layout as layout_of};
-use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout};
-use crate::support::commitment::KeySpec;
+use crate::folding::{LaneAccInstance, LaneSetup, Layout as LaneLayout};
+use crate::prover::LaneFresh;
+use crate::folding::commitment::KeySpec;
 use crate::ccs::shape::Profile;
 
 /// The same runs give the same proof, so the vectors of `vectors/compressed/` regenerate unchanged.
@@ -131,7 +132,7 @@ fn deferred_key_checks_the_polynomial_before_general_opening() {
     assert!(shared.words.get().is_some());
 
     let (corrupt, shared) = ProverKey::deferred_pinned(&SEED, blocks).unwrap();
-    let mut words = crate::support::commitment::key_words(&SEED, blocks);
+    let mut words = crate::folding::commitment::key_words(&SEED, blocks);
     words[0] ^= 1;
     assert!(shared.words.set(alloc::sync::Arc::new(words)).is_ok());
     assert!(matches!(prove_runs(&corrupt, &runs, &[0, 1]), Err(CompressError::Key(_))));
@@ -142,7 +143,7 @@ fn deferred_key_checks_the_polynomial_before_general_opening() {
 #[test]
 fn factored_direct_rounds_match_linear_and_quadratic_ccs() {
     use crate::ccs::Term;
-    use crate::folding::sumcheck::direct::DirectFresh;
+    use crate::prover::direct::DirectFresh;
     use crate::support::sumcheck::{eq_at, eq_val, eval};
     let half = E::from_base(Fq::reduce(2).inv());
     let u = E { re: Fq::ZERO, im: Fq::ONE };
@@ -285,9 +286,9 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
     let mut bad_z = z;
     bad_z[9] = Fq::reduce(2);
     let bad_z_sec: Assignment = bad_z.iter().copied().map(Secret::new).collect();
-    let bad_df = crate::folding::sumcheck::direct::DirectFresh::new(&setup, bad_z_sec).expect("direct fresh");
+    let bad_df = crate::prover::direct::DirectFresh::new(&setup, bad_z_sec).expect("direct fresh");
     let alpha: Vec<E> = (0..setup.direct_fresh_rounds()).map(|i| E { re: Fq::reduce(13 + i as u64), im: Fq::reduce(29 + 3 * i as u64) }).collect();
-    let bad_res = crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&[&bad_df], &alpha, E { re: Fq::reduce(7), im: Fq::reduce(11) }, E::ONE, &mut |_, _| E::ONE);
+    let bad_res = crate::prover::direct::DirectFresh::batched_sumcheck(&[&bad_df], &alpha, E { re: Fq::reduce(7), im: Fq::reduce(11) }, E::ONE, &mut |_, _| E::ONE);
     assert!(bad_res.is_err(), "out-of-range lane column must fail direct fresh sum-check");
 
     let toy = &f.toys[3];
@@ -310,7 +311,8 @@ fn reference_direct_fresh_sumcheck(
     beta: E,
     challenges: &[E],
 ) -> (Vec<Vec<E>>, Vec<Vec<E>>) {
-    use crate::support::sumcheck::{Interp, eq_table, fold_table};
+    use crate::prover::rounds::Interp;
+    use crate::support::sumcheck::{eq_table, fold_table};
 
     let rounds = alpha.len();
     let n = 1usize << rounds;
@@ -459,8 +461,8 @@ fn reference_direct_fresh_sumcheck(
 fn direct_fresh_differential_power_rows_chunks_and_lanes() {
     use crate::ccs::row;
     use crate::folding::Span;
-    use crate::folding::sumcheck::direct::DirectFresh;
-    use crate::support::backend::{Reason, SecretVec};
+    use crate::prover::direct::DirectFresh;
+    use crate::backend::{Reason, SecretVec};
 
     const BASE_CHUNK: usize = 2048;
     let build = |seed: u64| {
@@ -602,8 +604,8 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
 fn direct_fresh_differential_generic_gate_fallback() {
     use crate::ccs::Term;
     use crate::folding::Span;
-    use crate::folding::sumcheck::direct::DirectFresh;
-    use crate::support::backend::{Reason, SecretVec};
+    use crate::prover::direct::DirectFresh;
+    use crate::backend::{Reason, SecretVec};
 
     // Custom cubic gate `M_0 * M_1 * M_2 - M_3 = 0` (`use_power_rows = false`) across 4096 rows
     // (2 base chunks -> sparse ext rounds -> flat ext rounds) exercising all three zeroized

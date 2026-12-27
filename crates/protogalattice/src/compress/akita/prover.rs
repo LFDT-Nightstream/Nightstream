@@ -23,7 +23,7 @@ use crate::support::par::on_large_stacks;
 mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use crate::compress::CompressError;
-use crate::support::backend::MaskedCommitter;
+use crate::backend::MaskedCommitter;
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];

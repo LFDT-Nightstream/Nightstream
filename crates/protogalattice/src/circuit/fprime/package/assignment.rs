@@ -5,7 +5,7 @@ use subtle::Choice;
 
 use super::rows::visit_rows;
 use crate::ccs::Cell;
-use crate::support::backend::Secret;
+use crate::backend::Secret;
 
 pub(crate) fn check_application_rows(
     matrices: &[Vec<Cell>],
@@ -14,7 +14,7 @@ pub(crate) fn check_application_rows(
     rows: usize,
     workers: usize,
 ) -> Secret<Choice> {
-    crate::support::backend::split(
+    crate::backend::split(
         workers,
         rows,
         || Secret::new(Choice::from(1)),
@@ -26,7 +26,7 @@ pub(crate) fn check_application_rows(
                     &matrix[bounds(range.start)..bounds(range.end)]
                 })
                 .collect();
-            let mut residual = crate::support::backend::ResidualBits::default();
+            let mut residual = crate::backend::ResidualBits::default();
             visit_rows(
                 terms,
                 assignment,

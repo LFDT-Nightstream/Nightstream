@@ -28,7 +28,7 @@ use pgl_hash::pattern::tag;
 use pgl_hash::shake::shake128;
 use pgl_hash::{Hash, Record, Role};
 
-use crate::ccs::Ccs;
+use crate::ccs::{Ccs, CcsSummary};
 #[cfg(all(feature = "prover", feature = "compress"))]
 use crate::support::par::run_without_stealing;
 use crate::folding::Layout;
@@ -42,6 +42,16 @@ pub(crate) const PP_DOMAIN: &str = "ProtogaLattice/v1/pp/poseidon2";
 /// be the wrong length.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PpDigest([Fq; 4]);
+
+/// The summary of `ccs` with its rows padded to the `64 m` lanes of `m` elements
+/// (`FqCCS.padRows`), and the shape of DR-030's step on it under `profile`. A CCS of more rows than
+/// lanes is `SetupError::Layout`.
+pub(crate) fn lane_shape(ccs: &Ccs, m: usize, profile: &Profile) -> Result<(CcsSummary, StepShape), SetupError> {
+    let lanes = m.checked_mul(D).ok_or(SetupError::Layout)?;
+    let summary = ccs.summary().clone().pad_rows(lanes).map_err(|_| SetupError::Layout)?;
+    let shape = StepShape::new(&summary, profile)?;
+    Ok((summary, shape))
+}
 
 impl PpDigest {
     pub fn from_words(words: [Fq; 4]) -> PpDigest {
@@ -57,7 +67,7 @@ impl PpDigest {
     /// [`LaneSetup::new`](crate::LaneSetup::new) computes it: what a light client recomputes to
     /// check a published digest.
     pub fn derive_lane(ccs: &Ccs, layout: &Layout, profile: &Profile, seed: &[u8; 32]) -> Result<PpDigest, SetupError> {
-        let (_, shape) = crate::folding::lane_shape(ccs, layout.m(), profile)?;
+        let (_, shape) = lane_shape(ccs, layout.m(), profile)?;
         Ok(pp_digest(&shape, seed, ccs, &layout.words()))
     }
 }
@@ -482,7 +492,7 @@ pub(crate) fn keep_words(words: &[u64], out: &mut Rq) {
 /// the IVC verifier's opening of the final proof's witness. The columns are split over every core
 /// when `std` is on. A seeded key is derived as it is read, one entry at a time, never
 /// materialized. `w(j)` is the witness's entry `j`, read once. Each piece of columns a thread
-/// takes is summed unreduced and reduced once at its end, as `support::backend::cpu::commit_blinded` does
+/// takes is summed unreduced and reduced once at its end, as `backend::cpu::commit_blinded` does
 /// for the prover's secret witnesses (`Products`), within its `2^49` columns.
 ///
 /// A column whose entry is zero adds nothing and is passed over, its key elements never derived.

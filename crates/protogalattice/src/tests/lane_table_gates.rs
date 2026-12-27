@@ -1,5 +1,5 @@
 use super::*;
-use crate::support::backend::Reason;
+use crate::backend::Reason;
 use crate::support::sumcheck::eq_table;
 
 fn word(i: usize) -> E {
@@ -225,7 +225,7 @@ fn word_split_matches_scalar_ternary_range_messages() {
     let first = range_lines(&eq, &[E::ONE], LOG_SLOTS, 4, 2);
     let second = range_lines(&eq[..D / 2], &[E::ONE - r, r], LOG_SLOTS - 1, 5, 2);
     for (original, n) in [(first, 4), (second, 5)] {
-        let packed = crate::support::backend::DigitLines::prepare(&original).unwrap();
+        let packed = crate::backend::DigitLines::prepare(&original).unwrap();
         for i in 0..64 {
             let digits = core::array::from_fn(|j| match i {
                 0 => 0,

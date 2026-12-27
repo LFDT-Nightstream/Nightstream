@@ -21,7 +21,7 @@
 //! | `folding::setup` | [`LaneSetup`]: the key, the layout, the cells by column and by row, the commitment key, the pp digest | `FqCCS.padRows`, `pp_laneFprimeIVC` |
 //! | `folding::claims::prover` | the encoding, the claims of secret witnesses by element and the twisted reads (`prover`) | `encodeLaneC`, `laneValC`, `laneVTab`, `kCoeffLC_eq_twRead`, `ctAtC_mul_eq_sum` |
 //! | `folding::sumcheck::tables` | the merged sum-check's tables by ring element (`prover`) | `laneScC`, `laneTabs`, `laneTExpr` |
-//! | `folding::prove` | the honest prover, the run's state and the final check through a backend (`prover`) | `laneFsProof`, `laneFsProve`, `laneHonestClaimsC`, `laneHonestStep`, `laneDecide` |
+//! | `prover::step` | the honest prover, the run's state and the final check through a backend (`prover`) | `laneFsProof`, `laneFsProve`, `laneHonestClaimsC`, `laneHonestStep`, `laneDecide` |
 //!
 //! **What it keeps of DR-027's step**: the statement and the rounds (`crate::folding::transcript::rounds`, at
 //! `kl = kh`), the schedule after them and its trace, the proof's encoding and decoding, the stack
@@ -45,10 +45,9 @@
 
 mod accumulator;
 pub(crate) mod claims;
+pub(crate) mod commitment;
 mod compact;
 mod decide;
-#[cfg(feature = "prover")]
-mod prove;
 mod setup;
 pub(crate) mod sumcheck;
 pub(crate) mod transcript;
@@ -61,19 +60,14 @@ pub use claims::prover::SparseColumnWeights;
 pub use claims::layout::{Layout, LayoutError, Span};
 pub use setup::LaneSetup;
 pub use verify::verify_lane;
-#[cfg(feature = "prover")]
-pub use prove::{LaneRunState, decide_lane, prove_lane};
 
-// The IVC's final check (`crate::lifecycle`) and the pp digest's shape.
-pub(crate) use {decide::lane_decide, setup::lane_shape};
+pub(crate) use decide::lane_decide;
+#[cfg(any(feature = "prover", test))]
+pub(crate) use {decide::equation, verify::verify_traced};
 // The compression's named values and its check (`crate::compress::claim`).
 #[cfg(feature = "compress")]
 pub(crate) use decide::equation_of;
-// A run's last fresh instance and its sum-check, which the compression proves (`crate::compress`).
-#[cfg(all(feature = "compress", feature = "prover"))]
-pub(crate) use prove::LaneFresh;
-
-// The prover's kernels (`support::backend::cpu`).
+// The prover's kernels (`backend::cpu`).
 #[cfg(feature = "prover")]
 pub(crate) use {
     claims::prover::{encode, pub_z, secret_claims},
@@ -86,13 +80,13 @@ pub(crate) use claims::twist::Multiplier;
 // What the tests read beyond the API.
 #[cfg(test)]
 pub(crate) use {
-    decide::{claims, column_value, equation},
+    decide::{claims, column_value},
     claims::reads::{Readings, linear, stack},
     transcript::schedule::{StackTrace, pattern_of, reading_count, record_step},
-    verify::{check_and_fold, checks, transcript, verify_traced},
+    verify::{check_and_fold, checks, transcript},
 };
 #[cfg(all(test, feature = "prover"))]
-pub(crate) use {claims::prover::twisted_reads, prove::prove_on};
+pub(crate) use claims::prover::twisted_reads;
 
 use alloc::vec::Vec;
 
@@ -100,7 +94,7 @@ use pgl_arith::{Fq, codec};
 
 use crate::folding::transcript::bundle::{Body, Commitment};
 use crate::ccs::CcsSummary;
-use crate::support::commitment::PpDigest;
+use crate::folding::commitment::PpDigest;
 use crate::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 

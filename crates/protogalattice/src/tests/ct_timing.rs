@@ -37,10 +37,10 @@ use std::println;
 
 use pgl_arith::{D, E, Fq, Rq};
 
-use crate::support::backend::{Scaled, Secret, commit_blinded, with_dit};
+use crate::backend::{Scaled, Secret, commit_blinded, with_dit};
 use crate::ccs::{Cell, Columns};
 use crate::folding::{Layout, Owners, encode, twisted_reads};
-use crate::support::commitment::{CommitKey, KeySource};
+use crate::folding::commitment::{CommitKey, KeySource};
 use crate::ccs::shape::Profile;
 
 const KAPPA: usize = Profile::V1.kappa as usize;

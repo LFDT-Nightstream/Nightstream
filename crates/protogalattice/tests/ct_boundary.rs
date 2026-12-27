@@ -1,7 +1,7 @@
 //! The constant-time boundary as a failing test, keyed to `Reason`.
 //!
 //! `Secret<T>` makes variable-time code unreachable from secret data except through `declassify`
-//! (crate-private, naming a `Reason`) and `expose` (visible only in `crate::support::backend`). This test
+//! (crate-private, naming a `Reason`) and `expose` (visible only in `crate::backend`). This test
 //! reads the crate's sources and fails if either appears anywhere but the reviewed sites below, if a
 //! `Reason` variant has no reviewed site, or if `bool::from` turns a `Choice` into a branchable
 //! bool outside the verdicts. A new crossing therefore needs an edit here, in review.
@@ -18,35 +18,35 @@ use std::path::{Path, PathBuf};
 /// cross there (`claim::at_zero`), and its witnesses, `U_n`'s and the last fresh instance's, cross
 /// as it writes them into `W` for Akita (`prover::commit`). The fresh commitment, the public
 /// state, a run's witness written out for storage, and a run's witness moved into an IVC's final
-/// proof, which v1 reveals (DR-002), cross in `support/prover.rs` (`LaneRunState::into_rings`). The IVC crosses at the application's next state, in the block's
+/// proof, which v1 reveals (DR-002), cross in `prover/mod.rs` (`LaneRunState::into_rings`). The IVC crosses at the application's next state, in the block's
 /// run. Each kind of application block reveals one bit, whether its rows hold.
 const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Claims", "compress/claim.rs", "at_zero"),
-    ("Claims", "folding/prove.rs", "prove_on"),
-    ("Claims", "folding/prove.rs", "prove_on"),
-    ("Commitment", "support/prover.rs", "commitment"),
+    ("Claims", "prover/step.rs", "prove_on"),
+    ("Claims", "prover/step.rs", "prove_on"),
+    ("Commitment", "prover/mod.rs", "commitment"),
     ("Export", "compress/prover.rs", "commit"),
     ("Export", "folding/claims/prover.rs", "encode_signed"),
-    ("Export", "folding/prove.rs", "move_ternary_digits"),
+    ("Export", "prover/step.rs", "move_ternary_digits"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
-    ("Export", "support/prover.rs", "export_witness"),
-    ("Export", "support/prover.rs", "into_rings"),
+    ("Export", "prover/mod.rs", "export_witness"),
+    ("Export", "prover/mod.rs", "into_rings"),
     ("NextState", "lifecycle/run.rs", "run_block"),
-    ("PublicState", "support/prover.rs", "public_columns"),
-    ("RoundMessage", "folding/sumcheck/direct/prover/mod.rs", "batched_sumcheck"),
-    ("RoundMessage", "support/sumcheck.rs", "coefficients"),
+    ("PublicState", "prover/mod.rs", "public_columns"),
+    ("RoundMessage", "prover/direct/mod.rs", "batched_sumcheck"),
+    ("RoundMessage", "prover/rounds.rs", "coefficients"),
     ("Satisfied", "circuit/builder.rs", "execute"),
-    ("Verdict", "support/backend/secret.rs", "verdict"),
+    ("Verdict", "backend/secret.rs", "verdict"),
 ];
 
 /// Every `.expose()` call: the device-upload staging points of the backend SPI, `Upload::stage` and
 /// `LaneInputs::stage_assignment`.
-const EXPOSE: &[(&str, &str)] = &[("support/backend/mod.rs", "stage"), ("support/backend/mod.rs", "stage_assignment")];
+const EXPOSE: &[(&str, &str)] = &[("backend/mod.rs", "stage"), ("backend/mod.rs", "stage_assignment")];
 
 /// Every `bool::from(` call: the one-bit verdicts, the final check's and each application's
 /// `execute`'s.
-const BOOL_FROM: &[(&str, &str)] = &[("support/backend/secret.rs", "verdict"), ("circuit/builder.rs", "execute")];
+const BOOL_FROM: &[(&str, &str)] = &[("backend/secret.rs", "verdict"), ("circuit/builder.rs", "execute")];
 
 fn src() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
@@ -126,7 +126,7 @@ fn declassify_only_at_reviewed_sites() {
 
 #[test]
 fn every_reason_has_a_reviewed_site() {
-    let text = fs::read_to_string(src().join("support/backend/secret.rs")).unwrap();
+    let text = fs::read_to_string(src().join("backend/secret.rs")).unwrap();
     let body = &text[text.find("pub(crate) enum Reason {").expect("the Reason enum")..];
     let body = &body[..body.find("\n}").unwrap()];
     let variants: Vec<&str> = body
@@ -149,7 +149,7 @@ fn expose_only_where_a_device_upload_is_staged() {
     let found: Vec<(String, String)> = sites(".expose()").into_iter().map(|(file, f, _)| (file, f)).collect();
     let mut allowed: Vec<(String, String)> = EXPOSE.iter().map(|(f, n)| (f.to_string(), n.to_string())).collect();
     allowed.sort();
-    assert_eq!(found, allowed, "expose call sites changed (never in support/backend/cpu.rs or protocol code)");
+    assert_eq!(found, allowed, "expose call sites changed (never in backend/cpu.rs or protocol code)");
 }
 
 #[test]

@@ -1,5 +1,5 @@
 use super::*;
-use crate::support::backend::Reason;
+use crate::backend::Reason;
 
 #[test]
 fn signed_encoding_matches_ring_encoding_across_tiles_and_overflows() {

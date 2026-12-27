@@ -33,7 +33,7 @@ use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly};
 use crate::circuit::builder::StepCircuit;
 use crate::ccs::{Ccs, Cell, CcsSummary, Term, row};
 use crate::folding::{LaneAccInstance, LaneGenerators};
-use crate::support::commitment::PpDigest;
+use crate::folding::commitment::PpDigest;
 use crate::ccs::shape::{Profile, StepShape};
 
 /// `block` attached to `package` on v1's reference layout, every own column a field value on 41

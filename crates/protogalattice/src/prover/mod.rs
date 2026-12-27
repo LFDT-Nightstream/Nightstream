@@ -1,16 +1,27 @@
 //! # What every step prover shares (`Implementation/CCS/Computation/Field.lean`'s `pubOf`)
 //!
 //! [`ProveError`], the assignment padded to the shape with its public state, the fresh commitment
-//! made public, and a run's witness written out, with which `folding::prove` opens and keeps a step. The crossings here are `Reason::PublicState`, the
+//! made public, and a run's witness written out, with which `prover::step` opens and keeps a step. The crossings here are `Reason::PublicState`, the
 //! assignment's columns `1..=2w`, `Reason::Commitment`, `A·w₁`, and `Reason::Export` twice, the
 //! run's witness for storage and for an IVC's final proof (`tests/ct_boundary.rs`).
+
+#[cfg(feature = "compress")]
+pub(crate) mod direct;
+pub(crate) mod rounds;
+mod step;
+
+#[cfg(feature = "compress")]
+pub(crate) use step::LaneFresh;
+#[cfg(test)]
+pub(crate) use step::prove_on;
+pub use step::{LaneRunState, decide_lane, prove_lane};
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use pgl_arith::{Fq, Rq, codec};
 
-use crate::support::backend::{Assignment, BackendError, Reason, ResidentWitness, Secret, SecretVec};
+use crate::backend::{Assignment, BackendError, Reason, ResidentWitness, Secret, SecretVec};
 use crate::folding::transcript::bundle::{Commitment, Reject};
 use crate::folding::LaneKey;
 use crate::ccs::shape::StepShape;

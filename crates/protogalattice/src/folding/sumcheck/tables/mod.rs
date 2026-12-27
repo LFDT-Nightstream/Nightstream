@@ -33,7 +33,7 @@ use coefficients::Coefficients;
 use positions::Positions;
 use crate::folding::claims::prover::{row_reads, twisted_reads};
 use crate::folding::claims::layout::{Layout, Owners};
-use crate::support::backend::{Secret, SecretVec, chunks, split};
+use crate::backend::{Secret, SecretVec, chunks, split};
 use crate::ccs::{Cell, Columns, Rows, Term};
 use crate::folding::claims::merged::prover::{Power, add, k_table};
 use crate::folding::Multiplier;

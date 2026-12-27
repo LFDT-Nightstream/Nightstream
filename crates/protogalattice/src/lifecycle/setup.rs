@@ -17,7 +17,7 @@ use pgl_hash::{Hash, Record, Role};
 
 use crate::circuit::fprime::assembly::LaneAssembly;
 use crate::folding::{LaneAccumulator, LaneKey, LaneProtocol, LaneSetup};
-use crate::support::commitment::KeySpec;
+use crate::folding::commitment::KeySpec;
 
 /// DR-018's domain of the state hash.
 pub(crate) const IVC_DOMAIN: &str = "ProtogaLattice/v1/ivc/poseidon2";

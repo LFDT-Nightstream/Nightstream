@@ -442,17 +442,17 @@ theorem v1RDirectCloseAccSetupTen : V1RDirectCloseAccSetupTen := fun _ _ =>
   rDirectCloseAccSetup_of 10 ten_children _ _ _
 
 /-- **The type of setups of the game with drawn positions has a member at the deployed seeded
-instance on Poseidon2 that opens to every statement and first table**, with the sizes that
-`V1RDirectCloseCoin` asks: for the deployed scheme and deciders of a seed, with 9 children, a
-setup on `Duplex.poseidonZ` with two coordinates, 45 for a batch's rounds, degree and members
-together, 14 for lanes, named values and 2, a main table of `2^29` cells and lossless
-encodings, that opens to every statement and first table: with no accumulator, with one of
-either kind, and with both.
+instance on Poseidon2 that opens to every statement and first table, a statement with no
+binding content**, since a member whose main message type is empty has every property asked
+here and binds nothing: `binds`, `bundle_end` and `Lossless` quantify over main messages.
 
-The statement has no binding content. `binds`, `bundle_end` and `Lossless` quantify over main
-messages, so a member whose main message type is empty has every property asked here and binds
-nothing. The proof's witness is `rAccSetup` with both kinds hosted, and the statements on that
-named setup are `V1RDirectCloseAccSetup`, `rAccSetup_shape` and `rAccSetup_opens`. -/
+The properties asked, for the deployed scheme and deciders of a seed, with 9 children, of a
+setup on `Duplex.poseidonZ`: two coordinates, 45 for a batch's rounds, degree and members
+together, 14 for lanes, named values and 2, a main table of `2^29` cells, lossless encodings,
+and an opening to every statement and first table, with no accumulator, with one of either
+kind, and with both. The proof's witness is `rAccSetup` with both kinds hosted, and the
+statements on that named setup are `V1RDirectCloseAccSetup`, `rAccSetup_shape` and
+`rAccSetup_opens`. -/
 def V1RDirectCloseAccSetupExists : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (seed : List UInt8),
@@ -475,9 +475,10 @@ theorem v1RDirectCloseAccSetupExists : V1RDirectCloseAccSetupExists :=
         (rCertTags (rWords base seed)) _ lays words (rWords base seed) bothAccumulatorsShape o
         fun kind above => absurd (kindIndex_lt_two kind) (not_lt.mpr above)⟩
 
-/-- **The same for the light kind's accumulator alone**: a setup with those sizes that opens to
-every statement and first table with no accumulator of the refresh kind. As
-`V1RDirectCloseAccSetupExists`, it has no binding content. -/
+/-- **The same for the light kind's accumulator alone, with no binding content either**: the
+type of setups has a member with those sizes that opens to every statement and first table
+with no accumulator of the refresh kind, and a member with an empty main message type has
+those properties as well. -/
 def V1RDirectCloseAccSetupExistsOne : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (seed : List UInt8),

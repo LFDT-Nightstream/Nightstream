@@ -692,6 +692,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseCoin
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.restores_anchored
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.restores_le_add
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.anchored_extraction_share_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.anchored_extraction_knowledge
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.extraction_at
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.composed_extraction
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_composed_knowledge

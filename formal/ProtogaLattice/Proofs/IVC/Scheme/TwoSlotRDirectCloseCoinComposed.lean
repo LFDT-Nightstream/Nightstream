@@ -25,6 +25,8 @@ positions (`Proofs.IVC.Scheme.DirectCloseCoin`) extracts from such a transcript.
 * `anchored_extraction_share_le`: **the extraction half.** Over a uniform permutation, with no
   setup and no game, any experiment has `AnchoredExtractionFails` with probability at most
   `δ`.
+* `anchored_extraction_knowledge`: the same with `δ` the `coinError` of
+  `coinClose_knowledgeSound_trace`.
 * `DirectCloseCoin.extraction_at`: **the game half, on one permutation.** A run with legal
   positions has `CoinExtractionFails` with probability at most `queries · ε` plus that of
   `AnchoredExtractionFails`.
@@ -399,6 +401,45 @@ theorem composed_extraction {lay : ∀ kind, R.Layout kind}
     (add_le_add_right (anchored_extraction_share_le bound ideal res claimOf I hI) _)
 
 end DirectCloseCoin
+
+section AnchoredKnowledge
+
+variable {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+  {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+  {roots : Finset (Fin cp → ZMod q)}
+
+/-- **The extraction half with the error of the ideal direct close, over a uniform
+permutation.** Every experiment of at most `n` forward and backward queries to a uniform
+permutation has `AnchoredExtractionFails`, over the permutation and the coins, with
+probability at most `coinError` at `n + coinCloseCalls rt bound` queries. No setup and no game
+is in the statement. The hypotheses are those of `coinClose_knowledgeSound_trace`, and the
+permutation is uniform (the ideal-permutation model, ePrint 2025/536). -/
+theorem anchored_extraction_knowledge {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (haa : ∀ kind, (R.steps kind).acc.arity * (R.steps kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (bound : CircuitKind → ℕ) {n : ℕ}
+    (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    (claimOf : Y → R.DirectCloseIdealClaim Ds)
+    (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
+    (hI : I.QueryBound n) :
+    share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I
+        (R.AnchoredExtractionFails lay C₀ ec bound res claimOf) ≤
+      coinError R.steps rt roots err bound (n + coinCloseCalls R.steps Ds rt bound) :=
+  anchored_extraction_share_le bound
+    (fun _ hA => R.coinClose_knowledgeSound_trace sound ranged hsys hcap hq hstep hfl hfn hal
+      han hfr had har haa hr hw hmid hA bound) res claimOf I hI
+
+end AnchoredKnowledge
 
 section Knowledge
 

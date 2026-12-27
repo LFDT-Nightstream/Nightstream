@@ -310,9 +310,8 @@ theorem direct_close_coin_anchored_extraction {lay : ∀ kind, R.Layout kind}
     share (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ) I
         (R.AnchoredExtractionFails lay C₀ ec bound res claimOf) ≤
       coinError R.steps rt roots err bound (n + coinCloseCalls R.steps Ds rt bound) :=
-  anchored_extraction_share_le bound
-    (fun _ hA => R.coinClose_knowledgeSound_trace sound ranged hsys hcap hq hstep hfl hfn hal
-      han hfr had har haa hr hw hmid hA bound) res claimOf I hI
+  anchored_extraction_knowledge sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa
+    hr hw hmid bound res claimOf I hI
 
 end Composed
 

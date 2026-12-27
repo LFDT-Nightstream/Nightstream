@@ -8,16 +8,17 @@ import ProtogaLattice.Proofs.Transcript.Duplex.CompileTarget
 Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1.
 
 Chiesa and Orrù, "A Fiat-Shamir Transformation From Duplex Sponges" (ePrint 2025/536),
-Theorem 5.1: the soundness error of the compiled argument against an adversary of `Q`
+Theorem 6.1: the soundness error of the compiled argument against an adversary of `Q`
 permutation queries is at most the state-restoration soundness error of the interactive argument
 and a term for the collisions of the sponge. This module proves that statement for a
 `Compression.Game` compiled as in `Spec.Transcript.Duplex.GameCompile`, as a count of
 permutations.
 
-* `Game.compiled_le_restore`: for a game with a spaced codec, the share of the permutations on
-  which a `Q`-query adversary makes the compiled verifier accept with a result in `E` is at most
-  `permSlack` times the probability that one strategy wins the state-restoration experiment of
-  `Q` and the verifier's calls restorations, and the capacity collisions of that many queries.
+* `Game.compiled_le_restoreValue`: for a game with a spaced codec, the share of the permutations
+  on which a `Q`-query adversary makes the compiled verifier accept with a result in `E` is at
+  most `permSlack` times the value of the state-restoration experiment of `Q` and the verifier's
+  calls restorations, and the capacity collisions of that many queries.
+  `Game.compiled_le_restore`: one strategy attains that value.
 * `Game.compiled_le_density`: with `Game.restore_sound`, for a game whose paths off the bad sets
   end in `P` and whose bad sets have density at most `ε`, the share with a result outside `P` is
   at most `permSlack · N · ε` and the collisions.
@@ -114,28 +115,25 @@ theorem simulate_fresh (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) (hr 
       exact pendValue_le_succ g E n x.2 x.1
 
 open Classical in
-/-- **The compile theorem** (Chiesa and Orrù, ePrint 2025/536, Theorem 5.1, for a
+/-- **The compile theorem** (Chiesa and Orrù, ePrint 2025/536, Theorem 6.1, for a
 `Compression.Game`). Let `cod` be a spaced codec of `g`, the rate be positive and `tag` be among
 the roots. For an adversary of at most `Q` permutation queries, with `N = Q + calls g cod r` at
-most `|F|^r` and `2 ≤ |F|^c`, some strategy of the state-restoration experiment of `g` with `N`
-restorations satisfies: the share of the permutations on which the compiled verifier accepts the
-adversary's proof with a result in `E` is at most `permSlack` times the probability that the
-strategy ends on a counted path with a result in `E`, plus the capacity collisions
+most `|F|^r` and `2 ≤ |F|^c`, the share of the permutations on which the compiled verifier accepts
+the adversary's proof with a result in `E` is at most `permSlack` times the value of the
+state-restoration experiment of `g` with `N` restorations, the supremum over its strategies of the
+probability of ending on a counted path with a result in `E`, plus the capacity collisions
 `(N² + #roots · N)/(|F|^c − 1)`. -/
-theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+theorem compiled_le_restoreValue (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
     (hr : 0 < r) (htag : tag ∈ roots) (E : α → Prop)
     {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
     (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
     (hC : 2 ≤ Fintype.card F ^ c) :
-    ∃ st : Strategy (Option α),
-      (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ) /
-          (Fintype.card (Block F r c)).factorial ≤
-        permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
-            prob st (restore g (Q + calls g cod r) []) (fun res => ∃ a, res = some a ∧ E a) +
-          ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
-            (Q + calls g cod r) : ℚ) : ℝ) := by
-  refine ⟨greedy fun res => ∃ a, res = some a ∧ E a, ?_⟩
-  rw [prob_greedy_restore (Codec.finiteRecv g cod) E]
+    (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ) /
+        (Fintype.card (Block F r c)).factorial ≤
+      permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
+          restoreValue g E (Q + calls g cod r) [] +
+        ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
+          (Q + calls g cod r) : ℚ) : ℝ) := by
   generalize hNdef : Q + calls g cod r = N at hN ⊢
   have hB : (A.bind fun proof => compiledVerify g tag cod proof).QueryBound N := by
     rw [← hNdef]
@@ -209,6 +207,25 @@ theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spac
     _ ≤ _ := by
       rw [Nat.cast_add, add_comm]
       exact add_le_add won collisions
+
+open Classical in
+/-- **One strategy attains the bound.** Under the hypotheses of `compiled_le_restoreValue`, some
+strategy of the state-restoration experiment wins with the probability that bounds the share. -/
+theorem compiled_le_restore (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+    (hr : 0 < r) (htag : tag ∈ roots) (E : α → Prop)
+    {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
+    (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
+    (hC : 2 ≤ Fintype.card F ^ c) :
+    ∃ st : Strategy (Option α),
+      (#{σ : Perm (Block F r c) | CompiledFails g tag cod E A σ} : ℝ) /
+          (Fintype.card (Block F r c)).factorial ≤
+        permSlack (Fintype.card (Block F r c)) (Q + calls g cod r) *
+            prob st (restore g (Q + calls g cod r) []) (fun res => ∃ a, res = some a ∧ E a) +
+          ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
+            (Q + calls g cod r) : ℚ) : ℝ) := by
+  refine ⟨greedy fun res => ∃ a, res = some a ∧ E a, ?_⟩
+  rw [prob_greedy_restore (Codec.finiteRecv g cod) E]
+  exact compiled_le_restoreValue g cod spaced hr htag E hA hN hC
 
 open Classical in
 /-- **The counting form** (with `Game.restore_sound`). For a game whose paths off the bad sets end

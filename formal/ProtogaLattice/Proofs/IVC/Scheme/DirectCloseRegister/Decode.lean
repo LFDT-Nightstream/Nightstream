@@ -73,17 +73,18 @@ variable (X h8) in
 def stepCell (kind : CircuitKind) (t : ℕ) (a : Fin (4 + 4)) : ℕ :=
   if h : t < cap then 𝐂.pub kind ⟨t, h⟩ a else 𝐂.lastPub kind a
 
-/-- **The block of slot `t` of a kind**: `2^ℓz` cells from `base`, the light kind's and the
-refresh kind's slots alternating. -/
-def slotBlock (ℓz base : ℕ) (kind : CircuitKind) (t : ℕ) (c : Fin (2 ^ ℓz)) : ℕ :=
-  base + ((2 * t + match kind with
+/-- **The block of slot `t` of a kind**: `2^ℓz` cells from `base`. With `stride = 2` the light
+kind's and the refresh kind's slots alternate. With `stride = 1` the slots of one kind are
+consecutive, for a register in which only the light kind has slots. -/
+def slotBlock (ℓz base stride : ℕ) (kind : CircuitKind) (t : ℕ) (c : Fin (2 ^ ℓz)) : ℕ :=
+  base + ((stride * t + match kind with
     | .light => 0
-    | .refresh => 1) * 2 ^ ℓz + c.val)
+    | .refresh => stride - 1) * 2 ^ ℓz + c.val)
 
 variable (X h8) in
 /-- **What slot `t` of a kind's shared step lane reads.** -/
-def stepRead (base : ℕ) (kind : CircuitKind) : ℕ → Fin (2 ^ ℓz) → Option ℕ :=
-  readAt (4 + 4) (stepGate X h8 Z cap pq kind) (slotBlock ℓz base kind)
+def stepRead (base stride : ℕ) (kind : CircuitKind) : ℕ → Fin (2 ^ ℓz) → Option ℕ :=
+  readAt (4 + 4) (stepGate X h8 Z cap pq kind) (slotBlock ℓz base stride kind)
     (stepCell X h8 Z cap pq kind)
 
 /-! ## The main table that the cells hold -/
@@ -92,34 +93,34 @@ variable (X h8) in
 /-- **A kind's pending steps in the table `W`**: for each place whose bit is `1` on the lane's
 columns `env`, the public input in the place's cells and the witness that the place's slot
 reads. -/
-def registerPending (base : ℕ) (env : Env Q) (W : ℕ → ZMod Q) (kind : CircuitKind) :
+def registerPending (base stride : ℕ) (env : Env Q) (W : ℕ → ZMod Q) (kind : CircuitKind) :
     List ((Fin (4 + 4) → ZMod Q) × (Fin (2 ^ ℓz) → ZMod Q)) :=
   ((List.ofFn fun j : Fin cap => (𝐂.liveAt env kind j,
-    (𝐂.pubAt env kind j, slotWit W (stepRead X h8 Z cap pq base kind) j.val))).filter
+    (𝐂.pubAt env kind j, slotWit W (stepRead X h8 Z cap pq base stride kind) j.val))).filter
       fun place => place.1 = 1).map (·.2)
 
 variable (X h8) in
 /-- **The last step in the table `W`**: the last public input in the cells of the kind that ran
 last, and the witness that the slot `cap` of that kind reads. -/
-def registerLast (base : ℕ) (env : Env Q) (W : ℕ → ZMod Q) :
+def registerLast (base stride : ℕ) (env : Env Q) (W : ℕ → ZMod Q) :
     (Fin (4 + 4) → ZMod Q) × (Fin (2 ^ ℓz) → ZMod Q) :=
   (𝐂.lastPubAt env (kindOf (env 𝐁.w)),
-    slotWit W (stepRead X h8 Z cap pq base (kindOf (env 𝐁.w))) cap)
+    slotWit W (stepRead X h8 Z cap pq base stride (kindOf (env 𝐁.w))) cap)
 
 /-- **The decoded pending steps have the public inputs `pendingAt`.** -/
-theorem map_registerPending (base : ℕ) (env : Env Q) (W : ℕ → ZMod Q) (kind : CircuitKind) :
-    (registerPending X h8 Z cap pq base env W kind).map Prod.fst = 𝐂.pendingAt env kind := by
+theorem map_registerPending (base stride : ℕ) (env : Env Q) (W : ℕ → ZMod Q) (kind : CircuitKind) :
+    (registerPending X h8 Z cap pq base stride env W kind).map Prod.fst = 𝐂.pendingAt env kind := by
   unfold registerPending CloseCells.pendingAt
   rw [List.ofFn_eq_map, List.ofFn_eq_map]
   simp only [List.filter_map, List.map_map]
   rfl
 
 /-- **Each decoded pending step is a place whose bit is `1`.** -/
-theorem mem_registerPending {base : ℕ} {env : Env Q} {W : ℕ → ZMod Q} {kind : CircuitKind}
+theorem mem_registerPending {base stride : ℕ} {env : Env Q} {W : ℕ → ZMod Q} {kind : CircuitKind}
     {e : (Fin (4 + 4) → ZMod Q) × (Fin (2 ^ ℓz) → ZMod Q)}
-    (member : e ∈ registerPending X h8 Z cap pq base env W kind) :
+    (member : e ∈ registerPending X h8 Z cap pq base stride env W kind) :
     ∃ j : Fin cap, 𝐂.liveAt env kind j = 1 ∧
-      e = (𝐂.pubAt env kind j, slotWit W (stepRead X h8 Z cap pq base kind) j.val) := by
+      e = (𝐂.pubAt env kind j, slotWit W (stepRead X h8 Z cap pq base stride kind) j.val) := by
   obtain ⟨place, live, rfl⟩ := List.mem_map.mp member
   obtain ⟨j, rfl⟩ := List.mem_ofFn.mp (List.mem_filter.mp live).1
   exact ⟨j, of_decide_eq_true (List.mem_filter.mp live).2, rfl⟩
@@ -127,13 +128,13 @@ theorem mem_registerPending {base : ℕ} {env : Env Q} {W : ℕ → ZMod Q} {kin
 /-- **The main table that the cells hold**: the running instance on the closing lane's columns
 with the depths `depths`, each kind's pending steps, the last step, and the given paths and
 symbols. -/
-def registerBody (Ds : CircuitKind → SpotDecider (ZMod Q) 4) (base : ℕ) (depths : Slots ℕ)
+def registerBody (Ds : CircuitKind → SpotDecider (ZMod Q) 4) (base stride : ℕ) (depths : Slots ℕ)
     (env : Env Q) (W : ℕ → ZMod Q)
     (paths : ∀ kind, Fin (Ds kind).queries →
       List (Step ((𝐑).steps kind).acc.Digest ((𝐑).steps kind).acc.arity))
     (symbols : ∀ kind, Fin (Ds kind).queries → Fq4 Q r) : (𝐑).CloseBody Ds :=
   ⟨closeRunning G Ms lays words Z S hold cap pq depths env,
-    registerPending X h8 Z cap pq base env W, registerLast X h8 Z cap pq base env W, paths,
+    registerPending X h8 Z cap pq base stride env W, registerLast X h8 Z cap pq base stride env W, paths,
     symbols⟩
 
 /-- **The bit of the last step is `1` for the kind that ran last alone**, from the lane's
@@ -163,21 +164,22 @@ the cap; every place whose bit is `1` satisfies its kind's system at the public 
 cells, with the witness that its slot reads; and so does the last step's slot of a kind whose
 bit of the last step is `1`. Then the statement and the decoded main table have
 `LaneChecked`. -/
-theorem registerChecked {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4) (base : ℕ)
+theorem registerChecked {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4)
+    (base stride : ℕ)
     (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) (W : ℕ → ZMod Q)
     (hcap : cap ≤ (rStepIVC X h8 G 𝐓 Ms lays words).cap)
     (opens : CloseCellsOpen G Ms lays words Z S hold cap pq P env)
     (absent : ∀ kind, P.shown kind = none) (positive : 0 < P.steps) (below : P.steps < Q)
     (within : ∀ slot, P.depths.get slot ≤ (rStepIVC X h8 G 𝐓 Ms lays words).cap)
     (pendingSat : ∀ kind (j : Fin cap), 𝐂.liveAt env kind j = 1 →
-      (S kind).Sat (𝐂.pubAt env kind j) (slotWit W (stepRead X h8 Z cap pq base kind) j.val))
+      (S kind).Sat (𝐂.pubAt env kind j) (slotWit W (stepRead X h8 Z cap pq base stride kind) j.val))
     (lastSat : ∀ kind, 𝐂.lastAt env kind = 1 →
-      (S kind).Sat (𝐂.lastPubAt env kind) (slotWit W (stepRead X h8 Z cap pq base kind) cap))
+      (S kind).Sat (𝐂.lastPubAt env kind) (slotWit W (stepRead X h8 Z cap pq base stride kind) cap))
     (paths : ∀ kind, Fin (Ds kind).queries →
       List (Step ((𝐑).steps kind).acc.Digest ((𝐑).steps kind).acc.arity))
     (symbols : ∀ kind, Fin (Ds kind).queries → Fq4 Q r) (point : Fin ℓz → E) (batch : E) :
     LaneChecked (⟨⟨P.steps, P.z0, P.zn, fun _ => none⟩, point,
-      registerBody G Ms lays words Z S hold cap pq Ds base P.depths env W paths symbols,
+      registerBody G Ms lays words Z S hold cap pq Ds base stride P.depths env W paths symbols,
       batch⟩ : (𝐑).CloseTranscript Ds E) := by
   obtain ⟨⟨-, -, bit, hash⟩, kinds, sum, halves⟩ := opens
   have bits := closeLast_bits Z cap pq bit sum
@@ -189,7 +191,7 @@ theorem registerChecked {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4)
     rw [ofZ_toZ]
     exact (halves _ j).resolve_left fun zero => one_ne_zero_Q (live.symm.trans zero)
   · refine Eq.trans (congrArg (chainDigest (𝐑).pendHash)
-      (map_registerPending Z cap pq base env W kind)) ((kinds kind).1.2.trans ?_)
+      (map_registerPending Z cap pq base stride env W kind)) ((kinds kind).1.2.trans ?_)
     cases kind <;> rfl
   · have flag := (kinds kind).2.2.1 (absent kind)
     have none : haccVal (𝐂.sideAt env kind) = none := ite_eq_left flag
@@ -200,7 +202,7 @@ theorem registerChecked {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4)
     · obtain ⟨j, gate, rfl⟩ := mem_registerPending Z cap pq pending
       exact pendingSat kind j gate
     · have last' : e ∈ (if kind = kindOf (env 𝐁.w) then
-          [registerLast X h8 Z cap pq base env W] else []) := last
+          [registerLast X h8 Z cap pq base stride env W] else []) := last
       split_ifs at last' with same
       · subst same
         obtain rfl := List.mem_singleton.mp last'
@@ -208,6 +210,6 @@ theorem registerChecked {E : Type} (Ds : CircuitKind → SpotDecider (ZMod Q) 4)
       · exact absurd last' List.not_mem_nil
   · refine Nat.le_trans (Nat.le_of_eq ?_) ((length_pendingAt_le 𝐂 env kind).trans hcap)
     exact (List.length_map (f := Prod.fst)).symm.trans
-      (congrArg List.length (map_registerPending Z cap pq base env W kind))
+      (congrArg List.length (map_registerPending Z cap pq base stride env W kind))
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

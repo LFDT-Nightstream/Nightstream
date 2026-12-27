@@ -29,7 +29,7 @@ open MvPolynomial ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Exec ProtogaLa
   ProtogaLattice.Exec.IVC.DirectFresh.SharedLane
 
 variable {q : ℕ} [NeZero q] {E : Type} [Field E] [Algebra (ZMod q) E] {n M : ℕ}
-  (C : CircuitKind → FqCCS q (2 ^ n) M 4) (count : ℕ)
+  (C : CircuitKind → FqCCS q (2 ^ n) M 4) (count : CircuitKind → ℕ)
   (read : CircuitKind → ℕ → Fin M → Option ℕ) (L : RowLane q)
 
 /-- The member of a kind's shared lane. -/
@@ -40,29 +40,29 @@ def member : CircuitKind → Fin 3
 variable [Fact q.Prime]
 
 /-- **The batch of the register** on `n + index` row variables: the two kinds' shared lanes of
-`count` slots, the rows `L`, and the clear check `clear`. -/
+`count kind` slots, the rows `L`, and the clear check `clear`. -/
 noncomputable def batch (index : ℕ) (clear : Prop) [Decidable clear] : DirectBatch E 3 4 where
   n := n + index
   d := 8
   members := 3
   run := id
   known p i := p.2.elim 0 fun e =>
-    ![SharedLane.known (C .light) count (read .light) e i,
-      SharedLane.known (C .refresh) count (read .refresh) e i, L.known e i] p.1
+    ![SharedLane.known (C .light) (count .light) (read .light) e i,
+      SharedLane.known (C .refresh) (count .refresh) (read .refresh) e i, L.known e i] p.1
   lane := ![0, 0, if clear then 0 else 1]
   ccs := ![poly (C .light) 0, poly (C .refresh) 1, rowGateAt 2 id]
 
 /-- **The weights of the register's lanes** on the packed table. -/
 noncomputable def weights : Fin 3 → Fin 4 → ℕ → ℕ → E :=
-  ![SharedLane.weights (C .light) count (read .light),
-    SharedLane.weights (C .refresh) count (read .refresh), L.weights]
+  ![SharedLane.weights (C .light) (count .light) (read .light),
+    SharedLane.weights (C .refresh) (count .refresh) (read .refresh), L.weights]
 
 variable (index : ℕ) (clear : Prop) [Decidable clear]
 
 /-- **Members `0` and `1` are the kinds' shared lanes.** -/
 theorem hosts (kind : CircuitKind) :
     Hosts (batch (E := E) C count read L index clear) (weights C count read L) (member kind)
-      (C kind) count (read kind) := by
+      (C kind) (count kind) (read kind) := by
   cases kind
   · exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, rfl, rfl⟩
   · exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, rfl, rfl⟩

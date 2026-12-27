@@ -91,7 +91,7 @@ theorem rstep_pre_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
     (rStepOn (G kind) 𝐓 (Ms kind)).Pre (rStart (G kind) (Ms kind))
       (rWriteEnv G Ms lays words Z S hold cols kind inp out) := by
   obtain ⟨mv, hfills, hmf⟩ := hFill inp out hb hchk
-  have htr := (Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mp
+  have htr := (Scheme.extend_transition 𝐁.schemeWithRest 𝐑.extension _ _).mp
     ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
       ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mp hb.1)
   simp only [VariantR.extension] at htr
@@ -178,7 +178,7 @@ theorem rstep_pre_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
         out.runningNext.1 = inp.running.1.next X.cap o := fun h0 => by
     rcases hcase with ⟨h0', -⟩ | ⟨-, hout, hver, -⟩
     · exact absurd h0' h0
-    · exact ⟨(scheme_out 𝐁 inp.fresh).symm.trans hout, verify_some 𝐁 hver⟩
+    · exact ⟨(scheme_out 𝐁 inp.fresh).symm.trans hout, verify_some 𝐁 (i := inp.iteration - 1) hver⟩
   exact rStepOn_pre hX hcap (G kind) 𝐓 (Ms kind)
     (⟨inp.key, inp.iteration, inp.z0, inp.zi, inp.running.1, inp.fresh, inp.witness,
       inp.proof.1⟩ : Input 𝐁.types) (⟨out.zNext, out.runningNext.1, out.x⟩ : Output 𝐁.types)
@@ -211,8 +211,8 @@ theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
           (sideVals inp.running.2 inp.running.1.schedule.previous)
           (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
             VariantR.pub inp.fresh))) mv inp.proof.2))
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (Ms kind) + X.app.k ≤ 2 ^ ℓz)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (Ms kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
       (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
       (rStepIVC X h8 G 𝐓 Ms lays words).LaneEncodes kind
@@ -221,14 +221,14 @@ theorem rstep_complete_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
   intro inp out hb hsucc hkind hchk
   have hpre := rstep_pre_of G Ms lays words Z S hold hX hcap cols kind hFill inp out hb hsucc
     hkind hchk
-  obtain ⟨hvalid, hzN, -, -⟩ := (Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mp
+  obtain ⟨-, hzN, -, -⟩ := (Scheme.extend_transition 𝐁.schemeWithRest 𝐑.extension _ _).mp
     ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
       ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mp hb.1)
   unfold rWriteEnv at hpre
   obtain ⟨h1, hsat, hxs, hins⟩ := rFill_sat (G kind) 𝐓 (Ms kind) (𝐑.stateHash inp.prior)
     (⟨inp.key, inp.iteration, inp.z0, inp.zi, inp.running.1, inp.fresh, inp.witness,
       inp.proof.1⟩ : Input 𝐁.types) (⟨out.zNext, out.runningNext.1, out.x⟩ : Output 𝐁.types)
-    inp.running.2 (cols kind inp out) hpre hvalid hzN hR hC
+    inp.running.2 (cols kind inp out) hpre hb.2.1 hzN hR hC
   have hcs : (rStepIVC X h8 G 𝐓 Ms lays words).cs kind =
       linkedCCS (2 ^ (ℓ₀ + ℓ₁)) 4 (rBlock (G kind) 𝐓 (Ms kind)) (2 ^ ℓz) := by
     cases kind <;> rfl
@@ -324,8 +324,8 @@ theorem rstep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (H : AccFi
       dummyClaim Z.step.system)
     (C₀ : ∀ k, 𝐑.Cert k) (hC₀ : ∀ k, 𝐑.Verified (Duplex.poseidonZ Q) k (C₀ k))
     (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐌 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐌 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐌 kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐌 kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (hE : ∀ inp out, 𝐑.Binds kind inp out → inp.iteration + 1 < Q →
       (inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind) →
       (rStepIVC X h8 G 𝐓 𝐌 lays words).LaneEncodes kind
@@ -348,7 +348,7 @@ theorem rstep_complete (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (H : AccFi
           (rCert G 𝐌 lays words Z S hold C₀ inp).2.1 = inp.proof.2 := fun hp =>
       (r_stmt G 𝐌 lays words Z S hold hX _ _).symm.trans (hst hp (hchk rfl hp))
     have hchecks : 0 < inp.iteration → 𝐑.RefreshChecks inp.running inp.fresh inp.proof.2 :=
-      fun hp => (hb.2 hp).1
+      fun hp => (hb.2.2 hp).1
     refine ⟨refreshMv 𝐓 (LaneTwoSlotIVC.kindElem inp.running.1.schedule.previous)
       (sideVals inp.running.2 inp.running.1.schedule.previous)
       (certStmt 𝐓 hold (rCert G 𝐌 lays words Z S hold C₀ inp).1.offSystem

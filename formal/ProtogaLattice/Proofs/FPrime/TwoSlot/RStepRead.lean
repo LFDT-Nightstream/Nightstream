@@ -93,8 +93,8 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
           (sideVals inp.running.2 inp.running.1.schedule.previous)
           (𝐑.pendHash (some (inp.running.2.pend.get inp.running.1.schedule.previous,
             VariantR.pub inp.fresh))) mv inp.proof.2))
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (Ms kind) + X.app.k ≤ 2 ^ ℓz)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (Ms kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (inp : Input 𝐑.types) (out : Output 𝐑.types) (hb : 𝐑.Binds kind inp out)
     (hsucc : inp.iteration + 1 < Q)
     (hkind : inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind)
@@ -128,7 +128,7 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
           inp.proof.2) := by
   have hpre := rstep_pre_of G Ms lays words Z S hold hX hcap cols kind hFill inp out hb hsucc
     hkind hchk
-  obtain ⟨hvalid, hzN, -, hcase⟩ := (Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mp
+  obtain ⟨-, hzN, -, hcase⟩ := (Scheme.extend_transition 𝐁.schemeWithRest 𝐑.extension _ _).mp
     ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
       ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mp hb.1)
   simp only [VariantR.extension] at hcase
@@ -136,7 +136,7 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
   obtain ⟨h1, hsat, -, -⟩ := rFill_sat (G kind) 𝐓 (Ms kind) (𝐑.stateHash inp.prior)
     (⟨inp.key, inp.iteration, inp.z0, inp.zi, inp.running.1, inp.fresh, inp.witness,
       inp.proof.1⟩ : Input 𝐁.types) (⟨out.zNext, out.runningNext.1, out.x⟩ : Output 𝐁.types)
-    inp.running.2 (cols kind inp out) hpre hvalid hzN hR hC
+    inp.running.2 (cols kind inp out) hpre hb.2.1 hzN hR hC
   have hcs : (rStepIVC X h8 G 𝐓 Ms lays words).cs kind =
       linkedCCS (2 ^ (ℓ₀ + ℓ₁)) 4 (rBlock (G kind) 𝐓 (Ms kind)) (2 ^ ℓz) := by
     cases kind <;> rfl
@@ -170,7 +170,7 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
       (inputForms (G kind)).prev en sel pa).Spec m' (circuitEnv z) := by
     rw [← hzw]
     exact hmid
-  have hcirc : ∀ c < rEnd (G kind) 𝐓 (Ms kind) + X.app.k, circuitEnv z c =
+  have hcirc : ∀ c < rEnd (G kind) 𝐓 (Ms kind) + (kindBlock X kind).k, circuitEnv z c =
       rFill (G kind) 𝐓 (Ms kind)
         ((stepInSlot (G kind)).coord (rInputVals (G kind) (𝐑.stateHash inp.prior)
           (⟨inp.key, inp.iteration, inp.z0, inp.zi, inp.running.1, inp.fresh, inp.witness,
@@ -195,18 +195,19 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
   dsimp only at hkey hiter hz0e hzi hzNe hprev hdepth hidle hacc hrest hcm hxu hπ
   have hwit : rWitnessOf (X := X) (h8 := h8) (G kind) 𝐓 (Ms kind) (circuitEnv z) =
       inp.witness := by
-    funext j
+    refine rWitnessOf_eq (G kind) 𝐓 (Ms kind) hb.2.1 fun j hjk => ?_
     by_cases hj : j.val < X.zw
     · have hstep := congrFun (rWitnessOf_step (G kind) 𝐓 (Ms kind) inp.zi (circuitEnv z))
         ⟨j.val, hj⟩
       exact hstep.trans ((congrFun hzNe ⟨j.val, hj⟩).trans (congrFun hzN _))
-    · show circuitEnv z (blockColumn X.zw (stepZiColumn X) (rEnd (G kind) 𝐓 (Ms kind))
-        (1 + X.zw + j.val)) = _
-      have hjk : j.val < X.zw + X.app.k := j.isLt
-      rw [blockColumn_own (by omega), hcirc _ (by omega)]
+    · show (if j.val < X.zw + (kindBlock X kind).k then
+        circuitEnv z (blockColumn X.zw (stepZiColumn X) (rEnd (G kind) 𝐓 (Ms kind))
+          (1 + X.zw + j.val)) else 0) = _
+      rw [ite_eq_left hjk, blockColumn_own (by omega), hcirc _ (by omega)]
       unfold rFill
       rw [ite_eq_right (by omega), dite_eq_left (show rEnd (G kind) 𝐓 (Ms kind) +
-        (1 + X.zw + j.val - (1 + X.zw + X.zw)) - rEnd (G kind) 𝐓 (Ms kind) < X.app.k by omega)]
+        (1 + X.zw + j.val - (1 + X.zw + X.zw)) - rEnd (G kind) 𝐓 (Ms kind) <
+          (kindBlock X kind).k by omega)]
       refine congrArg inp.witness (Fin.ext ?_)
       show X.zw + _ = j.val
       omega
@@ -254,7 +255,7 @@ theorem rstep_reads_of (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q)
       ((rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind).read z).1.proof.2 =
         inp.proof.2 := fun hk hp =>
     (congrArg (·.eval (circuitEnv z)) hS).trans (hTell hk hp _ en sel pa m' (circuitEnv z) hEnv hmidz)
-  obtain ⟨-, -, -, hcase'⟩ := (Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mp
+  obtain ⟨-, -, -, hcase'⟩ := (Scheme.extend_transition 𝐁.schemeWithRest 𝐑.extension _ _).mp
     ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
       ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mp hsound.1.1)
   simp only [VariantR.extension] at hcase'
@@ -361,8 +362,8 @@ the fresh instance, and past the base step a refresh circuit's reading exports t
 statement. -/
 theorem idealStep_reads (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (hc : TowerCoords Z)
     (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + X.app.k ≤ 2 ^ ℓz)
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd (G kind) 𝐓 (𝐈 kind) + (kindBlock X kind).k ≤ 2 ^ ℓz)
     (inp : Input 𝐑.types) (out : Output 𝐑.types) (hb : 𝐑.Binds kind inp out)
     (hsucc : inp.iteration + 1 < Q)
     (hkind : inp.iteration = 0 ∨ inp.running.1.schedule.kind X.cap = kind)

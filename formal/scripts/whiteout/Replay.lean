@@ -14,6 +14,8 @@ def main : IO Unit := do
     `Mathlib.Tactic.Linarith,
     `Mathlib.Tactic.NormNum,
     `Mathlib.Tactic.Ring,
+    `ProtogaLattice.Implementation.Compression.Akita.StageTwo.Rounds,
+    `ProtogaLattice.Spec.Compression.Akita.StageTwo.Relation,
     `ProtogaLattice.Implementation.Compression.Files.DirectReplay,
     `ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint,
     `ProtogaLattice.Proofs.Compression.Lib.FactoredRound,

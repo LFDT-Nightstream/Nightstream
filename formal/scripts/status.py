@@ -12,7 +12,7 @@ constant names, so moving a private definition can change a pin that refers to i
 The named assumptions are of four kinds:
 
 * a hardness or knowledge assumption: `MSISHardFor`, `Assumption1`, Akita's `OpeningKnowledge`,
-  `OracleOpeningKnowledge` and `CheckpointOpening`;
+  `OracleOpeningKnowledge`, `RestoreKnowledge`, `OracleRestoreKnowledge` and `CheckpointOpening`;
 * a setup that no theorem constructs: a structure with proof fields that the statement takes as
   an argument (`SETUPS`, shown as `setup`), so that every field of it is a hypothesis;
 * a property of such a setup that is assumed beside it (`RegisterComplete`);
@@ -49,6 +49,8 @@ ASSUMPTIONS = {
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.OracleOpeningKnowledge": "Akita",
+    "ProtogaLattice.Compression.Game.RestoreKnowledge": "Akita",
+    "ProtogaLattice.Compression.Game.OracleRestoreKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
     "ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge": "additive fold",
     "ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete":

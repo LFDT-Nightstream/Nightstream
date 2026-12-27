@@ -3281,6 +3281,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseOutput.lean): The final output of the compressed direct close, and its size outside the opening
 * [TwoSlotRDirectClosePoseidonTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTerms.lean): The two terms on the fixed permutation at one instance: a form that one tree refutes
 * [TwoSlotRDirectClosePoseidonTermsSeeded.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTermsSeeded.lean): The two terms on the fixed permutation, over a sampled seed and a bounded machine
+* [TwoSlotRDirectCloseSimulator.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSimulator.lean): Variant R: the compiled direct close against one explicit interactive prover
 * [TwoSlotRDirectCloseTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean): The direct close of variant R: its open security obligation
 * [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
@@ -3673,8 +3674,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [LazyComp.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/LazyComp.lean): A potential that reads the rest of the computation
 * [Node.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Node.lean): The node a sponge state names
 * [OffTagHash.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/OffTagHash.lean): The sponge's hashes and a hash tree's paths query off the tag
+* [SimBound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimBound.lean): The simulator bounds the computation it simulates
+* [SimChain.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimChain.lean): The simulator's chain of draws gives the rate that `chain` reads
 * [SimDraw.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimDraw.lean): The simulator's restoration at a draw gives uniform elements
 * [SimScore.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimScore.lean): The score of a prover with coins, and the mean over the rates it holds back
+* [SimSound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimSound.lean): The compiled verifier against one explicit interactive prover
+* [SimStage.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimStage.lean): One answer of the simulator at the block of a site
 * [Simulate.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulate.lean): The simulator of the compiled game
 * [Simulator.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulator.lean): The simulator of a compiled verifier, as one prover with coins
 * [Sound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sound.lean): The compiled game is as sound as its state-restoration experiment
@@ -4026,6 +4031,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [GameCompileNecessity.lean](tests/Compression/GameCompileNecessity.lean): The compile bound fails without the condition on the draws
 * [GameCompileNumbers.lean](tests/Compression/GameCompileNumbers.lean): The compiled bound at `2^64` queries, runs of six draws and density `2^-119`
 * [GameCompileRate8.lean](tests/Compression/GameCompileRate8.lean): The compile theorem at rate 8 and capacity 4
+* [GameCompileSimulator.lean](tests/Compression/GameCompileSimulator.lean): The simulator's bound at a game of one challenge
 * [PrivateCoin.lean](tests/Compression/PrivateCoin.lean): A run with a coin of the experiment's own is the run of no prover without coins
 
 `tests/Exec/`
@@ -4111,6 +4117,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseHonestAxioms.lean](tests/Meta/DirectCloseHonestAxioms.lean): Axiom audit for the honest prover of the register of the direct close with drawn positions
 * [DirectCloseRegisterAxioms.lean](tests/Meta/DirectCloseRegisterAxioms.lean): Axiom audit for the closing lane in the register of the direct close
 * [DirectCloseSetupAxioms.lean](tests/Meta/DirectCloseSetupAxioms.lean): Axiom audit for the register and the setup of the direct close with drawn positions
+* [DirectCloseSimulatorAxioms.lean](tests/Meta/DirectCloseSimulatorAxioms.lean): Axiom audit for the simulator behind the compiled direct-close verifier
 * [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions

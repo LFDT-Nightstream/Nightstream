@@ -85,6 +85,7 @@ These targets have no test theorem closing them without additional premises.
 
 - `GameCompileComposed.ZeroWithin` (tests.Compression.GameCompileComposed)
 - `GameCompileJoint.ZeroAmong` (tests.Compression.GameCompileJoint)
+- `GameCompileSimulator.ZeroDrawn` (tests.Compression.GameCompileSimulator)
 - `ExecChange.CollisionAt` (tests.Exec.ExecChange)
 - `ExecChange.EndpointCollision` (tests.Exec.ExecChange)
 - `ExecChange.Mismatch` (tests.Exec.ExecChange)

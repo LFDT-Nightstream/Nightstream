@@ -18,9 +18,11 @@ decode to the claim with each step's witness as its slot reads it (`routedClaim`
 * `honest_opens`, `honest_lightOnly`, `honest_slots`: **the hypotheses of `register_clears`.**
 * `routedClaim`, `routedClaim_accepts`: a claim with each witness as its slot reads it, which
   the clear final verifier accepts when it accepts the claim.
+* `routedClaim_eq`: a claim whose witnesses are as their slots read them is its routed claim.
 * `ClaimFits`: what a register asks of a claim: at most `cap` pending steps a kind, and in the
   register of the light kind alone a last step of the light kind and no pending step of the
   refresh kind.
+* `registerSetup_honest_clears`: **the honest main message clears the batch** at each draw.
 * `registerSetup_complete`: **completeness.** The game of `registerSetup` accepts, with
   probability 1, a claim with no hash accumulator that the clear final verifier accepts and
   that fits the register, on a transcript whose clear claim is `routedClaim` of it.
@@ -592,6 +594,20 @@ theorem routedClaim_accepts (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem) 
 
 /-! ## Completeness -/
 
+/-- **A claim whose witnesses are as their slots read them is its own routed claim.** -/
+theorem routedClaim_eq (claim : (𝐑).DirectCloseClaim Ds)
+    (fixed : ∀ p, claim.proof = some p →
+      (∀ kind, (p.close.pending kind).map routedStep = p.close.pending kind) ∧
+        routedStep p.close.last = p.close.last) :
+    routedClaim G Ms lays words Z S hold claim = claim := by
+  obtain ⟨n, z0, zn, proof⟩ := claim
+  rcases proof with _ | ⟨U, ⟨pending, last, acc⟩⟩
+  · rfl
+  · obtain ⟨same, lastSame⟩ := fixed _ rfl
+    change (⟨n, z0, zn, some ⟨U, ⟨fun kind => (pending kind).map routedStep, routedStep last,
+      acc⟩⟩⟩ : (𝐑).DirectCloseClaim Ds) = _
+    rw [funext same, lastSame]
+
 variable [DecidableEq (Fq4 Q r)]
 
 /-- **What a register asks of a claim with a final proof**: no hash accumulator, at most `cap`
@@ -605,17 +621,15 @@ def ClaimFits (cap : ℕ) (both : Bool) (claim : (𝐑).DirectCloseClaim Ds) : P
 
 variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Q} {both : Bool}
 
-/-- **Completeness of the game on the constructed setup.** Take a claim with a final proof and
-no hash accumulator that the clear final verifier accepts on `O` and that fits the register
+omit [DecidableEq (Fq4 Q r)] in
+/-- **The honest prover's main message clears the register.** Take a claim with a final proof
+and no hash accumulator that the clear final verifier accepts on `O` and that fits the register
 (`ClaimFits`), where the closing lane's columns end before the step slots and no term of a
-kind's CCS is empty. Then the game of `registerSetup` accepts with probability 1, under the
-strategy `ensuring`, and the clear claim of the accepted transcript is the claim with each
-step's witness as its slot reads it.
-
-The prover's first message is the claim's statement. Its main message is the claim's depths
-and the table `honestTable` of the claim's parts, completed on the closing lane's own columns
-(`registerSetup_clears`). -/
-theorem registerSetup_complete {rt wVars base index : ℕ}
+kind's CCS is empty. Then at each draw of the positions and the consistency point the prover
+of `registerSetup` has a main message, both depths and a table of cells of `ℤ_q`, that clears
+the batch at every batching challenge, with a transcript that has true bundled claims and
+whose clear claim is the claim with each step's witness as its slot reads it. -/
+theorem registerSetup_honest_clears {rt wVars base index : ℕ}
     (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -632,12 +646,14 @@ theorem registerSetup_complete {rt wVars base index : ℕ}
       (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
     (accepts : (𝐑).DirectCloseAccepts Ds O claim)
     (fits : ClaimFits G Ms lays words Z S hold cap both claim) :
-    prob (ensuring fun res => ∃ T, res = some T ∧
-          T.close.claim = routedClaim G Ms lays words Z S hold claim)
-        (registerSetup G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS long g
-          evaluates coords coord faithful two O).game
-        (fun res => ∃ T, res = some T ∧
-          T.close.claim = routedClaim G Ms lays words Z S hold claim) = 1 := by
+    let setup := registerSetup G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS
+      long g evaluates coords coord faithful two O
+    ∀ (x : SpotCoins Ds) (point : Fin ℓz → 𝐄), ∃ m, ∀ batch,
+      setup.Clears ((𝐑).placesAt Ds x.lists) (claim.steps, claim.z0, claim.zn) point m batch ∧
+        Bundled (setup.transcript (claim.steps, claim.z0, claim.zn) point m
+          batch) ∧
+        (setup.transcript (claim.steps, claim.z0, claim.zn) point m batch).claim =
+          routedClaim G Ms lays words Z S hold claim := by
   obtain ⟨n, z0, zn, held⟩ := claim
   obtain rfl : held = some p := proof
   obtain ⟨U, ⟨pending, last, acc⟩⟩ := p
@@ -645,8 +661,6 @@ theorem registerSetup_complete {rt wVars base index : ℕ}
   obtain rfl : acc = fun _ => none := funext absent
   obtain ⟨⟨below, positive, out, within, opens, sat⟩, -⟩ :=
     ((𝐑).directCloseAccepts_iff O _).mp accepts
-  have lossless := registerSetup_lossless G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ
-    hleaves hS long g evaluates coords coord faithful two O
   have inputs : 𝐖 ≤ base := (Nat.le_add_right _ _).trans
     (own ⟨n, z0, zn, U.1.schedule.depths, fun _ => none, fun _ k => k.elim0⟩)
   have room : base ≤ 2 ^ wVars := (Nat.le_add_right _ _).trans sizes.blocks
@@ -681,8 +695,7 @@ theorem registerSetup_complete {rt wVars base index : ℕ}
     cases both
     · exact Or.inr (light rfl).1
     · exact Or.inl rfl
-  refine DirectCloseCoin.game_complete_prob _ lossless (n, z0, zn) (fun T => T.claim = _)
-    fun x point => ?_
+  intro setup x point
   obtain ⟨W', same, cleared⟩ := registerSetup_clears G Ms lays words Z S hold sizes hX hc hν
     hQ hleaves hS long g evaluates coords coord faithful two O ((𝐑).placesAt Ds x.lists)
     (n, z0, zn) point U.1.schedule.depths 0 ⟨positive, below, within⟩ (own _) terms _
@@ -700,5 +713,45 @@ theorem registerSetup_complete {rt wVars base index : ℕ}
     (𝐑).CloseTranscript Ds 𝐄).claim = _
   rw [body]
   rfl
+
+/-- **Completeness of the game on the constructed setup.** Take a claim with a final proof and
+no hash accumulator that the clear final verifier accepts on `O` and that fits the register
+(`ClaimFits`), where the closing lane's columns end before the step slots and no term of a
+kind's CCS is empty. Then the game of `registerSetup` accepts with probability 1, under the
+strategy `ensuring`, and the clear claim of the accepted transcript is the claim with each
+step's witness as its slot reads it.
+
+The prover's first message is the claim's statement. Its main message is the claim's depths
+and the table `honestTable` of the claim's parts, completed on the closing lane's own columns
+(`registerSetup_clears`). -/
+theorem registerSetup_complete {rt wVars base index : ℕ}
+    (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (coords : ℕ)
+    (coord : Fin coords → Fq4 Q r →ₗ[𝐄] 𝐄)
+    (faithful : ∀ x : Fq4 Q r, (∀ i, coord i x = 0) → x = 0) (two : (2 : 𝐄) ≠ 0)
+    (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4)
+    (own : ∀ P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν 0,
+      𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key P ≤ base)
+    (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ [])
+    (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
+      (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts Ds O claim)
+    (fits : ClaimFits G Ms lays words Z S hold cap both claim) :
+    prob (ensuring fun res => ∃ T, res = some T ∧
+          T.close.claim = routedClaim G Ms lays words Z S hold claim)
+        (registerSetup G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS long g
+          evaluates coords coord faithful two O).game
+        (fun res => ∃ T, res = some T ∧
+          T.close.claim = routedClaim G Ms lays words Z S hold claim) = 1 :=
+  DirectCloseCoin.game_complete_prob _
+    (registerSetup_lossless G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS long
+      g evaluates coords coord faithful two O)
+    (claim.steps, claim.z0, claim.zn) (fun T => T.claim = _)
+    (registerSetup_honest_clears G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long g
+      evaluates coords coord faithful two O own terms claim proof accepts fits)
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

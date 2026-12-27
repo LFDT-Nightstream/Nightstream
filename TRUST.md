@@ -574,6 +574,33 @@ programs, method and token bindings, terminal words and transaction
 commitment agree with the ledger. The joint proof alone does not check
 those ledger rules.
 
+## Private ordered execution tests (DR-041)
+
+The [link theorem](formal/ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedHistory.lean)
+`Ordered.decompose` assumes a valid path of linked steps, agreement with
+the final history, a positive count at most 64 per frame and a matching
+total. It yields one path per frame in order or a collision between
+distinct link messages from the witnesses or the claimed history.
+[The lane theorem](formal/tests/Exec/ExecJointEndpoints.lean)
+`v1OrderedSound` also assumes bounded geometry, injective packing, a
+valid witness run from zero and trusted bounded starts matching the ROM.
+Each recovered execution reaches the claimed state and RAM commitment
+or exhibits an inner or outer committed boundary collision.
+`v1OrderedComplete` constructs accepted lane proofs for such executions
+with fitting layouts and spans and at most 64 steps in total.
+The caller still authenticates starts and checks
+application requirements. External events with identical public inputs and
+outputs have no separate identities in this statement.
+
+[The source proof](formal/scripts/Create/JointRust.lean)
+`Rust.generated_ordered` compares the interpreted generated source with
+the Lean registration given successful `registerOrdered` and a passing
+`Native.checkRouting`. The comparison assumes the host primitives described
+above. The existing sparse execution theorem covers the shipped transitions.
+Connecting the ordered sparse registration to the logical block and
+extracting valid witnesses from a submitted proof remain separate obligations.
+The private tests add no submission or recovery format.
+
 ## Prover checkpoints
 
 A [checkpoint](crates/pgl-starstream/src/live/checkpoint.rs) contains private

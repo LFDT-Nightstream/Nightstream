@@ -90,6 +90,8 @@ mod circuit;
 #[cfg(feature = "compress")]
 pub mod compress;
 mod folding;
+#[cfg(all(test, feature = "compress", feature = "prover"))]
+mod joint;
 mod lifecycle;
 mod support;
 

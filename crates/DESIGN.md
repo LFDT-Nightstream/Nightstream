@@ -570,6 +570,24 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
+### Ordered executions in crate tests (DR-041)
+
+The [private prototype](protogalattice/src/joint.rs) registers an ordered
+list of circuits. Cloning a circuit reuses its assembly. Each occurrence
+has its own lane state and history. A complete execution supplies a fresh
+start for every position. A segment advances each unfinished lane by one
+real step. The run checks the full layout before it advances and refuses
+compression until every lane finishes. The verifier rebuilds each history
+from independently supplied starts and the ordered claims.
+
+[Recovery](protogalattice/src/joint/prove/checkpoint.rs) uses the existing
+lane checkpoint codec. An in-memory value also holds the execution lengths,
+working images and completed claims. No caller can serialize this value
+through the crate. The generated ordered step is available only in prover
+tests. The three public transitions, the Starstream frontend and their wire
+formats stay unchanged. See [DR-041](../paper/decisions/DR-041-ordered-executions.md)
+for the statement, capacity limits and remaining checks.
+
 ### Generating the joint step
 
 The [Lean reference](../formal/scripts/Create/Joint.lean) builds a concrete

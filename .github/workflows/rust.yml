@@ -126,6 +126,9 @@ jobs:
           MALLOC_ARENA_MAX: "2"
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored --test-threads=1
 
+      - name: Verify direct, folded and resumed ordered executions
+        run: cargo test --locked --offline --release -p protogalattice --lib joint::tests::ordered_ -- --ignored --test-threads=1
+
       - name: Check the direct proof encoding and statement binding in release
         run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored
 

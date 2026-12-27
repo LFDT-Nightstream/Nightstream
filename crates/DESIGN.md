@@ -570,6 +570,35 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
+### Generating the joint step
+
+The [Lean reference](../formal/scripts/Create/Joint.lean) builds a concrete
+registration from the geometry, transition, application fragment and padded
+ROM. It separates circuit construction from execution. Routing topology comes
+from the dimensions. Only the assignments depend on the captured accesses.
+`registerTemplate_eq` proves that substituting the ROM and its recomputed
+digest before lowering gives the same Lean result as direct registration,
+including errors, spans, row order and assignment instructions. Substitution
+precedes sparse normalization because a zero constant can remove a cell.
+
+[JointProgram](../formal/scripts/Create/JointProgram.lean) supplies the slot
+equations, record expressions, switch equations, digest tags and history order.
+[The generator](../formal/scripts/joint_rust.lean) renders these into a private
+[native module](protogalattice/src/circuit/memory/joint/generated.rs).
+Run `python3 tools/joint/generate.py` after changing it. The module uses the
+existing Rust builder, Waksman traversal and hash gadgets. It calls the
+application once between memory routing and the final digest. The closure may
+allocate intermediates or return affine forms. The Rust package needs no Lean
+installation, new artifact or runtime dispatch. Geometry selection, setup
+reuse, F′ and the verifier's registration rules are unchanged.
+
+The Lean specialization theorem concerns the two Lean definitions.
+[Local comparisons](../tools/joint/README.md) check the generated code, the
+callback, the selected layouts and the ordered sparse cells against the
+reference and the preceding Rust implementation.
+
+### Routing
+
 The joint circuit orders targets by slot, terminal ROM cell, then terminal RAM
 cell. `waksman::OutputMask` tracks one omitted interval. A merge needs both
 inputs if either output matters. The child intervals omit pairs entirely inside

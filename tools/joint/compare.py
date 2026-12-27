@@ -38,7 +38,7 @@ def check_caller(tree):
         ["cargo", "test", "--locked", "-p", "protogalattice", "--no-default-features",
          "--features", "prover", "--test", "joint_api", "--", "--nocapture"],
         cwd=tree, check=True, stdout=subprocess.PIPE, text=True,
-        env=dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target/joint-comparison")),
+        env=dict(os.environ, CARGO_TARGET_DIR=str(tree / "target")),
     )
     print(result.stdout, end="")
     sizes = [line for line in result.stdout.splitlines() if line.endswith("padded columns")]
@@ -60,7 +60,7 @@ def rust(source, output, reference):
              "--lib", "export_joint_registration", "--", "--nocapture"],
             cwd=tree, check=True,
             env=dict(os.environ, JOINT_OUTPUT=str(output), JOINT_REFERENCE=str(reference),
-                     CARGO_TARGET_DIR=str(ROOT / "target/joint-comparison")),
+                     CARGO_TARGET_DIR=str(tree / "target")),
         )
     check_outputs(output)
     return sizes

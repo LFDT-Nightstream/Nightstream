@@ -1,0 +1,81 @@
+# Checking a joint memory registration locally
+
+Run these commands at the repository root with the pinned Rust and Lean
+toolchains and the existing vector packages. No workflow runs these drivers.
+Downstream Rust builds use the checked-in module directly. Regenerate it with
+`python3 tools/joint/generate.py`.
+
+```sh
+scratch=$(mktemp -d)
+git worktree add --detach "$scratch/base" 5586f969571eda3db11197615b1eb1b792de66a4e03adb03e5e6f29611d9fa53
+python3 tools/joint/generate.py --check
+python3 -B tools/joint/compare.py "$scratch/base" "$scratch/circuits"
+python3 -B tools/joint/mixed.py "$scratch/base" "$scratch/mixed"
+python3 -B tools/joint/verify.py "$scratch/public" --capture "$scratch/circuits/lean"
+git worktree remove "$scratch/base"
+```
+
+Use a fresh directory for each run. Allow several GiB for public circuit data
+and room for the release builds. The probes copy tracked Rust sources and local
+changes into temporary directories. They append test functions there, including
+a column comparison restricted to public fixture data. The host checkout and
+the packaged API stay unchanged. Run the probes only on public fixtures.
+Each copy uses its own Cargo target directory to keep the test executables
+isolated. Only the scratch directory remains after the run.
+
+## Comparing the three builders
+
+[The reference](../../formal/scripts/Create/Joint.lean) computes the layout
+and routing plan before it supplies RAM contents, application inputs, port
+values, switches or a transaction ID. The registration script checks the
+digest against the canonical transaction bytes. Each lane uses its captured
+application constraints. It runs full RAM, committed RAM and ordered history.
+
+`compare.py` runs the original and generated constructors and compares each
+execution with Lean. For each lane and mode it checks both public states,
+row count, spans, the ordered triples in all four matrices, the column defined
+by each row, the entire assignment and zero padding. Before the probes are added, an unchanged external caller
+checks a custom geometry, a consuming callback, an intermediate column, an
+affine output, the public input sizes and a wrong-width error. The files ending in
+`.trace` contain the Lean column definitions followed by the unpadded
+assignment. The other binary files contain eight state words, row and span
+counts, the spans and each counted matrix. All words are little-endian u64.
+These files are temporary test inputs and have no protocol role.
+
+To compare the two counter geometries, run the existing Rust exporter and
+pipe its public assignments to the reference. This also checks zero ROM
+specialization and the committed boundary vector.
+
+```sh
+cargo test --locked --release -p protogalattice --lib public_counter_witnesses -- --ignored --nocapture > "$scratch/counter"
+(cd formal && lake exe pgl-joint-counter < "$scratch/counter")
+python3 -B vectors/create_history_check.py
+cargo test --locked --release -p pgl-starstream --lib create_history_matches_lean -- --ignored
+```
+
+## Checking submitted files
+
+`mixed.py` uses three prefixes of a counter with distinct synthetic transaction
+IDs. The lanes have one, two and three steps. Both Rust builds prove the
+batch and compare bytes. The Rust verifiers and the Lean reader also check
+a changed count, swapped IDs and a different final RAM word with the history
+recomputed. A separate two-step proof checks committed RAM with the same
+public counter. All three verifiers reject a changed terminal RAM word after
+both the RAM commitment and the outer root have been recomputed. These
+application fixtures are independent of ledger admission.
+
+`verify.py` first builds trusted registrations from the public fixture. It
+checks the folded three-create file and the 64-step reference through the
+registered Lean Akita verifier. The direct check covers the automatic W22
+profile. Lean recomputes the lane parameter digests, reconstructs the session,
+and checks the fresh and main equations. A disposable Rust test verifies
+the resulting opening request against the pinned key. It must accept the
+original and reject changes to the session, value and opening. A terminal
+check by itself cannot accept a proof.
+
+Repeat verification without the capture or a prover by omitting `--capture`.
+To check a different submission against those same trusted inputs, invoke
+the corresponding Lean executable with its file argument. Keep the public
+registration separate from the submitted bytes. The direct executable only
+emits an opening request. See [TRUST.md](../../TRUST.md) for assumptions,
+proof scope and remaining implementation checks.

@@ -404,9 +404,32 @@ to the registration before program or key setup and builds interleaving ROM
 from the registered table. The create fixture derives this table from its
 trusted contract and ABI. Other programs need their own trusted registration.
 The adapter discloses final RAM and uses data-dependent access and routing.
-Use only public traces and images. The counter fixture checks Rust witnesses
-against Lean rows. Equivalence of the Rust compiler, Starstream templates and
-ledger verifier to the Lean definitions remains unproved.
+Use only public traces and images. The [local checks](tools/joint/README.md) compare the three modes on the
+captured lanes and test translated counter witnesses.
+
+[The specialization theorem](formal/scripts/Create/Joint.lean)
+[registerTemplate_eq](formal/scripts/Create/Joint.lean#L247) holds for every layout, application fragment and ROM
+of the declared length. Both paths use the same Lean lowering. In
+[JointSlotProof](formal/scripts/Create/JointSlotProof.lean), [rows_iff](formal/scripts/Create/JointSlotProof.lean#L60) relates
+the bit and operation rows to `ValidSlot` when the prior form evaluates to the
+clock. [honest_assignment](formal/scripts/Create/JointSlotProof.lean#L104) requires bounded geometry, a fitting legal operation,
+an admissible stamp and clock, and a disjoint prior. [switch_iff](formal/scripts/Create/JointSlotProof.lean#L13) checks one
+routing switch over the v1 field. In
+[JointEndpointProof](formal/scripts/Create/JointEndpointProof.lean),
+[boundary_rows_iff](formal/scripts/Create/JointEndpointProof.lean#L127) and [invocation_iff](formal/scripts/Create/JointEndpointProof.lean#L154) require matching ROM, correctly
+evaluated inputs, four digest outputs and the specified hash equations.
+
+For any linear form and environment with column zero equal to one,
+[appendCells_correct](formal/scripts/Create/JointSparseProof.lean#L14)
+proves that coalescing terms and pruning zeros preserves evaluation. The
+appended cells have strictly increasing columns and nonzero canonical values.
+
+No theorem yet connects the entire stateful row emitter, the generated Rust
+or arbitrary application code to the logical blocks. The folded fixture reader evaluates the terminal equations and
+`AkitaRegisteredCubic.verify`. The direct W22 reader uses the pinned Rust
+Akita verifier for the opening. Both readers require trusted registrations.
+Equivalence of these executable checks to the formal verifier and correctness
+of the Starstream templates and ledger remain unproved.
 
 `TransactionVerifier::verify` takes the starts from its caller and the step counts from
 the proof. The caller must authenticate each start. If the proof selects the
@@ -422,8 +445,13 @@ terminal boundary from the final application state and RAM commitment,
 then checks that boundary against the compressed proof. Binding relies on
 collision resistance of both hashes. The commitment permits offline
 guesses. The proof omits the raw final RAM image but provides no
-zero-knowledge guarantee. The joint block theorems above do not cover
-this boundary encoding.
+zero-knowledge guarantee. For the [committed block](formal/tests/Exec/ExecJointEndpoints.lean),
+`v1CommittedSound` assumes bounded geometry, injective packing, a trusted
+bounded starting machine matching the ROM, a valid witness run and the
+claimed final opening. It yields sequential execution with that commitment
+or an inner or outer digest collision. `v1CommittedComplete` also requires
+fitting spans and layout and covers at most 64 steps. The soundness result
+starts with witnesses. Extracting them from submitted files is separate.
 
 ## Starstream change (DR-039)
 
@@ -447,6 +475,16 @@ into each lane history before verifying the joint proof. The lower-level API
 requires independently authenticated lane templates, starts and transaction
 statements. Do not let the prover choose them. The openings disclose all
 terminal RAM, including unchanged cells.
+
+In the [history block](formal/tests/Exec/ExecJointEndpoints.lean),
+`v1HistoryStep` uses bounded geometry and injective packing to obtain one
+legal invocation from a valid witness. `v1OrderedHistory` also requires the
+trusted count, start and final digest. It yields the ordered transaction
+words and roots or a history collision. `transactionWords_injective` covers
+the little-endian encoding of a 32-byte digest. The ledger still has to
+authenticate the bytes. `v1HistoryComplete` requires fitting spans and layout
+and covers up to 64 invocations. These logical blocks have different auxiliary
+columns from the physical registrations.
 
 The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
 and resolving outpoints. The public soundness theorem assumes extraction

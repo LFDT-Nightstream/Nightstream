@@ -27,7 +27,7 @@ def direct_opening(request):
              "--lib", "verify_lean_fresh_opening"],
             cwd=tree, check=True, text=True, stdout=subprocess.PIPE,
             env=dict(os.environ, JOINT_REQUEST=str(tree),
-                     CARGO_TARGET_DIR=str(ROOT / "target/joint-opening")),
+                     CARGO_TARGET_DIR=str(tree / "target")),
         )
         print(result.stdout, end="")
         if "1 passed;" not in result.stdout:

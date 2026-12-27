@@ -20,7 +20,7 @@ def proof(source, output):
              "--lib", "mixed_history_proof"],
             cwd=tree, check=True,
             env=dict(os.environ, JOINT_MIXED=str(output),
-                     CARGO_TARGET_DIR=str(ROOT / "target/joint-opening")),
+                     CARGO_TARGET_DIR=str(tree / "target")),
         )
         if output.stat().st_size == 0:
             raise ValueError("empty mixed proof")

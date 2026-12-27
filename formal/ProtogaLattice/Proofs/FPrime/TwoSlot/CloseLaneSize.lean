@@ -58,23 +58,45 @@ theorem pendSlotsFC_sized (tag : Fin Q × Fin Q) {pw : ℕ} :
     exact sized.congr (by rw [List.length_cons]; ring) (by rw [List.length_cons]; ring)
 
 /-- One opening's columns: the position's, 150 for each permutation call of the path, and the
-children of each level. -/
-def closeOpenWidth (T : SpongeTree (ZMod Q) 4) (h : ℕ) : ℕ :=
-  66 + h * T.arity + (150 * T.pathCalls 12 h + h * (T.arity * T.digest))
+children of each level. In the ideal mode they are the position's alone. -/
+def closeOpenWidth (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (h : ℕ) : ℕ :=
+  match mode.hashed with
+  | true => 66 + h * T.arity + (150 * T.pathCalls 12 h + h * (T.arity * T.digest))
+  | false => 66 + h * T.arity
 
-/-- One opening's rows. -/
-def closeOpenHeight (T : SpongeTree (ZMod Q) 4) (h : ℕ) : ℕ :=
-  68 + h * (T.arity + 1) + (150 * T.pathCalls 12 h + h * (T.arity * T.digest) + T.digest)
+/-- One opening's rows. In the ideal mode they are the position's alone. -/
+def closeOpenHeight (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (h : ℕ) : ℕ :=
+  match mode.hashed with
+  | true => 68 + h * (T.arity + 1) + (150 * T.pathCalls 12 h + h * (T.arity * T.digest) + T.digest)
+  | false => 68 + h * (T.arity + 1)
+
+theorem closeOpenWidth_deployed (T : SpongeTree (ZMod Q) 4) (h : ℕ) :
+    closeOpenWidth T (mode := .deployed) h =
+      66 + h * T.arity + (150 * T.pathCalls 12 h + h * (T.arity * T.digest)) :=
+  rfl
+
+theorem closeOpenHeight_deployed (T : SpongeTree (ZMod Q) 4) (h : ℕ) :
+    closeOpenHeight T (mode := .deployed) h =
+      68 + h * (T.arity + 1) + (150 * T.pathCalls 12 h + h * (T.arity * T.digest) + T.digest) :=
+  rfl
+
+theorem closeOpenWidth_ideal (T : SpongeTree (ZMod Q) 4) (h : ℕ) :
+    closeOpenWidth T (mode := .ideal) h = 66 + h * T.arity :=
+  rfl
+
+theorem closeOpenHeight_ideal (T : SpongeTree (ZMod Q) 4) (h : ℕ) :
+    closeOpenHeight T (mode := .ideal) h = 68 + h * (T.arity + 1) :=
+  rfl
 
 /-- A kind's columns: `cap` places of a digest and a selection, the accumulator's digest, and
 `tq` openings. -/
-def closeKindWidth (T : SpongeTree (ZMod Q) 4) (cap pw m' κ' ν h tq : ℕ) : ℕ :=
+def closeKindWidth (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (cap pw m' κ' ν h tq : ℕ) : ℕ :=
   cap * (digestSize (1 + 4 + pw) + 4) + digestSize (T.digest + (ν + 1 + m' + κ' + 1) * 4) +
     tq * closeOpenWidth T h
 
 /-- A kind's rows: its columns', a row for each place's bit, 4 for each of its two checks of a
 digest, and each opening's. -/
-def closeKindHeight (T : SpongeTree (ZMod Q) 4) (cap pw m' κ' ν h tq : ℕ) : ℕ :=
+def closeKindHeight (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (cap pw m' κ' ν h tq : ℕ) : ℕ :=
   cap + cap * (digestSize (1 + 4 + pw) + 4) + 4 +
     (digestSize (T.digest + (ν + 1 + m' + κ' + 1) * 4) + 4) + tq * closeOpenHeight T h
 
@@ -111,16 +133,19 @@ theorem closeAccFC_sized {d : ℕ} (side : Fin 13 → Lin Q) (inst : AccInstForm
       eachFC_sized _ fun _ => condEqCircuit_sized _ _ _
   exact sized.congr (by ring) (by ring)
 
-theorem closeOpensFC_sized (ν : ℕ) (root : Fin T.digest → Lin Q) (draws : Fin tq → Lin Q)
+theorem closeOpensFC_sized [mode : CloseMode T] (ν : ℕ) (root : Fin T.digest → Lin Q) (draws : Fin tq → Lin Q)
     (leaves : Fin tq → Fin T.width → Lin Q)
     (kids : Fin tq → Fin h → Fin T.arity → Fin T.digest → Lin Q) :
     (closeOpensFC T hT hT2 ν root draws leaves kids).Sized (tq * closeOpenWidth T h)
-      (tq * closeOpenHeight T h) :=
-  eachFC_sized _ fun _ => (openFC_sized T hT hT2 _ ν h root _ _ List.length_ofFn).mapOut _
+      (tq * closeOpenHeight T h) := by
+  obtain ⟨_ | _⟩ := mode
+  · exact eachFC_sized _ fun _ => (positionFC_sized _ ν T.arity h hT hT2).mapOut _
+  · exact eachFC_sized _ fun _ =>
+      (openFC_sized T hT hT2 _ ν h root _ _ List.length_ofFn).mapOut _
 
 /-- **A kind's part of the closing lane takes `closeKindWidth` columns and `closeKindHeight`
 rows.** -/
-theorem closeKindFC_sized (side : Fin 13 → Lin Q) (I : CloseKindIn T cap pw m' κ' ν h tq) :
+theorem closeKindFC_sized [CloseMode T] (side : Fin 13 → Lin Q) (I : CloseKindIn T cap pw m' κ' ν h tq) :
     (closeKindFC C T hT hT2 side I).Sized (closeKindWidth T cap pw m' κ' ν h tq)
       (closeKindHeight T cap pw m' κ' ν h tq) := by
   have sized : (closeKindFC C T hT hT2 side I).Sized
@@ -147,12 +172,12 @@ def closeStateHeight (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w : ℕ) : ℕ :=
   closeStateWidth N κ ℓ₀ ℓ₁ s ℓ₂ t zw w + 11 + w
 
 /-- **The closing lane's columns**: the state hash's opening and both kinds' parts. -/
-def closeLaneWidth (T : SpongeTree (ZMod Q) 4) (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w cap pw m' κ' ν h tq : ℕ) :
+def closeLaneWidth (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w cap pw m' κ' ν h tq : ℕ) :
     ℕ :=
   closeStateWidth N κ ℓ₀ ℓ₁ s ℓ₂ t zw w + 2 * closeKindWidth T cap pw m' κ' ν h tq
 
 /-- **The closing lane's rows.** -/
-def closeLaneHeight (T : SpongeTree (ZMod Q) 4) (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w cap pw m' κ' ν h tq : ℕ) :
+def closeLaneHeight (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (N κ ℓ₀ ℓ₁ s ℓ₂ t zw w cap pw m' κ' ν h tq : ℕ) :
     ℕ :=
   closeStateHeight N κ ℓ₀ ℓ₁ s ℓ₂ t zw w + 2 * closeKindHeight T cap pw m' κ' ν h tq
 
@@ -195,7 +220,7 @@ theorem closeStateFC_sized :
 omit [Fact (NonSquare Q r)] [NeZero N] in
 /-- **The closing lane takes `closeLaneWidth` columns and `closeLaneHeight` rows**, from any
 start. -/
-theorem closeLaneFC_sized :
+theorem closeLaneFC_sized [CloseMode T] :
     (closeLaneFC X C T hT hT2 I).Sized
       (closeLaneWidth T N κ ℓ₀ ℓ₁ s ℓ₂ t X.zw X.w cap pw m' κ' ν h tq)
       (closeLaneHeight T N κ ℓ₀ ℓ₁ s ℓ₂ t X.zw X.w cap pw m' κ' ν h tq) := by
@@ -237,9 +262,32 @@ theorem closeLane_r (ha : T.arity = 3) (hw : T.width = 4) (hd : T.digest = 4) (t
     closeLaneWidth T 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 tq = 95472 + 5712 * tq ∧
       closeLaneHeight T 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 tq = 95631 + 5756 * tq := by
   simp only [closeLaneWidth, closeLaneHeight, closeStateWidth, closeStateHeight, closeKindWidth,
-    closeKindHeight, closeOpenWidth, closeOpenHeight, pathCalls_r T ha hw hd, ha, hd,
+    closeKindHeight, closeOpenWidth_deployed, closeOpenHeight_deployed, pathCalls_r T ha hw hd, ha,
+    hd,
     laneDigestSize, laneAccLen, rSlotsHashSize, digestSize, hashCalls_rate_twelve]
   constructor <;> ring
+
+/-- **The ideal closing lane at variant R's sizes**, with `tq` positions a kind and no hash of
+a tree: `95,472 + 228 tq` columns and `95,631 + 264 tq` rows. -/
+theorem closeLane_ideal_r (ha : T.arity = 3) (hd : T.digest = 4) (tq : ℕ) :
+    closeLaneWidth T (mode := .ideal) 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 tq =
+        95472 + 228 * tq ∧
+      closeLaneHeight T (mode := .ideal) 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 tq =
+        95631 + 264 * tq := by
+  simp only [closeLaneWidth, closeLaneHeight, closeStateWidth, closeStateHeight, closeKindWidth,
+    closeKindHeight, closeOpenWidth_ideal, closeOpenHeight_ideal, ha, hd,
+    laneDigestSize, laneAccLen, rSlotsHashSize, digestSize, hashCalls_rate_twelve]
+  constructor <;> ring
+
+/-- **The ideal closing lane with 134 positions a kind**: 126,024 columns and 131,007 rows,
+below `2^17` of each. -/
+theorem closeLane_ideal_r_134 (ha : T.arity = 3) (hd : T.digest = 4) :
+    closeLaneWidth T (mode := .ideal) 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 134 = 126024 ∧
+      closeLaneHeight T (mode := .ideal) 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 134 = 131007 ∧
+      131007 < 2 ^ 17 := by
+  obtain ⟨hw', hh'⟩ := closeLane_ideal_r T ha hd 134
+  rw [hw', hh']
+  norm_num
 
 /-- **The closing lane with 132 openings a kind**: 849,456 columns and 855,423 rows, below
 `2^20` of each. -/

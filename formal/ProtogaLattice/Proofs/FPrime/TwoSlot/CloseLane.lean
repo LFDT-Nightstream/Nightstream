@@ -410,6 +410,34 @@ theorem openFC_check {x : Lin Q} {root : Fin T.digest → Lin Q} {leaf : Fin T.w
         funext fun i => congrArg toZ (hl i env' env hag)]
     exact hP
 
+/-- **The position's rows hold of every assignment** when the tree has a leaf for each of the
+`2^ν` positions. -/
+theorem positionFC_check {x : Lin Q} {n : ℕ} (hν : ν ≤ 64) (hleaves : 2 ^ ν ≤ T.arity ^ h)
+    (hx : x.DependsBelow n) :
+    Check ((positionFC x ν T.arity h hT hT2).mapOut fun _ => ()) n fun _ => True where
+  assume _ hm := (positionFC_assume x ν T.arity h hT hT2 hν (hx.mono hm)).1
+  sound _ _ _ _ := trivial
+  pre _ env hm _ _ := positionFC_pre x ν T.arity h hT hT2 env hν hleaves (hx.mono hm)
+  stable _ _ _ _ _ := trivial
+
+/-- **One opening of the lane's mode holds exactly of the tree's check in the deployed mode**,
+and of every assignment in the ideal mode. -/
+theorem closeOpenFC_check [mode : CloseMode T] {x : Lin Q} {root : Fin T.digest → Lin Q}
+    {leaf : Fin T.width → Lin Q} {kids : List (Fin T.arity → Fin T.digest → Lin Q)} {n : ℕ}
+    (hν : ν ≤ 64) (hQ : T.arity ^ h < Q) (hleaves : 2 ^ ν ≤ T.arity ^ h) (hk : kids.length = h)
+    (hx : x.DependsBelow n) (hr : ∀ k, (root k).DependsBelow n)
+    (hl : ∀ i, (leaf i).DependsBelow n) (hkids : ∀ k ∈ kids, ∀ j c, (k j c).DependsBelow n) :
+    Check
+      (match mode.hashed with
+        | true => (openFC T hT hT2 x ν h root leaf kids).mapOut fun _ => ()
+        | false => (positionFC x ν T.arity h hT hT2).mapOut fun _ => ()) n fun env =>
+      CloseMode.Hashed T (T.VerifiesOn (Duplex.poseidonZ Q) (fun k => (root k).zval env)
+        (fun i => (leaf i).zval env)
+        (zOpen env (digits T.arity h ((x.eval env).val % 2 ^ ν)) kids)) := by
+  obtain ⟨_ | _⟩ := mode
+  · exact positionFC_check T hT hT2 hν hleaves hx
+  · exact openFC_check T hT hT2 hν hQ hleaves hk hx hr hl hkids
+
 /-- Every form of a kind's inputs depends only on the columns below `n`. -/
 structure CloseKindIn.DependsBelow (I : CloseKindIn T cap pw m' κ' ν h tq) (n : ℕ) : Prop where
   live : ∀ j, (I.live j).DependsBelow n
@@ -422,26 +450,28 @@ structure CloseKindIn.DependsBelow (I : CloseKindIn T cap pw m' κ' ν h tq) (n 
 /-- **What a kind's part of the closing lane checks**, at the side state `side`: the pending
 digest opens to the live members of the kind's places, the accumulator digest is the hash of
 the instance when there is one, and each query's leaf opens against the instance's root at the
-position that the spot check reads from the query's squeezed element. -/
-def CloseKindIn.Opens (side : Fin 13 → Lin Q) (I : CloseKindIn T cap pw m' κ' ν h tq)
+position that the spot check reads from the query's squeezed element. The last part is of the
+deployed mode alone: the ideal lane checks no opening. -/
+def CloseKindIn.Opens [mode : CloseMode T] (side : Fin 13 → Lin Q) (I : CloseKindIn T cap pw m' κ' ν h tq)
     (env : Env Q) : Prop :=
   PendOpens C (fun j => (side j).eval env) (fun j => (I.live j).eval env)
       (fun j c => (I.pubs j c).eval env) ∧
     AccOpens C (fun j => (side j).eval env)
       ((List.ofFn I.inst.root ++ I.inst.claim.enc).map (·.eval env)) ∧
-    ∀ k, T.VerifiesOn (Duplex.poseidonZ Q) (fun i => (I.inst.root i).zval env)
-      (fun i => (I.leaves k i).zval env)
-      (zOpen env (digits T.arity h (((I.draws k).eval env).val % 2 ^ ν)) (List.ofFn (I.kids k)))
+    ∀ k, CloseMode.Hashed T (T.VerifiesOn (Duplex.poseidonZ Q)
+      (fun i => (I.inst.root i).zval env) (fun i => (I.leaves k i).zval env)
+      (zOpen env (digits T.arity h (((I.draws k).eval env).val % 2 ^ ν))
+        (List.ofFn (I.kids k))))
 
 /-- **A kind's part of the closing lane holds exactly of `CloseKindIn.Opens`**, for `ν ≤ 64`
 and a tree of height `h` with `2^ν ≤ arity^h < q` leaves. -/
-theorem closeKindFC_check {side : Fin 13 → Lin Q} {I : CloseKindIn T cap pw m' κ' ν h tq} {n : ℕ}
+theorem closeKindFC_check [CloseMode T] {side : Fin 13 → Lin Q} {I : CloseKindIn T cap pw m' κ' ν h tq} {n : ℕ}
     (hν : ν ≤ 64) (hQ : T.arity ^ h < Q) (hleaves : 2 ^ ν ≤ T.arity ^ h)
     (hside : ∀ j, (side j).DependsBelow n) (hI : I.DependsBelow T n) :
     Check (closeKindFC C T hT hT2 side I) n (I.Opens C T side) :=
   CheckIf.seq (closePendFC_check C hside hI.live hI.pubs)
     (CheckIf.seq (closeAccFC_check C hside hI.inst)
-      (CheckIf.each fun k => openFC_check T hT hT2 hν hQ hleaves List.length_ofFn (hI.draws k)
+      (CheckIf.each fun k => closeOpenFC_check T hT hT2 hν hQ hleaves List.length_ofFn (hI.draws k)
         hI.inst.1 (hI.leaves k) fun kid hkid j c => by
           obtain ⟨l, rfl⟩ := List.mem_ofFn.mp hkid
           exact hI.kids k l j c))
@@ -601,7 +631,7 @@ theorem closeStateFC_check (hX : X.sponge = Duplex.v1) {I : CloseIn X T cap pw m
 
 /-- **What the closing lane checks**: the state hash opens to the running instance and the
 side state, and each kind's part opens on its side state. -/
-def CloseIn.Opens (I : CloseIn X T cap pw m' κ' ν h tq) (env : Env Q) : Prop :=
+def CloseIn.Opens [mode : CloseMode T] (I : CloseIn X T cap pw m' κ' ν h tq) (env : Env Q) : Prop :=
   I.StateOpens C env ∧ I.kinds.light.Opens C T I.sides.light env ∧
     I.kinds.refresh.Opens C T I.sides.refresh env
 
@@ -610,7 +640,7 @@ variable (hT : 0 < T.arity) (hT2 : 2 * T.arity ≤ Q)
 omit [Fact (NonSquare Q r)] [NeZero N] in
 /-- **The closing lane holds exactly of `CloseIn.Opens`**, for DR-008's sponge, `ν ≤ 64` and a
 tree of height `h` with `2^ν ≤ arity^h < q` leaves. -/
-theorem closeLaneFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeLaneFC_check [CloseMode T] (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) {I : CloseIn X T cap pw m' κ' ν h tq} {n : ℕ}
     (hI : I.DependsBelow X n) : Check (closeLaneFC X C T hT hT2 I) n (I.Opens C) :=
   CheckIf.seq (closeStateFC_check C hX hI)
@@ -620,7 +650,7 @@ theorem closeLaneFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.
 omit [Fact (NonSquare Q r)] [NeZero N] in
 /-- **Soundness of the closing lane.** For inputs on the columns below the start, the lane's
 rows give `CloseIn.Opens`. -/
-theorem closeLaneFC_sound (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeLaneFC_sound [CloseMode T] (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) {I : CloseIn X T cap pw m' κ' ν h tq} {n : ℕ}
     (hI : I.DependsBelow X n) {env : Env Q}
     (hrows : RowsHold env (rows ((closeLaneFC X C T hT hT2 I).main.ops n))) : I.Opens C env :=
@@ -629,7 +659,7 @@ theorem closeLaneFC_sound (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.
 omit [Fact (NonSquare Q r)] [NeZero N] in
 /-- **Completeness of the closing lane.** From an assignment whose inputs have `CloseIn.Opens`,
 the prover's assignment `fill` makes every row hold and changes only the lane's own columns. -/
-theorem closeLaneFC_complete (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeLaneFC_complete [CloseMode T] (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) {I : CloseIn X T cap pw m' κ' ν h tq} {n : ℕ}
     (hI : I.DependsBelow X n) {env : Env Q} (hopens : I.Opens C env) :
     AgreesOutside env (fill ((closeLaneFC X C T hT hT2 I).main.ops n) env) n

@@ -19,8 +19,12 @@ their size.
 * `CloseKindIn`, `CloseIn`: a kind's inputs and the lane's.
 * `closePendFC`: a kind's pending digest opens to the live members of its `cap` places.
 * `closeAccFC`: a kind's accumulator digest, when present, is the hash of an instance.
+* `CloseMode`, `CloseMode.deployed`, `CloseMode.ideal`, `CloseMode.Hashed`: whether the lane
+  holds the rows of the tree's hashes. The deployed lane does, and it is the default. The ideal
+  lane of `paper/decisions/DR-048-ideal-closing-lane.md` does not: its final verifier checks
+  the hashes in the clear.
 * `closeOpensFC`: `tq` openings of the instance's root, each at the position a squeezed element
-  names, as the spot check reads it.
+  names, as the spot check reads it. In the ideal mode it is the positions alone.
 * `closeHashFC`, `closeStateFC`: the state hash of both running accumulators and the side
   state, equal to the lane's hash.
 * `closeKindFC`, `closeLaneFC`: **the closing lane**.
@@ -52,6 +56,23 @@ open ProtogaLattice.Protocols.HashAccumulation ProtogaLattice.RoK ProtogaLattice
 local notation "Q" => Params.v1Modulus
 
 attribute [local instance] fact_five_lt_v1
+
+/-- **Whether the closing lane holds the rows of the hashes of the tree `T`.** -/
+class CloseMode (T : SpongeTree (ZMod Q) 4) where
+  hashed : Bool
+
+/-- The deployed lane: every opened path's hashes are rows of the lane. It is the default. -/
+@[reducible] instance CloseMode.deployed {T : SpongeTree (ZMod Q) 4} : CloseMode T := ⟨true⟩
+
+/-- The ideal lane: no row of the lane is a hash of the tree. -/
+@[reducible] def CloseMode.ideal {T : SpongeTree (ZMod Q) 4} : CloseMode T := ⟨false⟩
+
+/-- `P` in the deployed mode and nothing in the ideal mode: what the tree's hash rows give. -/
+@[reducible] def CloseMode.Hashed (T : SpongeTree (ZMod Q) 4) [mode : CloseMode T] (P : Prop) :
+    Prop :=
+  match mode.hashed with
+  | true => P
+  | false => True
 
 /-- Circuits with no result, one for each index in turn. -/
 def eachFC {k : ℕ} (f : Fin k → FormalCircuit Q Unit) : FormalCircuit Q Unit :=
@@ -122,16 +143,20 @@ def closeAccFC {d : ℕ} (side : Fin 13 → Lin Q) (inst : AccInstForms d m' κ'
   eachFC fun j : Fin 4 => condEqCircuit (sideFlag side) (digest j) (sideHacc side j)
 
 /-- **The openings of a spot check**: for each query, `openFC` of the tree at the position the
-query's squeezed element names, from the opened leaf to `root`. -/
-def closeOpensFC (ν : ℕ) (root : Fin T.digest → Lin Q) (draws : Fin tq → Lin Q)
-    (leaves : Fin tq → Fin T.width → Lin Q)
+query's squeezed element names, from the opened leaf to `root`. In the ideal mode it is
+`positionFC` alone: the position's digits and no hash. -/
+def closeOpensFC [mode : CloseMode T] (ν : ℕ) (root : Fin T.digest → Lin Q)
+    (draws : Fin tq → Lin Q) (leaves : Fin tq → Fin T.width → Lin Q)
     (kids : Fin tq → Fin h → Fin T.arity → Fin T.digest → Lin Q) : FormalCircuit Q Unit :=
   eachFC fun k =>
-    (openFC T hT hT2 (draws k) ν h root (leaves k) (List.ofFn (kids k))).mapOut fun _ => ()
+    match mode.hashed with
+    | true =>
+      (openFC T hT hT2 (draws k) ν h root (leaves k) (List.ofFn (kids k))).mapOut fun _ => ()
+    | false => (positionFC (draws k) ν T.arity h hT hT2).mapOut fun _ => ()
 
 /-- **A kind's part of the closing lane**: its pending digest, its accumulator digest and the
 openings of the accumulator's root. -/
-def closeKindFC (side : Fin 13 → Lin Q) (I : CloseKindIn T cap pw m' κ' ν h tq) :
+def closeKindFC [mode : CloseMode T] (side : Fin 13 → Lin Q) (I : CloseKindIn T cap pw m' κ' ν h tq) :
     FormalCircuit Q Unit :=
   (closePendFC C side I.live I.pubs).andThen fun _ =>
   (closeAccFC C side I.inst).andThen fun _ =>
@@ -164,7 +189,7 @@ def closeStateFC : FormalCircuit Q Unit :=
   eqsFC (fun j => digest.getD j 0) I.hash
 
 /-- **The closing lane**: the state hash's opening, then each kind's part on its side state. -/
-def closeLaneFC : FormalCircuit Q Unit :=
+def closeLaneFC [mode : CloseMode T] : FormalCircuit Q Unit :=
   (closeStateFC X C T I).andThen fun _ =>
   (closeKindFC C T hT hT2 I.sides.light I.kinds.light).andThen fun _ =>
   closeKindFC C T hT hT2 I.sides.refresh I.kinds.refresh

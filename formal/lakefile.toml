@@ -96,6 +96,7 @@ roots = [
   "tests.Exec.ExecJointBlock",
   "tests.Exec.ExecChange",
   "tests.Exec.ExecJointDirect",
+  "tests.Whiteout",
   "tests.Exec.ExecJointLive",
   "tests.Exec.ExecJointMemory",
   "tests.Exec.ExecJointRegistration",

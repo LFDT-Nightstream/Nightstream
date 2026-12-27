@@ -831,3 +831,22 @@ fn compare_kind15_root_descriptors() {
         include_bytes!("../../../../vectors/compressed/akita_root_descriptors.bin")
     );
 }
+
+#[test]
+#[ignore = "compresses a resumed two-step run at v1's 2^19 with v1's key: run in release"]
+fn lane_checkpoint_compresses_before_the_final_fold() {
+    let (assembly, key, setup) = v1_assembly(inverse::circuit());
+    let cpu = Cpu::default();
+    let z0 = [1, 2, 3, 4].map(Fq::reduce);
+    let mut run = LaneIvc::start(&assembly, &setup, &cpu, &z0).unwrap();
+    run.step(&inverse_inputs(5)).unwrap();
+    run.step(&inverse_inputs(7)).unwrap();
+    let zn = run.state().to_vec();
+    let bytes = run.checkpoint().unwrap();
+    drop(run);
+    let resumed = LaneIvc::resume(&assembly, &setup, &cpu, &bytes).unwrap();
+    let prover = ProverKey::new(&SEED, V1_BLOCKS).unwrap();
+    let proof = compress_finished_runs(&prover, vec![(&key, resumed)]).unwrap();
+    let statement = RunStatement { key: &key, steps: 2, z0: &z0, zn: &zn };
+    verify_lane_ivc_compressed(prover.verification_key(), &[statement], &proof.to_bytes()).unwrap();
+}

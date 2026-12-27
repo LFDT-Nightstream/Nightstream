@@ -646,8 +646,7 @@ pub(crate) struct CpuWitness {
     w: OnceCell<Witness>,
     m: usize,
     /// Every entry from here on is zero, by how the witness was made. It is 0 for the zero
-    /// witness, then the longest assignment folded into it, and the whole length for an uploaded
-    /// witness, whose entries nothing is known about. It is public, since no entry is read for it.
+    /// witness, then the longest assignment folded into it, or the uploaded length before padding.
     live: usize,
 }
 
@@ -698,8 +697,8 @@ impl Backend for Cpu {
     }
 
     fn upload_witness(&self, w: Upload) -> Result<Box<dyn ResidentWitness>, BackendError> {
-        let w = w.into_witness();
-        Ok(Box::new(CpuWitness { live: w.len(), m: w.len(), w: OnceCell::from(w) }))
+        let Upload { witness: w, live } = w;
+        Ok(Box::new(CpuWitness { live, m: w.len(), w: OnceCell::from(w) }))
     }
 
     fn open_lane_step<'a>(&'a self, job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {

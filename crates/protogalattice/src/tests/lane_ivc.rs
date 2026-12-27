@@ -840,3 +840,73 @@ fn prepared_key_preserves_the_two_step_proof_bytes() {
 
 #[cfg(feature = "compress")]
 mod ivc_joint_memory;
+
+#[test]
+fn lane_checkpoint_preserves_pending_private_columns_and_future_folds() {
+    let (assembly, setup) = tiny(inverse::circuit());
+    let (restored, fresh_setup) = tiny(inverse::circuit());
+    let cpu = Cpu::default();
+    let other_cpu = Cpu::default();
+    let z0 = [1, 2, 3, 4].map(fq);
+    let mut direct = LaneIvc::start(&assembly, &setup, &cpu, &z0).unwrap();
+    let mut resumed = LaneIvc::start(&restored, &fresh_setup, &other_cpu, &z0).unwrap();
+    for a in [fq(5), fq(7), fq(9)] {
+        let bytes = direct.checkpoint().unwrap();
+        assert_eq!(resumed.checkpoint().unwrap(), bytes);
+        assert!(bytes.len() < setup.verifier_key().shape().m() * codec::RQ_BYTES);
+        resumed = LaneIvc::resume(&restored, &fresh_setup, &other_cpu, &bytes).unwrap();
+        assert_eq!(resumed.initial_state(), z0);
+        assert_eq!(resumed.state(), direct.state());
+        assert_eq!(resumed.steps(), direct.steps());
+        let inputs = [Secret::new(a), Secret::new(a.inv())];
+        direct.step(&inputs).unwrap();
+        resumed.step(&inputs).unwrap();
+    }
+    let zn = resumed.state().to_vec();
+    let expected = direct.finish().unwrap().unwrap().to_bytes();
+    let proof = resumed.finish().unwrap().unwrap().to_bytes();
+    assert_eq!(proof, expected);
+    let key = LaneIvcKey::new(assembly, [1; 32]);
+    verify_lane_ivc(&key, 3, &z0, &zn, Some(&proof)).unwrap();
+}
+
+#[test]
+fn lane_checkpoint_rejects_malformed_or_foreign_state() {
+    let (assembly, setup) = tiny(counter::circuit());
+    let cpu = Cpu::default();
+    let mut run = LaneIvc::start(&assembly, &setup, &cpu, &[Fq::ZERO; 4]).unwrap();
+    run.step(&[]).unwrap();
+    run.step(&[]).unwrap();
+    let bytes = run.checkpoint().unwrap();
+    let reject = |b: &[u8]| assert!(LaneIvc::resume(&assembly, &setup, &cpu, b).is_err());
+    reject(&bytes[..bytes.len() - 1]);
+    let mut extra = bytes.clone();
+    extra.push(0);
+    reject(&extra);
+    let mut version = bytes.clone();
+    version[4] += 1;
+    reject(&version);
+    let mut witness = bytes.clone();
+    set_q(&mut witness, bytes.len() - 8);
+    reject(&witness);
+    let mut count = bytes.clone();
+    let header = 6 + 3 * 4 + 4 * 8;
+    count[header..header + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+    reject(&count);
+    let mut state = bytes.clone();
+    word_plus_one(&mut state, header + 4);
+    reject(&state);
+    let mut accumulator = bytes.clone();
+    word_plus_one(&mut accumulator, header + 4 + 4 * codec::WORD_BYTES);
+    reject(&accumulator);
+    let key = setup.verifier_key();
+    let slot = key.protocol().word_count(key.shape()) + 1 + 2 * key.shape().state_width();
+    let mut prior_state = bytes.clone();
+    word_plus_one(&mut prior_state, header + 4 + (4 + slot + slot_head(4) + 4) * codec::WORD_BYTES);
+    reject(&prior_state);
+    let other = setup_of(&assembly, [2; 32]);
+    assert!(LaneIvc::resume(&assembly, &other, &cpu, &bytes).is_err());
+    let (foreign, foreign_setup) = tiny(ignores_z3());
+    assert!(LaneIvc::resume(&foreign, &foreign_setup, &cpu, &bytes).is_err());
+    assert!(LaneIvc::resume(&foreign, &setup, &cpu, &bytes).is_err());
+}

@@ -75,8 +75,7 @@ use alloc::vec::Vec;
 
 use pgl_arith::{D, E, Fq, Rq};
 
-use crate::folding::{LaneAccInstance, LaneAccumulator, LaneSetup};
-use crate::lifecycle::LaneIvcKey;
+use crate::folding::{LaneAccInstance, LaneSetup};
 use crate::support::commitment::KeySource;
 use crate::support::sumcheck::eq_at;
 use key::{KAPPA, LANE_VARS, V1_BLOCKS};
@@ -119,15 +118,6 @@ pub struct Run<'a> {
 }
 
 impl<'a> Run<'a> {
-    /// The run of `key`'s circuit after `steps` steps: `running` is its `U_n`, whose fold index is
-    /// `n − 1`, and `commitment` and `state` its last fresh instance's.
-    pub fn new(key: &'a LaneIvcKey, steps: u32, running: &'a LaneAccumulator, commitment: &'a [Rq], state: &'a [Fq]) -> Result<Run<'a>, CompressError> {
-        if !running.belongs_to(key.lane_key()) || running.index() + 1 != steps {
-            return Err(CompressError::Statement("the accumulator is not the run's U_n"));
-        }
-        Run::of_setup(key.setup(), steps, running.instance(), commitment, state)
-    }
-
     /// The run of `setup`'s circuit after `steps` steps with this `U_n` and fresh instance. Its key
     /// must be seeded, with κ = 17 rows: the compression's key is a seed's (`key::SEED`). After one
     /// step `U_1` must be `u_⊥`, and the run has no running claim.

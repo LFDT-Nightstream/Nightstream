@@ -211,7 +211,7 @@ fn initial_package_matches_assignment_and_first_rejected_row() {
     let wire = words(&package_file(&meta, "assignment"));
     let offset = 1 + 2 * package.state_width();
     let input: Vec<_> = wire[offset..offset + package.inputs()].iter().map(|&v| Fq::from_canonical(v).unwrap()).collect();
-    let head = crate::lifecycle::slot_head(package.state_width());
+    let head = crate::circuit::fprime::assembly::slot_head(package.state_width());
     let end = head + 3 * package.state_width();
     let cache = std::sync::OnceLock::new();
     let run = |v: &[Fq]| package.initial_assignment(&cache, v, head, end);

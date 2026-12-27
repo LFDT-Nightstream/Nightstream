@@ -22,13 +22,6 @@ use crate::folding::{LaneAccumulator, LaneKey, LaneProtocol, LaneSetup};
 pub(crate) const IVC_DOMAIN: &str = "ProtogaLattice/v1/ivc/poseidon2";
 const COMPACT_STATE_DOMAIN: &str = "ProtogaLattice/v2/state-c0/poseidon2";
 
-/// `F'`'s input slot before `z0` (`laneInSlot`), for public states of `w`: `h_in` and `x`, `w`
-/// each, the key (`pp`'s 4 words) and `i`. `z0`, `z_i` and `z_{i+1}` follow, then `U_i`, `u_i` and
-/// the proof.
-pub(crate) fn slot_head(w: usize) -> usize {
-    2 * w + 4 + 1
-}
-
 /// **The state hash's schedule** (`statePattern`): absorb `ivc/state`, squeeze `w` under
 /// `ivc/digest`. Run under `Record` for the tag and under `Hash` for the digest.
 fn state_schedule<R: Role>(r: &mut R, elems: &[Fq], w: usize) -> Vec<Fq> {

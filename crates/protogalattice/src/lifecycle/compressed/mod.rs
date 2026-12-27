@@ -19,17 +19,28 @@ mod verify;
 
 use alloc::vec::Vec;
 
-use pgl_arith::Fq;
+use pgl_arith::{Fq, Rq};
 
 use super::{IvcReject, LaneIvcKey};
 use crate::folding::transcript::bundle::Commitment;
-use crate::compress::{CompressError, Proof};
+use crate::compress::{CompressError, Proof, Run};
 use crate::folding::LaneAccumulator;
 use crate::support::wire::FormatError;
 
 #[cfg(feature = "prover")]
 pub use prove::compress_lane_ivc;
 pub use verify::verify_lane_ivc_compressed;
+
+impl<'a> Run<'a> {
+    /// The run of `key`'s circuit after `steps` steps: `running` is its `U_n`, whose fold index is
+    /// `n − 1`, and `commitment` and `state` its last fresh instance's.
+    pub fn new(key: &'a LaneIvcKey, steps: u32, running: &'a LaneAccumulator, commitment: &'a [Rq], state: &'a [Fq]) -> Result<Run<'a>, CompressError> {
+        if !running.belongs_to(key.lane_key()) || running.index() + 1 != steps {
+            return Err(CompressError::Statement("the accumulator is not the run's U_n"));
+        }
+        Run::of_setup(key.setup(), steps, running.instance(), commitment, state)
+    }
+}
 
 /// One run's statement, as a node holds it: the run's key, its steps `n`, and its start and final
 /// states. A compressed run has `1 ≤ n ≤ L`: a run of no steps has no final proof.

@@ -28,8 +28,8 @@ use core::fmt;
 
 use pgl_arith::{D, Fq, codec};
 
-use super::{LaneFinalProof, LaneLastFold, slot_head, state_hash};
-use crate::circuit::fprime::assembly::LaneAssembly;
+use super::{LaneFinalProof, LaneLastFold, state_hash};
+use crate::circuit::fprime::assembly::{LaneAssembly, slot_head};
 use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
 use crate::circuit::ccs::builder::{ExecuteError, StepCircuit};
 use crate::folding::transcript::bundle::Commitment;

@@ -39,9 +39,9 @@ theorem pair_found (p : Two)
     Found r shape native t (two p) :=
   ⟨0,1,pair_scan ok,three_of_scan ok.1 (pair_scan ok)⟩
 
-theorem packet_scaled {q : ℕ} (limit : t.QueryBound q) (τ : ℝ) (ht : 0 ≤ τ) :
+theorem pair_scaled {q : ℕ} (limit : t.QueryBound q) (τ : ℝ) (ht : 0 ≤ τ) :
     3 * τ^2 * chance (accepts r shape native t) ≤
-      chance (fun p : Two => Found r shape native t (two p)) +
+      chance (pairSuccess (run r shape native t) (selected r shape t)) +
         (q+1 : ℕ) * penalty (1/2^129) τ := by
   have uniq (ω k) (ok : run r shape native t ω k ≠ none) : k = selected r shape t ω := by
     obtain ⟨l,h⟩ := Option.ne_none_iff_exists'.mp ok
@@ -51,7 +51,14 @@ theorem packet_scaled {q : ℕ} (limit : t.QueryBound q) (τ : ℝ) (ht : 0 ≤ 
       (bounded_finish t (key r shape) limit)) (queried r shape native t) (label_mass r shape native t)
   exact le_trans (mul_le_mul_of_nonneg_left
     (chance_mono (fun _ h => original r shape native t h)) (by positivity))
-    (cost.trans (add_le_add (chance_mono (pair_found r shape native t)) le_rfl))
+    cost
+
+theorem packet_scaled {q : ℕ} (limit : t.QueryBound q) (τ : ℝ) (ht : 0 ≤ τ) :
+    3 * τ^2 * chance (accepts r shape native t) ≤
+      chance (fun p : Two => Found r shape native t (two p)) +
+        (q+1 : ℕ) * penalty (1/2^129) τ := by
+  exact (pair_scaled r shape native t limit τ ht).trans
+    (add_le_add (chance_mono (pair_found r shape native t)) le_rfl)
 
 variable {S : Type} [Fintype S] [Nonempty S]
 

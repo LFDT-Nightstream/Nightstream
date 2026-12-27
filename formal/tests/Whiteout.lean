@@ -2,6 +2,7 @@ import tests.Meta.AxiomAudit
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
+import tests.Whiteout.ForkProcedure
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
@@ -109,6 +110,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.FiatShamir.Checked.prefix
 #audit_axioms Whiteout.FiatShamir.RingModel.bound
 #audit_axioms Whiteout.FiatShamir.RingModel.cubic
+#audit_axioms Whiteout.FiatShamir.RingModel.procedure_recovered
 #audit_axioms Whiteout.FiatShamir.RingModel.recover
 #audit_axioms Whiteout.FiatShamir.RingResponse.accepted
 #audit_axioms Whiteout.FiatShamir.ScalarModel.Selected.opened
@@ -137,6 +139,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.FiatShamir.chance_mono
 #audit_axioms Whiteout.FiatShamir.embed_lifted
 #audit_axioms Whiteout.FiatShamir.found_or_miss
+#audit_axioms Whiteout.FiatShamir.inspect_run
 #audit_axioms Whiteout.FiatShamir.label_mass
 #audit_axioms Whiteout.FiatShamir.noPair_bound
 #audit_axioms Whiteout.FiatShamir.no_global_scalar_injection
@@ -145,7 +148,12 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.FiatShamir.packet_scaled
 #audit_axioms Whiteout.FiatShamir.packet_three
 #audit_axioms Whiteout.FiatShamir.pair_found
+#audit_axioms Whiteout.FiatShamir.pair_scaled
 #audit_axioms Whiteout.FiatShamir.pair_scan
+#audit_axioms Whiteout.FiatShamir.procedure_cost
+#audit_axioms Whiteout.FiatShamir.procedure_cubic
+#audit_axioms Whiteout.FiatShamir.procedure_iff
+#audit_axioms Whiteout.FiatShamir.procedure_sound
 #audit_axioms Whiteout.FiatShamir.queried
 #audit_axioms Whiteout.FiatShamir.run_ok
 #audit_axioms Whiteout.FiatShamir.same_prefix
@@ -159,6 +167,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Forking.at_address
 #audit_axioms Whiteout.Forking.average_cubic
 #audit_axioms Whiteout.Forking.bounded_finish
+#audit_axioms Whiteout.Forking.cost_replayTwo
 #audit_axioms Whiteout.Forking.failed_update
 #audit_axioms Whiteout.Forking.finish_le_of_mem
 #audit_axioms Whiteout.Forking.flag_mono
@@ -172,7 +181,10 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Forking.pair_charge
 #audit_axioms Whiteout.Forking.repeat_bound
 #audit_axioms Whiteout.Forking.resample
+#audit_axioms Whiteout.Forking.run_cache
 #audit_axioms Whiteout.Forking.run_finish
+#audit_axioms Whiteout.Forking.run_override
+#audit_axioms Whiteout.Forking.run_replayTwo
 #audit_axioms Whiteout.Forking.scan_none
 #audit_axioms Whiteout.Forking.scan_some
 #audit_axioms Whiteout.Forking.search_bound

@@ -1,3 +1,4 @@
+import tests.Whiteout.ForkProcedure
 import tests.Whiteout.ForkRegistered
 
 open Whiteout Whiteout.Forking Whiteout.OracleLabel ProtogaLattice.RoK
@@ -51,6 +52,16 @@ private def repeated : OracleComp Bool Bool (Bool × Bool × Bool) :=
 example : repeated.run (fun x => !x) = (true,false,true) := by rfl
 example : repeated.run (Function.update (fun x => !x) false false) = (false,false,false) := by decide
 example : repeated.run (Function.update (fun x => !x) true true) = (true,true,true) := by decide
+
+example : (replayTwo repeated Prod.fst false true).run (fun x => !x) =
+    ((true,false,true),false,(true,false,true),(true,true,true)) := by
+  rw [run_replayTwo]
+  decide
+
+example : (replayTwo repeated (fun _ => false) false true).run (fun x => !x) =
+    ((true,false,true),true,(false,false,false),(true,false,true)) := by
+  rw [run_replayTwo]
+  decide
 
 def main : IO Unit := do
   scanTest

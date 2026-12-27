@@ -410,8 +410,8 @@ theorem accBundleEnd_eq {a wVars fbase pbase base : ℕ}
 Poseidon2, hosting the hash accumulators of the kinds of index below `a`.
 
 The first message is the statement, the hosted kinds' accumulators with their messages and
-coefficients, and the word declared under each root. The main message is both depths and the
-packed table. The batch of a view is `accBatch`. A round's message is the round polynomial
+coefficients, and the word declared under each root. No cell of the table and no row of the
+batch reads the declared word. The main message is both depths and the packed table. The batch of a view is `accBatch`. A round's message is the round polynomial
 without its linear coefficient, 8 elements. The named values are the lanes' columns at the
 sum-check's point, the two coordinates of the linear claims, and for each hosted kind the two
 coordinates of each matrix of its bundled sum. `bundle_end` is `accBundleEnd_eq` and `binds`

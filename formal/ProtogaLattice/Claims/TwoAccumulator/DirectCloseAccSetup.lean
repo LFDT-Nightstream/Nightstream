@@ -143,8 +143,9 @@ theorem direct_close_acc_register_clears {a wVars fbase pbase base index : ℕ}
     point depths batch clear own ownP ownF terms W opens added steps joint
 
 /-- DR-045, section 12: the setup's encodings lose nothing. A round of the one sum-check has a
-message of 8 elements for each true round polynomial, the quotient by the round's equality
-factor, and the named message holds the true named values. -/
+message of 8 elements for each true round polynomial, every coefficient but the linear one,
+which the verifier derives from the running claim, and the named message holds the true named
+values. -/
 theorem direct_close_acc_setup_lossless {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)

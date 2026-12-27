@@ -29,13 +29,19 @@ Poseidon2, so the setup is on `Duplex.poseidonZ` alone.
 * `RDirectCloseAccSetup`, `V1RDirectCloseAccSetup`, `V1RDirectCloseAccSetupTen`: **the game on
   the constructed setup**, with 9 and 10 children.
 * `rAccSetup_accepts`: the game accepts a statement whose cells open, with probability 1.
-* `V1RDirectCloseAccSetupExists`, `v1RDirectCloseAccSetup_nonempty`: a setup exists at the
-  deployed seeded instance on Poseidon2 that opens to every statement and first table.
+* `V1RDirectCloseAccSetupExists`, `v1RDirectCloseAccSetup_nonempty`: the type of setups at the
+  deployed seeded instance on Poseidon2 has a member that opens to every statement and first
+  table. They have no binding content: a member with an empty main message has the same
+  properties. The statements on the named setup are `V1RDirectCloseAccSetup` and its twin.
 * `V1RDirectCloseAccSetupDeployed`: the deployed circuits under the open proposition and
   Akita's opening knowledge, with no setup among the hypotheses.
 
+The first message declares a word under each root, and no row of the register reads it. The
+spot check of the knowledge statements is against that word.
+
 Not here: the composed bound over a uniform permutation, which asks a setup on every
-permutation and this register's rows are Poseidon2's; and the cells of the honest prover.
+permutation and this register's rows are Poseidon2's; the cells of the honest prover; and a
+transcript that the verifier of `rAccSetup` accepts.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
@@ -194,7 +200,9 @@ word; the main message is two depths and the table; a round of the one sum-check
 elements for 33 rounds; the named message is three lanes' four values, the two coordinates of
 the linear claims, and two coordinates of four values for each hosted kind; and the main
 sum-check has 29 rounds of two elements. So the game's messages outside the two tables are
-`683 + 224 a` elements of `ℤ_q` at 208 elements for an accumulator's instance. -/
+`683 + 224 a` elements of `ℤ_q` at 208 elements for an accumulator's instance. The 208 are a
+literal of the shape, carried from `compactPastRefresh`: no conjunct ties them to the view's
+type. The declared word is in the first message's type and is not counted. -/
 theorem rAccSetup_shape (s : AccShape) :
     let S := rAccSetup children hK params seed circuits B T Ms lays words tags s
     let shape := accRegisterShape s.hosted
@@ -352,7 +360,10 @@ setup is `rAccSetup` on Poseidon2: nothing here is conditional on a setup.
   tables have.
 
 `εAkita` has no number. The count is for interactive coins. The target is the relaxed predicate
-with the spot check, as in `RDirectCloseCoin`, not the clear final verifier. -/
+with the spot check, as in `RDirectCloseCoin`, not the clear final verifier. The declared word
+is a component of the first message that no row of the register reads, so a first message that
+declares the codeword of its own message is spot-checked at every draw. No theorem here
+exhibits a main message that clears the batch. -/
 def RDirectCloseAccSetup (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ)
     (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
@@ -430,12 +441,18 @@ def V1RDirectCloseAccSetupTen : Prop :=
 theorem v1RDirectCloseAccSetupTen : V1RDirectCloseAccSetupTen := fun _ _ =>
   rDirectCloseAccSetup_of 10 ten_children _ _ _
 
-/-- **A setup of the game with drawn positions exists at the deployed seeded instance on
-Poseidon2 for a run past its first refresh**, with the sizes that `V1RDirectCloseCoin` asks:
-for the deployed scheme and deciders of a seed, with 9 children, a setup on `Duplex.poseidonZ`
-with two coordinates, 45 for a batch's rounds, degree and members together, 14 for lanes,
-named values and 2, a main table of `2^29` cells and lossless encodings, that opens to every
-statement and first table: with no accumulator, with one of either kind, and with both. -/
+/-- **The type of setups of the game with drawn positions has a member at the deployed seeded
+instance on Poseidon2 that opens to every statement and first table**, with the sizes that
+`V1RDirectCloseCoin` asks: for the deployed scheme and deciders of a seed, with 9 children, a
+setup on `Duplex.poseidonZ` with two coordinates, 45 for a batch's rounds, degree and members
+together, 14 for lanes, named values and 2, a main table of `2^29` cells and lossless
+encodings, that opens to every statement and first table: with no accumulator, with one of
+either kind, and with both.
+
+The statement has no binding content. `binds`, `bundle_end` and `Lossless` quantify over main
+messages, so a member whose main message type is empty has every property asked here and binds
+nothing. The proof's witness is `rAccSetup` with both kinds hosted, and the statements on that
+named setup are `V1RDirectCloseAccSetup`, `rAccSetup_shape` and `rAccSetup_opens`. -/
 def V1RDirectCloseAccSetupExists : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (seed : List UInt8),
@@ -459,7 +476,8 @@ theorem v1RDirectCloseAccSetupExists : V1RDirectCloseAccSetupExists :=
         fun kind above => absurd (kindIndex_lt_two kind) (not_lt.mpr above)⟩
 
 /-- **The same for the light kind's accumulator alone**: a setup with those sizes that opens to
-every statement and first table with no accumulator of the refresh kind. -/
+every statement and first table with no accumulator of the refresh kind. As
+`V1RDirectCloseAccSetupExists`, it has no binding content. -/
 def V1RDirectCloseAccSetupExistsOne : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (seed : List UInt8),
@@ -488,8 +506,10 @@ theorem v1RDirectCloseAccSetupExistsOne : V1RDirectCloseAccSetupExistsOne :=
           · exact absurd above (by decide)
           · exact absent⟩
 
-/-- **The stated goal**: a setup of the game with drawn positions at the deployed seeded
-instance on Poseidon2, in `F_{q^2}`, that opens to every statement and first table. -/
+/-- The type of setups of the game with drawn positions at the deployed seeded instance on
+Poseidon2, in `F_{q^2}`, has a member that opens to every statement and first table. As
+`V1RDirectCloseAccSetupExists`, it has no binding content: it is not the goal that DR-045
+states as Open 1, which is a statement on a named setup. -/
 theorem v1RDirectCloseAccSetup_nonempty (base : List ℕ)
     (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (seed : List UInt8) :
@@ -522,7 +542,14 @@ The setup is constructed, so it is not a third hypothesis as in
 `V1RDirectCloseCompressionDeployed`. The two conclusions are about two experiments and no
 theorem joins them in one inequality. Neither hypothesis is proved for an error below one. The
 second conclusion is on the relaxed predicate with the spot check, not the clear final
-verifier. -/
+verifier.
+
+`Real` and `winsOf` are any type and any function: the second conclusion is the transfer
+inequality of `OpeningKnowledge` for every experiment, and it says nothing of Akita until an
+experiment of Akita's opening is given as `Real` with its winning probability as `winsOf` and
+`OpeningKnowledge` is proved for them. There the strategy sends, before the coins, each hosted
+accumulator's instance, message and coefficients and a declared word, and after the positions
+and the consistency point both depths and a table of `2^29` cells of `ℤ_q`. -/
 def V1RDirectCloseAccSetupDeployed : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))

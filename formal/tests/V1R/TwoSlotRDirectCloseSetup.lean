@@ -47,8 +47,9 @@ The setup opens no path, so it is a setup on every function `O`, Poseidon2 among
 * `rRegisterSetup_accepts`: **the game accepts a statement whose cells open**, with
   probability 1: the prover fills the closing lane's own columns.
 
-Not here: a setup for a run with a hash accumulator, whose register also has the first table,
-the paths and the joint claim. The cells of the honest prover are in
+Not here: the setup for a run with a hash accumulator, whose register also has the first table,
+the paths and the joint claim. It is in `tests/V1R/TwoSlotRDirectCloseAccSetup.lean`, on
+Poseidon2 alone. The cells of the honest prover are in
 `tests/V1R/TwoSlotRDirectCloseHonest.lean`: a claim that the clear final verifier accepts gives
 a table whose closing lane's input cells open and whose slots hold its steps.
 -/
@@ -687,7 +688,9 @@ Then
 The setup is constructed, so it is not a third hypothesis as in
 `V1RDirectCloseCompressionDeployed`. The two conclusions are about two experiments and no
 theorem joins them in one inequality. Neither hypothesis is proved for an error below one. The
-setup holds no hash accumulator: a run past its first refresh has no constructed setup.
+setup holds no hash accumulator. A run past its first refresh has the setup of
+`V1RDirectCloseAccSetupDeployed`, on Poseidon2 alone and for the relaxed predicate with the
+spot check.
 
 `Real` and `winsOf` are any type and any function: the second conclusion is the transfer
 inequality of `OpeningKnowledge` for every experiment, and it says nothing of Akita until an

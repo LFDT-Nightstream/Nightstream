@@ -1,5 +1,5 @@
 import ProtogaLattice.Spec.Compression.Commit.Protocol
-import ProtogaLattice.Proofs.Compression.Game.RestorerMachine
+import ProtogaLattice.Proofs.Compression.Commit.Rewind
 
 /-!
 # The assumption on the opening argument, about the committed game
@@ -48,45 +48,6 @@ open scoped BigOperators
 open Finset ProtogaLattice.Protocols.IVC ProtogaLattice.Exec.IVC.AdaptiveFoldGame
   ProtogaLattice.Compression.Game
 
-namespace Game.Interaction
-
-variable {T F α : Type} {Ω : Type} [Fintype Ω]
-
-theorem share_nonneg (ans : Ω → T → F) (I : Interaction T F α)
-    (E : Ω → List (T × F) → α → Prop) : 0 ≤ share ans I E :=
-  div_nonneg (Finset.sum_nonneg fun _ _ => prob_nonneg _ _ _) (Nat.cast_nonneg _)
-
-theorem share_le_one (ans : Ω → T → F) (I : Interaction T F α)
-    (E : Ω → List (T × F) → α → Prop) : share ans I E ≤ 1 := by
-  unfold share
-  rcases Nat.eq_zero_or_pos (Fintype.card Ω) with h | h
-  · rw [h]; simp
-  · rw [div_le_one (by exact_mod_cast h)]
-    calc ∑ ω, prob (ans ω) I (E ω) ≤ ∑ _ω : Ω, (1 : ℝ) :=
-          Finset.sum_le_sum fun ω _ => prob_le_one _ _ _
-      _ = Fintype.card Ω := by simp
-
-theorem share_or_le (ans : Ω → T → F) (I : Interaction T F α)
-    (E E' : Ω → List (T × F) → α → Prop) :
-    share ans I (fun ω tr a => E ω tr a ∨ E' ω tr a) ≤ share ans I E + share ans I E' := by
-  unfold share
-  rw [← add_div, ← Finset.sum_add_distrib]
-  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun ω _ => prob_or_le _ _ _ _)
-    (Nat.cast_nonneg _)
-
-/-- An experiment with no move has its event at every oracle or at none. -/
-theorem share_done [Nonempty Ω] (ans : Ω → T → F) (a : α) {E : Ω → List (T × F) → α → Prop}
-    (holds : ∀ ω, E ω [] a) : share ans (.done a) E = 1 := by
-  classical
-  have card : (Fintype.card Ω : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have one : ∀ ω, prob (ans ω) (.done a) (E ω) = 1 := fun ω => by
-    simp only [prob]
-    rw [ite_eq_left (holds ω)]
-  unfold share
-  simp only [one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-  exact div_self card
-
-end Game.Interaction
 
 open Game.Interaction
 

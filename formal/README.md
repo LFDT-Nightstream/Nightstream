@@ -2100,8 +2100,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Compression/Commit/`
 
 * [Ajtai.lean](ProtogaLattice/Proofs/Compression/Commit/Ajtai.lean): The commitment of the committed game as a function, and binding with the norm bound
-* [IdealProver.lean](ProtogaLattice/Proofs/Compression/Commit/IdealProver.lean): A state-restoration prover in a game with its results relabelled
-* [Restoration.lean](ProtogaLattice/Proofs/Compression/Commit/Restoration.lean): The assumption on the opening argument, about the committed game
+* [Extraction.lean](ProtogaLattice/Proofs/Compression/Commit/Extraction.lean): The assumption on the opening argument: extraction by rewinding, with the kernel term
+* [Rewind.lean](ProtogaLattice/Proofs/Compression/Commit/Rewind.lean): Rewinding access to a state-restoration prover
 
 `ProtogaLattice/Proofs/Compression/Files/`
 

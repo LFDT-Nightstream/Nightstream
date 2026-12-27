@@ -233,6 +233,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactComplete
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneInterface
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.RowLane
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneRows
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneChecks
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompression
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComposed

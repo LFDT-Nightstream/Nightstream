@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneInterface
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.RowLane
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneRows
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneChecks
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the closing lane in the register of the direct close -/
@@ -35,3 +36,18 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRows_sound
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_binds
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_complete
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pendingAt_members
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.length_pendingAt_le
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeState_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closePend_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeAcc_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeDraw_val
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closePaths_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeInputs_sides
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeKind_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegisterOpens_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closePath_length
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closePath_digits
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegister_exposes
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRows_exposes
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_cells

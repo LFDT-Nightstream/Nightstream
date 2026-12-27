@@ -14,13 +14,16 @@ verifier of its game checks each opened path's hashes on the permutation in the 
 
 * `accSetupIdeal_shape`: **the register binds with no permutation** (`BindsShape`).
 * `accSetupIdeal_lossless`: the encodings lose nothing.
-* `accSetupIdeal_complete`: **completeness on every function.** For a claim that the clear
-  final verifier accepts on `O`, the game accepts at every challenge, on a transcript whose
-  paths hash on `O` and that has the relaxed final predicate on `O`. The honest cells are built
-  with `O`, and the batch that they clear does not depend on `O`.
+* `accSetupIdeal_complete`: **the game is not degenerate at any function.** For a claim that
+  the clear final verifier accepts on `O`, the game accepts at every challenge, on a transcript
+  whose paths hash on `O` and that has the relaxed final predicate on `O`. The honest cells are
+  built with `O`, and the batch that they clear does not depend on `O`. It is not completeness
+  over a sampled permutation: the cells are a function of `O`, and no one prover that computes
+  them by counted queries is built.
 * `accSetup_gives_ideal`: **the deployed register at Poseidon2.** A table that clears the
-  deployed batch has the ideal lane's conclusions and the clear check on Poseidon2. So the
-  deployed game is the ideal game with the clear check done by rows, at the real hash alone.
+  deployed batch has the ideal lane's conclusions and the clear check on Poseidon2. The
+  converse, from a table of the ideal lane whose paths hash on Poseidon2 to a table of the
+  deployed lane, is not proved.
 -/
 
 namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
@@ -88,7 +91,7 @@ theorem accSetupIdeal_lossless {a wVars fbase pbase base index : ℕ}
   accSetup_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc
     hν hQ hleaves hS long g evaluates two
 
-/-- **Completeness of the ideal lane's game on every function `O`.** Take a claim with a final
+/-- **The ideal lane's game is not degenerate at any function `O`.** Take a claim with a final
 proof that the clear final verifier accepts on `O` and that fits the register on `O`
 (`AccClaimFitsOn`), a generator whose first `2^ℓz` powers are distinct, and a layout in which
 the ideal lane's columns end before the positions' cells, the positions' cells before the step
@@ -100,7 +103,9 @@ final predicate on `O` at the drawn elements, the transcript is spot-checked, an
 hash on `O`, which is the clear check of the ideal lane's final verifier.
 
 The setup and its game are the same for every `O`. The prover's cells depend on `O`: its paths
-are the honest paths in the tree on `O`. -/
+are the honest paths in the tree on `O`. So this is not completeness over a sampled
+permutation, which would be one prover that computes those cells by counted queries and is
+accepted on every permutation. No such prover is built. -/
 theorem accSetupIdeal_complete [DecidableEq (Fq4 Q r)] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes (mode := .ideal) G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase
       base index)
@@ -133,9 +138,11 @@ theorem accSetupIdeal_complete [DecidableEq (Fq4 Q r)] {a wVars fbase pbase base
 
 /-- **The deployed register at Poseidon2.** A table that clears the batch of the deployed
 `accSetup` and whose named message agrees with it has the conclusions of the ideal lane's
-binding and the clear check of the paths on Poseidon2. So at Poseidon2 the deployed game is the
-ideal game with the clear check done by rows. On another function the deployed rows say nothing
-of the paths' hashes, and the deployed register does not bind there. -/
+binding and the clear check of the paths on Poseidon2. It is one direction for one table. That
+a table of the ideal lane whose paths hash on Poseidon2 completes to a table of the deployed
+lane is not proved, so the two games are not shown to accept the same provers. On another
+function the deployed rows say nothing of the paths' hashes, and the deployed register does
+not bind there. -/
 theorem accSetup_gives_ideal {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)

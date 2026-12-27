@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupIdeal
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CloseLaneFit
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the ideal closing lane of the direct close -/
@@ -48,3 +49,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegister_ideal_fits
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegister_ideal_r_134
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.positionFC_check
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.not_injective_of_tables
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_prints
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.not_prints_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_one_of_family
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_false_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_false_of_neg

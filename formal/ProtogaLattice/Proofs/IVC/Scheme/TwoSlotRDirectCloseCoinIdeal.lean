@@ -37,12 +37,20 @@ holds the two tables.
 * `coin_certified_knowledge_ideal`, `coin_certified_knowledge_ideal_atMost`,
   `ideal_prover_no_run`, `ideal_prover_no_run_atMost`: **the same for the prover's own
   event**, and at a statement with no valid run of the application.
-* `IdealLaneSetup`: what an ideal setup owes: the binding, the sizes and completeness on every
-  permutation.
 
-The term that these bounds leave is the probability that the extractor returns a collision of
-a fixed sponge on the lift's queries (`CoinCollisionExtracted`). The instance's own sponge is
-a fixed function, and nothing here bounds that term.
+Two forms, and what each leaves. Knowledge soundness (`coin_composed_knowledge_ideal`) leaves no
+term: the extractor fails with probability at most `n · ε + coinError`, where it succeeds by
+returning a run or a collision of one of the instance's sponges. The form at a statement with
+no valid run (`ideal_prover_no_run`) leaves the probability that the extractor returns such a
+collision (`CoinCollisionExtracted`). That term is not a quantity of the ideal model. The
+state hash and the pending, accumulator and export digests are on the instance's own sponge
+`X.sponge`, a fixed function that the step circuits compute by rows, and the sampled
+permutation is used by the trees, the spot sponge and the certificates alone. So the term has
+no bound over the permutation: it is zero exactly when the fixed sponges have no collision,
+which no sampled permutation supplies. An instance whose state hash is on the sampled
+permutation would need step circuits that compute that permutation by rows, and for a hash
+that rows compute this file's own `degenerate_of_binds_every` shows what every permutation at
+once forces. Collision resistance of the fixed sponges is a separate assumption.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -166,8 +174,11 @@ theorem bindsShape_of_shaped
 omit [DecidableEq K] in
 /-- **The deployed register at its own function.** A setup whose rows hash each path on `O`
 has, for every table that clears its batch, the ideal lane's conclusions and the clear check
-of the paths on `O`. So on `O` the deployed game is the ideal game with the clear check done
-by rows. On another function its rows say nothing of the paths' hashes. -/
+of the paths on `O`. This is one direction for one table: a table that clears the deployed
+batch has what the ideal lane's binding and the clear check on `O` give. That a table of the
+ideal lane whose paths hash on `O` completes to one of the deployed lane is not proved, so the
+two games are not shown to accept the same provers. On another function the deployed rows say
+nothing of the paths' hashes. -/
 theorem deployed_gives_ideal (S : R.DirectCloseCoin Ds Shown O E)
     {pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool} {f : S.First} {point : Fin ℓz → E}
     {m : S.Main} {batch' : E} (clears : S.ClearsNamed pl f point m batch') :
@@ -774,8 +785,11 @@ of the application (`NoValidRun`) is at most `n · ε`, plus `coinError`, plus t
 that the extractor returns a collision of a fixed sponge on the lift's queries
 (`CoinCollisionExtracted`).
 
-The event on the left is the prover's own and reads no query. The last term is not bounded
-here: the instance's own sponge is a fixed function. -/
+The event on the left is the prover's own and reads no query. The last term is not a
+quantity of the ideal model and has no bound over the permutation: the collision is of the
+instance's own sponge `X.sponge`, a fixed function that the step circuits compute by rows,
+and the permutation is not sampled into it. The bound with no term left is
+`coin_composed_knowledge_ideal`. -/
 theorem ideal_prover_no_run {α : Type} {lay : ∀ kind, R.Layout kind}
     (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
     (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
@@ -846,25 +860,6 @@ theorem ideal_prover_no_run_atMost {α : Type} {lay : ∀ kind, R.Layout kind}
     han hfr had har haa hr hw hmid hary hval hlt bound S shape fits claimOf
     (Restorer.asks_padTo asks n) (Restorer.rounds_padTo atMost)
   rwa [Restorer.erase_padTo] at bounded
-
-/-- **What an ideal setup owes.** `Honest σ claim` is a condition on a claim and a
-permutation, which the instance fixes.
-
-* `shape`: the ideal lane's binding. No permutation is named.
-* `fits`: the draws fit `ε`.
-* `complete`: on every permutation the game accepts with probability 1 a prover of an honest
-  claim, on a transcript of that claim's statement whose paths hash on that permutation, with
-  the relaxed predicate on it and the spot check. This rules out a register that accepts
-  nothing, and one whose accepted paths hash on no permutation. -/
-structure IdealLaneSetup {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-    (S : R.DirectCloseCoin Ds Shown O E Paths) (ε : ℝ)
-    (Honest : Perm (Block (ZMod q) rt cp) → R.DirectCloseClaim Ds → Prop) : Prop where
-  shape : S.BindsShape
-  fits : S.Fits ε
-  complete : ∀ (σ : Perm (Block (ZMod q) rt cp)) (claim : R.DirectCloseClaim Ds),
-    Honest σ claim → CanEnsure S.game fun res => ∃ T, res = some T ∧
-      T.close.claim.statement = claim.statement ∧ PathsHashOn (⇑σ) T.close ∧
-      R.DirectCloseRelaxed Ds σ T.coins.lists T.close.claim ∧ SpotChecked T
 
 end Knowledge
 

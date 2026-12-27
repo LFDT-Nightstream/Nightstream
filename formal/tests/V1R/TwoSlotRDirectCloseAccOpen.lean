@@ -339,7 +339,12 @@ The profile is the one of `Restorer.exists_computes`, whose control holds a tabl
 seeds. No theorem here computes the honest prover within a profile below a table, which would
 take a machine that runs the prover, and the proposition is expected false at a table. So this
 target shows that the class is inhabited by an accepted family at some profile, and not that it
-is at a profile at which the proposition is plausible. -/
+is at a profile at which the proposition is plausible.
+
+It is stated for every wire, and no wire exists at this game: a position holds a table, which
+has no injective code (`seededSetup_no_wire` in
+`tests/V1R/TwoSlotRDirectCloseIdealLaneRegression.lean`). So the statement is over no wire and
+shows no family. -/
 def V1RDirectCloseAccSeededNonVacuous : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (words : Slots (List ℕ)),
     ∃ (α : Type)

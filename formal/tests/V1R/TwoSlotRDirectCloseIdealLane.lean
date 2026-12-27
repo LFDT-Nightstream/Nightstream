@@ -277,6 +277,125 @@ theorem rDirectCloseIdealLane_of (L : ∀ kind, (𝐑).Layout kind)
     lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh) (Nat.add_le_add hn hcalls))
       rCoinError_values.1⟩
 
+/-- **Knowledge soundness past the first refresh for every prover of the ideal lane's game,
+over a uniform permutation, with no term left.** For variant R at its sizes with 134 positions
+a kind, the layouts `L`, a shape, and the setup `rAccSetupIdeal`: take any state-restoration
+prover of the game, with any output type and any map from outputs to ideal claims, with at
+most `m` queries of the permutation, forwards and backwards, and at most `n` restorations,
+`m + 2 · (n + 1) ≤ 2^64`, and a bound of at most `2^49` exported certificates a kind. Let `I`
+be the lift of the prover padded to `n` restorations.
+
+* Over a uniform permutation `σ` and the game's coins, the probability that the game accepts
+  `I`, each opened path of the accepted transcript hashes on `σ`, the certificates are within
+  the bound, verify on `σ` and open the export digests, and the extractor, on the queries of
+  `I` and the ideal verifier's calls, returns neither the witnesses of a run on the schedule
+  from `z_0` to `z_n` nor a collision of one of the instance's sponges
+  (`IdealLaneExtractionFails`), is at most `n / 2^119` plus `rCoinError`.
+* The probability that the ideal final verifier accepts the prover itself with valid
+  certificates (`IdealLaneCertified`) is at most that number plus the probability that the
+  extractor succeeds on the queries of `I` (`CoinExtracted`).
+* The number is below `2^−53`.
+
+The extractor's two outcomes are not alike. A run on the schedule is a witness. A collision is
+of the instance's own sponge, which is the fixed Poseidon2 sponge and not the sampled
+permutation: the step circuits compute the state hash and the three digests by rows
+(`idealStep_sound` takes `X.sponge = Duplex.v1`), so no instance whose state hash runs on the
+sampled permutation has these step circuits. The probability of that outcome has no bound
+over the permutation, and collision resistance of the fixed sponges is a separate assumption
+(`OpenSecurity.two_slot_ideal_sponge_collision`). -/
+def RDirectCloseIdealLaneKnowledgeFor {children : ℕ} {hK : children + 1 < 2 ^ 32}
+    {params : List ℕ} {seed : List UInt8} {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)}
+    {B : Block Q 4} {T : V1Tags} {Ms : CircuitKind → SideGadget}
+    {lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)} {words : Slots (List ℕ)}
+    (L : ∀ kind, (rScheme children hK params seed circuits B T Ms lays words).Layout kind)
+    (s : AccShape) : Prop :=
+  let R := rScheme children hK params seed circuits B T Ms lays words
+  let S := rAccSetupIdeal children hK params seed circuits B T Ms lays words params s
+  ∀ (α : Type) (claimOf : α → R.DirectCloseIdealClaim (rSpot params))
+    (prover : Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+      S.game α) (m n : ℕ),
+    prover.Asks m → prover.AtMost n → m + 2 * (n + 1) ≤ 2 ^ 64 →
+    ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
+      share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ)
+          ((S.lift (prover.padTo n)).erase [])
+          (R.IdealLaneExtractionFails (rSpot params) L rStepCode (rStepCorrector RField) bound
+            Prod.snd (claimOf ∘ Prod.fst)) ≤
+        n * (1 / 2 ^ 119) +
+          ((rCoinError (bound .light) (bound .refresh)
+            (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) ∧
+      share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ) (prover.erase [])
+          (fun σ _ y => R.IdealLaneCertified (rSpot params) bound Prod.snd (claimOf ∘ Prod.fst)
+            σ y) ≤
+        n * (1 / 2 ^ 119) +
+          ((rCoinError (bound .light) (bound .refresh)
+            (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) +
+          share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ)
+            ((S.lift (prover.padTo n)).erase [])
+            (R.CoinExtracted (rSpot params) L rStepCode (rStepCorrector RField) bound
+              Prod.snd (claimOf ∘ Prod.fst)) ∧
+      (n : ℝ) * (1 / 2 ^ 119) +
+          ((rCoinError (bound .light) (bound .refresh)
+            (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) <
+        1 / 2 ^ 53
+
+set_option maxRecDepth 100000 in
+theorem rDirectCloseIdealLaneKnowledge_of (L : ∀ kind, (𝐑).Layout kind)
+    (sound : ∀ kind, (𝐑).StepSound kind (L kind) fun _ _ => True)
+    (ranged : ∀ kind, (𝐑).StepRanged kind (L kind)) (s : AccShape) :
+    RDirectCloseIdealLaneKnowledgeFor L s := by
+  intro α claimOf prover m n asks atMost hn bound hb
+  let S := rAccSetupIdeal children hK params seed circuits B T Ms lays words params s
+  have hval : ∀ kind, Function.Injective ((𝐑).steps kind).val := fun _ => ZMod.val_injective Q
+  have hlt : ∀ kind x, ((𝐑).steps kind).val x < Fintype.card (ZMod Q) := fun _ x => by
+    rw [card_v1Field]
+    exact ZMod.val_lt x
+  have har : ∀ kind, ((𝐑).steps kind).acc.digest ≤ 12 := fun _ => by
+    change 4 ≤ 12
+    norm_num
+  have hary : ∀ kind, 0 < ((𝐑).steps kind).acc.arity := fun _ => by
+    change 0 < 3
+    norm_num
+  have rounds := Restorer.rounds_padTo atMost
+  have hcalls : rCoinCalls 134 (bound .light) (bound .refresh) ≤
+      rCoinCalls 134 (2 ^ 49) (2 ^ 49) := rCoinCalls_mono (hb .light) (hb .refresh)
+  have ideal := fun (A : OracleComp (PermQuery (RoK.Block (ZMod Q) 12 4))
+      (RoK.Block (ZMod Q) 12 4) ((𝐑).DirectCloseCoinIdealClaim (rSpot params)))
+      (hA : A.QueryBound (m + 2 * (n + 1))) =>
+    (rCoin_sound children hK params seed circuits B T Ms lays words params L sound ranged A hA
+      hn bound hb).1
+  have extraction := DirectCloseCoin.composed_extraction_ideal (lay := L) (C₀ := rStepCode)
+    (ec := rStepCorrector RField) bound ideal S
+    (rAccSetupIdeal_shape children hK params seed circuits B T Ms lays words params s)
+    (rAccSetupIdeal_fits children hK params seed circuits B T Ms lays words s) hval hlt har
+    hary claimOf (Restorer.asks_padTo asks n) rounds
+  have certified := DirectCloseCoin.composed_certified_ideal (lay := L) (C₀ := rStepCode)
+    (ec := rStepCorrector RField) bound ideal S
+    (rAccSetupIdeal_shape children hK params seed circuits B T Ms lays words params s)
+    (rAccSetupIdeal_fits children hK params seed circuits B T Ms lays words s) hval hlt har
+    hary claimOf (fun _ => True) (Restorer.asks_padTo asks n) rounds
+  rw [Restorer.erase_padTo] at certified
+  have small : rCoinError (bound .light) (bound .refresh)
+      (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) < 1 / 2 ^ 54 :=
+    lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh) (Nat.add_le_add hn hcalls))
+      rCoinError_values.1
+  have smallR : ((rCoinError (bound .light) (bound .refresh)
+      (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) <
+      1 / 2 ^ 54 := by
+    have cast := (Rat.cast_lt (K := ℝ)).mpr small
+    push_cast at cast
+    exact cast
+  have restorations : (n : ℝ) ≤ 2 ^ 63 := by
+    have : n ≤ 2 ^ 63 := by omega
+    exact_mod_cast this
+  refine ⟨extraction,
+    (share_mono_event _ _ fun _ _ _ accepted => ⟨accepted, trivial⟩).trans
+      (certified.trans (add_le_add_right
+        (share_mono_event _ _ fun _ _ _ both => both.1) _)), ?_⟩
+  have scaled : (n : ℝ) * (1 / 2 ^ 119) ≤ 2 ^ 63 * (1 / 2 ^ 119) :=
+    mul_le_mul_of_nonneg_right restorations (by positivity)
+  have value : (2 : ℝ) ^ 63 * (1 / 2 ^ 119) + 1 / 2 ^ 54 < 1 / 2 ^ 53 := by norm_num
+  linarith
+
 /-- The claim with the honest openings on any function at any elements keeps the last running
 instance and each accumulator that the claim holds. -/
 theorem routedCoinClaim_proof_on (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
@@ -414,6 +533,72 @@ def V1RDirectCloseIdealLaneTen : Prop :=
 
 theorem v1RDirectCloseIdealLaneTen : V1RDirectCloseIdealLaneTen := fun _ _ =>
   v1RDirectCloseIdealLaneTenAt _ _ _
+
+/-- The statement of `V1RDirectCloseIdealLaneKnowledge` at a parameter list, a seed and any
+five tags. -/
+def V1RDirectCloseIdealLaneKnowledgeAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)) (s : AccShape), 120278 + B.rows.length ≤ 2 ^ 26 →
+    RDirectCloseIdealLaneKnowledgeFor
+      (rIdealLayout 9 nine_children params seed circuits B T lays words) s
+
+theorem v1RDirectCloseIdealLaneKnowledgeAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    V1RDirectCloseIdealLaneKnowledgeAt params seed T := fun circuits B lays words s _ =>
+  rDirectCloseIdealLaneKnowledge_of 9 nine_children params seed circuits B T _ lays words _
+    (fun kind => rIdealStep_sound 9 nine_children params seed circuits B T lays words
+      (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind)
+    (rIdealStep_ranged 9 nine_children params seed circuits B T lays words) s
+
+/-- **Knowledge soundness of the ideal lane's game past the first refresh, for every prover,
+over a uniform permutation, with 9 children: at most `n / 2^119 + rCoinError`, below
+`2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`,
+the setup `rAccSetupIdeal` at those circuits' side gadgets, and a block whose rows from row
+120,278 end within `2^26`: `RDirectCloseIdealLaneKnowledgeFor` at the ideal layouts.
+
+For any state-restoration prover of the game with at most `m` queries and `n` restorations,
+`m + 2 · (n + 1) ≤ 2^64`: over a uniform permutation, the probability that the ideal final
+verifier accepts the lift of the prover with valid certificates and the extractor returns
+neither a run on the schedule from `z_0` to `z_n` nor a collision of one of the instance's
+sponges is at most `n / 2^119 + rCoinError`, which is below `2^−53`. No term is left.
+
+A collision is of the fixed Poseidon2 sponge of the instance, which the step circuits compute
+by rows, and is an outcome of the extractor that this bound does not exclude. The step
+circuits are the ideal ones, and the closing lane is the ideal one, whose final verifier
+checks the opened paths' hashes in the clear and so is not the deployed verifier. -/
+def V1RDirectCloseIdealLaneKnowledge : Prop :=
+  AtDeployed V1RDirectCloseIdealLaneKnowledgeAt
+
+theorem v1RDirectCloseIdealLaneKnowledge : V1RDirectCloseIdealLaneKnowledge := fun _ _ =>
+  v1RDirectCloseIdealLaneKnowledgeAt _ _ _
+
+/-- The statement of `V1RDirectCloseIdealLaneKnowledgeTen` at a parameter list, a seed and any
+five tags. -/
+def V1RDirectCloseIdealLaneKnowledgeTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
+    Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)) (s : AccShape), 120278 + B.rows.length ≤ 2 ^ 26 →
+    RDirectCloseIdealLaneKnowledgeFor
+      (rIdealLayout 10 ten_children params seed circuits B T lays words) s
+
+theorem v1RDirectCloseIdealLaneKnowledgeTenAt (params : List ℕ) (seed : List UInt8)
+    (T : V1Tags) : V1RDirectCloseIdealLaneKnowledgeTenAt params seed T :=
+  fun circuits B lays words s _ =>
+    rDirectCloseIdealLaneKnowledge_of 10 ten_children params seed circuits B T _ lays words _
+      (fun kind => rIdealStep_sound 10 ten_children params seed circuits B T lays words
+        (TwoSlotRIdealTen.rIdeal_refresh_ten params seed circuits B T).2 (by norm_num)
+        (by omega) kind)
+      (rIdealStep_ranged 10 ten_children params seed circuits B T lays words) s
+
+/-- **The same with 10 children**, for a block whose rows from row 120,278 end within
+`2^26`. -/
+def V1RDirectCloseIdealLaneKnowledgeTen : Prop :=
+  AtDeployed V1RDirectCloseIdealLaneKnowledgeTenAt
+
+theorem v1RDirectCloseIdealLaneKnowledgeTen : V1RDirectCloseIdealLaneKnowledgeTen := fun _ _ =>
+  v1RDirectCloseIdealLaneKnowledgeTenAt _ _ _
 
 /-! ## The honest prover at the bound's own game and instance, on every permutation -/
 
@@ -686,3 +871,8 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneHonest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneHonestTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneHonestTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rDirectCloseIdealLaneKnowledge_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneKnowledgeAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneKnowledge
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneKnowledgeTenAt
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneKnowledgeTen

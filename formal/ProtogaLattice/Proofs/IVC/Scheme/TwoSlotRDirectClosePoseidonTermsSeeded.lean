@@ -126,9 +126,13 @@ seed's Poseidon2 sponge.
 
 Scope, one check a sentence. `ε` is free, and the proposition holds at `ε = 2`
 (`poseidon_terms_seeded_two`), so the content is in the `ε` and the profile that a statement
-names. The class is not empty at any wire: every family is computed within some profile
-(`Restorer.exists_computes`), and at v1 an honest family that the game accepts with
-probability 1 at every seed is in it (`V1RDirectCloseAccSeededNonVacuous`). That same fact is
+names. At a game that has a wire, every family is computed within some profile
+(`Restorer.exists_computes`). At variant R's sizes no wire exists: a position of the
+constructed setup's game holds a table, which has no injective code
+(`Restorer.not_injective_of_tables`, `rAccSetup_no_wire` in
+`tests/V1R/TwoSlotRDirectCloseIdealLaneRegression.lean`), so the class is empty there, the
+proposition says nothing, and `V1RDirectCloseAccSeededNonVacuous`, which is stated for every
+wire, is over none. Where the class is not empty, that every family is computed is also
 a limit: a profile whose control holds a table over the seeds computes every family, a
 collision a seed included, so the proposition is expected false at such a profile, as
 `SeedTableLimit.floor` shows for the seeded primitives, and its content is at profiles below

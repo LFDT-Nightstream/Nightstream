@@ -41,6 +41,15 @@ before the permutation, and so is its codec. `collisionValue` is a quantity of a
 and is not bounded here: a fixed function with more inputs than outputs has a collision, and a
 prover can have one built in. `noRunValue` is not bounded for a setup whose register binds on
 one permutation only.
+
+A hybrid past the first refresh. `compiled_no_run_le_value` draws one permutation for the
+verifier's sponge, the hash trees and the check. At a setup whose register binds its table to
+paths on a fixed function, as past the first refresh, an honest proof's paths are on that
+function and not on the drawn permutation. There the statement is a hybrid that describes no
+honest experiment: the honest system has the sponge on one permutation and the trees and the
+register on the fixed one, with the adversary's calls of the fixed one as queries, and no
+theorem here is about that two-permutation experiment
+(`paper/decisions/DR-013-fiat-shamir-assumption.md`, the entries of 2026-12-27).
 -/
 
 namespace ProtogaLattice.Compression.Game

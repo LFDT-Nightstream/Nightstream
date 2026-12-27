@@ -119,8 +119,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.Codec.finiteRecv
 #audit_axioms ProtogaLattice.Compression.Game.permSlack_eq_slackFrom
 #audit_axioms ProtogaLattice.Compression.Game.permSlack_nonneg
+#audit_axioms ProtogaLattice.Compression.Game.permSlack_pos
+#audit_axioms ProtogaLattice.Compression.Game.permSlack_mul_le
+#audit_axioms ProtogaLattice.Compression.Game.permSlack_le_inv
 #audit_axioms ProtogaLattice.Compression.Game.wins_of_compiledFails
 #audit_axioms ProtogaLattice.Compression.Game.simulate_fresh
 #audit_axioms ProtogaLattice.Compression.Game.compiled_le_restoreValue
 #audit_axioms ProtogaLattice.Compression.Game.compiled_le_restore
 #audit_axioms ProtogaLattice.Compression.Game.compiled_le_density
+#audit_axioms ProtogaLattice.Compression.Game.compiled_le_density_closed

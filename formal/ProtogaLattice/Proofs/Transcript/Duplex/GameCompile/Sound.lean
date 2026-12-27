@@ -49,6 +49,54 @@ theorem permSlack_eq_slackFrom (S N : ℕ) : permSlack S N = slackFrom S 0 N := 
 theorem permSlack_nonneg (S N : ℕ) : 0 ≤ permSlack S N :=
   prod_nonneg fun _ _ => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
+theorem permSlack_pos {S N : ℕ} (hN : N ≤ S) : 0 < permSlack S N := by
+  refine prod_pos fun k hk => ?_
+  have lt : k < S := (mem_range.mp hk).trans_le hN
+  have top : (0 : ℝ) < S := by exact_mod_cast (by omega : 0 < S)
+  have bottom : (0 : ℝ) < ((S - k : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < S - k)
+  exact div_pos top bottom
+
+/-- **A closed form of the slack.** For `N ≤ S`, the slack times `1 − N²/S` is at most one. -/
+theorem permSlack_mul_le (S N : ℕ) (hN : N ≤ S) (hS : 0 < S) :
+    permSlack S N * (1 - (N : ℝ) ^ 2 / S) ≤ 1 := by
+  induction N with
+  | zero => simp [permSlack]
+  | succ n ih =>
+    have le := ih (by omega)
+    have pos := permSlack_pos (show n ≤ S by omega)
+    have hSr : (0 : ℝ) < S := by exact_mod_cast hS
+    have step : permSlack S (n + 1) = permSlack S n * ((S : ℝ) / ((S - n : ℕ) : ℝ)) := by
+      unfold permSlack
+      rw [prod_range_succ]
+    have cast : ((S - n : ℕ) : ℝ) = (S : ℝ) - n := by rw [Nat.cast_sub (by omega)]
+    have hSn : (0 : ℝ) < (S : ℝ) - n := by
+      rw [← cast]
+      exact_mod_cast (by omega : 0 < S - n)
+    have hnS : (n : ℝ) + 1 ≤ S := by exact_mod_cast hN
+    have one : (S : ℝ) / (S - n) * (1 - ((n + 1 : ℕ) : ℝ) ^ 2 / S) ≤ 1 - (n : ℝ) ^ 2 / S := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ hSn]
+      push_cast
+      field_simp
+      nlinarith [sq_nonneg (n : ℝ),
+        mul_nonneg (Nat.cast_nonneg (α := ℝ) n) (Nat.cast_nonneg (α := ℝ) n)]
+    rw [step, cast]
+    calc permSlack S n * (S / (S - n)) * (1 - ((n + 1 : ℕ) : ℝ) ^ 2 / S)
+        = permSlack S n * (S / (S - n) * (1 - ((n + 1 : ℕ) : ℝ) ^ 2 / S)) := by ring
+      _ ≤ permSlack S n * (1 - (n : ℝ) ^ 2 / S) := mul_le_mul_of_nonneg_left one pos.le
+      _ ≤ 1 := le
+
+/-- For `N² < S`, the slack is at most `1/(1 − N²/S)`. -/
+theorem permSlack_le_inv {S N : ℕ} (hsq : N ^ 2 < S) :
+    permSlack S N ≤ 1 / (1 - (N : ℝ) ^ 2 / S) := by
+  have hS : 0 < S := by omega
+  have hN : N ≤ S := (Nat.le_self_pow two_ne_zero N).trans hsq.le
+  have room : (0 : ℝ) < 1 - (N : ℝ) ^ 2 / S := by
+    have top : (0 : ℝ) < S := by exact_mod_cast hS
+    rw [sub_pos, div_lt_one top]
+    exact_mod_cast hsq
+  rw [le_div_iff₀ room]
+  exact permSlack_mul_le S N hN hS
+
 section Sound
 
 variable [AddCommGroup F] [Fintype F] [DecidableEq F] {r c : ℕ} {g : Game α} {cod : Codec F g}
@@ -251,6 +299,28 @@ theorem compiled_le_density (g : Game α) (cod : Codec F g) (spaced : Codec.Spac
       fun res => ¬ ∀ a, res = some a → P a := funext fun res => propext (by simp)
   rw [same]
   exact restore_sound g st P ε avoids density nonneg (Q + calls g cod r)
+
+open Classical in
+/-- **The counting form without the product.** Under the hypotheses of `compiled_le_density`,
+with `N = Q + calls g cod r` and `N² < |F|^(r + c)`, the share is at most
+`N · ε / (1 − N²/|F|^(r + c))` plus the capacity collisions. -/
+theorem compiled_le_density_closed (g : Game α) (cod : Codec F g) (spaced : Codec.Spaced g cod)
+    (hr : 0 < r) (htag : tag ∈ roots) (P : α → Prop) (avoids : g.Avoids P) {ε : ℝ}
+    (density : g.DensityLe ε) (nonneg : 0 ≤ ε)
+    {A : OracleComp (PermQuery (Block F r c)) (Block F r c) (List F)} {Q : ℕ}
+    (hA : A.QueryBound Q) (hN : Q + calls g cod r ≤ Fintype.card F ^ r)
+    (hC : 2 ≤ Fintype.card F ^ c)
+    (hsq : (Q + calls g cod r) ^ 2 < Fintype.card (Block F r c)) :
+    (#{σ : Perm (Block F r c) | CompiledFails g tag cod (fun a => ¬ P a) A σ} : ℝ) /
+        (Fintype.card (Block F r c)).factorial ≤
+      ((Q + calls g cod r : ℕ) : ℝ) * ε /
+          (1 - ((Q + calls g cod r : ℕ) : ℝ) ^ 2 / Fintype.card (Block F r c)) +
+        ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c)
+          (Q + calls g cod r) : ℚ) : ℝ) := by
+  refine (compiled_le_density g cod spaced hr htag P avoids density nonneg hA hN hC).trans
+    (add_le_add ?_ le_rfl)
+  rw [div_eq_mul_one_div, mul_comm]
+  exact mul_le_mul_of_nonneg_left (permSlack_le_inv hsq) (mul_nonneg (Nat.cast_nonneg _) nonneg)
 
 end Sound
 

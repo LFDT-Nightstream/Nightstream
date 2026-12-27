@@ -30,8 +30,12 @@ ideal direct close at the drawn positions, `coinCheckM`, on the ideal claim.
   the extractor returns a collision of a fixed sponge on the queries of a prover's lift.
 * `DirectCloseCoin.compiled_no_run_le_value`: **the compiled bound for any setup**, with
   `noRunValue` in it.
-* `DirectCloseCoin.noRunValue_le`: for a setup whose register binds on every permutation,
-  `noRunValue` is at most `n · ε`, plus `coinError`, plus `collisionValue`.
+* `DirectCloseCoin.share_no_run_le_lift`: for a setup whose register binds on every
+  permutation, one prover is accepted at a claim with no valid run with probability at most
+  `n · ε`, plus `coinError`, plus the probability that the extractor returns a collision on
+  the queries of that prover's lift.
+* `DirectCloseCoin.noRunValue_le`: so `noRunValue` is at most `n · ε`, plus `coinError`, plus
+  `collisionValue`.
 * `DirectCloseCoin.compiled_no_run`: **the compiled bound for a setup whose register binds on
   every permutation.**
 
@@ -356,6 +360,57 @@ theorem coinError_nonneg {lay : ∀ kind, R.Layout kind}
   (share_nonneg _ _ _).trans (anchored_extraction_knowledge (E := Unit) (lay := lay) sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr hw hmid bound
     (fun _ : Unit => none) (fun _ => Classical.choice inhabited) (.done ()) (.done () n))
 
+/-- **The same with the prover's own collision share.** For a setup whose register binds on
+every permutation, a prover with positions of at most `m` queries and `n` restorations is
+accepted with valid certificates at a claim with no valid run with probability at most
+`n · ε`, plus `coinError` at `m + 2 · (n + 1) + coinCloseCalls rt bound` queries, plus the
+probability that the extractor returns a collision of a fixed sponge on the queries of that
+prover's lift. No supremum over the provers is taken. -/
+theorem share_no_run_le_lift {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (haa : ∀ kind, (R.steps kind).acc.arity * (R.steps kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (bound : CircuitKind → ℕ) {m n : ℕ} {ε : ℝ}
+    (binds : ∀ σ : Perm (Block (ZMod q) rt cp), S.BindsOn σ) (fits : S.Fits ε)
+    {P : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game
+      (Out (R := R) (Ds := Ds) (E := E) (rt := rt))}
+    (atMost : P.AtMost n) (asks : P.Asks m) :
+    share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) (P.erase [])
+        (fun σ _ y => R.CoinCertified Ds bound Prod.snd (auxOf ∘ Prod.fst) σ y ∧
+          R.NoValidRun (auxOf y.1).1.statement) ≤
+      n * ε + coinError R.steps rt roots err bound
+          (m + 2 * (n + 1) + coinCloseCalls R.steps Ds rt bound) +
+        share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ)
+          ((S.lift (P.padTo n)).erase [])
+          (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (auxOf ∘ Prod.fst)) := by
+  have split := share_le_add_add (fun σ : Perm (Block (ZMod q) rt cp) => answer σ)
+    (P.erase []) ((S.lift (P.padTo n)).erase [])
+    (fun σ _ y => R.CoinCertified Ds bound Prod.snd (auxOf ∘ Prod.fst) σ y ∧
+      R.NoValidRun (auxOf y.1).1.statement)
+    (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (auxOf ∘ Prod.fst))
+    (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (auxOf ∘ Prod.fst))
+    (cost := n * ε) fun σ => by
+      have bounded := every_prover_at_no_run (lay := lay) (C₀ := C₀) (ec := ec) bound S
+        (binds σ) fits hval hlt har hary auxOf (Restorer.rounds_padTo atMost)
+      rwa [Restorer.erase_padTo] at bounded
+  have lifted := (S.lift_preserves_atMost har hary asks atMost).2.2.1
+  exact split.trans (add_le_add (add_le_add le_rfl
+    (anchored_extraction_knowledge sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr hw hmid bound Prod.snd (auxOf ∘ Prod.fst) _ lifted))
+    le_rfl)
+
+
 /-- **For a setup whose register binds on every permutation, every prover with positions is
 accepted with valid certificates at a claim with no valid run with probability at most
 `n · ε`, plus `coinError`, plus the collisions of a fixed sponge on the queries of its lift.**
@@ -387,21 +442,10 @@ theorem share_no_run_le {lay : ∀ kind, R.Layout kind}
           R.NoValidRun (auxOf y.1).1.statement) ≤
       n * ε + coinError R.steps rt roots err bound
           (m + 2 * (n + 1) + coinCloseCalls R.steps Ds rt bound) +
-        S.collisionValue lay C₀ ec bound m n := by
-  have split := share_le_add_add (fun σ : Perm (Block (ZMod q) rt cp) => answer σ)
-    (P.erase []) ((S.lift (P.padTo n)).erase [])
-    (fun σ _ y => R.CoinCertified Ds bound Prod.snd (auxOf ∘ Prod.fst) σ y ∧
-      R.NoValidRun (auxOf y.1).1.statement)
-    (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (auxOf ∘ Prod.fst))
-    (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (auxOf ∘ Prod.fst))
-    (cost := n * ε) fun σ => by
-      have bounded := every_prover_at_no_run (lay := lay) (C₀ := C₀) (ec := ec) bound S
-        (binds σ) fits hval hlt har hary auxOf (Restorer.rounds_padTo atMost)
-      rwa [Restorer.erase_padTo] at bounded
-  have lifted := (S.lift_preserves_atMost har hary asks atMost).2.2.1
-  exact split.trans (add_le_add (add_le_add le_rfl
-    (anchored_extraction_knowledge sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr hw hmid bound Prod.snd (auxOf ∘ Prod.fst) _ lifted))
-    (S.share_le_collisionValue lay C₀ ec bound atMost asks))
+        S.collisionValue lay C₀ ec bound m n :=
+  (S.share_no_run_le_lift sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr hw
+    hmid hary hval hlt bound binds fits atMost asks).trans
+    (add_le_add le_rfl (S.share_le_collisionValue lay C₀ ec bound atMost asks))
 
 /-- The same as a bound on the value, for a type of ideal claims with an element. -/
 theorem noRunValue_le {lay : ∀ kind, R.Layout kind}

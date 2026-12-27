@@ -3202,9 +3202,11 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
 * [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
 * [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
+* [NativeBatch.lean](tests/Whiteout/NativeBatch.lean): Constant coefficient of the aggregated native quadratic
 * [NativeCut.lean](tests/Whiteout/NativeCut.lean): Constant coefficient of the native residual witness evaluation
 * [NativeLinear.lean](tests/Whiteout/NativeLinear.lean): Native ring linear forms on the homogeneous Group 0 witness
 * [NativePads.lean](tests/Whiteout/NativePads.lean): Stride-four projection of balanced radix-16 pads and the mask polynomial
+* [NativeRows.lean](tests/Whiteout/NativeRows.lean): Projection of application products with scalar left operands
 * [NativeSigma.lean](tests/Whiteout/NativeSigma.lean): Three-response extraction with extension-ring quadratic outputs
 * [NativeWeights.lean](tests/Whiteout/NativeWeights.lean): Squarefree aggregation labels for the native residual relation
 * [Online.lean](tests/Whiteout/Online.lean): Dependence of canonical messages on earlier rounds

@@ -753,7 +753,25 @@ Limitations.
 
 - **The composed event asks `WordAnchored`.** `CoinExtractionFails` covers experiments whose output carries certificates that verify and whose declared word is the word read under each accumulator's root on a prefix of the experiment's queries. `Interaction.Plays` does not force the second. The bound without it is not proved. As for the games above, the event is not a bound on accepting a false statement, and the register is idealised.
 - **No theorem compiles the coins by Fiat–Shamir.** A deployed argument derives the positions from the transcript after the first commitment, and a prover can grind over first commitments. The model pays ε for each restoration, so `queries · ε` is the grinding term. No number is claimed for the compiled argument.
-- **No setup is constructed, and the run's completeness is not proved** for this game. Every limitation of the compact game holds of it, except the one on the positions.
+- **A setup is constructed for a run with no hash accumulator only**, and the run's completeness is proved from cells that open (next section). For a run with a hash accumulator no setup is constructed and the run's completeness is not proved. Every limitation of the compact game holds of this game, except the one on the positions.
+
+### The constructed setup of the direct close, for a run with no hash accumulator
+
+[TwoAccumulator/DirectCloseSetup.lean](TwoAccumulator/DirectCloseSetup.lean) covers DR-045, section 11: the setup `registerSetup` of the game with drawn positions for a run before its first refresh. The first message is the statement, the main message is both depths and one table of cells of ℤ_q, and the register is one batch of the kinds' shared step lanes, the closing lane with no opening, and the clear check of the step count and the depths, which belongs to no lane and is the constant range polynomial of the closing lane's member.
+
+- `TwoAccumulator.direct_close_register_binds` is the setup's field `binds`: a table that clears the batch decodes to a main table with `LaneChecked`.
+- `TwoAccumulator.direct_close_coin_knowledge_clear` and `direct_close_coin_knowledge_clear_real` give Q · ε, and Q · ε + εAkita under `OpeningKnowledge`, for the clear final verifier `DirectCloseAccepts` on a setup with no hash accumulator. No declared word is in the statement.
+- `TwoAccumulator.direct_close_setup_lossless` and `direct_close_coin_game_complete` give the run's completeness for a prover whose table clears the register, with probability 1.
+- `TwoAccumulator.direct_close_register_clears` completes a table whose closing-lane input cells open and whose slots hold satisfied steps or zeros to one that clears the batch.
+
+At the deployed instance (`tests/V1R/TwoSlotRDirectCloseSetup.lean`), with 9 and 10 children and no setup among the hypotheses: `V1RDirectCloseSetup` and `V1RDirectCloseSetupTen` give `queries / 2^119` for the clear final verifier on every function `O`, Poseidon2 among them, at main tables of 2^22, 2^24, 2^28 and 2^29 cells; `V1RDirectCloseSetupExists` is the setup on Poseidon2 with sizes of at most 300; `V1RDirectCloseSetupDeployed` has the open proposition and `OpeningKnowledge` as its two hypotheses; `V1RDirectCloseSetupComposed` is the composed bound on this setup; `rRegisterSetup_shape` shows that the setup's messages are those that the compact count counts, 479 elements for one step and 601 before the first refresh; and `rRegisterSetup_accepts` gives acceptance with probability 1 of a statement whose cells open.
+
+Limitations.
+
+- **No hash accumulator.** The setup is for a run before its first refresh. A run past it needs the first table, the paths at the drawn positions, the joint claim and the bundled sums' ends in the register, and none of these is constructed.
+- **The honest prover's cells are not constructed.** `direct_close_register_clears` starts from a table whose closing-lane input cells open. That a run of variant R gives such a table, which decodes to the run's clear claim, is not proved.
+- **The setup is on every `O` because it opens no path.** The composed bound on it is still over a uniform permutation, for the ideal step circuits, with an event that names exported certificates. The deployed statement still has two conclusions about two experiments.
+- **Sizes.** The counts are of this setup's messages. The sizes in kilobytes add Akita's commitments and opening as measured on synthetic tables; no whole argument is measured, and no theorem compiles the coins by Fiat–Shamir.
 
 ### Executable refresh verifier
 

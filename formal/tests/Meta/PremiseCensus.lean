@@ -740,6 +740,12 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_complete
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_composed_knowledge
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_composed_knowledge_real
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_register_binds
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_register_clears
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_setup_lossless
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_knowledge_clear
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_knowledge_clear_real
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_game_complete
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.covariance
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_law
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_single

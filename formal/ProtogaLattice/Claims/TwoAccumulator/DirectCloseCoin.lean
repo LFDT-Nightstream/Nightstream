@@ -99,8 +99,8 @@ whose far message agrees with the declared word at every drawn position, with pr
 most `Q · ε`.
 
 The setup's fields are hypotheses: the register's binding at every choice of positions
-(`binds`), the declared word, the batch and the form of each bundled sum. No setup is
-constructed. -/
+(`binds`), the declared word, the batch and the form of each bundled sum. A setup is
+constructed for a run with no hash accumulator only (`Claims/TwoAccumulator/DirectCloseSetup.lean`). -/
 theorem direct_close_coin_knowledge_ideal (S : R.DirectCloseCoin Ds Shown O E) {ε : ℝ}
     (fits : S.Fits ε) (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))

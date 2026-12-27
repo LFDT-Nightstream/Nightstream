@@ -79,3 +79,28 @@ the corresponding Lean executable with its file argument. Keep the public
 registration separate from the submitted bytes. The direct executable only
 emits an opening request. See [TRUST.md](../../TRUST.md) for assumptions,
 proof scope and remaining implementation checks.
+
+## Three linked Coin spends
+
+Prepare the [patched Starstream checkout](../../crates/pgl-starstream/live/README.md).
+The local driver needs space for a separate Starstream release build.
+
+```sh
+python3 -B tools/joint/change.py ../Starstream "$scratch/change"
+```
+
+The driver runs the existing transaction, boundary and history checker. It
+exports the two public circuits while the ledger test registers the Coin
+program in a temporary copy. Lean checks the complete parameter digest of
+each circuit against `change/pp.json`. It uses the final states from the
+checked histories for three WASM lanes and one interleaving lane.
+
+To check another submission against those same public inputs, run the
+following from the repository root with an absolute proof path.
+
+```sh
+(cd formal && lake exe pgl-verify-create-file --change "$scratch/change" "$proof")
+```
+
+The Lean verdict covers the folded proof and its Akita opening. The ledger
+still authenticates the issuance, resolves each spend and checks admission.

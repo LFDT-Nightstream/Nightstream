@@ -13,16 +13,19 @@ FIXTURE = ROOT / "vectors/starstream/create_history"
 MODES = ("Boundary", "CommittedBoundary", "History")
 
 
-def sandbox(source, tree):
+def copy_sources(source, tree, *paths):
     files = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-         "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "frontend", "crates"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *paths],
         cwd=source,
     )
     for name in os.fsdecode(files).split("\0"):
         if name and (source / name).is_file():
             (tree / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / name, tree / name)
+
+
+def sandbox(source, tree):
+    copy_sources(source, tree, "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "frontend", "crates")
     (tree / "vectors").symlink_to(source / "vectors", target_is_directory=True)
 
 

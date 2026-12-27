@@ -5,6 +5,7 @@ import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
+import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.NativeExecution
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
@@ -295,7 +296,10 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.Packing.transpose_read
 #audit_axioms Whiteout.Native.Path.opening
 #audit_axioms Whiteout.Native.Prefix.cut_match
+#audit_axioms Whiteout.Native.RangeHint.decoded
+#audit_axioms Whiteout.Native.RangeHint.halves
 #audit_axioms Whiteout.Native.Response.accepted
+#audit_axioms Whiteout.Native.Stage.complete
 #audit_axioms Whiteout.Native.Stage.decode_range
 #audit_axioms Whiteout.Native.Stage.decode_w
 #audit_axioms Whiteout.Native.Stage.holds
@@ -322,6 +326,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.combine_bound
 #audit_axioms Whiteout.Native.combine_step
 #audit_axioms Whiteout.Native.compiled_eq
+#audit_axioms Whiteout.Native.complete
 #audit_axioms Whiteout.Native.constant_apply
 #audit_axioms Whiteout.Native.constant_value
 #audit_axioms Whiteout.Native.coord_mul private_in tests.Whiteout.NativeBase
@@ -333,6 +338,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.decode_coordinate
 #audit_axioms Whiteout.Native.decode_rows
 #audit_axioms Whiteout.Native.digit_eq
+#audit_axioms Whiteout.Native.encode_rows
 #audit_axioms Whiteout.Native.endpoint_pad
 #audit_axioms Whiteout.Native.exceptional_iff
 #audit_axioms Whiteout.Native.execution
@@ -352,8 +358,11 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.product_ct
 #audit_axioms Whiteout.Native.product_value
 #audit_axioms Whiteout.Native.project_ext
+#audit_axioms Whiteout.Native.range_advance
+#audit_axioms Whiteout.Native.range_check
 #audit_axioms Whiteout.Native.regular_ct
 #audit_axioms Whiteout.Native.regular_location
+#audit_axioms Whiteout.Native.residual_iff
 #audit_axioms Whiteout.Native.response_column
 #audit_axioms Whiteout.Native.response_digit
 #audit_axioms Whiteout.Native.rows_ok
@@ -361,6 +370,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Native.scalar_from_rows
 #audit_axioms Whiteout.Native.scalar_label
 #audit_axioms Whiteout.Native.scalar_of_tail
+#audit_axioms Whiteout.Native.scalar_tail
 #audit_axioms Whiteout.Native.separate
 #audit_axioms Whiteout.Native.slot_value
 #audit_axioms Whiteout.Native.split_labels private_in tests.Whiteout.NativeCompiled

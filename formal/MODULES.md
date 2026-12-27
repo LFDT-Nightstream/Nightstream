@@ -3204,6 +3204,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
 * [NativeBatch.lean](tests/Whiteout/NativeBatch.lean): Constant coefficient of the aggregated native quadratic
 * [NativeCompiled.lean](tests/Whiteout/NativeCompiled.lean): The compressed scalarity term agrees at every homogeneous input
+* [NativeCompleteness.lean](tests/Whiteout/NativeCompleteness.lean): Equivalence of decoded residual validity and all native coefficient equations
 * [NativeCut.lean](tests/Whiteout/NativeCut.lean): Constant coefficient of the native residual witness evaluation
 * [NativeEndpoint.lean](tests/Whiteout/NativeEndpoint.lean): Evaluation of the live cut coordinates of the extracted vector
 * [NativeExecution.lean](tests/Whiteout/NativeExecution.lean): Registered execution from the native ring correspondence
@@ -3215,6 +3216,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [NativePacking.lean](tests/Whiteout/NativePacking.lean): Transposing the opening contribution of a packed table
 * [NativePads.lean](tests/Whiteout/NativePads.lean): Stride-four projection of balanced radix-16 pads and the mask polynomial
 * [NativePath.lean](tests/Whiteout/NativePath.lean): The cut-two chain back to the registered 22-variable query
+* [NativeRange.lean](tests/Whiteout/NativeRange.lean): The normalized degree-four round in a masked range check
 * [NativeRecovery.lean](tests/Whiteout/NativeRecovery.lean): Completeness and decoding for native extension-ring responses
 * [NativeRelation.lean](tests/Whiteout/NativeRelation.lean): Label assignment and joint decoding of a create residual
 * [NativeReplay.lean](tests/Whiteout/NativeReplay.lean): Reverse transfer through a masked coefficient-packing sumcheck

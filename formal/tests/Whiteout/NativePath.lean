@@ -1,5 +1,6 @@
 import tests.Whiteout.NativePacking
 import tests.Whiteout.NativeRelation
+import tests.Whiteout.NativeRange
 
 /-! # The cut-two chain back to the registered 22-variable query -/
 
@@ -14,6 +15,7 @@ noncomputable section
 open AkitaStageTwoRelation ProtogaLattice.Exec.IVC.DirectFresh
 
 structure Layer where
+  rangeHints : List RangeHint
   fold : Fold
   table : Tables E
   packing : Packing
@@ -29,8 +31,15 @@ def Fold.Scheduled (f : Fold) (i : Fin 3) :=
 
 variable {n : ℕ} (pre : Prefix) (s : Vec n)
 
+def Layer.RangeScheduled (l : Layer) (i : Fin 3) :=
+  l.rangeHints.length = widthAt i ∧ l.rangeHints.map RangeHint.r = l.fold.firstPoint ∧
+  ∀ j (h : j < l.rangeHints.length) k, (l.rangeHints[j].slots k).val =
+    (rangeSlot i).val - 4 * widthAt i + 4*j + k.val
+
 structure Link (l : Layer) (i : Fin 3) (src : ClaimForm) (point : List E)
     (source : ℕ → E) : Prop where
+  firstSchedule : l.RangeScheduled i
+  firstLowering : (pre.level i).rangeClaim = rangeOutput l.rangeHints
   schedule : l.fold.Scheduled i
   lowering : l.fold.Lowered (pre.level i) i src
   weights : l.fold.Weights (pre.level i) l.table

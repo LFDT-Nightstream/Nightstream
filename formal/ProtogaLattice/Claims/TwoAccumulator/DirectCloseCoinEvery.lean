@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinEvery
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTerms
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinHonestWithin
 import ProtogaLattice.Proofs.Transcript.FiatShamir.PermutationBlocks
 
@@ -154,6 +155,34 @@ theorem direct_close_coin_every_prover_no_run {lay : ∀ kind, R.Layout kind}
         Interaction.prob (answer σ) ((S.lift (prover.padTo n)).erase [])
           (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
   DirectCloseCoin.every_prover_no_run_atMost bound S fits hval hlt har hary claimOf atMost
+
+/-- DR-045, section 12: the prover's own event under the open proposition on the setup's
+permutation. For a setup on the permutation `σ` whose draws fit `ε₀`, assume
+`OpenSecurity.two_slot_direct_close_poseidon_terms` at `ε`: for every prover with at most `n`
+restorations and `m` queries, the lift's probabilities of `AnchoredExtractionFails` and of
+`CoinCollisionExtracted` on `σ` sum to at most `ε n m`. Then for every such prover the
+probability that the game accepts it with valid certificates for a claim of `k` steps with no
+valid run of the application of `k − restCount X.cap base k` steps from `z_0` to `z_n` is at
+most `n · ε₀ + ε n m`.
+
+The proposition is an assumption on the fixed permutation and no theorem proves it for an
+`ε` below 2. It holds at `ε = 2` (`poseidon_terms_two`), where this bound says nothing. -/
+theorem direct_close_coin_every_prover_open {lay : ∀ kind, R.Layout kind}
+    (bound : CircuitKind → ℕ) {ε₀ : ℝ} {ε : ℕ → ℕ → ℝ} {σ : Equiv.Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε₀)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (terms : two_slot_direct_close_poseidon_terms S lay C₀ ec bound ε)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {m n : ℕ} (asks : prover.Asks m) (atMost : prover.AtMost n) :
+    Interaction.prob (answer σ) (prover.erase [])
+        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧
+          R.NoValidRun (claimOf y.1).1.statement) ≤
+      n * ε₀ + ε n m :=
+  DirectCloseCoin.every_prover_no_run_of_terms fits hval hlt har hary terms claimOf asks atMost
 
 /-- DR-045, section 10: the same for every run of the state-restoration experiment. An
 experiment of at most `m` queries that on `σ` is a run of the state-restoration experiment of

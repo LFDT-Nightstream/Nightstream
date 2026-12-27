@@ -66,8 +66,10 @@ input of zeros would have one hash.
   `Spec.IVC.Scheme.TwoSlotIdealAbstract`**, the second with a layout for each step circuit.
 * `IdealFinal`, `Final.withExports`, `withExports`, `IdealAccepts`: **the ideal final
   verifier**, and a deployed final proof with the certificates as an ideal one.
-* `IdealValid`, `IsHistory`, `IsCollision`, `idealExtractionOf`: what the ideal scheme's
-  extractor returns: a valid history or a collision of a fixed sponge, and the extractor.
+* `IdealValid`, `IsHistory`, `IsApplicationRun`, `IsCollision`, `idealExtractionOf`: what the
+  ideal scheme's extractor returns: a run on the schedule, which holds a valid run of the
+  application of the claim's steps less the schedule's refresh steps, or a collision of a fixed
+  sponge, and the extractor.
 * `Certifier`, `startAcc`, `Certifier.Correct`, `Book`, `family`, `entryOf`, `Book.certify`,
   `ProverState`, `commit`, `first`, `fold`, `latticeFold`, `advance`, `run`, `tailSet`, `final`,
   `prove`, `proveIdeal`: **the honest prover**, with what it carries between steps.
@@ -709,6 +711,19 @@ claim's `n` steps less the `restCount X.cap base n` refresh steps of the schedul
 def IsHistory {P : Type} (c : Claim R.types P) (e : IdealExtraction R.types R.shape) : Prop :=
   ∃ ws, e = .history ws ∧ ws.length = c.steps ∧ R.ScheduledRun base c.z0 ws ∧
     ws.foldl R.scheme.step c.z0 = c.zn
+
+/-- **An extraction holds a valid run of the application of exactly the claim's steps less the
+schedule's refresh steps.** It is the witnesses `ws` of the claim's `n` steps, and those of its
+light steps (`applicationSteps`) are a valid run of the application from `z_0` to `z_n` of
+`n − restCount X.cap base n` steps, where `restCount X.cap base n` is the number of refresh
+steps that `Schedule.advance` places among the first `n` steps
+(`paper/decisions/DR-046-application-free-refresh.md`). -/
+def IsApplicationRun {P : Type} (c : Claim R.types P) (e : IdealExtraction R.types R.shape) :
+    Prop :=
+  ∃ ws, e = .history ws ∧ ws.length = c.steps ∧
+    (X.applicationSteps ws).length = c.steps - restCount X.cap base c.steps ∧
+    X.scheme.ValidRun c.z0 (X.applicationSteps ws) ∧
+    (X.applicationSteps ws).foldl X.F c.z0 = c.zn
 
 /-- An extraction is a collision of a fixed sponge hash: any valid extraction that is not a
 history. -/

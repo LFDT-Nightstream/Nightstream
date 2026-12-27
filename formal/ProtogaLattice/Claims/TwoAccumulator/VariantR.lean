@@ -131,6 +131,51 @@ theorem variant_r_ideal_history_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t 
   Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_history_trace R sound ranged hsys hcap hq hstep hfl hfn
     hal han hfr had har hr hw hmid hA bound hcol
 
+open Classical in
+/-- DR-046: `variant_r_ideal_history_sound` for the application. A refresh step of variant R runs
+no application, so a claim of `n` steps is a claim about fewer application steps. Under the
+hypotheses of `variant_r_ideal_history_sound`, the ideal final verifier accepts a claim of `n`
+steps for which `idealExtractionOf` does not hold a valid run of the application from `z_0` to
+`z_n` of exactly `n − restCount X.cap base n` steps (`IsApplicationRun`) on at most an
+`idealError + ε` share of the permutations. `restCount X.cap base n` is the number of refresh
+steps that `Schedule.advance` places among the first `n` steps, a function of `n` and the cap
+alone. -/
+theorem variant_r_ideal_application_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
+    [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    [Fact (NonSquare q r)] [NeZero N] [DecidableEq K]
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    {roots : Finset (Fin cp → ZMod q)}
+    {A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (Claim R.types (Slots X.shape.AccWitness × R.IdealFinal))}
+    {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hr : 0 < rt) (hw : ∀ kind, 0 < (R.steps kind).acc.width)
+    (hmid : ∀ kind, 0 < (R.steps kind).midSize) {Q : ℕ} (hA : A.QueryBound Q)
+    (bound : CircuitKind → ℕ) {ε : ℝ}
+    (hcol : (#{σ : Perm (Block (ZMod q) rt cp) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+        R.IsCollision (R.idealExtractionOf lay C₀ ec
+          ((logGame A (idealClaimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      ε * (Fintype.card (Block (ZMod q) rt cp)).factorial) :
+    (#{σ : Perm (Block (ZMod q) rt cp) | R.IdealAccepts σ bound (A.run (answer σ)) ∧
+        ¬ R.IsApplicationRun (A.run (answer σ)) (R.idealExtractionOf lay C₀ ec
+          ((logGame A (idealClaimCheckM bound)).trace (answer σ)) (A.run (answer σ)))} : ℝ) ≤
+      (idealError R.steps rt roots err bound (Q + idealCalls R.steps rt bound) + ε) *
+        (Fintype.card (Block (ZMod q) rt cp)).factorial :=
+  le_trans (R.card_not_application_le _ _ _)
+    (variant_r_ideal_history_sound R sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har hr
+      hw hmid hA bound hcol)
+
 /-- DR-041, section 7, variant R. The final verifier that checks every exported certificate
 accepts the honest prover with its certificates. It takes the hypotheses of `lane_complete` on
 the lattice with, in place of its step circuits, both step circuits of variant R complete for
@@ -169,6 +214,45 @@ theorem variant_r_ideal_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ
       R.proveIdeal (X.prover lat) (R.certifier O C₀) lay O z0 ωs⟩ :=
   Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete R hq h5 hM hb Ch hC hT hcap fits lat lay hlay
     hsys C₀ hcode hdeg hnF hnA hwidth z0 ωs valid short bound hbound
+
+/-- DR-046: `variant_r_ideal_complete` for a run of the application. The honest prover puts a
+rest at every refresh step that the schedule places (`withRests`), so a valid run of the
+application of `m` steps is proved as a claim of more steps. Under the hypotheses of
+`variant_r_ideal_complete` with a positive cap, for every valid run `ωs` of the application
+whose run with rests has fewer than `q` steps, `IdealAccepts` holds on `O` of the honest
+prover's claim from `z_0` to the application's last state, and the claim's steps less the
+schedule's refresh steps are the application's `m` steps. -/
+theorem variant_r_ideal_complete_application {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
+    {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+    {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} [Fact (NonSquare q r)] [NeZero N]
+    [Fintype K] [DecidableEq K] (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
+    (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
+    (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)
+    (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K) (lat : ∀ kind, X.Layout kind)
+    (lay : ∀ kind, R.Layout kind)
+    (hlay : ∀ kind, R.StepComplete kind (lay kind) (R.Certified O))
+    (hsys : X.Compiles R.steps) (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (R.steps kind).step.degree)
+    (hnF : ∀ kind, 2 ^ ν ≤ (R.steps kind).fresh.arity ^ (R.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
+    (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
+    (hpos : 0 < X.cap) (z0 : X.shape.State) (ωs : List X.shape.Witness)
+    (valid : X.scheme.ValidRun z0 ωs) (short : (X.withRests z0 ωs).length < q)
+    (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount X.cap kind ((X.withRests z0 ωs).length - 1) ≤ bound kind) :
+    R.IdealAccepts O bound ⟨(X.withRests z0 ωs).length, z0, ωs.foldl X.F z0,
+        R.proveIdeal (X.prover lat) (R.certifier O C₀) lay O z0 (X.withRests z0 ωs)⟩ ∧
+      (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
+        ωs.length := by
+  obtain ⟨hrun, -, hend⟩ := X.scheduledRun_withRests hpos valid
+  refine ⟨?_, X.withRests_length hpos z0 ωs⟩
+  have h := variant_r_ideal_complete R hq h5 hM hb Ch hC hT hcap fits lat lay hlay hsys C₀ hcode
+    hdeg hnF hnA hwidth z0 (X.withRests z0 ωs) hrun short bound hbound
+  have e : (X.withRests z0 ωs).foldl R.scheme.step z0 = ωs.foldl X.F z0 := hend
+  rw [← e]
+  exact h
 
 /-- DR-041, section 7, variant R. Completeness of the deployed final verifier on DR-008's
 Poseidon2, the function `Duplex.poseidonZ q` on the sponge's states, which is a permutation at

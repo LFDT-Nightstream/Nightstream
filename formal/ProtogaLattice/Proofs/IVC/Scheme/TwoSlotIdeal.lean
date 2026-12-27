@@ -25,6 +25,8 @@ those of `Proofs.FPrime.TwoSlot.RStepIdealSound`.
   depths below `q`, and a mismatch of the state hash between them is a `SpongeCollision`.
 * `idealValid_of_valid`, `idealValid_iff`, `card_not_history_le`: a valid abstract extraction is
   a valid history or a collision of a fixed sponge.
+* `isHistory_application`, `card_not_application_le`: **a history holds a valid run of the
+  application of exactly the claim's steps less the schedule's refresh steps**.
 * `ideal_knowledgeSound_trace`: **knowledge soundness of the ideal scheme of variant R, with
   the extractor of the trace alone.**
 * `ideal_history_trace`: under a bound on the collisions that the extractor returns, an
@@ -222,6 +224,27 @@ theorem card_not_history_le {ι P : Type} [Fintype ι] (acc : ι → Prop)
   by_cases hc : R.IsCollision (e i)
   · exact Or.inr ⟨hi.1, hc⟩
   · exact Or.inl ⟨hi.1, fun hv => ((R.idealValid_iff _ _).mp hv).elim hi.2 hc⟩
+
+/-- **A history holds a valid run of the application of exactly the claim's steps less the
+schedule's refresh steps**: the light steps of the extracted run on the schedule
+(`LaneTwoSlotIVC.scheduledRun_application`). -/
+theorem isHistory_application {P : Type} {c : Claim R.types P}
+    {e : IdealExtraction R.types R.shape} (h : R.IsHistory c e) : R.IsApplicationRun c e := by
+  obtain ⟨ws, he, hlen, hrun, hend⟩ := h
+  obtain ⟨hcount, hvalid, hfold⟩ := X.scheduledRun_application hrun
+  exact ⟨ws, he, hlen, hlen ▸ hcount, hvalid, hfold.trans hend⟩
+
+open Classical in
+/-- Among any finite family of accepted claims with extractions, those whose extraction holds no
+valid run of the application of the claim's steps less the schedule's refresh steps are at most
+those whose extraction is not a history. -/
+theorem card_not_application_le {ι P : Type} [Fintype ι] (acc : ι → Prop)
+    (c : ι → Claim R.types P) (e : ι → IdealExtraction R.types R.shape) :
+    (#{i | acc i ∧ ¬ R.IsApplicationRun (c i) (e i)} : ℝ) ≤
+      #{i | acc i ∧ ¬ R.IsHistory (c i) (e i)} := by
+  refine Nat.cast_le.mpr (card_le_card fun i hi => ?_)
+  simp only [mem_filter, mem_univ, true_and] at hi ⊢
+  exact ⟨hi.1, fun hh => hi.2 (R.isHistory_application hh)⟩
 
 /-! ## Knowledge soundness -/
 

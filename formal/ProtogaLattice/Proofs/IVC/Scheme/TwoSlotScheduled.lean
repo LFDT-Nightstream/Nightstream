@@ -19,8 +19,8 @@ application steps, and how many fewer is a function of `n` and the cap alone.
   the application with the rests put in is a run on the schedule**, with the application's
   witnesses as its light steps and the same last state.
 * `LaneTwoSlotIVC.kindValid_stepOrRest`, `F_of_refresh`, `scheduledRun_application`,
-  `scheduledRun_withRests`, `scheduledRun_validRun`: the same for the two-slot IVC over the lane
-  cube.
+  `scheduledRun_withRests`, `scheduledRun_validRun`, `withRests_length`: the same for the
+  two-slot IVC over the lane cube.
 -/
 
 namespace ProtogaLattice.Protocols.TwoSlot
@@ -234,5 +234,16 @@ theorem scheduledRun_withRests (hcap : 0 < X.cap) {z0 : X.shape.State}
       (fun _ => rfl) X.F_restWitness ωs base z0 h,
     lightSteps_insertRests hcap X.F X.restWitness ωs base z0,
     foldl_insertRests X.scheme (cap := X.cap) (rest := X.restWitness) X.F_restWitness ωs base z0⟩
+
+omit [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] in
+/-- **The honest run of an application run of `m` steps has `m` application steps**: its length
+less the refresh steps that the schedule places in it is `m`, for a positive cap. -/
+theorem withRests_length (hcap : 0 < X.cap) (z0 : X.shape.State) (ωs : List X.shape.Witness) :
+    (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
+      ωs.length := by
+  have h := lightSteps_length_eq X.cap (X.withRests z0 ωs) base
+  rw [show lightSteps X.cap base (X.withRests z0 ωs) = ωs from
+    lightSteps_insertRests hcap X.F X.restWitness ωs base z0] at h
+  exact h.symm
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

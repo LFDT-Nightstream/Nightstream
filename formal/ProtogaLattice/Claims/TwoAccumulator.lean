@@ -6,6 +6,7 @@ import ProtogaLattice.Claims.TwoAccumulator.Coverage
 import ProtogaLattice.Claims.TwoAccumulator.DirectClose
 import ProtogaLattice.Claims.TwoAccumulator.DirectCloseCoin
 import ProtogaLattice.Claims.TwoAccumulator.DirectCloseSetup
+import ProtogaLattice.Claims.TwoAccumulator.DirectCloseAccSetup
 import ProtogaLattice.Claims.TwoAccumulator.DirectCloseCompact
 import ProtogaLattice.Claims.TwoAccumulator.DirectCloseCompression
 import ProtogaLattice.Claims.TwoAccumulator.FoldKnowledge

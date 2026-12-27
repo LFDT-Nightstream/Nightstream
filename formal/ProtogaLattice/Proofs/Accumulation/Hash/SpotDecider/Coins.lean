@@ -22,8 +22,9 @@ coins after the root is fixed. Nothing in this module is a sponge.
   `((2^ν − e − 1)/2^ν)^queries (1 + 2^ν/|F|)^queries`. It is a count for one fixed word: no
   query and no permutation enters.
 * `RootFixed`: a root is the digest of a known output, or a child of a known input.
-* `coinEsc`, `coinEscBound`, `card_coinEsc_le`, `card_coinEscapes_le`, `coinEscBound_le_spot`:
-  the escapes of the accumulators' tree, with no target of a sponge, and their count.
+* `coinEsc`, `coinEscBound`, `card_coinEsc_le`, `card_coinEscapes_le`, `coinEscBound_le_spot`,
+  `coinEscSum_le`: the escapes of the accumulators' tree, with no target of a sponge, their
+  count and its closed form.
 * `readAcc_append_of_rootFixed`: **the word under a fixed root does not change** on a trace
   with no escape.
 * `readAcc_eq_of_spotAcceptsAt`: the read word has the opened symbols.
@@ -264,6 +265,22 @@ that its sponge absorbed. -/
 theorem coinEscBound_le_spot (r n k : ℕ) : Z.coinEscBound r n k ≤ Z.spotEscBound r n k := by
   unfold coinEscBound spotEscBound
   exact Nat.add_le_add_left (Nat.mul_le_mul_right _ (by omega)) _
+
+omit [DecidableEq F] in
+/-- **The escapes of the accumulators' tree in closed form.** With `N` at most the rates, at
+least two capacities and a digest within the rate, the escape sum of `coinEscBound` at `n`
+roots is at most the capacity collisions `(N² + n N)/(|F|^c − 1)` plus the digest events
+`(α N (N − 1) + 2 β N)/|F|^digest` of `spotEscSum_le`. -/
+theorem coinEscSum_le (n : ℕ) {N : ℕ} (hN : N ≤ Fintype.card F ^ r)
+    (hC : 2 ≤ Fintype.card F ^ c) (har : Z.acc.digest ≤ r) :
+    permEscapeSum (Z.coinEscBound r n) (Fintype.card (Block F r c)) 0 N ≤
+      ((N ^ 2 + n * N : ℕ) : ℚ) / (Fintype.card F ^ c - 1 : ℕ) +
+        (((Z.acc.arity + 2) * (N * (N - 1)) + 2 * (Z.acc.arity + 1) * N : ℕ) : ℚ) /
+          (Fintype.card F ^ Z.acc.digest : ℕ) := by
+  have hcard : Fintype.card (Block F r c) = Fintype.card F ^ r * Fintype.card F ^ c := by simp
+  rw [hcard]
+  exact (permEscapeSum_mono (fun k => coinEscBound_le_spot r n k) _ _ _).trans
+    (spotEscSum_le n hN hC har)
 
 variable {σ : Perm (Block F r c)} {roots : Finset (Fin c → F)}
   {tr₁ tr₂ : List (PermQuery (Block F r c) × Block F r c)}

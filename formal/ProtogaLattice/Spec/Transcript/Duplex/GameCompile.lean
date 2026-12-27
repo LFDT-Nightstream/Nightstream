@@ -38,7 +38,7 @@ verifier absorbs nothing but the messages of `g`. An adversary that picks the st
 its queries is covered only when the statement is the first message of `g`: then the verifier
 absorbs its encoding before every squeeze, and each challenge depends on it. A statement that
 selects the game from outside is not bound by the sponge, and the theorem says nothing about an
-adversary that chooses among such games (the paper absorbs the instance first, Section 4.2).
+adversary that chooses among such games.
 
 The charge. The state-restoration experiment answers one draw per restoration. A permutation
 query of the adversary or the verifier whose input is the state before a draw's first answer

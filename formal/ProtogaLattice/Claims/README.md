@@ -774,7 +774,7 @@ At the deployed instance (`tests/V1R/TwoSlotRDirectCloseSetup.lean`, `tests/V1R/
 - `V1RDirectCloseSetupHonest` gives acceptance with probability 1 of the honest prover's claim itself for every valid run of at most 65 steps, on Poseidon2, and `V1RDirectCloseSetupNonVacuous` exhibits such runs of the reference block for every length from 1 to 65, with a main message that clears the batch. So the knowledge bound is on a verifier that accepts.
 - `V1RDirectCloseSetupSeeded` is a statement on the named setup `rRegisterSetup` at the deployed seeded instance on Poseidon2: its first message is the statement, its main message is both depths and a table of cells of ℤ_q, its opening holds no hash accumulator, and its sizes are at most 300. It has no twin with 10 children. That the type of setups has a member is not a target: it has members that bind nothing.
 - `V1RDirectCloseSetupDeployed` has the open proposition and `OpeningKnowledge` as its two hypotheses. Its second conclusion is stated for any type `Real` and any function `winsOf`, so it is the transfer inequality alone until an experiment of Akita's opening is given for them.
-- `V1RDirectCloseSetupComposed` is the composed bound on this setup, for the event `CoinClearExtractionFails`, which has no condition on a declared word.
+- `V1RDirectCloseSetupComposed` is the composed bound on this setup, for the event `CoinExtractionFails`, which has no condition on a declared word.
 - `rRegisterSetup_shape` and `rRegisterSetup_shape_both` show that the setup's messages are those that the compact count counts: 479 elements for one step, 601 before the first refresh, and 613 with both kinds' slots.
 
 Limitations.

@@ -54,5 +54,37 @@ fn mixed_history_proof() {
     let altered = shape.root(&w.ram, &app(3)).unwrap();
     let changed = JointMemoryShape::advance_history(ends[1], id(2), roots[2], altered);
     assert!(verify(3, &changed).is_err());
-    std::fs::write(std::env::var_os("JOINT_MIXED").unwrap(), proof).unwrap();
+    let output = std::path::PathBuf::from(std::env::var_os("JOINT_MIXED").unwrap());
+    std::fs::write(&output, proof).unwrap();
+    let block = counters(&shape, JointTransition::CommittedBoundary);
+    let mut spans = block.fields();
+    spans[..shape.bit_inputs()].fill(Span::Lane);
+    let assembly = LaneAssembly::new(super::lane_v1().clone(), block, &spans).unwrap();
+    let key = LaneIvcKey::new(assembly.clone(), seed);
+    let mut setup = key.prover_setup();
+    assert!(setup.share_commitment_key(&shared));
+    let committed = reference("joint_committed.json");
+    let mut run = LaneIvc::start(&assembly, &setup, &cpu, &committed[0]).unwrap();
+    let mut ram = INITIAL.to_vec();
+    for n in 0..2 {
+        let w = witness(&shape, n, &ram);
+        run.step(&w.private_inputs).unwrap();
+        ram = w.ram;
+        assert_eq!(run.state(), &committed[n as usize + 1]);
+    }
+    let proof = compress_lane_ivc(&pk, &[(&key, &run)]).unwrap().to_bytes();
+    let verify = |end: &[Fq; 4]| {
+        let statement = RunStatement {
+            key: &key,
+            steps: 2,
+            z0: &committed[0],
+            zn: end,
+        };
+        verify_lane_ivc_compressed(&vk, &[statement], &proof)
+    };
+    verify(&committed[2]).unwrap();
+    ram[0] += 1;
+    let altered = shape.committed_root(&ram, &app(2)).unwrap();
+    assert!(verify(&altered).is_err());
+    std::fs::write(output.with_extension("ram"), proof).unwrap();
 }

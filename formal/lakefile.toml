@@ -187,5 +187,17 @@ name = "pgl-joint-registration"
 root = "scripts.joint_registration"
 
 [[lean_exe]]
+name = "pgl-export-create-registration"
+root = "scripts.export_create_registration"
+
+[[lean_exe]]
+name = "pgl-verify-create-file"
+root = "scripts.verify_create_file"
+
+[[lean_exe]]
 name = "pgl-joint-counter"
 root = "scripts.Create.JointCounter"
+
+[[lean_exe]]
+name = "pgl-check-direct-terminal"
+root = "scripts.check_direct_terminal"

@@ -203,6 +203,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAccSetup",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",
+  "tests.V1R.TwoSlotRDirectCloseAccEvery",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",

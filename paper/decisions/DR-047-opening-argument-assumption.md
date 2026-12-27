@@ -127,7 +127,7 @@ Every name is a declaration in `formal/`. All are audited in `tests/Meta/Opening
 3. **The second checkpoint** (section 6).
 4. **The statement that depends on coins** (section 7).
 5. **The opening argument's verifier** is not defined (section 8).
-6. **No theorem takes the assumption yet.** The theorems that take the earlier forms are unchanged. It is exported as `OpenSecurity.opening_argument_restoration` and is a hypothesis of nothing.
+6. **No theorem takes the assumption yet.** The theorems that take the earlier forms are unchanged. `opening_argument_restoration` is exported with the open security obligations (`Claims/Security/Open/Security.lean`) and is a hypothesis of nothing.
 7. **The step from the view to DR-045's event** (section 7, second paragraph), and that the ideal family, carried to `DirectCloseCoin.game`, is computed within a profile at that game's codes.
 8. **Hardness of Module-SIS** for any key, and for the instances inside the opening argument in any form.
 9. **A profile below a table.** A profile whose control holds a table over the seeds computes every family, so the assumption is expected false at such an attack profile. No theorem says at which profiles it holds.

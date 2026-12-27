@@ -43,13 +43,14 @@ private def receive (w : ℕ) (s : Reader) : Option (Chunk w × Reader) := do
   return (v,⟨fields (List.ofFn v) s.sponge,rest,s.pos+16*w,(s.pos,w) :: s.windows⟩)
 
 -- jolt-transcript/src/pow.rs::SpongePow::read_nonce. The largest request is eleven bits.
-private def varint : ℕ → Bytes → Option (ℕ × Bytes)
-  | 0, _ | _, [] => none
-  | n+1, x :: xs => do
-    if x.toNat < 128 then return (x.toNat,xs)
-    let (hi,tail) ← varint n xs
-    guard (hi ≠ 0)
-    return (x.toNat - 128 + 128*hi,tail)
+private def varint : ℕ → Bytes → Option (ℕ × Bytes) :=
+  Nat.rec (motive := fun _ => Bytes → Option (ℕ × Bytes)) (fun _ => none)
+    fun _ rest bytes => do
+      let x :: xs := bytes | none
+      if x.toNat < 128 then return (x.toNat,xs)
+      let (hi,tail) ← rest xs
+      guard (hi ≠ 0)
+      return (x.toNat - 128 + 128*hi,tail)
 
 private def work (bits : ℕ) (s : Reader) : Option Reader := do
   let (v,rest) ← varint 3 s.rest
@@ -63,13 +64,13 @@ private def challengeVector (bits n : ℕ) (s : Reader) : Option (Chunk n × Rea
   return (v,{s with sponge := channel})
 
 private def readRounds (width bits : ℕ) : (n : ℕ) → Reader →
-    Option ((Fin n → Chunk width) × Chunk n × Reader)
-  | 0,s => some (Fin.elim0,Fin.elim0,s)
-  | n+1,s => do
-    let (msg,s) ← receive width s
-    let (r,s) ← challengeVector bits 1 s
-    let (msgs,rs,s) ← readRounds width bits n s
-    return (Fin.cons msg msgs,Fin.cons (r 0) rs,s)
+    Option ((Fin n → Chunk width) × Chunk n × Reader) :=
+  Nat.rec (motive := fun n => Reader → Option ((Fin n → Chunk width) × Chunk n × Reader))
+    (fun s => some (Fin.elim0,Fin.elim0,s)) fun _ rest s => do
+      let (msg,s) ← receive width s
+      let (r,s) ← challengeVector bits 1 s
+      let (msgs,rs,s) ← rest s
+      return (Fin.cons msg msgs,Fin.cons (r 0) rs,s)
 
 private structure LayerWire (n : ℕ) where
   opening : Fin 32 → CompressedPrefix.Field

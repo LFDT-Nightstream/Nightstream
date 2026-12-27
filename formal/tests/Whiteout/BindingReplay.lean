@@ -55,13 +55,14 @@ run_cmd do
 open OracleLabel
 
 private def rounds {w : ℕ} : (n : ℕ) → (Fin n → Chunk w) → (Fin n → Opening.Octets 8) →
-    Sponge → Option (Chunk n × Sponge)
-  | 0, _, _, s => some (Fin.elim0,s)
-  | n+1, coeff, nonce, s => do
-    let s ← grind 2 (nonce 0) (fields (List.ofFn (coeff 0)) s)
-    let (r,s) ← draw 1 s
-    let (rs,s) ← rounds n (Fin.tail coeff) (Fin.tail nonce) s
-    return (Fin.cons (r 0) rs,s)
+    Sponge → Option (Chunk n × Sponge) :=
+  Nat.rec (motive := fun n => (Fin n → Chunk w) → (Fin n → Opening.Octets 8) →
+    Sponge → Option (Chunk n × Sponge)) (fun _ _ s => some (Fin.elim0,s))
+    fun _ rest coeff nonce s => do
+      let s ← grind 2 (nonce 0) (fields (List.ofFn (coeff 0)) s)
+      let (r,s) ← draw 1 s
+      let (rs,s) ← rest (Fin.tail coeff) (Fin.tail nonce) s
+      return (Fin.cons (r 0) rs,s)
 
 -- akita-zk-verifier/src/sumcheck/mod.rs::replay_whiteout_rounds.
 private def sumcheck {n w : ℕ} (sc : Opening.Sumcheck n w) (claim : E)

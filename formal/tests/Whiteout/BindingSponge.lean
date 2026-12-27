@@ -30,12 +30,12 @@ private def pull (s : Sponge) : Bytes × Sponge :=
     else (s.cursor.state,s.next)
   (wordBytes 8 state[i]!.toNat,⟨⟨state,0⟩,i+1⟩)
 
-private def squeezeWords : ℕ → Sponge → List Bytes × Sponge
-  | 0, s => ([],s)
-  | n+1, s =>
-    let (w,s) := pull s
-    let (ws,s) := squeezeWords n s
-    (w :: ws,s)
+private def squeezeWords : ℕ → Sponge → List Bytes × Sponge :=
+  Nat.rec (motive := fun _ => Sponge → List Bytes × Sponge)
+    (fun s => ([],s)) fun _ rest s =>
+      let (w,s) := pull s
+      let (ws,s) := rest s
+      (w :: ws,s)
 
 -- jolt-transcript/src/{pow.rs::SpongePow,transcript.rs::check_public_grind}.
 private def grind (bits : ℕ) (nonce : Opening.Octets 8) (s : Sponge) : Option Sponge := do

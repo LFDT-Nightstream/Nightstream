@@ -85,25 +85,26 @@ private theorem coefficient_cases (b : UInt8) (i : ℕ) :
   unfold coefficient bit
   split <;> split <;> norm_num
 
-private def base3 (b : UInt8) : ℕ → ℕ
-  | 0 => 0
-  | i+1 => base3 b i + 3^i * (coefficient b i + 1).toNat
+private def base3 (b : UInt8) : ℕ → ℕ :=
+  Nat.rec (motive := fun _ => ℕ) 0 fun i acc =>
+    acc + 3^i * (coefficient b i + 1).toNat
 
 private theorem base3_lt (b : UInt8) (n : ℕ) : base3 b n < 3^n := by
   induction n with
   | zero => simp [base3]
   | succ n ih =>
-    rw [base3,pow_succ]
+    rw [show base3 b (n+1) = base3 b n + 3^n * (coefficient b n + 1).toNat from rfl,pow_succ]
     rcases coefficient_cases b n with h | h | h <;> rw [h] <;> norm_num <;> omega
 
 -- akita-projection/src/transpose/selectors.rs, build_selector_lut.
-private def lookup (w : ℕ → E) : ℕ → ℕ → E
-  | 0, _ => 0
-  | i+1, j =>
-    let stride := 3^i
-    if j < stride then lookup w i j - w i
-    else if j < 2 * stride then lookup w i (j - stride)
-    else lookup w i (j - 2 * stride) + w i
+private def selectorStep (w : ℕ → E) (i : ℕ) (prev : ℕ → E) (j : ℕ) : E :=
+  let stride := 3^i
+  if j < stride then prev j - w i
+  else if j < 2 * stride then prev (j - stride)
+  else prev (j - 2 * stride) + w i
+
+private def lookup (w : ℕ → E) : ℕ → ℕ → E :=
+  Nat.rec (motive := fun _ => ℕ → E) (fun _ => 0) (selectorStep w)
 
 private theorem lookup_eq (w : ℕ → E) (b : UInt8) (n : ℕ) :
     lookup w n (base3 b n) = ∑ i ∈ range n, w i * (coefficient b i : E) := by
@@ -111,7 +112,9 @@ private theorem lookup_eq (w : ℕ → E) (b : UInt8) (n : ℕ) :
   | zero => simp [lookup]
   | succ n ih =>
     have h := base3_lt b n
-    rw [base3,lookup,sum_range_succ]
+    change selectorStep w n (lookup w n) (base3 b (n+1)) = _
+    rw [show base3 b (n+1) = base3 b n + 3^n * (coefficient b n + 1).toNat from rfl,
+      selectorStep,sum_range_succ]
     rcases coefficient_cases b n with hc | hc | hc <;> rw [hc] <;> norm_num
     · rw [ite_eq_left h,ih,sub_eq_add_neg]
     · rw [ite_eq_left (by omega),ih]

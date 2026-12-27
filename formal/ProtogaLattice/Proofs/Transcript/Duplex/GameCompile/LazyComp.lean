@@ -21,7 +21,7 @@ namespace ProtogaLattice.RoK
 open Finset Equiv PermQuery
 open scoped BigOperators
 
-variable {S β X : Type} [Fintype S] [DecidableEq S]
+variable {S β : Type} {X : Type*} [Fintype S] [DecidableEq S]
 
 open Classical in
 /-- **A potential of the computation left bounds the winning share.** Let `Φ B x` be

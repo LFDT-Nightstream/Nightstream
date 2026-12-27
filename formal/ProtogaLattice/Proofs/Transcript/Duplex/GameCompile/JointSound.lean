@@ -153,6 +153,61 @@ noncomputable def realAfter (g : Game α) (cod : Codec F g) (tag : Fin c → F)
   | .inr y, u => (u, y) :: real
   | .inl y, u => if ∃ w, SiteAt g cod tag h y w then real else (y, u) :: real
 
+/-- **A fresh answer keeps the invariant.** For an answer whose capacity is not known and that
+some permutation gives, the invariant holds of the simulator's state and the prover's pairs
+after it. -/
+theorem JointInv.fresh (htag : tag ∈ roots) (positive : Codec.Positive g cod) (hr : 0 < r)
+    {h : List (Block F r c × Block F r c)}
+    {x : (Log α × List (PendingDraw α F r c)) × List (Block F r c × Block F r c)}
+    {t : PermQuery (Block F r c)} (inv : JointInv g cod tag roots h x) (unknown : ¬ Known h t)
+    {u : Block F r c} (hu : u ∉ capEsc roots h t)
+    (consistent : ∃ σ : Perm (Block F r c), Agrees σ (reveal t u :: h)) :
+    JointInv g cod tag roots (reveal t u :: h)
+      (simulate g cod tag h x.1 t u, realAfter g cod tag h x.2 t u) := by
+  have hc : u.2 ∉ knownCaps roots h t := fun mem => hu (by simp [capEsc, mem])
+  have older : ∀ q ∈ h, (q ∈ realAfter g cod tag h x.2 t u ∨
+      ∃ ch, BTChain roots (reveal t u :: h) q.1 ch ∧ chainRoot q.1 ch = tag) := by
+    intro q hq
+    rcases inv.fake q hq with mine | ⟨ch, chain, root⟩
+    · refine Or.inl ?_
+      cases t with
+      | inl y =>
+        simp only [realAfter]
+        split
+        · exact mine
+        · exact List.mem_cons_of_mem _ mine
+      | inr y => exact List.mem_cons_of_mem _ mine
+    · exact Or.inr ⟨ch, btChain_mono (fun e he => List.mem_cons_of_mem _ he) chain, root⟩
+  cases t with
+  | inl y =>
+    refine ⟨inv.sim.forward htag positive hr unknown hc consistent, ?_, ?_⟩
+    · intro p hp
+      simp only [realAfter] at hp
+      split at hp
+      · exact List.mem_cons_of_mem _ (inv.real p hp)
+      · rcases List.mem_cons.mp hp with rfl | hp
+        · exact List.mem_cons_self ..
+        · exact List.mem_cons_of_mem _ (inv.real p hp)
+    · intro q hq
+      rcases List.mem_cons.mp hq with rfl | hq
+      · by_cases found : ∃ w, SiteAt g cod tag h y w
+        · obtain ⟨⟨σ, tr, K, st, j⟩, -, site⟩ := found
+          obtain ⟨ch, chain, root⟩ := site.chain htag
+          exact Or.inr ⟨ch, btChain_mono (fun e he => List.mem_cons_of_mem _ he) chain, root⟩
+        · refine Or.inl ?_
+          simp only [realAfter, reveal, found, ↓reduceIte]
+          exact List.mem_cons_self ..
+      · exact older q hq
+  | inr y =>
+    refine ⟨inv.sim.backward htag hc consistent,
+      fun p hp => ?_, fun q hq => ?_⟩
+    · rcases List.mem_cons.mp hp with rfl | hp
+      · exact List.mem_cons_self ..
+      · exact List.mem_cons_of_mem _ (inv.real p hp)
+    · rcases List.mem_cons.mp hq with rfl | hq
+      · exact Or.inl (List.mem_cons_self ..)
+      · exact older q hq
+
 variable [Nonempty β]
 
 /-- **The step at a fresh query.** For each answer whose capacity is not known the invariant is
@@ -189,49 +244,7 @@ theorem joint_fresh {D : ℕ} (htag : tag ∈ roots) (positive : Codec.Positive 
     fun log => expect_jointValue_query_le _ n (D * n) log fresh'
   refine ⟨fun u => (simulate g cod tag h x.1 t u, realAfter g cod tag h x.2 t u),
     fun u hu consistent => ?_, ?_⟩
-  · have hc : u.2 ∉ knownCaps roots h t := fun mem => hu (by simp [capEsc, mem])
-    have older : ∀ q ∈ h, (q ∈ realAfter g cod tag h x.2 t u ∨
-        ∃ ch, BTChain roots (reveal t u :: h) q.1 ch ∧ chainRoot q.1 ch = tag) := by
-      intro q hq
-      rcases inv.fake q hq with mine | ⟨ch, chain, root⟩
-      · refine Or.inl ?_
-        cases t with
-        | inl y =>
-          simp only [realAfter]
-          split
-          · exact mine
-          · exact List.mem_cons_of_mem _ mine
-        | inr y => exact List.mem_cons_of_mem _ mine
-      · exact Or.inr ⟨ch, btChain_mono (fun e he => List.mem_cons_of_mem _ he) chain, root⟩
-    cases t with
-    | inl y =>
-      refine ⟨inv.sim.forward htag positive hr unknown hc consistent, ?_, ?_⟩
-      · intro p hp
-        simp only [realAfter] at hp
-        split at hp
-        · exact List.mem_cons_of_mem _ (inv.real p hp)
-        · rcases List.mem_cons.mp hp with rfl | hp
-          · exact List.mem_cons_self ..
-          · exact List.mem_cons_of_mem _ (inv.real p hp)
-      · intro q hq
-        rcases List.mem_cons.mp hq with rfl | hq
-        · by_cases found : ∃ w, SiteAt g cod tag h y w
-          · obtain ⟨⟨σ, tr, K, st, j⟩, -, site⟩ := found
-            obtain ⟨ch, chain, root⟩ := site.chain htag
-            exact Or.inr ⟨ch, btChain_mono (fun e he => List.mem_cons_of_mem _ he) chain, root⟩
-          · refine Or.inl ?_
-            simp only [realAfter, reveal, found, ↓reduceIte]
-            exact List.mem_cons_self ..
-        · exact older q hq
-    | inr y =>
-      refine ⟨inv.sim.backward htag hc consistent,
-        fun p hp => ?_, fun q hq => ?_⟩
-      · rcases List.mem_cons.mp hp with rfl | hp
-        · exact List.mem_cons_self ..
-        · exact List.mem_cons_of_mem _ (inv.real p hp)
-      · rcases List.mem_cons.mp hq with rfl | hq
-        · exact Or.inl (List.mem_cons_self ..)
-        · exact older q hq
+  · exact inv.fresh htag positive hr unknown hu consistent
   · refine (expect_le_expect fun u _ => ?_ :
       𝔼 u, (if u ∈ capEsc roots h t then 0
           else pendValue (jointAt verdict Fails g roots tag n (realAfter g cod tag h x.2 t u))
@@ -266,6 +279,72 @@ def JointWins (g : Game α) (cod : Codec F g) (tag : Fin c → F) (b : β)
   ∃ a, verdict b = some a ∧ Fails b h ∧ ∃ (tr : List (Item F)) (st : DState F r c)
     (T : List (Block F r c × Block F r c)),
     play g cod tag σ tr = some (⟨Game.pure a, ()⟩, st, T) ∧ ∀ e ∈ T, e ∈ h
+
+omit [Nonempty β] in
+open Classical in
+/-- **From the winning share to the bound.** Let `B` be a computation of at most `N` queries
+whose verdict is the result of a play of the compiled verifier with calls among its queries, and
+let the share of the permutations on which it wins with no capacity collision be at most
+`slackFrom |S| 0 N · v`. Then the share on which `B` has a verdict and `Fails` holds is at most
+`permSlack · v` plus the capacity collisions of `N` queries. -/
+theorem card_fails_le_of_wins
+    {B : OracleComp (PermQuery (Block F r c)) (Block F r c) β} {N : ℕ} (hB : B.QueryBound N)
+    (hN : N ≤ Fintype.card F ^ r) (hC : 2 ≤ Fintype.card F ^ c)
+    (plays : ∀ (σ : Perm (Block F r c)) (a : α),
+      verdict (B.run (PermQuery.answer σ)) = some a →
+        ∃ (tr : List (Item F)) (st : DState F r c) (T : List (Block F r c × Block F r c)),
+          play g cod tag σ tr = some (⟨Game.pure a, ()⟩, st, T) ∧
+            ∀ e ∈ T, e ∈ known [] (B.trace (PermQuery.answer σ))) {v : ℝ}
+    (won : (#{σ : Perm (Block F r c) | Agrees σ [] ∧ ¬ PermEscapes (capEsc roots) B [] σ ∧
+          JointWins verdict Fails g cod tag (B.run (PermQuery.answer σ))
+            (known [] (B.trace (PermQuery.answer σ))) σ} : ℝ) ≤
+        slackFrom (Fintype.card (Block F r c)) 0 N * v *
+          (Fintype.card (Block F r c)).factorial) :
+    (#{σ : Perm (Block F r c) | (verdict (B.run (PermQuery.answer σ))).isSome ∧
+          Fails (B.run (PermQuery.answer σ)) (known [] (B.trace (PermQuery.answer σ)))} : ℝ) /
+        (Fintype.card (Block F r c)).factorial ≤
+      permSlack (Fintype.card (Block F r c)) N * v +
+        ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N : ℚ) : ℝ) := by
+  have cardR : Fintype.card (Fin r → F) = Fintype.card F ^ r := by simp
+  have cardC : Fintype.card (Fin c → F) = Fintype.card F ^ c := by simp
+  have escaped := capCollision_le roots hB (by rw [cardR]; exact hN) (by rw [cardC]; exact hC)
+  have cover : #{σ : Perm (Block F r c) | (verdict (B.run (PermQuery.answer σ))).isSome ∧
+        Fails (B.run (PermQuery.answer σ)) (known [] (B.trace (PermQuery.answer σ)))} ≤
+      #{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} +
+        #{σ : Perm (Block F r c) | Agrees σ [] ∧ ¬ PermEscapes (capEsc roots) B [] σ ∧
+          JointWins verdict Fails g cod tag (B.run (PermQuery.answer σ))
+            (known [] (B.trace (PermQuery.answer σ))) σ} := by
+    refine (card_le_card fun σ hσ => ?_).trans (card_union_le _ _)
+    simp only [mem_filter, mem_univ, true_and, mem_union] at hσ ⊢
+    by_cases esc : PermEscapes (capEsc roots) B [] σ
+    · exact Or.inl esc
+    · obtain ⟨a, hv⟩ := Option.isSome_iff_exists.mp hσ.1
+      exact Or.inr ⟨by simp [Agrees], esc, a, hv, hσ.2, plays σ a hv⟩
+  have total : (0 : ℝ) < (Fintype.card (Block F r c)).factorial := by
+    exact_mod_cast Nat.factorial_pos _
+  have collisions : (#{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} : ℝ) ≤
+      ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N : ℚ) : ℝ) *
+        (Fintype.card (Block F r c)).factorial := by
+    rw [← div_le_iff₀ total]
+    have bound : (#{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} : ℚ) /
+          (Fintype.card (Block F r c)).factorial ≤
+        Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N := by
+      refine escaped.trans (le_of_eq ?_)
+      simp [Duplex.spongeError, cardC]
+    have cast := (Rat.cast_le (K := ℝ)).mpr bound
+    rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast] at cast
+    exact cast
+  rw [div_le_iff₀ total, add_mul, permSlack_eq_slackFrom]
+  calc (#{σ : Perm (Block F r c) | (verdict (B.run (PermQuery.answer σ))).isSome ∧
+          Fails (B.run (PermQuery.answer σ)) (known [] (B.trace (PermQuery.answer σ)))} : ℝ)
+      ≤ ((#{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} +
+          #{σ : Perm (Block F r c) | Agrees σ [] ∧ ¬ PermEscapes (capEsc roots) B [] σ ∧
+            JointWins verdict Fails g cod tag (B.run (PermQuery.answer σ))
+              (known [] (B.trace (PermQuery.answer σ))) σ} : ℕ) : ℝ) := by exact_mod_cast cover
+    _ ≤ _ := by
+      rw [Nat.cast_add, add_comm]
+      exact add_le_add won collisions
+
 
 open Classical in
 /-- **The compiled game against provers that query the same permutation.** Let `cod` be a codec
@@ -320,48 +399,12 @@ theorem card_fails_le_jointValue {D : ℕ} (positive : Codec.Positive g cod) (ru
     hB [] (([], []), [])
     ⟨Inv.nil positive hr, fun _ hp => absurd hp List.not_mem_nil,
       fun _ hp => absurd hp List.not_mem_nil⟩ room
-  have escaped := capCollision_le roots hB (by rw [cardR]; exact hN) (by rw [cardC]; exact hC)
-  have cover : #{σ : Perm (Block F r c) | (verdict (B.run (PermQuery.answer σ))).isSome ∧
-        Fails (B.run (PermQuery.answer σ)) (known [] (B.trace (PermQuery.answer σ)))} ≤
-      #{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} +
-        #{σ : Perm (Block F r c) | Agrees σ [] ∧ ¬ PermEscapes (capEsc roots) B [] σ ∧
-          JointWins verdict Fails g cod tag (B.run (PermQuery.answer σ))
-            (known [] (B.trace (PermQuery.answer σ))) σ} := by
-    refine (card_le_card fun σ hσ => ?_).trans (card_union_le _ _)
-    simp only [mem_filter, mem_univ, true_and, mem_union] at hσ ⊢
-    by_cases esc : PermEscapes (capEsc roots) B [] σ
-    · exact Or.inl esc
-    · obtain ⟨a, hv⟩ := Option.isSome_iff_exists.mp hσ.1
-      exact Or.inr ⟨by simp [Agrees], esc, a, hv, hσ.2, plays σ a hv⟩
-  have total : (0 : ℝ) < (Fintype.card (Block F r c)).factorial := by
-    exact_mod_cast Nat.factorial_pos _
   have all : (#{σ : Perm (Block F r c) | Agrees σ []} : ℝ) =
       (Fintype.card (Block F r c)).factorial := by
     rw [filter_true_of_mem fun σ _ => by simp [Agrees], card_univ, Fintype.card_perm]
-  have collisions : (#{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} : ℝ) ≤
-      ((Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N : ℚ) : ℝ) *
-        (Fintype.card (Block F r c)).factorial := by
-    rw [← div_le_iff₀ total]
-    have bound : (#{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} : ℚ) /
-          (Fintype.card (Block F r c)).factorial ≤
-        Duplex.spongeError #roots 0 (Fintype.card F ^ r) (Fintype.card F ^ c) N := by
-      refine escaped.trans (le_of_eq ?_)
-      simp [Duplex.spongeError, cardC]
-    have cast := (Rat.cast_le (K := ℝ)).mpr bound
-    rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast] at cast
-    exact cast
-  rw [div_le_iff₀ total, add_mul, permSlack_eq_slackFrom]
   rw [all] at won
   simp only [dom, List.map_nil, List.toFinset_nil, card_empty] at won
-  calc (#{σ : Perm (Block F r c) | (verdict (B.run (PermQuery.answer σ))).isSome ∧
-          Fails (B.run (PermQuery.answer σ)) (known [] (B.trace (PermQuery.answer σ)))} : ℝ)
-      ≤ ((#{σ : Perm (Block F r c) | PermEscapes (capEsc roots) B [] σ} +
-          #{σ : Perm (Block F r c) | Agrees σ [] ∧ ¬ PermEscapes (capEsc roots) B [] σ ∧
-            JointWins verdict Fails g cod tag (B.run (PermQuery.answer σ))
-              (known [] (B.trace (PermQuery.answer σ))) σ} : ℕ) : ℝ) := by exact_mod_cast cover
-    _ ≤ _ := by
-      rw [Nat.cast_add, add_comm]
-      exact add_le_add won collisions
+  exact card_fails_le_of_wins verdict Fails hB hN hC plays won
 
 end Joint
 

@@ -102,23 +102,26 @@ theorem refreshes_state {U U' : Running X.shape.Acc × RState q} {u : Fresh X.sh
 kind's ideal step circuit be sound for its layout (`StepSound` with no check of a certificate),
 on the system its compiled step is for. Then for every public input `x` and witness `w` that
 satisfy a kind's system, the layout's reading of their assignment satisfies the augmented
-transition, carries the output state of `x`, and past the base step appends or refreshes with
-the statement in the reading. This is the abstract theorem's `hbind`. -/
+transition, carries the output state of `x`, has a witness valid for the kind, and past the
+base step appends or refreshes with the statement in the reading and advances the schedule.
+This is the abstract theorem's `hbind`. -/
 theorem ideal_binds {lay : ∀ kind, R.Layout kind}
     (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True) (hsys : X.Compiles R.steps)
     (kind : CircuitKind) (x : X.Pub) (w : Fin (2 ^ ℓz) → ZMod q)
     (h : (R.steps kind).step.system.Sat x w) : (R.ideal lay).Binds kind x w := by
   cases kind with
   | light =>
-    obtain ⟨⟨htr, hpast⟩, hout, -⟩ := sound .light (R.assignment .light x w)
+    obtain ⟨⟨htr, hvalid, hpast⟩, hout, -⟩ := sound .light (R.assignment .light x w)
       (fun c hc => FqCCS.assign_zero _ _ _ hc) (R.assignment_sat hsys h)
     exact ⟨htr, (R.outOf_assignment .light x w).symm.trans hout,
-      fun hi => R.appends_state (hpast hi)⟩
+      fun hi => R.appends_state (hpast hi), hvalid,
+      fun hi => (R.transition_schedule htr).trans (ite_eq_right (Nat.pos_iff_ne_zero.mp hi))⟩
   | refresh =>
-    obtain ⟨⟨htr, hpast⟩, hout, -⟩ := sound .refresh (R.assignment .refresh x w)
+    obtain ⟨⟨htr, hvalid, hpast⟩, hout, -⟩ := sound .refresh (R.assignment .refresh x w)
       (fun c hc => FqCCS.assign_zero _ _ _ hc) (R.assignment_sat hsys h)
     exact ⟨htr, (R.outOf_assignment .refresh x w).symm.trans hout,
-      fun hi => R.refreshes_state (hpast hi)⟩
+      fun hi => R.refreshes_state (hpast hi), hvalid,
+      fun hi => (R.transition_schedule htr).trans (ite_eq_right (Nat.pos_iff_ne_zero.mp hi))⟩
 
 /-! ## The range of the running instances -/
 

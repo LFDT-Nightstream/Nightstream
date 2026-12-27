@@ -329,13 +329,13 @@ theorem extend_transition_withRows {E Qt : Type} (Y : LaneTwoSlotIVC Q r 64 M κ
     (x : Scheme.Extension (Y.withRows s₁ rows lays words).types E Qt)
     (inp : Input ((Y.withRows s₁ rows lays words).types.extend E Qt))
     (out : Output ((Y.withRows s₁ rows lays words).types.extend E Qt)) :
-    ((Y.withRows s₁ rows lays words).scheme.extend x).Transition inp out ↔
-      ((Y.withRows s₀ ⟨[], []⟩ lays' words').scheme.extend x).Transition inp out := by
+    ((Y.withRows s₁ rows lays words).schemeWithRest.extend x).Transition inp out ↔
+      ((Y.withRows s₀ ⟨[], []⟩ lays' words').schemeWithRest.extend x).Transition inp out := by
   unfold Protocols.IVC.Scheme.Transition
-  dsimp only [Scheme.extend, LaneTwoSlotIVC.scheme, LaneTwoSlotIVC.config,
-    LaneTwoSlotIVC.configWithEquality, Config.scheme, Config.default]
+  dsimp only [Scheme.extend, LaneTwoSlotIVC.schemeWithRest, LaneTwoSlotIVC.configWithRest,
+    Config.scheme, Config.default]
   rw [folds_withRows Y s₁ s₀ rows lays lays' words words']
-  dsimp only [LaneTwoSlotIVC.valid, LaneTwoSlotIVC.F, LaneTwoSlotIVC.withRows,
+  dsimp only [LaneTwoSlotIVC.stepOrRest, LaneTwoSlotIVC.F, LaneTwoSlotIVC.withRows,
     LaneTwoSlotIVC.linkedCircuit, linkedCCS, compile]
   exact Iff.rfl
 
@@ -357,10 +357,59 @@ theorem rWitnessOf_step (G : FoldGadget 𝐁 kind) (T : RConsts) (M : SideGadget
     (z : Fin X.zw → Fin Q) (E : Env Q) :
     X.F z (rWitnessOf G T M E) = fun j => ((inputForms G).zNext j).eval E := by
   funext j
-  show E (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val)) = _
-  rw [zNext_eval, blockColumn_state (by omega)]
+  show (if j.val < X.zw + (kindBlock X kind).k then
+    E (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val)) else 0) = _
+  rw [ite_eq_left (by have := j.isLt; omega), zNext_eval, blockColumn_state (by omega)]
   congr 1
   omega
+
+omit [Fact (TowerNonSquare Q r)] in
+/-- **A kind's block holds on the assembly's columns exactly when the witness off those columns
+is valid for the kind**: the application's rows hold for the light kind, and for the refresh
+kind the witness is the rest's. -/
+theorem kindBlock_valid_iff (G : FoldGadget 𝐁 kind) (T : RConsts) (M : SideGadget)
+    (z : Fin X.zw → Fin Q) (E : Env Q) :
+    (kindBlock X kind).valid z (fun j =>
+        E (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val))) ↔
+      X.kindValid kind z (rWitnessOf G T M E) := by
+  cases kind with
+  | light =>
+    have h : rWitnessOf (X := X) (h8 := h8) G T M E = fun j : Fin (X.zw + X.app.k) =>
+        E (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val)) :=
+      funext fun j => ite_eq_left j.isLt
+    rw [h]
+    exact Iff.rfl
+  | refresh =>
+    refine (Block.rest_valid_iff z _).trans ⟨fun h => funext fun j => ?_, fun h j => ?_⟩
+    · show (if j.val < X.zw + 0 then _ else 0) = if hj : j.val < X.zw then z ⟨j.val, hj⟩ else 0
+      by_cases hj : j.val < X.zw
+      · rw [ite_eq_left (by omega), dite_eq_left hj]
+        exact h ⟨j.val, hj⟩
+      · rw [ite_eq_right (by omega), dite_eq_right hj]
+    · have hj := congrFun h (Fin.castAdd X.app.k j)
+      have hlt : (Fin.castAdd X.app.k j).val < X.zw := j.isLt
+      change (if (Fin.castAdd X.app.k j).val < X.zw + 0 then _ else 0) =
+        if hj : (Fin.castAdd X.app.k j).val < X.zw then z ⟨_, hj⟩ else 0 at hj
+      rw [ite_eq_left (by omega), dite_eq_left hlt] at hj
+      exact hj
+
+omit [Fact (TowerNonSquare Q r)] in
+/-- **The witness off a kind's columns is a valid witness it agrees with on the kind's block.**
+Past the block's own columns the reading is `0`, as the rest's witness is. -/
+theorem rWitnessOf_eq (G : FoldGadget 𝐁 kind) (T : RConsts) (M : SideGadget)
+    {z : Fin X.zw → Fin Q} {ω : Fin X.ww → Fin Q} {E : Env Q} (hvalid : X.kindValid kind z ω)
+    (hwit : ∀ j : Fin X.ww, j.val < X.zw + (kindBlock X kind).k → rWitnessOf G T M E j = ω j) :
+    rWitnessOf G T M E = ω := by
+  cases kind with
+  | light => exact funext fun j => hwit j j.isLt
+  | refresh =>
+    have hω : ω = X.restWitness z := hvalid
+    funext j
+    by_cases hj : j.val < X.zw
+    · exact hwit j (show j.val < X.zw + 0 by omega)
+    · rw [hω]
+      show (if j.val < X.zw + 0 then _ else 0) = if h : j.val < X.zw then z ⟨j.val, h⟩ else 0
+      rw [ite_eq_right (by omega), dite_eq_right hj]
 
 theorem sideAt_depends (c : ℕ) {m : ℕ} (h : c + 13 ≤ m) (j : Fin 13) :
     (sideAt c j).DependsBelow m :=
@@ -382,12 +431,12 @@ def rFresh (G : FoldGadget 𝐁 kind) (E : Env Q) : Fresh 𝐁.shape.Inst :=
     (fun i => ((inputForms G).cm i).eval E, fun j => ((inputForms G).xu j).eval E)⟩
 
 /-- **A kind's step circuit of variant R is sound for its layout**, with `Checked` what the
-kind's update shows of the statement it exports (`SideGadget.Gives`), when its rows and the
-block's fit in `2^{ℓ₀+ℓ₁}`. -/
+kind's update shows of the statement it exports (`SideGadget.Gives`), when its rows and its
+kind's block's fit in `2^{ℓ₀+ℓ₁}`. -/
 theorem rstep_sound_of (hX : X.sponge = Duplex.v1)
     (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
     {Checked : CircuitKind → RStmt Q → Prop} (hM : (Ms kind).Gives 𝐓 kind Checked)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (Ms kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
     𝐑.StepSound kind (rStepLayout X h8 G 𝐓 Ms lays words Z S hold cols kind) Checked := by
   intro z hz1 hsat
   have hz : zAt z 0 = 1 := by
@@ -404,7 +453,8 @@ theorem rstep_sound_of (hX : X.sponge = Duplex.v1)
   rw [rBlock, assemble, rowsHold_append] at hrows
   have hspec := (rStepOn (G kind) 𝐓 (Ms kind)).sound _ (circuitEnv z)
     (rStepOn_assume (G kind) 𝐓 (Ms kind)).1 hrows.1
-  have hval := (X.app.rowsHold_place_iff _ (circuitEnv z)).mp hrows.2
+  have hval := (kindBlock_valid_iff (G kind) 𝐓 (Ms kind) _ (circuitEnv z)).mp
+    (((kindBlock X kind).rowsHold_place_iff _ (circuitEnv z)).mp hrows.2)
   rw [r_block_zi (G kind)] at hval
   have fx := rStepFC_sound 𝐁 (G kind) hX 𝐓 (Ms kind) _ _ _ _ _ _ hspec
   dsimp only [rStepLayout]
@@ -487,14 +537,14 @@ theorem rstep_sound_of (hX : X.sponge = Duplex.v1)
     rw [ite_eq_right hi0] at he
     exact midFacts_checks G Ms lays words Z S hold
       ((inputForms (G .refresh)).running E) (rFresh (G .refresh) E) wL wR mf he rfl hpa'
-  refine ⟨VariantR.binds_of_transition 𝐑 ?_ (fun hpos => hkindE (hne hpos))
+  refine ⟨VariantR.binds_of_transition 𝐑 ?_ hval (fun hpos => hkindE (hne hpos))
     (fun hk hpos => (hchk hk (hne hpos)).1), funext fun j => ?_, funext fun j => ?_, hsucc,
     fun hpos => ⟨hkindE (hne hpos), fun hk => (hchk hk (hne hpos)).2⟩⟩
   · refine (extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
       ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mpr
-      ((Scheme.extend_transition 𝐁.scheme 𝐑.extension _ _).mpr ?_)
+      ((Scheme.extend_transition 𝐁.schemeWithRest 𝐑.extension _ _).mpr ?_)
     simp only [VariantR.extension]
-    refine ⟨hval, ?_, ?_, ?_⟩
+    refine ⟨LaneTwoSlotIVC.kindValid_stepOrRest _ hval, ?_, ?_, ?_⟩
     · exact (rWitnessOf_step (G kind) 𝐓 (Ms kind)
         (fun j => ((inputForms (G kind)).zi j).eval E) E).symm
     · refine hx.symm.trans (hsOut.trans ?_)
@@ -522,8 +572,7 @@ theorem rstep_sound_of (hX : X.sponge = Duplex.v1)
       · refine Or.inr ⟨Nat.pos_of_ne_zero fun h => hi0 (Fin.ext h),
           (scheme_out 𝐁 _).trans ((funext (hlinkx hi0)).trans hprior.symm), ?_,
           ite_eq_right fun h => hi0 (Fin.ext h)⟩
-        refine (scheme_verify 𝐁 _ _ _ _ _).trans
-          (((inputForms (G kind)).verify_eq E (hdepth hi0)).trans ?_)
+        refine ((inputForms (G kind)).verify_eq E (hdepth hi0)).trans ?_
         rw [hfold hi0]
         show _ = some ((inputForms (G kind)).runningNext E _)
         unfold StepIn.runningNext
@@ -649,7 +698,7 @@ theorem rstep_sound (hX : X.sponge = Duplex.v1) (H : AccFits Z η₀)
     (hS : ∀ kind, (dummyClaim (S kind) : Claim (Fq4 Q r) (ℓ₀ + ℓ₁) (4 + 4) ν) =
       dummyClaim Z.step.system)
     (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
-    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐌 kind)).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
+    (hR : 4 + 4 + (rRows (G kind) 𝐓 (𝐌 kind)).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁)) :
     𝐑.StepSound kind (rStepLayout X h8 G 𝐓 𝐌 lays words Z S hold cols kind)
       (𝐑.Certified (Duplex.poseidonZ Q)) := by
   cases kind with

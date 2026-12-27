@@ -357,16 +357,16 @@ theorem rStepOn_pre (hX : X.sponge = Duplex.v1) (hcap : X.cap < Q) (G : FoldGadg
 
 /-- **The prover's assignment of a kind's circuit**, from the circuit's precondition on the
 input columns: it has `1` in column `0`, satisfies the linked CCS of the kind's rows and the
-application's block, and holds `x` and `hin` as its public states, for an application step that
-holds and rows and columns that fit. -/
+kind's block, and holds `x` and `hin` as its public states, for a witness valid for the kind
+and rows and columns that fit. -/
 theorem rFill_sat (G : FoldGadget 𝐁 kind) (T : RConsts) (M : SideGadget)
     (hin : Fin 4 → Fin Q) (inp : Input 𝐁.types) (out : Output 𝐁.types) (e : RState Q)
     (mc : ℕ → Fin Q)
     (hpre : (rStepOn G T M).Pre (rStart G M)
       (rInputEnv G ((stepInSlot G).coord (rInputVals G hin inp out)) e mc))
-    (hvalid : X.app.valid inp.zi inp.witness) (hzN : out.zNext = X.F inp.zi inp.witness)
-    (hR : 4 + 4 + (rRows G T M).length + X.app.rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
-    (hC : 1 + 4 + 4 + rEnd G T M + X.app.k ≤ 2 ^ ℓz) :
+    (hvalid : X.kindValid kind inp.zi inp.witness) (hzN : out.zNext = X.F inp.zi inp.witness)
+    (hR : 4 + 4 + (rRows G T M).length + (kindBlock X kind).rows.length ≤ 2 ^ (ℓ₀ + ℓ₁))
+    (hC : 1 + 4 + 4 + rEnd G T M + (kindBlock X kind).k ≤ 2 ^ ℓz) :
     (∀ c : Fin (2 ^ ℓz), c.val = 0 →
         ccsOf (ℓ₁ := ℓz) (rFill G T M ((stepInSlot G).coord (rInputVals G hin inp out)) e mc
           inp.witness) c = 1) ∧
@@ -398,7 +398,7 @@ theorem rFill_sat (G : FoldGadget 𝐁 kind) (T : RConsts) (M : SideGadget)
   have hdep := inputForms_depends G
   have hFill : ∀ c < rEnd G T M, rFill G T M bc e mc inp.witness c = rCircuitFill G T M bc e mc c :=
     fun c hc => ite_eq_left hc
-  have hcirc : ∀ c < rEnd G T M + X.app.k,
+  have hcirc : ∀ c < rEnd G T M + (kindBlock X kind).k,
       circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness)) c =
         rFill G T M bc e mc inp.witness c :=
     fun c hc => zAt_ccsOf_shift _ (by omega)
@@ -418,31 +418,35 @@ theorem rFill_sat (G : FoldGadget 𝐁 kind) (T : RConsts) (M : SideGadget)
   have hzNC : ∀ j, ((inputForms G).zNext j).eval
       (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness))) = out.zNext j :=
     fun j => (hdep.2.2.2.2.1 j _ _ fun i hi => hagz i (by omega)).symm.trans (congrFun hzNe j)
-  have hwit : rWitnessOf (X := X) (h8 := h8) G T M
-      (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness))) = inp.witness := by
-    funext j
+  have hwit : ∀ j : Fin X.ww, j.val < X.zw + (kindBlock X kind).k →
+      rWitnessOf (X := X) (h8 := h8) G T M
+        (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness))) j = inp.witness j := by
+    intro j hjk
     by_cases hj : j.val < X.zw
     · have hstep := congrFun (rWitnessOf_step G T M inp.zi
         (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness)))) ⟨j.val, hj⟩
       exact hstep.trans ((hzNC ⟨j.val, hj⟩).trans (congrFun hzN _))
-    · show circuitEnv _ (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val)) = _
-      have hjk : j.val < X.zw + X.app.k := j.isLt
-      rw [blockColumn_own (by omega), hcirc _ (by omega)]
+    · show (if j.val < X.zw + (kindBlock X kind).k then
+        circuitEnv _ (blockColumn X.zw (stepZiColumn X) (rEnd G T M) (1 + X.zw + j.val))
+        else 0) = _
+      rw [ite_eq_left hjk, blockColumn_own (by omega), hcirc _ (by omega)]
       unfold rFill
       rw [ite_eq_right (by omega), dite_eq_left (show rEnd G T M +
-        (1 + X.zw + j.val - (1 + X.zw + X.zw)) - rEnd G T M < X.app.k by omega)]
+        (1 + X.zw + j.val - (1 + X.zw + X.zw)) - rEnd G T M < (kindBlock X kind).k by omega)]
       refine congrArg inp.witness (Fin.ext ?_)
       show X.zw + _ = j.val
       omega
+  have hkv : X.kindValid kind inp.zi (rWitnessOf (X := X) (h8 := h8) G T M
+      (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness)))) := by
+    rw [rWitnessOf_eq G T M hvalid hwit]
+    exact hvalid
   have hblock : RowsHold (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness)))
-      (X.app.rows.map (Row.place X.app.width
+      ((kindBlock X kind).rows.map (Row.place (kindBlock X kind).width
         (blockColumn X.zw (stepZiColumn X) (rEnd G T M)))) := by
-    refine (X.app.rowsHold_place_iff _
+    refine ((kindBlock X kind).rowsHold_place_iff _
       (circuitEnv (ccsOf (ℓ₁ := ℓz) (rFill G T M bc e mc inp.witness)))).mpr ?_
-    rw [r_block_zi G]
-    have hv : X.app.valid inp.zi inp.witness := hvalid
-    rw [← hwit, ← hziC] at hv
-    exact hv
+    rw [r_block_zi G, hziC]
+    exact (kindBlock_valid_iff G T M inp.zi _).mpr hkv
   refine ⟨fun c hc => by
       show (if c.val = 0 then 1 else _) = 1
       rw [ite_eq_left hc], ?_, fun j => ?_, fun j => ?_⟩

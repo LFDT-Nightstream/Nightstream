@@ -17,17 +17,25 @@ the batch from `RowLane.member_cleared_iff`, which holds of any list of rows.
 
 * `closeAccWidth`, `closeSideBase`, `closeKindBlock`, `closeKindBase`, `closeInputWidth`,
   `closeCells`: **the lane's columns**: the state hash, the bit of the kind that ran last, both
-  running accumulators, both side states, and for each kind its places, its accumulator's root,
-  `µ` and `x`, and each query's leaf and path.
+  running accumulators, both side states, for each kind its places, its accumulator's root,
+  `µ` and `x`, and each query's leaf and path, then the light kind's bit of the last step and
+  each kind's cells of the last public input.
 * `kVar`, `closeKindInputs`, `closeInputs`, `closeInputs_depends`: **the lane's inputs**, with
   the public inputs as constants.
-* `closeAbsent`, `closeRegisterFC`, `CloseRegisterOpens`, `closeRegisterFC_check`: the lane
-  with the two rows, and what it checks.
+* `closeAbsent`, `closeShownFC`, `CloseShownOpens`, `closeShownFC_check`: the lane with the
+  two rows, and what it checks.
+* `closeLastFC`, `CloseLastOpens`, `closeLastFC_check`: **the rows of the last step.** The
+  kind that ran last has the bit `1` of the last step and the other kind `0`, and the output
+  half of the last public input in the cells of the kind that ran last is the state hash.
+* `closeRegisterFC`, `CloseRegisterOpens`, `closeRegisterFC_check`: **the lane of the
+  register**, and what it checks.
 * `closeRows`, `closeLane`, `closeWidth`: **the lane of the batch.**
 * `closeRows_sound`, `closeLane_binds`: **binding.** When the lane's residuals vanish on the
   packed table, `CloseIn.Opens` holds of the values in the lane's cells at the public inputs.
 * `closeLane_complete`: **completeness.** From a table whose cells open, the table with the
   prover's assignment on the lane's own cells makes every residual vanish.
+* `closeCells_below`, `closeIdleZero_of_inputs`: the cells that the shared step lanes read are
+  input columns, so the prover's assignment keeps the zeros of the places with no step.
 -/
 
 namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
@@ -71,9 +79,14 @@ def closeKindBase (kind : CircuitKind) : ℕ :=
     | .light => 0
     | .refresh => closeKindBlock T cap h tq
 
+/-- The first column of the last step: the light kind's bit, then each kind's cells of the last
+public input, 8 a kind. -/
+def closeLastBase : ℕ :=
+  closeSideBase r κ ℓ₀ ℓ₁ ℓ₂ t hw + 26 + closeKindBlock T cap h tq + closeKindBlock T cap h tq
+
 /-- **The number of the lane's input columns.** The lane's own columns start here. -/
 def closeInputWidth : ℕ :=
-  closeSideBase r κ ℓ₀ ℓ₁ ℓ₂ t hw + 26 + closeKindBlock T cap h tq + closeKindBlock T cap h tq
+  closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T hw cap h tq + 17
 
 end Columns
 
@@ -121,6 +134,14 @@ def closeCells (own : ℕ) : CloseCells cap tq T.digest T.width where
     (j * 4 + i)
   leaf kind k i := closeKindBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq kind + cap + cap * 8 + T.digest +
     4 + 8 * 4 + (k * T.width + i)
+  last kind :=
+    match kind with
+    | .light => closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq
+    | .refresh => X.w
+  lastPub kind c := closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq + 1 +
+    (match kind with
+      | .light => 0
+      | .refresh => 8) + c
   inputs := closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq
   width := own
 
@@ -174,7 +195,7 @@ omit [Fact (NonSquare Q r)] in
 theorem closeKindBase_le (kind : CircuitKind) :
     closeKindBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq kind + closeKindBlock T cap h tq ≤
       closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq := by
-  unfold closeKindBase closeInputWidth
+  unfold closeKindBase closeInputWidth closeLastBase
   cases kind <;> simp only <;> omega
 
 omit [Fact (NonSquare Q r)] in
@@ -227,7 +248,7 @@ theorem closeInputs_depends (key : Slots (Fin 4 → Fin Q))
       (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq) := by
   have wide : closeSideBase r κ ℓ₀ ℓ₁ ℓ₂ t X.w + 26 ≤
       closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq := by
-    unfold closeInputWidth
+    unfold closeInputWidth closeLastBase
     omega
   have first := (laneAccSlot r κ ℓ₀ ℓ₁ 4 ℓ₂ t).depends (X.w + 1)
   have second := (laneAccSlot r κ ℓ₀ ℓ₁ 4 ℓ₂ t).depends (X.w + 1 + closeAccWidth r κ ℓ₀ ℓ₁ ℓ₂ t)
@@ -259,7 +280,7 @@ theorem closeInputs_depends (key : Slots (Fin 4 → Fin Q))
       omega
   · cases k <;> exact closeKindInputs_depends X T _ _ _
 
-/-! ## The lane with the two rows -/
+/-! ## The rows of a kind with no accumulator -/
 
 /-- `1` for a kind with no accumulator among the public inputs, and `0` otherwise. -/
 def closeAbsent (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) (kind : CircuitKind) : Fin Q :=
@@ -267,9 +288,9 @@ def closeAbsent (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) (kind : CircuitKind) :
 
 variable (hT : 0 < T.arity) (hT2 : 2 * T.arity ≤ Q)
 
-/-- **The closing lane of the register**: `closeLaneFC` on `closeInputs`, then for each kind
+/-- **The closing lane with the two rows**: `closeLaneFC` on `closeInputs`, then for each kind
 the row that a kind with no accumulator among the public inputs has the flag `0`. -/
-def closeRegisterFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
+def closeShownFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
     FormalCircuit Q Unit :=
   (closeLaneFC X C T hT hT2 (closeInputs (cap := cap) (h := h) X T key P)).andThen fun _ =>
   (condEqCircuit (Lin.ofConst (closeAbsent X P .light))
@@ -278,9 +299,9 @@ def closeRegisterFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X
   condEqCircuit (Lin.ofConst (closeAbsent X P .refresh))
     (sideFlag (closeInputs (cap := cap) (h := h) X T key P).sides.refresh) (Lin.ofConst 0)
 
-/-- **What the closing lane of the register checks**: `CloseIn.Opens` of its inputs, and a
+/-- **What the closing lane with the two rows checks**: `CloseIn.Opens` of its inputs, and a
 kind with no accumulator among the public inputs has the flag `0` in its side state. -/
-def CloseRegisterOpens (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
+def CloseShownOpens (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
     (env : Env Q) : Prop :=
   (closeInputs (cap := cap) (h := h) X T key P).Opens C env ∧
     ∀ kind, P.shown kind = none →
@@ -316,14 +337,14 @@ theorem closePresence_iff (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 
     rfl)
 
 omit [Fact (NonSquare Q r)] in
-/-- **The closing lane of the register holds exactly of `CloseRegisterOpens`**, from the first
+/-- **The closing lane with the two rows holds exactly of `CloseShownOpens`**, from the first
 column past its inputs. -/
-theorem closeRegisterFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+theorem closeShownFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
     (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
     (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
-    Check (closeRegisterFC (cap := cap) (h := h) X C T hT hT2 key P)
+    Check (closeShownFC (cap := cap) (h := h) X C T hT hT2 key P)
       (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq)
-      (CloseRegisterOpens (cap := cap) (h := h) X C T key P) := by
+      (CloseShownOpens (cap := cap) (h := h) X C T key P) := by
   have depends := closeInputs_depends (cap := cap) (h := h) X T key P
   have flag : ∀ kind, (sideFlag ((closeInputs (cap := cap) (h := h) X T key P).sides.get
       kind)).DependsBelow (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq) :=
@@ -334,7 +355,7 @@ theorem closeRegisterFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ 
         (Lin.dependsBelow_ofConst 0 _))
       (check_condEq (Lin.dependsBelow_ofConst (closeAbsent X P .refresh) _) (flag .refresh)
         (Lin.dependsBelow_ofConst 0 _)))
-  have both : ∀ env : Env Q, CloseRegisterOpens (cap := cap) (h := h) X C T key P env ↔
+  have both : ∀ env : Env Q, CloseShownOpens (cap := cap) (h := h) X C T key P env ↔
       (closeInputs (cap := cap) (h := h) X T key P).Opens C env ∧
         ((Lin.ofConst (closeAbsent X P .light)).eval env = 0 ∨
           (sideFlag ((closeInputs (cap := cap) (h := h) X T key P).sides.get .light)).eval env =
@@ -350,6 +371,132 @@ theorem closeRegisterFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ 
     fun m env hm _ opens => checked.pre m env hm trivial ((both env).mp opens),
     fun env env' agree _ opens =>
       (both env').mpr (checked.stable env env' agree trivial ((both env).mp opens))⟩
+
+/-! ## The last step's rows -/
+
+/-- **The rows of the last step**: the light kind's bit of the last step and the bit of the
+kind that ran last sum to `1`, and for each kind with the bit `1` the output half of the last
+public input in that kind's cells is the state hash. -/
+def closeLastFC : FormalCircuit Q Unit :=
+  (eqCircuit (Lin.var ((closeCells X T cap h tq 0).last .light) + Lin.var X.w)
+    (Lin.ofConst 1)).andThen fun _ =>
+  (eachFC fun j : Fin 4 => condEqCircuit (Lin.var ((closeCells X T cap h tq 0).last .light))
+    (Lin.var ((closeCells X T cap h tq 0).lastPub .light (Fin.natAdd 4 j)))
+    (Lin.var ((closeCells X T cap h tq 0).hash j))).andThen fun _ =>
+  eachFC fun j : Fin 4 => condEqCircuit (Lin.var ((closeCells X T cap h tq 0).last .refresh))
+    (Lin.var ((closeCells X T cap h tq 0).lastPub .refresh (Fin.natAdd 4 j)))
+    (Lin.var ((closeCells X T cap h tq 0).hash j))
+
+/-- **What the rows of the last step check.** -/
+def CloseLastOpens (env : Env Q) : Prop :=
+  env ((closeCells X T cap h tq 0).last .light) + env X.w = 1 ∧
+    ∀ kind, ∀ j : Fin 4, (closeCells X T cap h tq 0).lastAt env kind = 0 ∨
+      env ((closeCells X T cap h tq 0).lastPub kind (Fin.natAdd 4 j)) =
+        (closeCells X T cap h tq 0).hashAt env j
+
+omit [Fact (NonSquare Q r)] in
+/-- The `live`, `pub`, `last`, `lastPub` and `hash` columns are input columns. -/
+theorem closeCells_below (kind : CircuitKind) :
+    (∀ j, (closeCells X T cap h tq 0).live kind j <
+        closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq) ∧
+      (∀ j c, (closeCells X T cap h tq 0).pub kind j c <
+        closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq) ∧
+      (closeCells X T cap h tq 0).last kind < closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq ∧
+      (∀ c, (closeCells X T cap h tq 0).lastPub kind c <
+        closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq) ∧
+      ∀ j, (closeCells X T cap h tq 0).hash j < closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq := by
+  have base := closeKindBase_le (cap := cap) (h := h) (tq := tq) X T kind
+  have wide : closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq + 17 =
+      closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq := rfl
+  have side : X.w + 1 ≤ closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq := by
+    unfold closeLastBase closeSideBase
+    omega
+  unfold closeKindBlock at base
+  refine ⟨fun j => ?_, fun j c => ?_, ?_, fun c => ?_, fun j => ?_⟩
+  · show closeKindBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq kind + j.val < _
+    have := j.isLt
+    omega
+  · show closeKindBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq kind + cap + (j.val * 8 + c.val) < _
+    have := index_lt j.isLt c.isLt
+    omega
+  · cases kind
+    · show closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq < _
+      omega
+    · show X.w < _
+      omega
+  · have := c.isLt
+    cases kind
+    · show closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq + 1 + 0 + c.val < _
+      omega
+    · show closeLastBase r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq + 1 + 8 + c.val < _
+      omega
+  · have := j.isLt
+    show j.val < _
+    omega
+
+omit [Fact (NonSquare Q r)] in
+/-- **The rows of the last step hold exactly of `CloseLastOpens`.** -/
+theorem closeLastFC_check :
+    Check (closeLastFC (cap := cap) (h := h) (tq := tq) X T)
+      (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq)
+      (CloseLastOpens (cap := cap) (h := h) (tq := tq) X T) := by
+  have below := closeCells_below (cap := cap) (h := h) (tq := tq) X T
+  have prev : X.w < closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq := (below .refresh).2.2.1
+  have checked := CheckIf.seq
+    (check_eq ((Lin.dependsBelow_var (below .light).2.2.1).add (Lin.dependsBelow_var prev))
+      (Lin.dependsBelow_ofConst 1 _))
+    (CheckIf.seq
+      (CheckIf.each fun j : Fin 4 => check_condEq (Lin.dependsBelow_var (below .light).2.2.1)
+        (Lin.dependsBelow_var ((below .light).2.2.2.1 (Fin.natAdd 4 j)))
+        (Lin.dependsBelow_var ((below .light).2.2.2.2 j)))
+      (CheckIf.each fun j : Fin 4 => check_condEq (Lin.dependsBelow_var (below .refresh).2.2.1)
+        (Lin.dependsBelow_var ((below .refresh).2.2.2.1 (Fin.natAdd 4 j)))
+        (Lin.dependsBelow_var ((below .refresh).2.2.2.2 j))))
+  have both : ∀ env : Env Q, CloseLastOpens (cap := cap) (h := h) (tq := tq) X T env ↔
+      (Lin.var ((closeCells X T cap h tq 0).last .light) + Lin.var X.w).eval env =
+          (Lin.ofConst 1).eval env ∧
+        (∀ j : Fin 4, (Lin.var ((closeCells X T cap h tq 0).last .light)).eval env = 0 ∨
+          (Lin.var ((closeCells X T cap h tq 0).lastPub .light (Fin.natAdd 4 j))).eval env =
+            (Lin.var ((closeCells X T cap h tq 0).hash j)).eval env) ∧
+        ∀ j : Fin 4, (Lin.var ((closeCells X T cap h tq 0).last .refresh)).eval env = 0 ∨
+          (Lin.var ((closeCells X T cap h tq 0).lastPub .refresh (Fin.natAdd 4 j))).eval env =
+            (Lin.var ((closeCells X T cap h tq 0).hash j)).eval env := by
+    intro env
+    simp only [Lin.eval_add, Lin.eval_var, Lin.eval_ofConst]
+    exact and_congr_right fun _ =>
+      ⟨fun all => ⟨all .light, all .refresh⟩,
+        fun two kind => by cases kind <;> [exact two.1; exact two.2]⟩
+  exact ⟨checked.assume, fun m env _ spec => (both env).mpr (checked.sound m env trivial spec),
+    fun m env hm _ opens => checked.pre m env hm trivial ((both env).mp opens),
+    fun env env' agree _ opens =>
+      (both env').mpr (checked.stable env env' agree trivial ((both env).mp opens))⟩
+
+/-! ## The lane of the register -/
+
+/-- **The closing lane of the register**: the closing lane with the two rows of a kind with no
+accumulator, then the rows of the last step. -/
+def closeRegisterFC (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
+    FormalCircuit Q Unit :=
+  (closeShownFC (cap := cap) (h := h) X C T hT hT2 key P).andThen fun _ =>
+    closeLastFC (cap := cap) (h := h) (tq := tq) X T
+
+/-- **What the closing lane of the register checks**: `CloseShownOpens` and `CloseLastOpens`. -/
+def CloseRegisterOpens (key : Slots (Fin 4 → Fin Q)) (P : ClosePublic (Fq4 Q r) X.zw m' ν tq)
+    (env : Env Q) : Prop :=
+  CloseShownOpens (cap := cap) (h := h) X C T key P env ∧
+    CloseLastOpens (cap := cap) (h := h) (tq := tq) X T env
+
+omit [Fact (NonSquare Q r)] in
+/-- **The closing lane of the register holds exactly of `CloseRegisterOpens`**, from the first
+column past its inputs. -/
+theorem closeRegisterFC_check (hX : X.sponge = Duplex.v1) (hν : ν ≤ 64) (hQ : T.arity ^ h < Q)
+    (hleaves : 2 ^ ν ≤ T.arity ^ h) (key : Slots (Fin 4 → Fin Q))
+    (P : ClosePublic (Fq4 Q r) X.zw m' ν tq) :
+    Check (closeRegisterFC (cap := cap) (h := h) X C T hT hT2 key P)
+      (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq)
+      (CloseRegisterOpens (cap := cap) (h := h) X C T key P) :=
+  CheckIf.seq (closeShownFC_check X C T hT hT2 hX hν hQ hleaves key P)
+    (closeLastFC_check X T)
 
 /-! ## The lane of the batch -/
 
@@ -447,5 +594,19 @@ theorem closeLane_complete {E : Type} [Field E] [Algebra (ZMod Q) E] {k eqs : �
   exact ⟨W', outside, inputs,
     ((closeLane (cap := cap) (h := h) X C T hT hT2 key P addr).member_cleared_iff B A j slot
       ccs known weights fits w W').mpr hold⟩
+
+omit [Fact (NonSquare Q r)] in
+/-- **The prover's assignment keeps the zeros of the places with no step.** An assignment that
+agrees on the input columns with one whose places with no step hold zeros has them too, so the
+table of `closeLane_complete` does. -/
+theorem closeIdleZero_of_inputs {env env' : Env Q}
+    (agree : ∀ a < closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t T X.w cap h tq, env' a = env a)
+    (zero : (closeCells X T cap h tq 0).IdleZero env) :
+    (closeCells X T cap h tq 0).IdleZero env' :=
+  CloseCells.idleZero_of_agree _ env
+    (fun kind j => agree _ ((closeCells_below X T kind).1 j))
+    (fun kind j c => agree _ ((closeCells_below X T kind).2.1 j c))
+    (fun kind => agree _ (closeCells_below X T kind).2.2.1)
+    (fun kind c => agree _ ((closeCells_below X T kind).2.2.2.1 c)) zero
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

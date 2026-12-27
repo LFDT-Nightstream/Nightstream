@@ -8,7 +8,8 @@ closing lane `closeLaneFC` is one lane of the batch of the compact game
 (`VariantR.DirectCloseCompact`). The other lanes of that batch read some of its cells: the
 shared step lanes read each pending step's public input and the state hash, and the joint claim
 reads the opened leaves and the accumulator's root, `µ` and `x`. This file names those cells and
-states what the closing lane's rows give of them. It holds no proof.
+states what the closing lane's rows give of them. Its only proofs are of what the readouts
+are by definition.
 
 A lane's assignment is an `Env Q`, column `c` at `c`. A register reads column `c` from the cell
 `addr c` of the packed table, so two lanes share a value by reading one cell.
@@ -17,8 +18,13 @@ A lane's assignment is an `Env Q`, column `c` at `c`. A register reads column `c
 * `ClosePublic`: **the lane's public inputs**, which the verifier fixes from its view: the
   statement, both depths, `α`, `τ`, `η` of each accumulator that the statement has, and the
   drawn positions.
-* `CloseCells.hashAt`, `sideAt`, `liveAt`, `pubAt`, `pendingAt`, `rootAt`, `muAt`, `xAt`,
-  `leafAt`: the values on those columns.
+* `CloseCells.hashAt`, `sideAt`, `liveAt`, `pubAt`, `pendingAt`, `lastAt`, `lastPubAt`,
+  `tailAt`, `rootAt`, `muAt`, `xAt`, `leafAt`: the values on those columns.
+* `CloseCells.mem_pendingAt`, `pendingAt_prefix`: **a kind's pending public inputs are those in
+  the `pub` cells of the places whose `live` cell is `1`**, and places that hold a list on
+  their first places and zeros after hold that list.
+* `CloseCells.IdleZero`, `idleZero_of_agree`: **a place with no step holds zeros**: the `pub`
+  cells of a place whose bit is `0`, and the `lastPub` cells of a kind that did not run last.
 * `CloseLaneExposes`: **what the lane's rows give of those values**, one field an item.
 -/
 
@@ -44,6 +50,9 @@ openings a kind, digests of `d` elements and leaves of `w`.
 * `root`, `mu`, `x`: the root, the claimed evaluation and the public input of a kind's
   accumulator, an element of `K` on its four coordinates.
 * `leaf`: the opened leaf of a query.
+* `last`: a kind's bit of the last step, `1` when the last step is of this kind and `0`
+  otherwise. It gates the place `cap` of the kind's shared step lane.
+* `lastPub`: the last step's public input in the cells of its kind, of `4 + 4` elements.
 * `inputs`, `width`: the lane's own columns are `inputs, …, inputs + width − 1`, and every
   column that the lane reads is below `inputs + width`. -/
 structure CloseCells (cap tq d w : ℕ) where
@@ -55,6 +64,8 @@ structure CloseCells (cap tq d w : ℕ) where
   mu : CircuitKind → Fin 4 → ℕ
   x : CircuitKind → Fin (4 + 4) → Fin 4 → ℕ
   leaf : CircuitKind → Fin tq → Fin w → ℕ
+  last : CircuitKind → ℕ
+  lastPub : CircuitKind → Fin (4 + 4) → ℕ
   inputs : ℕ
   width : ℕ
 
@@ -93,6 +104,92 @@ def pubAt (kind : CircuitKind) (j : Fin cap) : Fin (4 + 4) → ZMod Q :=
 def pendingAt (kind : CircuitKind) : List (Fin (4 + 4) → ZMod Q) :=
   ((List.ofFn fun j => (cells.liveAt env kind j, cells.pubAt env kind j)).filter
     fun place => place.1 = 1).map (·.2)
+
+/-- A kind's bit of the last step. -/
+def lastAt (kind : CircuitKind) : Fin Q :=
+  env (cells.last kind)
+
+/-- The last step's public input in the cells of a kind. -/
+def lastPubAt (kind : CircuitKind) : Fin (4 + 4) → ZMod Q :=
+  fun c => toZ (env (cells.lastPub kind c))
+
+/-- **The public inputs of a kind's steps that no refresh step certified**: its pending public
+inputs, and the last step's when the kind's bit of the last step is `1`. -/
+def tailAt (kind : CircuitKind) : List (Fin (4 + 4) → ZMod Q) :=
+  cells.pendingAt env kind ++ if cells.lastAt env kind = 1 then [cells.lastPubAt env kind] else []
+
+/-- **A place with no step holds zeros**: every `pub` cell of a place whose bit is `0`, and
+every `lastPub` cell of a kind whose bit of the last step is `0`. A shared step lane reads such
+a place as zeros alone. -/
+def IdleZero : Prop :=
+  (∀ kind j, cells.liveAt env kind j = 0 → ∀ c, env (cells.pub kind j c) = 0) ∧
+    ∀ kind, cells.lastAt env kind = 0 → ∀ c, env (cells.lastPub kind c) = 0
+
+/-- **A kind's pending public inputs are those in the `pub` cells of the places whose `live`
+cell is `1`.** -/
+theorem mem_pendingAt (kind : CircuitKind) (x : Fin (4 + 4) → ZMod Q) :
+    x ∈ cells.pendingAt env kind ↔ ∃ j, cells.liveAt env kind j = 1 ∧ cells.pubAt env kind j = x := by
+  unfold pendingAt
+  constructor
+  · intro member
+    obtain ⟨place, live, rfl⟩ := List.mem_map.mp member
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp (List.mem_filter.mp live).1
+    exact ⟨j, of_decide_eq_true (List.mem_filter.mp live).2, rfl⟩
+  · rintro ⟨j, live, rfl⟩
+    exact List.mem_map.mpr ⟨(cells.liveAt env kind j, cells.pubAt env kind j),
+      List.mem_filter.mpr ⟨List.mem_ofFn.mpr ⟨j, rfl⟩, decide_eq_true live⟩, rfl⟩
+
+/-- **Places that hold a list on their first places and zeros after hold that list**: with the
+bit `1` and a member of `inputs` on each of the first places, and the bit `0` after, a kind's
+pending public inputs are `inputs`. -/
+theorem pendingAt_prefix (kind : CircuitKind) (inputs : List (Fin (4 + 4) → ZMod Q))
+    (short : inputs.length ≤ cap)
+    (live : ∀ j : Fin cap, cells.liveAt env kind j = if j.val < inputs.length then 1 else 0)
+    (pubs : ∀ j : Fin cap, ∀ at_ : j.val < inputs.length, cells.pubAt env kind j = inputs[j.val]) :
+    cells.pendingAt env kind = inputs := by
+  have split : (List.ofFn fun j => (cells.liveAt env kind j, cells.pubAt env kind j)) =
+      inputs.map (fun x => ((1 : Fin Q), x)) ++
+        (List.ofFn fun j : Fin (cap - inputs.length) =>
+          ((0 : Fin Q), cells.pubAt env kind ⟨inputs.length + j.val, by omega⟩)) := by
+    refine List.ext_getElem (by simp; omega) fun i h₁ h₂ => ?_
+    rw [List.length_ofFn] at h₁
+    rw [List.getElem_ofFn]
+    by_cases hi : i < inputs.length
+    · rw [List.getElem_append_left (by rwa [List.length_map]), List.getElem_map,
+        live ⟨i, h₁⟩, pubs ⟨i, h₁⟩ hi, ite_eq_left hi]
+    · rw [List.getElem_append_right (by rw [List.length_map]; omega), List.getElem_ofFn,
+        live ⟨i, h₁⟩, ite_eq_right hi]
+      simp only [List.length_map]
+      congr 3
+      omega
+  unfold pendingAt
+  rw [split, List.filter_append, List.map_append,
+    List.filter_eq_self.mpr (by
+      intro place member
+      obtain ⟨x, -, rfl⟩ := List.mem_map.mp member
+      exact decide_eq_true rfl),
+    List.filter_eq_nil_iff.mpr (by
+      intro place member
+      obtain ⟨j, rfl⟩ := List.mem_ofFn.mp member
+      rw [decide_eq_true_eq]
+      exact fun e => one_ne_zero_Q e.symm),
+    List.map_nil, List.append_nil, List.map_map]
+  exact List.map_id _
+
+/-- Places with no step hold zeros on an assignment that agrees on the `live`, `pub`, `last`
+and `lastPub` cells with one where they do. -/
+theorem idleZero_of_agree {env' : Env Q}
+    (live : ∀ kind j, env' (cells.live kind j) = env (cells.live kind j))
+    (pub : ∀ kind j c, env' (cells.pub kind j c) = env (cells.pub kind j c))
+    (last : ∀ kind, env' (cells.last kind) = env (cells.last kind))
+    (lastPub : ∀ kind c, env' (cells.lastPub kind c) = env (cells.lastPub kind c))
+    (zero : cells.IdleZero env) : cells.IdleZero env' :=
+  ⟨fun kind j idle c => by
+      rw [pub]
+      exact zero.1 kind j ((live kind j).symm.trans idle) c,
+    fun kind idle c => by
+      rw [lastPub]
+      exact zero.2 kind ((last kind).symm.trans idle) c⟩
 
 /-- The root of a kind's accumulator. -/
 def rootAt (kind : CircuitKind) : Fin d → ZMod Q :=
@@ -144,7 +241,11 @@ the public inputs `P`.
   output half.
 * `accumulator`: a kind whose side state has an accumulator digest has `α`, `τ` and `η` among
   the public inputs, and the digest is the accumulator hash of the instance with the root
-  `rootAt`, the claimed evaluation `muAt` and the public input `xAt`. -/
+  `rootAt`, the claimed evaluation `muAt` and the public input `xAt`.
+* `last`: `output`, and of the same running instance: a kind's bit of the last step `lastAt` is
+  `1` for the kind that the schedule says ran last and `0` for the other, and the output half
+  of that kind's `lastPubAt` is the hash `hashAt`. The place `cap` of a kind's shared step lane
+  is gated by `lastAt kind` and reads its public input at `lastPub kind`. -/
 structure CloseLaneExposes {cap pq : ℕ}
     (cells : CloseCells cap pq Z.acc.digest Z.acc.width)
     (Holds : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq → Env Q → Prop) : Prop where
@@ -166,5 +267,12 @@ structure CloseLaneExposes {cap pq : ℕ}
       ∃ shown, P.shown kind = some shown ∧
         𝐑.accHash kind ⟨cells.rootAt env kind,
           ⟨shown.1, cells.muAt env kind, shown.2.1, cells.xAt env kind, shown.2.2⟩⟩ = digest
+  last : ∀ P env, P.steps < Q → (∀ slot, P.depths.get slot < Q) → Holds P env →
+    ∃ U : 𝐑.types.Running, U.1.schedule.depths = P.depths ∧
+      U.2 = sideState (cells.sideAt env .light) (cells.sideAt env .refresh) ∧
+      𝐑.scheme.hash ⟨𝐑.scheme.key, P.steps, P.z0, P.zn, U⟩ = cells.hashAt env ∧
+      (∀ kind, cells.lastAt env kind = if kind = U.1.schedule.previous then 1 else 0) ∧
+      (fun j : Fin 4 => ofZ (cells.lastPubAt env U.1.schedule.previous (Fin.natAdd 4 j))) =
+        cells.hashAt env
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

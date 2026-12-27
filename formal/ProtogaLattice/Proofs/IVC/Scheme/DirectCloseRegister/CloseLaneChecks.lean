@@ -107,20 +107,24 @@ def closePath (env : Env Q) (kind : CircuitKind) (k : Fin pq) (place : Fin ν �
 * For each kind: every place's bit is `0` or `1`, and the pending digest is the chain digest of
   the public inputs of the places with the bit `1`. An accumulator digest is the accumulator
   hash of `closeInstance`. A kind with no accumulator among the public inputs has the flag
-  `0`. Each query's leaf opens the root along `closePath` to the drawn position. -/
+  `0`. Each query's leaf opens the root along `closePath` to the drawn position.
+* The light kind's bit of the last step and the bit of the kind that ran last sum to `1`, and
+  a kind with the bit `1` of the last step has the hash as the output half of the last public
+  input in its cells (`CloseLastOpens`). -/
 def CloseCellsOpen (P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν pq) (env : Env Q) : Prop :=
   (SideWf (𝐂.sideAt env .light) ∧ SideWf (𝐂.sideAt env .refresh) ∧
     (env 𝐁.w = 0 ∨ env 𝐁.w = 1) ∧
     𝐑.scheme.hash ⟨𝐑.scheme.key, P.steps, P.z0, P.zn,
       closeRunning G Ms lays words Z S hold cap pq P.depths env⟩ = 𝐂.hashAt env) ∧
-  ∀ kind,
+  (∀ kind,
     ((∀ j, 𝐂.liveAt env kind j = 0 ∨ 𝐂.liveAt env kind j = 1) ∧
       chainDigest 𝐑.pendHash (𝐂.pendingAt env kind) = sidePend (𝐂.sideAt env kind)) ∧
     (∀ digest, haccVal (𝐂.sideAt env kind) = some digest →
       𝐑.accHash kind (closeInstance X h8 Z cap pq (P.shown kind) env kind) = digest) ∧
     (P.shown kind = none → sideFlag (𝐂.sideAt env kind) = 0) ∧
     ∀ k, Z.acc.VerifiesOn (Duplex.poseidonZ Q) (𝐂.rootAt env kind) (𝐂.leafAt env kind k)
-      (closePath X h8 Z cap pq env kind k (P.places kind k))
+      (closePath X h8 Z cap pq env kind k (P.places kind k))) ∧
+  CloseLastOpens (cap := cap) (h := Z.accHeight) (tq := pq) 𝐁 Z.acc env
 
 /-! ## One check each -/
 
@@ -297,17 +301,17 @@ theorem closeRegisterOpens_iff (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
     CloseRegisterOpens (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc 𝐑.scheme.key P env ↔
       CloseCellsOpen G Ms lays words Z S hold cap pq P env := by
   have kinds := closeKind_iff G Ms lays words Z S hold cap pq hX hc hQ hleaves 𝐑.scheme.key P env
-  unfold CloseRegisterOpens CloseIn.Opens CloseCellsOpen
+  unfold CloseRegisterOpens CloseShownOpens CloseIn.Opens CloseCellsOpen
   rw [closeState_iff G Ms lays words Z S hold cap pq hX P hsteps hdepths env]
   constructor
-  · rintro ⟨⟨state, light, refresh⟩, absent⟩
-    refine ⟨state, fun kind => ?_⟩
+  · rintro ⟨⟨⟨state, light, refresh⟩, absent⟩, last⟩
+    refine ⟨state, fun kind => ?_, last⟩
     have opens := (kinds kind).mp (by cases kind <;> [exact light; exact refresh])
     exact ⟨opens.1, opens.2.1, absent kind, opens.2.2⟩
-  · rintro ⟨state, all⟩
-    exact ⟨⟨state, (kinds .light).mpr ⟨(all .light).1, (all .light).2.1, (all .light).2.2.2⟩,
+  · rintro ⟨state, all, last⟩
+    exact ⟨⟨⟨state, (kinds .light).mpr ⟨(all .light).1, (all .light).2.1, (all .light).2.2.2⟩,
       (kinds .refresh).mpr ⟨(all .refresh).1, (all .refresh).2.1, (all .refresh).2.2.2⟩⟩,
-      fun kind => (all kind).2.2.1⟩
+      fun kind => (all kind).2.2.1⟩, last⟩
 
 /-! ## The paths -/
 
@@ -335,32 +339,61 @@ theorem closeRegister_exposes (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
       (CloseRegisterOpens (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc 𝐑.scheme.key) where
   pending P env opens kind := by
     have kinds := (closeKind_iff G Ms lays words Z S hold cap pq hX hc hQ hleaves 𝐑.scheme.key P
-      env kind).mp (by cases kind <;> [exact opens.1.2.1; exact opens.1.2.2])
+      env kind).mp (by cases kind <;> [exact opens.1.1.2.1; exact opens.1.1.2.2])
     exact ⟨kinds.1.1, length_pendingAt_le _ env kind, kinds.1.2⟩
   leaves P env opens kind k := by
     have kinds := (closeKind_iff G Ms lays words Z S hold cap pq hX hc hQ hleaves 𝐑.scheme.key P
-      env kind).mp (by cases kind <;> [exact opens.1.2.1; exact opens.1.2.2])
+      env kind).mp (by cases kind <;> [exact opens.1.1.2.1; exact opens.1.1.2.2])
     exact ⟨closePath X h8 Z cap pq env kind k (P.places kind k),
       closePath_length Z cap pq hleaves env kind k _,
       closePath_digits Z cap pq hleaves env kind k _, kinds.2.2 k⟩
   output P env hsteps hdepths opens :=
     ⟨closeRunning G Ms lays words Z S hold cap pq P.depths env, rfl, rfl,
       ((closeState_iff G Ms lays words Z S hold cap pq hX P hsteps hdepths env).mp
-        opens.1.1).2.2.2⟩
+        opens.1.1.1).2.2.2⟩
   accumulator P env opens kind digest present := by
     have kinds := (closeKind_iff G Ms lays words Z S hold cap pq hX hc hQ hleaves 𝐑.scheme.key P
-      env kind).mp (by cases kind <;> [exact opens.1.2.1; exact opens.1.2.2])
+      env kind).mp (by cases kind <;> [exact opens.1.1.2.1; exact opens.1.1.2.2])
     have present' : haccVal (𝐂.sideAt env kind) = some digest := present
     have flag : sideFlag (𝐂.sideAt env kind) ≠ 0 := fun zero => by
       unfold haccVal at present'
       rw [ite_eq_left zero] at present'
       exact absurd present' (by simp)
     rcases known : P.shown kind with _ | shown
-    · exact absurd (opens.2 kind known) flag
+    · exact absurd (opens.1.2 kind known) flag
     · refine ⟨shown, rfl, ?_⟩
       have hash := kinds.2.1 digest present'
       rw [known] at hash
       exact hash
+  last P env hsteps hdepths opens := by
+    have state := (closeState_iff G Ms lays words Z S hold cap pq hX P hsteps hdepths env).mp
+      opens.1.1.1
+    obtain ⟨sum, halves⟩ := opens.2
+    have bits : ∀ kind, 𝐂.lastAt env kind = if kind = kindOf (env 𝐁.w) then 1 else 0 := by
+      intro kind
+      rcases state.2.2.1 with zero | one
+      · have light : env (𝐂.last .light) = 1 := by
+          rw [zero, add_zero] at sum
+          exact sum
+        rw [zero, kindOf_zero]
+        cases kind
+        · exact light.trans (ite_eq_left rfl).symm
+        · exact zero.trans (ite_eq_right (by simp)).symm
+      · have light : env (𝐂.last .light) = 0 := by
+          rw [one] at sum
+          exact add_eq_right.mp sum
+        rw [one, kindOf_one]
+        cases kind
+        · exact light.trans (ite_eq_right (by simp)).symm
+        · exact one.trans (ite_eq_left rfl).symm
+    refine ⟨closeRunning G Ms lays words Z S hold cap pq P.depths env, rfl, rfl, state.2.2.2,
+      bits, funext fun j => ?_⟩
+    have live : 𝐂.lastAt env (kindOf (env 𝐁.w)) ≠ 0 := by
+      rw [bits, ite_eq_left rfl]
+      exact one_ne_zero_Q
+    show ofZ (toZ (env (𝐂.lastPub (kindOf (env 𝐁.w)) (Fin.natAdd 4 j)))) = _
+    rw [ofZ_toZ]
+    exact (halves _ j).resolve_left live
 
 variable {cap pq} (hT : 0 < Z.acc.arity) (hT2 : 2 * Z.acc.arity ≤ Q)
 
@@ -380,7 +413,8 @@ theorem closeRows_exposes (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν 
   exact ⟨fun P env rows => exposes.pending P env (sound P env rows),
     fun P env rows => exposes.leaves P env (sound P env rows),
     fun P env hsteps hdepths rows => exposes.output P env hsteps hdepths (sound P env rows),
-    fun P env rows => exposes.accumulator P env (sound P env rows)⟩
+    fun P env rows => exposes.accumulator P env (sound P env rows),
+    fun P env hsteps hdepths rows => exposes.last P env hsteps hdepths (sound P env rows)⟩
 
 /-- **Binding on the packed table.** The closing lane is the member `j` of a direct batch, as
 in `closeLane_binds`. When the member's residuals vanish on the packed table `W`, the lane's

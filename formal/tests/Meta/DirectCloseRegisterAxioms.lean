@@ -7,6 +7,9 @@ import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the closing lane in the register of the direct close -/
 
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CloseCells.mem_pendingAt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CloseCells.pendingAt_prefix
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.CloseCells.idleZero_of_agree
 #audit_axioms ProtogaLattice.Exec.Circuit.RowLane.form_of_lt
 #audit_axioms ProtogaLattice.Exec.Circuit.RowLane.form_of_le
 #audit_axioms ProtogaLattice.Exec.Circuit.RowLane.sum_terms
@@ -33,10 +36,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeAbsent_iff
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeInputs_side
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closePresence_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeShownFC_check
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeCells_below
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLastFC_check
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRegisterFC_check
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeRows_sound
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_binds
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeLane_complete
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeIdleZero_of_inputs
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pendingAt_members
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.length_pendingAt_le
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeState_iff

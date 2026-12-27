@@ -46,7 +46,8 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-041](DR-041-whiteout-create.md) | Check Whiteout on one Starstream create | Proposed 2026-12-27. Internal experiment only. | Amended by DR-042 |
 | [DR-042](DR-042-whiteout-fork.md) | Obtain three Whiteout responses from a prover that emits one packet | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-043 |
 | [DR-043](DR-043-whiteout-native.md) | Relate the native Whiteout response to a registered create | Proposed 2026-12-27. Conditional Lean result. | Amended by DR-044 |
-| [DR-044](DR-044-whiteout-auth.md) | Derive the Whiteout response equations from the verifier rows | Proposed 2026-12-27. Conditional Lean result. | |
+| [DR-044](DR-044-whiteout-auth.md) | Derive the Whiteout response equations from the verifier rows | Proposed 2026-12-27. Conditional Lean result. | Amended by DR-045 |
+| [DR-045](DR-045-whiteout-linear.md) | Check both Akita linear evaluations for create | Proposed 2026-12-27. Experimental Lean result. | |
 
 Three numbers have no file here:
 

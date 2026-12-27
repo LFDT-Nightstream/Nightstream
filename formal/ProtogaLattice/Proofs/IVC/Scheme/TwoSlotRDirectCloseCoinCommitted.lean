@@ -1,5 +1,5 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinEvery
-import ProtogaLattice.Proofs.Compression.Commit.IdealProver
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin
+import ProtogaLattice.Proofs.Compression.Game.NamedRestoration
 import ProtogaLattice.Spec.Compression.Commit.Protocol
 
 /-!
@@ -7,11 +7,12 @@ import ProtogaLattice.Spec.Compression.Commit.Protocol
 
 Decision record: `paper/decisions/DR-047-opening-argument-assumption.md`.
 
-`DirectCloseCoin.committed` is a `CommitProtocol` whose ideal game is `DirectCloseCoin.game`
-with the verifier's view added to the result (`DirectCloseCoin.game_eq_ideal`). Its two
-messages that hold a table are the game's two messages. The first is committed before the
-positions and the consistency point are drawn, and the second after them, before the batching
-challenge.
+`DirectCloseCoin.committedFirst` is a protocol whose first message holds a committed table
+(`Compression.Committed`), and `DirectCloseCoin.committed` is it as a `CommitProtocol`. Its
+ideal game is `DirectCloseCoin.game` with the verifier's view added to the result
+(`DirectCloseCoin.game_eq_ideal`). Its two messages that hold a table are the game's two
+messages. The first is committed before the positions and the consistency point are drawn,
+and the second after them, before the batching challenge.
 
 What the protocol fixes and what it leaves free. The tables, the draws, their bad sets and the
 ideal check are those of the game. The clear part of each message, the commitments and the
@@ -21,16 +22,19 @@ choice the deployed verifier is. The ideal check is the game's whole argument on
 tables, from the mixing challenge to the last sum-check. In the committed game those moves are
 therefore inside the parameter `argue`, with the opening argument.
 
+The protocol is coarse, and `opening_assumption` says nothing of it: it is not in the
+published shape (`DirectCloseCoin.committedFirst_not_inShape`). Its ideal check is a game with
+draws and not a test, and its second message is a second commitment, after the first coins.
+A protocol with the argument's rounds as moves of the tree is not written.
+
 * `Game.map_bind_pure`: a game with its result paired and then projected is the game.
 * `DirectCloseCoin.PublicPath`: the verifier's view, the clear parts and the coins.
-* `DirectCloseCoin.committed`: **the protocol.**
+* `DirectCloseCoin.afterFirst`, `DirectCloseCoin.committedFirst`, `DirectCloseCoin.committed`:
+  **the protocol.**
 * `DirectCloseCoin.game_eq_ideal`: **the game is the protocol's ideal game**, up to dropping
   the view.
-* `DirectCloseCoin.ideal_no_run`: **the bound for every prover of the game, for a prover of
-  the protocol's ideal game.** The two terms on the right read the queries of the lift of the
-  ideal prover. The event on the left reads the two tables through the accepted transcript:
-  it asks that the claim of the prover's output is the clear claim of the two tables, which
-  is no function of the verifier's view.
+* `DirectCloseCoin.committedFirst_not_inShape`: **the protocol is not in the published
+  shape**, because its ideal check is the whole argument.
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -77,43 +81,63 @@ abbrev PublicPath (X₁ X₂ : Type) : Type :=
 
 variable {Key X₁ X₂ Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
 
+/-- The committed protocol after the first message with the clear part `x₁`: the draws of the
+positions and the consistency point, the main message, the batching challenge and the close. -/
+noncomputable def afterFirst (clear₂ : S.First → S.Main → X₂)
+    (commit₂ : Key → Option S.Main → Com₂)
+    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
+    Option X₁ → CommitProtocol Key (PublicPath ℓz Ds E X₁ X₂) (R.CoinTranscript Ds E)
+      (Unit × Option S.First) (Unit × Com₁)
+  | none => .close none (fun _ => .pure none) fun _ _ => .pure false
+  | some x₁ =>
+    .draw (SpotCoins Ds) (fun ts => match ts.2 with
+        | none => ∅
+        | some f => S.spotExceptions f) fun x =>
+      .draw (Fin ℓz → E) (fun ts => match ts.2 with
+          | none => ∅
+          | some f => pointExceptions S.generator (S.opening f)) fun point =>
+        .send (Option S.Main) (Option X₂) Com₂ (fun ts m => match ts.2 with
+            | none => none
+            | some f => m.map (clear₂ f)) commit₂ fun
+          | none => .close (some (x₁, x, point, none)) (fun _ => .pure none)
+              fun _ _ => .pure false
+          | some x₂ =>
+            .draw E (fun ts => match ts.1.2, ts.2 with
+                | some f, some m => batchExceptionsAt S.generator (R.placesAt Ds x.lists)
+                    (S.opening f) point (S.body f m)
+                | _, _ => ∅) fun batch =>
+              .close (some (x₁, x, point, some (x₂, batch)))
+                (fun ts => match ts.1.2, ts.2 with
+                  | some f, some m =>
+                    Game.bind (S.argument (R.placesAt Ds x.lists) f point m batch) fun ok =>
+                      .pure (if ok then some ⟨S.transcript f point m batch, x, S.word f⟩
+                        else none)
+                  | _, _ => .pure none)
+                fun key cs => argue key cs.1.2 cs.2 x₁ x point x₂ batch
+
 /-- **The committed protocol of the game with drawn positions.** The first message is the
 game's first message, with the clear part `clear₁` and the commitment `commit₁`. The verifier
 draws the positions and the consistency point. The second message is the game's main message,
 with the clear part `clear₂` and the commitment `commit₂`. The verifier draws the batching
 challenge. The ideal check is the game's argument on the two tables, and the committed check
 is `argue` on the key, the two commitments and the view. -/
+noncomputable def committedFirst (clear₁ : S.First → X₁) (clear₂ : S.First → S.Main → X₂)
+    (commit₁ : Key → Option S.First → Com₁) (commit₂ : Key → Option S.Main → Com₂)
+    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
+    Committed Key (PublicPath ℓz Ds E X₁ X₂) (R.CoinTranscript Ds E) where
+  M := Option S.First
+  X := Option X₁
+  Com := Com₁
+  clear := Option.map clear₁
+  commit := commit₁
+  rest := S.afterFirst clear₂ commit₂ argue
+
+/-- The same as a `CommitProtocol` from no table. -/
 noncomputable def committed (clear₁ : S.First → X₁) (clear₂ : S.First → S.Main → X₂)
     (commit₁ : Key → Option S.First → Com₁) (commit₂ : Key → Option S.Main → Com₂)
     (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
     CommitProtocol Key (PublicPath ℓz Ds E X₁ X₂) (R.CoinTranscript Ds E) Unit Unit :=
-  .send (Option S.First) (Option X₁) Com₁ (fun _ f => f.map clear₁) commit₁ fun
-    | none => .close none (fun _ => .pure none) fun _ _ => .pure false
-    | some x₁ =>
-      .draw (SpotCoins Ds) (fun ts => match ts.2 with
-          | none => ∅
-          | some f => S.spotExceptions f) fun x =>
-        .draw (Fin ℓz → E) (fun ts => match ts.2 with
-            | none => ∅
-            | some f => pointExceptions S.generator (S.opening f)) fun point =>
-          .send (Option S.Main) (Option X₂) Com₂ (fun ts m => match ts.2 with
-              | none => none
-              | some f => m.map (clear₂ f)) commit₂ fun
-            | none => .close (some (x₁, x, point, none)) (fun _ => .pure none)
-                fun _ _ => .pure false
-            | some x₂ =>
-              .draw E (fun ts => match ts.1.2, ts.2 with
-                  | some f, some m => batchExceptionsAt S.generator (R.placesAt Ds x.lists)
-                      (S.opening f) point (S.body f m)
-                  | _, _ => ∅) fun batch =>
-                .close (some (x₁, x, point, some (x₂, batch)))
-                  (fun ts => match ts.1.2, ts.2 with
-                    | some f, some m =>
-                      Game.bind (S.argument (R.placesAt Ds x.lists) f point m batch) fun ok =>
-                        .pure (if ok then some ⟨S.transcript f point m batch, x, S.word f⟩
-                          else none)
-                    | _, _ => .pure none)
-                  fun key cs => argue key cs.1.2 cs.2 x₁ x point x₂ batch
+  (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).protocol
 
 /-- **The game with drawn positions is the ideal game of its committed protocol**, with the
 view dropped from the result, for every choice of the clear parts, the commitments and the
@@ -133,67 +157,21 @@ theorem game_eq_ideal (clear₁ : S.First → X₁) (clear₂ : S.First → S.Ma
     | some m =>
       exact congrArg (Game.draw _ _) (funext fun batch => (map_bind_pure _ _).symm)
 
-/-- **A prover of the ideal game, at a statement with no valid run of the application.** Let
-`S` be a setup on the permutation `σ` whose draws fit `ε`, and take a state-restoration prover
-of the ideal game of `S.committed` with at most `n` restorations. The probability that the
-ideal verifier accepts it with valid certificates (`CoinCertified`, read on the accepted
-transcript) for a claim with no valid run of the application is at most `n · ε`, plus the
-probability of `AnchoredExtractionFails` and that of `CoinCollisionExtracted` for the lift of
-the prover with the same moves in `S.game`, padded to `n` restorations
-(`every_prover_no_run_atMost`). -/
-theorem ideal_no_run {α : Type} {lay : ∀ kind, R.Layout kind}
-    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
-    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
-    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Equiv.Perm (Block (ZMod q) rt cp)}
-    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
-    (hval : ∀ kind, Function.Injective (R.steps kind).val)
-    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
-    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
-    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
-    (claimOf : α → R.DirectCloseIdealClaim Ds)
-    (clear₁ : S.First → X₁) (clear₂ : S.First → S.Main → X₂)
-    (commit₁ : Key → Option S.First → Com₁) (commit₂ : Key → Option S.Main → Com₂)
-    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool)
-    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
-      ((S.committed clear₁ clear₂ commit₁ commit₂ argue).ideal ()) α}
-    {n : ℕ} (atMost : prover.AtMost n) :
-    prob (answer σ) (prover.erase [])
-        (fun _ y => R.CoinCertified Ds bound (fun y => y.2.map Prod.snd) (claimOf ∘ Prod.fst)
-            σ y ∧ R.NoValidRun (claimOf y.1).1.statement) ≤
-      n * ε +
-        prob (answer σ) ((S.lift ((prover.mapTo
-            (S.game_eq_ideal clear₁ clear₂ commit₁ commit₂ argue)).padTo n)).erase [])
-          (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
-        prob (answer σ) ((S.lift ((prover.mapTo
-            (S.game_eq_ideal clear₁ clear₂ commit₁ commit₂ argue)).padTo n)).erase [])
-          (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
-  let e := S.game_eq_ideal clear₁ clear₂ commit₁ commit₂ argue
-  let cert : α → R.CoinTranscript Ds E → Prop := fun a T =>
-    R.CoinCertified Ds bound (fun y : α × R.CoinTranscript Ds E => some (some y.2))
-      (claimOf ∘ Prod.fst) σ (a, T) ∧ R.NoValidRun (claimOf a).1.statement
-  have first : prob (answer σ) (prover.erase [])
-      (fun _ y => R.CoinCertified Ds bound (fun y => y.2.map Prod.snd) (claimOf ∘ Prod.fst)
-          σ y ∧ R.NoValidRun (claimOf y.1).1.statement) ≤
-      prob (answer σ) (prover.erase [])
-        fun _ y => ∃ b, y.2 = some b ∧ ∃ T, b.2 = some T ∧ cert y.1 T :=
-    Interaction.prob_mono _ _ fun _ y ⟨⟨T, res, same, certs⟩, noRun⟩ => by
-      obtain ⟨b, at', snd⟩ := Option.map_eq_some_iff.mp res
-      exact ⟨b, at', T, snd, ⟨T, rfl, same, certs⟩, noRun⟩
-  have moved := Restorer.prob_erase_le_mapTo (answer σ) e
-    (Game.Ends.of_forall (P := fun _ => True) (fun _ => trivial) _) prover
-    (fun _ a b => ∃ T, b.2 = some T ∧ cert a T) (fun _ a c => ∃ T, c = some T ∧ cert a T)
-    fun _ _ _ _ holds => holds
-  have last : prob (answer σ) ((prover.mapTo e).erase [])
-      (fun _ y => ∃ c, y.2 = some c ∧ ∃ T, c = some T ∧ cert y.1 T) ≤
-      prob (answer σ) ((prover.mapTo e).erase [])
-        fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧
-          R.NoValidRun (claimOf y.1).1.statement :=
-    Interaction.prob_mono _ _ fun _ y ⟨c, at', T, some', ⟨T', res, same, certs⟩, noRun⟩ => by
-      obtain rfl : T = T' := Option.some.inj (Option.some.inj res)
-      exact ⟨⟨T, by rw [at', some'], same, certs⟩, noRun⟩
-  exact (first.trans (moved.trans last)).trans
-    (every_prover_no_run_atMost (lay := lay) (C₀ := C₀) (ec := ec) bound S fits hval hlt har
-      hary claimOf (Restorer.atMost_mapTo e atMost))
+/-- **The committed protocol is not in the published shape**, when each message has a table.
+At the two tables `f` and `m` its ideal check is the game's argument, which opens with the
+draw of the mixing challenge, and `Committed.InShape` asks for a check with no move. So
+`opening_assumption` says nothing of this protocol. -/
+theorem committedFirst_not_inShape [Nonempty S.First] [Nonempty S.Main] (clear₁ : S.First → X₁)
+    (clear₂ : S.First → S.Main → X₂) (commit₁ : Key → Option S.First → Com₁)
+    (commit₂ : Key → Option S.Main → Com₂)
+    (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
+    ¬ (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).InShape := by
+  intro shape
+  obtain ⟨f⟩ := ‹Nonempty S.First›
+  obtain ⟨m⟩ := ‹Nonempty S.Main›
+  obtain ⟨r, eq⟩ := ((shape (some (clear₁ f)) (Classical.arbitrary _) (Classical.arbitrary _)).2
+    (some (clear₂ f m)) (Classical.arbitrary _)) (((), some f), some m)
+  simp only [argument, Game.bind, reduceCtorEq] at eq
 
 end DirectCloseCoin
 

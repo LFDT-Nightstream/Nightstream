@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Compression.Game.RestorerMachine
+import ProtogaLattice.Proofs.Compression.Game.ExtraDraws
 
 /-!
 # Rewinding access to a state-restoration prover
@@ -26,6 +27,8 @@ each position once (`Restorer.prob_replay_of_fresh`).
   probability.**
 * `Step`, `logOf`, `answerAt`: an answered restoration, the log of a list of them, and the
   table's answer at a position.
+* `follow`, `follow_walk`: **the result on a final path that the table answers**, position
+  by position, and that the tree's `walk` accepts at least those paths.
 * `Restorer.replay`: **one run of the prover on a challenge table.**
 * `Restorer.Fresh`, `Restorer.memo`, `Restorer.fresh_memo`, `Restorer.atMost_memo`,
   `Restorer.replay_memo`: the prover that skips its repeated restorations restores each
@@ -237,6 +240,120 @@ theorem answerAt_eq_none_iff {p : Pos g} {steps : List (Step g)} :
     · simp [answerAt, h]
     · simp only [answerAt, h, ↓reduceDIte, ih, List.map_cons, List.mem_cons, not_or]
       exact ⟨fun out => ⟨fun eq => h eq.symm, out⟩, fun out => out.2⟩
+
+/-! ## The final path against the table
+
+`walk` accepts a path when each draw on it is in the log as a pair of nodes, so it identifies
+two positions whose nodes are equal. The table of the published experiment is by position.
+`follow` accepts a path when each draw on it was answered at its own position with the coins
+on the path. -/
+
+section Follow
+
+variable {C M : Type} [Fintype C] [Nonempty C] [Nonempty M]
+
+open Classical in
+/-- An answered restoration at a position below the child `c` of a draw, as one of the
+child. -/
+noncomputable def Step.belowDraw {bad : Finset C} {next : C → Game β} (c : C)
+    (s : Σ p : Option (Σ c : C, Pos (next c)), (Pos.node (Game.draw C bad next) p).Drawn) :
+    Option (Step (next c)) :=
+  match s with
+  | ⟨none, _⟩ => none
+  | ⟨some ⟨c', q⟩, d⟩ => if h : c' = c then some (h ▸ (⟨q, d⟩ : Step (next c'))) else none
+
+open Classical in
+/-- An answered restoration at a position below the child `m` of a message, as one of the
+child. -/
+noncomputable def Step.belowRecv {next : M → Game β} (m : M)
+    (s : Σ p : Option (Σ m : M, Pos (next m)), (Pos.node (Game.recv M next) p).Drawn) :
+    Option (Step (next m)) :=
+  match s with
+  | ⟨none, _⟩ => none
+  | ⟨some ⟨m', q⟩, d⟩ => if h : m' = m then some (h ▸ (⟨q, d⟩ : Step (next m'))) else none
+
+end Follow
+
+open Classical in
+/-- **The result on a path that the table answers**: the game's result at the end of the path
+if every draw on it was answered in `steps` at its position with the coins on the path, and
+nothing otherwise. -/
+noncomputable def follow : (g : Game β) → List (Step g) → Pos g → Option β
+  | Game.pure a, _, _ => some a
+  | Game.draw _ _ _, _, none => none
+  | Game.draw C bad next, steps, some ⟨c, p⟩ =>
+      if (⟨(none : Option (Σ c : C, Pos (next c))), c⟩ : Step (Game.draw C bad next)) ∈ steps
+      then follow (next c) (steps.filterMap (Step.belowDraw c)) p else none
+  | Game.recv _ _, _, none => none
+  | Game.recv _ next, steps, some ⟨m, p⟩ =>
+      follow (next m) (steps.filterMap (Step.belowRecv m)) p
+
+theorem mem_drawn_log {n : Game β} {c : n.Drawn} {log : Log β} {e : Game β × Game β} :
+    e ∈ Drawn.log n c log ↔ e ∈ Drawn.log n c [] ∨ e ∈ log := by
+  cases n with
+  | pure a => simp [Drawn.log]
+  | draw C bad next => simp [Drawn.log]
+  | recv M next => simp [Drawn.log]
+
+theorem mem_logOf {g : Game β} {steps : List (Step g)} {e : Game β × Game β} :
+    e ∈ logOf g steps ↔ ∃ s ∈ steps, e ∈ Drawn.log (Pos.node g s.1) s.2 [] := by
+  induction steps with
+  | nil => simp [logOf]
+  | cons s rest ih =>
+    rw [logOf, mem_drawn_log, ih]
+    simp
+
+/-- **A path that the table answers is one that the log counts**: `walk` on the log of the
+answered restorations accepts at least what `follow` accepts. -/
+theorem follow_walk : ∀ (g : Game β) (steps : List (Step g)) (p : Pos g) (b : β),
+    follow g steps p = some b → walk (logOf g steps) g p = some b := by
+  intro g
+  induction g with
+  | pure a => exact fun _ _ _ h => h
+  | draw C bad next ih =>
+    intro steps p b h
+    match p with
+    | none => exact absurd h (by simp [follow])
+    | some ⟨c, q⟩ =>
+      simp only [follow] at h
+      split_ifs at h with root
+      have sub : ∀ e ∈ logOf (next c) (steps.filterMap (Step.belowDraw c)),
+          e ∈ logOf (Game.draw C bad next) steps := by
+        intro e mem
+        obtain ⟨s', mem', at'⟩ := mem_logOf.mp mem
+        obtain ⟨s, mem'', below⟩ := List.mem_filterMap.mp mem'
+        obtain ⟨_ | ⟨c', q'⟩, d⟩ := s
+        · exact absurd below (by simp [Step.belowDraw])
+        · by_cases eq : c' = c
+          · subst eq
+            simp only [Step.belowDraw, ↓reduceDIte, Option.some.injEq] at below
+            subst below
+            exact mem_logOf.mpr ⟨_, mem'', at'⟩
+          · simp [Step.belowDraw, eq] at below
+      have deep := walk_mono sub (next c) q b (ih c _ q b h)
+      have top : (Game.draw C bad next, next c) ∈ logOf (Game.draw C bad next) steps :=
+        mem_logOf.mpr ⟨_, root, List.mem_singleton.mpr rfl⟩
+      simp only [walk, top, ↓reduceIte]
+      exact deep
+  | recv M next ih =>
+    intro steps p b h
+    match p with
+    | none => exact absurd h (by simp [follow])
+    | some ⟨m, q⟩ =>
+      have sub : ∀ e ∈ logOf (next m) (steps.filterMap (Step.belowRecv m)),
+          e ∈ logOf (Game.recv M next) steps := by
+        intro e mem
+        obtain ⟨s', mem', at'⟩ := mem_logOf.mp mem
+        obtain ⟨s, mem'', below⟩ := List.mem_filterMap.mp mem'
+        obtain ⟨_ | ⟨m', q'⟩, d⟩ := s
+        · exact absurd below (by simp [Step.belowRecv])
+        · by_cases eq : m' = m
+          · subst eq
+            simp only [Step.belowRecv, ↓reduceDIte, Option.some.injEq] at below
+            subst below
+            exact mem_logOf.mpr ⟨_, mem'', at'⟩
+          · simp [Step.belowRecv, eq] at below
+      exact walk_mono sub (next m) q b (ih m _ q b h)
 
 namespace Restorer
 

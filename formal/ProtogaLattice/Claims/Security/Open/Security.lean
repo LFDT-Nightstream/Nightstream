@@ -12,7 +12,7 @@ import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded
-import ProtogaLattice.Proofs.Compression.Commit.Restoration
+import ProtogaLattice.Proofs.Compression.Commit.Extraction
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -112,27 +112,29 @@ below. `TwoAccumulator.direct_close_coin_seeded_prover_open` is conditional on i
 no seed and no machine, `two_slot_direct_close_poseidon_terms`, is not exported: one tree that
 holds a collision of a fixed sponge refutes it (`DirectCloseCoin.terms_false_of_one_tree`).
 
-`opening_argument_restoration` is the obligation on the opening argument of a protocol with
-committed tables (`Compression.CommitProtocol`), recorded in
+`opening_assumption` is the obligation on the opening argument of a protocol whose first
+message holds a committed table (`Compression.Committed`), recorded in
 `paper/decisions/DR-047-opening-argument-assumption.md`. It is stated in
-`Proofs.Compression.Commit.Restoration` about two defined experiments: the state-restoration
-experiment of the committed game, whose messages are commitments under the seed's key and
-whose last phase is the opening argument, and that of the ideal game, whose messages are the
-tables. For every family of provers of the committed game that one machine within `attack`
-computes from a 32-byte seed and a tape, with at most `m` queries and `n` restorations, it
-asks for a family of provers of the ideal game that one machine within `extract` computes,
-within the budgets `qs m n` and `rs m n`, such that for every event of the oracle, the output
-and the verifier's view the mean of the committed verifier accepting with the event is at
-most the mean of the ideal verifier accepting with it or the ideal prover's output holding a
-solution for the seed's key, plus `ε n m`. It is the knowledge soundness of the opening
-argument, and it is unproved for every error below one. It holds at `ε = 1` at some
-extraction profile, and it is false for an opening argument that accepts everything
-(`opening_argument_restoration_accepting_false`). The opening argument is a parameter of the
-protocol: no verifier of the committed game of the final proof is defined in Lean, and no
-theorem here takes the proposition as a hypothesis. It is to replace `Game.OpeningKnowledge`,
-`OracleRestoreKnowledge` and `LiftedOpeningKnowledge`, which are stated over a free type of
-provers and a free winning function and are about no defined experiment. Their callers still
-take them.
+`Proofs.Compression.Commit.Extraction` in the shape of ePrint 2026/1983 (revision of
+2026-11-23), Theorem 10.45 and Theorem 10.46, about the extraction experiment of Definition
+10.15 (`Game.experiment`). For a protocol in the published shape whose ideal game dooms a
+first message and a table outside the application relation, every family of
+state-restoration provers of the committed game with at most `n` restorations has an
+extractor with rewinding access that reruns the prover at most `2 (n + 2) tree` times in
+expectation and fails, with probability at most `(n + 1) (εopen + ∑ es) + δsetup`, to return a
+relaxed opening of the first commitment whose table has the relation, or a solution for the
+seed's key. For a family that one machine within `attack` computes from a 32-byte seed and a
+tape, the same extractor returns a solution with probability at most `δ n`. It is unproved,
+and `δ` is assumed and not derived from Module-SIS. It holds when `δsetup` is at least one
+(`opening_assumption_one`), and it is false for an opening argument that accepts everything
+(`accepting_not_assumption`). Extraction with no kernel term is not the obligation: it holds
+with no error for an extractor that holds a solution (`opening_extraction_of_solutions`). The
+opening argument is a parameter of the protocol: no verifier of the committed game of the
+final proof is defined in Lean, the protocol of the direct close is not in the published shape
+(`DirectCloseCoin.committedFirst_not_inShape`), and no theorem here takes the proposition as a
+hypothesis. It is to replace `Game.OpeningKnowledge`, `OracleRestoreKnowledge` and
+`LiftedOpeningKnowledge`, which are stated over a free type of provers and a free winning
+function and are about no defined experiment. Their callers still take them.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -146,7 +148,7 @@ export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced
 export Exec.IVC.LaneTwoSlotIVC (two_slot_fold_tree_coverage two_slot_additive_fold_knowledge)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_transfer)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_poseidon_terms_seeded)
-export Compression (opening_argument_restoration)
+export Compression (opening_assumption)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to
 the specified depth. The attacker chooses the fitting block and statement after seeing setup. -/

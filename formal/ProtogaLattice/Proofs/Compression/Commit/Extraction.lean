@@ -29,6 +29,7 @@ committer holds, so the table is read from the relaxed opening (`Relaxed.table`)
   commitment**, and the relation with no slack.
 * `Committed.first`, `Committed.Run`, `Committed.Accepted`, `Committed.RelaxedWitness`,
   `Committed.Fails`, `Committed.Solved`, `Committed.Unsound`: the events of the experiment.
+* `Committed.prob_accepted_view_le`: the tree's experiment accepts at least as often.
 * `Committed.Doomed`, `Committed.SegmentSound`, `Committed.SegmentSound.of_avoids`,
   `Game.StageCostLe`: the conditions of Theorem 10.45 with the tree's bad sets.
 * `Committed.machineClass`, `Committed.machineClass_exists`: **the class of provers**, and
@@ -37,7 +38,7 @@ committer holds, so the table is read from the relaxed opening (`Relaxed.table`)
   `opening_assumption`: **the propositions.**
 * `opening_extraction_pair.sound`, `opening_sound.bad_claim`,
   `opening_assumption.no_bad_claim`: **what soundness consumes.**
-* `opening_extraction_pair.mono`, `opening_extraction_pair_one`,
+* `opening_extraction_pair.mono`, `opening_extraction_pair_one`, `opening_assumption_one`,
   `opening_extraction_pair_of_all_but`: the pair at a larger error, at the error 1, and with a
   set of seeds left out.
 * `opening_extraction_of_solutions`, `kernel_of_solutions`: **why the kernel term is part of
@@ -90,9 +91,11 @@ the output. -/
 abbrev Run (key : Key) (α : Type) : Type :=
   List (Step (S.real key)) × Pos (S.real key) × α
 
-/-- The committed verifier accepts the run's final path. -/
+/-- **The committed verifier accepts the run's final path**: every draw on the path was
+answered at its position with the coins on the path (`follow`), and the opening argument
+accepts at its end. -/
 def Accepted (key : Key) (r : S.Run key α) : Prop :=
-  ∃ v, walk (logOf (S.real key) r.1) (S.real key) r.2.1 = some (v, true)
+  ∃ v, follow (S.real key) r.1 r.2.1 = some (v, true)
 
 variable {S}
 
@@ -317,7 +320,7 @@ seed, the predicate `Solves` of a solution for a key, the opening argument's par
 (the loss of its setup), the class of provers by `attack` and `wire`, and `δ`.
 
 The proposition: for every application relation `Rapp` and every list `es` of stage
-densities, if the protocol is in the published shape (`Committed.InShape`), a first message
+densities, none negative, if the protocol is in the published shape (`Committed.InShape`), a first message
 and a table outside `Rapp` are doomed in the ideal game (`Committed.SegmentSound`), and the
 draws of the ideal game have the densities `es` (`Game.StageCostLe`), then
 `opening_extraction_pair` holds at `2 (n + 2) tree` expected reruns, at the error
@@ -328,20 +331,23 @@ Scope, one check a sentence. The opening argument is the field `argue` of the pr
 (`accepting_not_assumption`), and says something only for the argument, the numbers and the
 relaxed openings that a statement names. It gives soundness at the sum of the error and the
 kernel term (`opening_assumption.no_bad_claim`). The pair holds at the error 1
-(`opening_extraction_pair_one`), so the content is in the numbers. The extractor is a tree
+(`opening_extraction_pair_one`, `opening_assumption_one`), so the content is in the numbers.
+The densities are asked to be nonnegative because `Game.StageCostLe` asks nothing of an entry
+of `es` past the last draw of a path: a negative entry there would make the error negative
+and the proposition false for every protocol. The extractor is a tree
 and nothing bounds its machine, so `δ` is assumed here and is not derived from Module-SIS:
 `reduction_to_sis` is that statement and is not proved. `Solves` is free, and a statement
 names it with its norm bound (`Ajtai.Solves`). The class has the codes `wire` as a parameter
 (`Committed.machineClass`). The bounds are means over the seed and say nothing of one seed.
-The experiment answers a position restored twice with the same coins (`Restorer.replay`),
-and the verifier accepts a final path by the tree's `walk`, which reads the answered draws as
-pairs of nodes and so identifies two positions with equal nodes: for a game with two such
-positions the proposition asks more than the cited theorem gives. -/
+The experiment is by position, as the table of the cited definition: a position restored
+twice has one answer (`Restorer.replay`), and the verifier accepts a final path whose draws
+were answered at their positions (`follow`). The tree's experiment `Restorer.erase` with
+`walk` accepts at least as often (`Committed.prob_accepted_view_le`). -/
 def opening_assumption (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (tree : ℕ) (εopen δsetup : ℝ) (attack : MachineProfile)
     (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (δ : ℕ → ℝ) : Prop :=
-  ∀ (Rapp : S.X → S.M → Prop) (es : List ℝ), S.InShape → S.SegmentSound Rapp →
-    (∀ x m, (S.idealAt x m).StageCostLe es) →
+  ∀ (Rapp : S.X → S.M → Prop) (es : List ℝ), (∀ e ∈ es, 0 ≤ e) → S.InShape →
+    S.SegmentSound Rapp → (∀ x m, (S.idealAt x m).StageCostLe es) →
     opening_extraction_pair R ans key Solves Rapp (fun n => 2 * (n + 2) * tree)
       (fun n => (n + 1) * (εopen + es.sum) + δsetup) attack wire δ
 
@@ -462,14 +468,14 @@ theorem opening_sound.bad_claim {Rapp : S.X → S.M → Prop} {ε : ℕ → ℝ}
 
 /-- **The composition that soundness consumes.** Let the protocol be in the published shape,
 let every ideal game with a fixed first table avoid "accepted with a bad first message" (an
-`Avoids` theorem of the tree), and let its draws have the stage densities `es`. Under the
+`Avoids` theorem of the tree), and let its draws have the stage densities `es`, none negative. Under the
 assumption, a family of the class with at most `n` restorations has an accepted final path
 with a bad first message with mean probability at most
 `(n + 1) (εopen + ∑ es) + δsetup + δ n`. -/
 theorem opening_assumption.no_bad_claim {tree : ℕ} {εopen δsetup : ℝ} {δ : ℕ → ℝ}
     {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
     (holds : opening_assumption S R ans key Solves tree εopen δsetup attack wire δ)
-    (shape : S.InShape) (Bad : S.X → Prop) {es : List ℝ}
+    (shape : S.InShape) (Bad : S.X → Prop) {es : List ℝ} (nonneg : ∀ e ∈ es, 0 ≤ e)
     (avoids : ∀ x m, (S.idealAt x m).Avoids fun y => CommitProtocol.IdealAccepts y → ¬ Bad x)
     (cost : ∀ x m, (S.idealAt x m).StageCostLe es) {tape n : ℕ}
     (prover : S.Provers T F key α tape)
@@ -479,19 +485,23 @@ theorem opening_assumption.no_bad_claim {tree : ℕ} {εopen δsetup : ℝ} {δ 
       fun _ _ y => S.Accepted (key (List.ofFn z)) y ∧
         ∃ x com, S.first (key (List.ofFn z)) y.2.1 = some (x, com) ∧ Bad x) ≤
       (n + 1) * (εopen + es.sum) + δsetup + δ n :=
-  (holds (fun x _ => ¬ Bad x) es shape (SegmentSound.of_avoids S avoids) cost).sound.bad_claim
+  (holds (fun x _ => ¬ Bad x) es nonneg shape (SegmentSound.of_avoids S avoids)
+    cost).sound.bad_claim
     Bad (fun _ _ good => good) prover inClass atMost
 
 /-- **The event in the tree's experiment.** The probability that the run on the empty table
-is accepted with a view in `BadView` is that of `Restorer.erase` for the prover that skips
-its repeated restorations. -/
-theorem Committed.prob_accepted_view (O : T → F) (k : Key) (X : Restorer T F (S.real k) α)
+is accepted with a view in `BadView` is at most that of `Restorer.erase` with `walk`, for the
+prover that skips its repeated restorations. -/
+theorem Committed.prob_accepted_view_le (O : T → F) (k : Key) (X : Restorer T F (S.real k) α)
     (BadView : V → Prop) :
     Interaction.prob O (X.replay [] [])
-        (fun _ r => ∃ v, walk (logOf (S.real k) r.1) (S.real k) r.2.1 = some (v, true) ∧
-          BadView v) =
-      Interaction.prob O ((X.memo []).erase []) fun _ y => ∃ v, y.2 = some (v, true) ∧ BadView v :=
-  Restorer.prob_replay O (fun _ o => ∃ v, o = some (v, true) ∧ BadView v) X
+        (fun _ r => ∃ v, follow (S.real k) r.1 r.2.1 = some (v, true) ∧ BadView v) ≤
+      Interaction.prob O ((X.memo []).erase [])
+        fun _ y => ∃ v, y.2 = some (v, true) ∧ BadView v :=
+  (prob_mono O _ fun _ _ ⟨v, followed, bad⟩ =>
+    (⟨v, follow_walk _ _ _ _ followed, bad⟩ :
+      ∃ v, walk (logOf (S.real k) _) (S.real k) _ = some (v, true) ∧ BadView v)).trans_eq
+    (Restorer.prob_replay O (fun _ o => ∃ v, o = some (v, true) ∧ BadView v) X)
 
 end Consequences
 
@@ -565,6 +575,20 @@ theorem opening_extraction_pair_one (R : S.Relaxed) (ans : Ω → T → F) (key 
     (seedMean_mono fun _ _ => share_le_one _ _ _).trans (seedMean_const tape 1).le,
     fun _ => (seedMean_eq fun _ _ => share_solved_out R ans Solves _ _
       fun _ eq => absurd eq (by simp)).le⟩
+
+/-- **The assumption holds when the setup's loss is 1**, at every nonnegative `εopen` and
+kernel term: it is `opening_extraction_pair_one`. -/
+theorem opening_assumption_one (S : Committed Key V A) (R : S.Relaxed) (ans : Ω → T → F)
+    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (tree : ℕ) {εopen δsetup : ℝ}
+    (attack : MachineProfile) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    {δ : ℕ → ℝ} (hε : 0 ≤ εopen) (hsetup : 1 ≤ δsetup) (hδ : ∀ n, 0 ≤ δ n) :
+    opening_assumption S R ans key Solves tree εopen δsetup attack wire δ :=
+  fun Rapp es nonneg _ _ _ =>
+    (opening_extraction_pair_one R ans key Solves Rapp attack wire).mono
+      (fun n => by positivity)
+      (fun n => le_add_of_nonneg_of_le
+        (mul_nonneg (by positivity) (add_nonneg hε (List.sum_nonneg nonneg))) hsetup)
+      hδ
 
 open Classical in
 /-- **A prover that wins on few seeds does not refute the pair.** Let every family have
@@ -727,7 +751,8 @@ theorem accepting_not_assumption [Nonempty Ω] (R : (accepting Key).Relaxed) (an
     ¬ opening_assumption (accepting Key) R ans key Solves tree εopen δsetup attack wire δ :=
   fun holds => accepting_not_pair R ans key Solves a inClass
     (by simp only [Nat.cast_zero, zero_add, one_mul, List.sum_nil, add_zero]; exact small)
-    (holds (fun _ _ => False) [] accepting_inShape accepting_segmentSound fun _ _ => trivial)
+    (holds (fun _ _ => False) [] (fun _ mem => absurd mem List.not_mem_nil) accepting_inShape
+      accepting_segmentSound fun _ _ => trivial)
 
 /-- **At every codes some class refutes it**: the family that names the one path is in the
 class at some profile, and the assumption is false there. -/
@@ -769,7 +794,7 @@ the target `Q` holds there. -/
 def Committed.PathWitness (R : S.Relaxed) (key : Key) (Q : S.X → S.M → V → A → Prop)
     (r : S.Run key α) (o : R.Opening) : Prop :=
   ∃ x com v a, S.first key r.2.1 = some (x, com) ∧ R.Opens key com o ∧
-    walk (logOf (S.real key) r.1) (S.real key) r.2.1 = some (v, true) ∧
+    follow (S.real key) r.1 r.2.1 = some (v, true) ∧
     (S.idealAt x (R.table o)).Reaches (v, some a) ∧ Q x (R.table o) v a
 
 def Committed.FailsPath (R : S.Relaxed) (key : Key) (Solves : Key → Sol → Prop)
@@ -787,7 +812,7 @@ so like `opening_extraction` it holds with no error when every key has a solutio
 statement that takes it has to pair it with `kernel_rare`. -/
 def opening_extraction_path (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (α : Type) (tree : ℕ) (εopen δsetup : ℝ) : Prop :=
-  ∀ (Q : S.X → S.M → V → A → Prop) (es : List ℝ), S.InShape →
+  ∀ (Q : S.X → S.M → V → A → Prop) (es : List ℝ), (∀ e ∈ es, 0 ≤ e) → S.InShape →
     (∀ x m, (S.idealAt x m).Avoids fun y => ∀ a, y.2 = some a → Q x m y.1 a) →
     (∀ x m, (S.idealAt x m).StageCostLe es) →
     ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),

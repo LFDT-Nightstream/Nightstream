@@ -1,4 +1,4 @@
-"""Independently check each boundary in the DR-038 two-counter run."""
+"""Check the two-counter run and DR-041 links across independent executions."""
 import json
 from pathlib import Path
 
@@ -30,7 +30,16 @@ def main():
         opened = digest(0x50474C52414D06, [2, 2, 5, 2, 0] + rom + memory + app)
         if committed[n] != opened:
             raise ValueError(f"wrong committed state after {n} steps")
-    print("Both joint memory encodings match at all 65 boundaries")
+    ordered = json.loads(Path(__file__).with_name("joint_ordered.json").read_text())
+    if [case[0] for case in ordered] != [[4, 1], [2, 2], [3, 2], [64]]:
+        raise ValueError("wrong ordered execution lengths")
+    for lengths, links in ordered:
+        prior = [0] * 4
+        for n, link in zip(lengths, links, strict=True):
+            prior = digest(0x50474C52414D07, prior + committed[0] + [n] + committed[n])
+            if link != prior:
+                raise ValueError(f"wrong history in {lengths} after {n} steps")
+    print("All 65 boundaries and four ordered histories match")
 
 
 if __name__ == "__main__":

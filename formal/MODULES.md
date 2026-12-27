@@ -1066,6 +1066,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [JointLayout.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointLayout.lean): Witness layout of the DR-038 routing network
 * [JointMask.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointMask.lean): Live outputs of a Waksman merge
 * [JointOperations.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointOperations.lean): Ordered ports and packed records
+* [JointOrdered.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointOrdered.lean): DR-041. Ordered execution links over committed memory
+* [JointOrderedLink.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointOrderedLink.lean): DR-041. Six-bit step offsets and the two ordered links
 * [JointPrune.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointPrune.lean): Joint routing with discarded terminal ROM outputs
 * [JointRom.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointRom.lean): Compiling a fixed ROM into the joint witness layout
 * [JointRouting.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointRouting.lean): Circuit equations for recursive Waksman routing
@@ -2679,6 +2681,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Encodings.lean](ProtogaLattice/Proofs/Nebula/Circuit/Encodings.lean): Field encodings of typed slots
 * [JointCommittedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointCommittedLane.lean): DR-040. A committed RAM run with an authenticated terminal opening
 * [JointLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointLane.lean): A joint application and memory block on one v1 lane
+* [JointOrderedHistory.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedHistory.lean): DR-041. Recovering independent executions from a lane's ordered links
+* [JointOrderedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedLane.lean): DR-041. Ordered executions of one registered joint memory lane
 
 `ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/`
 
@@ -3080,7 +3084,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
 * [ExecJointBlock.lean](tests/Exec/ExecJointBlock.lean): Audit of the compiled joint memory block
 * [ExecJointDirect.lean](tests/Exec/ExecJointDirect.lean): Joint execution from the direct opening
-* [ExecJointEndpoints.lean](tests/Exec/ExecJointEndpoints.lean): DR-039 and DR-040. Audit of joint memory histories and committed RAM
+* [ExecJointEndpoints.lean](tests/Exec/ExecJointEndpoints.lean): DR-039 to DR-041. Joint memory histories, committed RAM and ordered executions
 * [ExecJointLive.lean](tests/Exec/ExecJointLive.lean): One registered compression format per vector of joint step counts
 * [ExecJointMemory.lean](tests/Exec/ExecJointMemory.lean): Exact memory in one bounded application run
 * [ExecJointRegistration.lean](tests/Exec/ExecJointRegistration.lean): Security of compressed joint application blocks

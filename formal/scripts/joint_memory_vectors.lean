@@ -1,4 +1,4 @@
-import ProtogaLattice.Implementation.Nebula.Circuit.Joint
+import ProtogaLattice.Implementation.Nebula.Circuit.JointOrdered
 import ProtogaLattice.Spec.Nebula.Memory.Reference
 
 /-!
@@ -19,6 +19,7 @@ def main : IO Unit := do
   let mut total := 0
   let mut roots := #[]
   let mut committed := #[]
+  let mut boundaries : Array Joint.Endpoints.Root := #[]
   let program := Joint.digest 0x50474c52414d02 (rom.map natWord)
   for i in [:65] do
     let selector := i % 2
@@ -29,6 +30,7 @@ def main : IO Unit := do
     let memory := Joint.digest 0x50474c52414d05 ram
     let shape := [2, 2, geometry.bOps, 2, 0].map natWord
     let opened := Joint.digest 0x50474c52414d06 (shape ++ program ++ memory ++ List.ofFn app)
+    boundaries := boundaries.push (fun k => opened.getD k.val 0)
     committed := committed.push (toString (opened.map Fin.val))
     if i == 64 then break
     let index := (m.memory selector).value
@@ -46,3 +48,12 @@ def main : IO Unit := do
     m := next
   IO.FS.writeFile "../vectors/joint_memory.json" ("[\n  " ++ String.intercalate ",\n  " roots.toList ++ "\n]\n")
   IO.FS.writeFile "../vectors/joint_committed.json" ("[\n  " ++ String.intercalate ",\n  " committed.toList ++ "\n]\n")
+  let mut ordered := #[]
+  for lengths in [[4, 1], [2, 2], [3, 2], [64]] do
+    let mut prior : Joint.Endpoints.Root := fun _ => 0
+    let mut links := #[]
+    for n in lengths do
+      prior := Joint.Ordered.link prior boundaries[0]! n boundaries[n]!
+      links := links.push (toString ((List.ofFn prior).map Fin.val))
+    ordered := ordered.push ("[" ++ toString lengths ++ ", [" ++ String.intercalate ", " links.toList ++ "]]")
+  IO.FS.writeFile "../vectors/joint_ordered.json" ("[\n  " ++ String.intercalate ",\n  " ordered.toList ++ "\n]\n")

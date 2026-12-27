@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 502 targets in 65 test modules.
-- 482 depend on: choice, Quot.sound, propext.
+- 505 targets in 65 test modules.
+- 485 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -319,7 +319,10 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V1HistoryComplete` | `v1HistoryComplete` | choice, Quot.sound, propext |  | `5a982f5327ff9dd3` | With bounded geometry, injective packing and fitting layout and spans, up to 64 independent legal invocations yield an accepted DR-039 proof from zero in the given order. |
 | `V1HistoryStep` | `v1HistoryStep` | choice, Quot.sound, propext |  | `6411b4263ef6ca02` | For bounded geometry and injective packing, each valid DR-039 witness executes one invocation and advances the prior digest by its transaction words and two full roots. |
 | `V1HistoryStepComplete` | `v1HistoryStepComplete` | choice, Quot.sound, propext |  | `bb6ed300a2ad4717` | For bounded geometry and injective packing, each legal invocation from bounded memory matching the ROM has a DR-039 witness with the same ports and frame at any prior digest. |
+| `V1OrderedComplete` | `v1OrderedComplete` | choice, Quot.sound, propext |  | `c3f2ad92ec673958` | For bounded geometry, injective packing and fitting layout, key and spans, positive executions from bounded starts matching the ROM with at most 64 steps in total have an accepted DR-041 lane proof in the given order. |
 | `V1OrderedHistory` | `v1OrderedHistory` | choice, Quot.sound, propext |  | `e6e491e42cabcd43` | For bounded geometry and injective packing, a valid run matching a trusted count, start and final history agrees on the ordered frames or exhibits a history collision. |
+| `V1OrderedSound` | `v1OrderedSound` | choice, Quot.sound, propext |  | `796df4df93606c6e` | For bounded geometry and injective packing, a valid lane from zero with matching total steps and final history decomposes in order at the positive claimed counts, or two different link messages in the witness run or the claims have the same digest. |
+| `V1OrderedStep` | `v1OrderedStep` | choice, Quot.sound, propext |  | `eeffc10ceb3bce91` | Under bounded geometry a DR-041 witness checks a committed memory step and links its actual boundaries at an index between one and 64. |
 | `V1ThreeInvocations` | `v1ThreeInvocations` | choice, Quot.sound, propext |  | `e249c1c0bfaa447b` | With bounded geometry, injective packing and fitting endpoint widths, a valid three-invocation run from zero at the expected digest matches all three DR-039 openings or exhibits an endpoint or history collision. |
 | `V1TransactionWords` | `transactionWords_injective` | choice, Quot.sound, propext |  | `eb8f4d2088629793` | The eight little-endian DR-039 transaction words uniquely determine all 32 bytes. |
 

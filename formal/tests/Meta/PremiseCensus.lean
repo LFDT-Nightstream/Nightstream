@@ -753,6 +753,9 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_acc_register_binds
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_acc_register_clears
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_acc_setup_lossless
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_acc_honest_clears
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_acc_setup_complete
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_honest_acc
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.covariance
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_law
 #audit_axioms ProtogaLattice.RoK.PairwiseRetry.draw_single

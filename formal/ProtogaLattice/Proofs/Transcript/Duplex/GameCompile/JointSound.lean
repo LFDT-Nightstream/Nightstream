@@ -25,8 +25,12 @@ computation's result with all the pairs, those of the sites among them.
   queries revealed are among them; chains are unique among them; and each of them that its
   queries did not reveal is at a state with a backtracking chain from the sponge's tag. So a
   pair at a state whose chain starts from another root is a pair of the prover's permutation.
-* `card_fails_le_jointValue`: **the bound** for a computation whose verdict is the result of a
-  play of the compiled verifier with calls among its queries.
+* `JointInv.fresh`: the invariant of the public state and the prover's pairs after a fresh
+  answer, which `joint_fresh` and the simulator's bound
+  (`Proofs.Transcript.Duplex.GameCompile.SimBound`) both use.
+* `card_fails_le_of_wins`, `card_fails_le_jointValue`: from the count of the lazy game's wins
+  to the share of the permutations, and **the bound** for a computation whose verdict is the
+  result of a play of the compiled verifier with calls among its queries.
 * `compiledThen`, `compiledThen_plays`, `compiledThen_queryBound`: the adversary's proof, the
   compiled verifier, and a computation after them that may query the permutation, such as the
   checks that an event reads.

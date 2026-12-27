@@ -36,8 +36,10 @@ whose tapes each give a prover of at most `N` queries and `D · N` restorations.
 
 Scope. This module defines the prover, proves its counts and derandomises its score. It does
 not bound the computation by the prover's score. That statement is `SimulatorBound`, a
-proposition that no theorem here proves; `SimulatorBound.le_jointValue` shows that it gives the
-bound by the supremum that `card_fails_le_jointValue` proves. The branches of the definition
+proposition of the computation and the count that `simulatorBound`
+(`Proofs.Transcript.Duplex.GameCompile.SimBound`) proves for a computation whose verdict is the
+result of a play of the compiled verifier; `SimulatorBound.le_jointValue` shows that it gives
+the bound by the supremum that `card_fails_le_jointValue` proves. The branches of the definition
 that give an empty rate are for states that the invariant of `Simulate.lean` excludes; the
 counts hold on them too.
 -/
@@ -479,7 +481,9 @@ open Classical in
 the share of the permutations on which `B` has a verdict and `Fails` holds of its result and the
 pairs that its queries revealed is at most `permSlack` times the probability of `Simulated` for
 the simulator of `B`, plus the capacity collisions of `N` queries. It is `card_fails_le_jointValue`
-with the supremum replaced by the one prover `sim g cod tag D verdict B`. -/
+with the supremum replaced by the one prover `sim g cod tag D verdict B`. `simulatorBound`
+(`Proofs.Transcript.Duplex.GameCompile.SimBound`) proves it under the hypotheses of
+`card_fails_le_jointValue`. -/
 def SimulatorBound (B : OracleComp (PermQuery (Block F r c)) (Block F r c) β) (N : ℕ) : Prop :=
   (#{σ : Perm (Block F r c) | (verdict (B.run (PermQuery.answer σ))).isSome ∧
         Fails (B.run (PermQuery.answer σ)) (known [] (B.trace (PermQuery.answer σ)))} : ℝ) /

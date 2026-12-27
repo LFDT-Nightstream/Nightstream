@@ -1,5 +1,4 @@
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.SimStage
-import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.JointAux
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.LazyComp
 
 /-!
@@ -21,13 +20,9 @@ permutation) with the simulator's own score as the potential.
   the computation wins.
 * `simulatorBound`: **`SimulatorBound` holds** for a computation of at most `N` queries whose
   verdict is the result of a play of the compiled verifier with calls among its queries.
-* `compiled_le_sim`, `compiledAux_le_sim`: **the compiled verifier against one explicit
-  prover.** For an adversary of at most `Q` queries, the simulator of the adversary, the
-  verifier and the computation after them asks at most `N` queries, restores at most `D · N`
-  times, and its probability of `Simulated`, times `permSlack`, plus the capacity collisions of
-  `N` queries, bounds the share of the permutations on which the verifier accepts with `Fails`.
-* `compiled_le_sim_tape`: one tape of the simulator's coins gives a prover with positions that
-  does as well.
+
+The corollaries for an adversary's proof and the compiled verifier are in
+`Proofs.Transcript.Duplex.GameCompile.SimSound`.
 
 Scope. The simulator's coins are uniform field elements and uniform preimages under the
 codec's decoding. No machine that samples them from bits is given here, and no bound on the

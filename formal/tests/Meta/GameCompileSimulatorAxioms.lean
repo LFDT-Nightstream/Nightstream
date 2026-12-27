@@ -1,5 +1,4 @@
-import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.SimDraw
-import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.LazyComp
+import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.SimSound
 import ProtogaLattice.Proofs.Compression.Game.SeededCoins
 import tests.Meta.AxiomAudit
 
@@ -63,3 +62,25 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.SeededCoinBound.false_of_family
 #audit_axioms ProtogaLattice.Compression.Game.expect_share_fix
 #audit_axioms ProtogaLattice.Compression.Game.SeededCoinBound.tapes
+#audit_axioms ProtogaLattice.Compression.Game.chainHid_congr
+#audit_axioms ProtogaLattice.Compression.Game.chainHid_expect
+#audit_axioms ProtogaLattice.Compression.Game.chainHid_draw_whole
+#audit_axioms ProtogaLattice.Compression.Game.chainHid_draw_part
+#audit_axioms ProtogaLattice.Compression.Game.coinScore_genChain
+#audit_axioms ProtogaLattice.Compression.Game.hidMean_chain
+#audit_axioms ProtogaLattice.Compression.Game.coinScore_drawAt
+#audit_axioms ProtogaLattice.Compression.Game.exists_pos_childNode
+#audit_axioms ProtogaLattice.Compression.Game.expect_block_pair
+#audit_axioms ProtogaLattice.Compression.Game.expect_hidMean_stage
+#audit_axioms ProtogaLattice.Compression.Game.expect_hidMean_siteGen
+#audit_axioms ProtogaLattice.Compression.Game.simPotential_nonneg
+#audit_axioms ProtogaLattice.Compression.Game.simPotential_known
+#audit_axioms ProtogaLattice.Compression.Game.simFrom_site
+#audit_axioms ProtogaLattice.Compression.Game.expect_simPotential_le
+#audit_axioms ProtogaLattice.Compression.Game.one_le_simPotential
+#audit_axioms ProtogaLattice.Compression.Game.simulatorBound
+#audit_axioms ProtogaLattice.Compression.Game.coinScore_nil_eq_share
+#audit_axioms ProtogaLattice.Compression.Game.compiled_le_sim
+#audit_axioms ProtogaLattice.Compression.Game.compiled_aux_checked_sim
+#audit_axioms ProtogaLattice.Compression.Game.JointInv.fresh
+#audit_axioms ProtogaLattice.Compression.Game.card_fails_le_of_wins

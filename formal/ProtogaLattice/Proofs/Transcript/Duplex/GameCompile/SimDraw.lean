@@ -17,8 +17,10 @@ decodes to.
   is the mean over uniform vectors `v` of the score of the continuation at `v` with the draw to
   `dec v` logged.
 
-Scope. This is the first step of the analysis of `sim`. The statements for `genChain`, `stage`
-and `siteGen`, and the bound `SimulatorBound`, are not proved here.
+Scope. This is the first step of the analysis of `sim`. The statements for `genChain`
+(`Proofs.Transcript.Duplex.GameCompile.SimChain`), for `stage` and `siteGen`
+(`Proofs.Transcript.Duplex.GameCompile.SimStage`), and the bound `SimulatorBound`
+(`Proofs.Transcript.Duplex.GameCompile.SimBound`) are in the modules named.
 -/
 
 namespace ProtogaLattice.Compression.Game

@@ -108,6 +108,9 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.FiatShamir.Checked.different
 #audit_axioms Whiteout.FiatShamir.Checked.prefix
 #audit_axioms Whiteout.FiatShamir.RingModel.bound
+#audit_axioms Whiteout.FiatShamir.RingModel.cubic
+#audit_axioms Whiteout.FiatShamir.RingModel.recover
+#audit_axioms Whiteout.FiatShamir.RingResponse.accepted
 #audit_axioms Whiteout.FiatShamir.ScalarModel.Selected.opened
 #audit_axioms Whiteout.FiatShamir.ScalarModel.Selected.sound
 #audit_axioms Whiteout.FiatShamir.ScalarModel.Selected.valid
@@ -132,6 +135,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.FiatShamir.chance_density
 #audit_axioms Whiteout.FiatShamir.chance_fst
 #audit_axioms Whiteout.FiatShamir.chance_mono
+#audit_axioms Whiteout.FiatShamir.embed_lifted
 #audit_axioms Whiteout.FiatShamir.found_or_miss
 #audit_axioms Whiteout.FiatShamir.label_mass
 #audit_axioms Whiteout.FiatShamir.noPair_bound
@@ -148,6 +152,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.FiatShamir.scan_two
 #audit_axioms Whiteout.FiatShamir.three_bound
 #audit_axioms Whiteout.FiatShamir.three_of_scan
+#audit_axioms Whiteout.FiatShamir.unit_difference
 #audit_axioms Whiteout.Forking.adaptive_bound
 #audit_axioms Whiteout.Forking.address_charge
 #audit_axioms Whiteout.Forking.answers_zero

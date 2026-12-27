@@ -67,5 +67,26 @@ theorem packet_cubic (prover : S → Prover) {q : ℕ} (limit : ∀ s, (prover s
   convert win using 2
   ring
 
+theorem RingModel.cubic {V T : Type} [AddCommGroup V] [Module ChallengeRing V]
+    [AddCommGroup T] [Module ChallengeRing T] (prover : S → Prover)
+    (models : ∀ s, RingModel r shape native (prover s) V T)
+    {q : ℕ} (limit : ∀ s, (prover s).QueryBound q) {e : ℝ} (he : 0 ≤ e)
+    (win : e + (q+1 : ℕ) / (2^128 : ℝ) +
+      chance (fun p : S × Oracle => BadGate r shape native (prover p.1) p.2) ≤
+      chance (fun p : S × Oracle => Execution.verify r shape (native p.2)
+        ((prover p.1).run p.2) = true)) :
+    e^3 / ((q+1 : ℕ) : ℝ)^2 ≤
+      chance (fun p : S × Two => (models p.1).Recovered (two p.2)) := by
+  have bound := win.trans (ProtogaLattice.Protocols.IVC.Chain.chance_union _
+    (fun p => accepts r shape native (prover p.1) p.2)
+    (fun p => BadGate r shape native (prover p.1) p.2)
+    (by
+      intro p ok
+      by_cases h : (raw (p.2 (selected r shape (prover p.1) p.2))).1 = false
+      · exact Or.inl ((accepted_iff ..).mpr ⟨ok,h⟩)
+      · exact Or.inr ⟨ok,h⟩))
+  exact (packet_cubic r shape native prover limit he (le_of_add_le_add_right bound)).trans
+    (chance_mono (fun p => (models p.1).recover))
+
 end
 end Whiteout.FiatShamir

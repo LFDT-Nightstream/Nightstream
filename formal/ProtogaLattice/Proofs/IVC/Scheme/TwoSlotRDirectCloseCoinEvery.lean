@@ -38,8 +38,9 @@ of the statement reads the queries of the lift.
   prover**, for a prover with positions and for any run of `restore` on the permutation.
 * `NoValidRun`, `CoinCollisionExtracted`, `DirectCloseCoin.every_prover_at_output`,
   `DirectCloseCoin.every_prover_at_no_run`: **the prover's own event at a statement with no
-  valid run**: accepted with valid certificates for such a claim with probability at most the
-  game's error, plus the probability of `AnchoredExtractionFails` for the lift, plus the
+  valid run of the application** of the claim's steps less the schedule's refresh steps
+  (`paper/decisions/DR-046-application-free-refresh.md`): accepted with valid certificates
+  for such a claim with probability at most the game's error, plus the probability of `AnchoredExtractionFails` for the lift, plus the
   probability that the lift's extractor returns a collision of a fixed sponge.
   `DirectCloseCoin.every_prover_at_invalid` drops the last term for a claim for which no
   extraction at all is valid, a condition that no claim has at a sponge with a collision.
@@ -109,11 +110,17 @@ def CoinExtracted (lay : ∀ kind, R.Layout kind)
       (tr ++ ((coinCheckM bound (claimOf y, T.coins.lists)).mapQuery Sum.inl).trace (answer σ))
       (claimOf y))
 
-/-- **The claim has no valid run**: no list of witnesses of the claim's length is a valid run
-from `z_0` that ends in `z_n`. -/
+/-- **The claim has no valid run of the application**: no list of the application's witnesses
+of the claim's `n` steps less the `restCount X.cap base n` refresh steps of the schedule is a
+valid run of the application from `z_0` that ends in `z_n`. It is the negation of what
+`IsApplicationRun` supplies (`not_isApplicationRun_of_noValidRun`), so no extraction is
+`IsHistory` for such a claim. The rest steps of a run on the schedule keep the state, and the
+schedule fixes where they are, so a claim of `n` steps has a run on the schedule exactly when
+it has such a run of the application. -/
 def NoValidRun {P : Type} (c : Claim R.types P) : Prop :=
-  ∀ ws : List R.types.Witness, ¬ (ws.length = c.steps ∧ R.scheme.ValidRun c.z0 ws ∧
-    ws.foldl R.scheme.step c.z0 = c.zn)
+  ∀ ωs : List X.shape.Witness,
+    ¬ (ωs.length = c.steps - restCount X.cap base c.steps ∧ X.scheme.ValidRun c.z0 ωs ∧
+      ωs.foldl X.F c.z0 = c.zn)
 
 /-- **The game accepts and the extractor returns a collision of a fixed sponge**, on the
 permutation `σ`, the queries `tr` and the output `y`: the result is an accepted transcript,
@@ -131,8 +138,17 @@ def CoinCollisionExtracted (lay : ∀ kind, R.Layout kind)
 
 variable {R Ds}
 
-/-- An extraction that succeeds for a claim with no valid run is a collision of a fixed
-sponge. -/
+omit [DecidableEq K] in
+/-- A claim with no valid run of the application has no extraction that is
+`IsApplicationRun`. -/
+theorem not_isApplicationRun_of_noValidRun {P : Type} {c : Claim R.types P}
+    (none : R.NoValidRun c) (e : IdealExtraction R.types R.shape) :
+    ¬ R.IsApplicationRun c e := by
+  rintro ⟨ws, -, -, count, valid, last⟩
+  exact none (X.applicationSteps ws) ⟨count, valid, last⟩
+
+/-- An extraction that succeeds for a claim with no valid run of the application is a collision
+of a fixed sponge. -/
 theorem CoinExtracted.collision {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
@@ -143,9 +159,8 @@ theorem CoinExtracted.collision {lay : ∀ kind, R.Layout kind}
     (none : R.NoValidRun (claimOf y).1.statement) :
     R.CoinCollisionExtracted Ds lay C₀ ec bound res claimOf σ tr y := by
   obtain ⟨T, result, -, -, valid⟩ := extracted
-  refine ⟨T, result, ((R.idealValid_iff _ _).mp valid).resolve_left ?_⟩
-  rintro ⟨ws, -, run⟩
-  exact none ws run
+  exact ⟨T, result, ((R.idealValid_iff _ _).mp valid).resolve_left fun history =>
+    not_isApplicationRun_of_noValidRun none _ (R.isHistory_application history)⟩
 
 /-- **Accepted with valid certificates: the extractor fails or it succeeds.** -/
 theorem coinCertified_iff {lay : ∀ kind, R.Layout kind}
@@ -356,8 +371,8 @@ theorem every_prover_at_output {α : Type} {lay : ∀ kind, R.Layout kind}
 /-- **Every prover on one permutation, at a statement with no valid run.** Let `S` be a
 setup's data whose register binds on the permutation `σ` and whose draws fit `ε`, and take any state-restoration prover of `S.game`
 with `n` restorations. The probability that the game accepts it with valid certificates for a
-claim that has no valid run (`NoValidRun`) is at most `n · ε`, plus the probability of
-`AnchoredExtractionFails` for its lift, plus the probability that the extractor returns a
+claim that has no valid run of the application (`NoValidRun`) is at most `n · ε`, plus the
+probability of `AnchoredExtractionFails` for its lift, plus the probability that the extractor returns a
 collision of a fixed sponge on the lift's queries (`CoinCollisionExtracted`).
 
 The event on the left is the prover's own and reads no query. Nothing here bounds the two

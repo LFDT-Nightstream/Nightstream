@@ -66,6 +66,7 @@ roots = [
   "tests.Meta.AccumulationRoundsAxioms",
   "tests.Meta.CompileGroundworkAxioms",
   "tests.Meta.GameCompileAxioms",
+  "tests.Meta.GameCompileSimulatorAxioms",
   "tests.Meta.AccumulationGameAxioms",
   "tests.Meta.AccumulationDensitiesAxioms",
   "tests.Meta.AccumulationSoundAxioms",

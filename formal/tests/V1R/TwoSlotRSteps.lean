@@ -7,13 +7,16 @@ Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (var
 of variant R, unit U10. The deployed circuits are `rSteps` at `rSideGadgets`: the refresh
 circuit verifies a certificate of `rVerifierStep` on Poseidon2.
 
-* `rStepLayout_laneEncodes`: a kind's span layout from the first column past its circuit encodes
-  the prover's assignment of every step that takes the augmented transition of variant R.
+* `kindBlock_refresh_rows`, `kindBlock_refresh_fitsSpans`, `rStepLayout_laneEncodes`: a kind's
+  span layout from the first column past its circuit encodes the prover's assignment of every
+  step whose witness is valid for the kind.
 * `rDeployed_light`, `rDeployed_refresh`: the light circuit ends at column 126,062 with 120,270
   rows at any number of children; the refresh circuit with 9 children ends at column 1,445,839
   with 1,374,043 rows.
-* `rSpanLays`, `RStepFits`, `rStepFits_chain`: the span layouts of both kinds on a key of
-  `2^20` ring elements, what it is for a block to fit, and the reference block fits.
+* `rSpanLays`, `RStepFits`, `rStepFits_chain`, `RRestFits`, `rRestFits_nine`: the span layouts
+  of both kinds on a key of `2^20` ring elements, what it is for a block to fit the light
+  circuit, the reference block fits, and the refresh circuit holds the rest block, which has no
+  span (`paper/decisions/DR-046-application-free-refresh.md`).
 * `rDeployedLayout`: each kind's layout, writing the certificate of the base step
   `rDefaultCert` on Poseidon2 in the refresh circuit's certificate columns at the base step.
 * `rDeployed_sound`, `rDeployed_ranged`, `rDeployed_complete`: at any number of children, from
@@ -45,23 +48,39 @@ variable {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (NonSquare Q r)] [Fact
 
 local notation "𝐑" => rVariant X h8 G T Ms lays words Z S hold
 
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+/-- The refresh kind's block has one row a state element. -/
+theorem kindBlock_refresh_rows : (kindBlock X .refresh).rows.length = X.zw := by
+  simp [kindBlock, Block.rest]
+
+omit [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)] in
+/-- The refresh kind's block fits no span: it has no own column. -/
+theorem kindBlock_refresh_fitsSpans : (kindBlock X .refresh).FitsSpans [] :=
+  fun _ _ _ j hj => absurd hj (Nat.not_lt_zero j)
+
 /-- A kind's span layout from the first column past its circuit encodes the prover's assignment
-of every step that takes the augmented transition of variant R, for any fold verifiers, updates
-of the side state and written columns of the update: the circuit's columns and the block's
-`field` spans hold field values in 41 digits, a `lane` span's column holds `−1`, `0` or `1` in
-its one digit, and every column past the block holds `0`. -/
+of every step whose witness is valid for the kind, for any fold verifiers, updates of the side
+state and written columns of the update: the circuit's columns and the `field` spans of the
+kind's block hold field values in 41 digits, a `lane` span's column holds `−1`, `0` or `1` in
+its one digit, and every column past the block holds `0`. The refresh kind's block is the rest
+block, which has no span. -/
 theorem rStepLayout_laneEncodes
     (cols : CircuitKind → Input 𝐑.types → Output 𝐑.types → ℕ → Fin Q) (kind : CircuitKind)
     (head : ℕ) (spans : List Span)
     (hlay : lays.get kind = spanLayoutC ℓz (2 ^ ℓ₁) 64 41 head spans)
-    (hend : 1 + 4 + 4 + rEnd (G kind) T (Ms kind) = head) (hlen : spans.length = X.app.k)
-    (hel : spanElements 64 41 head spans ≤ 2 ^ ℓ₁) (hS : X.app.FitsSpans spans)
-    (inp : Input 𝐑.types) (out : Output 𝐑.types) (htr : 𝐑.scheme.Transition inp out) :
+    (hend : 1 + 4 + 4 + rEnd (G kind) T (Ms kind) = head)
+    (hlen : spans.length = (kindBlock X kind).k)
+    (hel : spanElements 64 41 head spans ≤ 2 ^ ℓ₁) (hS : (kindBlock X kind).FitsSpans spans)
+    (inp : Input 𝐑.types) (out : Output 𝐑.types)
+    (hvalid : X.kindValid kind inp.zi inp.witness) :
     (rStepIVC X h8 G T Ms lays words).LaneEncodes kind
       ((rStepLayout X h8 G T Ms lays words Z S hold cols kind).write inp out) := by
-  have hvalid := ((Scheme.extend_transition (stepShape X h8).scheme 𝐑.extension _ _).mp
-    ((extend_transition_withRows { X with w := 4, two_w_lt := h8 } X.seed [] _ lays
-      ⟨X.lay .light, X.lay .light⟩ words ⟨[], []⟩ 𝐑.extension _ _).mp htr)).1
+  have hk := kindBlock_k_le X kind
+  have hlane : ∀ (j : ℕ) (hj : j < (kindBlock X kind).k), spans[j]? = some .lane →
+      |centre (inp.witness ⟨X.zw + j, by show X.zw + j < X.zw + X.app.k; omega⟩)| ≤ 1 := by
+    cases kind with
+    | light => exact fun j hj hs => hS inp.zi inp.witness hvalid j hj hs
+    | refresh => exact fun j hj => absurd hj (Nat.not_lt_zero j)
   obtain ⟨bc, e, mc, hw⟩ : ∃ bc e mc,
       (rStepLayout X h8 G T Ms lays words Z S hold cols kind).write inp out =
         ccsOf (rFill (G kind) T (Ms kind) bc e mc inp.witness) := ⟨_, _, _, rfl⟩
@@ -72,20 +91,21 @@ theorem rStepLayout_laneEncodes
     intro c hc
     unfold ccsOf
     rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hpast : ∀ n, head + X.app.k ≤ n →
+  have hpast : ∀ n, head + (kindBlock X kind).k ≤ n →
       rFill (G kind) T (Ms kind) bc e mc inp.witness (n - 9) = 0 := by
     intro n hn
     have e1 : ¬ n - 9 < rEnd (G kind) T (Ms kind) := by omega
-    have e2 : ¬ n - 9 - rEnd (G kind) T (Ms kind) < X.app.k := by omega
+    have e2 : ¬ n - 9 - rEnd (G kind) T (Ms kind) < (kindBlock X kind).k := by omega
     unfold rFill
     rw [ite_eq_right e1, dite_eq_right e2]
-  have hown : ∀ j (hj : j < X.app.k),
+  have hown : ∀ j (hj : j < (kindBlock X kind).k),
       rFill (G kind) T (Ms kind) bc e mc inp.witness (head + j - 9) =
         inp.witness ⟨X.zw + j, by show X.zw + j < X.zw + X.app.k; omega⟩ := by
     intro j hj
     have e0 : head + j - 9 - rEnd (G kind) T (Ms kind) = j := by omega
     have e1 : ¬ head + j - 9 < rEnd (G kind) T (Ms kind) := by omega
-    have e2 : head + j - 9 - rEnd (G kind) T (Ms kind) < X.app.k := by rw [e0]; exact hj
+    have e2 : head + j - 9 - rEnd (G kind) T (Ms kind) < (kindBlock X kind).k := by
+      rw [e0]; exact hj
     unfold rFill
     rw [ite_eq_right e1, dite_eq_left e2]
     simp only [e0]
@@ -105,7 +125,7 @@ theorem rStepLayout_laneEncodes
     have h0 : (binEquiv ℓz c : ℕ) ≠ 0 := fun h => hc ((binEquiv_eq_zero_iff ℓz c).mp h)
     simp only [decide_eq_false_iff_not, not_and, not_le] at hp'
     have h9 : 9 ≤ (binEquiv ℓz c : ℕ) := by have := hp' (by omega); omega
-    have hn : head + X.app.k ≤ binEquiv ℓz c := by
+    have hn : head + (kindBlock X kind).k ≤ binEquiv ℓz c := by
       by_contra hlt
       exact hw (spanLayoutC_width_pos hc (by norm_num) (by rw [hlen]; omega) hel)
     rw [hval _ h9, hpast _ hn]
@@ -113,14 +133,14 @@ theorem rStepLayout_laneEncodes
     · rw [h41]
       exact abs_centre_le_balReach41 _
     · rw [h1]
-      have hj : (binEquiv ℓz c : ℕ) - head < X.app.k := by
+      have hj : (binEquiv ℓz c : ℕ) - head < (kindBlock X kind).k := by
         rw [← hlen]
         exact (List.getElem?_eq_some_iff.mp hs).1
       rw [hval _ (by omega), show (binEquiv ℓz c : ℕ) - 9 =
         head + ((binEquiv ℓz c : ℕ) - head) - 9 by omega, hown _ hj]
       have hb1 : balReach 3 1 1 = 1 := by simp [balReach]
       rw [hb1]
-      exact hS inp.zi inp.witness hvalid _ hj hs
+      exact hlane _ hj hs
 
 end ProtogaLattice.Exec.Circuit.TwoSlotStep
 
@@ -178,11 +198,12 @@ end Sizes
 /-! ## A block that fits -/
 
 /-- The two kinds' span layouts on `2^20` ring elements of 64 coefficients, 41 digits a field
-value: the light kind's from `lightHead` and the refresh kind's from `refreshHead`. -/
+value: the light kind's from `lightHead` with the block's spans, and the refresh kind's from
+`refreshHead` with none, because the refresh circuit holds the rest block. -/
 def rSpanLays (lightHead refreshHead : ℕ) (spans : List Span) :
     Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
   ⟨spanLayoutC 21 (2 ^ 20) 64 41 lightHead spans,
-    spanLayoutC 21 (2 ^ 20) 64 41 refreshHead spans⟩
+    spanLayoutC 21 (2 ^ 20) 64 41 refreshHead []⟩
 
 /-- A block on a state of 4 fits a step circuit of variant R with its spans: its rows from
 `firstRow` end within `2^26`, its own columns from `firstCol` within `2^21`, it has one span an
@@ -200,13 +221,27 @@ theorem RStepFits.mono {firstRow firstCol firstRow' firstCol' : ℕ} {B : Block 
     le_trans (by unfold spanElements; exact Nat.div_le_div_right (by gcongr)) h.2.2.2.1,
     h.2.2.2.2⟩
 
-/-- **The reference block fits the deployed refresh circuit with 9 children**, and so the light
-one: a Poseidon2 hash chain of 150 own columns and 154 rows on `field` spans, from row 1,374,051
-and column 1,445,848. With it the refresh circuit takes 926,342 of the key's `2^20` ring
-elements. -/
+/-- **A refresh circuit of `rows` rows whose columns end at `fin` holds the rest block**: the
+rest's 4 rows end within `2^26`, the circuit's columns within `2^21`, and the span layout with
+no span takes at most the key's `2^20` elements. Nothing is asked of the application's
+block. -/
+def RRestFits (rows fin : ℕ) : Prop :=
+  4 + 4 + rows + 4 ≤ 2 ^ 26 ∧ 1 + 4 + 4 + fin ≤ 2 ^ 21 ∧
+    spanElements 64 41 (1 + 4 + 4 + fin) [] ≤ 2 ^ 20
+
+/-- **The deployed refresh circuit with 9 children holds the rest block** and takes 926,246 of
+the key's `2^20` ring elements. -/
+theorem rRestFits_nine :
+    RRestFits 1374043 1445839 ∧ spanElements 64 41 1445848 [] = 926246 := by
+  unfold RRestFits spanElements spanLanes
+  exact ⟨⟨by norm_num, by norm_num, by decide⟩, by decide⟩
+
+/-- **The reference block fits the deployed light circuit**: a Poseidon2 hash chain of 150 own
+columns and 154 rows on `field` spans, from row 120,278 and column 126,071. With it the light
+circuit takes 80,860 of the key's `2^20` ring elements. -/
 theorem rStepFits_chain :
-    RStepFits 1374051 1445848 chainApp.block chainApp.block.fields ∧
-      spanElements 64 41 1445848 chainApp.block.fields = 926342 := by
+    RStepFits 120278 126071 chainApp.block chainApp.block.fields ∧
+      spanElements 64 41 126071 chainApp.block.fields = 80860 := by
   have hcount : spanLanes 41 chainApp.block.fields = 41 * 150 := by
     rw [spanLanes, Block.fields, chainApp_block_sized.1, List.count_replicate,
       List.count_replicate]
@@ -247,11 +282,12 @@ noncomputable def rDeployedLayout (kind : CircuitKind) : (𝐑).Layout kind :=
 
 /-- Each kind's deployed step circuit is sound for its layout, with a refresh circuit's exported
 statement certified on Poseidon2, for every block whose rows fit after the link rows and the
-refresh circuit's `rows`, which are at least the light one's 120,270. -/
+light circuit's 120,270, when the rest's 4 rows fit after the refresh circuit's `rows`. -/
 theorem rDeployed_sound {rows : ℕ}
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T) (𝐌 .refresh)).length = rows)
-    (hle : 120270 ≤ rows) (hR : 4 + 4 + rows + B.rows.length ≤ 2 ^ 26) (kind : CircuitKind) :
+    (hrest : 4 + 4 + rows + 4 ≤ 2 ^ 26) (hR : 4 + 4 + 120270 + B.rows.length ≤ 2 ^ 26)
+    (kind : CircuitKind) :
     (𝐑).StepSound kind (rDeployedLayout children hK params seed circuits B T lays words kind)
       ((𝐑).Certified (Duplex.poseidonZ Q)) := by
   refine rstep_sound (rTwoSlot children params seed circuits B) rColumns _ lays words
@@ -260,8 +296,9 @@ theorem rDeployed_sound {rows : ℕ}
     (rSystems_dummy children hK params seed circuits B T 𝐌 lays words) _ kind ?_
   cases kind
   · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length)
-      (rDeployed_light children hK params seed circuits B T).2) (le_trans (by omega) hR)
-  · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hrows) hR
+      (rDeployed_light children hK params seed circuits B T).2) hR
+  · exact le_of_eq_of_le
+      (by rw [kindBlock_refresh_rows]; exact congrArg (fun n => 4 + 4 + n + 4) hrows) hrest
 
 /-- Each kind's layout of the deployed scheme reads both depths below `q`. -/
 theorem rDeployed_ranged (kind : CircuitKind) :
@@ -282,16 +319,16 @@ local notation "𝐌" => rSideGadgets children params seed circuits B T
 /-- On the span layouts from column 126,071 for the light kind and the first column past the
 refresh circuit for the refresh kind, each kind's deployed step circuit is complete for its
 layout, with a refresh circuit's exported statement certified on Poseidon2, for every block that
-fits with its spans after the refresh circuit's `rows` rows and `fin` columns, which are at
-least the light one's. The certificate of the base step is `rDefaultCert`, so no accepted
+fits the light circuit with its spans, when the refresh circuit of `rows` rows and `fin` columns
+holds the rest block. The certificate of the base step is `rDefaultCert`, so no accepted
 certificate is assumed. -/
 theorem rDeployed_complete {rows fin : ℕ}
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T) (𝐌 .refresh)).length = rows)
     (hend : rEnd (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T) (𝐌 .refresh) = fin)
-    (hle : 120270 ≤ rows) (hfin : 126062 ≤ fin) (spans : List Span) (words : Slots (List ℕ))
-    (fits : RStepFits (4 + 4 + rows) (1 + 4 + 4 + fin) B spans) (kind : CircuitKind) :
+    (rest : RRestFits rows fin) (spans : List Span) (words : Slots (List ℕ))
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans) (kind : CircuitKind) :
     (rScheme children hK params seed circuits B T 𝐌 (rSpanLays 126071 (1 + 4 + 4 + fin) spans)
         words).StepComplete kind
       (rDeployedLayout children hK params seed circuits B T
@@ -299,7 +336,6 @@ theorem rDeployed_complete {rows fin : ℕ}
       ((rScheme children hK params seed circuits B T 𝐌
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Certified (Duplex.poseidonZ Q)) := by
   have hl := rDeployed_light children hK params seed circuits B T
-  have fitsL : RStepFits (4 + 4 + 120270) 126071 B spans := fits.mono (by omega) (by omega)
   refine rstep_complete (rTwoSlot children params seed circuits B) rColumns _ _ words
     (rVerifierStep T) _ Nat.one_pos (rCompiled_arities rBaseSystem T) (rEta rBaseSystem)
     (by norm_num) rfl cap_lt (rCompiled_fits rBaseSystem T)
@@ -307,11 +343,12 @@ theorem rDeployed_complete {rows fin : ℕ}
     (rDefaultCert_verified children hK params seed circuits B T 𝐌 _ words (Duplex.poseidonZ Q))
     kind ?_ ?_ fun inp out hb _ _ => ?_
   · cases kind
-    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hl.2) fitsL.1
-    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hrows) fits.1
+    · exact le_of_eq_of_le (congrArg (fun n => 4 + 4 + n + B.rows.length) hl.2) fits.1
+    · exact le_of_eq_of_le
+        (by rw [kindBlock_refresh_rows]; exact congrArg (fun n => 4 + 4 + n + 4) hrows) rest.1
   · cases kind
-    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hl.1) fitsL.2.1
-    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hend) fits.2.1
+    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + B.k) hl.1) fits.2.1
+    · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + 0) hend) rest.2.1
   · cases kind
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐌
@@ -319,22 +356,22 @@ theorem rDeployed_complete {rows fin : ℕ}
         (rSystems children hK params seed circuits B T 𝐌
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .light 126071 spans
         rfl (congrArg (fun n => 1 + 4 + 4 + n) hl.1)
-        fitsL.2.2.1 fitsL.2.2.2.1 fitsL.2.2.2.2 inp out hb.1
+        fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out hb.2.1
     · exact rStepLayout_laneEncodes (rTwoSlot children params seed circuits B) rColumns
         (rFolds children hK params seed circuits B) (rTags children params seed circuits B T) 𝐌
         (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
         (rSystems children hK params seed circuits B T 𝐌
           (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words) Nat.one_pos _ .refresh
-        (1 + 4 + 4 + fin) spans rfl
-        (congrArg (fun n => 1 + 4 + 4 + n) hend) fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 inp out
-        hb.1
+        (1 + 4 + 4 + fin) [] rfl
+        (congrArg (fun n => 1 + 4 + 4 + n) hend) rfl rest.2.2 (kindBlock_refresh_fitsSpans _)
+        inp out hb.2.1
 
 end Complete
 
 /-! ## The claims with 9 children -/
 
 /-- The span layouts of the deployed circuits with 9 children: the light kind's from column
-126,071 and the refresh kind's from column 1,445,848. -/
+126,071 with the block's spans, and the refresh kind's from column 1,445,848 with none. -/
 def rLays (spans : List Span) : Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
   rSpanLays 126071 1445848 spans
 
@@ -342,7 +379,7 @@ def rLays (spans : List Span) : Slots (LaneLayoutC 21 (2 ^ 20) 64) :=
 def RDeployedSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
-    (words : Slots (List ℕ)), 1374051 + B.rows.length ≤ 2 ^ 26 →
+    (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ kind, (rScheme 9 nine_children params seed circuits B T
         (rSideGadgets 9 params seed circuits B T) lays words).StepSound kind
       (rDeployedLayout 9 nine_children params seed circuits B T lays words kind)
@@ -355,7 +392,9 @@ theorem rDeployedSoundAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     (rDeployed_refresh params seed circuits B T).2 (by norm_num) (by omega) kind
 
 /-- **Both deployed step circuits of variant R with 9 children are sound for their layouts**,
-under any lane layouts, for every block whose rows from row 1,374,051 end within `2^26`
+under any lane layouts, for every block whose rows from row 120,278 end within `2^26`, the
+light circuit's first block row; the refresh circuit holds the rest block, so nothing is asked
+of the block there
 (`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a
 kind's CCS reads as an input and output that the circuit binds, with an iteration `i` such that
 `i + 1 < q`. Past the base step, `0 < i`, the schedule selects the circuit's kind and a refresh
@@ -378,7 +417,7 @@ theorem rDeployedSound : RDeployedSound := fun _ _ =>
 def RDeployedCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=
   ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (spans : List Span) (words : Slots (List ℕ)),
-    RStepFits 1374051 1445848 B spans →
+    RStepFits 120278 126071 B spans →
     ∀ kind, (rScheme 9 nine_children params seed circuits B T
         (rSideGadgets 9 params seed circuits B T) (rLays spans) words).StepComplete kind
       (rDeployedLayout 9 nine_children params seed circuits B T (rLays spans) words kind)
@@ -391,11 +430,12 @@ theorem rDeployedCompleteAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
   fun circuits B spans words fits kind =>
     rDeployed_complete 9 nine_children params seed circuits B T
       (rDeployed_refresh params seed circuits B T).2 (rDeployed_refresh params seed circuits B T).1
-      (by norm_num) (by norm_num) spans words fits kind
+      rRestFits_nine.1 spans words fits kind
 
 /-- **Both deployed step circuits of variant R with 9 children are complete for their
-layouts**, on the span layouts `rLays`, for every block that fits with its spans from row
-1,374,051 and column 1,445,848: every input and output that a kind's circuit binds, with an
+layouts**, on the span layouts `rLays`, for every block that fits the light circuit with its
+spans, from row 120,278 and column 126,071; the refresh circuit holds the rest block
+(`rRestFits_nine`): every input and output that a kind's circuit binds, with an
 iteration `i` such that `i + 1 < q`, at the base step or at a step whose fold the schedule
 selects with the circuit's kind, and for a refresh circuit past the base step with an exported
 statement that has a certificate that the compiled verifier accepts on Poseidon2
@@ -412,10 +452,13 @@ theorem rDeployedComplete : RDeployedComplete := fun _ _ =>
 
 end ProtogaLattice.Tests.TwoSlotRSteps
 
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindBlock_refresh_rows
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindBlock_refresh_fitsSpans
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rStepLayout_laneEncodes
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_light
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_refresh
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.RStepFits.mono
+#audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rRestFits_nine
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rStepFits_chain
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSteps.rDeployed_ranged

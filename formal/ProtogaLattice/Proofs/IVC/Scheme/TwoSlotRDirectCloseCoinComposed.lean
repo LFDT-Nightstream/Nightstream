@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLogged
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseComposed
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseCoin
 
@@ -8,38 +8,51 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseCoin
 Decision record: `paper/decisions/DR-045-direct-close-compression.md`, section 10.
 
 The game of `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin` ends in the relaxed predicate at the
-drawn elements and in `SpotChecked` against the word that the first message declares. Here the
-declared word is tied to the prover's queries, and the ideal direct close at given positions
-(`Proofs.IVC.Scheme.DirectCloseCoin`) extracts.
+drawn elements and in `SpotChecked` against the word that the first message declares. In the
+game of `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLogged` the first message carries a list of
+queries and the declared word is the one read from it, so a run with legal positions ends in
+a transcript whose word is the word under each root. Here the ideal direct close at given
+positions (`Proofs.IVC.Scheme.DirectCloseCoin`) extracts from such a transcript.
 
 * `DirectCloseCoinIdealClaim`, `DirectCloseCoinIdealAccepts`,
   `directCloseCoinIdealAccepts_iff`: **the ideal final verifier at given positions**, which is
   the relaxed predicate with the exported certificates.
 * `coinClose_knowledgeSound_trace`: its knowledge soundness at variant R.
-* `WordAnchored`: **the declared word is the word under the root.** For each accumulator, on
-  some prefix of the experiment's queries the root is fixed and the declared word is the word
-  read under it.
-* `coinsOf`, `coinClaimOf`, `CoinExtractionFails`: **the event.**
-* `coin_extraction_share_le`, `DirectCloseCoin.composed_extraction`: the event has probability
-  at most `queries · ε + δ`.
+* `coinsOf`, `coinClaimOf`, `CoinExtractionFails`: **the event.** It does not mention the
+  declared word.
+* `AnchoredExtractionFails`: the event together with what a run shows: the relaxed predicate,
+  `SpotChecked` and `WordAnchored`.
+* `anchored_extraction_share_le`: **the extraction half.** Over a uniform permutation, with no
+  setup and no game, any experiment has `AnchoredExtractionFails` with probability at most
+  `δ`.
+* `DirectCloseCoin.extraction_at`: **the game half, on one permutation.** A run with legal
+  positions has `CoinExtractionFails` with probability at most `queries · ε` plus that of
+  `AnchoredExtractionFails`.
+* `DirectCloseCoin.composed_extraction`: the two together, `queries · ε + δ`.
 * `coin_composed_knowledge`, `coin_composed_knowledge_real`: with `δ` the `coinError` of
-  `coinClose_knowledgeSound_trace`, and under `OracleOpeningKnowledge`.
+  `coinClose_knowledgeSound_trace`, and under `OracleRestoreKnowledge`.
 
 Scope of the event. As `ExtractionFails`, it covers an experiment whose output carries valid
-certificates. It also asks `WordAnchored`: the game counts the positions' draw against the
-declared word, and only the experiment's queries say which word is under a root. An experiment
-can arrange it: one query that has the root among its input's children fixes the root, and the
-word read then is the one to declare. `Plays` does not force it, so an experiment that declares
-another word is outside the event. The event is not a bound on accepting a false statement.
+certificates. It asks nothing of the declared word. The word is anchored by the run instead:
+the theorems take a run with legal positions (`Interaction.Restores` with
+`DirectCloseCoin.LogLegal`), in which each first message carries a list of queries that the
+experiment has asked and on which each accumulator's root is fixed (`RootFixed`), and the
+declared word is the one read from that list. This is a restriction on the experiments
+covered, and the experiment with ideal openings must satisfy it: an experiment that sends a
+root that none of its queries fixes is not such a run. The event is not a bound on accepting a
+false statement.
 
-The register is idealised. The theorems take a setup for every permutation, and a setup's
-`binds` gives openings of a tree on that permutation. No setup is constructed. The deployed
-register is on the fixed Poseidon2 permutation, where the statement is the open proposition
-`OpenSecurity.two_slot_direct_close_transfer`.
+The register is idealised. The composed theorems take a setup for every permutation, and a
+setup's `binds` gives openings of a tree on that permutation. The extraction half is over a
+uniform permutation (the ideal-permutation model, ePrint 2025/536). `extraction_at` and
+`DirectCloseCoin.restores_anchored` hold on one permutation, the fixed Poseidon2 permutation
+among them. Replacing the uniform permutation by Poseidon2 in the extraction half is not
+proved, and for a fixed permutation it does not hold for every experiment: an experiment can
+have a collision of that permutation built in.
 
-The queries that `Plays` and `Interaction.QueryBound` count are those of the experiment `I`.
-The game's verifier asks none: its draws are coins and its checks are the setup's fields. The
-ideal verifier's calls are added in the bound, as `coinCloseCalls`.
+The queries that `Restores` and `Interaction.QueryBound` count are those of the experiment
+`I`. The game's verifier asks none: its draws are coins and its checks are the setup's fields.
+The ideal verifier's calls are added in the bound, as `coinCloseCalls`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -167,16 +180,6 @@ end Sound
 /-! ## The event -/
 
 variable {R} in
-/-- **The declared word is the word under the root**, on the experiment's queries `tr`: for
-each accumulator of the transcript, on some prefix of `tr` the accumulator's root is fixed and
-the declared word is the word read under it from that prefix. -/
-def WordAnchored (tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp))
-    (T : R.CoinTranscript Ds E) : Prop :=
-  ∀ kind a w c, T.close.opening.first kind = some (a, w, c) →
-    ∃ tr₁ tr₂, tr = tr₁ ++ tr₂ ∧ (R.steps kind).RootFixed tr₁ a.root ∧
-      T.word kind = (R.steps kind).readAcc tr₁ a.root
-
-variable {R} in
 omit [NeZero q] [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] in
 /-- The drawn elements of a result of the game's experiment, and no element where no transcript
 is accepted. -/
@@ -198,12 +201,11 @@ def coinClaimOf (res : Y → Option (Option (R.CoinTranscript Ds E)))
 The result is an accepted transcript `T`. The ideal claim's first half is the clear claim of
 `T`'s two tables. Its exported certificates number at most `bound kind`, the compiled verifier
 accepts each on `σ`, and their statements open the export digests of the last running instance.
-The declared word is the word under each accumulator's root on `tr` (`WordAnchored`). The
-extractor, on `tr` followed by the ideal verifier's calls at the drawn positions, returns
+The extractor, on `tr` followed by the ideal verifier's calls at the drawn positions, returns
 neither the witnesses of a valid run from `z_0` to `z_n` nor a collision of a fixed sponge.
 
-It is not the event that a false statement is accepted: an output with no valid certificates,
-or with a declared word that is not the word under the root, is outside it. -/
+The event has no condition on the declared word. It is not the event that a false statement is
+accepted: an output with no valid certificates is outside it. -/
 def CoinExtractionFails (lay : ∀ kind, R.Layout kind)
     (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
     (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
@@ -216,10 +218,26 @@ def CoinExtractionFails (lay : ∀ kind, R.Layout kind)
       (∀ kind, ∀ C ∈ (claimOf y).2 kind, R.Verified σ kind C) ∧
       ∀ kind, chainDigest (R.expHash kind) (((claimOf y).2 kind).map R.stmt) =
         p.running.2.exp.get kind) ∧
-    WordAnchored tr T ∧
     ¬ R.IdealValid (claimOf y).1.statement (R.directExtractionOf Ds lay C₀ ec
       (tr ++ ((coinCheckM bound (claimOf y, T.coins.lists)).mapQuery Sum.inl).trace (answer σ))
       (claimOf y))
+
+/-- **The extractor fails on a transcript that the run has shown sound and anchored**, on the
+permutation `σ`, the experiment's queries `tr` and the prover's output `y`: `CoinExtractionFails`,
+and an accepted transcript has the relaxed predicate on `σ` at its drawn elements, is
+spot-checked against its declared word (`SpotChecked`), and its declared word is the word
+under each accumulator's root on `tr` (`WordAnchored`). The first half is what a run with
+legal positions of the game with the list shows, but for the game's error. -/
+def AnchoredExtractionFails (lay : ∀ kind, R.Layout kind)
+    (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (bound : CircuitKind → ℕ) (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    (claimOf : Y → R.DirectCloseIdealClaim Ds) (σ : Perm (Block (ZMod q) rt cp))
+    (tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp)) (y : Y) : Prop :=
+  (∀ T, res y = some (some T) →
+      R.DirectCloseRelaxed Ds σ T.coins.lists T.close.claim ∧ SpotChecked T ∧
+        WordAnchored tr T) ∧
+    R.CoinExtractionFails lay C₀ ec bound res claimOf σ tr y
 
 variable {R}
 
@@ -248,19 +266,21 @@ theorem spotAnchored_of_wordAnchored
     exact checked kind a' w c hfirst far
 
 open Classical in
-/-- **The composed bound for any family of games with drawn positions.** Let `G σ` be a game on
-each permutation whose paths that avoid the bad sets end in a transcript with the relaxed
-predicate on `σ` at its drawn elements and spot-checked against its declared word, with draws
-of density at most `ε`. Let `δ` bound, for every computation of at most `n` permutation
-queries, the share of the permutations on which the ideal direct close accepts at the given
-positions, the spot openings are anchored on the computation's queries, and the extractor
-fails. Then an experiment of at most `n` queries that is a run of the state-restoration
-experiment of `G σ` with `queries` restorations has `CoinExtractionFails`, over the permutation
-and the coins, with probability at most `queries · ε + δ`. -/
-theorem coin_extraction_share_le {lay : ∀ kind, R.Layout kind}
+/-- **The extraction half: over a uniform permutation, with no setup and no game.** Let `δ`
+bound, for every computation of at most `n` permutation queries, the share of the permutations
+on which the ideal direct close accepts at the given positions, the spot openings are anchored
+on the computation's queries, and the extractor fails. Then every experiment of at most `n`
+queries has `AnchoredExtractionFails`, over the permutation and the coins, with probability at
+most `δ`.
+
+The experiment need not be a run of any game: the event itself says that the transcript has
+the relaxed predicate, is spot-checked and declares the word under each root. The permutation
+is uniform and queried forwards and backwards (the ideal-permutation model, ePrint
+2025/536). -/
+theorem anchored_extraction_share_le {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
-    (bound : CircuitKind → ℕ) {n : ℕ} {ε δ : ℝ}
+    (bound : CircuitKind → ℕ) {n : ℕ} {δ : ℝ}
     (ideal : ∀ A : OracleComp (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
         (R.DirectCloseCoinIdealClaim Ds), A.QueryBound n →
       (#{σ : Perm (Block (ZMod q) rt cp) |
@@ -272,27 +292,20 @@ theorem coin_extraction_share_le {lay : ∀ kind, R.Layout kind}
         ¬ R.IdealValid (A.run (answer σ)).1.1.statement (R.directExtractionOf Ds lay C₀ ec
           ((logGame A (coinCheckM bound)).trace (answer σ)) (A.run (answer σ)).1)} : ℝ) ≤
         δ * (Fintype.card (Block (ZMod q) rt cp)).factorial)
-    (G : Perm (Block (ZMod q) rt cp) → Game (Option (R.CoinTranscript Ds E)))
-    (avoids : ∀ σ, (G σ).Avoids fun res => ∀ T, res = some T →
-      R.DirectCloseRelaxed Ds σ T.coins.lists T.close.claim ∧ SpotChecked T)
-    (density : ∀ σ, (G σ).DensityLe ε) (nonneg : 0 ≤ ε)
     (res : Y → Option (Option (R.CoinTranscript Ds E)))
     (claimOf : Y → R.DirectCloseIdealClaim Ds)
     (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
-    (hI : I.QueryBound n) (queries : ℕ)
-    (plays : ∀ σ, Plays (answer σ) res I (restore (G σ) queries [])) :
+    (hI : I.QueryBound n) :
     share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I
-        (R.CoinExtractionFails lay C₀ ec bound res claimOf) ≤ queries * ε + δ := by
-  refine share_composed_restore (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) res I hI G
-    (fun σ b => ∀ T, b = some T →
-      R.DirectCloseRelaxed Ds σ T.coins.lists T.close.claim ∧ SpotChecked T) queries plays
-    avoids density nonneg _ fun A hA => ?_
+        (R.AnchoredExtractionFails lay C₀ ec bound res claimOf) ≤ δ := by
+  refine share_le_of_computation (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I hI _
+    fun A hA => ?_
   rw [Fintype.card_perm]
   refine le_trans (Nat.cast_le.mpr (card_le_card fun σ hσ => ?_))
     (ideal (coinClaimOf res claimOf <$> A) hA.map)
   simp only [mem_filter, mem_univ, true_and] at hσ ⊢
-  obtain ⟨accepts, T, hres, hclaim, certs, anchored, fails⟩ := hσ
-  obtain ⟨relaxed, checked⟩ := accepts _ hres T rfl
+  obtain ⟨shown, T, hres, hclaim, certs, fails⟩ := hσ
+  obtain ⟨relaxed, checked, anchored⟩ := shown T hres
   have pick : coinClaimOf res claimOf (A.run (answer σ)) =
       (claimOf (A.run (answer σ)), T.coins.lists) := by
     simp only [coinClaimOf, coinsOf, hres]
@@ -308,13 +321,49 @@ namespace DirectCloseCoin
 
 variable {Shown : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra E K]
 
+/-- **The game half, on one permutation.** Let `S` be a setup on the permutation `σ` whose
+draws fit `ε`, and let the experiment `I` be a run, on `σ` queried forwards and backwards, of
+the state-restoration experiment of `S.withLog.game` with `queries` restorations, whose named
+positions are `LogLegal` at the queries asked before them. Then `CoinExtractionFails` has
+probability at most `queries · ε` plus the probability of `AnchoredExtractionFails`, over the
+coins. No permutation is sampled, and nothing bounds the second term here.
+
+`LogLegal` is a restriction on the experiment: each first message it names carries a list of
+queries it has asked, on which each accumulator's root is fixed (`RootFixed`). -/
+theorem extraction_at {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    (claimOf : Y → R.DirectCloseIdealClaim Ds)
+    {I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y}
+    {queries : ℕ} (run : Restores (answer σ) res S.withLog.game S.LogLegal [] queries [] I) :
+    prob (answer σ) I (R.CoinExtractionFails lay C₀ ec bound res claimOf σ) ≤
+      queries * ε + prob (answer σ) I (R.AnchoredExtractionFails lay C₀ ec bound res claimOf σ) :=
+  (run.prob_le_add _ (fun tr b => ∀ T, b = some T → WordAnchored tr T) S.withLog.game_avoids
+    (S.withLog.game_densityLe (S.withLog_fits fits) hval hlt) fits.nonneg
+    (fun _ _ _ _ legal walked => S.walk_anchored legal walked)
+    (R.CoinExtractionFails lay C₀ ec bound res claimOf σ)).trans
+    (add_le_add_right (prob_mono _ _ fun _ _ both =>
+      ⟨fun T hres => ⟨((both.1 _ hres).1 T rfl).1, ((both.1 _ hres).1 T rfl).2,
+        (both.1 _ hres).2 T rfl⟩, both.2⟩) _)
+
 open Classical in
-/-- **The composed bound for the game of the direct close with drawn positions.** For a setup
-`S σ` on each permutation whose draws fit `ε`: an experiment of at most `n` permutation queries
-that is a run of the state-restoration experiment of `(S σ).game` has `CoinExtractionFails`,
-over the permutation and the coins, with probability at most `queries · ε + δ`, where `δ` is
-the bound of the ideal direct close at given positions at `n` queries. The positions' draw is
-among the `queries · ε`: one term for each restoration. -/
+/-- **The composed bound for the game of the direct close with drawn positions, with the word
+read from the queries.** For a setup `S σ` on each permutation whose draws fit `ε`: an
+experiment of at most `n` permutation queries that on each permutation is a run with legal
+positions of the state-restoration experiment of `(S σ).withLog.game` has
+`CoinExtractionFails`, over the permutation and the coins, with probability at most
+`queries · ε + δ`, where `δ` is the bound of the ideal direct close at given positions at `n`
+queries. The positions' draw is among the `queries · ε`: one term for each restoration.
+
+The event does not mention the declared word. `runs` does: each position that the experiment
+names is `LogLegal`, so each first message carries a list of queries the experiment has asked,
+on which each accumulator's root is fixed (`RootFixed`), and declares the word read from it.
+An experiment that sends a root that none of its queries fixes is not covered. -/
 theorem composed_extraction {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
@@ -338,12 +387,13 @@ theorem composed_extraction {lay : ∀ kind, R.Layout kind}
     (claimOf : Y → R.DirectCloseIdealClaim Ds)
     (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
     (hI : I.QueryBound n) (queries : ℕ)
-    (plays : ∀ σ, Plays (answer σ) res I (restore (S σ).game queries [])) :
+    (runs : ∀ σ, Restores (answer σ) res (S σ).withLog.game (S σ).LogLegal [] queries [] I) :
     share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I
         (R.CoinExtractionFails lay C₀ ec bound res claimOf) ≤ queries * ε + δ :=
-  coin_extraction_share_le bound ideal (fun σ => (S σ).game) (fun σ => (S σ).game_avoids)
-    (fun σ => (S σ).game_densityLe (fits σ) hval hlt) (fits (Equiv.refl _)).nonneg res claimOf I
-    hI queries plays
+  (share_le_add (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I _
+    (R.AnchoredExtractionFails lay C₀ ec bound res claimOf)
+    fun σ => extraction_at bound (S σ) (fits σ) hval hlt res claimOf (runs σ)).trans
+    (add_le_add_right (anchored_extraction_share_le bound ideal res claimOf I hI) _)
 
 end DirectCloseCoin
 
@@ -359,9 +409,16 @@ close, over the permutation and the coins.**
 
 The experiment `I` asks at most `n` forward and backward queries to the permutation, draws the
 verifier's coins, and ends in a result. On each permutation `σ` it is a run of the
-state-restoration experiment of `(S σ).game` with `queries` restorations. The probability of
-`CoinExtractionFails` is at most `queries · ε` plus `coinError` at `n + coinCloseCalls rt bound`
-queries.
+state-restoration experiment of `(S σ).withLog.game` with `queries` restorations, whose named
+positions are `LogLegal`. The probability of `CoinExtractionFails` is at most `queries · ε`
+plus `coinError` at `n + coinCloseCalls rt bound` queries. The event does not mention the
+declared word.
+
+What `runs` restricts. Each first message that the experiment names carries a list of queries
+that the experiment has asked, each accumulator's root is fixed on that list (`RootFixed`),
+and the declared word is the one read from the list. An experiment that sends a root that none
+of its queries fixes is not covered. The permutation is uniform (the ideal-permutation model,
+ePrint 2025/536) and the committed word is read from the query table (ePrint 2016/116).
 
 The terms. `ε` bounds every draw of the game, the positions' among them
 (`DirectCloseCoin.Fits.spot`), so the positions cost `queries` times the count for one word.
@@ -394,7 +451,7 @@ theorem coin_composed_knowledge {lay : ∀ kind, R.Layout kind}
     (claimOf : Y → R.DirectCloseIdealClaim Ds)
     (I : Interaction (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) Y)
     (hI : I.QueryBound n) (queries : ℕ)
-    (plays : ∀ σ, Plays (answer σ) res I (restore (S σ).game queries [])) :
+    (runs : ∀ σ, Restores (answer σ) res (S σ).withLog.game (S σ).LogLegal [] queries [] I) :
     share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I
         (R.CoinExtractionFails lay C₀ ec bound res claimOf) ≤
       queries * ε +
@@ -402,13 +459,17 @@ theorem coin_composed_knowledge {lay : ∀ kind, R.Layout kind}
   DirectCloseCoin.composed_extraction bound
     (fun _ hA => R.coinClose_knowledgeSound_trace sound ranged hsys hcap hq hstep hfl hfn hal
       han hfr had har haa hr hw hmid hA bound)
-    S fits hval hlt res claimOf I hI queries plays
+    S fits hval hlt res claimOf I hI queries runs
 
-/-- **The same with Akita's openings.** Under `OracleOpeningKnowledge` for the games
-`(S σ).game` and the event `CoinExtractionFails`, with the error `εAkita`, each prover with
-Akita's openings has the event with probability at most `queries · ε`, plus `coinError` at
-`n + coinCloseCalls rt bound` queries, plus `εAkita`. `akita` is a hypothesis on Akita, not
-proved here: its experiment with ideal openings declares the word under each root. -/
+/-- **The same with Akita's openings.** Under `OracleRestoreKnowledge` for the games
+`(S σ).withLog.game`, the legality `LogLegal` and the event `CoinExtractionFails`, with the
+error `εAkita`, each prover with Akita's openings has the event with probability at most
+`queries · ε`, plus `coinError` at `n + coinCloseCalls rt bound` queries, plus `εAkita`.
+
+`akita` is a hypothesis on Akita, not proved here. It asks that the experiment with ideal
+openings is a run with legal positions: each first message it names carries a list of queries
+it has asked, on which each accumulator's root is fixed (`RootFixed`). Whoever discharges
+`akita` must supply such an experiment. -/
 theorem coin_composed_knowledge_real {lay : ∀ kind, R.Layout kind}
     (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
     (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
@@ -430,16 +491,16 @@ theorem coin_composed_knowledge_real {lay : ∀ kind, R.Layout kind}
     (res : Y → Option (Option (R.CoinTranscript Ds E)))
     (claimOf : Y → R.DirectCloseIdealClaim Ds) (queries : ℕ)
     {Real : Type} (winsOf : Real → ℝ) (εAkita : ℝ)
-    (akita : OracleOpeningKnowledge (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) res
-      (fun σ => (S σ).game) winsOf (R.CoinExtractionFails lay C₀ ec bound res claimOf) n queries
-      εAkita)
+    (akita : OracleRestoreKnowledge (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) res
+      (fun σ => (S σ).withLog.game) (fun σ => (S σ).LogLegal) winsOf
+      (R.CoinExtractionFails lay C₀ ec bound res claimOf) n queries εAkita)
     (real : Real) :
     winsOf real ≤ queries * ε +
       coinError R.steps rt roots err bound (n + coinCloseCalls R.steps Ds rt bound) + εAkita := by
-  obtain ⟨I, hI, plays, simulated⟩ := akita real
+  obtain ⟨I, hI, runs, simulated⟩ := akita real
   exact simulated.trans (add_le_add_left
     (coin_composed_knowledge sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har haa hr
-      hw hmid hval hlt bound S fits res claimOf I hI queries plays) _)
+      hw hmid hval hlt bound S fits res claimOf I hI queries runs) _)
 
 end Knowledge
 

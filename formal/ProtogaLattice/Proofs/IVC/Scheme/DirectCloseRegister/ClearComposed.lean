@@ -5,17 +5,17 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinComposed
 
 Decision record: `paper/decisions/DR-045-direct-close-compression.md`, section 11.
 
-`CoinExtractionFails` asks `WordAnchored`: the declared word of each accumulator is the word
-under its root on the experiment's queries. A setup whose opening holds no hash accumulator has
-no declared word, so every transcript of its game is anchored, and the composed bound holds for
-the event without that conjunct.
+`CoinExtractionFails` has no condition on a declared word. For a setup with an accumulator
+the composed bound gets the word from a run with legal positions of the game with the list
+(`Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinComposed`). A setup whose opening holds no hash
+accumulator has no declared word, so every transcript of its game is anchored, and the composed
+bound holds for any run of the game without the list (`Plays`), with no legality.
 
 * `wordAnchored_of_absent`: a transcript with no hash accumulator is anchored.
 * `DirectCloseCoin.game_ends_absent`: **every transcript of the game of a setup with no hash
   accumulator holds none.**
-* `CoinClearExtractionFails`: the event `CoinExtractionFails` without `WordAnchored`.
-* `DirectCloseCoin.composed_extraction_clear`: **the composed bound for that event**, for a
-  setup with no hash accumulator on every permutation.
+* `DirectCloseCoin.composed_extraction_clear`: **the composed bound**, for a setup with no hash
+  accumulator on every permutation.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -31,11 +31,10 @@ open ProtogaLattice.RoK.PermQuery
 
 variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
   {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
-  {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
+  {rt cp ν lam l₂ sp tq ρ : ℕ} {R : X.VariantR K cp ν lam l₂ sp tq ρ}
   {Ds : CircuitKind → SpotDecider (ZMod q) cp} [Fact (NonSquare q r)] [NeZero N]
   [DecidableEq K] {E Y : Type}
 
-variable {R} in
 omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] in
 /-- **A transcript with no hash accumulator is anchored**: it declares no word. -/
 theorem wordAnchored_of_absent
@@ -44,31 +43,6 @@ theorem wordAnchored_of_absent
     WordAnchored tr T := fun kind a w c held => by
   rw [absent kind] at held
   cases held
-
-/-- **The game with drawn positions accepts and the ideal extractor fails, with no condition on
-a declared word**: `CoinExtractionFails` without `WordAnchored`. The result is an accepted
-transcript `T`, the ideal claim's first half is the clear claim of `T`'s two tables, its
-exported certificates number at most `bound kind`, verify on `σ` and open the export digests,
-and the extractor, on `tr` followed by the ideal verifier's calls at the drawn positions,
-returns neither the witnesses of a valid run from `z_0` to `z_n` nor a collision of a fixed
-sponge. An output with no valid certificates is outside it. -/
-def CoinClearExtractionFails (lay : ∀ kind, R.Layout kind)
-    (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
-    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
-    (bound : CircuitKind → ℕ) (res : Y → Option (Option (R.CoinTranscript Ds E)))
-    (claimOf : Y → R.DirectCloseIdealClaim Ds) (σ : Perm (Block (ZMod q) rt cp))
-    (tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp)) (y : Y) : Prop :=
-  ∃ T, res y = some (some T) ∧ (claimOf y).1 = T.close.claim ∧
-    (∀ p, T.close.claim.proof = some p →
-      (∀ kind, ((claimOf y).2 kind).length ≤ bound kind) ∧
-      (∀ kind, ∀ C ∈ (claimOf y).2 kind, R.Verified σ kind C) ∧
-      ∀ kind, chainDigest (R.expHash kind) (((claimOf y).2 kind).map R.stmt) =
-        p.running.2.exp.get kind) ∧
-    ¬ R.IdealValid (claimOf y).1.statement (R.directExtractionOf Ds lay C₀ ec
-      (tr ++ ((coinCheckM bound (claimOf y, T.coins.lists)).mapQuery Sum.inl).trace (answer σ))
-      (claimOf y))
-
-variable {R}
 
 namespace DirectCloseCoin
 
@@ -94,10 +68,10 @@ theorem game_ends_absent {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
   exact absent f
 
 open Classical in
-/-- **The composed bound for a setup with no hash accumulator, with no condition on a declared
-word.** For a setup `S σ` on each permutation whose opening holds no hash accumulator and whose
+/-- **The composed bound for a setup with no hash accumulator, with no condition on the
+run.** For a setup `S σ` on each permutation whose opening holds no hash accumulator and whose
 draws fit `ε`: an experiment of at most `n` permutation queries that is a run of the
-state-restoration experiment of `(S σ).game` has `CoinClearExtractionFails`, over the
+state-restoration experiment of `(S σ).game` has `CoinExtractionFails`, over the
 permutation and the coins, with probability at most `queries · ε + δ`, where `δ` is the bound
 of the ideal direct close at given positions at `n` queries. -/
 theorem composed_extraction_clear {lay : ∀ kind, R.Layout kind}
@@ -126,7 +100,7 @@ theorem composed_extraction_clear {lay : ∀ kind, R.Layout kind}
     (hI : I.QueryBound n) (queries : ℕ)
     (plays : ∀ σ, Plays (answer σ) res I (restore (S σ).game queries [])) :
     share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) I
-        (R.CoinClearExtractionFails lay C₀ ec bound res claimOf) ≤ queries * ε + δ := by
+        (R.CoinExtractionFails lay C₀ ec bound res claimOf) ≤ queries * ε + δ := by
   refine share_composed_restore (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) res I hI
     (fun σ => (S σ).game)
     (fun σ b => (∀ T, b = some T →

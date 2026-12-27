@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.SetupClears
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.ClearComposed
 import tests.V1R.TwoSlotRDirectCloseCoin
 import tests.V1R.TwoSlotRDirectCloseTransfer
 import tests.V1R.TwoSlotRDirectCloseTransferTen
@@ -36,8 +37,10 @@ The setup opens no path, so it is a setup on every function `O`, Poseidon2 among
   `O`, lossless encodings, and acceptance of a table that clears the register.
 * `V1RDirectCloseSetupSeeded`: the constructed setup at the deployed seeded instance on
   Poseidon2: its messages, its opening and the sizes that `V1RDirectCloseCoin` asks.
-* `V1RDirectCloseSetupComposed`, `V1RDirectCloseSetupComposedTen`: `V1RDirectCloseCoinComposed`
-  on the constructed setup, with 9 and 10 children.
+* `RDirectCloseClearComposedOn`, `V1RDirectCloseSetupComposed`,
+  `V1RDirectCloseSetupComposedTen`: the composed bound of `V1RDirectCloseCoinComposed` on the
+  constructed setup, with 9 and 10 children, for the event with no condition on a declared
+  word.
 * `V1RDirectCloseSetupDeployed`, `V1RDirectCloseSetupDeployedTen`: the deployed circuits under
   the open proposition and Akita's opening knowledge, with no setup among the hypotheses.
 
@@ -74,6 +77,8 @@ open Finset Equiv ProtogaLattice ProtogaLattice.Math ProtogaLattice.Protocols
   ProtogaLattice.Tests.TwoSlotRDirectCloseCompact
   ProtogaLattice.Tests.TwoSlotRDirectCloseCoin
   ProtogaLattice.Tests.TwoSlotRSharedLane ProtogaLattice.Tests.AccVerifierR
+  ProtogaLattice.Tests.TwoSlotRIdealTen
+open ProtogaLattice.RoK.PermQuery
 
 attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
 attribute [local instance high] neZero_64
@@ -455,6 +460,91 @@ theorem rRegisterSetup_accepts (s : RegisterShape)
   intro kind a w c h
   cases h
 
+/-- **The composed bound of the game with drawn positions and the ideal direct close on a setup
+with no hash accumulator**, for variant R `R` at its sizes and the layouts `L`, with 134
+positions a kind, on a setup `S σ` on every permutation `σ`. It is `RDirectCloseCoinComposedOn`
+with the event `CoinClearExtractionFails`: the event has no condition on a declared word,
+because a transcript with no hash accumulator declares none.
+
+Take an experiment `I` of at most `n ≤ 2^64` forward and backward queries to `σ` that on each
+`σ` is a run of the state-restoration experiment of `(S σ).game` with `queries` restorations,
+and a bound of at most `2^49` exported certificates a kind.
+
+* **Ideal openings.** The probability of `CoinClearExtractionFails`, over a uniform `σ` and the
+  verifier's coins, is at most `queries / 2^119 + rCoinError` at `n` queries plus the ideal
+  verifier's. The event: the experiment ends with an accepted transcript, the prover's exported
+  certificates for the transcript's clear claim are within the bound, verify on `σ` and open
+  the export digests, and the extractor returns neither a valid run from `z_0` to `z_n` nor a
+  collision of a fixed Poseidon2 sponge.
+* `rCoinError` there is below `2^−54`.
+* **Akita's openings.** Under `OracleOpeningKnowledge` for these games and that event with the
+  error `εAkita`, each prover has the event with probability at most
+  `queries / 2^119 + rCoinError + εAkita`.
+
+`εAkita` has no number, the register is on a uniform permutation, and the event is not a bound
+on accepting a false statement: an output with no valid certificates is outside it. -/
+def RDirectCloseClearComposedOn {children : ℕ} {hK : children + 1 < 2 ^ 32} {params : List ℕ}
+    {seed : List UInt8} {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)} {B : Block Q 4}
+    {T : V1Tags} {Ms : CircuitKind → SideGadget} {lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)}
+    {words : Slots (List ℕ)} (tags : List ℕ)
+    (L : ∀ kind, (rScheme children hK params seed circuits B T Ms lays words).Layout kind)
+    {Shown : Type} (S : ∀ σ : Perm (Block (ZMod Q) 12 4),
+      (rScheme children hK params seed circuits B T Ms lays words).DirectCloseCoin (rSpot tags)
+        Shown σ (Fq2 Q 2)) : Prop :=
+  let R := rScheme children hK params seed circuits B T Ms lays words
+  ∀ (Y : Type) (res : Y → Option (Option (R.CoinTranscript (rSpot tags) (Fq2 Q 2))))
+      (claimOf : Y → R.DirectCloseIdealClaim (rSpot tags)) (n queries : ℕ), n ≤ 2 ^ 64 →
+    ∀ bound : CircuitKind → ℕ, (∀ kind, bound kind ≤ 2 ^ 49) →
+      (∀ I : Interaction (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4) Y,
+        I.QueryBound n →
+        (∀ σ, Interaction.Plays (answer σ) res I (restore (S σ).game queries [])) →
+        Interaction.share (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) I
+            (R.CoinClearExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) ≤
+          queries * (1 / 2 ^ 119) +
+            ((rCoinError (bound .light) (bound .refresh)
+              (n + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ)) ∧
+      rCoinError (bound .light) (bound .refresh)
+        (n + rCoinCalls 134 (bound .light) (bound .refresh)) < 1 / 2 ^ 54 ∧
+      ∀ (Real : Type) (winsOf : Real → ℝ) (εAkita : ℝ),
+        OracleOpeningKnowledge (fun σ : Perm (Block (ZMod Q) 12 4) => answer σ) res
+            (fun σ => (S σ).game) winsOf
+            (R.CoinClearExtractionFails L rStepCode (rStepCorrector RField) bound res claimOf) n
+            queries εAkita →
+          ∀ real, winsOf real ≤ queries * (1 / 2 ^ 119) +
+            ((rCoinError (bound .light) (bound .refresh)
+              (n + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) + εAkita
+
+/-- **The composed bound on the constructed setup at every shape**, for layouts whose step
+circuits are sound and ranged with no condition on a certificate. -/
+theorem rDirectCloseClearComposed_of (L : ∀ kind, (𝐑).Layout kind)
+    (sound : ∀ kind, (𝐑).StepSound kind (L kind) fun _ _ => True)
+    (ranged : ∀ kind, (𝐑).StepRanged kind (L kind)) (s : RegisterShape) :
+    RDirectCloseClearComposedOn params L fun σ =>
+      rRegisterSetup children hK params seed circuits B T Ms lays words params s σ := by
+  intro Y res claimOf n queries hn bound hb
+  have hval : ∀ kind, Function.Injective ((𝐑).steps kind).val := fun _ => ZMod.val_injective Q
+  have hlt : ∀ kind x, ((𝐑).steps kind).val x < Fintype.card (ZMod Q) := fun _ x => by
+    rw [card_v1Field]
+    exact ZMod.val_lt x
+  have ideal (I : Interaction (PermQuery (Block (ZMod Q) 12 4)) (Block (ZMod Q) 12 4) Y)
+      (hI : I.QueryBound n)
+      (plays : ∀ σ, Interaction.Plays (answer σ) res I (restore
+        (rRegisterSetup children hK params seed circuits B T Ms lays words params s σ).game
+        queries [])) :=
+    DirectCloseCoin.composed_extraction_clear bound
+      (fun A hA => (rCoin_sound children hK params seed circuits B T Ms lays words params L
+        sound ranged A hA hn bound hb).1)
+      (fun σ => rRegisterSetup children hK params seed circuits B T Ms lays words params s σ)
+      (fun _ _ _ => rfl)
+      (fun σ => rRegisterSetup_fits children hK params seed circuits B T Ms lays words s σ)
+      hval hlt res claimOf I hI queries plays
+  have hcalls : rCoinCalls 134 (bound .light) (bound .refresh) ≤
+      rCoinCalls 134 (2 ^ 49) (2 ^ 49) := rCoinCalls_mono (hb .light) (hb .refresh)
+  refine ⟨ideal, lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh)
+    (Nat.add_le_add hn hcalls)) rCoinError_values.1, fun Real winsOf εAkita akita real => ?_⟩
+  obtain ⟨I, hI, plays, simulated⟩ := akita real
+  exact simulated.trans (add_le_add_left (ideal I hI plays) _)
+
 end Scheme
 
 /-- **The game with drawn positions on the constructed setup, with 9 children**, for a run
@@ -517,25 +607,26 @@ def V1RDirectCloseSetupComposedAt (params : List ℕ) (seed : List UInt8) (T : V
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
     (words : Slots (List ℕ)), 314309 + B.rows.length ≤ 2 ^ 26 →
     ∀ s : RegisterShape,
-      RDirectCloseCoinComposedOn params
+      RDirectCloseClearComposedOn params
         (rIdealLayout 9 nine_children params seed circuits B T lays words)
         fun σ => rRegisterSetup 9 nine_children params seed circuits B T
           (rIdealSides 9 params seed circuits B T) lays words params s σ
 
 theorem v1RDirectCloseSetupComposedAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
-    V1RDirectCloseSetupComposedAt params seed T := fun circuits B lays words fits s =>
-  v1RDirectCloseCoinComposedAt params seed T circuits B lays words fits (Slots ℕ)
-    (fun σ => rRegisterSetup 9 nine_children params seed circuits B T
-      (rIdealSides 9 params seed circuits B T) lays words params s σ)
-    (fun _ => by change 2 ≤ 150; norm_num)
-    (fun _ _ => by have := s.rounds; change 6 + 20 + s.index + 8 + 3 ≤ 300; omega)
-    (fun _ => by change 3 + 4 + 2 ≤ 300; norm_num)
+    V1RDirectCloseSetupComposedAt params seed T := fun circuits B lays words _ s =>
+  rDirectCloseClearComposed_of 9 nine_children params seed circuits B T _ lays words _
+    (fun kind => rIdealStep_sound 9 nine_children params seed circuits B T lays words
+      (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind)
+    (rIdealStep_ranged 9 nine_children params seed circuits B T lays words) s
 
-/-- **The composed bound on the constructed setup, with 9 children**: `V1RDirectCloseCoinComposed`
-with the setup `rRegisterSetup` on every permutation, at every shape. The experiment is over a
-uniform permutation and the coins, the step circuits are the ideal ones, and the setup holds no
-hash accumulator, so the event's accepted transcripts are of runs with none. It is not a
-statement on the fixed Poseidon2, and not a bound on accepting a false statement. -/
+/-- **The composed bound on the constructed setup, with 9 children**: the bound of
+`V1RDirectCloseCoinComposed` with the setup `rRegisterSetup` on every permutation, at every
+shape, for the event `CoinClearExtractionFails` (`RDirectCloseClearComposedOn`). The setup holds
+no hash accumulator, so every transcript of its game declares no word
+(`DirectCloseCoin.game_ends_absent`) and the event has no condition `WordAnchored`. The
+experiment is over a uniform permutation and the coins and the step circuits are the ideal
+ones. It is not a statement on the fixed Poseidon2, and not a bound on accepting a false
+statement. -/
 def V1RDirectCloseSetupComposed : Prop :=
   AtDeployed V1RDirectCloseSetupComposedAt
 
@@ -550,23 +641,22 @@ def V1RDirectCloseSetupComposedTenAt (params : List ℕ) (seed : List UInt8) (T 
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
     (words : Slots (List ℕ)), 332901 + B.rows.length ≤ 2 ^ 26 →
     ∀ s : RegisterShape,
-      RDirectCloseCoinComposedOn params
+      RDirectCloseClearComposedOn params
         (rIdealLayout 10 ten_children params seed circuits B T lays words)
         fun σ => rRegisterSetup 10 ten_children params seed circuits B T
           (rIdealSides 10 params seed circuits B T) lays words params s σ
 
 theorem v1RDirectCloseSetupComposedTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
-    V1RDirectCloseSetupComposedTenAt params seed T := fun circuits B lays words fits s =>
-  v1RDirectCloseCoinComposedTenAt params seed T circuits B lays words fits (Slots ℕ)
-    (fun σ => rRegisterSetup 10 ten_children params seed circuits B T
-      (rIdealSides 10 params seed circuits B T) lays words params s σ)
-    (fun _ => by change 2 ≤ 150; norm_num)
-    (fun _ _ => by have := s.rounds; change 6 + 20 + s.index + 8 + 3 ≤ 300; omega)
-    (fun _ => by change 3 + 4 + 2 ≤ 300; norm_num)
+    V1RDirectCloseSetupComposedTenAt params seed T := fun circuits B lays words _ s =>
+  rDirectCloseClearComposed_of 10 ten_children params seed circuits B T _ lays words _
+    (fun kind => rIdealStep_sound 10 ten_children params seed circuits B T lays words
+      (rIdeal_refresh_ten params seed circuits B T).2 (by norm_num) (by omega) kind)
+    (rIdealStep_ranged 10 ten_children params seed circuits B T lays words) s
 
-/-- **The composed bound on the constructed setup, with 10 children**:
+/-- **The composed bound on the constructed setup, with 10 children**: the bound of
 `V1RDirectCloseCoinComposedTen` with the setup `rRegisterSetup` on every permutation, at every
-shape, for a block whose rows from row 332,901 end within `2^26`. As
+shape, for the event `CoinClearExtractionFails` and a block whose rows from row 332,901 end
+within `2^26`. As
 `V1RDirectCloseSetupComposed`, it is an experiment over a uniform permutation and the coins for
 the ideal step circuits, and not a statement on the fixed Poseidon2. -/
 def V1RDirectCloseSetupComposedTen : Prop :=
@@ -703,6 +793,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseSetup
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetup
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetupTen
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetupSeeded
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.rDirectCloseClearComposed_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetupComposedAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetupComposed
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.v1RDirectCloseSetupDeployed

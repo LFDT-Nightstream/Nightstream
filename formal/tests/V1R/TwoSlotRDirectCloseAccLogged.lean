@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinLoggedComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinHonestWithin
 import ProtogaLattice.Proofs.Accumulation.Hash.SpotDecider.CommittedRoot
 import tests.V1R.TwoSlotRDirectCloseAccHonest
 import tests.Meta.AxiomAudit
@@ -21,6 +21,10 @@ member for every claim that the clear final verifier accepts: the honest prover'
 * `RDirectCloseAccLoggedHonest`, `V1RDirectCloseAccLoggedHonest`,
   `V1RDirectCloseAccLoggedHonestTen`: the same at the deployed words and tags, with 9 and 10
   children.
+* `rAccSetup_honest_run_within`, `RDirectCloseAccLoggedHonestWithin`,
+  `V1RDirectCloseAccLoggedHonestWithin`, `V1RDirectCloseAccLoggedHonestWithinTen`: **the
+  same with the number of restorations stated: 72**, the draws of the game on its longest
+  path.
 
 What is and is not stated of the accepted transcript. Its clear claim is the claim with the
 honest openings at the drawn elements, and it has the relaxed final predicate there. Nothing
@@ -90,28 +94,29 @@ noncomputable def rCommitQueries
           ((RoK.Code.cubeWord 25).symm (((𝐑).steps kind).step.code.encode held.2.msg) j)).trace
         (Duplex.poseidonZ Q)).map fun call => Sum.inl call.1
 
-/-- **The honest experiment past the first refresh is a run with legal positions, and the game
-accepts it with probability 1.** Take a claim that the clear final verifier accepts on
-Poseidon2 and that fits the shape (`AccClaimFits`), and an oracle `O'` that answers forward
-queries by Poseidon2. Some experiment asks the queries `rCommitQueries`, and is a run on `O'`
-of the state-restoration experiment of `(rAccSetup …).withLog.game` whose named positions are
-`LogLegal`. With probability 1 its result is an accepted transcript whose clear claim is
-`rRoutedCoinClaim` of the claim at the drawn elements and has the relaxed final predicate
-there. -/
-theorem rAccSetup_honest_run (s : AccShape) (claim : (𝐑).DirectCloseClaim (rSpot tags))
+/-- **The honest experiment past the first refresh is a run with legal positions and 72
+restorations, and the game accepts it with probability 1.** Take a claim that the clear final
+verifier accepts on Poseidon2 and that fits the shape (`AccClaimFits`), and an oracle `O'`
+that answers forward queries by Poseidon2. Some experiment asks the queries `rCommitQueries`,
+and is a run on `O'` of the state-restoration experiment of `(rAccSetup …).withLog.game` with
+72 restorations whose named positions are `LogLegal`. With probability 1 its result is an
+accepted transcript whose clear claim is `rRoutedCoinClaim` of the claim at the drawn elements
+and has the relaxed final predicate there. The 72 are the draws of the game on its longest
+path: 33 rounds of the shared sum-check, 29 of the main one, and ten challenges. -/
+theorem rAccSetup_honest_run_within (s : AccShape) (claim : (𝐑).DirectCloseClaim (rSpot tags))
     {p : DirectCloseProof (𝐑).types (𝐑).shape (SpotOpenings (𝐑).steps (rSpot tags))}
     (proof : claim.proof = some p)
     (accepts : (𝐑).DirectCloseAccepts (rSpot tags) (Duplex.poseidonZ Q) claim)
     (fits : AccClaimFits 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos 64 s.hosted claim)
     (O' : PermQuery (RoK.Block (ZMod Q) 12 4) → RoK.Block (ZMod Q) 12 4)
     (forward : ∀ x, O' (Sum.inl x) = Duplex.poseidonZ Q x) :
-    ∃ (queries : ℕ) (I : Interaction (PermQuery (RoK.Block (ZMod Q) 12 4))
+    ∃ I : Interaction (PermQuery (RoK.Block (ZMod Q) 12 4))
         (RoK.Block (ZMod Q) 12 4)
-        (Option (Option ((𝐑).CoinTranscript (rSpot tags) (Fq2 Q 2))))),
+        (Option (Option ((𝐑).CoinTranscript (rSpot tags) (Fq2 Q 2)))),
       Interaction.Restores O' id
           (rAccSetup children hK params seed circuits B T Ms lays words tags s).withLog.game
           (rAccSetup children hK params seed circuits B T Ms lays words tags s).LogLegal []
-          queries [] I ∧
+          72 [] I ∧
         I.QueryBound
           (rCommitQueries children hK params seed circuits B T Ms lays words tags
             p.close).length ∧
@@ -133,8 +138,9 @@ theorem rAccSetup_honest_run (s : AccShape) (claim : (𝐑).DirectCloseClaim (rS
     (by norm_num) (by norm_num)
     (rSharedTerms children hK params seed T circuits B Ms lays words) (Ds := rSpot tags)
     (hq := rSpot_queries tags) claim proof accepts fits
-  refine (rAccSetup children hK params seed circuits B T Ms lays words tags s).honest_run
-    (rAccSetup_lossless children hK params seed circuits B T Ms lays words tags s) O'
+  refine (rAccSetup children hK params seed circuits B T Ms lays words tags s).honest_run_within
+    (rAccSetup_lossless children hK params seed circuits B T Ms lays words tags s)
+    (rounds := 33) (fun _ => le_rfl) O'
     (rCommitQueries children hK params seed circuits B T Ms lays words tags p.close)
     (claim.steps, claim.z0, claim.zn,
       accEntries 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos (algebraMap (ZMod Q) RField 2) p.close,
@@ -168,6 +174,39 @@ theorem rAccSetup_honest_run (s : AccShape) (claim : (𝐑).DirectCloseClaim (rS
       (each batch).2.2.symm ▸ coinClaim_relaxed 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos
         (rCompiled_accLeaves _ _) (fun _ => rfl) _ claim accepts
         (fun p' held => (fits p' held).2.2) x.lists⟩⟩
+
+/-- **The honest experiment past the first refresh is a run with legal positions, and the game
+accepts it with probability 1.** Take a claim that the clear final verifier accepts on
+Poseidon2 and that fits the shape (`AccClaimFits`), and an oracle `O'` that answers forward
+queries by Poseidon2. Some experiment asks the queries `rCommitQueries`, and is a run on `O'`
+of the state-restoration experiment of `(rAccSetup …).withLog.game` whose named positions are
+`LogLegal`. With probability 1 its result is an accepted transcript whose clear claim is
+`rRoutedCoinClaim` of the claim at the drawn elements and has the relaxed final predicate
+there. -/
+theorem rAccSetup_honest_run (s : AccShape) (claim : (𝐑).DirectCloseClaim (rSpot tags))
+    {p : DirectCloseProof (𝐑).types (𝐑).shape (SpotOpenings (𝐑).steps (rSpot tags))}
+    (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts (rSpot tags) (Duplex.poseidonZ Q) claim)
+    (fits : AccClaimFits 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos 64 s.hosted claim)
+    (O' : PermQuery (RoK.Block (ZMod Q) 12 4) → RoK.Block (ZMod Q) 12 4)
+    (forward : ∀ x, O' (Sum.inl x) = Duplex.poseidonZ Q x) :
+    ∃ (queries : ℕ) (I : Interaction (PermQuery (RoK.Block (ZMod Q) 12 4))
+        (RoK.Block (ZMod Q) 12 4)
+        (Option (Option ((𝐑).CoinTranscript (rSpot tags) (Fq2 Q 2))))),
+      Interaction.Restores O' id
+          (rAccSetup children hK params seed circuits B T Ms lays words tags s).withLog.game
+          (rAccSetup children hK params seed circuits B T Ms lays words tags s).LogLegal []
+          queries [] I ∧
+        I.QueryBound
+          (rCommitQueries children hK params seed circuits B T Ms lays words tags
+            p.close).length ∧
+        Interaction.prob O' I (fun _ res => ∃ b, res = some b ∧ ∃ t, b = some t ∧
+          t.close.claim = rRoutedCoinClaim children hK params seed circuits B T Ms lays words
+            tags t.coins.lists claim ∧
+          (𝐑).DirectCloseRelaxed (rSpot tags) (Duplex.poseidonZ Q) t.coins.lists
+            t.close.claim) = 1 :=
+  ⟨72, rAccSetup_honest_run_within children hK params seed circuits B T Ms lays words tags s
+    claim proof accepts fits O' forward⟩
 
 /-- **The honest experiment past the first refresh is a run with legal positions that the game
 accepts**, at `children` children. At a parameter list, a seed and five tags, take any
@@ -234,6 +273,60 @@ theorem rDirectCloseAccLoggedHonest_of (T : V1Tags) :
   exact rAccSetup_honest_run children hK params seed circuits B T Ms lays words params s claim
     proof accepts fits O' forward
 
+/-- **The honest experiment past the first refresh is a run with legal positions and 72
+restorations that the game accepts**, at `children` children: `RDirectCloseAccLoggedHonest`
+with the number of restorations stated. The premises are those of `RDirectCloseAccLoggedHonest`:
+a clear claim that `DirectCloseAccepts` accepts on Poseidon2, whose final proof holds an
+accumulator of a hosted kind alone, each with root the commitment on Poseidon2 to the codeword
+of its opening's message, and an oracle that answers forward queries by Poseidon2.
+
+The experiment asks as many queries as recomputing the accumulators' commitments calls the
+permutation, and restores the game 72 times: once for each draw on the game's longest path,
+which has 33 rounds of the shared sum-check, 29 of the main one, and ten challenges. So the
+composed bound's count `restorations / 2^119` is `72 / 2^119` at the honest run. -/
+def RDirectCloseAccLoggedHonestWithin (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ)
+    (seed : List UInt8) (T : V1Tags) : Prop :=
+  ∀ (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+    (words : Slots (List ℕ)) (s : AccShape),
+    let R := rScheme children hK params seed circuits B T Ms lays words
+    let S := rAccSetup children hK params seed circuits B T Ms lays words params s
+    ∀ (claim : R.DirectCloseClaim (rSpot params))
+      (p : DirectCloseProof R.types R.shape (SpotOpenings R.steps (rSpot params))),
+      claim.proof = some p → R.DirectCloseAccepts (rSpot params) (Duplex.poseidonZ Q) claim →
+      (∀ kind, ¬kindIndex kind < s.hosted → p.close.acc kind = none) →
+      (∀ kind inst opening, p.close.acc kind = some (inst, opening) →
+        inst.root = treeCommit (R.steps kind).acc (Duplex.poseidonZ Q) (R.steps kind).accHeight
+          (R.steps kind).coords ((R.steps kind).step.code.encode opening.msg)) →
+      ∀ O' : PermQuery (RoK.Block (ZMod Q) 12 4) → RoK.Block (ZMod Q) 12 4,
+        (∀ x, O' (Sum.inl x) = Duplex.poseidonZ Q x) →
+        ∃ I : Interaction (PermQuery (RoK.Block (ZMod Q) 12 4))
+            (RoK.Block (ZMod Q) 12 4)
+            (Option (Option (R.CoinTranscript (rSpot params) (Fq2 Q 2)))),
+          Interaction.Restores O' id S.withLog.game S.LogLegal [] 72 [] I ∧
+            I.QueryBound
+              (rCommitQueries children hK params seed circuits B T Ms lays words params
+                p.close).length ∧
+            Interaction.prob O' I (fun _ res => ∃ b, res = some b ∧ ∃ t, b = some t ∧
+              t.close.claim = rRoutedCoinClaim children hK params seed circuits B T Ms lays
+                words params t.coins.lists claim ∧
+              R.DirectCloseRelaxed (rSpot params) (Duplex.poseidonZ Q) t.coins.lists
+                t.close.claim) = 1
+
+theorem rDirectCloseAccLoggedHonestWithin_of (T : V1Tags) :
+    RDirectCloseAccLoggedHonestWithin children hK params seed T := by
+  intro circuits B Ms lays words s R S claim p proof accepts hosted rooted O' forward
+  have held : ∀ p', claim.proof = some p' → p' = p := fun _ eq =>
+    Option.some.inj (eq.symm.trans proof)
+  have fits : AccClaimFits (rFolds children hK params seed circuits B) Ms lays words
+      (rVerifierStep T) (rSystems children hK params seed circuits B T Ms lays words)
+      Nat.one_pos 64 s.hosted claim := fun p' eq => by
+    obtain rfl := held p' eq
+    exact ⟨((R.directCloseAccepts_iff (Duplex.poseidonZ Q) claim).mp accepts).2 _ eq |>.2,
+      hosted, rooted⟩
+  exact rAccSetup_honest_run_within children hK params seed circuits B T Ms lays words params s claim
+    proof accepts fits O' forward
+
 end Scheme
 
 /-- **The honest experiment past the first refresh is a run with legal positions that the game
@@ -252,6 +345,22 @@ def V1RDirectCloseAccLoggedHonestTen : Prop :=
 theorem v1RDirectCloseAccLoggedHonestTen : V1RDirectCloseAccLoggedHonestTen := fun _ _ =>
   rDirectCloseAccLoggedHonest_of 10 ten_children _ _ _
 
+/-- **The honest experiment past the first refresh is a run with legal positions and 72
+restorations that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonestWithin` at
+the deployed words and tags. -/
+def V1RDirectCloseAccLoggedHonestWithin : Prop :=
+  AtDeployed (RDirectCloseAccLoggedHonestWithin 9 nine_children)
+
+theorem v1RDirectCloseAccLoggedHonestWithin : V1RDirectCloseAccLoggedHonestWithin := fun _ _ =>
+  rDirectCloseAccLoggedHonestWithin_of 9 nine_children _ _ _
+
+/-- **The same with 10 children.** -/
+def V1RDirectCloseAccLoggedHonestWithinTen : Prop :=
+  AtDeployed (RDirectCloseAccLoggedHonestWithin 10 ten_children)
+
+theorem v1RDirectCloseAccLoggedHonestWithinTen : V1RDirectCloseAccLoggedHonestWithinTen :=
+  fun _ _ => rDirectCloseAccLoggedHonestWithin_of 10 ten_children _ _ _
+
 end ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged.rAccSetup_honest_run
@@ -268,3 +377,16 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.rootFixed_commit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.withLog_lossless
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.honest_run
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged.rAccSetup_honest_run_within
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged.rDirectCloseAccLoggedHonestWithin_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged.v1RDirectCloseAccLoggedHonestWithin
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccLogged.v1RDirectCloseAccLoggedHonestWithinTen
+#audit_axioms ProtogaLattice.Compression.Game.DrawsLe.mono
+#audit_axioms ProtogaLattice.Compression.Game.DrawsLe.bind
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.exists_restores_within
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.exists_honest_run_within
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.codedSumcheck_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.compactMainGame_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.sharedGame_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.afterFirst_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.honest_run_within

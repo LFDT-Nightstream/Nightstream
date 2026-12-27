@@ -36,6 +36,13 @@ of the statement reads the queries of the lift.
   of any prover.**
 * `DirectCloseCoin.every_prover_at`, `DirectCloseCoin.every_run_at`: **what it says of the
   prover**, for a prover with positions and for any run of `restore` on the permutation.
+* `NoValidRun`, `CoinCollisionExtracted`, `DirectCloseCoin.every_prover_at_output`,
+  `DirectCloseCoin.every_prover_at_no_run`: **the prover's own event at a statement with no
+  valid run**: accepted with valid certificates for such a claim with probability at most the
+  game's error, plus the probability of `AnchoredExtractionFails` for the lift, plus the
+  probability that the lift's extractor returns a collision of a fixed sponge.
+  `DirectCloseCoin.every_prover_at_invalid` drops the last term for a claim for which no
+  extraction at all is valid, a condition that no claim has at a sponge with a collision.
 * `DirectCloseCoin.restores_le_add_on`, `DirectCloseCoin.extraction_at_on`: the game half for
   a setup's data whose register binds on another function (`DirectCloseCoin.BindsOn`).
 * `DirectCloseCoin.composed_extraction_every`, `DirectCloseCoin.composed_certified_every`,
@@ -102,7 +109,43 @@ def CoinExtracted (lay : ∀ kind, R.Layout kind)
       (tr ++ ((coinCheckM bound (claimOf y, T.coins.lists)).mapQuery Sum.inl).trace (answer σ))
       (claimOf y))
 
+/-- **The claim has no valid run**: no list of witnesses of the claim's length is a valid run
+from `z_0` that ends in `z_n`. -/
+def NoValidRun {P : Type} (c : Claim R.types P) : Prop :=
+  ∀ ws : List R.types.Witness, ¬ (ws.length = c.steps ∧ R.scheme.ValidRun c.z0 ws ∧
+    ws.foldl R.scheme.step c.z0 = c.zn)
+
+/-- **The game accepts and the extractor returns a collision of a fixed sponge**, on the
+permutation `σ`, the queries `tr` and the output `y`: the result is an accepted transcript,
+and the extractor, on `tr` followed by the ideal verifier's calls at the drawn positions,
+returns two different inputs with one hash (`IsCollision`). -/
+def CoinCollisionExtracted (lay : ∀ kind, R.Layout kind)
+    (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K))
+    (bound : CircuitKind → ℕ) (res : Y → Option (Option (R.CoinTranscript Ds E)))
+    (claimOf : Y → R.DirectCloseIdealClaim Ds) (σ : Perm (Block (ZMod q) rt cp))
+    (tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp)) (y : Y) : Prop :=
+  ∃ T, res y = some (some T) ∧ R.IsCollision (R.directExtractionOf Ds lay C₀ ec
+    (tr ++ ((coinCheckM bound (claimOf y, T.coins.lists)).mapQuery Sum.inl).trace (answer σ))
+    (claimOf y))
+
 variable {R Ds}
+
+/-- An extraction that succeeds for a claim with no valid run is a collision of a fixed
+sponge. -/
+theorem CoinExtracted.collision {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    {bound : CircuitKind → ℕ} {res : Y → Option (Option (R.CoinTranscript Ds E))}
+    {claimOf : Y → R.DirectCloseIdealClaim Ds} {σ : Perm (Block (ZMod q) rt cp)}
+    {tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp)} {y : Y}
+    (extracted : R.CoinExtracted Ds lay C₀ ec bound res claimOf σ tr y)
+    (none : R.NoValidRun (claimOf y).1.statement) :
+    R.CoinCollisionExtracted Ds lay C₀ ec bound res claimOf σ tr y := by
+  obtain ⟨T, result, -, -, valid⟩ := extracted
+  refine ⟨T, result, ((R.idealValid_iff _ _).mp valid).resolve_left ?_⟩
+  rintro ⟨ws, -, run⟩
+  exact none ws run
 
 /-- **Accepted with valid certificates: the extractor fails or it succeeds.** -/
 theorem coinCertified_iff {lay : ∀ kind, R.Layout kind}
@@ -263,6 +306,120 @@ theorem every_prover_at {α : Type} {lay : ∀ kind, R.Layout kind}
     ((Interaction.prob_mono _ _ fun _ _ certified => coinCertified_iff.mp certified).trans
       ((Interaction.prob_or_le _ _ _ _).trans (add_le_add_left
         (lifted_extraction_at bound S S.binds fits hval hlt har hary claimOf rounds) _)))
+
+/-- **Every prover on one permutation, on the outputs with a property.** As
+`every_prover_at`, for any property `P` of the prover's output: the probability that the game
+accepts the prover with valid certificates and the output has `P` is at most `n · ε`, plus the
+probability of `AnchoredExtractionFails` for its lift, plus the probability that the extractor
+succeeds on the lift's queries and the output has `P`. -/
+theorem every_prover_at_output {α : Type} {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (claimOf : α → R.DirectCloseIdealClaim Ds) (P : α → Prop)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {n : ℕ} (rounds : prover.Rounds n) :
+    prob (answer σ) (prover.erase [])
+        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧ P y.1) ≤
+      n * ε +
+        prob (answer σ) ((S.lift prover).erase [])
+          (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
+        prob (answer σ) ((S.lift prover).erase [])
+          (fun tr y => R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ tr y ∧
+            P y.1) := by
+  have lifted := S.lift_le (answer σ) (fun a close _ => ((claimOf a).1 = close.claim ∧
+    ∀ p, close.claim.proof = some p →
+      (∀ kind, ((claimOf a).2 kind).length ≤ bound kind) ∧
+      (∀ kind, ∀ C ∈ (claimOf a).2 kind, R.Verified σ kind C) ∧
+      ∀ kind, chainDigest (R.expHash kind) (((claimOf a).2 kind).map R.stmt) =
+        p.running.2.exp.get kind) ∧ P a) prover
+  refine le_trans (Interaction.prob_mono _ _ ?_) (lifted.trans ?_)
+  · rintro _ y ⟨⟨T, result, claim, certs⟩, holds⟩
+    exact ⟨T, result, ⟨claim, certs⟩, holds⟩
+  · refine ((Interaction.prob_mono _ _ ?_).trans (Interaction.prob_or_le _ _ _ _)).trans
+      (add_le_add_left
+        (lifted_extraction_at bound S S.binds fits hval hlt har hary claimOf rounds) _)
+    rintro tr y ⟨T, result, ⟨claim, certs⟩, holds⟩
+    have certified : R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y :=
+      ⟨T, result, claim, certs⟩
+    rcases (coinCertified_iff (lay := lay) (C₀ := C₀) (ec := ec) (tr := tr)).mp
+      certified with fails | extracted
+    · exact Or.inl fails
+    · exact Or.inr ⟨extracted, holds⟩
+
+/-- **Every prover on one permutation, at a statement with no valid run.** Let `S` be a setup
+on the permutation `σ` whose draws fit `ε`, and take any state-restoration prover of `S.game`
+with `n` restorations. The probability that the game accepts it with valid certificates for a
+claim that has no valid run (`NoValidRun`) is at most `n · ε`, plus the probability of
+`AnchoredExtractionFails` for its lift, plus the probability that the extractor returns a
+collision of a fixed sponge on the lift's queries (`CoinCollisionExtracted`).
+
+The event on the left is the prover's own and reads no query. Nothing here bounds the two
+terms of the lift. -/
+theorem every_prover_at_no_run {α : Type} {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {n : ℕ} (rounds : prover.Rounds n) :
+    prob (answer σ) (prover.erase [])
+        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧
+          R.NoValidRun (claimOf y.1).1.statement) ≤
+      n * ε +
+        prob (answer σ) ((S.lift prover).erase [])
+          (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
+        prob (answer σ) ((S.lift prover).erase [])
+          (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
+  (every_prover_at_output bound S fits hval hlt har hary claimOf
+    (fun a => R.NoValidRun (claimOf a).1.statement) rounds).trans
+    (add_le_add_right (Interaction.prob_mono _ _ fun _ _ both => both.1.collision both.2) _)
+
+/-- **Every prover on one permutation, at a statement for which no extraction is valid.** The
+probability that the game accepts the prover with valid certificates for a claim for which
+nothing is `IdealValid` is at most `n · ε` plus the probability of `AnchoredExtractionFails`
+for its lift.
+
+The condition on the claim asks for no valid run and for no collision of a fixed sponge at
+all. A sponge with more inputs than outputs has a collision, so at such a sponge no claim has
+the condition: `every_prover_at_no_run` is the statement about a claim with no valid run. -/
+theorem every_prover_at_invalid {α : Type} {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {n : ℕ} (rounds : prover.Rounds n) :
+    prob (answer σ) (prover.erase [])
+        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧
+          ∀ e, ¬ R.IdealValid (claimOf y.1).1.statement e) ≤
+      n * ε +
+        prob (answer σ) ((S.lift prover).erase [])
+          (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
+  have bounded := every_prover_at_output (lay := lay) (C₀ := C₀) (ec := ec) bound S fits hval
+    hlt har hary claimOf (fun a => ∀ e, ¬ R.IdealValid (claimOf a).1.statement e) rounds
+  have never : prob (answer σ) ((S.lift prover).erase [])
+      (fun tr y => R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ tr y ∧
+        ∀ e, ¬ R.IdealValid (claimOf y.1).1.statement e) ≤ 0 :=
+    le_of_eq (Interaction.prob_eq_zero _ _ fun _ _ both => by
+      obtain ⟨⟨T, -, -, -, valid⟩, invalid⟩ := both
+      exact invalid _ valid)
+  linarith
 
 /-- **Every run of the state-restoration experiment on one permutation.** Let `S` be a setup
 on the permutation `σ` whose draws fit `ε`, and let the experiment `I`, of at most `m`

@@ -17,7 +17,8 @@ challenges in `F_q[u]/(u^2 − 2)` and the spot-check deciders `rSpot` of 134 po
   children**, for the deployed and for the ideal step circuits and on every permutation.
 * `V1RDirectCloseCompression`, `V1RDirectCloseCompressionTen`: at the deployed instance with 9
   and with 10 children.
-* `V1RDirectCloseCompressionDeployed`: **the deployed circuits under the two named hypotheses**:
+* `V1RDirectCloseCompressionDeployed`: **the deployed circuits under two named hypotheses and a setup that is
+  not constructed**:
   the open proposition of the direct close and Akita's opening knowledge for this game.
 -/
 
@@ -184,7 +185,9 @@ theorem v1RDirectCloseCompressionTen : V1RDirectCloseCompressionTen := fun _ _ =
 
 open ProtogaLattice.Claims ProtogaLattice.Exec.IVC.AdaptiveFoldGame in
 /-- **The deployed step circuits with the compressed direct close, under two named hypotheses
-and no other.** At the deployed v1 instance with nine children, a block that fits from row
+and a setup that is not constructed.** The second conclusion is for a setup `S` of the game,
+whose field `binds` no theorem proves at the deployed layout, so the setup is a third
+hypothesis. At the deployed v1 instance with nine children, a block that fits from row
 1,374,051, an encoding of clear claims, a bound on the steps, two machine profiles and an error
 `εTransfer`, assume
 
@@ -207,7 +210,9 @@ Then
 The two conclusions are about two experiments, and no theorem joins them in one inequality: the
 first is over a sampled seed and two machines' tapes, and the second is over the game's coins at
 a fixed seed. `εTransfer`, `queries / 2^119` and `εAkita` stay three terms. Neither hypothesis
-is proved for an error below one. -/
+is proved for an error below one, and no setup `S` is constructed. The game is the one whose
+positions are the sponge's over the whole message; `V1RDirectCloseCoin` of
+`tests/V1R/TwoSlotRDirectCloseCoin.lean` is the game with drawn positions. -/
 def V1RDirectCloseCompressionDeployed : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))

@@ -9,6 +9,14 @@ Decision record: `paper/decisions/DR-045-direct-close-compression.md`, section 9
 shows the same five parts of the same two tables, so the reduction to the clear final verifier
 `DirectCloseAccepts` is `directCloseAccepts_of_checks` unchanged.
 
+**The opened positions here are the sponge's over the accumulator's whole message**
+(`CompactView.of`, through `spotPlaces`). A verifier that holds a commitment and not the
+message cannot compute them. `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin` has the game in which
+the verifier draws the positions as coins after the first message, with the relaxed predicate
+`DirectCloseRelaxed` as its conclusion, and `DirectCloseCoin.toCompact` gives a setup of this
+game from a setup of that one. This game is that of a verifier that is given the sponge's
+positions.
+
 What changes in the messages:
 
 * **One sum-check before the main one.** All lanes are one batch, and both kinds'
@@ -60,7 +68,9 @@ structure AccShown (K : Type) (m ν : ℕ) where
 
 /-- **What the verifier of the compact game reads**: the statement, the shown part of each
 accumulator's instance, the values `shown` that the prover sends in the clear, the opened
-positions and the two challenges. It holds no cell of either table. -/
+positions and the two challenges. It has no field for a cell of a table. In `CompactView.of`
+the positions are `spotPlaces`, a function of the accumulator's whole message; in
+`CompactView.at` of `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin` they are given. -/
 structure CompactView (Shown E : Type) where
   steps : ℕ
   z0 : R.types.State

@@ -69,10 +69,13 @@ variable {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
   {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
   {roots : Finset (Fin cp → ZMod q)} {Y : Type}
 
-/-- DR-045, section 5 and limitation 4: the game and the ideal direct close in one experiment,
+/-- DR-045, section 5 and limitation 2: the game and the ideal direct close in one experiment,
 over the permutation and the coins. The experiment `I` is a tree of the verifier's coins and
-of forward and backward queries to the permutation, at most `n` on a path, the prover's and
-the game's verifier's together. On every permutation `σ` it is a run of the state-restoration
+of forward and backward queries to the permutation, at most `n` on a path. The queries are the
+experiment's: `Interaction.Plays` counts no query as a move of the game, and the game's
+verifier asks none. The setup on every `σ` is an idealised register, and the event covers
+provers whose output carries certificates that verify; it is not the event that the game
+accepts a false statement. On every permutation `σ` it is a run of the state-restoration
 experiment of `(S σ).game` with `queries` restorations (`Interaction.Plays`). The probability,
 over a uniform `σ` and the coins, of `ExtractionFails` is at most `queries · ε` plus
 `directError` at `n + directCalls rt bound` queries: the experiment ends with an accepted
@@ -125,7 +128,7 @@ section Experiment
 variable {T F α : Type}
 
 open Classical in
-/-- DR-045, limitation 4: the coins of an experiment with an oracle can be fixed. For oracles
+/-- DR-045, limitation 2: the coins of an experiment with an oracle can be fixed. For oracles
 `ans ω` and an event `Wins ω` of the queries and the result, an experiment of at most `n`
 queries wins, summed over the oracles with the coins' probability, on at most as many oracles
 as some computation that flips no coin and asks at most `n` queries. So each bound of the

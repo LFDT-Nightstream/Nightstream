@@ -10,9 +10,28 @@ Decision records: `paper/decisions/DR-044-direct-close.md`,
 `DirectCloseCompression.sound` bounds a strategy on one permutation. A strategy reads the game,
 which is a function of the permutation, and counts no query.
 `directClose_knowledgeSound_trace` bounds a computation that flips no coin over the
-permutations. Here they are one experiment, `Compression.Game.Interaction`: the prover and the
-game's verifier ask the permutation by counted queries, the verifier draws its coins, and the
-probability is over the permutation and the coins (`Interaction.share`).
+permutations. Here they are one experiment, `Compression.Game.Interaction`: a tree of counted
+queries to the permutation and of the verifier's draws, and the probability is over the
+permutation and the coins (`Interaction.share`).
+
+What the hypotheses enforce. `Interaction.QueryBound` counts the `query` nodes of the
+experiment. `Interaction.Plays` relates the experiment to the game on each permutation: a draw
+of the experiment is a draw of the game, a query of the experiment is no move of the game, and
+at a prover's move some message continues. So the counted queries are the experiment's, which
+are the prover's. The game's verifier asks none: its game is a function of the permutation,
+and in this game its opened positions are the sponge's over the whole message at no counted
+query. The ideal final verifier's calls are added in the bound (`directCalls`).
+
+Scope of the event. `ExtractionFails` requires that the prover's output carries certificates
+that verify. The bound is one on provers whose output carries valid certificates and from
+which no run is extracted. It is not a bound on the probability that the game accepts a false
+statement.
+
+The register is idealised. The theorems take a setup `S σ` for every permutation `σ`, and the
+setup's field `binds` on a uniform `σ` asks for a register whose lanes check Merkle openings
+on `σ`, which needs gates that query the oracle. The deployed register is on the fixed
+permutation Poseidon2, where no such theorem applies and the statement is the open
+proposition `OpenSecurity.two_slot_direct_close_transfer`.
 
 Use `composed_knowledge` for the bound with every hypothesis of the ideal theorem,
 `DirectCloseCompression.composed_extraction` for the game of a setup with the ideal bound as a
@@ -130,10 +149,11 @@ variable [Field E] [Fintype E] [DecidableEq E] [Algebra E K]
 
 open Classical in
 /-- **The composed bound for the compression game of the direct close.** For a setup `S σ` on
-each permutation whose draws fit `ε`: an experiment of at most `n` permutation queries, the
-prover's and the game's verifier's together, that is a run of the state-restoration experiment
-of `(S σ).game` has `ExtractionFails`, over the permutation and the coins, with probability at
-most `queries · ε + δ`, where `δ` is the ideal direct close's bound at `n` queries. -/
+each permutation whose draws fit `ε`: an experiment of at most `n` permutation queries that
+is a run of the state-restoration experiment of `(S σ).game` has `ExtractionFails`, over the
+permutation and the coins, with probability at most `queries · ε + δ`, where `δ` is the ideal
+direct close's bound at `n` queries. The `n` queries are the experiment's: `Plays` counts no
+query as a move of the game, and the game's verifier asks none. -/
 theorem composed_extraction {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}

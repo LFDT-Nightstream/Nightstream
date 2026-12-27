@@ -32,10 +32,12 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 open Classical in
 /-- **The composed bound for the compact compression game of the direct close.** For a setup
 `S σ` of the compact game on each permutation whose draws fit `ε`: an experiment of at most `n`
-permutation queries, the prover's and the game's verifier's together, that is a run of the
-state-restoration experiment of `(S σ).game` has `ExtractionFails`, over the permutation and
-the coins, with probability at most `queries · ε + δ`, where `δ` is the ideal direct close's
-bound at `n` queries. -/
+permutation queries that is a run of the state-restoration experiment of `(S σ).game` has
+`ExtractionFails`, over the permutation and the coins, with probability at most
+`queries · ε + δ`, where `δ` is the ideal direct close's bound at `n` queries. The `n` queries
+are the experiment's: `Plays` counts no query as a move of the game, and the game's verifier
+asks none. The setup on every `σ` is an idealised register, and the event covers provers whose
+output carries certificates that verify (`Proofs.IVC.Scheme.TwoSlotRDirectCloseComposed`). -/
 theorem composed_extraction {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}

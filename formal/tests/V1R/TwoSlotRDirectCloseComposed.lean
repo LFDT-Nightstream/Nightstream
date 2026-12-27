@@ -51,9 +51,9 @@ local notation "Q" => Params.v1Modulus
 
 Take a setup `S σ` of the compression game on every permutation `σ` of the certificates and the
 deciders, with sizes of at most 300. Take an experiment `I` of at most `n ≤ 2^64` forward and
-backward queries to `σ`, the prover's and the game's verifier's together, that on each `σ` is a
-run of the state-restoration experiment of `(S σ).game` with `queries` restorations, and a
-bound of at most `2^49` exported certificates a kind.
+backward queries to `σ`, the experiment's own, of which the game's verifier asks none, that on
+each `σ` is a run of the state-restoration experiment of `(S σ).game` with `queries`
+restorations, and a bound of at most `2^49` exported certificates a kind.
 
 * **Ideal openings.** The probability, over a uniform `σ` and the verifier's coins, that the
   experiment ends with an accepted transcript, the prover's exported certificates for the
@@ -158,8 +158,10 @@ experiment's queries, and `εAkita` is the opening's.
 
 Scope. The step circuits are the ideal ones, whose refresh circuit exports a certificate's
 statement and checks none: the extractor is the ideal scheme's. The event names the exported
-certificates, which the game does not bind. The experiment's queries count the game's
-verifier's. -/
+certificates, which the game does not bind. The experiment's queries are the prover's:
+`Interaction.Plays` counts no query as a move of the game. The setup on every `σ` is an
+idealised register; the deployed register is on Poseidon2, where the statement is the open
+proposition `OpenSecurity.two_slot_direct_close_transfer`. -/
 def V1RDirectCloseComposed : Prop :=
   AtDeployed V1RDirectCloseComposedAt
 

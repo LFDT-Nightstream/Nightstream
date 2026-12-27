@@ -34,8 +34,8 @@ another word is outside the event. The event is not a bound on accepting a false
 
 The register is idealised. The theorems take a setup for every permutation, and a setup's
 `binds` gives openings of a tree on that permutation. No setup is constructed. The deployed
-register is on the fixed Poseidon2 permutation, where the statement is the open proposition of
-DR-045, limitation 1.
+register is on the fixed Poseidon2 permutation, where the statement is the open proposition
+`OpenSecurity.two_slot_direct_close_transfer`.
 
 The queries that `Plays` and `Interaction.QueryBound` count are those of the experiment `I`.
 The game's verifier asks none: its draws are coins and its checks are the setup's fields. The

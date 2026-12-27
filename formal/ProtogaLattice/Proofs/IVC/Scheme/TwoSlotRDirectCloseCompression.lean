@@ -11,6 +11,14 @@ import ProtogaLattice.Proofs.Compression.Game.OpeningKnowledge
 Decision record: `paper/decisions/DR-045-direct-close-compression.md`. It compresses the clear
 final verifier of `paper/decisions/DR-044-direct-close.md` on DR-034's direct path.
 
+**Superseded as a model of a succinct verifier** by the game with drawn positions,
+`DirectCloseCoin.game` of `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoin` (DR-045, section 10). In
+this game the opened positions are a function of the accumulator's whole message (move 2), and
+the verifier's view holds them. A verifier that holds a commitment and not the message cannot
+compute them, so this game is that of a verifier that is given the positions and does not
+check where they come from. Its theorems stand as stated and are kept for the modules that
+import them.
+
 The game is one public-coin game with ideal openings, on a permutation `O` that draws the
 opened positions. Its moves, in order:
 
@@ -38,7 +46,8 @@ opened positions. Its moves, in order:
   tables, an accepted transcript, and **the clear claim that the two tables hold**.
 * `spotPlaces`: the opened positions.
 * `CloseView`, `CloseTranscript.view`: **what the verifier reads**: the statement, the
-  instances, the opened positions and the two challenges, and no cell of a table. The
+  instances, the opened positions and the two challenges. The positions are computed from the
+  first table's message, so the view is not one that a verifier without the message has. The
   verifier's computations in the game are functions of it.
 * `LaneChecked`, `PathsOpen`, `Bundled`, `JointClaimed`, `JointAccepted`: the five parts of
   what the game shows of the two tables.
@@ -107,9 +116,11 @@ structure CloseTranscript (E : Type) where
   batch : E
 
 /-- **What the verifier reads of a transcript**: the statement, each accumulator's instance, the
-opened positions and the two challenges. It holds no cell of either table. The verifier's own
-computations in the game are functions of it: the final check of each bundled sum-check, the
-batches of the register and their weight tables. -/
+opened positions and the two challenges. It has no field for a cell of a table. In
+`CloseTranscript.view` the positions are `spotPlaces`, a function of the accumulator's whole
+message, so that view depends on every cell of the message. The verifier's own computations in
+the game are functions of the view: the final check of each bundled sum-check, the batches of
+the register and their weight tables. -/
 structure CloseView (E : Type) where
   steps : ℕ
   z0 : R.types.State

@@ -31,7 +31,7 @@ structure Certificate (V T : Type) [AddCommGroup V] [Module E V] [AddCommGroup T
   bounds : Sigma.Bounds E V
   W : ℕ → ZMod Q
   checked : Accepted r shape native raw claim record
-  evidence : Evidence claim record view labels bounds
+  evidence : Evidence r shape claim record view labels bounds
   noCancel : ¬Residual.cancelled claim.rows (view.pads (recover checked evidence)) labels
   base : view.table (recover checked evidence) = RegisteredLanes.embedTable W
 

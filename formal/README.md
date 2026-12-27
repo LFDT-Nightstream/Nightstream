@@ -3263,11 +3263,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/`
 
+* [ClearComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/ClearComposed.lean): The composed bound for a setup with no hash accumulator: no word to anchor
 * [CloseLaneChecks.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneChecks.lean): The closing lane of the register, check by check
 * [CloseLaneFit.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneFit.lean): The size of the closing lane of the register
 * [CloseLaneInterface.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneInterface.lean): The closing lane in the register of the direct close: what it exposes
 * [CloseLaneRows.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneRows.lean): The closing lane's rows as a lane of the direct close's batch
 * [Decode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Decode.lean): The register of the direct close: the table's layout and what it decodes to
+* [HonestCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestCells.lean): The honest prover's cells of the register: the table of a clear claim
+* [HonestClaim.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestClaim.lean): The honest prover of the register: an accepted clear claim clears the register
+* [HonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestRun.lean): The honest run before its first refresh: what its final proof holds
 * [RowLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/RowLane.lean): A circuit's rows as a lane of a direct batch
 * [Setup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Setup.lean): The register of the direct close for a run with no hash accumulator: the setup
 * [SetupClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/SetupClears.lean): The register's completeness: a table whose cells open clears the batch
@@ -4015,6 +4019,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CoordinateClaimAxioms.lean](tests/Meta/CoordinateClaimAxioms.lean): Axiom audit for the coordinate claim: the tower, the subfield sum-check and the reduction
 * [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
 * [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
+* [DirectCloseHonestAxioms.lean](tests/Meta/DirectCloseHonestAxioms.lean): Axiom audit for the honest prover of the register of the direct close with drawn positions
 * [DirectCloseRegisterAxioms.lean](tests/Meta/DirectCloseRegisterAxioms.lean): Axiom audit for the closing lane in the register of the direct close
 * [DirectCloseSetupAxioms.lean](tests/Meta/DirectCloseSetupAxioms.lean): Axiom audit for the register and the setup of the direct close with drawn positions
 * [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
@@ -4180,10 +4185,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseComposed.lean](tests/V1R/TwoSlotRDirectCloseComposed.lean): Variant R at its sizes: the direct close's game and the ideal extractor in one experiment
 * [TwoSlotRDirectCloseCompression.lean](tests/V1R/TwoSlotRDirectCloseCompression.lean): Variant R at its sizes: the compression game of the direct close
 * [TwoSlotRDirectCloseGameComplete.lean](tests/V1R/TwoSlotRDirectCloseGameComplete.lean): Variant R at its sizes: the direct close's game accepts the honest prover
+* [TwoSlotRDirectCloseHonest.lean](tests/V1R/TwoSlotRDirectCloseHonest.lean): Variant R at its sizes: the constructed setup accepts what the clear final verifier accepts
 * [TwoSlotRDirectCloseRun.lean](tests/V1R/TwoSlotRDirectCloseRun.lean): The direct close of variant R at its sizes: the honest prover, and the claims with 9 children
 * [TwoSlotRDirectCloseSetup.lean](tests/V1R/TwoSlotRDirectCloseSetup.lean): Variant R at its sizes: the constructed setup of the game with drawn positions
 * [TwoSlotRDirectCloseTen.lean](tests/V1R/TwoSlotRDirectCloseTen.lean): The direct close of variant R with 10 children
 * [TwoSlotRDirectCloseTransfer.lean](tests/V1R/TwoSlotRDirectCloseTransfer.lean): The direct close at v1: the deployed instance meets the hypotheses of its open proposition
+* [TwoSlotRDirectCloseTransferTen.lean](tests/V1R/TwoSlotRDirectCloseTransferTen.lean): The direct close at v1 with ten children: the hypotheses of its open proposition hold
 * [TwoSlotRDirectCloseVerifier.lean](tests/V1R/TwoSlotRDirectCloseVerifier.lean): The clear direct close of variant R at its sizes: the verifier's calls and the proof's size
 * [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme

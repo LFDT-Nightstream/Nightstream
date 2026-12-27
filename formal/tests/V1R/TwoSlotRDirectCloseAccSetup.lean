@@ -586,6 +586,43 @@ theorem v1RDirectCloseAccSetupDeployed : V1RDirectCloseAccSetupDeployed := by
   exact (rDirectCloseAccSetup_of 9 nine_children (rWords base seed) seed
     (rCertTags (rWords base seed)) circuits B _ lays words s).2.2.2.1
 
+/-- The setup past the first refresh at the seeded instance with 9 children, as the named
+setup `rAccSetup`: its first and main messages, its opening, declared word and table, its
+sizes, `Fits (1 / 2 ^ 119)` and `Lossless`. Unlike `V1RDirectCloseAccSetupExists` it fixes
+the message types, so no degenerate member of `DirectCloseCoin` meets it. -/
+def V1RDirectCloseAccSetupSeeded : Prop :=
+  ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (seed : List UInt8)
+    (s : AccShape),
+    let R := v1Scheme base circuits B lays words seed
+    let S : R.DirectCloseCoin (v1Deciders base seed) (Slots ℕ) (Duplex.poseidonZ Q) (Fq2 Q 2) :=
+      rAccSetup 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed)) _ lays words (rWords base seed) s
+    S.First = (ℕ × R.types.State × R.types.State ×
+        (CircuitKind → Option (AccEntry 2 4 (6 + 20) 25 21)) ×
+        (CircuitKind → (Fin 25 → Bool) → RField)) ∧
+      S.Main = (Slots ℕ × (ℕ → ZMod Q)) ∧
+      (∀ f : ℕ × R.types.State × R.types.State ×
+          (CircuitKind → Option (AccEntry 2 4 (6 + 20) 25 21)) ×
+          (CircuitKind → (Fin 25 → Bool) → RField),
+        S.opening f = ⟨f.1, f.2.1, f.2.2.1, hostedFirst s.hosted f.2.2.2.1⟩ ∧
+          S.word f = f.2.2.2.2 ∧
+          ∀ (m : Slots ℕ × (ℕ → ZMod Q)) (x : ℕ), S.table f m x =
+            algebraMap (ZMod Q) (Fq2 Q 2)
+              (accTable s.hosted (131 * 2 ^ 21) (hostedFirst s.hosted f.2.2.2.1) m.2 x)) ∧
+      S.coords ≤ 150 ∧ (∀ V, (S.batch V).n + S.degree + (S.batch V).members ≤ 300) ∧
+      S.lanes + S.values + 2 ≤ 300 ∧ S.wVars = 29 ∧ S.Fits (1 / 2 ^ 119) ∧ S.Lossless
+
+theorem v1RDirectCloseAccSetupSeeded : V1RDirectCloseAccSetupSeeded :=
+  fun base circuits B lays words seed s =>
+    ⟨rfl, rfl, fun _ => ⟨rfl, rfl, fun _ _ => rfl⟩, by change 2 ≤ 150; norm_num,
+      fun _ => by change 6 + 20 + 7 + 8 + 4 ≤ 300; norm_num,
+      by change 8 + 4 + 2 ≤ 300; norm_num, rfl,
+      rAccSetup_fits 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed)) _ lays words s,
+      rAccSetup_lossless 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed)) _ lays words (rWords base seed) s⟩
+
 end ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.accRegisterShape_elements
@@ -605,3 +642,4 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupExistsOne
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetup_nonempty
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupDeployed
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.v1RDirectCloseAccSetupSeeded

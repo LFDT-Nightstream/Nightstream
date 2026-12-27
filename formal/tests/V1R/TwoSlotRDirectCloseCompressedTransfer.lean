@@ -4,20 +4,25 @@ import tests.V1R.TwoSlotRDirectCloseTransfer
 import tests.Meta.AxiomAudit
 
 /-!
-# Variant R at its sizes: the open obligation of the compressed final proof
+# Variant R at its sizes: the open obligation of the table game of the deployed register
 
 Decision record: `paper/decisions/DR-048-ideal-closing-lane.md`.
 
-`OpenSecurity.two_slot_direct_close_compressed_transfer` states the soundness of the deployed
-step circuits with the compressed final proof, after seven hypotheses. This file shows that
-the hypotheses hold together at the deployed v1 instance with the constructed setup
-`rAccSetup`, so the proposition there is its conclusion and no more. It does not prove the
-proposition.
+`OpenSecurity.two_slot_direct_close_compressed_transfer` states the soundness of the
+interactive table game of the deployed register with the deployed step circuits, after seven
+hypotheses. This file names the proposition at the deployed v1 instance with the constructed
+setup `rAccSetup`, and shows that the hypotheses hold together there, so the proposition
+there is its three conclusions and no more. It does not prove the proposition.
 
 * `V1RDirectCloseCompressedTransferPremises`: **the seven hypotheses hold at the deployed
   instance.**
-* `V1RDirectCloseCompressedTransferGives`: **at the deployed instance the open proposition
-  holds exactly when `DirectCloseCompressedSound` does**, and it holds at the error 1.
+* `v1Setup_no_wire`: no `Restorer.Wire` exists at the deployed table game, so a statement over
+  every wire there says nothing. The proposition takes `Restorer.Codes`.
+* `V1RDirectCloseCompressedTransfer`: **the open proposition at the deployed instance.**
+* `V1RDirectCloseCompressedTransferGives`: at the deployed instance the setup's draws fit
+  `2^−119`, the proposition holds exactly when its three conclusions do, it holds at the error
+  1 where the class holds an honest family, and it is false at a profile with no control and
+  at a negative error.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer
@@ -101,60 +106,133 @@ theorem v1RDirectCloseCompressedTransferPremises : V1RDirectCloseCompressedTrans
   rw [coe_fieldPermutation]
   exact h4 seed kind
 
-/-- **What the open proposition of the compressed final proof buys at the deployed instance:
-exactly `DirectCloseCompressedSound`.** For every base list, every block that fits from row
-120,278, every shape of the register, output type, codes, profile and error, with Poseidon2 as
-the permutation `Poseidon2.Pinned.fieldPermutation`:
-`OpenSecurity.two_slot_direct_close_compressed_transfer` at the deployed v1 instance of variant
-R with nine children, the deciders `v1Deciders` and the setups `rAccSetup` holds if and only if
-`DirectCloseCompressedSound` does, and it holds at the error 1. This is an equivalence of two
-unproved statements below the error 1. It proves neither, and no theorem assumes either. -/
+/-- **The draws of the deployed setup fit `2^−119`** at every seed. -/
+theorem v1Setup_fits (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+    (s : AccShape) (seed : List UInt8) :
+    (v1Setup base circuits B lays words s seed).Fits (1 / 2 ^ 119) :=
+  rAccSetup_fits 9 nine_children (rWords base seed) seed circuits B (rCertTags (rWords base seed))
+    (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays words
+    s
+
+/-- **No `Restorer.Wire` exists at the deployed table game.** The game's main message holds a
+table, a function on `ℕ`, and a position holds that message, so the game's moves have no
+injective code (`Restorer.not_injective_of_tables`). A statement over every wire of this game
+is over no wire. The open proposition takes `Restorer.Codes`, whose moves are read by a
+decoder. -/
+theorem v1Setup_no_wire (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+    (s : AccShape) (seed : List UInt8) (α : Type) :
+    IsEmpty (Restorer.Wire (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+      (v1Setup base circuits B lays words s seed).game α) := by
+  refine ⟨fun wire => ?_⟩
+  let S := v1Setup base circuits B lays words s seed
+  have f : S.First := (0, fun _ => 0, fun _ => 0, fun _ => none, fun _ _ => 0)
+  have x : VariantR.SpotCoins (v1Deciders base seed) := Classical.arbitrary _
+  refine Restorer.not_injective_of_tables (A := ZMod Q) (fun W => wire.move.encode
+    (.restore (some ⟨some f, some ⟨x, some ⟨fun _ => 0, some ⟨some (⟨0, 0⟩, W), none⟩⟩⟩⟩)))
+    fun W W' same => ?_
+  have positions := Restorer.Move.restore.inj (wire.move.encode_injective same)
+  cases positions
+  rfl
+
+/-- **The open proposition of the table game at the deployed v1 instance of variant R**, with
+nine children: `OpenSecurity.two_slot_direct_close_compressed_transfer` at the instances
+`v1Instance`, the schemes `v1Scheme`, the deciders `v1Deciders`, the constructed setups
+`rAccSetup` of a shape, the deployed layouts, the tags `rTreeTags` and `directCloseRoot`, and
+Poseidon2 as the permutation `Poseidon2.Pinned.fieldPermutation`. The setup is not free: it is
+the constructed one, whose draws fit `2^−119` (`v1Setup_fits`). The codes, the profile and the
+error are the statement's own parameters.
+
+It is the soundness of the interactive table game of the deployed register, for bounded
+machines over a sampled seed, and not of the final output. It is assumed and not proved. -/
+def V1RDirectCloseCompressedTransfer (base : List ℕ)
+    (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (s : AccShape)
+    {α : Type}
+    (codes : ∀ seed, Restorer.Codes (PermQuery (RoK.Block (ZMod Q) 12 4))
+      (RoK.Block (ZMod Q) 12 4) (v1Setup base circuits B lays words s seed).game α)
+    (attackCost : MachineProfile) (ε : ℕ → ℝ) : Prop :=
+  OpenSecurity.two_slot_direct_close_compressed_transfer (σ := fieldPermutation)
+    (fun seed => v1Instance base circuits B lays words seed)
+    (fun seed => v1Scheme base circuits B lays words seed)
+    (fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s)
+    (fun seed kind => rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
+      (rCertTags (rWords base seed)) lays words kind)
+    base rTreeTags (directCloseRoot Q) codes attackCost ε
+
+/-- **What the open proposition of the table game says at the deployed instance, and where it
+fails.** For every base list, every block that fits from row 120,278, every shape of the
+register, output type, codes and profile:
+
+* the setup's draws fit `2^−119` at every seed;
+* `V1RDirectCloseCompressedTransfer` at an error `ε` holds if and only if `ε` is not negative,
+  the class holds an honest family (`DirectCloseCompressedHonest`) and the bound holds
+  (`DirectCloseCompressedSound`);
+* where the class holds an honest family, it holds at the error 1;
+* at a profile with no control it is false at every error;
+* at an error with a negative value it is false.
+
+The second is an equivalence of two unproved statements. No theorem here shows that some
+profile prints an honest family of the deployed step circuits, and no theorem assumes the
+proposition. -/
 def V1RDirectCloseCompressedTransferGives : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
     (words : Slots (List ℕ)), 120278 + B.rows.length ≤ 2 ^ 26 →
     ∀ (s : AccShape) (α : Type)
-      (wire : ∀ seed, Restorer.Wire (PermQuery (RoK.Block (ZMod Q) 12 4))
+      (codes : ∀ seed, Restorer.Codes (PermQuery (RoK.Block (ZMod Q) 12 4))
         (RoK.Block (ZMod Q) 12 4) (v1Setup base circuits B lays words s seed).game α)
       (attackCost : MachineProfile),
+      (∀ seed, (v1Setup base circuits B lays words s seed).Fits (1 / 2 ^ 119)) ∧
       (∀ ε : ℕ → ℝ,
-        OpenSecurity.two_slot_direct_close_compressed_transfer (σ := fieldPermutation)
-            (fun seed => v1Instance base circuits B lays words seed)
-            (fun seed => v1Scheme base circuits B lays words seed)
-            (fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s)
-            (fun seed kind => rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
-              (rCertTags (rWords base seed)) lays words kind)
-            base rTreeTags (directCloseRoot Q) wire attackCost ε ↔
-          DirectCloseCompressedSound (σ := fieldPermutation)
-            (v1Setup base circuits B lays words s) wire attackCost ε) ∧
-        OpenSecurity.two_slot_direct_close_compressed_transfer (σ := fieldPermutation)
-          (fun seed => v1Instance base circuits B lays words seed)
-          (fun seed => v1Scheme base circuits B lays words seed)
-          (fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s)
-          (fun seed kind => rDeployedLayout 9 nine_children (rWords base seed) seed circuits B
-            (rCertTags (rWords base seed)) lays words kind)
-          base rTreeTags (directCloseRoot Q) wire attackCost fun _ => 1
+        V1RDirectCloseCompressedTransfer base circuits B lays words s codes attackCost ε ↔
+          (∀ n, 0 ≤ ε n) ∧
+            DirectCloseCompressedHonest (σ := fieldPermutation)
+              (v1Setup base circuits B lays words s) codes attackCost ∧
+            DirectCloseCompressedSound (σ := fieldPermutation)
+              (v1Setup base circuits B lays words s) codes attackCost ε) ∧
+      (DirectCloseCompressedHonest (σ := fieldPermutation)
+          (v1Setup base circuits B lays words s) codes attackCost →
+        V1RDirectCloseCompressedTransfer base circuits B lays words s codes attackCost
+          fun _ => 1) ∧
+      (∀ (tape time : Polynomial ℕ) (ε : ℕ → ℝ),
+        ¬ V1RDirectCloseCompressedTransfer base circuits B lays words s codes
+          ⟨0, tape, time⟩ ε) ∧
+      ∀ (ε : ℕ → ℝ) (n : ℕ), ε n < 0 →
+        ¬ V1RDirectCloseCompressedTransfer base circuits B lays words s codes attackCost ε
 
 theorem v1RDirectCloseCompressedTransferGives : V1RDirectCloseCompressedTransferGives := by
-  intro base circuits B lays words hR s α wire attackCost
+  intro base circuits B lays words hR s α codes attackCost
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ :=
     v1RDirectCloseCompressedTransferPremises base circuits B lays words hR
-  exact ⟨fun ε => ⟨fun transfer => transfer h1 h2 h3 h4 h5 h6 h7,
-      fun deployed _ _ _ _ _ _ _ => deployed⟩,
-    fun _ _ _ _ _ _ _ => directCloseCompressedSound_one (σ := fieldPermutation)
-      (X := fun seed => v1Instance base circuits B lays words seed)
-      (R := fun seed => v1Scheme base circuits B lays words seed)
-      (Ds := fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s) wire
-      attackCost⟩
+  exact ⟨v1Setup_fits base circuits B lays words s,
+    fun ε => compressed_transfer_iff h1 h2 h3 h4 h5 h6 h7,
+    fun honest _ _ _ _ _ _ _ => ⟨fun _ => zero_le_one, honest,
+      directCloseCompressedSound_one (σ := fieldPermutation)
+        (X := fun seed => v1Instance base circuits B lays words seed)
+        (R := fun seed => v1Scheme base circuits B lays words seed)
+        (Ds := fun seed => v1Deciders base seed) (v1Setup base circuits B lays words s) codes
+        attackCost⟩,
+    fun tape time ε => compressed_transfer_false_of_no_control h1 h2 h3 h4 h5 h6 h7 tape time,
+    fun ε n neg => compressed_transfer_false_of_neg h1 h2 h3 h4 h5 h6 h7 neg⟩
 
 end ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1RDirectCloseCompressedTransferPremises
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1Setup_fits
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1Setup_no_wire
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1RDirectCloseCompressedTransferGives
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.not_injective_of_tables
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_prints
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.not_prints_of_no_control
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound.mono
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.directCloseCompressedSound_one
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer.mono
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_one_of_family
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_iff
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound.certified
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_false_of_family
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_false_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_false_of_neg

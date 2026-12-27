@@ -114,19 +114,25 @@ no seed and no machine, `two_slot_direct_close_poseidon_terms`, is not exported:
 holds a collision of a fixed sponge refutes it (`DirectCloseCoin.terms_false_of_one_tree`).
 
 `two_slot_direct_close_compressed_transfer` is the obligation of the deployed step circuits
-with DR-045's compressed final proof past the first refresh, recorded in
+with the interactive table game of the deployed register past the first refresh, recorded in
 `paper/decisions/DR-048-ideal-closing-lane.md`. It is stated in
 `Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer`. A 32-byte seed keys a family of
 instances and is in the parameter words of every tag, a machine within the profile `attackCost`
-computes the prover's tree from the seed and a tape, every tree has at most `n` restorations,
-and the mean over a uniform seed and tape of the probability that the game with drawn positions
-accepts a claim with no valid run of the application is at most `ε n`. It states that
-soundness outright and transfers nothing: the bound over a uniform permutation for the ideal
-step circuits and the ideal closing lane (`TwoAccumulator` has none of it yet; the theorems are
-`DirectCloseCoin.ideal_prover_no_run` and `V1RDirectCloseIdealLane`) is evidence for it and not
-a premise. Its event names no extractor, so it is not open to the objection against
+prints the prover's tree from the seed and a tape (`Restorer.Prints`), every tree has at most
+`n` restorations, and the mean over a uniform seed and tape of the probability that the game
+with drawn positions accepts a claim with no valid run of the application is at most `ε n`.
+It also states that `ε` is not negative and that the class holds a family that the game
+accepts with probability 1 on claims with a valid run, so it is false at a profile whose class
+is empty and at a negative `ε`. It states that soundness outright and transfers nothing: the
+bound over a uniform permutation for the ideal step circuits and the ideal closing lane
+(`DirectCloseCoin.composed_certified_ideal`, `V1RDirectCloseIdealLaneKnowledge`) is evidence
+for it and not a premise. It is not the soundness of the final output: the game's messages are
+the two tables, and no theorem composes it with the opening argument of `opening_assumption`,
+with the step to a proof that is not interactive, or with collision resistance of the fixed
+sponges. Its event names no extractor, so it is not open to the objection against
 `two_slot_direct_close_poseidon_terms_seeded`, which is expected false and is kept until its
-targets are removed. It holds at `ε = 1` and is unproved below.
+targets are removed. It holds at `ε = 1` at a profile that prints an accepted family. No
+theorem proves it at a smaller `ε` with a profile that prints an honest family.
 
 `Compression.opening_assumption` is not exported here: it is not connected to the final
 proof. It is the candidate obligation on the opening argument of a protocol whose first

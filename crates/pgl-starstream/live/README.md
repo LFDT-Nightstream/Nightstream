@@ -131,7 +131,7 @@ including cold setup. macOS reports physical footprint and Linux reports RSS.
 The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
-The automatic test also rejects thirteen altered envelopes and the fresh process
+The automatic test also rejects fourteen altered envelopes and the fresh process
 checks three more changes to the circuit and source, including a substituted
 ROM word with a recomputed program digest. It also checks rejection at
 registration for an empty dictionary, a prepended method and a change to

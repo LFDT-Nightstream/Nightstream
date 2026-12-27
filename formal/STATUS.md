@@ -16,18 +16,18 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 714 targets in 111 test modules.
-- 687 depend on: choice, Quot.sound, propext.
+- 719 targets in 112 test modules.
+- 692 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 22 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 25 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 12 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
-- 25 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
-- 17 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
+- 30 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 20 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
-- 4 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer` as a hypothesis.
+- 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.OracleOpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`, `register complete` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -137,6 +137,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseCoin.RDirectCloseCoin` (tests.V1R.TwoSlotRDirectCloseCoin)
 - `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` (tests.V1R.TwoSlotRDirectCloseCoin)
 - `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedOn` (tests.V1R.TwoSlotRDirectCloseCoin)
@@ -183,6 +184,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRDirectCloseAccSetup.rDirectCloseAccSetup_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseCoin.rDirectCloseCoin_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoin` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseCoin.rDirectCloseCoinComposed_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
 - `TwoSlotRDirectCloseCompact.rDirectCloseCompact_of` states `TwoSlotRDirectCloseCompact.RDirectCloseCompact` given `hK (LT.lt)`.
@@ -213,6 +215,9 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotRDirectCloseAccSetup.rAccSetup_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccSetup.rAccSetup_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccSetup.rAccSetup_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHonest.rRegisterSetup_clears` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHonest.rRegisterSetup_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseSetup.rRegisterSetup_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1208,6 +1213,16 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RCommitTight` | `v1RCommitTight` | choice, Quot.sound, propext |  | `ec9d2857fe8b3e4d` | **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are `k` words of `3^16` rows of the fresh tree whose commitments are computed within `k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate tags of the parameter words. |
 | `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
 | `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccSetup`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccSetup` | `v1RDirectCloseAccSetup` | choice, Quot.sound, propext | Akita, setup | `010e89410a134701` | **The game with drawn positions on the constructed setup, past the first refresh, with 9 children**: `RDirectCloseAccSetup` at the deployed words and tags. |
+| `V1RDirectCloseAccSetupDeployed` | `v1RDirectCloseAccSetupDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `ff2defcb4223ecad` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run past its first refresh. |
+| `V1RDirectCloseAccSetupExists` | `v1RDirectCloseAccSetupExists` | choice, Quot.sound, propext | setup | `acac27c2d8925ad0` | **A setup of the game with drawn positions exists at the deployed seeded instance on Poseidon2 for a run past its first refresh**, with the sizes that `V1RDirectCloseCoin` asks: for the deployed scheme and deciders of a seed, with 9 children, a setup on `Duplex.poseidonZ` with two coordinates, 45 for a batch's rounds, degree and members together, 14 for lanes, named values and 2, a main table of `2^29` cells and lossless encodings, that opens to every statement and first table: with no accumulator, with one of either kind, and with both. |
+| `V1RDirectCloseAccSetupExistsOne` | `v1RDirectCloseAccSetupExistsOne` | choice, Quot.sound, propext | setup | `bd0d7530121ecb05` | **The same for the light kind's accumulator alone**: a setup with those sizes that opens to every statement and first table with no accumulator of the refresh kind. |
+| `V1RDirectCloseAccSetupTen` | `v1RDirectCloseAccSetupTen` | choice, Quot.sound, propext | Akita, setup | `c165ac85de2c2a12` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseCoin`
 

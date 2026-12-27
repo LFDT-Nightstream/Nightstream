@@ -1635,6 +1635,53 @@ cp Starstream/starstream-ledger/{create.cbor,input.json.xz,rows.json.xz} Nightst
 Regenerate the outputs with the Lean emitter above. After reviewing
 intentional changes, run `python3 vectors/manifest.py --write` in Nightstream.
 
+## DR-041 ordered create proofs
+
+[These vectors](starstream/ordered_create/) reuse the [Automatic capture](starstream/create_history/)
+above. They exercise the coordinator WASM, UTXO WASM and interleaving
+circuits in that order. Each create starts from the same recorded images
+and takes one step per lane. The transaction digest identifies the capture.
+Only the prior root, committed start, step count and committed end enter
+the [ordered link](../formal/ProtogaLattice/Implementation/Nebula/Circuit/JointOrdered.lean).
+
+| File | Executions | Folds per lane | Complete PGL proof |
+| --- | ---: | ---: | --- |
+| [direct.bin](starstream/ordered_create/direct.bin) | 1 | 0 | Kind 17, 75,411 bytes |
+| [joint.bin](starstream/ordered_create/joint.bin) | 3 | 2 | Kind 15, 195,685 bytes |
+
+The [Lean emitter](../formal/scripts/create_history.lean) reads the proofless
+transaction, recorded witnesses and constraints. It builds the first
+assignment of each lane once. The [direct prover](../formal/scripts/Create/DirectProve.lean)
+packs the private columns into a 22-variable table, proves the two fresh
+batches and main sum-check, and generates the [W22 Akita opening](../formal/scripts/Create/W22Prove.lean).
+The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays the
+result against the three registered circuits and first ordered roots.
+
+For three creates the emitter carries each lane's history forward, resets
+memory on every call and uses the [folded prover](../formal/scripts/Create.lean).
+The other five artifacts have the same layout as the history vector above.
+Their parameter digests, roots, messages and witnesses belong to the
+ordered circuit. The raw RAM images in the trace let the test recompute
+the commitments in the public claims.
+
+[Python](create_history_check.py) reconstructs the boundaries, nine ordered
+roots, six fold transcripts and both proof prefixes. The [Rust release test](../crates/pgl-starstream/tests/unit/create_history.rs)
+uses the production ordered loader, compresses after one and three calls,
+and verifies both proofs. It compares every proof byte, including both
+Akita openings, plus the fold messages and hashes of six running witnesses.
+It changes the last byte of each proof and requires rejection.
+
+This checks the two PGL files for the pinned input. Ledger serialization,
+spending authorization and other executions are outside this comparison.
+Run from Nightstream with `--emit` on the first command only when updating
+the vectors.
+
+```sh
+python3 -B vectors/create_history_check.py --ordered
+python3 -B vectors/manifest.py
+cargo test --locked --release -p pgl-starstream --lib ordered_create_matches_lean -- --ignored
+```
+
 ## Three Starstream change spends (DR-039)
 
 [The live emitter and verifier](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)

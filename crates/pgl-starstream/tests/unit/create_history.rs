@@ -1,10 +1,11 @@
 #[path = "../support/create.rs"]
 mod create;
 use super::*;
-use create::{capture, fixture, prover, start, unpack};
+use create::{capture, prover, start, vector};
 use protogalattice::{LaneAccumulator, verify_lane};
 use serde_json::{Value, from_slice, json};
 use sha2::{Digest, Sha256};
+const ORDERED: &str = "ordered_create";
 const STEPS: u32 = 3;
 const HEADER_BYTES: usize = 5;
 const INDEX_BYTES: usize = 4;
@@ -20,34 +21,28 @@ fn decode_words(bytes: &[u8]) -> Vec<u64> {
     words.iter().copied().map(u64::from_le_bytes).collect()
 }
 
-struct Trace {
-    parameters: Value,
-    messages: Vec<u8>,
-    joint: Vec<u8>,
-    history: Vec<Value>,
-    folds: Vec<[Value; 2]>,
-    witnesses: Vec<String>,
-    fresh: Vec<Vec<u64>>,
+fn push_two_more(session: &mut TransactionRun<'_>, input: &Transaction<'_>) -> [Vec<Vec<u8>>; 2] {
+    [(); 2].map(|_| {
+        let checkpoints = session
+            .active()
+            .unwrap()
+            .iter()
+            .map(|lane| lane.ivc.checkpoint().unwrap())
+            .collect();
+        session.push(input).unwrap();
+        checkpoints
+    })
 }
 
-fn prove_create_history() -> Trace {
+#[test]
+#[ignore = "proves three live create transactions in release mode"]
+fn create_history_matches_lean() {
     let tx = capture();
     let prover = prover(&tx);
     let mut session = prover.start();
     let input = Transaction::history(&tx);
-    let mut prefixes = Vec::new();
-    for _ in 0..2 {
-        session.push(&input).unwrap();
-        prefixes.push(
-            session
-                .active()
-                .unwrap()
-                .iter()
-                .map(|l| l.ivc.checkpoint().unwrap())
-                .collect::<Vec<_>>(),
-        );
-    }
     session.push(&input).unwrap();
+    let prefixes = push_two_more(&mut session, &input);
     let proof = session.compress().unwrap();
     let starts: Vec<_> = tx.wasm.iter().map(|(id, run)| (*id, start(run))).collect();
     let il_start = start(&tx.interleaving);
@@ -59,7 +54,22 @@ fn prove_create_history() -> Trace {
     let mut wrong = statements;
     wrong[1] = Statement::history(&changed, &tx.statement, &starts, &il_start);
     assert!(prover.verifier().verify(&wrong, &proof).is_err());
-    let joint = proof.joint;
+    check_folds("create_history", &tx, &session, prefixes, &proof);
+}
+
+fn check_folds(
+    group: &str,
+    tx: &CapturedTransaction,
+    session: &TransactionRun<'_>,
+    prefixes: [Vec<Vec<u8>>; 2],
+    proof: &TransactionProof,
+) {
+    let prover = session.prover;
+    let read = |name| vector(group, name);
+    let expected_history: Value = from_slice(&read("history.json.xz")).unwrap();
+    let lanes = session.active().unwrap();
+    assert_eq!(lanes.len(), 3);
+    assert_eq!(proof.runs.len(), 3 * lanes.len());
     let mut pp = Vec::new();
     let mut aux = Vec::new();
     let mut history = Vec::new();
@@ -69,15 +79,25 @@ fn prove_create_history() -> Trace {
 
     let mut endpoints = Vec::new();
     let inputs = tx.wasm.iter().map(|(_, run)| run).chain([&tx.interleaving]);
-    for (index, (lane, run)) in session.active().unwrap().iter().zip(inputs).enumerate() {
+    for (index, (lane, run)) in lanes.iter().zip(inputs).enumerate() {
         let (circuit, verifier) = prover.circuit(lane.program).unwrap();
         let key = &verifier.key;
         pp.push(key.lane_key().pp().words().map(Fq::get));
         aux.push(verifier.shape.application_input_width());
         let frames = &lane.frames;
-        let MemoryOpening::Ram(ram) = &lane.claims[0].memory else {
-            panic!("expected RAM")
+        let golden = &expected_history["lanes"][index];
+        let ram: Vec<u32> = serde_json::from_value(golden["ram"].clone()).unwrap();
+        let opening = if prover.verifier.transition == Transition::Ordered {
+            MemoryOpening::Commitment(verifier.shape.ram_commitment(&ram).unwrap())
+        } else {
+            MemoryOpening::Ram(ram)
         };
+        for claims in proof.runs.chunks_exact(lanes.len()) {
+            let claim = &claims[index];
+            assert_eq!(claim.steps, 1);
+            assert_eq!(claim.memory, opening);
+            assert_eq!(json!(words(&claim.final_state)), golden["app"]);
+        }
         let ops: Vec<_> = run.ops[0]
             .iter()
             .map(|s| {
@@ -96,8 +116,6 @@ fn prove_create_history() -> Trace {
             "initial": words(&frames[0][0]),
             "terminal": words(&frames[0][1]),
             "history": frames.iter().map(|frame| frame[2].map(Fq::get)).collect::<Vec<_>>(),
-            "app": words(&lane.claims[0].final_state),
-            "ram": ram,
             "ops": ops,
         }));
 
@@ -151,7 +169,7 @@ fn prove_create_history() -> Trace {
         fresh.push(words(&key.state_hash(STEPS, &ZERO, &end, &acc)));
         endpoints.push((key, end, acc, state, fold_messages));
     }
-    let mut parts = joint.strip_prefix(b"PGL\x0f\x01").unwrap();
+    let mut parts = proof.joint.strip_prefix(b"PGL\x0f\x01").unwrap();
     let mut statements = Vec::new();
     let mut messages = Vec::new();
     for (lane, (key, end, acc, state, fold_messages)) in endpoints.iter().enumerate() {
@@ -172,41 +190,24 @@ fn prove_create_history() -> Trace {
             zn: end,
         });
     }
-    verify_lane_ivc_compressed(&prover.verifier.pinned, &statements, &joint).unwrap();
-    Trace {
-        parameters: json!({ "pp": pp, "aux": aux }),
-        messages,
-        joint,
-        history,
-        folds,
-        witnesses,
-        fresh,
-    }
+    verify_lane_ivc_compressed(&prover.verifier.pinned, &statements, &proof.joint).unwrap();
+    let expected_folds: Value = from_slice(&read("folds.json.xz")).unwrap();
+    let parameters: Value = from_slice(&read("parameters.json")).unwrap();
+    let expected: Vec<String> = from_slice(&read("witnesses.json")).unwrap();
+    assert_eq!(witnesses, expected, "running witnesses");
+    check_words("history.lanes", &json!(history), &expected_history["lanes"]);
+    check_words("folds.lanes", &json!(folds), &expected_folds["lanes"]);
+    check_words("fresh", &json!(fresh), &expected_folds["fresh"]);
+    check_words("parameters", &json!({ "pp": pp, "aux": aux }), &parameters);
+    check_bytes(group, "messages.bin", &messages);
+    check_bytes(group, "joint.bin", &proof.joint);
 }
 
-#[test]
-#[ignore = "proves three live create transactions in release mode"]
-fn create_history_matches_lean() {
-    let history: Value = from_slice(&unpack("history.json.xz")).unwrap();
-    let folds: Value = from_slice(&unpack("folds.json.xz")).unwrap();
-    let parameters: Value = from_slice(&fixture("parameters.json")).unwrap();
-    let messages = fixture("messages.bin");
-    let joint = fixture("joint.bin");
-    let expected: Vec<String> = from_slice(&fixture("witnesses.json")).unwrap();
-    let actual = prove_create_history();
-    assert_eq!(actual.witnesses, expected, "running witnesses");
-    check_words("history.lanes", &json!(actual.history), &history["lanes"]);
-    check_words("folds.lanes", &json!(actual.folds), &folds["lanes"]);
-    check_words("fresh", &json!(actual.fresh), &folds["fresh"]);
-    check_words("parameters", &actual.parameters, &parameters);
-    for (name, rust, expected) in [
-        ("messages.bin", actual.messages, messages),
-        ("joint.bin", actual.joint, joint),
-    ] {
-        assert_eq!(rust.len(), expected.len(), "{name} length");
-        for (i, byte) in rust.into_iter().enumerate() {
-            assert_eq!(byte, expected[i], "{name}[{i}]");
-        }
+fn check_bytes(group: &str, name: &str, rust: &[u8]) {
+    let expected = vector(group, name);
+    assert_eq!(rust.len(), expected.len(), "{name} length");
+    for (i, &byte) in rust.iter().enumerate() {
+        assert_eq!(byte, expected[i], "{name}[{i}]");
     }
 }
 
@@ -238,9 +239,23 @@ fn check_words(path: &str, rust: &Value, expected: &Value) {
     }
 }
 
+fn verify_ordered(
+    verifier: &TransactionVerifier,
+    statements: &[Statement<'_>],
+    proof: &TransactionProof,
+) {
+    verifier.verify(statements, proof).unwrap();
+    let mut altered = proof.clone();
+    *altered.joint.last_mut().unwrap() ^= 1;
+    assert!(matches!(
+        verifier.verify(statements, &altered),
+        Err(LiveError::Transaction(TransactionReject::Proof(_)))
+    ));
+}
+
 #[test]
-#[ignore = "proves the three recorded create lanes with the ordered circuit in release mode"]
-fn ordered_create_matches_lean_terminal_states_and_ram() {
+#[ignore = "proves one and three recorded creates with the ordered circuit in release mode"]
+fn ordered_create_matches_lean_direct_and_folded_proofs() {
     fn execution(run: &Run) -> application::Execution {
         let ops = run.ops[0]
             .iter()
@@ -277,32 +292,25 @@ fn ordered_create_matches_lean_terminal_states_and_ram() {
         .map(|(role, run)| (role.packed().unwrap(), execution(run)))
         .collect::<Vec<_>>();
     let il = execution(&tx.interleaving);
-    let mut run = prover.start();
-    run.push(&Transaction::new(&wasm, &il)).unwrap();
-    let proof = run.compress().unwrap();
-    assert_eq!(proof.joint[3], 17);
     let starts = tx
         .wasm
         .iter()
         .map(|(role, run)| (role.packed().unwrap(), start(run)))
         .collect::<Vec<_>>();
     let il_start = start(&tx.interleaving);
-    let statement = Statement::new(&starts, &il_start);
+    let statements = [(); 3].map(|_| Statement::new(&starts, &il_start));
     let verifier = prover.verifier();
-    verifier.verify(&[statement], &proof).unwrap();
-    let golden: Value = from_slice(&unpack("history.json.xz")).unwrap();
-    assert_eq!(proof.runs.len(), 3);
-    for (i, claim) in proof.runs.iter().enumerate() {
-        let lane = &golden["lanes"][i];
-        let ram: Vec<u32> = serde_json::from_value(lane["ram"].clone()).unwrap();
-        let circuit = if i == starts.len() {
-            &verifier.interleaving
-        } else {
-            &verifier.wasm[0]
-        };
-        let expected = circuit.shape.ram_commitment(&ram).unwrap();
-        assert_eq!(claim.steps, 1);
-        assert_eq!(claim.memory, MemoryOpening::Commitment(expected));
-        assert_eq!(json!(words(&claim.final_state)), lane["app"]);
-    }
+    let mut session = prover.start();
+    let input = Transaction::new(&wasm, &il);
+    session.push(&input).unwrap();
+    let direct = session.compress().unwrap();
+    assert!(direct.joint.starts_with(b"PGL\x11\x01"));
+    verify_ordered(verifier, &statements[..1], &direct);
+    check_bytes(ORDERED, "direct.bin", &direct.joint);
+
+    let prefixes = push_two_more(&mut session, &input);
+    let folded = session.compress().unwrap();
+    verify_ordered(verifier, &statements, &folded);
+    assert_eq!(direct.runs, folded.runs[..3]);
+    check_folds(ORDERED, &tx, &session, prefixes, &folded);
 }

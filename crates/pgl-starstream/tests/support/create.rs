@@ -12,14 +12,16 @@ use pgl_starstream::{EntryCall, Form, MemoryGeometry, OpSlot, OutputUtxo, R1csRo
 
 const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors");
 pub(super) fn fixture(name: &str) -> Vec<u8> {
-    let path = Path::new(VECTORS)
-        .join("starstream/create_history")
-        .join(name);
-    fs::read(&path).unwrap_or_else(|error| panic!("{} failed to load ({error})", path.display()))
+    vector("create_history", name)
 }
 
-pub(super) fn unpack(name: &str) -> Vec<u8> {
-    let data = fixture(name);
+pub(super) fn vector(group: &str, name: &str) -> Vec<u8> {
+    let path = Path::new(VECTORS).join("starstream").join(group).join(name);
+    let data = fs::read(&path)
+        .unwrap_or_else(|error| panic!("{} failed to load ({error})", path.display()));
+    if !name.ends_with(".xz") {
+        return data;
+    }
     let mut bytes = Vec::new();
     lzma_rs::xz_decompress(&mut data.as_slice(), &mut bytes)
         .unwrap_or_else(|error| panic!("invalid {name} ({error})"));
@@ -97,13 +99,13 @@ fn capture_run(mut data: Value, rows: Vec<R1csRow>) -> Run {
 }
 
 pub(super) fn capture() -> CapturedTransaction {
-    let mut input: Value = from_slice(&unpack("input.json.xz")).unwrap();
+    let mut input: Value = from_slice(&fixture("input.json.xz")).unwrap();
     let digest: [u8; 32] = from_value(input["digest"].take()).unwrap();
     assert_eq!(
         digest,
         <[u8; 32]>::from(Sha256::digest(fixture("create.cbor")))
     );
-    let rows: [Vec<[AffineForm; 3]>; 2] = from_slice(&unpack("rows.json.xz")).unwrap();
+    let rows: [Vec<[AffineForm; 3]>; 2] = from_slice(&fixture("rows.json.xz")).unwrap();
     let [wasm, interleaving_rows] = rows.map(|rows| {
         rows.into_iter()
             .map(|row| {

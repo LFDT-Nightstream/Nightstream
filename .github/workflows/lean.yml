@@ -170,6 +170,7 @@ jobs:
           lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2
           python3 ../vectors/starstream_check.py --emit
           python3 ../vectors/create_history_check.py --emit
+          python3 ../vectors/create_history_check.py --ordered --emit
           lake build --wfail +tests.Exec.ExecChange +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes
           python3 ../vectors/change_check.py --emit
           python3 -B ../vectors/test_change_check.py

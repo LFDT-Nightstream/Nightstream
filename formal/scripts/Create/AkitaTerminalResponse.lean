@@ -108,6 +108,14 @@ private def within (s : Shape) (level depth cap : Nat) (z : Array UInt64) : Bool
     norm := norm + (min x (P-x))^2
   return norm ≤ cap
 
+private def foldProjectedFor (s : Shape) (groups : List Group) (level depth cap : Nat)
+    (witness : ByteArray) : Write Folded := do
+  let projected := project s.d witness
+  let (draws,z) ← selectResponse groups fun groups => do
+    let z := foldedWords s projected groups[0]!
+    return if within s level depth cap z then some z else none
+  return ⟨draws[0]!,z,depth⟩
+
 def foldProjected (level : Nat) (witness : ByteArray) : Write Folded := do
   let s := witnessShape level
   let some levels := AkitaRecursiveFold.schedule (28,29) | throw (IO.userError "missing Akita groups")
@@ -115,10 +123,6 @@ def foldProjected (level : Nat) (witness : ByteArray) : Write Folded := do
   let cap := if level == 7 then AkitaTerminalCheck.normLimit else physicalCap level
   -- key30_v29.aks, row (28,29), num_digits_fold.
   let depth := if level == 4 then 3 else 2
-  let projected := project s.d witness
-  let (draws,z) ← selectResponse plan.groups fun groups => do
-    let z := foldedWords s projected groups[0]!
-    return if within s level depth cap z then some z else none
-  return ⟨draws[0]!,z,depth⟩
+  foldProjectedFor s plan.groups level depth cap witness
 
 end CreateHistory.Akita

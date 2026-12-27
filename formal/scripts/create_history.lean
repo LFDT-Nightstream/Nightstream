@@ -9,7 +9,9 @@ import scripts.Create.FPrime
 import scripts.Create.Key
 import scripts.Create.KeyCommit
 import scripts.Create.Prove
-import scripts.Create.Joint
+import scripts.Create.JointOrdered
+import ProtogaLattice.Implementation.Nebula.Circuit.JointOrdered
+import scripts.Create.DirectProve
 
 open ProtogaLattice ProtogaLattice.Tests.ExecChange ProtogaLattice.Protocols.Memory
 open ProtogaLattice.Exec.Memory
@@ -78,25 +80,44 @@ def replayMemory (c : Capture) (g : Geometry) : IO (Array (List ℕ) × Array �
     throw (IO.userError s!"reference memory disagrees with {c.name}")
   return (ops, Array.ofFn fun i : Fin g.ramSize => (m.memory (g.romSize + i.val)).value)
 
-def laneTrace (tx : Id) (c : Capture) (aux : ℕ) (rows : Rows) : IO (Json × Array Root) := do
+private inductive Fixture where
+  | history (tx : Id)
+  | ordered
+
+private structure LaneTrace where
+  description : Json
+  start : Root
+  states : Array Root
+  deriving Inhabited
+
+private def laneTrace (fixture : Fixture) (c : Capture) (aux : ℕ) (rows : Rows) : IO LaneTrace := do
   let [r, mu, ts, slots, scan, 1, capacity] := c.geometry
     | throw (IO.userError "expected a single step per create")
   let (ops, ram) ← replayMemory c ⟨r, mu, ts, slots, scan, 1, capacity⟩
   let app ← applicationOutput c rows
   let start := c.values.extract c.app_in.1 c.app_in.2
   let boundary (image state : Array ℕ) : Array F :=
-    (Joint.root slots aux c.rom.toList image.toList (state.toList.map natWord)).toArray
+    let app := state.toList.map natWord
+    match fixture with
+    | .history _ => (Joint.root slots aux c.rom.toList image.toList app).toArray
+    | .ordered =>
+      let shape := [c.rom.size, image.size, slots, state.size, aux].map natWord
+      let program := Joint.digest JointProgram.Domain.rom.tag (c.rom.toList.map natWord)
+      let memory := Joint.digest JointProgram.Domain.ram.tag (image.toList.map natWord)
+      (Joint.digest JointProgram.Domain.committed.tag (shape ++ program ++ memory ++ app)).toArray
   let initial := boundary c.ram start
   let terminal := boundary ram app
   let root (words : Array F) : Root := fun i => words[i.val]!
   let mut history := #[]
-  let mut prior := Array.replicate 4 (0 : F)
+  let mut prior : Root := 0
   for _ in [:3] do
-    prior := Array.ofFn (advance (root prior) ⟨tx, root initial, root terminal⟩)
-    history := history.push (root prior)
+    prior := match fixture with
+      | .history tx => advance prior ⟨tx, root initial, root terminal⟩
+      | .ordered => Joint.Ordered.link prior (root initial) 1 (root terminal)
+    history := history.push prior
   let states := history.map fun h => (List.ofFn h).map Fin.val
-  return (Json.mkObj [("initial", toJson (initial.map Fin.val)), ("terminal", toJson (terminal.map Fin.val)),
-    ("history", toJson states), ("ram", toJson ram), ("app", toJson app), ("ops", toJson ops)], history)
+  return ⟨Json.mkObj [("initial", toJson (initial.map Fin.val)), ("terminal", toJson (terminal.map Fin.val)),
+    ("history", toJson states), ("ram", toJson ram), ("app", toJson app), ("ops", toJson ops)], root initial, history⟩
 
 open ProtogaLattice ProtogaLattice.Exec ProtogaLattice.Exec.IVC
 open Lane Lane.CompressedPrefix
@@ -118,15 +139,36 @@ private def words (s : State) := (List.ofFn s).map Fin.val
 private structure LaneResult extends Compress.FinalLane where
   folds : Json
   messages : List UInt8
+  firstAssignment : Array Nat
 
 private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings : Nat) : IO Unit := do
   let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
   IO.FS.writeBinFile path (Akita.encodeWords words)
 
-private def traceLane (circuit : CircuitData) (c : Capture) (rows : Rows)
-    (tx : Id) (history : Fin 3 → State) (witnessPath : Nat → System.FilePath) : IO LaneResult := do
-  let rawId := (Array.ofFn tx).map Fin.val
-  let block ← jointBlock c rows rawId #[0,0,0,0] (words (history 0)).toArray
+private def laneBlock (fixture : Fixture) (c : Capture) (rows : Rows) (start : Root) :
+    IO (State → State → IO Block) := do
+  let app ← JointCircuit.application c rows
+  let (mode, tx) := match fixture with
+    | .history id => (JointProgram.Mode.history, (Array.ofFn id).map Fin.val)
+    | .ordered => (.committedBoundary, #[])
+  let plan := JointCircuit.captureFragment mode c app
+  let inputs ← JointCircuit.captureInputs plan.1 c app tx
+  let register := match fixture with
+    | .history _ => JointCircuit.register
+    | .ordered => JointCircuit.registerOrdered
+  let circuit ← IO.ofExcept (register plan.1 plan.2 ⟨c.rom, rfl⟩)
+  return fun prior next => do
+    let before := (words prior).toArray
+    let witness := match fixture with
+      | .history _ => inputs
+      | .ordered => inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
+    let z ← IO.ofExcept (circuit.execute before witness)
+    unless z.extract 5 9 == (words next).toArray do throw (IO.userError s!"{c.name} incorrect joint output")
+    return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩
+
+private def traceLane (circuit : CircuitData) (blockAt : State → State → IO Block)
+    (history : Fin 3 → State) (witnessPath : Nat → System.FilePath) : IO LaneResult := do
+  let block ← blockAt 0 (history 0)
   let assembly ← assembleBlock circuit block
   let pp ← state (← parameterDigest assembly.cells assembly.spans)
   let rings := (assembly.spans.foldl (· + ·) 0 + 63) / 64
@@ -138,16 +180,15 @@ private def traceLane (circuit : CircuitData) (c : Capture) (rows : Rows)
   let mut input := withTab (hash pp 0 0 0 running) id
   let mut folds := #[]
   let mut messages := []
+  let mut firstAssignment := #[]
   for i in List.finRange 3 do
     let next := history i
-    let own ← if i.val == 0 then pure block.values else do
-      let b ← jointBlock c rows rawId (words step.prior).toArray (words next).toArray
-      unless b.spans == block.spans && b.rows == block.rows do
-        throw (IO.userError "step layout changed")
-      pure b.values
+    let own ← if i.val == 0 then pure block.values else
+      pure (← blockAt step.prior next).values
     let output := withTab (hash pp (i.val + 1) 0 next running) id
     let vals := columns circuit step pp next input output
     let assignment := #[1] ++ (vals.extract 0 8).map Fin.val ++ vals.map Fin.val ++ own
+    if i.val == 0 then firstAssignment := assignment
     let digits ← encode assembly.spans assignment
     let cm ← commitment digits
     let fresh : Commitment := fun j => RqC.ofFn fun k =>
@@ -156,7 +197,7 @@ private def traceLane (circuit : CircuitData) (c : Capture) (rows : Rows)
       (cm.toList.map (Fin.ofNat Params.v1Modulus))
     messages := messages ++ freshBytes
     if i.val == 2 then
-      return ⟨⟨pp, output, ⟨running, fresh, input⟩, assembly, witness, digits⟩, toJson folds, messages⟩
+      return ⟨⟨pp, output, ⟨running, fresh, input⟩, assembly, witness, digits⟩, toJson folds, messages, firstAssignment⟩
     let statement : FoldStatement := ⟨Duplex.bytesOfElems (List.ofFn pp), i.val,
       running, fresh, Fin.append input output⟩
     let proof ← prove statement assembly.cells assembly.spans witness digits
@@ -164,7 +205,7 @@ private def traceLane (circuit : CircuitData) (c : Capture) (rows : Rows)
     let some π := decodeStackProof (q := Params.v1Modulus) (r := 2) 64 6 19 kh kh (4 + 2) 1 proof
       | throw (IO.userError "could not decode generated fold proof")
     match laneFsCheck shape.xof shape.dk.cs shape.b shape.L shape.idx shape.bits statement proof with
-    | .error reason => throw (IO.userError s!"{c.name} fold {i} rejected {repr reason}")
+    | .error reason => throw (IO.userError s!"fold {i} rejected {repr reason}")
     | .ok (folded, _) =>
       let ch := laneChallenges shape.xof statement π
       let digest := Circuit.laneAccDigest 2 Params.v1.words folded
@@ -181,12 +222,16 @@ private def traceLane (circuit : CircuitData) (c : Capture) (rows : Rows)
   throw (IO.userError "missing final assignment")
 
 def main (args : List String) : IO Unit := do
-  let [directory] := args | throw (IO.userError "expected the create fixture directory")
+  let (ordered, directory) ← match args with
+    | [dir] => pure (false, dir)
+    | ["--ordered", dir] => pure (true, dir)
+    | _ => throw (IO.userError "expected [--ordered] followed by the create fixture directory")
   let dir : System.FilePath := directory
   let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
   let input ← read "input.json"
   let tx ← transactionId (← IO.FS.readBinFile (dir / "create.cbor"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
+  let fixture := if ordered then Fixture.ordered else .history tx
   let captures ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
@@ -195,14 +240,21 @@ def main (args : List String) : IO Unit := do
   let constraints := #[wasm, wasm, interleaving]
   let widths ← (captures.zip constraints).mapM fun (c, rows) => applicationWidth c rows
   let traces ← ((captures.zip widths).zip constraints).mapM fun ((c, width), rows) =>
-    laneTrace tx c width rows
-  let histories ← three (← traces.mapM fun (_, states) => three states)
-  IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map Prod.fst))]).compress ++ "\n")
+    laneTrace fixture c width rows
+  let histories ← three (← traces.mapM fun t => three t.states)
+  IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
   let circuit := circuitData ()
   let mut results := #[]
   for c in captures, rows in constraints, i in List.finRange 3 do
-    let result ← traceLane circuit c rows tx (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
+    let blockAt ← laneBlock fixture c rows traces[i.val]!.start
+    let result ← traceLane circuit blockAt (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
     results := results.push result
+  if ordered then
+    let lanes ← three results
+    let direct := fun i : Fin 3 =>
+      let lane := lanes i
+      (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
+    IO.FS.writeBinFile (dir / "direct.bin") (← DirectProve.prove direct)
   let final ← three (results.map LaneResult.toFinalLane)
   let (proof, session) ← Compress.compress final (fun i => histories i 2)
   let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof

@@ -344,9 +344,13 @@ routing, topology and auxiliary definitions, and a sound and complete
 application callback. The [trust boundary](../../TRUST.md#ordered-executions-dr-041)
 covers native primitives, witness encoding and extraction.
 
-Independent Lean and Rust proof bytes for the ordered compressed argument
-remain to be compared. The [counter vectors](../../vectors/joint_ordered.json)
-cover execution links only.
+The [ordered create vectors](../../vectors/README.md#dr-041-ordered-create-proofs)
+compare complete proofs produced independently by Lean and Rust on the
+same three registered circuits. They cover one create in kind 17 and three
+creates in kind 15 with two folds per lane. The comparison includes both
+Akita openings. This is evidence for the recorded workload. The theorem
+above concerns one step and its field assignments. The [counter vectors](../../vectors/joint_ordered.json)
+also exercise links for executions of different lengths.
 
 ## Estimated cost per step
 
@@ -452,8 +456,9 @@ The estimate assumes unchanged application inputs, routing and the
 shipped v1 package. The [release test](../../crates/pgl-starstream/tests/unit/create_history.rs)
 proves the pinned capture with the ordered loader, checks that it uses
 direct proof kind 17 and verifies it. The three terminal application states
-match the Lean history fixture. The RAM commitments match the commitments
-computed from that fixture's terminal RAM images.
+and RAM commitments match the [ordered trace](../../vectors/starstream/ordered_create/history.json.xz).
+The test continues the same session through two more creates and verifies
+the folded proof.
 
 | Lane | Native columns | Proposed columns | 32,768-column chunks | Free columns in last chunk after change |
 | --- | ---: | ---: | ---: | ---: |
@@ -527,11 +532,10 @@ exceeded the 10% threshold for a third pair. Automatic sizing, other
 profiles and folding across executions remain unmeasured. The ordered
 frontend has no partial checkpoint format.
 
-Keep the historical [three-create vector](../../vectors/README.md#three-starstream-creates-with-two-folds).
-Generate new one-create and three-create vectors without ledger IDs.
-Compare the [Lean emitter](../../formal/scripts/Create/Joint.lean) with
-Rust, including the Akita proof. Starstream must independently check
-its program roles, execution outputs and spending rules. Keep the
+### Ledger obligations
+
+Starstream must independently check its program roles, execution outputs
+and spending rules. Keep the
 execution proof fixed and substitute an unauthorized outpoint with the
 same application values. Recompute all caller-controlled hashes. Require
 Starstream to reject the substitution, a duplicate spend or an invalid

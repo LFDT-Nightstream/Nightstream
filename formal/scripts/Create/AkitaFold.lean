@@ -32,6 +32,10 @@ private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
   else if g.depth == 6 then
     let digits := x.map setupDigits
     arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0
+  else if g.depth == 8 then
+    let digits := digitRows g.shape.d g.sourceBits g.depth x
+    arrayOf g.depth fun i =>
+      narrow (fun k => (digits[i*g.shape.d+k]! + 128).toNat) g.shape.d.log2 0
   else #[narrow (fun k => (addmod x[k]! 4).toNat) g.shape.d.log2 0]
 
 private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)

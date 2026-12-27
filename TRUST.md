@@ -613,6 +613,13 @@ existence leaves witness encoding, span bounds and extraction from
 a submitted proof as separate obligations. Each application must
 establish its callback hypotheses.
 
+The [DR-041 proof vectors](vectors/README.md#dr-041-ordered-create-proofs)
+check complete Lean and Rust proof bytes for one and three copies of a
+recorded create, including the six folds in the latter case. They rely on
+the supplied application rows, witness and starting images. Agreement on
+these files leaves the general extraction and application obligations above
+in place.
+
 The [ordered loaders](crates/pgl-starstream/src/live/mod.rs) select this circuit
 at registration. The verifier checks the execution count and ordered starts
 against the supplied statements. It reconstructs per-lane histories from

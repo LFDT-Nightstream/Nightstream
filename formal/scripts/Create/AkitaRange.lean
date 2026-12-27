@@ -64,12 +64,10 @@ private def leafRound (blocks : Array Table) (tau : Table) : Table := Id.run do
   for job in jobs, w in high do sum := sum.addScaled job.get w
   return #[sum.c1,sum.c2,sum.c3,sum.c4]
 
-/-- The base-eight stages consume signed digit bytes, with the ring coordinate varying first.
-The input omits zero padding. The result is the opening point and the image at that point. -/
-def stageOne (level : Nat) (witness : ByteArray) (tau0 : Table) : Write (Table × E) := do
-  unless level < 3 && witness.size > 0 && witness.size ≤ 2^tau0.size do
+private def stageOneFor (tailBits : Nat) (witness : ByteArray) (tau0 : Table) : Write (Table × E) := do
+  unless witness.size > 0 && witness.size ≤ 2^tau0.size do
     throw (IO.userError "bad base-eight range domain")
-  let tau := rotated tau0 (#[7,8,6][level]!)
+  let tau := rotated tau0 tailBits
   let mut blocks := imageBlocks witness
   let mut point := #[]
   let mut claim := (0 : E)
@@ -86,6 +84,12 @@ def stageOne (level : Nat) (witness : ByteArray) (tau0 : Table) : Write (Table �
     throw (IO.userError "base-eight range claim mismatch")
   emitE image
   return (point, image)
+
+/-- The base-eight stages consume signed digit bytes, with the ring coordinate varying first.
+The input omits zero padding. The result is the opening point and the image at that point. -/
+def stageOne (level : Nat) (witness : ByteArray) (tau0 : Table) : Write (Table × E) := do
+  unless level < 3 do throw (IO.userError "bad base-eight range domain")
+  stageOneFor #[7,8,6][level]! witness tau0
 
 private def linearProduct (p : Table) (a d : E) : Table :=
   arrayOf (p.size+1) fun i => a * entry p i + (if i == 0 then 0 else d * p[i-1]!)
@@ -172,9 +176,7 @@ private def fusedRound (p image z weights : Table) (tau factor merge : E) : Tabl
 def physicalCap (level : Nat) : Nat :=
   #[599063652,3010495410,1598144197,3050574770][level-3]!
 
-/-- Levels three through six combine the range check with the squared norm of z.
-Both tables use the ring coordinate first. The last draw returned is the virtual batch weight. -/
-def physical (level : Nat) (witness : ByteArray) (tau0 : Table) (z : Array UInt64) :
+private def physicalFor (level cap : Nat) (witness : ByteArray) (tau0 : Table) (z : Array UInt64) :
     Write (Table × E × E × E) := do
   let size := 2^tau0.size
   unless 3 ≤ level && level ≤ 6 && witness.size ≤ size && z.size ≤ size do
@@ -184,7 +186,7 @@ def physical (level : Nat) (witness : ByteArray) (tau0 : Table) (z : Array UInt6
     let n := value.toNat
     unless n < P do throw (IO.userError "noncanonical physical response")
     norm := norm + (min n (P-n))^2
-  unless norm ≤ physicalCap level do throw (IO.userError "physical response exceeds its squared norm bound")
+  unless norm ≤ cap do throw (IO.userError "physical response exceeds its squared norm bound")
   let tau := rotated tau0 (if level == 3 then 7 else 6)
   let mut image := arrayOf size fun i =>
     if h : i < witness.size then images[witness[i].toNat]! else 0
@@ -217,5 +219,12 @@ def physical (level : Nat) (witness : ByteArray) (tau0 : Table) (z : Array UInt6
   emitE virtual
   emitE image[0]!
   return (point, image[0]!, virtual, ← drawOne .virtualBatch)
+
+/-- Levels three through six combine the range check with the squared norm of z.
+Both tables use the ring coordinate first. The last draw returned is the virtual batch weight. -/
+def physical (level : Nat) (witness : ByteArray) (tau0 : Table) (z : Array UInt64) :
+    Write (Table × E × E × E) := do
+  unless 3 ≤ level && level ≤ 6 do throw (IO.userError "bad physical range domain")
+  physicalFor level (physicalCap level) witness tau0 z
 
 end CreateHistory.Akita

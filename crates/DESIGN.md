@@ -852,6 +852,12 @@ and compares the proof bytes. The [checkpoint example](pgl-starstream/examples/c
 resumes the two-create prefix in a fresh process and compares the complete
 three-create proof with the same Lean output.
 
+The [DR-041 test](../vectors/README.md#dr-041-ordered-create-proofs) reuses
+the capture with committed RAM and ordered links. It compares the complete
+direct proof after the first push and the complete folded proof after the
+third. Prefix checkpoints serve only to inspect the six lane folds in the
+test.
+
 Joint memory routes equal words in original index order on both sides of
 the permutation. Padding and a real zero record can have the same value.
 A stable order gives both provers the same routing bits and commitments.

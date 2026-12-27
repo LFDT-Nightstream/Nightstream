@@ -15,7 +15,9 @@ structure Layout where
 
 def Layout.stride (g : Layout) := g.shape.d/g.subring
 def Layout.positions (g : Layout) := g.shape.cols/g.depth
-def Layout.openingD (g : Layout) := min 256 (2*g.subring)
+-- W22.Level.matrixWeight uses a 128-coefficient opening at the 256-coefficient layer.
+def Layout.openingD (g : Layout) :=
+  if g.shape.d == 256 then 128 else min 256 (2*g.subring)
 def Layout.shell (g : Layout) : Shell :=
   if g.subring == 128 then .plain128 else if g.subring == 256 then .plain256 else .packing64
 

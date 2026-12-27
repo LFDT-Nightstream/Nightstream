@@ -118,6 +118,7 @@ roots = [
   "tests.Meta.ExistsImplicationLint",
   "tests.Meta.FreeObjectLint",
   "tests.Meta.StatementLint",
+  "tests.Meta.StatementLintTest",
   "tests.Paper.Claims",
   "tests.Paper.Counterexamples",
   "tests.Paper.SchwartzZippel",

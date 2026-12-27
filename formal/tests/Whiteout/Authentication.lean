@@ -91,8 +91,8 @@ private abbrev Aux := Fin 1666944 → B
 private abbrev Bits (n : ℕ) := Fin 64 → Fin n → B
 private abbrev Words (n : ℕ) := Fin n → B
 
-private def readAux (w : Completion.Columns) : Aux :=
-  fun i => if w.aux i.val = 0 then 0 else -1
+private def readAux (v : Column) : Aux :=
+  fun i => if v i.val = 0 then 0 else -1
 
 private def padAux (u : Aux) (i : ℕ) : B :=
   if h : i < 1666944 then u ⟨i,h⟩ else 0
@@ -108,7 +108,7 @@ private theorem columns_cast {w : Completion.Columns} {t : ℕ → ℤ}
     (zt : ∀ j, 1410304 ≤ j → j < 2^21 → w.z j = 0)
     (at' : ∀ j, 1666944 ≤ j → j < 2^21 → w.aux j = 0)
     (j : ℕ) (hj : j < 2^21) :
-    w.z j = encodeZ (responseVector t) j ∧ w.aux j = asColumn (padAux (readAux w)) j := by
+    w.z j = encodeZ (responseVector t) j ∧ w.aux j = asColumn (padAux (readAux w.aux)) j := by
   constructor
   · dsimp only [encodeZ,asColumn]
     split
@@ -124,8 +124,8 @@ private def evalRows (m : Matrices) (z : Vec slices) (u : Aux) (i : ℕ) :=
 
 private theorem evalRows_eq {w : Completion.Columns} {t : ℕ → ℤ}
     (cast : ∀ j, j < 2^21 → w.z j = encodeZ (responseVector t) j ∧
-      w.aux j = asColumn (padAux (readAux w)) j) (m : Matrices) (i : ℕ) :
-    evalRows m (responseVector t) (readAux w) i = m.apply w i := by
+      w.aux j = asColumn (padAux (readAux w.aux)) j) (m : Matrices) (i : ℕ) :
+    evalRows m (responseVector t) (readAux w.aux) i = m.apply w i := by
   simp only [evalRows,Matrices.apply,forward,cubeSum_eq_sum_range]
   rw [← Finset.sum_add_distrib,← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
@@ -207,6 +207,7 @@ private structure Setup where
   stages : Native.Prefix
   windows : Windows
   rho : Fin 11 → E
+  residualStart : ℕ
   residual : Words 32
 
 private def context (s : Setup) (u : Aux) : Context Image :=
@@ -909,14 +910,269 @@ private theorem equations (h : RowLayout x z u (rhs x)) (layout : Native.Aligned
 
 end
 
+private def chainRow {n : ℕ} (k : ChainKey n) (v : ChainBits n) (j : ℕ) : E :=
+  if h : j < 64 then algebraMap B E (k.k1 v.low ⟨j,h⟩ - gadget v.high ⟨j,h⟩)
+  else if h : j < 96 then algebraMap B E (k.k2 v.high ⟨j-64,by omega⟩)
+  else 0
+
+private def prescribed (x : Instance) (z : Vec slices) (u : Aux) (i : ℕ) : E :=
+  if i < 21760 then algebraMap B E (digit (x.setup.matrix z) i -
+      digit ((first u).image + x.c • target u) i)
+  else if i = 21760 then ct (first u).e2
+  else if h : i < 22785 then algebraMap B E (x.setup.commit (firstBits u) ⟨i-21761,by omega⟩ -
+    gadget (fmBits u).low ⟨i-21761,by omega⟩)
+  else if i < 22881 then chainRow x.setup.res (resBits u) (i-22785)
+  else if i < 22977 then chainRow x.setup.pad (padBits u) (i-22881)
+  else if i < 23073 then chainRow x.setup.fm (fmBits u) (i-22977)
+  else if i = 23073 then liftRow x.a x.c (first u) (x.setup.blind z) (lin x (0,z)) (theta u)
+  else if i = 23074 then variablePart x z (left x)
+  else if i = 23075 then variablePart x z (right x)
+  else 0
+
+private theorem chain_layout {n start : ℕ} (k : ChainKey n) (v : ChainBits n) (row : Column)
+    (eq : ∀ j, j < 96 → row (start+j) = chainRow k v j) : ChainRows k v start row := by
+  constructor
+  · intro i
+    rw [eq i.val (by omega),chainRow,dite_eq_left i.isLt]
+  · intro i
+    rw [Nat.add_assoc,eq _ (by omega),chainRow,dite_eq_right (by omega),dite_eq_left (by omega)]
+    apply congrArg (algebraMap B E)
+    apply congrArg
+    exact Fin.ext (by dsimp; omega)
+
+private theorem prescribed_layout (x : Instance) (z : Vec slices) (u : Aux) :
+    RowLayout x z u (prescribed x z u) := by
+  refine ⟨?_,rfl,?_,chain_layout _ _ _ ?_,chain_layout _ _ _ ?_,chain_layout _ _ _ ?_,
+    rfl,rfl,rfl,?_⟩
+  · intro i hi
+    rw [prescribed,ite_eq_left hi]
+  · intro i
+    rw [prescribed,ite_eq_right (by omega),ite_eq_right (by omega),dite_eq_left (by omega)]
+    have index : (⟨21761+i.val-21761,by omega⟩ : Fin 1024) = i := Fin.ext (by dsimp; omega)
+    rw [index]
+  · intro j hj
+    rw [prescribed,ite_eq_right (by omega),ite_eq_right (by omega),dite_eq_right (by omega),
+      ite_eq_left (by omega),Nat.add_sub_cancel_left]
+  · intro j hj
+    rw [prescribed,ite_eq_right (by omega),ite_eq_right (by omega),dite_eq_right (by omega),
+      ite_eq_right (by omega),ite_eq_left (by omega),Nat.add_sub_cancel_left]
+  · intro j hj
+    rw [prescribed,ite_eq_right (by omega),ite_eq_right (by omega),dite_eq_right (by omega),
+      ite_eq_right (by omega),ite_eq_right (by omega),ite_eq_left (by omega),Nat.add_sub_cancel_left]
+  · intro i hi _
+    unfold prescribed
+    split_ifs <;> first | omega | rfl
+
+private def publicTotal (x : Instance) (eta : Chunk 15) :=
+  ∑ i ∈ Finset.range 227, eqAt (List.ofFn eta) (22849+i) * rhs x (22849+i)
+
+private theorem publicTotal_eq (x : Instance) (eta : Chunk 15) :
+    publicTotal x eta = mle (List.ofFn eta) (rhs x) := by
+  let f := fun i => eqAt (List.ofFn eta) i * rhs x i
+  have head : ∑ i ∈ Finset.range 22849, f i = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [Finset.mem_range] at hi
+    unfold f rhs
+    split_ifs <;> first | omega | exact mul_zero _
+  have tail : ∑ i ∈ Finset.range 9692, f (23076+i) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i _
+    unfold f rhs
+    split_ifs <;> first | omega | exact mul_zero _
+  rw [mle_eq_cubeSum,List.length_ofFn,cubeSum_eq_sum_range]
+  change _ = ∑ i ∈ Finset.range (23076 + 9692), f i
+  rw [Finset.sum_range_add,tail,add_zero]
+  change _ = ∑ i ∈ Finset.range (22849 + 227), f i
+  rw [Finset.sum_range_add,head,zero_add]
+  rfl
+
+private theorem planes_add (u v : Aux) (start n : ℕ) :
+    planes (u+v) start n = planes u start n + planes v start n := by
+  funext b i
+  simp only [planes,padAux,Pi.add_apply]
+  split <;> simp
+
+private theorem gadget_add {n : ℕ} (p q : Bits n) :
+    gadget (p+q) = gadget p + gadget q := by
+  funext i
+  simp only [gadget,Pi.add_apply,mul_add,Finset.sum_add_distrib]
+
+private theorem readExt_add {n : ℕ} (p q : Words n) (i : ℕ) (h : i+2 ≤ n) :
+    readExt (p+q) i h = readExt p i h + readExt q i h := by
+  unfold readExt
+  rw [← map_add]
+  rfl
+
+private theorem readRing_add (p q : Words 22144) (i : ℕ) (h : i+128 ≤ 22144) :
+    readRing (p+q) i h = readRing p i h + readRing q i h := by
+  unfold readRing
+  rw [← map_add]
+  simp only [readExt_add]
+  rfl
+
+private theorem first_image_add (u v : Aux) :
+    (first (u+v)).image = (first u).image + (first v).image := by
+  funext i
+  simp only [first,firstBits,planes_add,gadget_add,readImage,Pi.add_apply]
+  rw [← map_add]
+  rfl
+
+private theorem target_add (u v : Aux) : target (u+v) = target u + target v := by
+  funext i
+  simp only [target,readImage,resBits,padBits,chainBits,planes_add,gadget_add,Pi.add_apply]
+  rw [← map_add]
+  apply congrArg
+  funext j
+  rw [Pi.add_apply]
+  split_ifs <;> simp
+
+private theorem digit_add {n : ℕ} (x y : Vec n) (i : ℕ) :
+    digit (x+y) i = digit x i + digit y i := by
+  unfold digit
+  split <;> simp
+
+private theorem chainRow_add {n : ℕ} (k : ChainKey n) (u v : Aux) (start j : ℕ) :
+    chainRow k (chainBits (u+v) start n) j =
+      chainRow k (chainBits u start n) j + chainRow k (chainBits v start n) j := by
+  unfold chainRow
+  split_ifs <;> simp only [chainBits,planes_add,map_add,gadget_add,Pi.add_apply,map_sub,add_zero]
+  abel
+
+private theorem evaluate_add (u v : Aux) (c : ChallengeRing) :
+    evaluate (first (u+v)) c = evaluate (first u) c + evaluate (first v) c := by
+  simp only [evaluate,first,firstBits,planes_add,gadget_add,readRing_add,smul_add]
+  abel
+
+private theorem thetaEval_add (a : E) (u v : Aux) :
+    thetaEval a (theta (u+v)) = thetaEval a (theta u) + thetaEval a (theta v) := by
+  simp only [theta_coeffs,theta,planes_add,gadget_add,readExt_add,add_mul,Finset.sum_add_distrib]
+
+private theorem term_add (f : Term slices) (z z' : Vec slices) :
+    f (0,z+z') = f (0,z) + f (0,z') := by
+  rw [← map_add]
+  simp
+
+private theorem variablePart_add (x : Instance) (z z' : Vec slices) (f : ℕ → Term slices) :
+    variablePart x (z+z') f = variablePart x z f + variablePart x z' f := by
+  simp only [variablePart,term_add,ev_add,mle_add]
+
+private theorem prescribed_add (x : Instance) (z z' : Vec slices) (u u' : Aux) (i : ℕ) :
+    prescribed x (z+z') (u+u') i = prescribed x z u i + prescribed x z' u' i := by
+  unfold prescribed
+  split_ifs
+  · simp only [map_add,first_image_add,target_add,smul_add,digit_add,map_sub]
+    abel
+  · simp only [first,firstBits,planes_add,gadget_add,readRing_add,map_add]
+  · simp only [firstBits,fmBits,chainBits,planes_add,gadget_add,map_add,map_sub,Pi.add_apply]
+    abel
+  · exact chainRow_add _ _ _ _ _
+  · exact chainRow_add _ _ _ _ _
+  · exact chainRow_add _ _ _ _ _
+  · simp only [liftRow_eq,evaluate_add,map_add,term_add,mul_add,ev_add,ev_sub,thetaEval_add]
+    abel
+  · exact variablePart_add _ _ _ _
+  · exact variablePart_add _ _ _ _
+  · exact (zero_add _).symm
+
+private def zBasis (j : ℕ) : Vec slices :=
+  fun i => (Nega.cf B 64).symm fun t => if j = physical i t then 1 else 0
+
+private def auxBasis (j : ℕ) : Aux := fun i => if j = i.val then 1 else 0
+
+private def fromRows (f : Vec slices → Aux → Column) : Matrices :=
+  ⟨fun j => f (zBasis j) 0, fun j => f 0 (auxBasis j)⟩
+
+private theorem unit_expansion (l : Finset ℕ) (a : ℕ → B) (k : ℕ) (hk : k ∈ l) :
+    (∑ j ∈ l, (a j).val • (if j = k then 1 else (0 : B))) = a k := by
+  simp only [nsmul_eq_mul,ZMod.natCast_zmod_val,mul_ite,mul_one,mul_zero,
+    Finset.sum_ite_eq',ite_eq_left hk]
+
+private theorem z_basis_coeff (l : Finset ℕ) (a : ℕ → B) (i : Fin slices) (t : Fin 64)
+    (valid : physical i t ∈ l) :
+    Nega.cf B 64 ((∑ j ∈ l, (a j).val • zBasis j) i) t = a (physical i t) := by
+  simp only [Finset.sum_apply,Pi.smul_apply,map_sum,map_nsmul,zBasis,
+    LinearEquiv.apply_symm_apply]
+  exact unit_expansion l a _ valid
+
+private def zCoeff (z : Vec slices) (j : ℕ) : B :=
+  if j < 1410304 then digit z j else 0
+
+private theorem z_expansion (z : Vec slices) (l : Finset ℕ)
+    (cover : ∀ j, j < 1410304 → j ∈ l) :
+    (∑ j ∈ l, (zCoeff z j).val • zBasis j) =
+      z := by
+  funext i
+  apply (Nega.cf B 64).injective
+  funext t
+  have h := i.isLt
+  unfold slices at h
+  have live : physical i t < 1410304 := by unfold physical Cut.position; omega
+  have hs : sliceIndex (physical i t) = i.val := by
+    unfold sliceIndex physical Cut.position
+    omega
+  have ht : coordinate (physical i t) = t := (Cut.layout (s := 4) (r := i.val%4)
+    (Nat.mod_lt _ (by decide)) (i.val / 4) t).2
+  rw [z_basis_coeff l (zCoeff z) i t (cover _ live),zCoeff,ite_eq_left live]
+  rw [digit,dite_eq_left (by rw [hs]; exact i.isLt),ht]
+  simp only [hs,Fin.eta]
+
+private theorem aux_expansion (u : Aux) :
+    (∑ j ∈ Finset.range (2^21), (padAux u j).val • auxBasis j) = u := by
+  funext i
+  have valid : i.val ∈ Finset.range (2^21) := Finset.mem_range.mpr (by norm_num; omega)
+  simp only [Finset.sum_apply,Pi.smul_apply,auxBasis]
+  rw [unit_expansion _ (padAux u) _ valid,padAux,dite_eq_left i.isLt]
+
+private theorem basis_forward {T : Type} [AddCommGroup T] (b : ℕ → T) (a : ℕ → B)
+    (f : T → Column) (hf : ∀ x y i, f (x+y) i = f x i + f y i) (i : ℕ) :
+    forward (fun j => f (b j)) (asColumn a) i =
+      f (∑ j ∈ Finset.range (2^21), (a j).val • b j) i := by
+  let g : T →+ E := {
+    toFun := fun x => f x i
+    map_zero' := by simpa using (hf 0 0 i).symm
+    map_add' := fun x y => hf x y i }
+  change forward _ _ i = g _
+  rw [forward,cubeSum_eq_sum_range,map_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [map_nsmul,nsmul_eq_mul,← map_natCast (algebraMap B E),ZMod.natCast_zmod_val]
+  rfl
+
+private theorem fromRows_eq (f : Vec slices → Aux → Column)
+    (hf : ∀ z z' u u' i, f (z+z') (u+u') i = f z u i + f z' u' i)
+    (z : Vec slices) (u : Aux) (i : ℕ) :
+    evalRows (fromRows f) z u i = f z u i := by
+  have hz := basis_forward zBasis (zCoeff z)
+    (fun y => f y 0) (fun y y' k => by simpa using hf y y' 0 0 k) i
+  have hu := basis_forward auxBasis (padAux u) (f 0)
+    (fun y y' k => by simpa using hf 0 0 y y' k) i
+  rw [z_expansion _ _ (fun _ h => Finset.mem_range.mpr (by norm_num; omega))] at hz
+  rw [aux_expansion] at hu
+  exact (congrArg₂ (· + ·) hz hu).trans (by simpa using (hf z 0 0 u i).symm)
+
+private def matrix (x : Instance) := fromRows (prescribed x)
+
+private theorem matrix_spec (x : Instance) : Implements x (matrix x) := by
+  intro z u
+  have eq : (fun i => if i < 32768 then evalRows (matrix x) z u i else 0) =
+      prescribed x z u := by
+    funext i
+    split
+    · exact fromRows_eq (prescribed x) (prescribed_add x) z u i
+    · unfold prescribed
+      split_ifs <;> first | omega | rfl
+  rw [eq]
+  exact prescribed_layout x z u
+
 private theorem checkedRows {x : Instance} {w : Completion.Columns} {digits : ℕ → ℤ}
     {m : Matrices} {eta : Chunk 15} {b : E} (model : Implements x m)
     (tests : Batched w b eta m (rhs x)) (integral : Completion.Integral w digits)
     (linear : Completion.affine w = b) (binary : ∀ j, j < 2^21 → w.aux j = 0 ∨ w.aux j = -1)
     (zt : ∀ j, 1410304 ≤ j → j < 2^21 → w.z j = 0)
     (at' : ∀ j, 1666944 ≤ j → j < 2^21 → w.aux j = 0) :
-    RowLayout x (responseVector digits) (readAux w) (rhs x) := by
-  have eq : (fun i => if i < 32768 then evalRows m (responseVector digits) (readAux w) i else 0) =
+    RowLayout x (responseVector digits) (readAux w.aux) (rhs x) := by
+  have eq : (fun i => if i < 32768 then evalRows m (responseVector digits) (readAux w.aux) i else 0) =
       rhs x := by
     funext i
     split
@@ -927,22 +1183,22 @@ private theorem checkedRows {x : Instance} {w : Completion.Columns} {digits : �
   rw [← eq]
   exact model _ _
 
-private def residualBytes (ws : Windows) (raw : Bytes) : Option Bytes := do
+private def residualBytes (ws : Windows) (start : ℕ) (raw : Bytes) : Option Bytes := do
   let last ← ws[91]?
   let next ← ws[92]?
-  let start := windowEnd last + 257
-  guard (ordered raw.length ws && decide (start + 256 ≤ next.1))
+  guard (ordered raw.length ws && decide (windowEnd last ≤ start ∧ start + 256 ≤ next.1))
   return (raw.drop start).take 256
 
 private def framed (s : Setup) (p : Opening.Payload) :=
-  residualBytes s.windows p.maskedPrefix.2.val =
+  residualBytes s.windows s.residualStart p.maskedPrefix.2.val =
     some ((word.vector 32).encode (canonicalWords s.residual))
 
 private theorem framed_unique {s t : Setup} {p : Opening.Payload}
-    (hs : framed s p) (ht : framed t p) (same : s.windows = t.windows) :
+    (hs : framed s p) (ht : framed t p) (same : s.windows = t.windows)
+    (start : s.residualStart = t.residualStart) :
     s.residual = t.residual := by
   unfold framed at hs ht
-  rw [same] at hs
+  rw [same,start] at hs
   have eq := Option.some.inj (hs.symm.trans ht)
   apply group_injective
   rw [encodeGroup,encodeGroup,eq]
@@ -958,30 +1214,36 @@ variable {d : ℕ} {r : Joint.Registered d} {shape : CreateProfile r.batches r.p
   {s : Setup} {a : Checked r shape native t ω k}
 
 private structure Data where
-  columns : Completion.Columns
+  aux : Column
   projection : Completion.Projection
   digits : ℕ → ℤ
   alpha : E
   eta : Chunk 15
-  matrix : Matrices
 
 private def inst (s : Setup) (a : Checked r shape native t ω k) (v : Data) : Instance :=
   ⟨s,a.claim.rows,a.claim.body.payload,embed a.vector,v.alpha,(Completion.capture a.record).product⟩
 
-private def Data.full (v : Data) (x : Instance) : Completion.Columns :=
-  {v.columns with product := products x (responseVector v.digits)}
+private def columns (s : Setup) (a : Checked r shape native t ω k) (v : Data) :
+    Completion.Columns where
+  product := products (inst s a v) (responseVector v.digits)
+  z i := (v.digits i : E)
+  aux := v.aux
+  projection j := ∑ i, (Completion.capture a.record).weights i * v.projection i j
+  linearZ j := mle (List.ofFn v.eta) ((matrix (inst s a v)).z j)
+  linearAux j := mle (List.ofFn v.eta) ((matrix (inst s a v)).aux j)
 
 private structure Checks (s : Setup) (a : Checked r shape native t ω k) (v : Data) : Prop where
   frame : framed s a.claim.body.payload
-  opened : FusedOpen a.claim.body.payload (Completion.capture a.record) v.columns
+  opened : FusedOpen a.claim.body.payload (Completion.capture a.record) (columns s a v)
   outside : Completion.Good a.claim.body.payload (Completion.capture a.record)
-    ((v.full (inst s a v)).tables (Completion.capture a.record))
-  transpose : Completion.Transpose v.columns v.projection (Completion.capture a.record)
-  batch : Completion.OutsideBatch a.claim.body.payload v.columns v.projection (Completion.capture a.record)
-  integral : Completion.Integral v.columns v.digits
-  implements : Implements (inst s a v) v.matrix
-  batched : Batched v.columns (Completion.capture a.record).bEta v.eta v.matrix (rhs (inst s a v))
-  safe : ¬Miss (inst s a v) (responseVector v.digits) (readAux v.columns)
+    ((columns s a v).tables (Completion.capture a.record))
+  batch : Completion.OutsideBatch a.claim.body.payload (columns s a v) v.projection
+    (Completion.capture a.record)
+  noWrap : Completion.squaredLength v.digits < Q
+  publicCheck : (Completion.capture a.record).bEta = publicTotal (inst s a v) v.eta
+  separate : ¬Completion.CubeMiss
+    (fun i => (matrix (inst s a v)).apply (columns s a v) i - rhs (inst s a v) i) 0 v.eta
+  safe : ¬Miss (inst s a v) (responseVector v.digits) (readAux v.aux)
   admissible : s.bounds.admissible (embed a.vector)
   size : s.bounds.size (responseVector v.digits) ≤ Real.sqrt (Completion.squaredLength v.digits : ℝ)
   radius : Real.sqrt 913991147879040 ≤ s.bounds.H
@@ -989,37 +1251,37 @@ private structure Checks (s : Setup) (a : Checked r shape native t ω k) (v : Da
 variable {v : Data}
 
 private theorem Checks.rows (h : Checks s a v) :
-    RowLayout (inst s a v) (responseVector v.digits) (readAux v.columns) (rhs (inst s a v)) := by
-  have o : FusedOpen a.claim.body.payload (Completion.capture a.record) (v.full (inst s a v)) :=
-    ⟨h.opened.z,h.opened.aux,h.opened.projection,h.opened.linearZ,h.opened.linearAux⟩
-  have outside := h.batch
-  obtain ⟨l,b,z,aux⟩ := fused_only a.verified.terminal o h.outside h.transpose
-    ⟨outside.fused,outside.projection,outside.binary,outside.group,outside.z,outside.aux⟩
-  exact checkedRows h.implements h.batched h.integral l b z aux
+    RowLayout (inst s a v) (responseVector v.digits) (readAux v.aux) (rhs (inst s a v)) := by
+  obtain ⟨l,b,z,aux⟩ := fused_only a.verified.terminal h.opened h.outside
+    (fun _ _ => rfl) h.batch
+  have batched : Batched (columns s a v) (Completion.capture a.record).bEta v.eta
+      (matrix (inst s a v)) (rhs (inst s a v)) :=
+    ⟨fun _ _ => rfl,fun _ _ => rfl,h.publicCheck.trans (publicTotal_eq _ _),h.separate⟩
+  exact checkedRows (matrix_spec _) batched ⟨fun _ _ => rfl,h.noWrap⟩ l b z aux
 
 private theorem Checks.openings (h : Checks s a v) :
-    Completion.Opened a.claim.body.payload (Completion.capture a.record) (v.full (inst s a v)) := by
+    Completion.Opened a.claim.body.payload (Completion.capture a.record) (columns s a v) := by
   refine ⟨?_,h.opened.z,h.opened.aux,h.opened.projection,h.opened.linearZ,h.opened.linearAux⟩
   have known := terminals h.rows
   exact known
 
 private theorem Checks.equations (h : Checks s a v)
-    (sep : Completion.Separate a.claim.body.payload (v.full (inst s a v)) v.projection
+    (sep : Completion.Separate a.claim.body.payload (columns s a v) v.projection
       (Completion.capture a.record)) :
-    (context s (readAux v.columns)).linear.Response a.claim.rows s.stages s.rho
-      (first (readAux v.columns)) (embed a.vector) (responseVector v.digits) := by
+    (context s (readAux v.aux)).linear.Response a.claim.rows s.stages s.rho
+      (first (readAux v.aux)) (embed a.vector) (responseVector v.digits) := by
   have ok := Auth.equations h.rows (aligned_packet a) h.safe sep.product
   exact ok
 
-private def response (h : Checks s a v) : Response (context s (readAux v.columns)) a where
-  columns := v.full (inst s a v)
+private def response (h : Checks s a v) : Response (context s (readAux v.aux)) a where
+  columns := Auth.columns s a v
   projection := v.projection
   opened := h.openings
   outside := h.outside
-  transpose := h.transpose
-  batch := ⟨h.batch.fused,h.batch.projection,h.batch.binary,h.batch.group,h.batch.z,h.batch.aux⟩
+  transpose := fun _ _ => rfl
+  batch := h.batch
   digits := v.digits
-  integral := ⟨h.integral.represents,h.integral.noWrap⟩
+  integral := ⟨fun _ _ => rfl,h.noWrap⟩
   admissible := h.admissible
   equations := h.equations
   size := h.size
@@ -1027,14 +1289,14 @@ private def response (h : Checks s a v) : Response (context s (readAux v.columns
 
 private theorem same {b : Checked r shape native t ν k} {u : Data}
     (h : Checks s a v) (g : Checks s b u)
-    (binding : ¬Conflict s (readAux v.columns) (readAux u.columns)) :
-    context s (readAux v.columns) = context s (readAux u.columns) := by
+    (binding : ¬Conflict s (readAux v.aux) (readAux u.aux)) :
+    context s (readAux v.aux) = context s (readAux u.aux) := by
   have addr := Option.some.inj (a.site.trans b.site.symm)
   exact context_same (authenticate h.rows) (authenticate g.rows)
     (congrArg (fun x => x.2.1) addr) (a.prefix b).first binding
 
 private def sharedResponse (ctx : Context Image) (h : Checks s a v)
-    (eq : ctx = context s (readAux v.columns)) : Response ctx a :=
+    (eq : ctx = context s (readAux v.aux)) : Response ctx a :=
   { response h with
     admissible := by rw [eq]; exact h.admissible
     equations := by rw [eq]; exact (response h).equations
@@ -1051,11 +1313,11 @@ private structure Branches (s : Setup) (f : Three r shape native t p k i j) wher
 
 variable {f : Three r shape native t p k i j}
 
-private def Branches.ctx (e : Branches s f) := context s (readAux e.one.columns)
+private def Branches.ctx (e : Branches s f) := context s (readAux e.one.aux)
 
 private def Branches.conflict (e : Branches s f) :=
-  Conflict s (readAux e.one.columns) (readAux e.two.columns) ∨
-  Conflict s (readAux e.one.columns) (readAux e.three.columns)
+  Conflict s (readAux e.one.aux) (readAux e.two.aux) ∨
+  Conflict s (readAux e.one.aux) (readAux e.three.aux)
 
 private def responses (e : Branches s f) (ok : ¬e.conflict) : Responses e.ctx f :=
   ⟨response e.a,sharedResponse e.ctx e.b (same e.a e.b fun h => ok (.inl h)),

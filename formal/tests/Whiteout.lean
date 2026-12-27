@@ -24,7 +24,11 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.appSum private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.app_scalar private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.authenticate private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.aux_expansion private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.basis_forward private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.block_origin private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.chainRow_add private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.chain_layout private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.chain_same private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.checkedRows private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.claim_scalar private_in tests.Whiteout.Authentication
@@ -33,6 +37,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.context_same private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.cut_origin private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.decompose private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.digit_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.dot_mle private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.equations private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.ev_add private_in tests.Whiteout.Authentication
@@ -41,12 +46,16 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.ev_smul private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.ev_sub private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.evalRows_eq private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.evaluate_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.execution private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.factors_eval private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.factors_origin private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.first_image_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.flat_sum private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.framed_unique private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.fromRows_eq private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.fused_only private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.gadget_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.homogeneous private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.image_injective private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.inverse_bijective private_in tests.Whiteout.Authentication
@@ -55,6 +64,7 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.lift_degree private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.lift_exact private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.lift_miss_bound private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.matrix_spec private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.neg_scalar private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.one_pair private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.only_linear private_in tests.Whiteout.Authentication
@@ -63,9 +73,15 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.padded_sum private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.pair_count private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.pair_origin private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.planes_add private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.prescribed_add private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.prescribed_layout private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.product_count private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.publicTotal_eq private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.quadratic private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.readChain private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.readExt_add private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.readRing_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.recover_rows private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.right_scalar private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.same private_in tests.Whiteout.Authentication
@@ -76,13 +92,20 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Auth.stage_origin private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.sub_scalar private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.sum_scalar private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.target_add private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.term_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.terminal private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.terminals private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.thetaEval_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.theta_coeffs private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.times_scalar private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.twist_sign private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.unit_expansion private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.variablePart_add private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.weight_sum private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Auth.weighted_sum private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.z_basis_coeff private_in tests.Whiteout.Authentication
+#audit_axioms Whiteout.Auth.z_expansion private_in tests.Whiteout.Authentication
 #audit_axioms Whiteout.Blake3.hash_size
 #audit_axioms Whiteout.Blake3.xof_prefix
 #audit_axioms Whiteout.Blake3.xof_size

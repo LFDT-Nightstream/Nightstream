@@ -1,15 +1,26 @@
 #[test]
 fn export_joint_registration() {
     use crate::convert::joint::JointBlock;
-    use protogalattice::Span;
+    use protogalattice::{Secret, Span};
+    use std::fs;
     use std::io::{BufWriter, Write};
+    use std::path::Path;
 
     let tx = capture();
     let dir = std::env::var_os("JOINT_OUTPUT").unwrap();
     let id = digest_words(&tx.digest);
     let lanes = tx.wasm.iter().map(|(_, run)| run).chain([&tx.interleaving]);
     for (lane, run) in lanes.enumerate() {
-        let state = boundaries(run).unwrap();
+        assert_eq!(run.statement.steps, 1);
+        assert_eq!(run.steps.len(), 1);
+        assert_eq!(run.steps[0].len(), run.variables);
+        assert_eq!(run.ops.len(), 1);
+        assert_eq!(run.ops[0].len(), run.geometry.b_ops);
+        assert!(!run.rows.is_empty());
+        let state =
+            |range: &std::ops::Range<u32>| &run.steps[0][range.start as usize..range.end as usize];
+        let initial = state(&run.app_in);
+        let terminal = state(&run.app_out);
         let ops = run.ops[0]
             .iter()
             .map(|s| operation(run.geometry, s).unwrap())
@@ -26,15 +37,13 @@ fn export_joint_registration() {
                 .map(|&i| run.steps[0][i as usize])
                 .collect();
             let shape = &block.shape;
-            let mut witness = shape
-                .public_witness(&run.ram, state.initial, &aux, &ops)
-                .unwrap();
+            let mut witness = shape.public_witness(&run.ram, initial, &aux, &ops).unwrap();
             let boundary = |ram: &[u32], app: &[Fq]| match mode {
                 JointTransition::CommittedBoundary => shape.committed_root(ram, app).unwrap(),
                 _ => shape.root(ram, app).unwrap(),
             };
-            let mut start = boundary(&run.ram, state.initial);
-            let mut end = boundary(&witness.ram, state.terminal);
+            let mut start = boundary(&run.ram, initial);
+            let mut end = boundary(&witness.ram, terminal);
             if mode == JointTransition::History {
                 witness.private_inputs.extend(id.map(Secret::new));
                 end = JointMemoryShape::advance_history(ZERO, id, start, end);

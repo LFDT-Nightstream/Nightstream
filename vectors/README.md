@@ -1563,8 +1563,9 @@ application rows and the memory trace. The [Lean reference](../formal/scripts/Cr
 registers the history circuit before it evaluates the assignments.
 [Local joint checks](../tools/joint/README.md) compare all three transition
 modes, replay public files and exercise histories of different lengths.
-[TRUST.md](../TRUST.md) describes the proved slot and endpoint equations
-and the remaining gap to the complete physical layout.
+[TRUST.md](../TRUST.md#constructing-physical-assignments) describes when
+the physical rows are equivalent to logical execution and which application
+and layout checks that result requires.
 Lean then computes the parameter digests and commitments.
 [The fold prover](../formal/scripts/Create/Prove.lean) generates six proofs.
 Lean checks each with `laneFsCheck` and carries its accumulator and witness

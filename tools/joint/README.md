@@ -7,7 +7,7 @@ Downstream Rust builds use the checked-in module directly. Regenerate it with
 
 ```sh
 scratch=$(mktemp -d)
-git worktree add --detach "$scratch/base" 5586f969571eda3db11197615b1eb1b792de66a4e03adb03e5e6f29611d9fa53
+git worktree add --detach "$scratch/base" 08a86722845424596e0d81dc31f2e00c6eeae4ecc9eafb33837311592c61830d
 python3 tools/joint/generate.py --check
 (cd formal && lake build --wfail scripts.Create.JointRust scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
 (cd formal && lake env lean -DwarningAsError=true scripts/joint_checks.lean)

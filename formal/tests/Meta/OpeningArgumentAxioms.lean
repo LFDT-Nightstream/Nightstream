@@ -62,6 +62,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Committed.kernel_solver
 #audit_axioms ProtogaLattice.Compression.solver_not_pair
 #audit_axioms ProtogaLattice.Compression.solver_not_pair_of_small
+#audit_axioms ProtogaLattice.Compression.chooser_spec private_in ProtogaLattice.Proofs.Compression.Commit.Extraction
 #audit_axioms ProtogaLattice.Compression.chooser_pair_of_sound
 #audit_axioms ProtogaLattice.Compression.chooser_pair_iff_sound
 #audit_axioms ProtogaLattice.Compression.opening_assumption_chooser_of_sound
@@ -100,6 +101,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_segmentSound
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_rowSound
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_cost
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_spec private_in tests.Compression.OpeningAssumption
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_pair
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_assumption
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.failure_silent_revealing

@@ -268,8 +268,8 @@ the tree has no `Encoding` of the positions of a `Game` that is a definition, fo
 or any other (`two_slot_direct_close_poseidon_terms_seeded` takes its codes the same way).
 Until the codes of a protocol's messages are defined, a statement over this class names its
 `wire`, and a decoder chosen with the seed can read one string as a move that no machine
-within the profile finds. A profile can admit no machine, and then the class is empty, so a
-bound that is asked at one profile alone can ask nothing. -/
+within the profile finds. A profile may have no machine within it, and then the class is
+empty, so a bound that is asked at one profile alone can ask nothing. -/
 def machineClass (S : Committed Key V A) (key : List UInt8 → Key) (attack : MachineProfile)
     (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (tape : ℕ)
     (prover : S.Provers T F key α tape) : Prop :=

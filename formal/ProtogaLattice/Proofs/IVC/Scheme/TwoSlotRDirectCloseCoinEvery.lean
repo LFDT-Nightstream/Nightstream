@@ -315,8 +315,9 @@ succeeds on the lift's queries and the output has `P`. -/
 theorem every_prover_at_output {α : Type} {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
-    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
-    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (bound : CircuitKind → ℕ) {ε : ℝ} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (S : R.DirectCloseCoin Ds Shown O E) {σ : Perm (Block (ZMod q) rt cp)}
+    (binds : S.BindsOn σ) (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
@@ -343,7 +344,7 @@ theorem every_prover_at_output {α : Type} {lay : ∀ kind, R.Layout kind}
     exact ⟨T, result, ⟨claim, certs⟩, holds⟩
   · refine ((Interaction.prob_mono _ _ ?_).trans (Interaction.prob_or_le _ _ _ _)).trans
       (add_le_add_left
-        (lifted_extraction_at bound S S.binds fits hval hlt har hary claimOf rounds) _)
+        (lifted_extraction_at bound S binds fits hval hlt har hary claimOf rounds) _)
     rintro tr y ⟨T, result, ⟨claim, certs⟩, holds⟩
     have certified : R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y :=
       ⟨T, result, claim, certs⟩
@@ -352,8 +353,8 @@ theorem every_prover_at_output {α : Type} {lay : ∀ kind, R.Layout kind}
     · exact Or.inl fails
     · exact Or.inr ⟨extracted, holds⟩
 
-/-- **Every prover on one permutation, at a statement with no valid run.** Let `S` be a setup
-on the permutation `σ` whose draws fit `ε`, and take any state-restoration prover of `S.game`
+/-- **Every prover on one permutation, at a statement with no valid run.** Let `S` be a
+setup's data whose register binds on the permutation `σ` and whose draws fit `ε`, and take any state-restoration prover of `S.game`
 with `n` restorations. The probability that the game accepts it with valid certificates for a
 claim that has no valid run (`NoValidRun`) is at most `n · ε`, plus the probability of
 `AnchoredExtractionFails` for its lift, plus the probability that the extractor returns a
@@ -364,8 +365,9 @@ terms of the lift. -/
 theorem every_prover_at_no_run {α : Type} {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
-    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
-    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (bound : CircuitKind → ℕ) {ε : ℝ} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (S : R.DirectCloseCoin Ds Shown O E) {σ : Perm (Block (ZMod q) rt cp)}
+    (binds : S.BindsOn σ) (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
@@ -381,7 +383,7 @@ theorem every_prover_at_no_run {α : Type} {lay : ∀ kind, R.Layout kind}
           (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
         prob (answer σ) ((S.lift prover).erase [])
           (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
-  (every_prover_at_output bound S fits hval hlt har hary claimOf
+  (every_prover_at_output bound S binds fits hval hlt har hary claimOf
     (fun a => R.NoValidRun (claimOf a).1.statement) rounds).trans
     (add_le_add_right (Interaction.prob_mono _ _ fun _ _ both => both.1.collision both.2) _)
 
@@ -396,8 +398,9 @@ the condition: `every_prover_at_no_run` is the statement about a claim with no v
 theorem every_prover_at_invalid {α : Type} {lay : ∀ kind, R.Layout kind}
     {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
     {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
-    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
-    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (bound : CircuitKind → ℕ) {ε : ℝ} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (S : R.DirectCloseCoin Ds Shown O E) {σ : Perm (Block (ZMod q) rt cp)}
+    (binds : S.BindsOn σ) (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
@@ -411,8 +414,8 @@ theorem every_prover_at_invalid {α : Type} {lay : ∀ kind, R.Layout kind}
       n * ε +
         prob (answer σ) ((S.lift prover).erase [])
           (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
-  have bounded := every_prover_at_output (lay := lay) (C₀ := C₀) (ec := ec) bound S fits hval
-    hlt har hary claimOf (fun a => ∀ e, ¬ R.IdealValid (claimOf a).1.statement e) rounds
+  have bounded := every_prover_at_output (lay := lay) (C₀ := C₀) (ec := ec) bound S binds fits
+    hval hlt har hary claimOf (fun a => ∀ e, ¬ R.IdealValid (claimOf a).1.statement e) rounds
   have never : prob (answer σ) ((S.lift prover).erase [])
       (fun tr y => R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ tr y ∧
         ∀ e, ¬ R.IdealValid (claimOf y.1).1.statement e) ≤ 0 :=
@@ -420,6 +423,81 @@ theorem every_prover_at_invalid {α : Type} {lay : ∀ kind, R.Layout kind}
       obtain ⟨⟨T, -, -, -, valid⟩, invalid⟩ := both
       exact invalid _ valid)
   linarith
+
+/-- **Every prover with at most `n` restorations lifts to a run with legal positions.**
+`lift_preserves` for the prover padded to `n` restorations (`Restorer.padTo`), which is the
+same experiment as the prover. -/
+theorem lift_preserves_atMost {α : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (S : R.DirectCloseCoin Ds Shown O E)
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {m n : ℕ} (asks : prover.Asks m) (atMost : prover.AtMost n) :
+    (S.lift (prover.padTo n)).Rounds n ∧ (S.lift (prover.padTo n)).Asks (m + 2 * (n + 1)) ∧
+      ((S.lift (prover.padTo n)).erase []).QueryBound (m + 2 * (n + 1)) ∧
+      ∀ O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp,
+        Restores O' Prod.snd S.withLog.game S.LogLegal [] n []
+            ((S.lift (prover.padTo n)).erase []) ∧
+        ∀ W : α → R.CloseTranscript Ds E → SpotCoins Ds → Prop,
+          prob O' (prover.erase [])
+              (fun _ y => ∃ T, y.2 = some (some T) ∧ W y.1 T.close T.coins) ≤
+            prob O' ((S.lift (prover.padTo n)).erase [])
+              fun _ y => ∃ T, y.2 = some (some T) ∧ W y.1 T.close T.coins := by
+  have lifted := S.lift_preserves har hary (Restorer.asks_padTo asks n)
+    (Restorer.rounds_padTo atMost)
+  rwa [Restorer.erase_padTo] at lifted
+
+/-- **Every prover with at most `n` restorations, on one permutation.** `every_prover_at` for
+the prover padded to `n` restorations. -/
+theorem every_prover_atMost {α : Type} {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {n : ℕ} (atMost : prover.AtMost n) :
+    prob (answer σ) (prover.erase [])
+        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y) ≤
+      n * ε +
+        prob (answer σ) ((S.lift (prover.padTo n)).erase [])
+          (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
+        prob (answer σ) ((S.lift (prover.padTo n)).erase [])
+          (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
+  have bounded := every_prover_at (lay := lay) (C₀ := C₀) (ec := ec) bound S
+    fits hval hlt har hary claimOf (Restorer.rounds_padTo atMost)
+  rwa [Restorer.erase_padTo] at bounded
+
+/-- **Every prover with at most `n` restorations, at a statement with no valid run.**
+`every_prover_at_no_run` for the prover padded to `n` restorations, at a setup on the
+permutation. -/
+theorem every_prover_no_run_atMost {α : Type} {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    (bound : CircuitKind → ℕ) {ε : ℝ} {σ : Perm (Block (ZMod q) rt cp)}
+    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    {n : ℕ} (atMost : prover.AtMost n) :
+    prob (answer σ) (prover.erase [])
+        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧
+          R.NoValidRun (claimOf y.1).1.statement) ≤
+      n * ε +
+        prob (answer σ) ((S.lift (prover.padTo n)).erase [])
+          (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
+        prob (answer σ) ((S.lift (prover.padTo n)).erase [])
+          (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
+  have bounded := every_prover_at_no_run (lay := lay) (C₀ := C₀) (ec := ec)
+    bound S S.binds fits hval hlt har hary claimOf (Restorer.rounds_padTo atMost)
+  rwa [Restorer.erase_padTo] at bounded
 
 /-- **Every run of the state-restoration experiment on one permutation.** Let `S` be a setup
 on the permutation `σ` whose draws fit `ε`, and let the experiment `I`, of at most `m`
@@ -648,6 +726,75 @@ theorem coin_certified_knowledge_every {α : Type} {lay : ∀ kind, R.Layout kin
     (fun _ hA => R.coinClose_knowledgeSound_trace sound ranged hsys hcap hq hstep hfl hfn hal
       han hfr had har haa hr hw hmid hA bound)
     S binds fits hval hlt har hary claimOf asks rounds
+
+/-- **The composed bound over a uniform permutation, for every prover with at most `n`
+restorations**: `coin_composed_knowledge_every` for the prover padded to `n` restorations. -/
+theorem coin_composed_knowledge_atMost {α : Type} {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (haa : ∀ kind, (R.steps kind).acc.arity * (R.steps kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (bound : CircuitKind → ℕ) {m n : ℕ} {ε : ℝ}
+    {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} (S : R.DirectCloseCoin Ds Shown O E)
+    (binds : ∀ σ : Perm (Block (ZMod q) rt cp), S.BindsOn σ) (fits : S.Fits ε)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    (asks : prover.Asks m) (atMost : prover.AtMost n) :
+    share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ)
+        ((S.lift (prover.padTo n)).erase [])
+        (R.CoinExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) ≤
+      n * ε + coinError R.steps rt roots err bound
+        (m + 2 * (n + 1) + coinCloseCalls R.steps Ds rt bound) :=
+  coin_composed_knowledge_every sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har
+    haa hr hw hmid hary hval hlt bound S binds fits claimOf (Restorer.asks_padTo asks n)
+    (Restorer.rounds_padTo atMost)
+
+/-- **The same for the prover itself, with at most `n` restorations**:
+`coin_certified_knowledge_every` for the prover padded to `n` restorations. -/
+theorem coin_certified_knowledge_atMost {α : Type} {lay : ∀ kind, R.Layout kind}
+    (sound : ∀ kind, R.StepSound kind (lay kind) fun _ _ => True)
+    (ranged : ∀ kind, R.StepRanged kind (lay kind)) (hsys : X.Compiles R.steps)
+    (hcap : X.cap < q) (hq : q ≤ 2 ^ 64) {err : CircuitKind → ℕ → ℝ}
+    (hstep : ∀ kind, (R.steps kind).SoundWithin C₀ ec rt (err kind))
+    (hfl : ∀ kind, (R.steps kind).fresh.leafRoot ∈ roots)
+    (hfn : ∀ kind, (R.steps kind).fresh.nodeRoot ∈ roots)
+    (hal : ∀ kind, (R.steps kind).acc.leafRoot ∈ roots)
+    (han : ∀ kind, (R.steps kind).acc.nodeRoot ∈ roots)
+    (hfr : ∀ kind, (R.steps kind).fresh.digest ≤ rt)
+    (had : ∀ kind, 0 < (R.steps kind).acc.digest) (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
+    (haa : ∀ kind, (R.steps kind).acc.arity * (R.steps kind).acc.digest ≤ rt) (hr : 0 < rt)
+    (hw : ∀ kind, 0 < (R.steps kind).acc.width) (hmid : ∀ kind, 0 < (R.steps kind).midSize)
+    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (bound : CircuitKind → ℕ) {m n : ℕ} {ε : ℝ}
+    {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} (S : R.DirectCloseCoin Ds Shown O E)
+    (binds : ∀ σ : Perm (Block (ZMod q) rt cp), S.BindsOn σ) (fits : S.Fits ε)
+    (claimOf : α → R.DirectCloseIdealClaim Ds)
+    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
+    (asks : prover.Asks m) (atMost : prover.AtMost n) :
+    share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) (prover.erase [])
+        (fun σ _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y) ≤
+      n * ε + coinError R.steps rt roots err bound
+          (m + 2 * (n + 1) + coinCloseCalls R.steps Ds rt bound) +
+        share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ)
+          ((S.lift (prover.padTo n)).erase [])
+          (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) := by
+  have bounded := coin_certified_knowledge_every (lay := lay) sound ranged hsys hcap hq hstep
+    hfl hfn hal han hfr had har haa hr hw hmid hary hval hlt bound S binds fits claimOf
+    (Restorer.asks_padTo asks n) (Restorer.rounds_padTo atMost)
+  rwa [Restorer.erase_padTo] at bounded
 
 /-- **Opening knowledge for the lift of a state-restoration prover.** Each prover with Akita's
 openings has a state-restoration prover of `S.game`, with at most `m` queries and `n`

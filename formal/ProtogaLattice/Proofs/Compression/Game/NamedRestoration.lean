@@ -705,6 +705,13 @@ theorem asks_padTo {X : Restorer T F g α} {m : ℕ} (asks : X.Asks m) (n : ℕ)
   | restore h ih => exact .restore fun c => ih c (n - 1)
   | name p a m => exact asks_idles (.name p a m) n
 
+/-- **The padded prover has exactly `n` restorations, the same bound on its queries, and is
+the same experiment.** -/
+theorem AtMost.padTo_exact {X : Restorer T F g α} {n m : ℕ} (atMost : X.AtMost n)
+    (asks : X.Asks m) :
+    (X.padTo n).Rounds n ∧ (X.padTo n).Asks m ∧ ∀ log, (X.padTo n).erase log = X.erase log :=
+  ⟨rounds_padTo atMost, asks_padTo asks n, erase_padTo X n⟩
+
 /-- **A prover with at most `n` restorations is one with exactly `n`**, with the same bound on
 its queries and the same probability of every event on every oracle. Padding costs no query
 and no coin. -/

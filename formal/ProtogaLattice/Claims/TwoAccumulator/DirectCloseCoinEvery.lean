@@ -45,7 +45,7 @@ theorem restorer_at_most_is_exact {T F β : Type} {g : Game β}
     {prover : Restorer T F g α} {m n : ℕ} (atMost : prover.AtMost n) (asks : prover.Asks m) :
     (prover.padTo n).Rounds n ∧ (prover.padTo n).Asks m ∧
       ∀ log, (prover.padTo n).erase log = prover.erase log :=
-  ⟨Restorer.rounds_padTo atMost, Restorer.asks_padTo asks n, Restorer.erase_padTo prover n⟩
+  Restorer.AtMost.padTo_exact atMost asks
 
 /-- DR-045, section 10: every state-restoration prover of the game with drawn positions lifts
 to a run with legal positions. Take any prover of `S.game`, the game whose first message
@@ -75,10 +75,8 @@ theorem direct_close_coin_lift (S : R.DirectCloseCoin Ds Shown O E)
           Interaction.prob O' (prover.erase [])
               (fun _ y => ∃ T, y.2 = some (some T) ∧ W y.1 T.close T.coins) ≤
             Interaction.prob O' ((S.lift (prover.padTo n)).erase [])
-              fun _ y => ∃ T, y.2 = some (some T) ∧ W y.1 T.close T.coins := by
-  have lifted := S.lift_preserves har hary (Restorer.asks_padTo asks n)
-    (Restorer.rounds_padTo atMost)
-  rwa [Restorer.erase_padTo] at lifted
+              fun _ y => ∃ T, y.2 = some (some T) ∧ W y.1 T.close T.coins :=
+  S.lift_preserves_atMost har hary asks atMost
 
 /-- DR-045, section 10: every state-restoration experiment is a prover with its positions as
 data. An experiment that on the oracle `O'` is a run of the state-restoration experiment of a
@@ -120,10 +118,8 @@ theorem direct_close_coin_every_prover {lay : ∀ kind, R.Layout kind}
         Interaction.prob (answer σ) ((S.lift (prover.padTo n)).erase [])
           (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
         Interaction.prob (answer σ) ((S.lift (prover.padTo n)).erase [])
-          (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
-  have bounded := DirectCloseCoin.every_prover_at (lay := lay) (C₀ := C₀) (ec := ec) bound S
-    fits hval hlt har hary claimOf (Restorer.rounds_padTo atMost)
-  rwa [Restorer.erase_padTo] at bounded
+          (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
+  DirectCloseCoin.every_prover_atMost bound S fits hval hlt har hary claimOf atMost
 
 /-- DR-045, section 10: the prover's own event at a statement with no valid run, on one
 permutation. For a setup on the permutation `σ` whose draws fit `ε`, and any
@@ -154,10 +150,8 @@ theorem direct_close_coin_every_prover_no_run {lay : ∀ kind, R.Layout kind}
         Interaction.prob (answer σ) ((S.lift (prover.padTo n)).erase [])
           (R.AnchoredExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) +
         Interaction.prob (answer σ) ((S.lift (prover.padTo n)).erase [])
-          (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) := by
-  have bounded := DirectCloseCoin.every_prover_at_no_run (lay := lay) (C₀ := C₀) (ec := ec)
-    bound S fits hval hlt har hary claimOf (Restorer.rounds_padTo atMost)
-  rwa [Restorer.erase_padTo] at bounded
+          (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
+  DirectCloseCoin.every_prover_no_run_atMost bound S fits hval hlt har hary claimOf atMost
 
 /-- DR-045, section 10: the same for every run of the state-restoration experiment. An
 experiment of at most `m` queries that on `σ` is a run of the state-restoration experiment of
@@ -225,9 +219,8 @@ theorem direct_close_coin_composed_knowledge_every {lay : ∀ kind, R.Layout kin
         (R.CoinExtractionFails lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) ≤
       n * ε + coinError R.steps rt roots err bound
         (m + 2 * (n + 1) + coinCloseCalls R.steps Ds rt bound) :=
-  coin_composed_knowledge_every sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har
-    haa hr hw hmid hary hval hlt bound S binds fits claimOf (Restorer.asks_padTo asks n)
-    (Restorer.rounds_padTo atMost)
+  coin_composed_knowledge_atMost sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har
+    haa hr hw hmid hary hval hlt bound S binds fits claimOf asks atMost
 
 /-- DR-045, section 10: the same for the prover itself. The probability, over a uniform
 permutation and the coins, that the game accepts the prover with valid certificates
@@ -263,11 +256,9 @@ theorem direct_close_coin_certified_knowledge_every {lay : ∀ kind, R.Layout ki
           (m + 2 * (n + 1) + coinCloseCalls R.steps Ds rt bound) +
         share (fun σ : Equiv.Perm (Block (ZMod q) rt cp) => answer σ)
           ((S.lift (prover.padTo n)).erase [])
-          (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) := by
-  have bounded := coin_certified_knowledge_every (lay := lay) sound ranged hsys hcap hq hstep
-    hfl hfn hal han hfr had har haa hr hw hmid hary hval hlt bound S binds fits claimOf
-    (Restorer.asks_padTo asks n) (Restorer.rounds_padTo atMost)
-  rwa [Restorer.erase_padTo] at bounded
+          (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) :=
+  coin_certified_knowledge_atMost sound ranged hsys hcap hq hstep hfl hfn hal han hfr had har
+    haa hr hw hmid hary hval hlt bound S binds fits claimOf asks atMost
 
 /-- DR-045, section 10: the same with Akita's openings, in three terms. Under
 `LiftedOpeningKnowledge` for the game without the list and the event `CoinExtractionFails`,

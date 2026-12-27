@@ -34,7 +34,7 @@ from the library.
   certificate.
 * `V1RIdealHonestExtracts`: `V1RIdealSound` at that adversary: acceptance on every permutation
   and a valid outcome of the extractor on all but a `2^-54` share.
-* `validRun_unique`, `rIdealHonestRun_at`, `V1RIdealHonestRun`: **the run is the only valid run
+* `scheduledRun_unique`, `rIdealHonestRun_at`, `V1RIdealHonestRun`: **the run is the only valid run
   of 66 steps from its first state, so the extractor's outcome is the honest run itself or a
   collision of a fixed sponge** on all but a `2^-54` share.
 
@@ -224,15 +224,14 @@ section Reference
 variable (children : ℕ) (hK : children + 1 < 2 ^ 32)
   (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children) {rows fin : ℕ}
   (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-  (words : Slots (List ℕ)) (T : V1Tags) {row col : ℕ} (hrow : 4 + 4 + rows = row)
-  (hcol : 1 + 4 + 4 + fin = col)
+  (words : Slots (List ℕ)) (T : V1Tags) {col : ℕ} (hcol : 1 + 4 + 4 + fin = col)
 
 local notation "𝐋" => rSpanLays 126071 col chainApp.block.fields
 local notation "𝐅" => rSpanLays 126071 (1 + 4 + 4 + fin) chainApp.block.fields
 local notation "𝐈" => rIdealSides children params seed circuits chainApp.block T
 local notation "𝐌" => rSideGadgets children params seed circuits chainApp.block T
 
-include fitsK hrow hcol in
+include fitsK hcol in
 /-- For every function `O` and every `n ≤ 65 · 2^49` there is a valid run of `n` steps of the
 reference application whose claim with `rProveIdealAt`, on any lattice layouts, the ideal final
 verifier accepts on `O`
@@ -245,7 +244,7 @@ theorem rIdealExplicitNonVacuous_at
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh) = fin)
     (rest : RRestFits rows fin)
-    (fits : RStepFits row col chainApp.block chainApp.block.fields)
+    (fits : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields)
     (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4) {n : ℕ} (hn : n ≤ 65 * 2 ^ 49) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
@@ -256,7 +255,7 @@ theorem rIdealExplicitNonVacuous_at
         ∀ p, rProveIdealAt children hK params seed circuits chainApp.block T 𝐋 words O lat z0
             ωs = some p →
           ∀ kind, (p.decider.2.exports kind).length = refreshCount 64 kind (n - 1) := by
-  subst hrow hcol
+  subst hcol
   intro X R
   obtain ⟨ωs, hlen, hrun⟩ := exists_runOnSchedule R chainApp.witness
     (fun z => (chainApp.block_complete z).1) n fun _ => 0
@@ -272,7 +271,7 @@ theorem rIdealExplicitNonVacuous_at
     _ _ _
     (rIdealStep_complete_with children hK params seed circuits chainApp.block T hrows hend rest chainApp.block.fields words fits) _ ωs hrun hq hp kind
 
-include fitsK hrow hcol in
+include fitsK hcol in
 /-- For every `n < q` there is a valid run of `n` steps of the reference application whose claim
 with `rProveAt`, on any lattice layouts, the deployed final verifier accepts on Poseidon2: at
 any number of children
@@ -284,7 +283,7 @@ theorem rCompleteExplicitNonVacuous_at
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐌 .refresh) = fin)
     (rest : RRestFits rows fin)
-    (fits : RStepFits row col chainApp.block chainApp.block.fields)
+    (fits : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields)
     {n : ℕ} (hn : n < Q) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐌 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐌 𝐋 words
@@ -292,7 +291,7 @@ theorem rCompleteExplicitNonVacuous_at
       ωs.length = n ∧ R.ScheduledRun base z0 ωs ∧ ∀ lat : ∀ kind, X.Layout kind,
         R.RAccepts (Duplex.poseidonZ Q) ⟨ωs.length, z0, ωs.foldl R.scheme.step z0,
           rProveAt children hK params seed circuits chainApp.block T 𝐋 words lat z0 ωs⟩ := by
-  subst hrow hcol
+  subst hcol
   intro X R
   obtain ⟨ωs, hlen, hrun⟩ := exists_runOnSchedule R chainApp.witness
     (fun z => (chainApp.block_complete z).1) n fun _ => 0
@@ -300,7 +299,7 @@ theorem rCompleteExplicitNonVacuous_at
     rCompleteExplicit_at children hK params seed circuits chainApp.block T words fitsK hrows hend
       rest chainApp.block.fields fits lat _ ωs hrun (hlen ▸ hn)⟩
 
-include fitsK hrow hcol in
+include fitsK hcol in
 /-- **The honest claim of a run of 66 steps as an adversary of the ideal scheme**: for every
 choice of lattice layouts, a
 computation of at most 6,644,395,846,137 forward queries that returns, on every permutation `σ`,
@@ -314,7 +313,7 @@ theorem rIdealHonest_at
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh) = fin)
     (rest : RRestFits rows fin)
-    (fits : RStepFits row col chainApp.block chainApp.block.fields) :
+    (fits : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     ∃ (z0 : X.shape.State) (ωs : List X.shape.Witness),
@@ -331,10 +330,10 @@ theorem rIdealHonest_at
           ∀ p, (A.run (answer σ)).proof = some p →
             (p.decider.2.exports .light).length = 1 ∧
               (p.decider.2.exports .refresh).length = 0 := by
-  subst hrow hcol
+  subst hcol
   intro X R
   obtain ⟨z0, ωs, hlen, hrun, -⟩ := rIdealExplicitNonVacuous_at children hK fitsK params
-    seed circuits words T rfl rfl hrows hend rest fits id (n := 66) (by norm_num)
+    seed circuits words T rfl hrows hend rest fits id (n := 66) (by norm_num)
   have hq : ωs.length < Q := by rw [hlen, Params.v1Modulus_eq]; norm_num
   refine ⟨z0, ωs, hlen, hrun, by norm_num, fun lat => ?_⟩
   obtain ⟨A, hA, hrunA⟩ := (rComputes_proveIdeal children hK params seed circuits
@@ -353,7 +352,7 @@ theorem rIdealHonest_at
   rw [hlen] at hcount
   exact ⟨(hcount .light).trans refreshCount_r.1, (hcount .refresh).trans refreshCount_r.2.1⟩
 
-include fitsK hrow hcol in
+include fitsK hcol in
 open Classical in
 /-- **The ideal scheme's soundness at the honest adversary**: for the run of `rIdealHonest_at`
 and every choice of lattice layouts, one computation of at most 6,644,395,846,137 queries
@@ -368,7 +367,7 @@ theorem rIdealHonestExtracts_at
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh) = fin)
     (rest : RRestFits rows fin)
-    (fits : RStepFits row col chainApp.block chainApp.block.fields) :
+    (fits : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let L := rIdealLayout children hK params seed circuits chainApp.block T 𝐋 words
@@ -394,14 +393,14 @@ theorem rIdealHonestExtracts_at
             (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
         rIdealError (2 ^ 49) (2 ^ 49) (6644395846137 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
           1 / 2 ^ 54 := by
-  subst hrow hcol
+  subst hcol
   intro X R L
   obtain ⟨z0, ωs, hlen, hrun, -, hlat⟩ := rIdealHonest_at children hK fitsK params seed
-    circuits words T rfl rfl hrows hend rest fits
+    circuits words T rfl hrows hend rest fits
   refine ⟨z0, ωs, hlen, hrun, fun lat => ?_⟩
   obtain ⟨A, hA, hσ⟩ := hlat lat
   have sound := fun kind => rIdealStep_sound children hK params seed circuits chainApp.block T 𝐅
-    words hrows hle fits.1 kind
+    words hrows rest.1 fits.1 kind
   have ranged := rIdealStep_ranged children hK params seed circuits chainApp.block T 𝐅 words
   have h := rIdeal_sound children hK params seed circuits chainApp.block T _ 𝐅 words L sound
     ranged A hA (by norm_num) (fun _ => 2 ^ 49) fun _ => le_rfl
@@ -409,20 +408,20 @@ theorem rIdealHonestExtracts_at
   refine le_of_eq_of_le (congrArg (fun s : Finset (Perm (Block (ZMod Q) 12 4)) => (s.card : ℝ))
     (Finset.filter_congr fun σ _ => (and_iff_right (hσ σ).2.1).symm)) h.1
 
-/-- In a scheme whose every state has one valid witness, two valid runs of one length from one
-state are equal. -/
-theorem validRun_unique {T : Types} (S : Scheme T) (w : T.State → T.Witness)
-    (hw : ∀ z ω, S.valid z ω → ω = w z) :
-    ∀ (ws ws' : List T.Witness) (z : T.State), ws.length = ws'.length → S.ValidRun z ws →
-      S.ValidRun z ws' → ws = ws'
-  | [], [], _, _, _, _ => rfl
-  | [], _ :: _, _, h, _, _ => by simp at h
-  | _ :: _, [], _, h, _, _ => by simp at h
-  | ω :: ws, ω' :: ws', z, h, hv, hv' => by
-    obtain rfl : ω = ω' := (hw z ω hv.1).trans (hw z ω' hv'.1).symm
-    rw [validRun_unique S w hw ws ws' _ (by simpa using h) hv.2 hv'.2]
+/-- When each kind has at most one valid witness at every state, two runs on the schedule of
+one length from one state and schedule are equal. -/
+theorem scheduledRun_unique {σ ω : Type} (cap : ℕ) (valid : CircuitKind → σ → ω → Prop)
+    (step : σ → ω → σ) (hw : ∀ kind z a b, valid kind z a → valid kind z b → a = b) :
+    ∀ (ws ws' : List ω) (s : Schedule) (z : σ), ws.length = ws'.length →
+      ScheduledRun cap valid step s z ws → ScheduledRun cap valid step s z ws' → ws = ws'
+  | [], [], _, _, _, _, _ => rfl
+  | [], _ :: _, _, _, h, _, _ => by simp at h
+  | _ :: _, [], _, _, h, _, _ => by simp at h
+  | a :: ws, b :: ws', s, z, h, hv, hv' => by
+    obtain rfl : a = b := hw _ z a b hv.1 hv'.1
+    rw [scheduledRun_unique cap valid step hw ws ws' _ _ (by simpa using h) hv.2 hv'.2]
 
-include fitsK hrow hcol in
+include fitsK hcol in
 open Classical in
 /-- **The extractor returns the honest run itself, or a collision**: for the run and the
 computation of `rIdealHonestExtracts_at`, the run is the only valid run of 66 steps from its
@@ -437,7 +436,7 @@ theorem rIdealHonestRun_at
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh) = fin)
     (rest : RRestFits rows fin)
-    (fits : RStepFits row col chainApp.block chainApp.block.fields) :
+    (fits : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let L := rIdealLayout children hK params seed circuits chainApp.block T 𝐋 words
@@ -468,11 +467,15 @@ theorem rIdealHonestRun_at
           1 / 2 ^ 54 := by
   intro X R L
   obtain ⟨z0, ωs, hlen, hrun, hlat⟩ := rIdealHonestExtracts_at children hK fitsK params seed
-    circuits words T hrow hcol hrows hend rest fits
+    circuits words T hcol hrows hend rest fits
   have huniq : ∀ ws : List X.shape.Witness, ws.length = 66 → R.ScheduledRun base z0 ws →
       ws = ωs := fun ws hl hv =>
-    validRun_unique R.scheme chainApp.witness (fun z ω h => chainApp_witness_unique z ω h) ws ωs
-      z0 (hl.trans hlen.symm) hv hrun
+    scheduledRun_unique X.cap X.kindValid X.F
+      (fun kind z a b ha hb => by
+        cases kind
+        · exact (chainApp_witness_unique z a ha).trans (chainApp_witness_unique z b hb).symm
+        · exact (show a = X.restWitness z from ha).trans (show b = X.restWitness z from hb).symm)
+      ws ωs base z0 (hl.trans hlen.symm) hv hrun
   refine ⟨z0, ωs, hlen, hrun, huniq, fun lat => ?_⟩
   obtain ⟨A, hA, hσ, hcard, herr⟩ := hlat lat
   refine ⟨A, hA, hσ, ?_⟩
@@ -515,8 +518,8 @@ theorem v1RIdealExplicitNonVacuousAt (params : List ℕ) (seed : List UInt8) (T 
     V1RIdealExplicitNonVacuousAt params seed T :=
   ⟨rStepFits_chain.1, fun circuits words O _ hn =>
     rIdealExplicitNonVacuous_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits
-      words T rfl rfl (rIdeal_refresh params seed circuits chainApp.block T).2
-      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      words T rfl (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 rIdealRestFits
       rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RIdealCompleteExplicit` hold together and its conclusion is not empty.**
@@ -563,8 +566,8 @@ theorem v1RCompleteExplicitNonVacuousAt (params : List ℕ) (seed : List UInt8) 
     V1RCompleteExplicitNonVacuousAt params seed T :=
   ⟨rStepFits_chain.1, fun circuits words _ hn =>
     rCompleteExplicitNonVacuous_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits
-      words T rfl rfl (rDeployed_refresh params seed circuits chainApp.block T).2
-      (rDeployed_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      words T rfl (rDeployed_refresh params seed circuits chainApp.block T).2
+      (rDeployed_refresh params seed circuits chainApp.block T).1 rRestFits_nine.1
       rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RCompleteExplicit` hold together and its conclusion is not empty.** The
@@ -612,8 +615,8 @@ theorem v1RIdealHonestAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
     V1RIdealHonestAt params seed T :=
   fun circuits words =>
     rIdealHonest_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits words T
-      rfl rfl (rIdeal_refresh params seed circuits chainApp.block T).2
-      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 rIdealRestFits
       rStepFits_chain.1
 
 /-- **An adversary of `V1RIdealSound` within its query bound whose claim the ideal final verifier
@@ -686,8 +689,8 @@ theorem v1RIdealHonestExtractsAt (params : List ℕ) (seed : List UInt8) (T : V1
     V1RIdealHonestExtractsAt params seed T :=
   fun circuits words =>
     rIdealHonestExtracts_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits words T
-      rfl rfl (rIdeal_refresh params seed circuits chainApp.block T).2
-      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 rIdealRestFits
       rStepFits_chain.1
 
 /-- **`V1RIdealSound` at the honest adversary: on all but a `2^-54` share of the permutations the
@@ -766,8 +769,8 @@ theorem v1RIdealHonestRunAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
     V1RIdealHonestRunAt params seed T :=
   fun circuits words =>
     rIdealHonestRun_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits words T
-      rfl rfl (rIdeal_refresh params seed circuits chainApp.block T).2
-      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 rIdealRestFits
       rStepFits_chain.1
 
 /-- **`V1RIdealSound` at the honest adversary: the extractor returns the honest run itself, or a
@@ -822,7 +825,7 @@ end ProtogaLattice.Tests.TwoSlotRHonest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rCompleteExplicitNonVacuous_at
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rIdealHonest_at
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rIdealHonestExtracts_at
-#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.validRun_unique
+#audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.scheduledRun_unique
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.rIdealHonestRun_at
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealExplicitNonVacuousAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRHonest.v1RIdealExplicitNonVacuous

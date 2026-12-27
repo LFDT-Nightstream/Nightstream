@@ -60,14 +60,13 @@ section Reference
 variable (children : ℕ) (hK : children + 1 < 2 ^ 32)
   (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children) {rows fin : ℕ}
   (params : List ℕ) (seed : List UInt8) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
-  (words : Slots (List ℕ)) (T : V1Tags) {row col : ℕ} (hrow : 4 + 4 + rows = row)
-  (hcol : 1 + 4 + 4 + fin = col)
+  (words : Slots (List ℕ)) (T : V1Tags) {col : ℕ} (hcol : 1 + 4 + 4 + fin = col)
 
 local notation "𝐋" => rSpanLays 126071 col chainApp.block.fields
 local notation "𝐅" => rSpanLays 126071 (1 + 4 + 4 + fin) chainApp.block.fields
 local notation "𝐈" => rIdealSides children params seed circuits chainApp.block T
 
-include fitsK hrow hcol in
+include fitsK hcol in
 open Classical in
 set_option maxRecDepth 100000 in
 /-- **The extractor returns the honest run itself**: for the run of `rIdealHonest_at` and every
@@ -83,7 +82,7 @@ theorem rIdealHonestExact_at
     (hend : rEnd (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh) = fin)
     (rest : RRestFits rows fin)
-    (fits : RStepFits row col chainApp.block chainApp.block.fields) :
+    (fits : RStepFits (4 + 4 + 120270) 126071 chainApp.block chainApp.block.fields) :
     let X := rSteps children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let R := rScheme children hK params seed circuits chainApp.block T 𝐈 𝐋 words
     let L := rIdealLayout children hK params seed circuits chainApp.block T 𝐋 words
@@ -108,10 +107,10 @@ theorem rIdealHonestExact_at
             (Fintype.card (Block (ZMod Q) 12 4)).factorial ∧
         rIdealError (2 ^ 49) (2 ^ 49) (6681329932689 + rIdealCalls (2 ^ 49) (2 ^ 49)) <
           1 / 2 ^ 54 := by
-  subst hrow hcol
+  subst hcol
   intro X R L
   obtain ⟨z0, ωs, hlen, hrun, -⟩ := rIdealExplicitNonVacuous_at children hK fitsK params
-    seed circuits words T rfl rfl hrows hend rest fits id (n := 66) (by norm_num)
+    seed circuits words T rfl hrows hend rest fits id (n := 66) (by norm_num)
   obtain _ | ⟨ω, ωs⟩ := ωs
   · simp at hlen
   refine ⟨z0, ω :: ωs, hlen, hrun, fun lat => ?_⟩
@@ -143,12 +142,11 @@ theorem rIdealHonestExact_at
       · exact le_of_eq_of_le
           (congrArg (fun n => 4 + 4 + n + chainApp.block.rows.length) hl.2) fits.1
       · exact le_of_eq_of_le
-          (congrArg (fun n => 4 + 4 + n + chainApp.block.rows.length) hrows) fits.1
+          (by rw [kindBlock_refresh_rows]; exact congrArg (fun n => 4 + 4 + n + 4) hrows) rest.1
     · cases kind
       · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + chainApp.block.k) hl.1)
           fits.2.1
-      · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + chainApp.block.k) hend)
-          fits.2.1
+      · exact le_of_eq_of_le (congrArg (fun n => 1 + 4 + 4 + n + 0) hend) rest.2.1
   have hdist : HasDist (rStepCode.words : Set (Fin (2 ^ 25) → ZMod Q)) (2 ^ 25 - 2 ^ 21 + 1) := by
     rw [rStepCode, ReedSolomon.words_code]
     exact ReedSolomon.hasDist_words rStepPoints_injective
@@ -243,8 +241,8 @@ theorem v1RIdealHonestExactAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
     V1RIdealHonestExactAt params seed T :=
   fun circuits words =>
     rIdealHonestExact_at 9 nine_children Params.TwoSlot.fits_nine params seed circuits words T
-      rfl rfl (rIdeal_refresh params seed circuits chainApp.block T).2
-      (rIdeal_refresh params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh params seed circuits chainApp.block T).2
+      (rIdeal_refresh params seed circuits chainApp.block T).1 rIdealRestFits
       rStepFits_chain.1
 
 /-- **`V1RIdealSound` at an honest adversary: the extractor returns the honest run itself on all
@@ -328,8 +326,8 @@ theorem v1RIdealHonestExactTenAt (params : List ℕ) (seed : List UInt8) (T : V1
     V1RIdealHonestExactTenAt params seed T :=
   fun circuits words =>
     rIdealHonestExact_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
-      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
-      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 rIdealRestFits_ten
       rStepFits_chain.1
 
 /-- **`V1RIdealSoundTen` at an honest adversary: the extractor returns the honest run itself on all

@@ -95,7 +95,7 @@ def V1RDirectCloseDeployedKnowledgeSoundStatement
           (𝐑 seed).DirectCloseAccepts (𝐃 seed) (Duplex.poseidonZ Q) c ∧
           ¬ ((∃ ws : List (Fin (𝐗 seed).ww → Fin Q),
               extracted = seedBits (Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
-                ws.length = c.steps ∧ (𝐑 seed).ScheduledRun base c.z0 ws ∧
+                ws.length = c.steps ∧ (𝐑 seed).ScheduledRun Protocols.TwoSlot.base c.z0 ws ∧
                 ws.foldl (𝐑 seed).scheme.step c.z0 = c.zn) ∨
             ∃ a b : List (Fin Q), extracted = seedBits (Duplex.bytesOfElems (a ++ b)) ∧
               a.length = b.length ∧

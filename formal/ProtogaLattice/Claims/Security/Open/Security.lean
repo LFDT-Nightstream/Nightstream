@@ -236,8 +236,9 @@ seed with a uniform tape. The extractor `E` is chosen after `A` and reads the se
 and its own coins. The probability of the following event is at most `ε`: the output of `A`
 decodes under `claim seed` to a claim of at most `depth` steps that the deployed final verifier
 `VariantR.RAccepts` accepts on Poseidon2, and the output of `E` is neither of two strings. The
-first is the bits of the 8-byte words of the witnesses of a valid run of the claim's length
-from `z_0` to `z_n`. The second is the bits of the 8-byte words of `a ++ b` for a collision of
+first is the bits of the 8-byte words of the witnesses of a run on the schedule of the claim's
+length from `z_0` to `z_n` (`VariantR.ScheduledRun`): an application step at each light step and
+a rest at each refresh step. The second is the bits of the 8-byte words of `a ++ b` for a collision of
 a fixed sponge as in `two_slot_ideal_sponge_collision`: two different lists of one length that
 the state, digest, pending, accumulator or export sponge absorbs in the scheme, with one output
 at the seed's tags.
@@ -267,7 +268,7 @@ Scope, one check a sentence. An extractor that prints a constant collision is ri
 the seeds whose tag is the collision's, since the seed is in every tag and the output is read
 by a fixed code, so a collision in the control gives no `ε` below one. An adversary that prints
 a constant accepted claim is accepted only where the claim's state hashes are those of the
-seed's tags, or at the claim of no step, whose valid run is the empty one; and an extractor
+seed's tags, or at the claim of no step, whose run is the empty one; and an extractor
 chosen after it may hold that one claim's witnesses, which is what `depth` and `extractCost`
 pay for. `ε = 0` needs an extractor that finds a run or a collision at every seed within
 `extractCost`, and `ε` below one fails only for an adversary within `attackCost` that finds
@@ -313,7 +314,7 @@ def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
             (R seed).RAccepts (Exec.Duplex.poseidonZ q) c ∧
             ¬ ((∃ ws : List (Fin (X seed).ww → Fin q),
                 extracted = seedBits (Exec.Duplex.bytesOfElems (ws.flatMap List.ofFn)) ∧
-                  ws.length = c.steps ∧ (R seed).scheme.ValidRun c.z0 ws ∧
+                  ws.length = c.steps ∧ (R seed).ScheduledRun Protocols.TwoSlot.base c.z0 ws ∧
                   ws.foldl (R seed).scheme.step c.z0 = c.zn) ∨
               ∃ a b : List (Fin q), extracted = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
                 a.length = b.length ∧

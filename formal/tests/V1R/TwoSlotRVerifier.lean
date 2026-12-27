@@ -30,7 +30,8 @@ claim, and the `theorem` after it proves it from the library.
   system.
 * `RKeyedVerifierTerms`, `V1RKeyedVerifierTerms`, `V1RKeyedVerifierTermsTen`: **the same calls
   from the terms of the step circuits' rows**: three digest elements for each term of a kind's
-  rows and of the block's. The terms of a kind's rows have no number.
+  rows and of its block's, the application's for the light kind and the rest block for the
+  refresh kind. The terms of a kind's rows have no number.
 * `RProofSize`, `V1RProofSize`, `V1RProofSizeTen`: **the size of an accepted deployed final
   proof**, independent of the run's length.
 -/
@@ -385,7 +386,7 @@ theorem v1RKeyedVerifierCallsTen : V1RKeyedVerifierCallsTen := fun _ _ =>
 /-- **The calls of one deployed final verification of variant R that computes its key, from the
 terms of the step circuits' rows**, at `children` children. At a parameter list, a seed and five
 tags, take any circuits, block, lane layouts and lane words. For a kind, `terms` is
-`Circuit.cellBound` of the kind's rows (`rRows`) and of the block's: for each row, the terms of
+`Circuit.cellBound` of the kind's rows (`rRows`) and of its block's (`kindBlock`): for each row, the terms of
 its four linear forms and one for each form's constant. Then `keyedVerifierM` makes at most
 `(179 + 3 * terms + words) / 12 + 1` calls for each kind and `total` more, on every claim, of
 any number of steps, and on every answer to a query.
@@ -408,7 +409,8 @@ def RKeyedVerifierTerms (children : ℕ) (hK : children + 1 < 2 ^ 32) (total : �
     let terms := fun kind : CircuitKind =>
       cellBound (rRows (rFolds children hK params seed circuits B kind)
         (rTags children params seed circuits B T)
-        (rSideGadgets children params seed circuits B T kind)) + cellBound B.rows
+        (rSideGadgets children params seed circuits B T kind)) +
+        cellBound (kindBlock (rTwoSlot children params seed circuits B) kind).rows
     let key := fun kind : CircuitKind =>
       (179 + 3 * terms kind + (words.get kind).length) / 12 + 1
     ∀ claim : Claim R.types
@@ -438,7 +440,7 @@ theorem rKeyedVerifierTerms_of (children : ℕ) (hK : children + 1 < 2 ^ 32) {fo
 
 /-- **One deployed final verification of variant R with 9 children, its key computed, makes at
 most 129,153,736 permutation calls and, for each kind, one for each 12 of 179 elements, three
-for each term of the kind's rows and the block's, and the kind's layout words, and one**:
+for each term of the kind's rows and its block's, and the kind's layout words, and one**:
 `RKeyedVerifierTerms` at the total of `V1RVerifierCalls`. -/
 def V1RKeyedVerifierTerms : Prop :=
   AtDeployed (RKeyedVerifierTerms 9 nine_children 129153736)

@@ -173,8 +173,8 @@ theorem v1RIdealExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt8) 
     V1RIdealExplicitNonVacuousTenAt params seed T :=
   ⟨rStepFits_chain.1, fun circuits words O _ hn =>
     rIdealExplicitNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
-      words T rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
-      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      words T rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 rIdealRestFits_ten
       rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RIdealCompleteExplicitTen` hold together and its conclusion is not
@@ -222,9 +222,8 @@ theorem v1RCompleteExplicitNonVacuousTenAt (params : List ℕ) (seed : List UInt
     V1RCompleteExplicitNonVacuousTenAt params seed T :=
   ⟨rStepFits_chain.1, fun circuits words _ hn =>
     rCompleteExplicitNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
-      words T rfl rfl (rDeployed_refresh_ten params seed circuits chainApp.block T).2
-      (rDeployed_refresh_ten params seed circuits chainApp.block T).1 (by norm_num)
-      (by norm_num) rStepFits_chain.1 hn⟩
+      words T rfl (rDeployed_refresh_ten params seed circuits chainApp.block T).2
+      (rDeployed_refresh_ten params seed circuits chainApp.block T).1 rRestFits_ten.1 rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RCompleteExplicitTen` hold together and its conclusion is not empty.**
 The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
@@ -271,8 +270,8 @@ theorem v1RIdealHonestTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
     V1RIdealHonestTenAt params seed T :=
   fun circuits words =>
     rIdealHonest_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
-      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
-      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 rIdealRestFits_ten
       rStepFits_chain.1
 
 /-- **An adversary of `V1RIdealSoundTen` within its query bound whose claim the ideal final verifier
@@ -344,8 +343,8 @@ theorem v1RIdealHonestExtractsTenAt (params : List ℕ) (seed : List UInt8) (T :
     V1RIdealHonestExtractsTenAt params seed T :=
   fun circuits words =>
     rIdealHonestExtracts_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
-      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
-      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 rIdealRestFits_ten
       rStepFits_chain.1
 
 /-- **`V1RIdealSoundTen` at the honest adversary: on all but a `2^-54` share of the permutations the
@@ -424,8 +423,8 @@ theorem v1RIdealHonestRunTenAt (params : List ℕ) (seed : List UInt8) (T : V1Ta
     V1RIdealHonestRunTenAt params seed T :=
   fun circuits words =>
     rIdealHonestRun_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
-      rfl rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
-      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      rfl (rIdeal_refresh_ten params seed circuits chainApp.block T).2
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 rIdealRestFits_ten
       rStepFits_chain.1
 
 /-- **`V1RIdealSoundTen` at the honest adversary: the extractor returns the honest run itself, or a

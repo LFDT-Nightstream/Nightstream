@@ -308,7 +308,7 @@ theorem v1RDirectCloseIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt
   ⟨rStepFits_chain.1, fun circuits words O _ hn =>
     rDirectIdealNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits
       words T params (rIdeal_refresh_ten params seed circuits chainApp.block T).2
-      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      (rIdeal_refresh_ten params seed circuits chainApp.block T).1 rIdealRestFits_ten
       rStepFits_chain.1 O hn⟩
 
 /-- **The hypotheses of `V1RDirectCloseIdealCompleteTen` hold together and its conclusion is not
@@ -359,7 +359,7 @@ theorem v1RDirectCloseNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T
   ⟨rStepFits_chain.1, fun circuits words _ hn =>
     rDirectNonVacuous_at 10 ten_children Params.TwoSlot.fits_ten params seed circuits words T
       params (rDeployed_refresh_ten params seed circuits chainApp.block T).2
-      (rDeployed_refresh_ten params seed circuits chainApp.block T).1 (by norm_num) (by norm_num)
+      (rDeployed_refresh_ten params seed circuits chainApp.block T).1 rRestFits_ten.1
       rStepFits_chain.1 hn⟩
 
 /-- **The hypotheses of `V1RDirectCloseCompleteTen` hold together and its conclusion is not

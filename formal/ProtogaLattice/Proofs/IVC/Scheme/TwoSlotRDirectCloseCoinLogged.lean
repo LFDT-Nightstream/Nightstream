@@ -90,12 +90,14 @@ def wordUnder (o : R.CloseOpening) (log : QueryLog q rt cp) (kind : CircuitKind)
 namespace DirectCloseCoin
 
 variable [Field E] [Fintype E] [DecidableEq E] [Algebra E K] {Shown : Type}
-  {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} (S : R.DirectCloseCoin Ds Shown O E)
+  {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
 
 /-- **The setup whose first message carries a list of queries and declares the word read from
 it** under each accumulator's root (`wordUnder`). Every other field is `S`'s, read at the first
 message without the list. The verifier's checks do not read the list. -/
-def withLog : R.DirectCloseCoin Ds Shown O E :=
+def withLog : R.DirectCloseCoin Ds Shown O E Paths :=
   { S with
     First := S.First × QueryLog q rt cp
     opening := fun f => S.opening f.1
@@ -180,7 +182,7 @@ permutation with its inverse among them.
 `LogLegal` is a restriction on the experiment: each first message it names carries a list of
 queries it has asked, on which each accumulator's root is fixed (`RootFixed`). `hval` and
 `hlt` say that the field's elements are numbered below its size. -/
-theorem restores_anchored {ε : ℝ} (fits : S.Fits ε)
+theorem restores_anchored (S : R.DirectCloseCoin Ds Shown O E) {ε : ℝ} (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     {O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp}
@@ -201,7 +203,7 @@ any event `Fails` of the run has probability at most `queries · ε` plus the pr
 its drawn elements, is spot-checked, and declares the word under each root on the run's
 queries. No permutation is sampled, and nothing here bounds the second term. `LogLegal`
 restricts the experiment as in `restores_anchored`. -/
-theorem restores_le_add {ε : ℝ} (fits : S.Fits ε)
+theorem restores_le_add (S : R.DirectCloseCoin Ds Shown O E) {ε : ℝ} (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     {O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp}

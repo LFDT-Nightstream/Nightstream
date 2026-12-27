@@ -87,7 +87,8 @@ challenge has a bad value.
 
 It is not a statement that the game accepts the honest prover: no completeness theorem is
 proved for the one sum-check or the scalar main sum-check. -/
-theorem direct_close_compact_complete (S : R.DirectCloseCompact Ds Shown O E)
+theorem direct_close_compact_complete {Paths : R.CloseTranscript Ds E → Prop}
+    (S : R.DirectCloseCompact Ds Shown O E Paths)
     {p : DirectCloseProof R.types R.shape (SpotOpenings R.steps Ds)}
     {coeffs : CircuitKind → Fin (2 ^ ℓz) → K} {steps : ℕ} {z0 zn : R.types.State}
     (accepts : R.DirectCloseAccepts Ds O ⟨steps, z0, zn, some p⟩)
@@ -109,7 +110,8 @@ theorem direct_close_compact_complete (S : R.DirectCloseCompact Ds Shown O E)
 No challenge before the sum-check has a bad value, and the side claim of the one sum-check is
 the zero sum from the claim zero, so the argument is the lanes' sum-check and the scalar main
 sum-check on one table. -/
-theorem direct_close_compact_no_accumulator (S : R.DirectCloseCompact Ds Shown O E)
+theorem direct_close_compact_no_accumulator {Paths : R.CloseTranscript Ds E → Prop}
+    (S : R.DirectCloseCompact Ds Shown O E Paths)
     (f : S.First) (absent : ∀ kind, (S.opening f).first kind = none)
     (point : Fin ℓz → E) (m : S.Main) (batch : E) (ζ : E) :
     pointExceptions (E := E) S.generator (S.opening f) = ∅ ∧

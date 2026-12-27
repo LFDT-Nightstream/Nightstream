@@ -138,7 +138,8 @@ challenge has a bad value.
 
 It is not a statement that the game accepts the honest prover: no completeness theorem is
 proved for the one sum-check or the scalar main sum-check. -/
-theorem direct_close_coin_complete (S : R.DirectCloseCoin Ds Shown O E)
+theorem direct_close_coin_complete {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+    (S : R.DirectCloseCoin Ds Shown O E Paths)
     {p : DirectCloseProof R.types R.shape (SpotOpenings R.steps Ds)}
     {coeffs : CircuitKind → Fin (2 ^ ℓz) → K} {steps : ℕ} {z0 zn : R.types.State}
     {x : SpotCoins Ds} (relaxed : R.DirectCloseRelaxed Ds O x.lists ⟨steps, z0, zn, some p⟩)

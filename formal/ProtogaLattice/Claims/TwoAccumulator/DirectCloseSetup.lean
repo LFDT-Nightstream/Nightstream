@@ -234,7 +234,8 @@ and at each draw of the positions and each consistency point it has a main messa
 clears the batch at every batching challenge, with true bundled claims and a property `Good` of
 the two tables. The setup's encodings lose nothing (`Lossless`). The hypothesis is on the
 prover's table, not on every table that decodes to the same claim. -/
-theorem direct_close_coin_game_complete (setup : R.DirectCloseCoin Ds Shown O E)
+theorem direct_close_coin_game_complete {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+    (setup : R.DirectCloseCoin Ds Shown O E Paths)
     (lossless : setup.Lossless) (f : setup.First) (Good : R.CloseTranscript Ds E → Prop)
     (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m, ∀ batch,
       setup.Clears (R.placesAt Ds x.lists) f point m batch ∧

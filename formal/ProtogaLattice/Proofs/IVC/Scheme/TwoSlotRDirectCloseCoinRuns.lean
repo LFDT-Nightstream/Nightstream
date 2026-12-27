@@ -67,7 +67,8 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
   {Ds : CircuitKind → SpotDecider (ZMod q) cp} {E : Type} [Field E] [Algebra E K]
   [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] [Fintype E] [DecidableEq E]
   {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCoin Ds Shown O E)
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
 
 omit [DecidableEq K] in
 /-- After `j` draws with `j + 5 ≤ D`, the argument has runs of at most `D` draws. -/

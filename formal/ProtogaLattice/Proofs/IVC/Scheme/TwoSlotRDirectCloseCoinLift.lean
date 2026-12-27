@@ -186,7 +186,9 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 namespace DirectCloseCoin
 
 variable [Field E] [Fintype E] [DecidableEq E] [Algebra E K] {Shown : Type}
-  {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp} (S : R.DirectCloseCoin Ds Shown O E)
+  {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
 
 /-- The game after the first message `f`: the draw of the positions. -/
 noncomputable def afterFirst (f : S.First) : Game (Option (R.CoinTranscript Ds E)) :=

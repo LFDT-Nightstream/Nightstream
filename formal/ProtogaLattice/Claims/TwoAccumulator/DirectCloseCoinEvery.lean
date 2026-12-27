@@ -366,7 +366,8 @@ batch with true bundled claims and a property `Good`: some experiment of `ts.len
 is a run with `LogLegal` positions of the game with the list, with `rounds + wVars + 10`
 restorations, and with probability one its result is an accepted transcript with `Good`. The
 count is the draws of the game on its longest path. -/
-theorem direct_close_coin_honest_run_within (S : R.DirectCloseCoin Ds Shown O E)
+theorem direct_close_coin_honest_run_within {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+    (S : R.DirectCloseCoin Ds Shown O E Paths)
     (lossless : S.Lossless) {rounds : ℕ} (short : ∀ V, (S.batch V).n ≤ rounds)
     (O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp)
     (ts : List (PermQuery (Block (ZMod q) rt cp))) (f : S.First)

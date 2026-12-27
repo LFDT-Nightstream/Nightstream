@@ -45,7 +45,7 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 namespace DirectCloseCompact
 
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCompact Ds Shown O E)
+  {Paths : R.CloseTranscript Ds E → Prop} (S : R.DirectCloseCompact Ds Shown O E Paths)
 
 omit [DecidableEq K] in
 /-- **Two tables with no hash accumulator have no side claim**: its sum and its round
@@ -75,7 +75,8 @@ end DirectCloseCompact
 namespace DirectCloseCoin
 
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCoin Ds Shown O E)
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
 
 /-- **A main message's table clears the batch** of the view at the positions `pl` and the two
 challenges: every residual of every member vanishes on the packed table. It is the hypothesis

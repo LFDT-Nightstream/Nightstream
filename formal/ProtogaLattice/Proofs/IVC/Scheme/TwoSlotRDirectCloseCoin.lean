@@ -40,6 +40,8 @@ permutation and the coins, and `DirectCloseCoin.toCompact` for the compact game 
   positions.
 * `PathsOpenAt`, `JointClaimedAt`, `JointAcceptedAt`, `directCloseRelaxed_of_checks`: the parts
   at given positions, and **the reduction to the relaxed predicate**.
+* `PathsShapedAt`, `PathsHashOn`, `pathsOpenAt_iff`: `PathsOpenAt` as the part that reads no
+  permutation and the part that reads it.
 * `kindBatchExceptionsAt`, `batchExceptionsAt` with their counts.
 * `DirectCloseCoin`, `DirectCloseCoin.toCompact`: **the setup**, and the compact game's setup
   that it gives.
@@ -176,6 +178,34 @@ def PathsOpenAt (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
       ((R.steps kind).coords (T.body.symbols kind j)) (T.body.paths kind j)) ∧
     ∀ j, (T.body.paths kind j).map Prod.fst =
       digits (R.steps kind).acc.arity (R.steps kind).accHeight (binEquiv ν (pl kind j))
+
+/-- **The part of `PathsOpenAt` that reads no permutation**: each path has the tree's height and
+runs to its position. -/
+def PathsShapedAt (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool)
+    (T : R.CloseTranscript Ds E) : Prop :=
+  ∀ kind a w c, T.opening.first kind = some (a, w, c) →
+    (∀ j, (T.body.paths kind j).length = (R.steps kind).accHeight) ∧
+    ∀ j, (T.body.paths kind j).map Prod.fst =
+      digits (R.steps kind).acc.arity (R.steps kind).accHeight (binEquiv ν (pl kind j))
+
+/-- **The part of `PathsOpenAt` that reads the permutation**: each path opens the leaf of its
+opened symbol under the accumulator's root on `O`. It reads the two tables and no position, so
+a verifier that holds the two tables checks it with the tree's calls to `O`. -/
+def PathsHashOn (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
+    (T : R.CloseTranscript Ds E) : Prop :=
+  ∀ kind a w c, T.opening.first kind = some (a, w, c) →
+    ∀ j, (R.steps kind).acc.VerifiesOn O a.root
+      ((R.steps kind).coords (T.body.symbols kind j)) (T.body.paths kind j)
+
+omit [NeZero q] in
+/-- **`PathsOpenAt` is the shape of the paths and their hashes.** -/
+theorem pathsOpenAt_iff {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    {pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool} {T : R.CloseTranscript Ds E} :
+    PathsOpenAt O pl T ↔ PathsShapedAt pl T ∧ PathsHashOn O T :=
+  ⟨fun opened => ⟨fun kind a w c h => ⟨(opened kind a w c h).1, (opened kind a w c h).2.2⟩,
+      fun kind a w c h => (opened kind a w c h).2.1⟩,
+    fun both kind a w c h =>
+      ⟨(both.1 kind a w c h).1, both.2 kind a w c h, (both.1 kind a w c h).2⟩⟩
 
 /-- **The claim on each accumulator's two tables at the positions `pl`.** -/
 def JointClaimedAt (g : K) (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool)
@@ -449,10 +479,17 @@ The fields are those of `DirectCloseCompact`, with two differences.
 * `bundle_end`, `binds`: at every choice `pl` of positions in the verifier's view, where
   `DirectCloseCompact` asks them at the positions of the clear decider's sponge. A register
   takes the positions as an input, so its binding does not depend on how they were drawn.
-  `binds` gives `PathsOpenAt` and `JointAcceptedAt` at `pl`. -/
+  `binds` gives `PathsOpenAt` and `JointAcceptedAt` at `pl`.
+* `Paths`: **what the register binds of the paths.** By default it is `PathsOpenAt O`: the
+  register's rows hash each path on `O`. A register with no row for a path's hashes has
+  `PathsShapedAt` here, and then `O` is read by no field: its final verifier checks
+  `PathsHashOn` in the clear (`Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinIdeal`). The game, the
+  sizes of its draws and the provers of a setup do not depend on `Paths`. -/
 structure DirectCloseCoin (Shown : Type)
     (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (E : Type)
-    [Field E] [Fintype E] [DecidableEq E] [Algebra E K] where
+    [Field E] [Fintype E] [DecidableEq E] [Algebra E K]
+    (Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop :=
+      fun pl T => PathsOpenAt O pl T) where
   First : Type
   Main : Type
   opening : First → R.CloseOpening
@@ -516,7 +553,7 @@ structure DirectCloseCoin (Shown : Type)
           forms (CompactView.at pl (opening f) (shown f m) point batch') at' c e x) =
         named (CompactView.at pl (opening f) (shown f m) point batch') msg c e) →
     LaneChecked (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
-      PathsOpenAt O pl (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
+      Paths pl (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
       JointAcceptedAt generator pl (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E)
 
 variable (R Ds) in
@@ -542,14 +579,16 @@ def SpotChecked (T : R.CoinTranscript Ds E) : Prop :=
 namespace DirectCloseCoin
 
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCoin Ds Shown O E)
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
 
 instance : Nonempty S.Named := S.named_nonempty
 
 /-- **The setup of the compact game that a setup with drawn positions gives**: its fields at
 the positions of the clear decider's sponge. A register that binds at every position binds
 there. -/
-def toCompact : R.DirectCloseCompact Ds Shown O E where
+def toCompact :
+    R.DirectCloseCompact Ds Shown O E fun T => Paths (spongePlaces O T.opening) T where
   First := S.First
   Main := S.Main
   opening := S.opening
@@ -588,7 +627,7 @@ def toCompact : R.DirectCloseCompact Ds Shown O E where
   binds f point m batch' rows named := by
     obtain ⟨lanes, paths, joint⟩ :=
       S.binds (spongePlaces O (S.opening f)) f point m batch' rows named
-    exact ⟨lanes, pathsOpen_of_at paths, jointAccepted_of_at joint⟩
+    exact ⟨lanes, paths, jointAccepted_of_at joint⟩
 
 /-- The transcript of two messages and two challenges: the two tables that the messages hold. -/
 abbrev transcript (f : S.First) (point : Fin ℓz → E) (m : S.Main) (batch : E) :
@@ -743,7 +782,7 @@ omit [DecidableEq K] in
 /-- **What an accepted argument shows of the two tables at the positions `pl`**, on a path that
 avoids the bad sets: the lanes' checks, the paths, the check on each accumulator's two tables,
 and each bundled claim. -/
-theorem argument_avoids (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (f : S.First)
+theorem argument_avoids (S : R.DirectCloseCoin Ds Shown O E) (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (f : S.First)
     (point : Fin ℓz → E) (m : S.Main) (batch : E) :
     (S.argument pl f point m batch).Avoids fun ok => ok = true →
       LaneChecked (S.transcript f point m batch) ∧
@@ -818,7 +857,7 @@ theorem game_avoids_on {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp} (bin
 predicate at the drawn elements and is spot-checked against the declared word.** The clear
 claim of its two tables has `DirectCloseRelaxed` on `O`, and each accumulator's message whose
 codeword is far from the declared word differs from it at a drawn position. -/
-theorem game_avoids :
+theorem game_avoids (S : R.DirectCloseCoin Ds Shown O E) :
     S.game.Avoids fun res => ∀ T, res = some T →
       R.DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧ SpotChecked T :=
   S.game_avoids_on S.binds
@@ -889,7 +928,7 @@ state-restoration experiment with `Q` queries, the verifier accepts a transcript
 have the relaxed predicate at its drawn elements, or is not spot-checked against the declared
 word, with probability at most `Q · ε`. Each restoration at the node of the positions draws
 them again, so the positions' size is among the `Q · ε`. -/
-theorem sound {ε : ℝ} (fits : S.Fits ε)
+theorem sound (S : R.DirectCloseCoin Ds Shown O E) {ε : ℝ} (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     (st : Strategy (Option (Option (R.CoinTranscript Ds E)))) (Q : ℕ) :
@@ -917,7 +956,7 @@ def RelaxedFailing (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp)
 /-- **Knowledge with Akita's openings.** Under DR-028's opening knowledge for this game and the
 event that an accepted transcript lacks what the game shows, with the error `εAkita`, each
 prover with Akita's openings has that event with probability at most `Q · ε + εAkita`. -/
-theorem real_sound {ε : ℝ} (fits : S.Fits ε)
+theorem real_sound (S : R.DirectCloseCoin Ds Shown O E) {ε : ℝ} (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q)) {Real : Type}
     (winsOf : Real → ℝ) (Q : ℕ) (εAkita : ℝ)
@@ -930,7 +969,7 @@ theorem real_sound {ε : ℝ} (fits : S.Fits ε)
 /-- **Composition with ideal openings.** For every property `Fails` of a transcript, the
 verifier accepts a failing transcript with probability at most `Q · ε` more than the
 probability that a failing transcript has the relaxed predicate and is spot-checked. -/
-theorem composed {ε : ℝ} (fits : S.Fits ε)
+theorem composed (S : R.DirectCloseCoin Ds Shown O E) {ε : ℝ} (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     (Fails : R.CoinTranscript Ds E → Prop)
@@ -951,7 +990,7 @@ theorem composed {ε : ℝ} (fits : S.Fits ε)
 transcript of the game has the relaxed predicate and is spot-checked, each prover with Akita's
 openings makes the verifier accept a failing transcript with probability at most
 `Q · ε + δ + εAkita`. -/
-theorem composed_real {ε δ : ℝ} (fits : S.Fits ε)
+theorem composed_real (S : R.DirectCloseCoin Ds Shown O E) {ε δ : ℝ} (fits : S.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
     (Fails : R.CoinTranscript Ds E → Prop) {Real : Type} (winsOf : Real → ℝ) (Q : ℕ)

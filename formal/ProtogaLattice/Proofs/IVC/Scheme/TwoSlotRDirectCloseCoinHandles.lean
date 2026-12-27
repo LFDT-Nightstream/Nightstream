@@ -42,12 +42,13 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
   {Ds : CircuitKind → SpotDecider (ZMod q) cp} {E : Type} [Field E] [Algebra E K]
   [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] [Fintype E] [DecidableEq E]
   {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCoin Ds Shown O E)
+  {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+  (S : R.DirectCloseCoin Ds Shown O E Paths)
   {First' Main' : Type} (first : First' → S.First) (main : First' → Main' → S.Main)
 
 /-- **The setup with handles.** The first message is a handle `f` that names `first f`, and the
 main message is a handle `m` that names `main f m`. Every other field is the setup's. -/
-def restrict : R.DirectCloseCoin Ds Shown O E where
+def restrict : R.DirectCloseCoin Ds Shown O E Paths where
   First := First'
   Main := Main'
   opening f := S.opening (first f)

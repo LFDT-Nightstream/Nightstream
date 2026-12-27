@@ -249,11 +249,13 @@ with challenges in `E` and the prover's clear values in `Shown`.
   that the decoding fixes.
 * `binds`: **what the register binds.** When every residual of the batch vanishes on the packed
   table and the named values are those of the table at some point, the uncertified steps' and
-  the closing lane's checks hold of the two tables (`LaneChecked`, `PathsOpen`), and the check
-  on each accumulator's two tables accepts (`JointAccepted`). -/
+  the closing lane's checks hold of the two tables (`LaneChecked`, `Paths`), and the check
+  on each accumulator's two tables accepts (`JointAccepted`).
+* `Paths`: what the register binds of the paths. By default it is `PathsOpen O`. -/
 structure DirectCloseCompact (Shown : Type)
     (O : Block (ZMod q) rt cp → Block (ZMod q) rt cp) (E : Type)
-    [Field E] [Fintype E] [DecidableEq E] [Algebra E K] where
+    [Field E] [Fintype E] [DecidableEq E] [Algebra E K]
+    (Paths : R.CloseTranscript Ds E → Prop := fun T => PathsOpen O T) where
   First : Type
   Main : Type
   opening : First → R.CloseOpening
@@ -314,7 +316,7 @@ structure DirectCloseCompact (Shown : Type)
           forms (CompactView.of O (opening f) (shown f m) point batch') at' c e x) =
         named (CompactView.of O (opening f) (shown f m) point batch') msg c e) →
     LaneChecked (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
-      PathsOpen O (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
+      Paths (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E) ∧
       JointAccepted generator O (⟨opening f, point, body f m, batch'⟩ : R.CloseTranscript Ds E)
 
 /-- A kind's claimed bundled value, and zero for a kind with no hash accumulator. -/
@@ -326,7 +328,7 @@ def claimedOf (T : R.CloseTranscript Ds E) (kind : CircuitKind) : K :=
 namespace DirectCloseCompact
 
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
-  (S : R.DirectCloseCompact Ds Shown O E)
+  {Paths : R.CloseTranscript Ds E → Prop} (S : R.DirectCloseCompact Ds Shown O E Paths)
 
 instance : Nonempty S.Named := S.named_nonempty
 
@@ -470,7 +472,7 @@ omit [DecidableEq K] in
 /-- **What an accepted argument shows of the two tables**, on a path that avoids the bad sets:
 the lanes' checks, the paths, the check on each accumulator's two tables, and each bundled
 claim. -/
-theorem argument_avoids (f : S.First) (point : Fin ℓz → E) (m : S.Main) (batch : E) :
+theorem argument_avoids (S : R.DirectCloseCompact Ds Shown O E) (f : S.First) (point : Fin ℓz → E) (m : S.Main) (batch : E) :
     (S.argument f point m batch).Avoids fun ok => ok = true →
       LaneChecked (S.transcript f point m batch) ∧ PathsOpen O (S.transcript f point m batch) ∧
         JointAccepted S.generator O (S.transcript f point m batch) ∧
@@ -519,7 +521,7 @@ theorem argument_densityLe {ε : ℝ} (fits : S.Fits ε) (f : S.First) (point : 
 omit [DecidableEq K] in
 /-- **On each path of the game that avoids the bad sets, the clear final verifier accepts the
 clear claim of an accepted transcript's two tables** on `O`. -/
-theorem game_avoids :
+theorem game_avoids (S : R.DirectCloseCompact Ds Shown O E) :
     S.game.Avoids fun res => ∀ T, res = some T → R.DirectCloseAccepts Ds O T.claim := by
   classical
   rintro (_ | f)
@@ -572,7 +574,7 @@ omit [DecidableEq K] in
 with `Q` queries, the verifier accepts two tables whose clear claim the clear final verifier
 `DirectCloseAccepts` rejects on `O` with probability at most `Q · ε`. The extractor reads the
 two tables off the prover's messages and does not rewind. -/
-theorem sound {ε : ℝ} (fits : S.Fits ε) (st : Strategy (Option (Option (R.CloseTranscript Ds E))))
+theorem sound (S : R.DirectCloseCompact Ds Shown O E) {ε : ℝ} (fits : S.Fits ε) (st : Strategy (Option (Option (R.CloseTranscript Ds E))))
     (Q : ℕ) :
     prob st (restore S.game Q [])
         (fun res => ¬ ∀ a, res = some a → ∀ T, a = some T →
@@ -583,7 +585,7 @@ theorem sound {ε : ℝ} (fits : S.Fits ε) (st : Strategy (Option (Option (R.Cl
 omit [DecidableEq K] in
 /-- With ideal openings, the verifier accepts a statement with no accepted clear claim with
 probability at most `Q · ε`. -/
-theorem sound_forged {ε : ℝ} (fits : S.Fits ε)
+theorem sound_forged (S : R.DirectCloseCompact Ds Shown O E) {ε : ℝ} (fits : S.Fits ε)
     (st : Strategy (Option (Option (R.CloseTranscript Ds E)))) (Q : ℕ) :
     prob st (restore S.game Q []) (CloseForged O) ≤ Q * ε :=
   (prob_mono st _ fun _ forged clear =>
@@ -594,7 +596,7 @@ omit [DecidableEq K] in
 for this game and the event `CloseForged`, with the error `εAkita`, each prover with Akita's
 openings makes the verifier accept a statement with no accepted clear claim with probability at
 most `Q · ε + εAkita`. -/
-theorem real_sound {ε : ℝ} (fits : S.Fits ε) {Real : Type} (winsOf : Real → ℝ) (Q : ℕ)
+theorem real_sound (S : R.DirectCloseCompact Ds Shown O E) {ε : ℝ} (fits : S.Fits ε) {Real : Type} (winsOf : Real → ℝ) (Q : ℕ)
     (εAkita : ℝ) (akita : OpeningKnowledge S.game winsOf (CloseForged O) Q εAkita)
     (real : Real) : winsOf real ≤ Q * ε + εAkita :=
   OpeningKnowledge.transfer akita (fun st => S.sound_forged fits st Q) real
@@ -604,7 +606,7 @@ omit [DecidableEq K] in
 verifier of the game accepts two tables whose clear claim fails with probability at most
 `Q · ε` more than the probability that the clear verifier accepts that claim on `O` and it
 fails. -/
-theorem composed {ε : ℝ} (fits : S.Fits ε) (Fails : R.DirectCloseClaim Ds → Prop)
+theorem composed (S : R.DirectCloseCompact Ds Shown O E) {ε : ℝ} (fits : S.Fits ε) (Fails : R.DirectCloseClaim Ds → Prop)
     (st : Strategy (Option (Option (R.CloseTranscript Ds E)))) (Q : ℕ) :
     prob st (restore S.game Q []) (DirectCloseCompression.AcceptsFailing Fails) ≤
       Q * ε + prob st (restore S.game Q [])
@@ -623,7 +625,7 @@ omit [DecidableEq K] in
 verifier accepts on `O` a failing clear claim of the game's two tables, each prover with
 Akita's openings makes the verifier accept a failing claim with probability at most
 `Q · ε + δ + εAkita`. -/
-theorem composed_real {ε δ : ℝ} (fits : S.Fits ε) (Fails : R.DirectCloseClaim Ds → Prop)
+theorem composed_real (S : R.DirectCloseCompact Ds Shown O E) {ε δ : ℝ} (fits : S.Fits ε) (Fails : R.DirectCloseClaim Ds → Prop)
     {Real : Type} (winsOf : Real → ℝ) (Q : ℕ) (εAkita : ℝ)
     (akita : OpeningKnowledge S.game winsOf (DirectCloseCompression.AcceptsFailing Fails) Q
       εAkita)

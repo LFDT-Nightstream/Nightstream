@@ -4,7 +4,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Variant R: the runs of draws of the direct close's game, audited
 
-Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1. The axiom audit
+Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1. The audit
 of `Proofs.Compression.Game.DrawRuns` and `Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinRuns`: the
 game of the direct close with drawn positions has runs of at most six draws, and six is the least
 such bound when both messages exist.

@@ -3161,6 +3161,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [AdaptiveFork.lean](tests/Whiteout/AdaptiveFork.lean): Replay failure bounds at adaptively selected oracle addresses
 * [AdaptivePrivacy.lean](tests/Whiteout/AdaptivePrivacy.lean): Uniform masking of an adaptive message sequence
 * [Application.lean](tests/Whiteout/Application.lean): Registered application rows and their initial claims
+* [Authentication.lean](tests/Whiteout/Authentication.lean): Deriving the native response equations from the create verifier rows
 * [Batching.lean](tests/Whiteout/Batching.lean): Error bounds for random linear and multilinear checks
 * [Blake3.lean](tests/Whiteout/Blake3.lean): Output lengths and prefix consistency of the BLAKE3 implementation
 * [BridgeAgreement.lean](tests/Whiteout/BridgeAgreement.lean): Agreement between public verifier responses and the modeled packet check

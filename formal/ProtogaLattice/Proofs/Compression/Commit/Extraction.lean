@@ -2,28 +2,36 @@ import ProtogaLattice.Spec.Compression.Commit.Protocol
 import ProtogaLattice.Proofs.Compression.Commit.Rewind
 
 /-!
-# The assumption on the opening argument: extraction by rewinding, with the kernel term
+# The assumption on the opening argument: one named rewinding strategy, with the kernel term
 
 Decision record: `paper/decisions/DR-047-opening-argument-assumption.md`.
 
 `opening_assumption` is the one open proposition on the opening argument. It has the shape of
-ePrint 2026/1983 (revision of 2026-11-23), Theorem 10.45 and Theorem 10.46, with the
-extraction experiment of Definition 10.15 and the generic Theorem 10.17. For every family of
-state-restoration provers of the committed game there is an extractor with rewinding access
-(`Game.Rewinder`) that reruns the prover a bounded number of times in expectation, and fails
-with a bounded probability to return a relaxed opening of the first commitment whose table
-has the application relation, or a solution for the key. For the provers that a machine
-within a profile computes, the extractor returns a solution with a bounded probability
-(`kernel_rare`). The two halves are one proposition, `opening_extraction_pair`: extraction
-with no kernel term holds with no error for an extractor that holds a solution
-(`opening_extraction_of_solutions`), and the kernel term is what rejects that extractor
-(`kernel_of_solutions`).
+ePrint 2026/1983 (revision of 2026-11-23), Theorem 10.45, with the extraction experiment of
+Definition 10.15 and the generic Theorem 10.17. It is about one rewinding strategy `E`
+(`Committed.Extractor`) that the statement names before any prover. Against every family of
+state-restoration provers of the committed game, `E` reruns the prover a bounded number of
+times in expectation, and fails with a bounded probability to return a relaxed opening of the
+first commitment whose table has the application relation, or a solution for the key. Against
+a family that one machine within a profile computes, `E` returns a solution with a
+probability bounded at that profile.
 
-It is an assumption and no step of a proof. `Claims.OpenSecurity` exports it.
+It is an assumption and no step of a proof. No theorem takes it, `Claims.OpenSecurity` does
+not list it, and it says nothing of the direct close's protocol
+(`DirectCloseCoin.committedFirst_assumption_vacuous`): it is not connected to the final proof.
 
-What the extractor returns is a relaxed opening (`Committed.Relaxed`): the cited theorems
-recover an opening in the relaxed relation of the commitment and not the state that an honest
-committer holds, so the table is read from the relaxed opening (`Relaxed.table`).
+**The strategy is a free object.** The extractor of the cited theorem is not a definition in
+Lean. A statement names its own `E`, and the proposition is as strong as that `E` is
+concrete. A `Rewinder` is a tree of Lean functions and nothing bounds what a node computes:
+for the strategy that picks a witness by choice the proposition is soundness and no more
+(`chooser_pair_iff_sound`, `opening_assumption_chooser_of_sound`), and then the rerun bound
+and the tree size constrain nothing. No condition on `E` is stated that excludes it: a
+condition that names a function of the collected runs is met by the choice taken as that
+function, and the tree has no machine model of a strategy with codes that are definitions.
+
+What `E` returns is a relaxed opening (`Committed.Relaxed`): the cited theorems recover an
+opening in the relaxed relation of the commitment and not the state that an honest committer
+holds, so the table is read from the relaxed opening (`Relaxed.table`).
 
 * `Committed.Relaxed`, `Committed.Relaxed.exact`: **the relaxed openings of the first
   commitment**, and the relation with no slack.
@@ -31,23 +39,28 @@ committer holds, so the table is read from the relaxed opening (`Relaxed.table`)
   `Committed.Fails`, `Committed.Solved`, `Committed.Unsound`: the events of the experiment.
 * `Committed.prob_accepted_view_le`: the tree's experiment accepts at least as often.
 * `Committed.Doomed`, `Committed.SegmentSound`, `Committed.SegmentSound.of_avoids`,
-  `Game.StageCostLe`: the conditions of Theorem 10.45 with the tree's bad sets.
+  `Game.Reaches`, `Committed.RowSound`, `Game.StageCostLe`: the conditions (a) to (c) of
+  Theorem 10.45 with the tree's bad sets.
+* `Committed.Extractor`, `Committed.reruns`, `Committed.failure`, `Committed.kernel`: **the
+  rewinding strategy** and its three numbers against a family of provers.
 * `Committed.machineClass`, `Committed.machineClass_exists`: **the class of provers**, and
   that every family is in it at some profile.
-* `opening_extraction`, `kernel_rare`, `opening_extraction_pair`, `opening_sound`,
-  `opening_assumption`: **the propositions.**
+* `opening_extraction_pair`, `opening_sound`, `opening_assumption`: **the propositions.**
 * `opening_extraction_pair.sound`, `opening_sound.bad_claim`,
   `opening_assumption.no_bad_claim`: **what soundness consumes.**
-* `opening_extraction_pair.mono`, `opening_extraction_pair_one`, `opening_assumption_one`,
-  `opening_extraction_pair_of_all_but`: the pair at a larger error, at the error 1, and with a
-  set of seeds left out.
-* `opening_extraction_of_solutions`, `kernel_of_solutions`: **why the kernel term is part of
-  the proposition.**
-* `Committed.accepting`, `accepting_not_sound`, `accepting_not_pair`,
-  `accepting_not_assumption`, `accepting_not_assumption_exists`: **the propositions are false
-  for an opening argument that accepts everything.**
-* `inventory_sis_hard`, `reduction_to_sis`, `opening_extraction_path`: statements that are not
-  proved and that no theorem takes.
+* `opening_extraction_pair.mono`, `Committed.silent`, `opening_extraction_pair_one`,
+  `opening_assumption_one`, `opening_extraction_pair_of_all_but`: the pair at larger numbers,
+  at the error 1 for the strategy that returns nothing, and with a set of seeds left out.
+* `Committed.solver`, `Committed.reruns_solver`, `Committed.failure_solver`,
+  `Committed.kernel_solver`, `solver_not_pair`, `solver_not_pair_of_small`: **why the kernel
+  term is part of the proposition.**
+* `Committed.chooser`, `chooser_pair_of_sound`, `chooser_pair_iff_sound`,
+  `opening_assumption_chooser_of_sound`: **the strategy by choice makes the proposition
+  soundness.**
+* `Committed.accepting`, `Committed.accepting_rowSound_iff`, `accepting_not_sound`,
+  `accepting_not_pair`, `accepting_not_assumption`, `accepting_not_assumption_of_small`: **the
+  propositions are false for an opening argument that accepts everything**, for every
+  strategy.
 -/
 
 namespace ProtogaLattice.Compression
@@ -57,6 +70,12 @@ open Finset ProtogaLattice.Protocols.IVC ProtogaLattice.Exec.IVC.AdaptiveFoldGam
   ProtogaLattice.Compression.Game ProtogaLattice.Compression.Game.Interaction
 
 variable {T F α γ : Type} {Key V A Sol : Type}
+
+/-- Some path of the game ends in `y`. -/
+def Game.Reaches : Game γ → γ → Prop
+  | Game.pure a, y => a = y
+  | Game.draw _ _ next, y => ∃ c, Reaches (next c) y
+  | Game.recv _ next, y => ∃ m, Reaches (next m) y
 
 namespace Committed
 
@@ -146,7 +165,8 @@ theorem doomed_recv {N : Type} [Nonempty N] {next : N → Game (V × Option A)}
     (h : Doomed (.recv N next)) (m : N) : Doomed (next m) :=
   h m
 
-/-- Condition (c): at the end the bit is 0 when the ideal check accepts. -/
+/-- The end of condition (c): the bit is 0 where the ideal check accepts. `RowSound` is the
+condition. -/
 theorem not_doomed_end {y : V × Option A} (accepts : CommitProtocol.IdealAccepts y) :
     ¬ Doomed (.pure y) :=
   fun h => h accepts
@@ -161,6 +181,20 @@ theorem SegmentSound.of_avoids {Rapp : S.X → S.M → Prop}
     (avoids : ∀ x m, (S.idealAt x m).Avoids fun y => CommitProtocol.IdealAccepts y → Rapp x m) :
     S.SegmentSound Rapp :=
   fun x m bad => (avoids x m).mono fun _ imp accepts => bad (imp accepts)
+
+/-- **Condition (c) of ePrint 2026/1983, Theorem 10.45**: at every end of the ideal game, if
+the row holds of the first clear part, the verifier's view and the table, the ideal check
+accepts. So the bit of Definition 10.16 is 0 there (`not_doomed_end`).
+
+`Row x v m` stands for the paper's "`ξ_f` passes every verifier check that it determines and
+`Row_ξf(σ)` holds": the checks that the public transcript settles are part of it. It is the
+row that the opening argument `argue` is declared to prove of the committed table. Lean has
+no verifier of `argue`, so nothing here checks that `argue` proves it, and a statement that
+names a row no argument proves, the empty one included, claims more than the cited theorem.
+The condition rules out a protocol whose ideal check asks for more than the named row
+(`accepting_rowSound_iff`). -/
+def RowSound (Row : S.X → V → S.M → Prop) : Prop :=
+  ∀ x m y, (S.idealAt x m).Reaches y → Row x y.1 m → CommitProtocol.IdealAccepts y
 
 end Committed
 
@@ -187,34 +221,41 @@ tape of `tape` bits. -/
 abbrev Provers (S : Committed Key V A) (key : List UInt8 → Key) (α : Type) (tape : ℕ) : Type :=
   ∀ seed, (Fin tape → Bool) → Restorer T F (S.real (key seed)) α
 
-/-- A family of extractors: one for each seed, each tape and each first run. -/
-abbrev Extractors {S : Committed Key V A} (R : S.Relaxed) (key : List UInt8 → Key)
-    (α Sol : Type) (tape : ℕ) : Type 1 :=
-  ∀ seed, (Fin tape → Bool) → S.Run (key seed) α →
-    Rewinder (S.real (key seed)) α (R.Out Sol)
+/-- **A rewinding strategy for the protocol, named before the prover.** For a key and a first
+run it is a `Rewinder`: it reads the key, the first run and the runs it asks for, as the
+extractor of ePrint 2026/1983, Definition 10.15, reads the auxiliary input, the statement and
+the reruns. It is one object for every family of provers, every seed and every tape, and it
+reads none of them.
+
+Nothing else is asked of it. It is any function of Lean, so it may return what no algorithm
+finds (`chooser`), and a proposition about it says as much as the named strategy is a
+definition that a reader can check. -/
+abbrev Extractor {S : Committed Key V A} (R : S.Relaxed) (α Sol : Type) : Type 1 :=
+  ∀ k : Key, S.Run k α → Rewinder (S.real k) α (R.Out Sol)
 
 variable {S : Committed Key V A} (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
   (Solves : Key → Sol → Prop)
 
 /-- The expected number of reruns, over the seed, the tape, the oracle and the coins. -/
 noncomputable def reruns {tape : ℕ} (prover : S.Provers T F key α tape)
-    (E : Extractors R key α Sol tape) : ℝ :=
+    (E : Extractor R α Sol) : ℝ :=
   seedMean tape fun z r => shareMean ans
-    (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r)) fun y => (y.2.2 : ℝ)
+    (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z)))) fun y => (y.2.2 : ℝ)
 
 /-- The probability that extraction fails, over the seed, the tape, the oracle and the
 coins. -/
 noncomputable def failure (Rapp : S.X → S.M → Prop) {tape : ℕ}
-    (prover : S.Provers T F key α tape) (E : Extractors R key α Sol tape) : ℝ :=
+    (prover : S.Provers T F key α tape) (E : Extractor R α Sol) : ℝ :=
   seedMean tape fun z r => share ans
-    (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r))
+    (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
     fun _ _ y => Fails R (key (List.ofFn z)) Solves Rapp y
 
-/-- The probability that the extractor returns a solution for the seed's key. -/
+/-- The probability that the strategy returns a solution for the seed's key: the Module-SIS
+term of the bound of ePrint 2026/1983, Theorem 10.45. -/
 noncomputable def kernel {tape : ℕ} (prover : S.Provers T F key α tape)
-    (E : Extractors R key α Sol tape) : ℝ :=
+    (E : Extractor R α Sol) : ℝ :=
   seedMean tape fun z r => share ans
-    (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r))
+    (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
     fun _ _ y => Solved R (key (List.ofFn z)) Solves y
 
 /-- **The class of provers**: the families that one machine within the profile `attack`
@@ -227,7 +268,8 @@ the tree has no `Encoding` of the positions of a `Game` that is a definition, fo
 or any other (`two_slot_direct_close_poseidon_terms_seeded` takes its codes the same way).
 Until the codes of a protocol's messages are defined, a statement over this class names its
 `wire`, and a decoder chosen with the seed can read one string as a move that no machine
-within the profile finds. -/
+within the profile finds. A profile can admit no machine, and then the class is empty, so a
+bound that is asked at one profile alone can ask nothing. -/
 def machineClass (S : Committed Key V A) (key : List UInt8 → Key) (attack : MachineProfile)
     (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (tape : ℕ)
     (prover : S.Provers T F key α tape) : Prop :=
@@ -247,60 +289,40 @@ open Committed
 variable {S : Committed Key V A} (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
   (Solves : Key → Sol → Prop)
 
-/-- **Extraction with no kernel term.** For every family of state-restoration provers of the
-committed game with at most `n` restorations, with no bound on its machine, there is a family
-of extractors with rewinding access such that, in the mean over the seed, the tape, the
-oracle and the coins,
-
-* the extractor reruns the prover at most `runs n` times in expectation, and
-* with probability at most `err n` the verifier accepts while the extractor returns neither
-  a relaxed opening of the first commitment whose table has `Rapp`, nor a solution for the
-  seed's key.
-
-It does not bound the probability that the extractor returns a solution, and it holds with no
-error when every key has a solution (`opening_extraction_of_solutions`). It is half of
-`opening_extraction_pair` and is not the assumption. -/
-def opening_extraction (Rapp : S.X → S.M → Prop) (runs err : ℕ → ℝ) : Prop :=
-  ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
-    (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) →
-    ∃ E : Extractors R key α Sol tape,
-      reruns R ans key prover E ≤ runs n ∧ failure R ans key Solves Rapp prover E ≤ err n
-
-/-- **The extractor of a family returns a solution with probability at most `δ`**: the
-Module-SIS term of the bound of ePrint 2026/1983, Theorem 10.45. -/
-def kernel_rare {tape : ℕ} (prover : S.Provers T F key α tape)
-    (E : Extractors R key α Sol tape) (δ : ℝ) : Prop :=
-  kernel R ans key Solves prover E ≤ δ
-
-/-- **Extraction paired with the kernel term.** For every family of state-restoration provers
-of the committed game with at most `n` restorations there is one family of extractors with
-rewinding access that
+/-- **The named strategy meets the three bounds.** Against every family of state-restoration
+provers of the committed game with at most `n` restorations, the strategy `E`
 
 * reruns the prover at most `runs n` times in expectation,
 * fails with probability at most `err n` (`Committed.Fails`), and
-* if the family of provers is in the class `machineClass key attack wire`, returns a
-  solution for the seed's key with probability at most `δ n`.
+* at every profile `attack` at which the family is in the class
+  `machineClass key attack wire`, returns a solution for the seed's key with probability at
+  most `δ attack n`.
 
 The first two hold for every family, with no bound on its machine, as in the cited theorem.
-The third is for the class, since the cited bound has there the advantage of a Module-SIS
-algorithm that runs the prover. One extractor has all three, so an extractor that holds a
-solution does not satisfy the proposition for a prover of the class (`kernel_of_solutions`). -/
-def opening_extraction_pair (Rapp : S.X → S.M → Prop) (runs err : ℕ → ℝ)
-    (attack : MachineProfile) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
-    (δ : ℕ → ℝ) : Prop :=
+The third is asked at every profile and is bounded by a function of the profile, since the
+cited bound has there the advantage of a Module-SIS algorithm whose running time grows with
+the prover's (ePrint 2026/1983, equation (200)). So a profile that admits no machine removes
+no instance of the third bound: every family is in the class at some profile
+(`Committed.machineClass_exists`). One strategy has all three, so a strategy that holds a
+solution does not satisfy the proposition where `δ` is below 1 (`solver_not_pair`).
+
+The oracle space is asked to be inhabited: over an empty one every probability here is
+`0 / 0 = 0`. -/
+def opening_extraction_pair [Nonempty Ω] (Rapp : S.X → S.M → Prop) (runs err : ℕ → ℝ)
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (δ : MachineProfile → ℕ → ℝ)
+    (E : Extractor R α Sol) : Prop :=
   ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
     (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) →
-    ∃ E : Extractors R key α Sol tape,
       reruns R ans key prover E ≤ runs n ∧
       failure R ans key Solves Rapp prover E ≤ err n ∧
-      (S.machineClass key attack wire tape prover →
-        kernel_rare R ans key Solves prover E (δ n))
+      ∀ attack : MachineProfile, S.machineClass key attack wire tape prover →
+        kernel R ans key Solves prover E ≤ δ attack n
 
-/-- **Soundness of the committed protocol**: what the pair gives, with no extractor in it.
+/-- **Soundness of the committed protocol**: what the pair gives, with no strategy in it.
 A family of the class with at most `n` restorations has an accepted final path whose first
 message no relaxed opening explains (`Committed.Unsound`) with mean probability at most
 `ε n`. The experiment is `Restorer.replay` on the empty table. -/
-def opening_sound (Rapp : S.X → S.M → Prop) (attack : MachineProfile)
+def opening_sound [Nonempty Ω] (Rapp : S.X → S.M → Prop) (attack : MachineProfile)
     (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (ε : ℕ → ℝ) : Prop :=
   ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
     S.machineClass key attack wire tape prover →
@@ -310,77 +332,66 @@ def opening_sound (Rapp : S.X → S.M → Prop) (attack : MachineProfile)
 
 variable (S) in
 /-- **The one assumption on the opening argument.** It is ePrint 2026/1983 (revision of
-2026-11-23), Theorem 10.45 and Theorem 10.46, for the tree's protocol, with the Module-SIS
-term of the bound at `δ` for the provers of the class. It is assumed and not proved.
+2026-11-23), Theorem 10.45, for a named protocol and a named rewinding strategy, with the
+Module-SIS term of the bound (208) at `δ`. It is assumed and not proved. No theorem takes it
+yet, and it is not connected to the final proof: the direct close's protocol is outside its
+hypotheses (`DirectCloseCoin.committedFirst_assumption_vacuous`).
 
-Fixed before the provers: a protocol `S` whose first message holds the committed table, the
-relaxed openings `R` of its commitment, the oracle `ans`, a key `key seed` for each 32-byte
-seed, the predicate `Solves` of a solution for a key, the opening argument's parameters
-`tree` (the size of its tree of transcripts), `εopen` (its interactive error) and `δsetup`
-(the loss of its setup), the class of provers by `attack` and `wire`, and `δ`.
+Named by the statement, before the provers: a protocol `S` whose first message holds the
+committed table, the relaxed openings `R` of its commitment, the oracle `ans` over an
+inhabited space, a key `key seed` for each 32-byte seed, the predicate `Solves` of a solution
+for a key, the application relation `Rapp`, the row `Row` that the opening argument is
+declared to prove, the opening argument's numbers `tree`, `εopen` and `δsetup`, the codes
+`wire`, the kernel term `δ` at each profile, and the rewinding strategy `E`.
 
-The proposition: for every application relation `Rapp` and every list `es` of stage
-densities, none negative, if the protocol is in the published shape (`Committed.InShape`), a first message
-and a table outside `Rapp` are doomed in the ideal game (`Committed.SegmentSound`), and the
-draws of the ideal game have the densities `es` (`Game.StageCostLe`), then
-`opening_extraction_pair` holds at `2 (n + 2) tree` expected reruns, at the error
-`(n + 1) (εopen + ∑ es) + δsetup`, and at the kernel term `δ n`.
+The proposition: for every list `es` of stage densities, none negative, if
+
+* the protocol is in the published shape (`Committed.InShape`),
+* a first message and a table outside `Rapp` are doomed in the ideal game
+  (`Committed.SegmentSound`, condition (a), with (b) by the definition of `Doomed`),
+* the ideal check accepts wherever `Row` holds (`Committed.RowSound`, condition (c)), and
+* the draws of the ideal game have the densities `es` (`Game.StageCostLe`),
+
+then `opening_extraction_pair` holds of `E` at `2 (n + 2) tree` expected reruns, at the error
+`(n + 1) (εopen + ∑ es) + δsetup`, and at the kernel term `δ attack n`.
+
+How the numbers read. `tree` is the paper's `Tree⁰_ck(sch)` and `εopen` is `ε⁰_int(sch)`, the
+values without application batching, as in the bound on the runs and in (209). `n` bounds
+the restorations of a prover, which is at least the number `Q` of its queries to the
+Fiat-Shamir oracle, and both bounds grow with `Q`. `δsetup` is `∆_setup`. `δ attack n` stands
+for `∑_I Adv_I(B_I)`, where `B_I` runs the strategy against the prover within the time (200).
+The event `Good` of the paper is taken to be sure.
+
+**The strategy is free.** `E` is any `Committed.Extractor`. Until the extractor of the cited
+theorem is a definition in Lean, a statement supplies its own `E`, and this proposition is as
+strong as that `E` is concrete: for the strategy that picks a witness by choice it is
+soundness and no more (`opening_assumption_chooser_of_sound`, `chooser_pair_iff_sound`), with
+`tree` and the rerun bound constraining nothing.
 
 Scope, one check a sentence. The opening argument is the field `argue` of the protocol's
-`close`, a parameter: the proposition is false for an argument that accepts everything
-(`accepting_not_assumption`), and says something only for the argument, the numbers and the
-relaxed openings that a statement names. It gives soundness at the sum of the error and the
-kernel term (`opening_assumption.no_bad_claim`). The pair holds at the error 1
-(`opening_extraction_pair_one`, `opening_assumption_one`), so the content is in the numbers.
-The densities are asked to be nonnegative because `Game.StageCostLe` asks nothing of an entry
-of `es` past the last draw of a path: a negative entry there would make the error negative
-and the proposition false for every protocol. The extractor is a tree
-and nothing bounds its machine, so `δ` is assumed here and is not derived from Module-SIS:
-`reduction_to_sis` is that statement and is not proved. `Solves` is free, and a statement
-names it with its norm bound (`Ajtai.Solves`). The class has the codes `wire` as a parameter
-(`Committed.machineClass`). The bounds are means over the seed and say nothing of one seed.
-The experiment is by position, as the table of the cited definition: a position restored
-twice has one answer (`Restorer.replay`), and the verifier accepts a final path whose draws
-were answered at their positions (`follow`). The tree's experiment `Restorer.erase` with
-`walk` accepts at least as often (`Committed.prob_accepted_view_le`). -/
-def opening_assumption (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
-    (Solves : Key → Sol → Prop) (tree : ℕ) (εopen δsetup : ℝ) (attack : MachineProfile)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (δ : ℕ → ℝ) : Prop :=
-  ∀ (Rapp : S.X → S.M → Prop) (es : List ℝ), (∀ e ∈ es, 0 ≤ e) → S.InShape →
-    S.SegmentSound Rapp → (∀ x m, (S.idealAt x m).StageCostLe es) →
+`close`, a parameter with no verifier in Lean: nothing checks that it proves `Row`, and the
+proposition is false for an argument that accepts everything, whatever `E` is
+(`accepting_not_assumption`, `accepting_not_assumption_of_small`). It gives soundness at the
+sum of the error and the kernel term (`opening_assumption.no_bad_claim`). It holds when
+`δsetup` is at least 1 (`opening_assumption_one`), so the content is in the numbers. The
+densities are asked to be nonnegative because `Game.StageCostLe` asks nothing of an entry of
+`es` past the last draw of a path. `δ` is assumed and is not derived from Module-SIS: no
+statement of that reduction is in the tree, since the solver of (200) runs a strategy that
+is no machine here. `Solves` is free, and a statement names it with its norm bound
+(`Ajtai.Solves`). The class has the codes `wire` as a parameter (`Committed.machineClass`).
+The bounds are means over the seed and say nothing of one seed. The experiment is by
+position, as the table of the cited definition: a position restored twice has one answer
+(`Restorer.replay`), and the verifier accepts a final path whose draws were answered at their
+positions (`follow`). The tree's experiment `Restorer.erase` with `walk` accepts at least as
+often (`Committed.prob_accepted_view_le`). -/
+def opening_assumption [Nonempty Ω] (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop) (Row : S.X → V → S.M → Prop)
+    (tree : ℕ) (εopen δsetup : ℝ) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    (δ : MachineProfile → ℕ → ℝ) (E : Extractor R α Sol) : Prop :=
+  ∀ es : List ℝ, (∀ e ∈ es, 0 ≤ e) → S.InShape → S.SegmentSound Rapp → S.RowSound Row →
+    (∀ x m, (S.idealAt x m).StageCostLe es) →
     opening_extraction_pair R ans key Solves Rapp (fun n => 2 * (n + 2) * tree)
-      (fun n => (n + 1) * (εopen + es.sum) + δsetup) attack wire δ
-
-/-- **Module-SIS for the keys of the seeds, as a statement about machines. Not proved, and
-no theorem takes it.** No machine within the profile `solve`, on the seed's bits and its own
-tape, prints the code of a solution for the seed's key with probability above `δ`. `code` is
-one code of the solutions for every seed. It has to be a definition and not a choice made
-with the key: a decoder may read a seed's bits as that seed's solution. -/
-def inventory_sis_hard (code : Encoding Sol) (solve : MachineProfile) (δ : ℝ) : Prop :=
-  ∀ (bits : ℕ → ℕ) (run : (x : List Bool) → (Fin (bits x.length) → Bool) → List Bool),
-    solve.Admits bits run →
-    (𝔼 z : Fin 32 → UInt8, 𝔼 r : Fin (bits (seedBits (List.ofFn z)).length) → Bool,
-      (open Classical in if ∃ s, code.decode (run (seedBits (List.ofFn z)) r) = some s ∧
-        Solves (key (List.ofFn z)) s then (1 : ℝ) else 0)) ≤ δ
-
-variable (S) in
-/-- **The kernel term from Module-SIS. Not proved, and no theorem takes it.** Under
-`inventory_sis_hard` at `δ` for the machines of `solve`, the assumption holds with the kernel
-term `δ + slack n`.
-
-It is stated with the extractor inside `opening_assumption` and not for every extractor. The
-statement "every extractor that reruns a prover of the class at most `runs n` times in
-expectation returns a solution with probability at most `δ + slack n`" is false when every
-key has a solution: a `Rewinder` is a tree, one for each seed, and the tree that returns the
-seed's solution reruns nothing (`kernel_of_solutions`). The tree has no class of extractors
-that a machine computes, so the reduction for the extractor of the cited theorem cannot be
-separated from that theorem yet. -/
-def reduction_to_sis (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
-    (Solves : Key → Sol → Prop) (code : Encoding Sol) (attack solve : MachineProfile)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (tree : ℕ) (εopen δsetup : ℝ)
-    (slack : ℕ → ℝ) (δ : ℝ) : Prop :=
-  inventory_sis_hard key Solves code solve δ →
-    opening_assumption S R ans key Solves tree εopen δsetup attack wire fun n => δ + slack n
+      (fun n => (n + 1) * (εopen + es.sum) + δsetup) wire δ E
 
 end Propositions
 
@@ -393,8 +404,8 @@ variable {Ω : Type} [Fintype Ω] {S : Committed Key V A} {R : S.Relaxed} {ans :
 
 open Committed
 
-/-- **No extractor is needed to say what was bounded.** In the extraction experiment of any
-prover and any extractor, the verifier accepts a first message that no relaxed opening
+/-- **No strategy is needed to say what was bounded.** In the extraction experiment of any
+prover and any strategy, the verifier accepts a first message that no relaxed opening
 explains with probability at most that of `Fails` plus that of `Solved`. The left side is an
 event of the prover's own run. -/
 theorem Committed.share_unsound_le (R : S.Relaxed) (ans : Ω → T → F)
@@ -416,37 +427,36 @@ theorem Committed.share_unsound_le (R : S.Relaxed) (ans : Ω → T → F)
   · exact Or.inl ⟨unsound.1, fun o _ wit => unsound.2 ⟨o, wit⟩,
       fun s out solves => solved ⟨s, out, solves⟩⟩
 
-theorem opening_extraction_pair.extraction {Rapp : S.X → S.M → Prop} {runs err δ : ℕ → ℝ}
-    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
-    (pair : opening_extraction_pair R ans key Solves Rapp runs err attack wire δ) :
-    opening_extraction (α := α) R ans key Solves Rapp runs err :=
-  fun tape n prover atMost => by
-    obtain ⟨E, runs', fails, -⟩ := pair tape n prover atMost
-    exact ⟨E, runs', fails⟩
+variable [Nonempty Ω]
 
-/-- **The pair gives soundness**, at the sum of the error and the kernel term. -/
-theorem opening_extraction_pair.sound {Rapp : S.X → S.M → Prop} {runs err δ : ℕ → ℝ}
-    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
-    (pair : opening_extraction_pair R ans key Solves Rapp runs err attack wire δ) :
-    opening_sound R ans key Rapp attack wire fun n => err n + δ n :=
+/-- **The pair gives soundness** at every profile, at the sum of the error and the kernel
+term. -/
+theorem opening_extraction_pair.sound {Rapp : S.X → S.M → Prop} {runs err : ℕ → ℝ}
+    {δ : MachineProfile → ℕ → ℝ} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
+    {E : Extractor R α Sol}
+    (pair : opening_extraction_pair R ans key Solves Rapp runs err wire δ E)
+    (attack : MachineProfile) :
+    opening_sound R ans key Rapp attack wire fun n => err n + δ attack n :=
   fun tape n prover inClass atMost => by
-    obtain ⟨E, -, fails, solved⟩ := pair tape n prover atMost
+    obtain ⟨-, fails, solved⟩ := pair tape n prover atMost
     have each := seedMean_mono (tape := tape) fun z r =>
       share_unsound_le R ans Solves (key (List.ofFn z)) Rapp (prover (List.ofFn z) r)
-        (E (List.ofFn z) r)
+        (E (key (List.ofFn z)))
     rw [seedMean_add] at each
-    exact each.trans (add_le_add fails (solved inClass))
+    exact each.trans (add_le_add fails (solved attack inClass))
 
 /-- **The pair passes to larger numbers.** -/
-theorem opening_extraction_pair.mono {Rapp : S.X → S.M → Prop} {runs err δ runs' err' δ' : ℕ → ℝ}
-    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
-    (pair : opening_extraction_pair R ans key Solves Rapp runs err attack wire δ)
-    (hruns : ∀ n, runs n ≤ runs' n) (herr : ∀ n, err n ≤ err' n) (hδ : ∀ n, δ n ≤ δ' n) :
-    opening_extraction_pair R ans key Solves Rapp runs' err' attack wire δ' :=
+theorem opening_extraction_pair.mono {Rapp : S.X → S.M → Prop} {runs err runs' err' : ℕ → ℝ}
+    {δ δ' : MachineProfile → ℕ → ℝ} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
+    {E : Extractor R α Sol}
+    (pair : opening_extraction_pair R ans key Solves Rapp runs err wire δ E)
+    (hruns : ∀ n, runs n ≤ runs' n) (herr : ∀ n, err n ≤ err' n)
+    (hδ : ∀ attack n, δ attack n ≤ δ' attack n) :
+    opening_extraction_pair R ans key Solves Rapp runs' err' wire δ' E :=
   fun tape n prover atMost => by
-    obtain ⟨E, runs₀, fails, solved⟩ := pair tape n prover atMost
-    exact ⟨E, runs₀.trans (hruns n), fails.trans (herr n),
-      fun inClass => (solved inClass).trans (hδ n)⟩
+    obtain ⟨runs₀, fails, solved⟩ := pair tape n prover atMost
+    exact ⟨runs₀.trans (hruns n), fails.trans (herr n),
+      fun attack inClass => (solved attack inClass).trans (hδ attack n)⟩
 
 /-- **The bound for a claim that the application rejects.** Under soundness at `Rapp`, where
 `Rapp` holds of no bad first message, a family of the class has an accepted final path with a
@@ -468,27 +478,30 @@ theorem opening_sound.bad_claim {Rapp : S.X → S.M → Prop} {ε : ℕ → ℝ}
 
 /-- **The composition that soundness consumes.** Let the protocol be in the published shape,
 let every ideal game with a fixed first table avoid "accepted with a bad first message" (an
-`Avoids` theorem of the tree), and let its draws have the stage densities `es`, none negative. Under the
-assumption, a family of the class with at most `n` restorations has an accepted final path
-with a bad first message with mean probability at most
-`(n + 1) (εopen + ∑ es) + δsetup + δ n`. -/
-theorem opening_assumption.no_bad_claim {tree : ℕ} {εopen δsetup : ℝ} {δ : ℕ → ℝ}
-    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
-    (holds : opening_assumption S R ans key Solves tree εopen δsetup attack wire δ)
-    (shape : S.InShape) (Bad : S.X → Prop) {es : List ℝ} (nonneg : ∀ e ∈ es, 0 ≤ e)
+`Avoids` theorem of the tree), let the ideal check accept wherever the row holds, and let the
+draws have the stage densities `es`, none negative. Under the assumption at the relation
+"the first message is not bad", a family of the class at `attack` with at most `n`
+restorations has an accepted final path with a bad first message with mean probability at
+most `(n + 1) (εopen + ∑ es) + δsetup + δ attack n`. -/
+theorem opening_assumption.no_bad_claim {Bad : S.X → Prop} {Row : S.X → V → S.M → Prop}
+    {tree : ℕ} {εopen δsetup : ℝ} {δ : MachineProfile → ℕ → ℝ}
+    {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α} {E : Extractor R α Sol}
+    (holds : opening_assumption S R ans key Solves (fun x _ => ¬ Bad x) Row tree εopen δsetup
+      wire δ E)
+    (shape : S.InShape) {es : List ℝ} (nonneg : ∀ e ∈ es, 0 ≤ e)
     (avoids : ∀ x m, (S.idealAt x m).Avoids fun y => CommitProtocol.IdealAccepts y → ¬ Bad x)
-    (cost : ∀ x m, (S.idealAt x m).StageCostLe es) {tape n : ℕ}
-    (prover : S.Provers T F key α tape)
+    (row : S.RowSound Row) (cost : ∀ x m, (S.idealAt x m).StageCostLe es)
+    (attack : MachineProfile) {tape n : ℕ} (prover : S.Provers T F key α tape)
     (inClass : S.machineClass key attack wire tape prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) :
     seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
       fun _ _ y => S.Accepted (key (List.ofFn z)) y ∧
         ∃ x com, S.first (key (List.ofFn z)) y.2.1 = some (x, com) ∧ Bad x) ≤
-      (n + 1) * (εopen + es.sum) + δsetup + δ n :=
-  (holds (fun x _ => ¬ Bad x) es nonneg shape (SegmentSound.of_avoids S avoids)
-    cost).sound.bad_claim
+      (n + 1) * (εopen + es.sum) + δsetup + δ attack n :=
+  ((holds es nonneg shape (SegmentSound.of_avoids S avoids) row cost).sound attack).bad_claim
     Bad (fun _ _ good => good) prover inClass atMost
 
+omit [Nonempty Ω] in
 /-- **The event in the tree's experiment.** The probability that the run on the empty table
 is accepted with a view in `BadView` is at most that of `Restorer.erase` with `walk`, for the
 prover that skips its repeated restorations. -/
@@ -505,7 +518,7 @@ theorem Committed.prob_accepted_view_le (O : T → F) (k : Key) (X : Restorer T 
 
 end Consequences
 
-/-! ## Extractors that return at once -/
+/-! ## Strategies that return at once -/
 
 section Constant
 
@@ -513,15 +526,26 @@ variable {Ω : Type} [Fintype Ω] {S : Committed Key V A} {W : Type} {g : Game �
 
 open Committed
 
-/-- The extractor that returns `w` at once ends with `w` and no rerun. -/
+/-- A strategy that returns a function of the first run ends with it and no rerun. -/
+theorem all_experiment_read (X : Restorer T F g α) (f : List (Step g) × Pos g × α → W) :
+    All (experiment X fun r => Rewinder.out (f r)) fun y => y.2 = (f y.1, 0) :=
+  All.seq _ _ (All.of_forall (fun _ => rfl) _)
+
+theorem shareMean_experiment_read (ans : Ω → T → F) (X : Restorer T F g α)
+    (f : List (Step g) × Pos g × α → W) :
+    shareMean ans (experiment X fun r => Rewinder.out (f r)) (fun y => (y.2.2 : ℝ)) = 0 :=
+  shareMean_eq_zero ans _ fun ω =>
+    mean_of_all (ans ω) _ ((all_experiment_read X f).mono fun y h => by
+      rw [h]; exact Nat.cast_zero)
+
+/-- The strategy that returns `w` at once ends with `w` and no rerun. -/
 theorem all_experiment_out (X : Restorer T F g α) (w : W) :
     All (experiment X fun _ => Rewinder.out w) fun y => y.2 = (w, 0) :=
-  All.seq _ _ (All.of_forall (fun _ => rfl) _)
+  all_experiment_read X fun _ => w
 
 theorem shareMean_experiment_out (ans : Ω → T → F) (X : Restorer T F g α) (w : W) :
     shareMean ans (experiment X fun _ => Rewinder.out w) (fun y => (y.2.2 : ℝ)) = 0 :=
-  shareMean_eq_zero ans _ fun ω =>
-    mean_of_all (ans ω) _ ((all_experiment_out X w).mono fun y h => by rw [h]; exact Nat.cast_zero)
+  shareMean_experiment_read ans X fun _ => w
 
 variable (R : S.Relaxed) (ans : Ω → T → F) (Solves : Key → Sol → Prop) (k : Key)
 
@@ -554,92 +578,81 @@ end Constant
 
 section Trivial
 
-variable {Ω : Type} [Fintype Ω] {S : Committed Key V A}
+variable {Ω : Type} [Fintype Ω] [Nonempty Ω] {S : Committed Key V A}
 
 open Committed
 
+omit [Fintype Ω] [Nonempty Ω] in
 theorem seedMean_eq {tape : ℕ} {f : (Fin 32 → UInt8) → (Fin tape → Bool) → ℝ} {c : ℝ}
     (each : ∀ z r, f z r = c) : seedMean tape f = c :=
   (congrArg (seedMean tape) (funext fun z => funext fun r => each z r)).trans
     (seedMean_const tape c)
 
-/-- **The pair holds at the error 1**, with no rerun and no solution, for every protocol,
-every relation and every class: the extractor returns nothing. -/
+/-- The strategy that returns nothing. -/
+def Committed.silent (R : S.Relaxed) (α Sol : Type) : Extractor R α Sol :=
+  fun _ _ => .out none
+
+/-- **The pair holds at the error 1** of the strategy that returns nothing, with no rerun and
+no solution, for every protocol, every relation and every codes. -/
 theorem opening_extraction_pair_one (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
-    (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop) (attack : MachineProfile)
+    (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop)
     (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) :
-    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 1) attack wire
-      fun _ => 0 :=
-  fun tape _ prover _ => ⟨fun _ _ _ => .out none,
-    (seedMean_eq fun _ _ => shareMean_experiment_out ans _ _).le,
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 1) wire
+      (fun _ _ => 0) (silent R α Sol) :=
+  fun tape _ prover _ => ⟨(seedMean_eq fun _ _ => shareMean_experiment_out ans _ _).le,
     (seedMean_mono fun _ _ => share_le_one _ _ _).trans (seedMean_const tape 1).le,
-    fun _ => (seedMean_eq fun _ _ => share_solved_out R ans Solves _ _
+    fun _ _ => (seedMean_eq fun _ _ => share_solved_out R ans Solves _ _
       fun _ eq => absurd eq (by simp)).le⟩
 
-/-- **The assumption holds when the setup's loss is 1**, at every nonnegative `εopen` and
-kernel term: it is `opening_extraction_pair_one`. -/
+/-- **The assumption holds when the setup's loss is 1**, of the strategy that returns
+nothing, at every nonnegative `εopen` and kernel term: it is `opening_extraction_pair_one`. -/
 theorem opening_assumption_one (S : Committed Key V A) (R : S.Relaxed) (ans : Ω → T → F)
-    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (tree : ℕ) {εopen δsetup : ℝ}
-    (attack : MachineProfile) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
-    {δ : ℕ → ℝ} (hε : 0 ≤ εopen) (hsetup : 1 ≤ δsetup) (hδ : ∀ n, 0 ≤ δ n) :
-    opening_assumption S R ans key Solves tree εopen δsetup attack wire δ :=
-  fun Rapp es nonneg _ _ _ =>
-    (opening_extraction_pair_one R ans key Solves Rapp attack wire).mono
+    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop)
+    (Row : S.X → V → S.M → Prop) (tree : ℕ) {εopen δsetup : ℝ}
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) {δ : MachineProfile → ℕ → ℝ}
+    (hε : 0 ≤ εopen) (hsetup : 1 ≤ δsetup) (hδ : ∀ attack n, 0 ≤ δ attack n) :
+    opening_assumption S R ans key Solves Rapp Row tree εopen δsetup wire δ (silent R α Sol) :=
+  fun es nonneg _ _ _ _ =>
+    (opening_extraction_pair_one R ans key Solves Rapp wire).mono
       (fun n => by positivity)
       (fun n => le_add_of_nonneg_of_le
         (mul_nonneg (by positivity) (add_nonneg hε (List.sum_nonneg nonneg))) hsetup)
       hδ
 
-open Classical in
-/-- **A prover that wins on few seeds does not refute the pair.** Let every family have
-extractors that meet the three bounds at every seed outside `bad` and every tape. Then the
-pair holds with the share of `bad` among the `2^256` seeds added to the error, whatever the
-provers hold for the seeds of `bad`. -/
+/-- **A prover that wins on few seeds does not refute the pair.** Let the strategy meet the
+rerun bound at every seed, and the other two bounds at every seed outside `bad` and every
+tape. Then the pair holds with the share of `bad` among the `2^256` seeds added to the error
+and to the kernel term, whatever the provers hold for the seeds of `bad`. -/
 theorem opening_extraction_pair_of_all_but (R : S.Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop)
-    (attack : MachineProfile) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
-    (bad : Finset (Fin 32 → UInt8)) {runs err δ : ℕ → ℝ} (hruns : ∀ n, 0 ≤ runs n)
-    (herr : ∀ n, 0 ≤ err n) (hδ : ∀ n, 0 ≤ δ n)
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    (bad : Finset (Fin 32 → UInt8)) {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ}
+    (E : Extractor R α Sol) (herr : ∀ n, 0 ≤ err n) (hδ : ∀ attack n, 0 ≤ δ attack n)
     (off : ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
       (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) →
-      ∃ E : Extractors R key α Sol tape, ∀ z, z ∉ bad → ∀ r,
-        shareMean ans (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r))
-          (fun y => (y.2.2 : ℝ)) ≤ runs n ∧
-        share ans (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r))
+      (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool),
+        shareMean ans (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
+          (fun y => (y.2.2 : ℝ)) ≤ runs n) ∧
+      ∀ z, z ∉ bad → ∀ r : Fin tape → Bool,
+        share ans (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
           (fun _ _ y => Fails R (key (List.ofFn z)) Solves Rapp y) ≤ err n ∧
-        (S.machineClass key attack wire tape prover →
-          share ans (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r))
-            (fun _ _ y => Solved R (key (List.ofFn z)) Solves y) ≤ δ n)) :
+        ∀ attack : MachineProfile, S.machineClass key attack wire tape prover →
+          share ans (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
+            (fun _ _ y => Solved R (key (List.ofFn z)) Solves y) ≤ δ attack n) :
     opening_extraction_pair R ans key Solves Rapp runs
-      (fun n => err n + 1 * ((bad.card : ℝ) / Fintype.card (Fin 32 → UInt8))) attack wire δ := by
+      (fun n => err n + 1 * ((bad.card : ℝ) / Fintype.card (Fin 32 → UInt8))) wire
+      (fun attack n => δ attack n + 1 * ((bad.card : ℝ) / Fintype.card (Fin 32 → UInt8))) E := by
   intro tape n prover atMost
-  obtain ⟨E, good⟩ := off tape n prover atMost
-  let E' : Extractors R key α Sol tape := fun seed r =>
-    if ∃ z ∈ bad, List.ofFn z = seed then fun _ => .out none else E seed r
-  have on : ∀ z, z ∈ bad → ∀ r, E' (List.ofFn z) r = fun _ => .out none := fun z mem r =>
-    ite_eq_left ⟨z, mem, rfl⟩
-  have out : ∀ z, z ∉ bad → ∀ r, E' (List.ofFn z) r = E (List.ofFn z) r := fun z mem r =>
-    ite_eq_right fun ⟨z', mem', eq⟩ => mem (List.ofFn_injective eq ▸ mem')
-  refine ⟨E', ?_, ?_, fun inClass => ?_⟩
-  · refine (seedMean_mono fun z r => ?_).trans (seedMean_const tape (runs n)).le
-    by_cases mem : z ∈ bad
-    · rw [on z mem r, shareMean_experiment_out]
-      exact hruns n
-    · rw [out z mem r]
-      exact (good z mem r).1
-  · refine seedMean_le_of_all_but bad (herr n) (fun z mem r => ?_) fun _ _ => share_le_one _ _ _
-    rw [out z mem r]
-    exact (good z mem r).2.1
-  · refine (seedMean_mono fun z r => ?_).trans (seedMean_const tape (δ n)).le
-    by_cases mem : z ∈ bad
-    · rw [on z mem r, share_solved_out R ans Solves _ _ fun _ eq => absurd eq (by simp)]
-      exact hδ n
-    · rw [out z mem r]
-      exact (good z mem r).2.2 inClass
+  obtain ⟨every, good⟩ := off tape n prover atMost
+  exact ⟨(seedMean_mono every).trans (seedMean_const tape (runs n)).le,
+    seedMean_le_of_all_but bad (herr n) (fun z mem r => (good z mem r).1)
+      fun _ _ => share_le_one _ _ _,
+    fun attack inClass => seedMean_le_of_all_but bad (hδ attack n)
+      (fun z mem r => (good z mem r).2 attack inClass) fun _ _ => share_le_one _ _ _⟩
 
 end Trivial
 
-/-! ## Extraction alone is satisfied by a solver, and the pair is not -/
+/-! ## A strategy that holds a solution meets the first two bounds and not the third -/
 
 section Solver
 
@@ -647,36 +660,169 @@ variable {Ω : Type} [Fintype Ω] {S : Committed Key V A}
 
 open Committed
 
-/-- The family of extractors that return the seed's solution at once. -/
-def Committed.solver (R : S.Relaxed) (key : List UInt8 → Key) (α : Type)
-    (sol : List UInt8 → Sol) (tape : ℕ) : Extractors R key α Sol tape :=
-  fun seed _ _ => .out (some (.inr (sol seed)))
+/-- The strategy that returns the key's solution `sol k` at once. -/
+def Committed.solver (R : S.Relaxed) (α : Type) (sol : Key → Sol) : Extractor R α Sol :=
+  fun k _ => .out (some (.inr (sol k)))
 
-/-- **Extraction with no kernel term says nothing when every key has a solution**: the
-extractor that returns the solution never fails and never reruns. This is why the assumption
-is `opening_extraction_pair`. -/
-theorem opening_extraction_of_solutions (R : S.Relaxed) (ans : Ω → T → F)
-    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (sol : List UInt8 → Sol)
-    (solves : ∀ seed, Solves (key seed) (sol seed)) (Rapp : S.X → S.M → Prop) :
-    opening_extraction (α := α) R ans key Solves Rapp (fun _ => 0) fun _ => 0 :=
-  fun tape _ _ _ => ⟨solver R key α sol tape,
-    (seedMean_eq fun _ _ => shareMean_experiment_out ans _ _).le,
-    (seedMean_eq fun _ _ => share_fails_solution R ans Solves _ Rapp _ (solves _)).le⟩
+/-- It reruns nothing. -/
+theorem Committed.reruns_solver (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (sol : Key → Sol) {tape : ℕ} (prover : S.Provers T F key α tape) :
+    reruns R ans key prover (solver R α sol) = 0 :=
+  seedMean_eq fun _ _ => shareMean_experiment_out ans _ _
 
-/-- **That extractor is not rare**: it returns a solution with probability 1, so it does not
-give the pair for a family of the class at any kernel term below 1. -/
-theorem kernel_of_solutions [Nonempty Ω] (R : S.Relaxed) (ans : Ω → T → F)
-    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (sol : List UInt8 → Sol)
-    (solves : ∀ seed, Solves (key seed) (sol seed)) {tape : ℕ}
-    (prover : S.Provers T F key α tape) {δ : ℝ} (small : δ < 1) :
-    ¬ kernel_rare R ans key Solves prover (solver R key α sol tape) δ := by
-  intro rare
-  have one : kernel R ans key Solves prover (solver R key α sol tape) = 1 :=
-    seedMean_eq fun _ _ => share_solved_solution R ans Solves _ _ (solves _)
-  have := one.ge.trans rare
-  linarith
+/-- **Without the kernel term the bounds say nothing when every key has a solution**: the
+strategy that returns the solution never fails. -/
+theorem Committed.failure_solver (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop) {tape : ℕ}
+    (prover : S.Provers T F key α tape) :
+    failure R ans key Solves Rapp prover (solver R α sol) = 0 :=
+  seedMean_eq fun _ _ => share_fails_solution R ans Solves _ Rapp _ (solves _)
+
+variable [Nonempty Ω]
+
+/-- **That strategy is not rare**: it returns a solution with probability 1. -/
+theorem Committed.kernel_solver (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) {tape : ℕ}
+    (prover : S.Provers T F key α tape) :
+    kernel R ans key Solves prover (solver R α sol) = 1 :=
+  seedMean_eq fun _ _ => share_solved_solution R ans Solves _ _ (solves _)
+
+/-- **So it does not satisfy the pair** where a family is in the class at a profile whose
+kernel term is below 1. -/
+theorem solver_not_pair (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
+    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
+    {tape n : ℕ} (prover : S.Provers T F key α tape)
+    (inClass : S.machineClass key attack wire tape prover)
+    (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n)
+    {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ} (small : δ attack n < 1) :
+    ¬ opening_extraction_pair R ans key Solves Rapp runs err wire δ (solver R α sol) :=
+  fun pair => by
+    have le := (pair tape n prover atMost).2.2 attack inClass
+    rw [kernel_solver R ans key Solves sol solves prover] at le
+    linarith
+
+/-- **No profile shelters it**: with a kernel term below 1 at every profile the strategy
+that holds a solution does not satisfy the pair, at every codes and for every protocol with
+a prover. The profile that admits no machine is among them. -/
+theorem solver_not_pair_of_small [Fintype F] (R : S.Relaxed) (ans : Ω → T → F)
+    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) {tape n : ℕ}
+    (prover : S.Provers T F key α tape)
+    (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n)
+    {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ} (small : ∀ attack, δ attack n < 1) :
+    ¬ opening_extraction_pair R ans key Solves Rapp runs err wire δ (solver R α sol) := by
+  obtain ⟨attack, inClass⟩ := machineClass_exists S key wire tape prover
+  exact solver_not_pair R ans key Solves sol solves Rapp prover inClass atMost (small attack)
 
 end Solver
+
+/-! ## The strategy by choice: the pair is soundness -/
+
+section Chooser
+
+variable {Ω : Type} [Fintype Ω] [Nonempty Ω] {S : Committed Key V A}
+
+open Committed
+
+open Classical in
+/-- **The strategy by choice.** It returns a witness if the first run has one, else the key's
+solution `sol k` if the run is accepted, else nothing. It reruns nothing. No algorithm is
+behind it: the witness is `Exists.choose`. -/
+noncomputable def Committed.chooser (R : S.Relaxed) (Rapp : S.X → S.M → Prop) (sol : Key → Sol) :
+    Extractor R α Sol :=
+  fun k r => .out
+    (if h : ∃ o, RelaxedWitness R k Rapp r o then some (.inl h.choose)
+     else if S.Accepted k r then some (.inr (sol k)) else none)
+
+omit [Fintype Ω] [Nonempty Ω] in
+open Classical in
+private theorem chooser_spec (R : S.Relaxed) (Solves : Key → Sol → Prop)
+    (Rapp : S.X → S.M → Prop) (sol : Key → Sol) (k : Key) (solves : Solves k (sol k))
+    (z : S.Run k α × R.Out Sol × ℕ)
+    (h : z.2 = ((if h : ∃ o, RelaxedWitness R k Rapp z.1 o then some (.inl h.choose)
+      else if S.Accepted k z.1 then some (.inr (sol k)) else none), 0)) :
+    ¬ Fails R k Solves Rapp z ∧ (Solved R k Solves z → Unsound R k Rapp z.1) := by
+  have out := congrArg Prod.fst h
+  simp only at out
+  by_cases wit : ∃ o, RelaxedWitness R k Rapp z.1 o
+  · rw [dite_eq_left wit] at out
+    refine ⟨fun fails => fails.2.1 _ out wit.choose_spec, fun ⟨s, eq, _⟩ => ?_⟩
+    rw [out] at eq
+    cases eq
+  · rw [dite_eq_right wit] at out
+    by_cases acc : S.Accepted k z.1
+    · rw [ite_eq_left acc] at out
+      exact ⟨fun fails => fails.2.2 _ out solves, fun _ => ⟨acc, wit⟩⟩
+    · rw [ite_eq_right acc] at out
+      refine ⟨fun fails => acc fails.1, fun ⟨s, eq, _⟩ => ?_⟩
+      rw [out] at eq
+      cases eq
+
+/-- **Soundness gives the pair for the strategy by choice, with no rerun and no error**, when
+every key has a solution. -/
+theorem chooser_pair_of_sound (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) {ε : MachineProfile → ℕ → ℝ}
+    (sound : ∀ attack, opening_sound R ans key Rapp attack wire (ε attack)) :
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0) wire ε
+      (chooser R Rapp sol) := by
+  classical
+  intro tape n prover atMost
+  have spec : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool),
+      All (experiment (prover (List.ofFn z) r) (chooser R Rapp sol (key (List.ofFn z))))
+        fun y => ¬ Fails R (key (List.ofFn z)) Solves Rapp y ∧
+          (Solved R (key (List.ofFn z)) Solves y → Unsound R (key (List.ofFn z)) Rapp y.1) :=
+    fun z r => (all_experiment_read _ _).mono fun y h =>
+      chooser_spec R Solves Rapp sol _ (solves _) y h
+  refine ⟨(seedMean_eq fun _ _ => shareMean_experiment_read ans _ _).le,
+    (seedMean_eq fun z r => share_eq_zero ans _ fun ω =>
+      prob_zero_of_all (ans ω) _ ((spec z r).mono fun _ h => h.1)).le,
+    fun attack inClass => (seedMean_mono fun z r => ?_).trans
+      (sound attack tape n prover inClass atMost)⟩
+  unfold share
+  refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun ω _ => ?_) (Nat.cast_nonneg _)
+  exact (prob_le_of_all (ans ω) _ ((spec z r).mono fun _ h => h.2)).trans_eq
+    (prob_seq_fst (ans ω) (Unsound R (key (List.ofFn z)) Rapp)
+      (fun y => (chooser R Rapp sol (key (List.ofFn z)) y).against _) _)
+
+/-- **For the strategy by choice the pair with no rerun and no error is soundness.** So a
+statement that names this strategy assumes soundness and names no extractor: the strategy has
+to be a definition that a reader can check against the cited one. -/
+theorem chooser_pair_iff_sound (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
+    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (ε : MachineProfile → ℕ → ℝ) :
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0) wire ε
+        (chooser (α := α) R Rapp sol) ↔
+      ∀ attack, opening_sound R ans key Rapp attack wire (ε attack) :=
+  ⟨fun pair attack => by simpa using pair.sound attack,
+    chooser_pair_of_sound R ans key Solves sol solves Rapp wire⟩
+
+/-- **The assumption of the strategy by choice follows from soundness**, at every tree size
+and every nonnegative error, when the keys have solutions: for this strategy `tree`, `εopen`
+and `δsetup` constrain nothing. -/
+theorem opening_assumption_chooser_of_sound (S : Committed Key V A) (R : S.Relaxed)
+    (ans : Ω → T → F) (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
+    (Row : S.X → V → S.M → Prop) (tree : ℕ) {εopen δsetup : ℝ} (hε : 0 ≤ εopen)
+    (hsetup : 0 ≤ δsetup) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    {δ : MachineProfile → ℕ → ℝ}
+    (sound : ∀ attack, opening_sound R ans key Rapp attack wire (δ attack)) :
+    opening_assumption S R ans key Solves Rapp Row tree εopen δsetup wire δ
+      (chooser R Rapp sol) :=
+  fun _ nonneg _ _ _ _ =>
+    (chooser_pair_of_sound R ans key Solves sol solves Rapp wire sound).mono
+      (fun n => by positivity)
+      (fun n => by have := List.sum_nonneg nonneg; positivity)
+      (fun _ _ => le_rfl)
+
+end Chooser
 
 /-! ## An opening argument that accepts everything -/
 
@@ -702,6 +848,18 @@ theorem Committed.accepting_inShape : (accepting Key).InShape :=
 theorem Committed.accepting_segmentSound : (accepting Key).SegmentSound fun _ _ => False :=
   fun _ _ _ accepts => Bool.false_ne_true accepts
 
+/-- **Condition (c) for that protocol is that the row never holds.** Its ideal check rejects,
+so it is stricter than every row that holds somewhere, and such a row is outside the
+hypotheses of the assumption. The argument accepts everything, so it proves no row but the
+ones that always hold. -/
+theorem Committed.accepting_rowSound_iff
+    (Row : (accepting Key).X → Unit → (accepting Key).M → Prop) :
+    (accepting Key).RowSound Row ↔ ∀ x m, ¬ Row x () m :=
+  ⟨fun sound x m row => Bool.false_ne_true (sound x m ((), none) rfl row),
+    fun never x m y reaches row => by
+      cases (show ((), none) = y from reaches)
+      exact absurd row (never x m)⟩
+
 /-- The path of the one message. -/
 def Committed.acceptingPath (k : Key) : Pos ((accepting Key).real k) :=
   (some ⟨((), ()), ()⟩ : Option (Σ _ : Unit × Unit, Unit))
@@ -711,10 +869,12 @@ def Committed.acceptingProver (T F : Type) (key : List UInt8 → Key) (a : α) :
     (accepting Key).Provers T F key α 0 :=
   fun seed _ => .name (acceptingPath (key seed)) a
 
+variable [Nonempty Ω]
+
 /-- **Soundness is false for an opening argument that accepts everything**, at every error
 below 1 at no restoration, for every relaxed openings and every class with the family that
 names the one path. Whether the key has solutions plays no part. -/
-theorem accepting_not_sound [Nonempty Ω] (R : (accepting Key).Relaxed) (ans : Ω → T → F)
+theorem accepting_not_sound (R : (accepting Key).Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (a : α) {attack : MachineProfile}
     {wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α}
     (inClass : (accepting Key).machineClass key attack wire 0 (acceptingProver T F key a))
@@ -729,101 +889,53 @@ theorem accepting_not_sound [Nonempty Ω] (R : (accepting Key).Relaxed) (ans : �
   have := (seedMean_eq one).ge.trans le
   linarith
 
-/-- **The pair is false for an opening argument that accepts everything**, whatever the
-predicate of a solution is, the one that everything satisfies included: an extractor that
-returns a solution is charged to `δ`. -/
-theorem accepting_not_pair [Nonempty Ω] (R : (accepting Key).Relaxed) (ans : Ω → T → F)
+/-- **The pair is false for an opening argument that accepts everything**, for every
+strategy and whatever the predicate of a solution is, the one that everything satisfies
+included: a strategy that returns a solution is charged to `δ`. -/
+theorem accepting_not_pair (R : (accepting Key).Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (a : α) {attack : MachineProfile}
     {wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α}
     (inClass : (accepting Key).machineClass key attack wire 0 (acceptingProver T F key a))
-    {runs err δ : ℕ → ℝ} (small : err 0 + δ 0 < 1) :
-    ¬ opening_extraction_pair R ans key Solves (fun _ _ => False) runs err attack wire δ :=
-  fun pair => accepting_not_sound R ans key a inClass small pair.sound
+    {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ} (E : Extractor R α Sol)
+    (small : err 0 + δ attack 0 < 1) :
+    ¬ opening_extraction_pair R ans key Solves (fun _ _ => False) runs err wire δ E :=
+  fun pair => accepting_not_sound R ans key a inClass small (pair.sound attack)
 
-/-- **The assumption is false for an opening argument that accepts everything** when
-`εopen + δsetup + δ 0 < 1`, at every class with the family that names the one path. -/
-theorem accepting_not_assumption [Nonempty Ω] (R : (accepting Key).Relaxed) (ans : Ω → T → F)
-    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (a : α) {tree : ℕ}
-    {εopen δsetup : ℝ} {δ : ℕ → ℝ} {attack : MachineProfile}
+/-- **The assumption is false for an opening argument that accepts everything**, for every
+strategy and every row with condition (c), when `εopen + δsetup + δ attack 0 < 1` at a
+profile whose class has the family that names the one path. -/
+theorem accepting_not_assumption (R : (accepting Key).Relaxed) (ans : Ω → T → F)
+    (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (a : α)
+    {Row : (accepting Key).X → Unit → (accepting Key).M → Prop}
+    (row : (accepting Key).RowSound Row) {tree : ℕ} {εopen δsetup : ℝ}
+    {δ : MachineProfile → ℕ → ℝ} {attack : MachineProfile}
     {wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α}
     (inClass : (accepting Key).machineClass key attack wire 0 (acceptingProver T F key a))
-    (small : εopen + δsetup + δ 0 < 1) :
-    ¬ opening_assumption (accepting Key) R ans key Solves tree εopen δsetup attack wire δ :=
-  fun holds => accepting_not_pair R ans key Solves a inClass
+    (E : Extractor R α Sol) (small : εopen + δsetup + δ attack 0 < 1) :
+    ¬ opening_assumption (accepting Key) R ans key Solves (fun _ _ => False) Row tree εopen
+      δsetup wire δ E :=
+  fun holds => accepting_not_pair R ans key Solves a inClass E
     (by simp only [Nat.cast_zero, zero_add, one_mul, List.sum_nil, add_zero]; exact small)
-    (holds (fun _ _ => False) [] (fun _ mem => absurd mem List.not_mem_nil) accepting_inShape
-      accepting_segmentSound fun _ _ => trivial)
+    (holds [] (fun _ mem => absurd mem List.not_mem_nil) accepting_inShape
+      accepting_segmentSound row fun _ _ => trivial)
 
-/-- **At every codes some class refutes it**: the family that names the one path is in the
-class at some profile, and the assumption is false there. -/
-theorem accepting_not_assumption_exists [Nonempty Ω] [Fintype F] [Nonempty α]
+/-- **No profile and no codes make it true**: with `εopen + δsetup + δ attack 0 < 1` at every
+profile, the assumption is false for the argument that accepts everything, for every
+strategy. The family that names the one path is in the class at some profile, so a profile
+that admits no machine discharges nothing. -/
+theorem accepting_not_assumption_of_small [Fintype F] [Nonempty α]
     (R : (accepting Key).Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
-    (Solves : Key → Sol → Prop)
+    (Solves : Key → Sol → Prop) {Row : (accepting Key).X → Unit → (accepting Key).M → Prop}
+    (row : (accepting Key).RowSound Row)
     (wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α) {tree : ℕ}
-    {εopen δsetup : ℝ} {δ : ℕ → ℝ} (small : εopen + δsetup + δ 0 < 1) :
-    ∃ attack : MachineProfile,
-      ¬ opening_assumption (accepting Key) R ans key Solves tree εopen δsetup attack wire δ := by
+    {εopen δsetup : ℝ} {δ : MachineProfile → ℕ → ℝ} (E : Extractor R α Sol)
+    (small : ∀ attack, εopen + δsetup + δ attack 0 < 1) :
+    ¬ opening_assumption (accepting Key) R ans key Solves (fun _ _ => False) Row tree εopen
+      δsetup wire δ E := by
   obtain ⟨attack, inClass⟩ := machineClass_exists (accepting Key) key wire 0
     (acceptingProver T F key (Classical.arbitrary α))
-  exact ⟨attack, accepting_not_assumption R ans key Solves _ inClass small⟩
+  exact accepting_not_assumption R ans key Solves _ row inClass E (small attack)
 
 end Accepting
-
-/-! ## The form with a target that reads the accepted path
-
-The tree's theorems about the ideal game of the final proof have a target that reads the
-accepted transcript and the tables. For such a target the extractor's table has to explain
-the accepted path. That is not the statement of ePrint 2026/1983, Theorem 10.45, which
-concludes a relation on the first message. -/
-
-section Path
-
-variable {Ω : Type} [Fintype Ω] {S : Committed Key V A}
-
-open Committed
-
-/-- Some path of the game ends in `y`. -/
-def Game.Reaches : Game γ → γ → Prop
-  | Game.pure a, y => a = y
-  | Game.draw _ _ next, y => ∃ c, Reaches (next c) y
-  | Game.recv _ next, y => ∃ m, Reaches (next m) y
-
-/-- **A relaxed opening that explains the accepted path**: it opens the first commitment,
-the ideal game with its table has an accepted end with the committed verifier's view, and
-the target `Q` holds there. -/
-def Committed.PathWitness (R : S.Relaxed) (key : Key) (Q : S.X → S.M → V → A → Prop)
-    (r : S.Run key α) (o : R.Opening) : Prop :=
-  ∃ x com v a, S.first key r.2.1 = some (x, com) ∧ R.Opens key com o ∧
-    follow (S.real key) r.1 r.2.1 = some (v, true) ∧
-    (S.idealAt x (R.table o)).Reaches (v, some a) ∧ Q x (R.table o) v a
-
-def Committed.FailsPath (R : S.Relaxed) (key : Key) (Solves : Key → Sol → Prop)
-    (Q : S.X → S.M → V → A → Prop) (z : S.Run key α × R.Out Sol × ℕ) : Prop :=
-  S.Accepted key z.1 ∧ (∀ o, z.2.1 = some (.inl o) → ¬ PathWitness R key Q z.1 o) ∧
-    ∀ s, z.2.1 = some (.inr s) → ¬ Solves key s
-
-variable (S) in
-/-- **Extraction of a relaxed opening that explains the accepted path. Not proved, not in
-the cited paper, and no theorem takes it.** For a protocol in the published shape whose
-ideal game with every fixed first table avoids `Q`, at the reruns and the error of
-`opening_assumption`. Its test reads the accepted transcript, so it needs a variant of
-ePrint 2026/1983, Theorem 10.17, that nobody has written or checked. It has no kernel term,
-so like `opening_extraction` it holds with no error when every key has a solution, and a
-statement that takes it has to pair it with `kernel_rare`. -/
-def opening_extraction_path (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
-    (Solves : Key → Sol → Prop) (α : Type) (tree : ℕ) (εopen δsetup : ℝ) : Prop :=
-  ∀ (Q : S.X → S.M → V → A → Prop) (es : List ℝ), (∀ e ∈ es, 0 ≤ e) → S.InShape →
-    (∀ x m, (S.idealAt x m).Avoids fun y => ∀ a, y.2 = some a → Q x m y.1 a) →
-    (∀ x m, (S.idealAt x m).StageCostLe es) →
-    ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
-      (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) →
-      ∃ E : Extractors R key α Sol tape,
-        reruns R ans key prover E ≤ 2 * (n + 2) * tree ∧
-        seedMean tape (fun z r => share ans
-            (experiment (prover (List.ofFn z) r) (E (List.ofFn z) r))
-            fun _ _ y => FailsPath R (key (List.ofFn z)) Solves Q y) ≤
-          (n + 1) * (εopen + es.sum) + δsetup
-
-end Path
 
 end ProtogaLattice.Compression

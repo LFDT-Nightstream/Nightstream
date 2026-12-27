@@ -15,32 +15,24 @@ open ProtogaLattice.Compression.Game
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.Exec.IVC.DirectFresh.SharedLane
 open ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
 
-local notation "Q" => Params.v1Modulus
 
 attribute [local instance high] neZero_64
 
 attribute [local instance] fact_five_lt_v1
 
-variable {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)]
-  {X : LaneTwoSlotIVC Q r 64 M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t} {h8 : 4 + 4 < 2 ^ ℓz}
+variable {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (NonSquare Params.v1Modulus r)] [Fact (TowerNonSquare Params.v1Modulus r)]
+  {X : LaneTwoSlotIVC Params.v1Modulus r 64 M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t} {h8 : 4 + 4 < 2 ^ ℓz}
   {ν lam l₂ sp tq ρ : ℕ}
   (G : ∀ kind, FoldGadget (stepShape X h8) kind) (Ms : CircuitKind → SideGadget)
   (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64)) (words : Slots (List ℕ))
-  (Z : CompiledStep (ZMod Q) (Fq4 Q r) 4 (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz) ν lam l₂ sp tq ρ)
-  (S : CircuitKind → EquationSystem (ZMod Q) (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz)) (hold : 0 < l₂)
-  {cap : ℕ} {Ds : CircuitKind → SpotDecider (ZMod Q) 4}
+  (Z : CompiledStep (ZMod Params.v1Modulus) (Fq4 Params.v1Modulus r) 4 (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz) ν lam l₂ sp tq ρ)
+  (S : CircuitKind → EquationSystem (ZMod Params.v1Modulus) (ℓ₀ + ℓ₁) (4 + 4) (2 ^ ℓz)) (hold : 0 < l₂)
+  {cap : ℕ} {Ds : CircuitKind → SpotDecider (ZMod Params.v1Modulus) 4}
 
-local notation "𝐑" => rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold
-local notation "𝐗" => rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words
-local notation "𝐄" => Fq2 Q r
-local notation "𝐓" => rConsts X (CompiledStep.accLen Z)
-local notation "𝐁" => stepShape X h8
-local notation "𝐂" => closeCells (stepShape X h8) Z.acc cap Z.accHeight 0 0
-local notation "𝐖" => closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t Z.acc 4 cap Z.accHeight 0
 
-variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Q} {both : Bool}
+variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Params.v1Modulus} {both : Bool}
 
-variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Q} {both : Bool}
+variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Params.v1Modulus} {both : Bool}
 
 /-- DR-045, section 11: binding of the constructed register. A table of cells of `ℤ_q` that
 clears the batch of a view with no accumulator decodes to a main table with `LaneChecked` at
@@ -51,31 +43,31 @@ say with no accumulator. -/
 theorem direct_close_register_binds {wVars base index : ℕ}
     (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
-    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
-    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
-    (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) (absent : ∀ kind, V.accs kind = none)
-    (W : ℕ → ZMod Q)
+    (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words).cs kind).toSystem)
+    (V : (rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).CompactView Ds (Slots ℕ) (Fq2 Params.v1Modulus r)) (absent : ∀ kind, V.accs kind = none)
+    (W : ℕ → ZMod Params.v1Modulus)
     (cleared : ∀ j,
       (∀ i < 2 ^ (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).n,
         (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).residual
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).lane j)
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).columns wVars
-            (fun x => algebraMap (ZMod Q) 𝐄 (W x))
+            (fun x => algebraMap (ZMod Params.v1Modulus) (Fq2 Params.v1Modulus r) (W x))
             (registerWeights G Ms lays words Z S hold cap Ds hT hT2 both base V)) i = 0) ∧
       ∀ i < 2 ^ (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).n,
         (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).residual
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).ccs j)
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).columns wVars
-            (fun x => algebraMap (ZMod Q) 𝐄 (W x))
+            (fun x => algebraMap (ZMod Params.v1Modulus) (Fq2 Params.v1Modulus r) (W x))
             (registerWeights G Ms lays words Z S hold cap Ds hT hT2 both base V)) i = 0)
     (paths : ∀ kind, Fin (Ds kind).queries →
-      List (Step ((𝐑).steps kind).acc.Digest ((𝐑).steps kind).acc.arity))
-    (symbols : ∀ kind, Fin (Ds kind).queries → Fq4 Q r) (batch : 𝐄) :
+      List (Step ((rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).steps kind).acc.Digest ((rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).steps kind).acc.arity))
+    (symbols : ∀ kind, Fin (Ds kind).queries → Fq4 Params.v1Modulus r) (batch : (Fq2 Params.v1Modulus r)) :
     LaneChecked (⟨⟨V.steps, V.z0, V.zn, fun _ => none⟩, V.point,
       registerBody G Ms lays words Z S hold cap 0 Ds base (registerStride both) V.shown
         ((registerLane G Ms lays words Z S hold cap Ds hT hT2 both V).env wVars W) W paths
         symbols,
-      batch⟩ : (𝐑).CloseTranscript Ds 𝐄) :=
+      batch⟩ : (rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).CloseTranscript Ds (Fq2 Params.v1Modulus r)) :=
   register_binds G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS V absent W cleared paths
     symbols batch
 
@@ -86,32 +78,32 @@ that clears the batch. That a run of variant R gives such a table is not proved.
 theorem direct_close_register_clears {wVars base index : ℕ}
     (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
-    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
-    (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄)
+    (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (V : (rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).CompactView Ds (Slots ℕ) (Fq2 Params.v1Modulus r))
     (clear : RegisterClear G Ms lays words Z S hold Ds V)
-    (own : 𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key
+    (own : (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t Z.acc 4 cap Z.accHeight 0) + closeWidth (cap := cap) (h := Z.accHeight) ((stepShape X h8)) ((rConsts X (CompiledStep.accLen Z))) Z.acc hT hT2 (rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).scheme.key
       (registerPublic G Ms lays words Z S hold Ds V) ≤ base)
-    (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ []) (W : ℕ → ZMod Q)
+    (terms : ∀ kind, ∀ T ∈ ((rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words).cs kind).terms, T.2 ≠ []) (W : ℕ → ZMod Params.v1Modulus)
     (opens : CloseCellsOpen G Ms lays words Z S hold cap 0
       (registerPublic G Ms lays words Z S hold Ds V) (tableEnv wVars W))
     (single : both = false → RowsHold (tableEnv wVars W) (lightOnlyRows X h8 Z cap))
     (steps : ∀ kind, ∀ s < registerCount cap both kind,
       ((stepGate X h8 Z cap 0 kind s).elim 1 W = 1 ∧
-        ((𝐗).cs kind).toSystem.Sat (fun a => W (stepCell X h8 Z cap 0 kind s a))
+        ((rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words).cs kind).toSystem.Sat (fun a => W (stepCell X h8 Z cap 0 kind s a))
           (slotWit W (stepRead X h8 Z cap 0 base (registerStride both) kind) s)) ∨
       ∀ c, slotVal W (stepRead X h8 Z cap 0 base (registerStride both) kind) s c = 0) :
-    ∃ W' : ℕ → ZMod Q, (∀ x, x < 𝐖 ∨ base ≤ x → W' x = W x) ∧ ∀ j,
+    ∃ W' : ℕ → ZMod Params.v1Modulus, (∀ x, x < (closeInputWidth r κ ℓ₀ ℓ₁ ℓ₂ t Z.acc 4 cap Z.accHeight 0) ∨ base ≤ x → W' x = W x) ∧ ∀ j,
       (∀ i < 2 ^ (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).n,
         (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).residual
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).lane j)
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).columns wVars
-            (fun x => algebraMap (ZMod Q) 𝐄 (W' x))
+            (fun x => algebraMap (ZMod Params.v1Modulus) (Fq2 Params.v1Modulus r) (W' x))
             (registerWeights G Ms lays words Z S hold cap Ds hT hT2 both base V)) i = 0) ∧
       ∀ i < 2 ^ (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).n,
         (registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).residual
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).ccs j)
           ((registerBatch G Ms lays words Z S hold cap Ds hT hT2 both base index V).columns wVars
-            (fun x => algebraMap (ZMod Q) 𝐄 (W' x))
+            (fun x => algebraMap (ZMod Params.v1Modulus) (Fq2 Params.v1Modulus r) (W' x))
             (registerWeights G Ms lays words Z S hold cap Ds hT hT2 both base V)) i = 0 :=
   register_clears G Ms lays words Z S hold sizes hX hc hν hQ hleaves V clear own terms W opens
     single steps
@@ -123,13 +115,13 @@ theorem direct_close_setup_lossless
     {rt wVars base index : ℕ}
     (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
-    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
-    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
-    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
-    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (coords : ℕ)
-    (coord : Fin coords → Fq4 Q r →ₗ[𝐄] 𝐄)
-    (faithful : ∀ x : Fq4 Q r, (∀ i, coord i x = 0) → x = 0) (two : (2 : 𝐄) ≠ 0)
-    (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4) :
+    (hQ : Z.acc.arity ^ Z.accHeight < Params.v1Modulus) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words).cs kind).toSystem)
+    (long : ∀ kind, ((rStepIVC X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words).cs kind).longest ≤ 7) (g : Fq4 Params.v1Modulus r)
+    (evaluates : ∀ kind, EvaluatesOn g ((rVariant X h8 G (rConsts X (CompiledStep.accLen Z)) Ms lays words Z S hold).steps kind).step.code) (coords : ℕ)
+    (coord : Fin coords → Fq4 Params.v1Modulus r →ₗ[(Fq2 Params.v1Modulus r)] (Fq2 Params.v1Modulus r))
+    (faithful : ∀ x : Fq4 Params.v1Modulus r, (∀ i, coord i x = 0) → x = 0) (two : (2 : (Fq2 Params.v1Modulus r)) ≠ 0)
+    (O : RoK.Block (ZMod Params.v1Modulus) rt 4 → RoK.Block (ZMod Params.v1Modulus) rt 4) :
     (registerSetup G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS long g
       evaluates coords coord faithful two O).Lossless :=
   registerSetup_lossless G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long g evaluates

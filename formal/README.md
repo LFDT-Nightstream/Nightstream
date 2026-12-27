@@ -638,6 +638,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseAccHonest.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseAccHonest.lean): Two-slot IVC, variant R: the honest prover of the direct close past the first refresh
 * [DirectCloseAccSetup.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseAccSetup.lean): Two-slot IVC, variant R: the constructed setup of the direct close past the first refresh
 * [DirectCloseCoin.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCoin.lean): Two-slot IVC, variant R: the compact game of the direct close with drawn positions
+* [DirectCloseCoinEvery.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCoinEvery.lean): Two-slot IVC, variant R: the game of the direct close with drawn positions, for every prover
 * [DirectCloseCompact.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompact.lean): Two-slot IVC, variant R: the compact compression game of the direct close
 * [DirectCloseCompression.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompression.lean): Two-slot IVC, variant R: the compression game of the direct close
 * [DirectCloseSetup.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseSetup.lean): Two-slot IVC, variant R: the constructed setup of the direct close with drawn positions
@@ -1755,6 +1756,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CommittedRoot.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/CommittedRoot.lean): A prover that recomputed a commitment has fixed its root
 * [Count.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Count.lean): The spot-check decider: one named input, its bad lists and its escape sets, counted
 * [Event.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Event.lean): The spot-check decider: an accepted far message is a squeeze event
+* [RootTouch.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/RootTouch.lean): One query fixes a root
 * [Sound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Sound.lean): Soundness of the spot-check decider over one permutation
 * [Verifier.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Verifier.lean): The spot-check decider: its run, its calls and its completeness
 
@@ -2127,6 +2129,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompletenessError.lean](ProtogaLattice/Proofs/Compression/Game/CompletenessError.lean): Completeness of a public-coin game with an error
 * [CoordinateClaim.lean](ProtogaLattice/Proofs/Compression/Game/CoordinateClaim.lean): An evaluation claim over an extension field on the coordinate tables over the base field
 * [HonestRestore.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestore.lean): A prover that can ensure an end gives a run with legal positions
+* [HonestRestoreWithin.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestoreWithin.lean): The honest run with a stated number of restorations
+* [NamedRestoration.lean](ProtogaLattice/Proofs/Compression/Game/NamedRestoration.lean): A state-restoration prover with its positions as data
 * [OpeningKnowledge.lean](ProtogaLattice/Proofs/Compression/Game/OpeningKnowledge.lean): Transfer of event probabilities under opening knowledge
 * [OracleExperiment.lean](ProtogaLattice/Proofs/Compression/Game/OracleExperiment.lean): A prover with an oracle against a public-coin game, over the oracle and the coins
 * [RestorationDrawBudget.lean](ProtogaLattice/Proofs/Compression/Game/RestorationDrawBudget.lean): Minimum oracle queries for an accepted restoration path
@@ -3242,6 +3246,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCoinClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinClear.lean): Variant R: the game with drawn positions on a setup with no hash accumulator
 * [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
 * [TwoSlotRDirectCloseCoinComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComposed.lean): The game with drawn positions and the ideal extractor in one experiment
+* [TwoSlotRDirectCloseCoinEvery.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinEvery.lean): The composed bound of the game with drawn positions, for every prover
+* [TwoSlotRDirectCloseCoinHonestWithin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHonestWithin.lean): The honest run of the game with the list, with a stated number of restorations
+* [TwoSlotRDirectCloseCoinLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLift.lean): Every prover of the game with drawn positions lifts to a run with legal positions
 * [TwoSlotRDirectCloseCoinLogged.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLogged.lean): The game with drawn positions, with the word read from the experiment's queries
 * [TwoSlotRDirectCloseCoinLoggedComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLoggedComplete.lean): The game with the word read from the queries accepts the honest prover
 * [TwoSlotRDirectCloseCompact.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompact.lean): Variant R: the compact compression game of the direct close
@@ -3637,6 +3644,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Transcript/FiatShamir/`
 
 * [Permutation.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Permutation.lean): Bijectivity of the v1 Poseidon2 block permutation
+* [PermutationBlocks.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/PermutationBlocks.lean): Poseidon2 as a permutation of the blocks of the field
 * [Spec.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Spec.lean): The transcript's bytes are unambiguous, and its samplers land in their sets
 
 `ProtogaLattice/Proofs/Transcript/HashTree/`
@@ -4201,6 +4209,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
 * [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
+* [TwoSlotRDirectCloseAccEvery.lean](tests/V1R/TwoSlotRDirectCloseAccEvery.lean): Variant R at its sizes: every prover past the first refresh, and the one term on Poseidon2
 * [TwoSlotRDirectCloseAccHonest.lean](tests/V1R/TwoSlotRDirectCloseAccHonest.lean): Variant R at its sizes: the setup past the first refresh accepts an accepted claim
 * [TwoSlotRDirectCloseAccLogged.lean](tests/V1R/TwoSlotRDirectCloseAccLogged.lean): Variant R at its sizes: an honest run with legal positions past the first refresh
 * [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh

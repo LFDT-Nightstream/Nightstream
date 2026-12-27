@@ -3219,6 +3219,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
 * [DirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectClose.lean): Knowledge soundness of the ideal direct close at the abstract level
 * [DirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseCoin.lean): Knowledge soundness of the ideal direct close at given positions
+* [DirectCloseCoinOffTag.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseCoinOffTag.lean): The ideal direct close at given positions queries off a sponge's tag
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
@@ -3246,6 +3247,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
 * [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
 * [TwoSlotRDirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoin.lean): Variant R: the compact game of the direct close with drawn positions
+* [TwoSlotRDirectCloseCoinChecked.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinChecked.lean): Variant R: the compiled direct close followed by the ideal check on the same permutation
 * [TwoSlotRDirectCloseCoinClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinClear.lean): Variant R: the game with drawn positions on a setup with no hash accumulator
 * [TwoSlotRDirectCloseCoinCompiled.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge
 * [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
@@ -3257,6 +3259,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCoinLogged.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLogged.lean): The game with drawn positions, with the word read from the experiment's queries
 * [TwoSlotRDirectCloseCoinLoggedComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLoggedComplete.lean): The game with the word read from the queries accepts the honest prover
 * [TwoSlotRDirectCloseCoinRuns.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinRuns.lean): Variant R: the runs of draws of the direct close's game
+* [TwoSlotRDirectCloseCoinWire.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinWire.lean): Variant R: the length of the direct close's proof string, and the verifier's calls
 * [TwoSlotRDirectCloseCompact.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompact.lean): Variant R: the compact compression game of the direct close
 * [TwoSlotRDirectCloseCompactComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactComplete.lean): Variant R: the compact compression game of the direct close accepts the honest prover
 * [TwoSlotRDirectCloseCompactComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactComposed.lean): The compact game of the direct close and the ideal extractor in one experiment
@@ -3264,6 +3267,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseComplete.lean): Variant R: the compression game of the direct close accepts the honest prover
 * [TwoSlotRDirectCloseComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseComposed.lean): The direct close's game and its ideal extractor in one experiment
 * [TwoSlotRDirectCloseCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompression.lean): Variant R: the compression game of the direct close
+* [TwoSlotRDirectCloseNonInteractive.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseNonInteractive.lean): Variant R: the non-interactive direct close, with handles of field elements
+* [TwoSlotRDirectCloseOffTag.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseOffTag.lean): Variant R: the ideal direct close queries off the tag of a tagged sponge
 * [TwoSlotRDirectCloseOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseOutput.lean): The final output of the compressed direct close, and its size outside the opening
 * [TwoSlotRDirectClosePoseidonTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTerms.lean): The two terms on the fixed permutation at one instance: a form that one tree refutes
 * [TwoSlotRDirectClosePoseidonTermsSeeded.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTermsSeeded.lean): The two terms on the fixed permutation, over a sampled seed and a bounded machine
@@ -3649,6 +3654,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Calls.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Calls.lean): The compiled verifier's permutation calls
 * [CodecExists.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/CodecExists.lean): A game with finite messages and draws of a power size has a codec
+* [Complete.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Complete.lean): Perfect completeness of a game compiled over the duplex sponge
 * [Composed.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Composed.lean): The compiled game composed with a bound on its accepted runs
 * [JointAux.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointAux.lean): The compiled game followed by a check of the adversary's own data
 * [JointChecked.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointChecked.lean): The compiled game followed by a check on the same permutation
@@ -3656,10 +3662,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [JointValue.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointValue.lean): The value of the provers with positions that query the permutation
 * [Lazy.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Lazy.lean): A uniform permutation against independent uniform answers
 * [Node.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Node.lean): The node a sponge state names
+* [OffTagHash.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/OffTagHash.lean): The sponge's hashes and a hash tree's paths query off the tag
 * [Simulate.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulate.lean): The simulator of the compiled game
 * [Sound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sound.lean): The compiled game is as sound as its state-restoration experiment
 * [Split.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Split.lean): A challenge read over several permutation answers
 * [Sponge.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sponge.lean): The sponge's calls among known pairs
+* [WireLength.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/WireLength.lean): A codec with stated lengths, and the calls of the compiled verifier under it
 
 `ProtogaLattice/Proofs/Transcript/Encoding/`
 
@@ -4255,13 +4263,17 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseAccOpen.lean](tests/V1R/TwoSlotRDirectCloseAccOpen.lean): Variant R at its sizes: a machine-bounded prover past the first refresh, under one open proposition
 * [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh
 * [TwoSlotRDirectCloseCoin.lean](tests/V1R/TwoSlotRDirectCloseCoin.lean): Variant R at its sizes: the compact game of the direct close with drawn positions
+* [TwoSlotRDirectCloseCoinChecked.lean](tests/V1R/TwoSlotRDirectCloseCoinChecked.lean): Axiom audit for the compiled direct close followed by the ideal check
 * [TwoSlotRDirectCloseCoinCompiled.lean](tests/V1R/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge, at the tree's setups
 * [TwoSlotRDirectCloseCoinRuns.lean](tests/V1R/TwoSlotRDirectCloseCoinRuns.lean): Variant R: the runs of draws of the direct close's game, audited
+* [TwoSlotRDirectCloseCoinWire.lean](tests/V1R/TwoSlotRDirectCloseCoinWire.lean): Axiom audit for the lengths of the direct close's proof string
 * [TwoSlotRDirectCloseCompact.lean](tests/V1R/TwoSlotRDirectCloseCompact.lean): Variant R at its sizes: the compact compression game of the direct close
 * [TwoSlotRDirectCloseComposed.lean](tests/V1R/TwoSlotRDirectCloseComposed.lean): Variant R at its sizes: the direct close's game and the ideal extractor in one experiment
 * [TwoSlotRDirectCloseCompression.lean](tests/V1R/TwoSlotRDirectCloseCompression.lean): Variant R at its sizes: the compression game of the direct close
 * [TwoSlotRDirectCloseGameComplete.lean](tests/V1R/TwoSlotRDirectCloseGameComplete.lean): Variant R at its sizes: the direct close's game accepts the honest prover
 * [TwoSlotRDirectCloseHonest.lean](tests/V1R/TwoSlotRDirectCloseHonest.lean): Variant R at its sizes: the constructed setup accepts what the clear final verifier accepts
+* [TwoSlotRDirectCloseNonInteractive.lean](tests/V1R/TwoSlotRDirectCloseNonInteractive.lean): Variant R at its sizes: the non-interactive direct close
+* [TwoSlotRDirectCloseOffTag.lean](tests/V1R/TwoSlotRDirectCloseOffTag.lean): Variant R at v1: the ideal direct close queries off the tag of the final proof's sponge
 * [TwoSlotRDirectCloseRun.lean](tests/V1R/TwoSlotRDirectCloseRun.lean): The direct close of variant R at its sizes: the honest prover, and the claims with 9 children
 * [TwoSlotRDirectCloseSetup.lean](tests/V1R/TwoSlotRDirectCloseSetup.lean): Variant R at its sizes: the constructed setup of the game with drawn positions
 * [TwoSlotRDirectCloseTen.lean](tests/V1R/TwoSlotRDirectCloseTen.lean): The direct close of variant R with 10 children

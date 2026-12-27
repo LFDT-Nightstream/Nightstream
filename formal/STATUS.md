@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 798 targets in 119 test modules.
-- 771 depend on: choice, Quot.sound, propext.
+- 807 targets in 121 test modules.
+- 780 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 1 take `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` as a hypothesis.
@@ -165,6 +165,11 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` (tests.V1R.TwoSlotRDirectCloseGameComplete)
 - `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` (tests.V1R.TwoSlotRDirectCloseHonest)
 - `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` (tests.V1R.TwoSlotRDirectCloseHonest)
+- `TwoSlotRDirectCloseNonInteractive.HonestRunAccepted` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveAcc` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveFor` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RNonInteractiveAccComplete` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RNonInteractiveComplete` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
 - `TwoSlotRDirectCloseSetup.RDirectCloseClearComposedOn` (tests.V1R.TwoSlotRDirectCloseSetup)
 - `TwoSlotRDirectCloseSetup.RDirectCloseSetup` (tests.V1R.TwoSlotRDirectCloseSetup)
 - `TwoSlotRDirectCloseTransfer.V1RDirectCloseDeployedKnowledgeSoundStatement` (tests.V1R.TwoSlotRDirectCloseTransfer)
@@ -226,6 +231,11 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseGameComplete.rDirectCloseGameComplete_of` states `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHonest.rDirectCloseSetupComplete_of` states `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHonest.rRegisterSetup_honest` states `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape), early (LE.le)`.
+- `TwoSlotRDirectCloseNonInteractive.rNonInteractive_honest_run` states `TwoSlotRDirectCloseNonInteractive.HonestRunAccepted` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le)`.
+- `TwoSlotRDirectCloseNonInteractive.rDirectCloseNonInteractiveAcc_of` states `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveAcc` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseNonInteractive.rDirectCloseNonInteractive_of` states `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
+- `TwoSlotRDirectCloseNonInteractive.rNonInteractiveAccComplete_of` states `TwoSlotRDirectCloseNonInteractive.RNonInteractiveAccComplete` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseNonInteractive.rNonInteractiveComplete_of` states `TwoSlotRDirectCloseNonInteractive.RNonInteractiveComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseSetup.rDirectCloseClearComposed_of` states `TwoSlotRDirectCloseSetup.RDirectCloseClearComposedOn` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
 - `TwoSlotRDirectCloseSetup.rDirectCloseSetup_of` states `TwoSlotRDirectCloseSetup.RDirectCloseSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseVerifier.rDirectCloseVerifier_of` states `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` given `hK (LT.lt)`.
@@ -1410,6 +1420,25 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RDirectCloseSetupNonVacuousAt` | `v1RDirectCloseSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `e0d08c41ea6b64da` | The statement of `V1RDirectCloseSetupNonVacuous` at a parameter list, a seed and any five tags. |
 | `V1RDirectCloseSetupNonVacuousTen` | `v1RDirectCloseSetupNonVacuousTen` | choice, Quot.sound, propext |  | `65576f5404258856` | **The same with 10 children.** |
 | `V1RDirectCloseSetupNonVacuousTenAt` | `v1RDirectCloseSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `6c1ccf7918e39503` | The statement of `V1RDirectCloseSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseNonInteractive`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseNonInteractive` | `v1RDirectCloseNonInteractive` | choice, Quot.sound, propext |  | `ee9bfc1d57c336e0` | **Soundness of the non-interactive direct close before the first refresh, with 9 children.** At the deployed words and tags, the ideal step circuits and a block whose rows from row 120,278 end within `2^26`: `RDirectCloseNonInteractiveFor` at the ideal layouts, for every shape of the register. |
+| `V1RDirectCloseNonInteractiveAcc` | `v1RDirectCloseNonInteractiveAcc` | choice, Quot.sound, propext |  | `dfef83981a2323fa` | **The non-interactive direct close past the first refresh, with 9 children**: `RDirectCloseNonInteractiveAcc` at the deployed words and tags, for every circuits, block, side gadgets, lane layouts, lane words and shape. |
+| `V1RDirectCloseNonInteractiveAccTen` | `v1RDirectCloseNonInteractiveAccTen` | choice, Quot.sound, propext |  | `71376696a42cf10c` | **The same with 10 children.** |
+| `V1RDirectCloseNonInteractiveTen` | `v1RDirectCloseNonInteractiveTen` | choice, Quot.sound, propext |  | `1f1ebdafd73c5b94` | **The same with 10 children.** |
+| `V1RNonInteractiveComplete` | `v1RNonInteractiveComplete` | choice, Quot.sound, propext |  | `9396fac023d12abb` | **The honest non-interactive proof before the first refresh, with 9 children**: `RNonInteractiveComplete` at the deployed words and tags. |
+| `V1RNonInteractiveCompleteTen` | `v1RNonInteractiveCompleteTen` | choice, Quot.sound, propext |  | `42106862aa981e0f` | **The same with 10 children.** |
+| `V1RNonInteractiveHonestRun` | `v1RNonInteractiveHonestRun` | choice, Quot.sound, propext |  | `816603dd508e78dc` | **The honest non-interactive proof of a run, with 9 children.** At the deployed words and tags, the ideal step circuits, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n < q` steps and a shape of the register that hosts the run's accumulators: `HonestRunAccepted`. |
+| `V1RNonInteractiveHonestRunTen` | `v1RNonInteractiveHonestRunTen` | choice, Quot.sound, propext |  | `3f1e2a30ef397246` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseOffTag`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseOffTag` | `v1RDirectCloseOffTag` | choice, Quot.sound, propext |  | `7e4c8656db4d2328` | **At the deployed tags the ideal direct close at given positions queries off the tag of the final proof's sponge.** For every tag `tg` of two elements, with the sponge's capacity `taggedRoot tg`, the roots `closeRoots` are at most eleven and hold the capacity, and on every claim with certificates and lists of elements, each query of `coinCheckM` at rate 12 is at a state with a chain, among its own calls, from a root other than the capacity. |
 
 ## `tests.V1R.TwoSlotRDirectCloseRun`
 

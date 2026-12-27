@@ -121,4 +121,44 @@ theorem build_counts (p : Inputs K) (eq : Fin 2 → K) (g : K) (wire : Slots K) 
       [1, 1, 1, 1, 1, 1, 1, 1, 6, 1, 1, 1, 1, 3] := by
   exact ⟨rfl, rfl⟩
 
+def registeredOperands : List ℕ :=
+  (List.range 3).flatMap fun i =>
+    let n := 287 + 5 * i
+    let a := 346 + 4 * i
+    [n, n + 4, a + 1, a + 2, n + 1]
+
+def Relation.firstUses (rel : Relation K) : List ℕ :=
+  ((rel.products.map ProductRow.layout).flatMap fun row => row.pairs.map Prod.fst).eraseDups
+
+theorem operand_shape (p : Inputs K) (eq : Fin 2 → K) (g : K) (wire : Slots K) :
+    (build p eq g wire).firstUses =
+      [287, 291, 347, 348, 292, 296, 351, 352, 288, 293, 297, 301, 355, 356, 298] ∧
+    (build p eq g wire).firstUses.Perm registeredOperands := by
+  unfold Relation.firstUses
+  rw [(build_layout p eq g wire).2]
+  exact ⟨rfl, by decide⟩
+
+def ProductLayout.Ordered (l : ProductLayout) : Prop :=
+  l.target.Pairwise (· < ·) ∧ ∀ y ∈ l.pairs, y.2.Pairwise (· < ·)
+
+private theorem ordered_layout : ∀ l ∈ productLayout, l.Ordered := by
+  simp [productLayout, auxLayout, terminalPairs, ProductLayout.Ordered, List.pairwise_append,
+    List.pairwise_lt_range, List.pairwise_lt_range']
+  grind
+
+theorem ordered_rows (p : Inputs K) (eq : Fin 2 → K) (g : K) (wire : Slots K) :
+    (build p eq g wire).affine.indices.Pairwise (· < ·) ∧
+    ∀ q ∈ (build p eq g wire).products, q.layout.Ordered := by
+  obtain ⟨affine, products⟩ := build_layout p eq g wire
+  rw [affine]
+  constructor
+  · rw [List.pairwise_append]
+    refine ⟨List.pairwise_lt_range', List.pairwise_singleton _ _, ?_⟩
+    simp only [List.mem_range'_1, List.mem_singleton]
+    omega
+  · intro q h
+    apply ordered_layout
+    rw [← products]
+    exact List.mem_map.mpr ⟨q, h, rfl⟩
+
 end Whiteout.Residual

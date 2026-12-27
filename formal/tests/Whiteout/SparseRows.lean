@@ -80,7 +80,8 @@ theorem eval_rounds {n : ℕ} (init : Affine K) (step : Affine K → Fin n → A
     (h : ∀ a i, (step a i).eval pads = (r i).update (a.eval pads)) :
     (accumulate init step).eval pads = runRows (List.ofFn r) (init.eval pads) := by
   have hm : List.ofFn r = (List.ofFn id).map r := by rw [List.map_ofFn, Function.comp_id]
-  rw [accumulate, runRows, hm, List.foldl_map]
+  change _ = (List.ofFn r).foldl (fun c m => m.update c) (init.eval pads)
+  rw [accumulate, hm, List.foldl_map]
   exact (List.foldl_hom (fun a => a.eval pads) (g₁ := step)
     (g₂ := fun c i => (r i).update c) (fun a i => (h a i).symm)).symm
 

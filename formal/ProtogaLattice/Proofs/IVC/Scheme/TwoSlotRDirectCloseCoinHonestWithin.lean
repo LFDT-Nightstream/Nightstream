@@ -19,6 +19,10 @@ the shared sum-check and the two of the main one.
 * `DirectCloseCoin.afterFirst_drawsLe`: the draws of the game after a first message.
 * `DirectCloseCoin.honest_run_within`: **a run with legal positions that the game accepts,
   with `rounds + wVars + 10` restorations.**
+* `DirectCloseCoin.game_drawsLe`, `DirectCloseCoin.honest_prover_within`: **a prover with
+  positions of the game without the list**, with `rounds + wVars + 10` restorations and no
+  query, whose output on every oracle is the game's result, in any end that the prover can
+  ensure.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh
@@ -146,6 +150,27 @@ theorem honest_run_within (lossless : S.Lossless) {rounds : ℕ}
       (f, ts.map fun t => (t, O' t)) point m batch cleared bundled).bind _ ?_
     rintro _ rfl
     exact ⟨_, rfl, good⟩
+
+/-- **Every path of the game has at most `rounds + wVars + 10` draws.** -/
+theorem game_drawsLe {rounds : ℕ} (short : ∀ V, (S.batch V).n ≤ rounds) :
+    S.game.DrawsLe (rounds + S.wVars + 10) := by
+  rintro (_ | f)
+  · trivial
+  · exact S.afterFirst_drawsLe short f
+
+/-- **A state-restoration prover of the game without the list, with a stated number of
+restorations.** Where the shared sum-check has at most `rounds` rounds at every view and the
+prover can ensure the end `P` of the game: some prover with its positions as data asks no
+query, has `rounds + S.wVars + 10` restorations on every path, and on every oracle its
+output is the game's result on its final path, which is in `P`, with probability one. -/
+theorem honest_prover_within {rounds : ℕ} (short : ∀ V, (S.batch V).n ≤ rounds)
+    (P : Option (R.CoinTranscript Ds E) → Prop) (ensure : CanEnsure S.game P) :
+    ∃ prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game
+        (Option (R.CoinTranscript Ds E)),
+      prover.Rounds (rounds + S.wVars + 10) ∧ prover.Asks 0 ∧
+        ∀ O' : PermQuery (Block (ZMod q) rt cp) → Block (ZMod q) rt cp,
+          prob O' (prover.erase []) (fun _ y => y.2 = some y.1 ∧ P y.1) = 1 :=
+  Restorer.exists_honest (S.game_drawsLe short) ensure
 
 end DirectCloseCoin
 

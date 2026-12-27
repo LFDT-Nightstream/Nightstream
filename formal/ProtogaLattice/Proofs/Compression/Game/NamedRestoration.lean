@@ -661,6 +661,18 @@ theorem erase_idles (X : Restorer T F g α) (n : ℕ) (log : Log β) :
   | zero => rfl
   | succ n ih => exact (erase_idle _ log).trans ih
 
+theorem rounds_idles {X : Restorer T F g α} {m : ℕ} (rounds : X.Rounds m) (n : ℕ) :
+    (idles X n).Rounds (m + n) := by
+  induction n with
+  | zero => exact rounds
+  | succ n ih => exact .restore fun _ => ih
+
+theorem asks_idles {X : Restorer T F g α} {m : ℕ} (asks : X.Asks m) (n : ℕ) :
+    (idles X n).Asks m := by
+  induction n with
+  | zero => exact asks
+  | succ n ih => exact .restore fun _ => ih
+
 /-- **The prover padded to `n` restorations on every path**: idle restorations before each
 final path. -/
 noncomputable def padTo : Restorer T F g α → ℕ → Restorer T F g α
@@ -683,19 +695,15 @@ theorem rounds_padTo {X : Restorer T F g α} {n : ℕ} (atMost : X.AtMost n) :
   | query h ih => exact .query ih
   | restore h ih => exact .restore ih
   | name p a n =>
-      induction n with
-      | zero => exact .name p a
-      | succ n ih => exact .restore fun _ => ih
+      have padded := rounds_idles (T := T) (F := F) (.name p a) n
+      rwa [Nat.zero_add] at padded
 
 theorem asks_padTo {X : Restorer T F g α} {m : ℕ} (asks : X.Asks m) (n : ℕ) :
     (X.padTo n).Asks m := by
   induction asks generalizing n with
   | query h ih => exact .query fun u => ih u n
   | restore h ih => exact .restore fun c => ih c (n - 1)
-  | name p a m =>
-      induction n with
-      | zero => exact .name p a m
-      | succ n ih => exact .restore fun _ => ih
+  | name p a m => exact asks_idles (.name p a m) n
 
 /-- **A prover with at most `n` restorations is one with exactly `n`**, with the same bound on
 its queries and the same probability of every event on every oracle. Padding costs no query

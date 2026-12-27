@@ -406,8 +406,6 @@ theorem accBundleEnd_eq {a wVars fbase pbase base : ℕ}
 
 /-! ## The setup -/
 
-variable [DecidableEq (Fq4 Q r)]
-
 /-- **The setup of the game with drawn positions for a run past its first refresh**, on
 Poseidon2, hosting the hash accumulators of the kinds of index below `a`.
 

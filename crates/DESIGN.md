@@ -570,7 +570,22 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
-### Ordered executions in crate tests (DR-041)
+### Ordered executions (DR-041)
+
+The [joint memory shape](protogalattice/src/circuit/memory/joint.rs)
+exposes `ordered_circuit` and `ordered_link` in regular builds.
+The first builds the circuit for a single step. The second computes the
+history link the verifier expects. Both use committed RAM. The shape
+retains the existing transition enum and the original builders.
+
+The [live frontend](pgl-starstream/src/live/mod.rs) adds `load_ordered`
+to the existing prover and verifier. Each push completes one execution.
+A lane starts from zero history and carries the previous link between
+executions. Each claim records its own step count. Compression and verification
+use the sum per lane. The verifier recomputes both committed boundaries for
+every execution and binds the resulting histories to the joint argument.
+Select the loader from trusted configuration. Existing proof encodings
+carry no circuit selector. Ordered runs reject checkpoint export and resume.
 
 The [private prototype](protogalattice/src/joint.rs) registers an ordered
 list of circuits. Cloning a circuit reuses its assembly. Each occurrence
@@ -583,9 +598,7 @@ from independently supplied starts and the ordered claims.
 [Recovery](protogalattice/src/joint/prove/checkpoint.rs) uses the existing
 lane checkpoint codec. An in-memory value also holds the execution lengths,
 working images and completed claims. No caller can serialize this value
-through the crate. The generated ordered step is available only in prover
-tests. The three public transitions, the Starstream frontend and their wire
-formats stay unchanged. See [DR-041](../paper/decisions/DR-041-ordered-executions.md)
+through the crate. Both interfaces use the same generated circuit. See [DR-041](../paper/decisions/DR-041-ordered-executions.md)
 for the statement, capacity limits and remaining checks.
 
 ### Generating the joint step
@@ -763,7 +776,7 @@ budget. A lone lane and compression can use the whole CPU. Scheduling
 changes execution order only. The proof keeps the original lane order.
 
 The verifier chooses the transition when registering trusted templates.
-Native executions carry memory and application state between segments. Each
+The original native loader carries memory and application state between segments. Each
 segment supplies its starting images and must continue the previous boundary.
 The proof opens the terminal application words and a RAM commitment (DR-040).
 Starstream checks its own ledger, token and transaction rules. Public exports

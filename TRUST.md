@@ -574,7 +574,7 @@ programs, method and token bindings, terminal words and transaction
 commitment agree with the ledger. The joint proof alone does not check
 those ledger rules.
 
-## Private ordered execution tests (DR-041)
+## Ordered executions (DR-041)
 
 The [link theorem](formal/ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedHistory.lean)
 `Ordered.decompose` assumes a valid path of linked steps, agreement with
@@ -600,7 +600,13 @@ passes. The comparison assumes the host primitives described above.
 The existing sparse execution theorem covers the shipped transitions.
 Connecting the ordered sparse registration to the logical block and
 extracting valid witnesses from a submitted proof remain separate obligations.
-The private tests add no submission or recovery format.
+The [ordered loaders](crates/pgl-starstream/src/live/mod.rs) select this circuit
+at registration. The verifier checks the execution count and ordered starts
+against the supplied statements. It reconstructs per-lane histories from
+the claims. The caller must authenticate those statements and select the
+verification circuit independently of the submitted bytes. A shared wire
+encoding does not make proofs interchangeable. The frontend has no persistent
+ordered checkpoint or batch submission format.
 
 ## Prover checkpoints
 

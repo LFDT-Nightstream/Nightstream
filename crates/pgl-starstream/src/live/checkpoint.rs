@@ -5,7 +5,7 @@ use zeroize::Zeroizing;
 
 use super::{
     Fq, JointTransition, LaneIvc, LiveError, MemoryOpening, RunClaim, TransactionProver,
-    TransactionRun, ZERO, prove::Lane,
+    TransactionRun, Transition, ZERO, prove::Lane,
 };
 
 const HEADER: &[u8] = b"PGLTX\x01";
@@ -16,6 +16,9 @@ impl TransactionRun<'_> {
     /// Keep them confidential and authenticate storage. The checksum detects accidental corruption.
     /// No file is written. A failed export leaves the run usable.
     pub fn checkpoint(&self) -> Result<Zeroizing<Vec<u8>>, LiveError> {
+        if self.prover.verifier.transition == Transition::Ordered {
+            return Err(LiveError::Input("ordered runs have no checkpoint encoding"));
+        }
         let lanes = self.active()?;
         if lanes.is_empty() {
             return Err(LiveError::Input("cannot checkpoint an empty run"));
@@ -112,6 +115,9 @@ impl TransactionProver {
     /// Reject damaged or incompatible bytes. This restores private prover state, never a verified proof.
     /// Lane timings start over and include only work done after this call.
     pub fn resume(&self, bytes: &[u8]) -> Result<TransactionRun<'_>, LiveError> {
+        let Transition::Standard(transition) = self.verifier.transition else {
+            return Err(LiveError::Input("ordered runs have no checkpoint encoding"));
+        };
         let (body, checksum) = bytes.split_last_chunk::<32>().ok_or(INVALID)?;
         if Sha256::digest(body)[..] != checksum[..] {
             return Err(INVALID);
@@ -122,7 +128,6 @@ impl TransactionProver {
         }
         let count = r.number()? as usize;
         let n = r.number()?;
-        let transition = self.verifier.transition;
         let history = transition == JointTransition::History;
         if count == 0
             || count > 64

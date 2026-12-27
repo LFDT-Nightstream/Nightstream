@@ -3,6 +3,8 @@ use std::time::{Duration, Instant};
 use pgl_application::nebula::live::Step;
 use protogalattice::{JointMemoryShape, JointTransition, Secret, compress_lane_ivc};
 
+use crate::convert::joint::{INDEX_BITS, Transition};
+
 use super::{
     Boundaries, Coroutine, Fq, LaneIvc, LiveError, MemoryGeometry, MemoryOpening, MemoryOperation,
     OpSlot, ProveTimings, ProverCircuit, Root, Run, RunClaim, RunTimings, TransactionProof,
@@ -172,15 +174,23 @@ impl<'a, 's> PreparedRun<'a, 's> {
     fn advance(
         &self,
         lane: &mut Lane<'a>,
-        transition: JointTransition,
+        transition: Transition,
+        initial: Root,
         digest: Option<&[u8; 32]>,
     ) -> Result<(), LiveError> {
         let mut ram = self.ram.to_vec();
+        let prior = lane.frames.last().map_or(ZERO, |frame| frame[2]);
         lane.timings.witness += self.preparation;
-        for step in &self.steps {
+        for (index, step) in self.steps.iter().enumerate() {
             let start = Instant::now();
             let mut witness = self.circuit.witness(self.verifier, &ram, step)?;
-            if let Some(id) = digest {
+            if transition == Transition::Ordered {
+                witness.private_inputs.extend(prior.map(Secret::new));
+                witness.private_inputs.extend(initial.map(Secret::new));
+                witness.private_inputs.extend(
+                    (0..INDEX_BITS).map(|bit| Secret::new(Fq::reduce(((index >> bit) & 1) as u64))),
+                );
+            } else if let Some(id) = digest {
                 witness
                     .private_inputs
                     .extend(digest_words(id).map(Secret::new));
@@ -194,32 +204,30 @@ impl<'a, 's> PreparedRun<'a, 's> {
             lane.timings.ivc += start.elapsed();
         }
         let shape = &self.verifier.shape;
-        let memory = if transition == JointTransition::CommittedBoundary {
+        let memory = if transition.opening() == JointTransition::CommittedBoundary {
             MemoryOpening::Commitment(shape.ram_commitment(&ram).map_err(LiveError::Joint)?)
         } else {
             MemoryOpening::Ram(ram)
         };
         let claim = RunClaim {
-            steps: if digest.is_some() {
-                1
+            steps: if transition.independent() {
+                self.steps.len() as u32
             } else {
                 lane.ivc.steps()
             },
             final_state: self.boundaries().terminal.to_vec(),
             memory,
         };
-        let terminal = self.verifier.terminal(transition, &claim)?;
-        let expected = match digest {
-            Some(id) => {
-                let initial = shape
-                    .root(self.ram, self.boundaries().initial)
-                    .map_err(LiveError::Joint)?;
-                lane.record(id, initial, terminal)
-            }
-            None => {
-                lane.claims.clear();
-                terminal
-            }
+        let terminal = self.verifier.terminal(transition.opening(), &claim)?;
+        let expected = if transition == Transition::Ordered {
+            let history = JointMemoryShape::ordered_link(prior, initial, claim.steps, terminal);
+            lane.frames.push([initial, terminal, history]);
+            history
+        } else if let Some(id) = digest {
+            lane.record(id, initial, terminal)
+        } else {
+            lane.claims.clear();
+            terminal
         };
         if lane.ivc.state() != expected {
             return Err(LiveError::Input(
@@ -346,7 +354,7 @@ impl TransactionProver {
             .chain(folding.chunks_mut(cpus.len()))
         {
             if let [(lane, input, _)] = batch {
-                input.run.advance(lane, transition, digest)?;
+                input.run.advance(lane, transition, input.initial, digest)?;
                 continue;
             }
             let has_folds = batch[0].2 > 0;
@@ -361,7 +369,9 @@ impl TransactionProver {
                 let handles: Vec<_> = batch
                     .iter_mut()
                     .map(|(lane, input, _)| {
-                        scope.spawn(move || input.run.advance(lane, transition, digest))
+                        scope.spawn(move || {
+                            input.run.advance(lane, transition, input.initial, digest)
+                        })
                     })
                     .collect();
                 for handle in handles {
@@ -430,7 +440,11 @@ impl<'a> TransactionRun<'a> {
                     &lane.run.circuit.assembly,
                     &lane.run.circuit.setup,
                     &self.prover.cpu,
-                    &lane.initial,
+                    if self.prover.verifier.transition.independent() {
+                        &ZERO
+                    } else {
+                        &lane.initial
+                    },
                 )
                 .map_err(LiveError::Ivc)?;
                 lanes.push(Lane {
@@ -458,8 +472,7 @@ impl<'a> TransactionRun<'a> {
         let previous = self.active()?;
         let verifier = &self.prover.verifier;
         let transition = verifier.transition;
-        let history = transition == JointTransition::History;
-        if tx.transition() != transition {
+        if tx.transition() != transition.opening() {
             return Err(LiveError::Input(
                 "transaction differs from registered circuit",
             ));
@@ -497,9 +510,13 @@ impl<'a> TransactionRun<'a> {
                 .map_or(0, |lane| lane.ivc.steps() as usize)
                 .checked_add(trace.len())
                 .ok_or(LiveError::Input("invalid joint run length"))?;
+            if transition == Transition::Ordered {
+                key.check_count(trace.len())?;
+            }
             if trace.len() == 0
-                || (history && trace.len() != 1)
-                || (!history && total > key.max_steps())
+                || (tx.history.is_some() && trace.len() != 1)
+                || (!transition.independent() && total > key.max_steps())
+                || (transition == Transition::Ordered && total > 1 << INDEX_BITS)
             {
                 return Err(LiveError::Input("invalid joint run length"));
             }
@@ -516,12 +533,8 @@ impl<'a> TransactionRun<'a> {
         let mut prepared = Vec::with_capacity(inputs.len());
         for (program, role, circuit, key, trace, prior) in inputs {
             let run = PreparedRun::new(circuit, key, trace)?;
-            let initial = if history {
-                ZERO
-            } else {
-                key.initial(transition, run.ram, run.boundaries().initial)?
-            };
-            if !history && prior.is_some_and(|lane| lane.ivc.state() != initial) {
+            let initial = key.initial(transition.opening(), run.ram, run.boundaries().initial)?;
+            if !transition.independent() && prior.is_some_and(|lane| lane.ivc.state() != initial) {
                 return Err(LiveError::Input(
                     "segment does not continue the previous boundary",
                 ));
@@ -555,7 +568,7 @@ impl<'a> TransactionRun<'a> {
         let mut pairs = Vec::with_capacity(lanes.len());
         for lane in lanes {
             let verifier = self.prover.verifier.circuit(lane.program)?;
-            if self.digests.is_empty() {
+            if !self.prover.verifier.transition.independent() {
                 verifier.check_count(lane.ivc.steps() as usize)?;
             }
             pairs.push((&verifier.key, &lane.ivc));
@@ -568,7 +581,7 @@ impl<'a> TransactionRun<'a> {
             joint: start.elapsed(),
             runs: lanes.iter().map(|l| l.timings.clone()).collect(),
         };
-        let runs = (0..self.digests.len().max(1))
+        let runs = (0..lanes.first().map_or(0, |lane| lane.claims.len()))
             .flat_map(|i| lanes.iter().map(move |lane| lane.claims[i].clone()))
             .collect();
         Ok(TransactionProof {

@@ -1,21 +1,22 @@
 # DR-041. Prove ordered executions of one or more circuits
 
-**Draft, 2026-12-27.** The Rust implementation is a private test of this
-proposal. [DR-038](DR-038-incremental-memory.md),
+**Implemented for complete executions, 2026-12-27.** The ordered circuit
+and its two frontend loaders are available in regular builds.
+[DR-038](DR-038-incremental-memory.md),
 [DR-039](DR-039-starstream-change.md) and
-[DR-040](DR-040-committed-boundary.md) still govern all shipped proofs.
-Existing loaders, proof readers, checkpoint formats and caller behavior
-stay in force.
+[DR-040](DR-040-committed-boundary.md) still govern their existing
+loaders. All proof and checkpoint encodings remain unchanged. The more
+general segmented interface below is a private prototype.
 
-## Proposed decision
+## Decision
 
 Give Nightstream one way to prove an ordered sequence of executions over
 a fixed list of circuits. A run collects those executions into one joint
 proof. The same lifecycle handles a single circuit, a single execution or both.
-A caller can supply an execution in pieces and pause between them without
-changing the statement.
+The private prototype also accepts segments and can pause between them
+without changing the statement.
 
-The existing [joint memory API](../../crates/protogalattice/src/circuit/memory/joint.rs)
+The original [joint memory API](../../crates/protogalattice/src/circuit/memory/joint.rs)
 selects a transition for a full RAM opening, a committed boundary or a
 history of independent steps. Use one transition per registered circuit
 instead. Carry the history of completed executions and commit to RAM at
@@ -45,12 +46,47 @@ lanes or executions. Joint compression alone establishes no application
 relationship between two lanes. A required relation must be constrained
 by a circuit or checked by the caller against verified claims.
 
+## Public entry points
+
+The [core](../../crates/protogalattice/src/circuit/memory/joint.rs) exposes
+two methods on the existing joint memory shape. The ordered circuit builder
+takes the same application callback as the other builders. The ordered
+link function reconstructs one history update from two committed boundaries,
+the previous history and a positive step count. Callers supply the counts
+and must enforce the bounds below.
+
+The [Starstream frontend](../../crates/pgl-starstream/src/live/mod.rs)
+selects this circuit when both sides call the new constructors.
+
+```rust
+let prover = TransactionProver::load_ordered(package, templates, interleaving)?;
+let verifier = TransactionVerifier::load_ordered(package, templates, interleaving)?;
+let mut run = prover.start();
+run.push(&Transaction::new(&wasm, &il))?;
+let proof = run.compress()?;
+verifier.verify(&[Statement::new(&trusted_wasm, &trusted_il)], &proof)?;
+```
+
+Each push supplies one complete execution. More pushes start fresh images
+and keep the same programs and positions. The in-memory proof groups the
+existing run claims in execution order. Supply one independently authenticated
+statement per group. No persistent checkpoint encoding exists for this
+loader. Export and resume return an error.
+
+The single-execution Starstream codec already carries the counts, terminal
+states, RAM commitments and compressed argument. The circuit and keys change,
+so proof bytes are specific to the selected circuit. Both sides must agree on
+the circuit through trusted configuration. Use the existing committed loader
+for earlier proofs. Never infer the circuit from the submitted bytes or retry
+verification under a different circuit. Multi-execution submission would
+also need a source for each group's claims and authenticated starts.
+
 ## Private Rust prototype
 
 The [test module](../../crates/protogalattice/src/joint.rs) compiles only
 with the prover and compression enabled in crate tests. The examples use
 its private names. Neither the Nightstream frontend nor a downstream crate
-can call these methods. All three existing loaders keep their semantics.
+can call these methods. The original three loaders keep their semantics.
 The public [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs)
 API remains available for building custom steps.
 
@@ -228,24 +264,18 @@ alone provides no confidentiality.
 The prototype builds on [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs),
 [lane checkpoints](../../crates/protogalattice/src/lifecycle/run/checkpoint.rs)
 and [joint compression](../../crates/protogalattice/src/lifecycle/compressed/mod.rs).
-The [generator](../../formal/scripts/joint_rust.lean) keeps the ordered
-branch private to tests. Its witness extends the committed transition
-with the previous history, initial boundary and step index. The resulting
-[proof](../../crates/protogalattice/src/joint.rs) holds the claims alongside
-ordinary compressed bytes in memory.
+The [generator](../../formal/scripts/joint_rust.lean) emits the same ordered
+step for the live frontend and the private tests. Its witness extends the
+committed transition with the previous history, initial boundary and step
+index. The frontend owns package loading, application rows and role mapping.
 
-The live frontend continues to handle package loading, application rows
-and role mapping. A native caller expects one continuous execution, a
-public trace opens RAM, and the history loader authenticates an identifier
-per one-step input. Silently selecting the proposed circuit in any of
-these paths would change the verified statement.
+The three original loaders retain their contracts. A native call to `load`
+continues one execution across pushes. A public trace opens RAM. The history
+loader authenticates an identifier per one-step input. The ordered loader
+selects a different statement at setup. No new public lifecycle type, enum
+variant, codec or feature gate is required.
 
-Shipping a new statement, exposing the lifecycle, adding persistent
-formats or changing callers requires a separate decision and
-[explicit approval](../../AGENTS.md#public-api). The remaining migration
-criteria below apply before such a release.
-
-## Reproducing the private tests
+## Reproducing the checks
 
 Run these from the Nightstream root. The [release cases](../../crates/protogalattice/src/joint/tests.rs)
 exercise one, two and three positions. They include repeated circuit
@@ -253,12 +283,13 @@ registrations, unequal lengths, compression of a prefix and recovery after
 each segment. The three-position example uses small test circuits.
 
 ```sh
+cargo test --locked --release -p pgl-starstream --lib ordered_ -- --ignored --test-threads=1
 cargo test --locked --release -p protogalattice --lib joint::tests::ordered_ -- --include-ignored --test-threads=1
 python3 -B tools/joint/ordered.py
 python3 -B vectors/joint_memory_check.py
 ```
 
-## Acceptance criteria for a future release
+## Checks for the full lifecycle and further assurance
 
 ### Execution and recovery
 
@@ -305,10 +336,10 @@ has three results for this proposal.
 
 These results concern the logical Lean block. The [registration proof](../../formal/scripts/Create/JointRust.lean)
 compares interpreted generated source with a separate optimized Lean
-registration when the latter succeeds and routing checks pass. Before
-shipping, establish the connection from the optimized sparse rows to the
-logical block. Compare independent Lean and Rust proof bytes, including
-the compressed argument. The [counter vectors](../../vectors/joint_ordered.json)
+registration when the latter succeeds and routing checks pass. The proof
+connecting the optimized sparse rows to the logical block remains open.
+Independent Lean and Rust proof bytes for the ordered compressed argument
+remain to be compared. The [counter vectors](../../vectors/joint_ordered.json)
 cover execution links only.
 
 ## Estimated cost per step
@@ -412,7 +443,11 @@ general folded layout when another execution follows.
 The static count predicts **83 chunks before and after**, with the same
 22-variable witness table. Each lane stays below 2²⁰ assignment columns.
 The estimate assumes unchanged application inputs, routing and the
-shipped v1 package. Direct eligibility still needs a compiled check.
+shipped v1 package. The [release test](../../crates/pgl-starstream/tests/unit/create_history.rs)
+proves the pinned capture with the ordered loader, checks that it uses
+direct proof kind 17 and verifies it. The three terminal application states
+match the Lean history fixture. The RAM commitments match the commitments
+computed from that fixture's terminal RAM images.
 
 | Lane | Native columns | Proposed columns | 32,768-column chunks | Free columns in last chunk after change |
 | --- | ---: | ---: | ---: | ---: |

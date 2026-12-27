@@ -237,3 +237,72 @@ fn check_words(path: &str, rust: &Value, expected: &Value) {
         ),
     }
 }
+
+#[test]
+#[ignore = "proves the three recorded create lanes with the ordered circuit in release mode"]
+fn ordered_create_matches_lean_terminal_states_and_ram() {
+    fn execution(run: &Run) -> application::Execution {
+        let ops = run.ops[0]
+            .iter()
+            .map(|s| {
+                [
+                    s.pad as u64,
+                    s.is_write as u64,
+                    s.is_ram as u64,
+                    s.addr,
+                    s.vr,
+                    s.vw,
+                    s.rt,
+                    0,
+                ]
+            })
+            .collect();
+        application::Execution {
+            start: start(run),
+            steps: vec![pgl_application::nebula::live::Step {
+                values: run.steps[0].clone(),
+                ops,
+            }],
+        }
+    }
+
+    let tx = capture();
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let mut prover =
+        TransactionProver::load_ordered(&package, &[&tx.wasm[0].1], &tx.interleaving).unwrap();
+    prover.defer_commitment_key(896 << 20);
+    let wasm = tx
+        .wasm
+        .iter()
+        .map(|(role, run)| (role.packed().unwrap(), execution(run)))
+        .collect::<Vec<_>>();
+    let il = execution(&tx.interleaving);
+    let mut run = prover.start();
+    run.push(&Transaction::new(&wasm, &il)).unwrap();
+    let proof = run.compress().unwrap();
+    assert_eq!(proof.joint[3], 17);
+    let starts = tx
+        .wasm
+        .iter()
+        .map(|(role, run)| (role.packed().unwrap(), start(run)))
+        .collect::<Vec<_>>();
+    let il_start = start(&tx.interleaving);
+    let statement = Statement::new(&starts, &il_start);
+    let verifier = prover.verifier();
+    verifier.verify(&[statement], &proof).unwrap();
+    let golden: Value = from_slice(&unpack("history.json.xz")).unwrap();
+    assert_eq!(proof.runs.len(), 3);
+    for (i, claim) in proof.runs.iter().enumerate() {
+        let lane = &golden["lanes"][i];
+        let ram: Vec<u32> = serde_json::from_value(lane["ram"].clone()).unwrap();
+        let circuit = if i == starts.len() {
+            &verifier.interleaving
+        } else {
+            &verifier.wasm[0]
+        };
+        let expected = circuit.shape.ram_commitment(&ram).unwrap();
+        assert_eq!(claim.steps, 1);
+        assert_eq!(claim.memory, MemoryOpening::Commitment(expected));
+        assert_eq!(json!(words(&claim.final_state)), lane["app"]);
+    }
+}

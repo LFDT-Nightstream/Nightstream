@@ -647,3 +647,78 @@ fn public_and_committed_memory_openings_do_not_replace_each_other() {
     };
     assert!(verify(&disguised).is_err());
 }
+
+#[test]
+#[ignore = "proves direct and folded DR-041 executions against the v1 package in release mode"]
+fn ordered_loaders_bind_fresh_starts_and_reject_legacy_proofs() {
+    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let mut template = relation(&program(ROM, RAM));
+    template.geometry.n = 1;
+    let capture = |first: usize, end: usize| {
+        let mut run = execution(ROM);
+        run.start.geometry = template.geometry;
+        if first == 1 {
+            run.start.initial = canonical_state(&[1, 125]).unwrap();
+            run.start.ram[1] = 125;
+        }
+        run.steps = run.steps[first..end].to_vec();
+        run
+    };
+    let first = [(4, capture(0, 1))];
+    let first_il = capture(1, 2);
+    let tx = Transaction::new(&first, &first_il);
+    let starts = [(4, first[0].1.start.clone())];
+    let statement = || Statement::new(&starts, &first_il.start);
+    let ordered = TransactionProver::load_ordered(&package, &[&template], &template).unwrap();
+    let verifier = TransactionVerifier::load_ordered(&package, &[&template], &template).unwrap();
+    let legacy = TransactionProver::load(&package, &[&template], &template).unwrap();
+    let mut old = legacy.start();
+    old.push(&tx).unwrap();
+    let original = old.compress().unwrap();
+    legacy.verifier().verify(&[statement()], &original).unwrap();
+    let checkpoint = old.checkpoint().unwrap();
+    assert!(ordered.resume(&checkpoint).is_err());
+    assert!(verifier.verify(&[statement()], &original).is_err());
+
+    let mut run = ordered.start();
+    assert!(run.compress().is_err());
+    run.push(&tx).unwrap();
+    let direct = run.compress().unwrap();
+    assert_eq!(direct.joint[3], 17);
+    assert_eq!(direct.runs, original.runs);
+    assert_ne!(direct.joint, original.joint);
+    verifier.verify(&[statement()], &direct).unwrap();
+    assert!(legacy.verifier().verify(&[statement()], &direct).is_err());
+    assert!(run.checkpoint().is_err());
+
+    let second = [(4, capture(0, 2))];
+    let second_il = capture(0, 1);
+    let next_starts = [(4, second[0].1.start.clone())];
+    let next = || Statement::new(&next_starts, &second_il.start);
+    let mut incomplete = capture(0, 1);
+    incomplete.steps.clear();
+    assert!(run.push(&Transaction::new(&second, &incomplete)).is_err());
+    run.push(&Transaction::new(&second, &second_il)).unwrap();
+    let proof = run.compress().unwrap();
+    assert_eq!(proof.joint[3], 15);
+    assert_eq!(
+        proof.runs.iter().map(|r| r.steps).collect::<Vec<_>>(),
+        [1, 1, 2, 1]
+    );
+    verifier.verify(&[statement(), next()], &proof).unwrap();
+    assert!(verifier.verify(&[next(), statement()], &proof).is_err());
+    assert!(verifier.verify(&[statement()], &proof).is_err());
+    let mut split = proof.clone();
+    split.runs[0].steps = 2;
+    split.runs[2].steps = 1;
+    assert!(verifier.verify(&[statement(), next()], &split).is_err());
+    let mut changed = proof.clone();
+    changed.runs[0].final_state[0] += Fq::ONE;
+    assert!(verifier.verify(&[statement(), next()], &changed).is_err());
+    let mut changed = proof;
+    let MemoryOpening::Commitment(root) = &mut changed.runs[1].memory else {
+        panic!()
+    };
+    root[1] += Fq::ONE;
+    assert!(verifier.verify(&[statement(), next()], &changed).is_err());
+}

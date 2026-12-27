@@ -24,7 +24,7 @@ use protogalattice::{
 
 pub use protogalattice::{Fq, MemoryGeometry, OpSlot};
 
-use crate::convert::joint::JointBlock;
+use crate::convert::joint::{JointBlock, Transition};
 use crate::transaction::{Boundaries, check_boundaries};
 use crate::{ConvertError, Coroutine, Run, TransactionReject, TransactionStatement};
 
@@ -137,7 +137,7 @@ struct ProverCircuit {
 
 /// Verifier keys for the trusted WASM and interleaving applications.
 pub struct TransactionVerifier {
-    transition: JointTransition,
+    transition: Transition,
     wasm: Vec<VerifierCircuit>,
     interleaving: VerifierCircuit,
     pinned: VerificationKey,
@@ -156,7 +156,7 @@ pub struct TransactionProver {
 }
 
 struct Circuits<T> {
-    transition: JointTransition,
+    transition: Transition,
     wasm: Vec<T>,
     interleaving: T,
     timings: SetupTimings,
@@ -167,11 +167,11 @@ impl<T> Circuits<T> {
         fprime_dir: &Path,
         wasm: &[&Run],
         il_template: &Run,
-        transition: JointTransition,
+        transition: Transition,
         finish: impl Fn(LaneAssembly, JointMemoryShape, Vec<u32>, &Run) -> T,
     ) -> Result<Self, LiveError> {
         let start = Instant::now();
-        if transition == JointTransition::History {
+        if transition.opening() == JointTransition::History {
             for template in wasm.iter().copied().chain([il_template]) {
                 check_batch_count(template.geometry, 1)?;
             }
@@ -246,7 +246,12 @@ impl TransactionCircuits {
         wasm: &[&Run],
         il_template: &Run,
     ) -> Result<Self, LiveError> {
-        Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::Boundary)
+        Self::load_with_transition(
+            fprime_dir,
+            wasm,
+            il_template,
+            JointTransition::Boundary.into(),
+        )
     }
 
     /// Register one-step templates for an ordered history. Each transaction opens its terminal RAM.
@@ -255,14 +260,19 @@ impl TransactionCircuits {
         wasm: &[&Run],
         il_template: &Run,
     ) -> Result<Self, LiveError> {
-        Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::History)
+        Self::load_with_transition(
+            fprime_dir,
+            wasm,
+            il_template,
+            JointTransition::History.into(),
+        )
     }
 
     fn load_with_transition(
         fprime_dir: &Path,
         wasm: &[&Run],
         il_template: &Run,
-        transition: JointTransition,
+        transition: Transition,
     ) -> Result<Self, LiveError> {
         Circuits::load(
             fprime_dir,
@@ -325,7 +335,28 @@ impl TransactionProver {
             fprime_dir,
             wasm,
             il_template,
-            JointTransition::CommittedBoundary,
+            JointTransition::CommittedBoundary.into(),
+        )?
+        .into_prover()
+    }
+
+    /// Load the DR-041 circuit for independent native executions with committed RAM.
+    /// Supply each trusted WASM geometry and padded ROM pair once, as for [`Self::load`].
+    /// Each push of [`Transaction::new`] must supply one complete execution with the
+    /// same lane order and programs. Each lane starts afresh and carries its ordered
+    /// history forward. Claims are grouped by execution, with interleaving last.
+    /// Invalid templates or incompatible keys return an error. Checkpoint export
+    /// and resume are unavailable for this circuit.
+    pub fn load_ordered(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+    ) -> Result<Self, LiveError> {
+        TransactionCircuits::load_with_transition(
+            fprime_dir,
+            wasm,
+            il_template,
+            Transition::Ordered,
         )?
         .into_prover()
     }
@@ -570,7 +601,7 @@ pub fn check_joint_kind(steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Resul
 
 impl TransactionVerifier {
     fn from_keys(
-        transition: JointTransition,
+        transition: Transition,
         wasm: Vec<VerifierCircuit>,
         interleaving: VerifierCircuit,
     ) -> Result<Self, LiveError> {
@@ -608,8 +639,21 @@ impl TransactionVerifier {
             fprime_dir,
             wasm,
             il_template,
-            JointTransition::CommittedBoundary,
+            JointTransition::CommittedBoundary.into(),
         )
+    }
+
+    /// Load DR-041 verifier keys from the same trusted templates as [`Self::load`].
+    /// Reject duplicate WASM templates and incompatible keys. Supply one [`Statement::new`]
+    /// per execution in order, with independently authenticated starts. The caller
+    /// checks the verified claims against application rules and binds external identities.
+    /// Choose this circuit from trusted configuration before reading the proof.
+    pub fn load_ordered(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+    ) -> Result<Self, LiveError> {
+        Self::load_with_transition(fprime_dir, wasm, il_template, Transition::Ordered)
     }
 
     /// Register trusted templates for public traces with full terminal RAM.
@@ -618,7 +662,12 @@ impl TransactionVerifier {
         wasm: &[&Run],
         il_template: &Run,
     ) -> Result<Self, LiveError> {
-        Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::Boundary)
+        Self::load_with_transition(
+            fprime_dir,
+            wasm,
+            il_template,
+            JointTransition::Boundary.into(),
+        )
     }
 
     /// Register static one-step templates without any captured rows or operation logs.
@@ -637,14 +686,19 @@ impl TransactionVerifier {
                 return Err(LiveError::Input("expected a static history template"));
             }
         }
-        Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::History)
+        Self::load_with_transition(
+            fprime_dir,
+            wasm,
+            il_template,
+            JointTransition::History.into(),
+        )
     }
 
     fn load_with_transition(
         fprime_dir: &Path,
         wasm: &[&Run],
         il_template: &Run,
-        transition: JointTransition,
+        transition: Transition,
     ) -> Result<Self, LiveError> {
         let circuits = Circuits::load(
             fprime_dir,

@@ -1,9 +1,10 @@
 use super::{
     Boundaries, Coroutine, JointMemoryShape, JointTransition, LiveError, Registered, RunClaim,
     RunStart, TransactionProof, TransactionReject, TransactionStatement, TransactionVerifier,
-    VerifyTimings, ZERO, check_boundaries, check_joint_kind, digest_words,
+    Transition, VerifyTimings, ZERO, check_boundaries, check_joint_kind, digest_words,
     verify_lane_ivc_compressed,
 };
+use crate::convert::joint::INDEX_BITS;
 use std::collections::BTreeSet;
 use std::time::Instant;
 
@@ -133,8 +134,8 @@ impl TransactionVerifier {
             runs.push(Registered {
                 key: &circuit.key,
                 steps: claim.steps,
-                initial: circuit.initial(self.transition, &start.ram, &start.initial)?,
-                terminal: circuit.terminal(self.transition, claim)?,
+                initial: circuit.initial(self.transition.opening(), &start.ram, &start.initial)?,
+                terminal: circuit.terminal(self.transition.opening(), claim)?,
                 boundaries: Boundaries {
                     names: &circuit.names,
                     initial: &start.initial,
@@ -167,8 +168,7 @@ impl TransactionVerifier {
         let first = statements
             .first()
             .ok_or(LiveError::Input("missing transaction"))?;
-        let history = self.transition == JointTransition::History;
-        if !history && statements.len() != 1 {
+        if !self.transition.independent() && statements.len() != 1 {
             return Err(LiveError::Input("expected one transaction"));
         }
         let programs = self.programs(first)?;
@@ -177,13 +177,13 @@ impl TransactionVerifier {
                 "the claim count differs from the number of runs",
             ));
         }
-        let mut histories = vec![ZERO; programs.len()];
+        let mut histories = vec![(ZERO, 0u32); programs.len()];
         let mut registered = Vec::new();
         for (statement, claims) in statements
             .iter()
             .zip(proof.runs.chunks_exact(programs.len()))
         {
-            if statement.transition() != self.transition {
+            if statement.transition() != self.transition.opening() {
                 return Err(LiveError::Input(
                     "statement differs from registered circuit",
                 ));
@@ -198,18 +198,35 @@ impl TransactionVerifier {
                 return Err(LiveError::Input("a lane changed program or role"));
             }
             registered = self.register(statement, &programs, claims)?;
-            if let Some(id) = statement.digest {
-                for (current, run) in histories.iter_mut().zip(&mut registered) {
-                    *current = JointMemoryShape::advance_history(
-                        *current,
-                        digest_words(id),
-                        run.initial,
-                        run.terminal,
-                    );
+            if self.transition.independent() {
+                for ((current, count), run) in histories.iter_mut().zip(&mut registered) {
+                    *count = count
+                        .checked_add(run.steps)
+                        .ok_or(LiveError::Input("invalid history length"))?;
+                    if self.transition == Transition::Ordered {
+                        let limit = run.key.lane_key().shape().max_folds().min(1 << INDEX_BITS);
+                        if *count > limit {
+                            return Err(LiveError::Input("invalid history length"));
+                        }
+                    }
+                    *current = if let Some(id) = statement.digest {
+                        JointMemoryShape::advance_history(
+                            *current,
+                            digest_words(id),
+                            run.initial,
+                            run.terminal,
+                        )
+                    } else {
+                        JointMemoryShape::ordered_link(
+                            *current,
+                            run.initial,
+                            run.steps,
+                            run.terminal,
+                        )
+                    };
                     run.initial = ZERO;
                     run.terminal = *current;
-                    run.steps = u32::try_from(statements.len())
-                        .map_err(|_| LiveError::Input("invalid history length"))?;
+                    run.steps = *count;
                 }
             }
         }

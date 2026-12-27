@@ -6,10 +6,12 @@ import tests.Whiteout.ForkRegistered
 import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
 import tests.Whiteout.LinearAux
+import tests.Whiteout.LinearCut
+import tests.Whiteout.LinearMatrix
+import tests.Whiteout.LinearPad
 import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
-import tests.Whiteout.Scan
 
 /-! # Whiteout experimental theorem audits -/
 
@@ -366,10 +368,45 @@ import tests.Whiteout.Scan
 #audit_axioms Whiteout.LinearAux.auxAt_eq private_in tests.Whiteout.LinearAux
 #audit_axioms Whiteout.LinearAux.planesAt_eq private_in tests.Whiteout.LinearAux
 #audit_axioms Whiteout.LinearAux.readPlane_eq private_in tests.Whiteout.LinearAux
+#audit_axioms Whiteout.LinearCut.complete_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.cut_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.cut_native private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.highDot_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.high_extra private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.high_fits private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.joined_coeff private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.joined_lift private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.joined_low private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.lowRing_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.native_cutoff private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.partialRing_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.prefix_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.residual_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearCut.slotDot_eq private_in tests.Whiteout.LinearCut
+#audit_axioms Whiteout.LinearMatrix.address_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.applyRect_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.aux_digits_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.delta_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.fitsAux private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.fitsZ private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.inside private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.scanPair_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.scanRows_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.scan_shared private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.tiles_eq private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.z_digits private_in tests.Whiteout.LinearMatrix
+#audit_axioms Whiteout.LinearMatrix.z_digits_eq private_in tests.Whiteout.LinearMatrix
 #audit_axioms Whiteout.LinearOpening.extracted
 #audit_axioms Whiteout.LinearOpening.opened_of_valid
 #audit_axioms Whiteout.LinearOpening.valid_iff
 #audit_axioms Whiteout.LinearOpening.valid_of_opened
+#audit_axioms Whiteout.LinearPad.block_eq private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearPad.position_eq private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearPad.regularPad_ct private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearPad.regularPad_eq private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearPad.scalarPad_ct private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearPad.scalarPad_eq private_in tests.Whiteout.LinearPad
+#audit_axioms Whiteout.LinearPad.scaled_block private_in tests.Whiteout.LinearPad
 #audit_axioms Whiteout.LinearRows.aux_origin private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.LinearRows.chain_split private_in tests.Whiteout.LinearRows
 #audit_axioms Whiteout.LinearRows.split_dense private_in tests.Whiteout.LinearRows

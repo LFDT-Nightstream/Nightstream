@@ -3250,6 +3250,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
 * [TwoSlotRDirectCloseCoinComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComposed.lean): The game with drawn positions and the ideal extractor in one experiment
 * [TwoSlotRDirectCloseCoinEvery.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinEvery.lean): The composed bound of the game with drawn positions, for every prover
+* [TwoSlotRDirectCloseCoinHandles.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHandles.lean): Variant R: the direct close's game with its two messages read through handles
 * [TwoSlotRDirectCloseCoinHonestWithin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHonestWithin.lean): The honest run of the game with the list, with a stated number of restorations
 * [TwoSlotRDirectCloseCoinLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLift.lean): Every prover of the game with drawn positions lifts to a run with legal positions
 * [TwoSlotRDirectCloseCoinLogged.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLogged.lean): The game with drawn positions, with the word read from the experiment's queries
@@ -3644,7 +3645,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/`
 
 * [Calls.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Calls.lean): The compiled verifier's permutation calls
+* [CodecExists.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/CodecExists.lean): A game with finite messages and draws of a power size has a codec
 * [Composed.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Composed.lean): The compiled game composed with a bound on its accepted runs
+* [JointAux.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointAux.lean): The compiled game followed by a check of the adversary's own data
+* [JointChecked.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointChecked.lean): The compiled game followed by a check on the same permutation
+* [JointSound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointSound.lean): The compiled game against provers that query the same permutation
+* [JointValue.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointValue.lean): The value of the provers with positions that query the permutation
 * [Lazy.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Lazy.lean): A uniform permutation against independent uniform answers
 * [Node.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Node.lean): The node a sponge state names
 * [Simulate.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulate.lean): The simulator of the compiled game
@@ -3987,9 +3993,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
 * [GameCompile.lean](tests/Compression/GameCompile.lean): The compile theorem at a game of one message and one challenge
 * [GameCompileComposed.lean](tests/Compression/GameCompileComposed.lean): The composed bound of the compiled verifier at two rounds
+* [GameCompileHandles.lean](tests/Compression/GameCompileHandles.lean): A codec for a game with finite messages, and the direct close's game with handles
+* [GameCompileJoint.lean](tests/Compression/GameCompileJoint.lean): The compiled verifier and an event of its queries on one permutation, at two rounds
 * [GameCompileNecessity.lean](tests/Compression/GameCompileNecessity.lean): The compile bound fails without the condition on the draws
 * [GameCompileNumbers.lean](tests/Compression/GameCompileNumbers.lean): The compiled bound at `2^64` queries, runs of six draws and density `2^-119`
 * [GameCompileRate8.lean](tests/Compression/GameCompileRate8.lean): The compile theorem at rate 8 and capacity 4
+* [PrivateCoin.lean](tests/Compression/PrivateCoin.lean): A run with a coin of the experiment's own is the run of no prover without coins
 
 `tests/Exec/`
 

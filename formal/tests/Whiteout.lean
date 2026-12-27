@@ -3,7 +3,7 @@ import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.Checkpoint
 import tests.Whiteout.DrawBudget
-import tests.Whiteout.HistoryPrivacy
+import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
@@ -82,6 +82,8 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Execution.Replay.accepted
 #audit_axioms Whiteout.Execution.Response.accepted
 #audit_axioms Whiteout.Execution.SamePrefix.query
+#audit_axioms Whiteout.Execution.Simulation.joint
+#audit_axioms Whiteout.Execution.Simulation.with_retries
 #audit_axioms Whiteout.Execution.application
 #audit_axioms Whiteout.Execution.bridge_accepts
 #audit_axioms Whiteout.Execution.complete

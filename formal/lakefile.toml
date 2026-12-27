@@ -113,6 +113,7 @@ roots = [
   "tests.Meta.AccVerifierCompleteAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
+  "tests.Meta.UnusedPropHypLint",
   "tests.Paper.Claims",
   "tests.Paper.Counterexamples",
   "tests.Paper.SchwartzZippel",

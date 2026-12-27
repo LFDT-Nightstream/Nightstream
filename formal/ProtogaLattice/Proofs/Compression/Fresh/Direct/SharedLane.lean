@@ -460,6 +460,30 @@ theorem steps_sat (host : Hosts B A j C count (readAt (C.w + C.w) unit block cel
   obtain ⟨t, real, gate, rfl⟩ := held e inside
   exact sat_routed host wide units blocks cells W rows cleared t real gate
 
+omit [NeZero q] in
+/-- **Completeness of sharing with routed public inputs, over the base field.** For a table of
+base-field cells: if every slot below `count` either has the gate `1` and satisfies the CCS's
+system at the public input that the cells `cell` hold, with the witness that it reads, or reads
+zeros alone, and no term of the CCS is empty, then every residual of the lane vanishes. It is
+the converse of `sat_routed`. -/
+theorem cleared_routed (host : Hosts B A j C count (readAt (C.w + C.w) unit block cell))
+    (wide : C.w + C.w < M) {w : ℕ} (units : ∀ t < count, ∀ x, unit t = some x → x < 2 ^ w)
+    (blocks : ∀ t < count, ∀ c : Fin M, block t c < 2 ^ w)
+    (cells : ∀ t < count, ∀ a, cell t a < 2 ^ w) (W : ℕ → ZMod q)
+    (terms : ∀ T ∈ C.terms, T.2 ≠ [])
+    (sat : ∀ t < count, ((unit t).elim 1 W = 1 ∧ C.toSystem.Sat (fun a => W (cell t a))
+        (slotWit W (readAt (C.w + C.w) unit block cell) t)) ∨
+      ∀ c, slotVal W (readAt (C.w + C.w) unit block cell) t c = 0) (i : ℕ) :
+    B.residual (B.lane j) (B.columns w (fun x => algebraMap (ZMod q) E (W x)) A) i = 0 ∧
+      B.residual (B.ccs j) (B.columns w (fun x => algebraMap (ZMod q) E (W x)) A) i = 0 := by
+  refine cleared_of_sat host wide (readAt_fits units blocks cells) _ terms (fun t real => ?_) i
+  rcases sat t real with ⟨gate, holds⟩ | idle
+  · refine Or.inl ⟨fun c zero => ?_, ?_⟩
+    · rw [slotVal_algebraMap, slotVal_readAt_zero W unit block cell t c zero, gate, map_one]
+    · rw [sat_base, slotPub_readAt]
+      exact holds
+  · exact Or.inr fun c => by rw [slotVal_algebraMap, idle c, map_zero]
+
 end Routed
 
 /-! ## The degree -/

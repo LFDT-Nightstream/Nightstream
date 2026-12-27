@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.SetupComplete
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.SetupClears
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register and the setup of the direct close with drawn positions -/
@@ -32,3 +32,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.argument_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_complete_prob
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.zeroRow_holds_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRead_outside
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.register_clears
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerSetup_clears
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.cleared_routed

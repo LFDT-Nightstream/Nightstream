@@ -160,34 +160,44 @@ where
     | arity + 1, .lam name type body binder => .forallE name type (go arity body) binder
     | _, body => body
 
-/-- How theorem type `type` settles an open proposition: it concludes the proposition or its
-negation, or it is the proposition's body or the negation of that body. -/
-def settles (env : Environment) (opens : NameMap Name) (type : Expr) : Option (String × Name) :=
-  let headIn (e : Expr) : Option Name := e.getAppFn.constName?.bind opens.find?
+/-- `applied` gives the proposition every parameter as a distinct variable of the theorem. -/
+def atEveryParameter (applied : Expr) : Bool :=
+  let args := applied.getAppArgs
+  args.all (·.isBVar) && args.toList.eraseDups.length == args.size
+
+/-- How theorem type `type` settles an open proposition, in words: it concludes the proposition or
+its negation, at every parameter or at chosen ones, or it is the proposition's body or the
+negation of that body. -/
+def settles (env : Environment) (opens : NameMap Name) (type : Expr) : Option String :=
+  let named (verdict : String) (applied : Expr) : Option String := do
+    let listed ← applied.getAppFn.constName?.bind opens.find?
+    let reach := if applied.getAppNumArgs == 0 then "" else
+      if atEveryParameter applied then " at every parameter" else " at chosen parameters"
+    return s!"{verdict} {listed}{reach}"
   let rec lastPremise : Expr → Option Expr
     | .forallE _ domain (.const ``False _) _ => some domain
     | .forallE _ _ body _ => lastPremise body
     | _ => none
   let conclusion := type.getForallBody
-  if let some listed := headIn conclusion then some ("proves", listed)
-  else if let some listed := (conclusion.not?).bind headIn then some ("refutes", listed)
-  else if let some listed := (lastPremise type).bind headIn then some ("refutes", listed)
-  else opens.toList.findSome? fun (decl, listed) => do
+  (named "proves" conclusion).orElse fun _ =>
+  (conclusion.not?.bind (named "refutes")).orElse fun _ =>
+  ((lastPremise type).bind (named "refutes")).orElse fun _ =>
+  opens.toList.findSome? fun (decl, listed) => do
     let .defnInfo info ← env.find? decl | none
     let body := closedBody info
-    if type == body then some ("proves the body of", listed)
-    else if type == mkNot body then some ("refutes the body of", listed)
+    if type == body then some s!"proves the body of {listed}"
+    else if type == mkNot body then some s!"refutes the body of {listed}"
     else none
 
 def openClaimFindings (opens : NameMap Name) (decl : Name) : CommandElabM (Array Finding) := do
   let env ← getEnv
   let some (.thmInfo info) := env.find? decl | return #[]
-  let some (verdict, listed) := settles env opens info.type | return #[]
+  let some verdict := settles env opens info.type | return #[]
   let (binders, premises) ← liftTermElabM <| forallTelescope info.type fun xs _ => do
     return (xs.size, (← xs.filterM fun x => do isProp (← inferType x)).size)
   let strength := if premises == 0 then "unconditionally" else s!"under {premises} hypotheses"
   return #[{ linter := "open-claim-settled", decl
-             detail := s!"{verdict} {listed} {strength} ({binders} binders)" }]
+             detail := s!"{verdict}, {strength} ({binders} binders)" }]
 
 def dependencies (env : Environment) (decl : Name) : Array Name :=
   match env.find? decl with
@@ -253,7 +263,10 @@ def lintDeclarations (scopes : Scopes) (opens : NameMap Name) (decls : Array Nam
     CommandElabM (Array Finding) := do
   let env ← getEnv
   let exported (decl : Name) : Bool := scopes.claims.contains decl || scopes.status.contains decl
-  let theorems := decls.filter fun decl => env.find? decl matches some (.thmInfo _)
+  let tree := statementLint.tree.get (← getOptions)
+  let theorems := decls.filter fun decl =>
+    (env.find? decl matches some (.thmInfo _)) && (tree ||
+      scopes.claimDependencies.contains decl || scopes.statusDependencies.contains decl)
   let (table, failures) ← unusedTable theorems
   let mut findings := failures
   for decl in decls do

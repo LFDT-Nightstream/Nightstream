@@ -117,19 +117,25 @@ def falseTarget : Prop := ∀ n : Nat, n = 0
 
 theorem provesTarget (k : Nat) : openTarget k := fun n => Nat.add_comm n k
 
-/-- info: open-claim-settled: proves StatementLintTest.openTarget unconditionally (1 binders) -/
+/-- info: open-claim-settled: proves StatementLintTest.openTarget at every parameter, unconditionally (1 binders) -/
 #guard_msgs in #statement_lint_decl StatementLintTest.provesTarget settling StatementLintTest.openTarget
 
 theorem provesTargetBody (k n : Nat) : n + k = k + n := Nat.add_comm n k
 
-/-- info: open-claim-settled: proves the body of StatementLintTest.openTarget unconditionally (2 binders) -/
+/-- info: open-claim-settled: proves the body of StatementLintTest.openTarget, unconditionally (2 binders) -/
 #guard_msgs in
 #statement_lint_decl StatementLintTest.provesTargetBody settling StatementLintTest.openTarget
 
 theorem refutesTarget : ¬ falseTarget := fun h => Nat.one_ne_zero (h 1)
 
-/-- info: open-claim-settled: refutes StatementLintTest.falseTarget unconditionally (0 binders) -/
+/-- info: open-claim-settled: refutes StatementLintTest.falseTarget, unconditionally (0 binders) -/
 #guard_msgs in #statement_lint_decl StatementLintTest.refutesTarget settling StatementLintTest.falseTarget
+
+theorem provesTargetOnce : openTarget 0 := fun n => Nat.add_comm n 0
+
+/-- info: open-claim-settled: proves StatementLintTest.openTarget at chosen parameters, unconditionally (0 binders) -/
+#guard_msgs in
+#statement_lint_decl StatementLintTest.provesTargetOnce settling StatementLintTest.openTarget
 
 theorem assumesTarget (h : falseTarget) : (1 : Nat) = 0 := h 1
 
@@ -150,5 +156,6 @@ end StatementLintTest
 #audit_axioms StatementLintTest.concreteStatement
 #audit_axioms StatementLintTest.provesTarget
 #audit_axioms StatementLintTest.provesTargetBody
+#audit_axioms StatementLintTest.provesTargetOnce
 #audit_axioms StatementLintTest.refutesTarget
 #audit_axioms StatementLintTest.assumesTarget

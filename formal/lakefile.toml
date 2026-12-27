@@ -207,6 +207,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",
   "tests.V1R.TwoSlotRDirectCloseAccEvery",
+  "tests.V1R.TwoSlotRDirectCloseAccOpen",
   "tests.V1R.TwoSlotRApplicationRun",
   "tests.V1R.TwoSlotRTransferApplication",
   "tests.Compression.CompressionLib",

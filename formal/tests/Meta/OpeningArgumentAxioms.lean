@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Compression.Commit.Restoration
+import ProtogaLattice.Proofs.Compression.Commit.Ajtai
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the assumption on the opening argument -/
@@ -17,3 +18,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.opening_argument_restoration_false_of_family
 #audit_axioms ProtogaLattice.Compression.opening_argument_class_inhabited
 #audit_axioms ProtogaLattice.Compression.opening_argument_restoration_accepting_false
+#audit_axioms ProtogaLattice.Compression.Ajtai.Solves.mono
+#audit_axioms ProtogaLattice.Compression.Ajtai.solves_of_two_openings
+#audit_axioms ProtogaLattice.Compression.Ajtai.polynomial_cf
+#audit_axioms ProtogaLattice.Compression.Ajtai.polynomial_lift
+#audit_axioms ProtogaLattice.Compression.Ajtai.sum_sq_lift_le
+#audit_axioms ProtogaLattice.Compression.Ajtai.solution_of_solves
+#audit_axioms ProtogaLattice.Compression.Ajtai.solution_of_two_openings
+#audit_axioms ProtogaLattice.Compression.Ajtai.solution_of_two_openings_narrow
+#audit_axioms ProtogaLattice.Compression.Ajtai.chainMSIS_le

@@ -51,7 +51,8 @@ The [test module](../../crates/protogalattice/src/joint.rs) compiles only
 with the prover and compression enabled in crate tests. The examples use
 its private names. Neither the Nightstream frontend nor a downstream crate
 can call these methods. All three existing loaders keep their semantics.
-The public `LaneIvc` API remains available for building custom steps.
+The public [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs)
+API remains available for building custom steps.
 
 ```rust
 let prover = Prover::load(&proving_setup, &circuits)?;
@@ -224,7 +225,7 @@ alone provides no confidentiality.
 
 ## Implementation boundary
 
-The prototype builds on [`LaneIvc`](../../crates/protogalattice/src/lifecycle/run.rs),
+The prototype builds on [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs),
 [lane checkpoints](../../crates/protogalattice/src/lifecycle/run/checkpoint.rs)
 and [joint compression](../../crates/protogalattice/src/lifecycle/compressed/mod.rs).
 The [generator](../../formal/scripts/joint_rust.lean) keeps the ordered

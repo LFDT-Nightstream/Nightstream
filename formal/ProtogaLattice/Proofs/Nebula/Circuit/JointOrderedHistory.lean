@@ -19,7 +19,7 @@ def Path (edge : Root → W → Root → Prop) : Root → List W → Root → Pr
   | z, [], t => z = t
   | z, w :: ws, t => ∃ u, edge z w u ∧ Path edge u ws t
 
-def Linked (edge : Root → W → Root → Prop) (seen : List F → Prop) (z : Root) (w : W) (t : Root) : Prop :=
+def LinkedStep (edge : Root → W → Root → Prop) (seen : List F → Prop) (z : Root) (w : W) (t : Root) : Prop :=
   ∃ (p a : Root) (i : ℕ) (b c : Root), i < 64 ∧ (i = 0 → b = a) ∧
     z = input p a i b ∧ t = link p a (i+1) c ∧ edge b w c ∧
     seen (words p a i b) ∧ seen (words p a (i+1) c)
@@ -65,7 +65,7 @@ private theorem distinct (safe : ¬ LinkCollision seen)
 private theorem strip (safe : ¬ LinkCollision seen) {p a b : Root}
     (pos : 0 < ws.length) (bound : ws.length ≤ 64)
     (known : seen (words p a ws.length b))
-    (valid : Path (Linked edge seen) z ws (link p a ws.length b)) :
+    (valid : Path (LinkedStep edge seen) z ws (link p a ws.length b)) :
     z = p ∧ Path edge a ws b := by
   induction ws using List.reverseRecOn generalizing b with
   | nil => simp at pos
@@ -86,7 +86,7 @@ private theorem strip (safe : ¬ LinkCollision seen) {p a b : Root}
 
 theorem decompose {fs : List Frame}
     (claimed : ∀ m, Claimed z fs m → seen m)
-    (valid : Path (Linked edge seen) z ws (fs.foldl Frame.advance z))
+    (valid : Path (LinkedStep edge seen) z ws (fs.foldl Frame.advance z))
     (bounds : ∀ f ∈ fs, 0 < f.steps ∧ f.steps ≤ 64)
     (size : ws.length = (fs.map Frame.steps).sum) :
     (∃ parts : List (List W), parts.flatten = ws ∧

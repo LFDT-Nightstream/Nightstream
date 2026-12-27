@@ -592,11 +592,12 @@ The caller still authenticates starts and checks
 application requirements. External events with identical public inputs and
 outputs have no separate identities in this statement.
 
-[The source proof](formal/scripts/Create/JointRust.lean)
-`Rust.generated_ordered` compares the interpreted generated source with
-the Lean registration given successful `registerOrdered` and a passing
-`Native.checkRouting`. The comparison assumes the host primitives described
-above. The existing sparse execution theorem covers the shipped transitions.
+[Rust.generated_ordered](formal/scripts/Create/JointRust.lean#L396)
+compares the interpreted generated source with the Lean registration
+when [registerOrdered](formal/scripts/Create/JointOrdered.lean#L63)
+succeeds and [Native.checkRouting](formal/scripts/Create/JointNative.lean#L41)
+passes. The comparison assumes the host primitives described above.
+The existing sparse execution theorem covers the shipped transitions.
 Connecting the ordered sparse registration to the logical block and
 extracting valid witnesses from a submitted proof remain separate obligations.
 The private tests add no submission or recovery format.

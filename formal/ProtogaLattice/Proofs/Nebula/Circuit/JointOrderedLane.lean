@@ -155,7 +155,7 @@ private theorem linked_path (seen : List F → Prop) :
     let X := v1LaneIVC h8 seed (block prog rom) spans
     ∀ (ws : List X.types.Witness) (z : Root), X.scheme.ValidRun z ws →
       (∀ w ∈ ws, ∀ m, stepMessage prog rom w m → seen m) →
-      Path (Linked (edge prog rom) seen) z ws (ws.foldl X.scheme.step z) := by
+      Path (LinkedStep (edge prog rom) seen) z ws (ws.foldl X.scheme.step z) := by
   intro X ws z valid observed
   induction ws generalizing z with
   | nil => rfl
@@ -223,7 +223,7 @@ theorem sound (bounds : GeometryBounds p) (fits : p.FitsWord Q)
   have size : ws.length = ((xs.map (frame prog rom)).map Frame.steps).sum := by
     rw [List.map_map]
     exact len
-  have final : Path (Linked (edge prog rom) (Message prog rom xs ws)) 0 ws
+  have final : Path (LinkedStep (edge prog rom) (Message prog rom xs ws)) 0 ws
       (history prog rom xs 0) := by
     rw [← finish]
     exact path

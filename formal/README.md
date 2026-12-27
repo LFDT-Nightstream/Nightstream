@@ -2128,6 +2128,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Completeness.lean](ProtogaLattice/Proofs/Compression/Game/Completeness.lean): Perfect completeness of finite public-coin verifier games
 * [CompletenessError.lean](ProtogaLattice/Proofs/Compression/Game/CompletenessError.lean): Completeness of a public-coin game with an error
 * [CoordinateClaim.lean](ProtogaLattice/Proofs/Compression/Game/CoordinateClaim.lean): An evaluation claim over an extension field on the coordinate tables over the base field
+* [ExtraDraws.lean](ProtogaLattice/Proofs/Compression/Game/ExtraDraws.lean): The value of a game, and of its state-restoration experiment
 * [HonestRestore.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestore.lean): A prover that can ensure an end gives a run with legal positions
 * [HonestRestoreWithin.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestoreWithin.lean): The honest run with a stated number of restorations
 * [NamedRestoration.lean](ProtogaLattice/Proofs/Compression/Game/NamedRestoration.lean): A state-restoration prover with its positions as data
@@ -3635,6 +3636,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Squeeze.lean](ProtogaLattice/Proofs/Transcript/Duplex/Squeeze.lean): The sponge's squeeze is a walk of its permutation
 * [Trace.lean](ProtogaLattice/Proofs/Transcript/Duplex/Trace.lean): The duplex sponge's trace in the adding mode, and its backtracking
 
+`ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/`
+
+* [Calls.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Calls.lean): The compiled verifier's permutation calls
+* [Lazy.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Lazy.lean): A uniform permutation against independent uniform answers
+* [Node.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Node.lean): The node a sponge state names
+* [Simulate.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulate.lean): The simulator of the compiled game
+* [Sound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sound.lean): The compiled game is as sound as its state-restoration experiment
+* [Split.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Split.lean): A challenge read over several permutation answers
+* [Sponge.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sponge.lean): The sponge's calls among known pairs
+
 `ProtogaLattice/Proofs/Transcript/Encoding/`
 
 * [Law.lean](ProtogaLattice/Proofs/Transcript/Encoding/Law.lean): The law of a challenge decoded from five field elements
@@ -3935,6 +3946,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/Transcript/Duplex/`
 
+* [GameCompile.lean](ProtogaLattice/Spec/Transcript/Duplex/GameCompile.lean): A public-coin game compiled over the duplex sponge
 * [Model.lean](ProtogaLattice/Spec/Transcript/Duplex/Model.lean): DR-008's duplex sponge, as a computation that calls its permutation
 
 `ProtogaLattice/Spec/Transcript/FiatShamir/`
@@ -3967,6 +3979,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionLane.lean](tests/Compression/CompressionLane.lean): The claims of the compression argument on the lane cube: soundness, completeness and the error at v1
 * [CompressionLib.lean](tests/Compression/CompressionLib.lean): The compression libraries: cubes, roots, densities, sum-check rounds and logUp
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
+* [GameCompile.lean](tests/Compression/GameCompile.lean): The compile theorem at a game of one message and one challenge
 
 `tests/Exec/`
 
@@ -4055,6 +4068,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
+* [GameCompileAxioms.lean](tests/Meta/GameCompileAxioms.lean): Axiom audit for the compilation of a public-coin game over the duplex sponge
 * [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation
 * [HistoryReplayReductionAxioms.lean](tests/Meta/HistoryReplayReductionAxioms.lean): Axiom checks for clear-file history replay and recovery

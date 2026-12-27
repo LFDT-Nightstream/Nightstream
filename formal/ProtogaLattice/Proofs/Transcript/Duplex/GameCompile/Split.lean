@@ -17,7 +17,7 @@ pending draw keeps the average.
 * `expect_comp_of_regular`: a regular decoding of a uniform vector is a uniform challenge.
   `expect_ofFn_append`, `expect_ofFn_take`, `expect_block`: a uniform vector is two uniform
   vectors, its prefix is uniform, and the rate of a uniform state is uniform.
-* `Pending`: a draw, the elements read for it, the number left, and the state whose permutation
+* `PendingDraw`: a draw, the elements read for it, the number left, and the state whose permutation
   answer holds the next ones. `pendValue g E n ps log`: the average of `restoreValue` over the
   completions of the pending draws `ps`.
 * `advance`: one permutation answer for a pending draw: it logs the draw if the answer completes
@@ -109,7 +109,7 @@ theorem vecOf_ofFn [Zero F] {len : ℕ} (w : Fin len → F) : vecOf len (List.of
 
 /-- A draw that the simulation has read in part: its node, the elements read, the number of
 elements left, and the state whose permutation answer holds the next ones. -/
-structure Pending (α F : Type) (r c : ℕ) where
+structure PendingDraw (α F : Type) (r c : ℕ) where
   /-- The draw and its codec. -/
   node : Node α F
   /-- The elements read so far. -/
@@ -124,39 +124,39 @@ section Value
 variable [Zero F] [Fintype F] {r c : ℕ}
 
 /-- The draw of a pending node whose remaining elements are `w`, as an entry of the log. -/
-def Pending.edge (p : Pending α F r c) (w : List F) : Game α × Game α :=
+def PendingDraw.edge (p : PendingDraw α F r c) (w : List F) : Game α × Game α :=
   (p.node.1, childOf p.node.1 p.node.2 (p.got ++ w))
 
 /-- The value of the experiment with the pending draws `ps`: the average, over uniform elements
 for the rest of each, of the value with their draws logged. -/
 noncomputable def pendValue (g : Game α) (E : α → Prop) (n : ℕ) :
-    List (Pending α F r c) → Log α → ℝ
+    List (PendingDraw α F r c) → Log α → ℝ
   | [], log => restoreValue g E n log
   | p :: ps, log => 𝔼 w : Fin p.rem → F, pendValue g E n ps (p.edge (List.ofFn w) :: log)
 
 variable (g : Game α) (E : α → Prop) (n : ℕ)
 
 theorem pendValue_nonneg :
-    ∀ (ps : List (Pending α F r c)) (log : Log α), 0 ≤ pendValue g E n ps log
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α), 0 ≤ pendValue g E n ps log
   | [], log => restoreValue_nonneg g E n log
   | _ :: ps, _ => expect_nonneg fun _ _ => pendValue_nonneg ps _
 
 theorem pendValue_congr :
-    ∀ (ps : List (Pending α F r c)) {log log' : Log α}, (∀ e, e ∈ log ↔ e ∈ log') →
+    ∀ (ps : List (PendingDraw α F r c)) {log log' : Log α}, (∀ e, e ∈ log ↔ e ∈ log') →
       pendValue g E n ps log = pendValue g E n ps log'
   | [], _, _, same => restoreValue_congr g E n same
   | _ :: ps, _, _, same =>
     expect_congr rfl fun _ _ => pendValue_congr ps fun e => by simp only [List.mem_cons, same e]
 
 theorem pendValue_le_succ :
-    ∀ (ps : List (Pending α F r c)) (log : Log α),
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α),
       pendValue g E n ps log ≤ pendValue g E (n + 1) ps log
   | [], log => restoreValue_le_succ g E n log
   | _ :: ps, _ => expect_le_expect fun _ _ => pendValue_le_succ ps _
 
 /-- The value is one when the log already counts a path whose result is in `E`. -/
 theorem one_le_pendValue {a : α} (inE : E a) :
-    ∀ (ps : List (Pending α F r c)) {log : Log α} {p : Pos g}, walk log g p = some a →
+    ∀ (ps : List (PendingDraw α F r c)) {log : Log α} {p : Pos g}, walk log g p = some a →
       1 ≤ pendValue g E n ps log
   | [], _, _, walked => one_le_restoreValue g E n walked inE
   | _ :: ps, _, _, walked =>
@@ -167,7 +167,7 @@ theorem one_le_pendValue {a : α} (inE : E a) :
 them. -/
 theorem expect_pendValue_cons_le {ι : Type} [Fintype ι] [Nonempty ι] (e : ι → Game α × Game α)
     (base : ∀ log, 𝔼 i, restoreValue g E n (e i :: log) ≤ restoreValue g E (n + 1) log) :
-    ∀ (ps : List (Pending α F r c)) (log : Log α),
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α),
       𝔼 i, pendValue g E n ps (e i :: log) ≤ pendValue g E (n + 1) ps log
   | [], log => base log
   | p :: ps, log => by
@@ -182,8 +182,8 @@ theorem expect_pendValue_cons_le {ι : Type} [Fintype ι] [Nonempty ι] (e : ι 
 
 open Classical in
 /-- A pending draw may be completed first. -/
-theorem pendValue_erase (p : Pending α F r c) :
-    ∀ (ps : List (Pending α F r c)) (log : Log α), p ∈ ps →
+theorem pendValue_erase (p : PendingDraw α F r c) :
+    ∀ (ps : List (PendingDraw α F r c)) (log : Log α), p ∈ ps →
       pendValue g E n ps log =
         𝔼 w : Fin p.rem → F, pendValue g E n (ps.erase p) (p.edge (List.ofFn w) :: log)
   | [], _, mem => absurd mem List.not_mem_nil
@@ -205,14 +205,14 @@ theorem pendValue_erase (p : Pending α F r c) :
 
 /-- One permutation answer for a pending draw: if its rate holds the rest of the draw, the draw
 is logged; otherwise the draw stays pending with the rate read, at the answer. -/
-def advance (p : Pending α F r c) (u : Block F r c) (ps : List (Pending α F r c))
-    (log : Log α) : Log α × List (Pending α F r c) :=
+def advance (p : PendingDraw α F r c) (u : Block F r c) (ps : List (PendingDraw α F r c))
+    (log : Log α) : Log α × List (PendingDraw α F r c) :=
   if p.rem ≤ r then (p.edge ((List.ofFn u.1).take p.rem) :: log, ps)
   else (log, ⟨p.node, p.got ++ List.ofFn u.1, p.rem - r, u⟩ :: ps)
 
 /-- **One more rate keeps the average.** The value after a uniform answer for a pending draw,
 averaged over the answer, is the value averaged over the rest of the draw. -/
-theorem expect_pendValue_advance (p : Pending α F r c) (ps : List (Pending α F r c))
+theorem expect_pendValue_advance (p : PendingDraw α F r c) (ps : List (PendingDraw α F r c))
     (log : Log α) :
     𝔼 u : Block F r c, pendValue g E n (advance p u ps log).2 (advance p u ps log).1 =
       𝔼 w : Fin p.rem → F, pendValue g E n ps (p.edge (List.ofFn w) :: log) := by
@@ -220,7 +220,7 @@ theorem expect_pendValue_advance (p : Pending α F r c) (ps : List (Pending α F
   · simp only [advance, le, ↓reduceIte]
     rw [expect_block fun v => pendValue g E n ps (p.edge ((List.ofFn v).take p.rem) :: log)]
     exact expect_ofFn_take le fun l => pendValue g E n ps (p.edge l :: log)
-  · simp only [advance, le, ↓reduceIte, pendValue, Pending.edge, List.append_assoc]
+  · simp only [advance, le, ↓reduceIte, pendValue, PendingDraw.edge, List.append_assoc]
     rw [expect_block fun v => 𝔼 w : Fin (p.rem - r) → F,
       pendValue g E n ps
         ((p.node.1, childOf p.node.1 p.node.2 (p.got ++ (List.ofFn v ++ List.ofFn w))) :: log),
@@ -232,7 +232,7 @@ theorem expect_pendValue_advance (p : Pending α F r c) (ps : List (Pending α F
 /-- **A whole draw costs one query.** At a draw that the log reaches, the value with the draw
 logged, averaged over uniform elements for it, is at most the value with one more query. -/
 theorem expect_edge_le {K : Node α F} {len : ℕ} (isDraw : drawLen K.1 K.2 = some len)
-    {log : Log α} (arrives : Arrives log g K.1) (ps : List (Pending α F r c)) :
+    {log : Log α} (arrives : Arrives log g K.1) (ps : List (PendingDraw α F r c)) :
     𝔼 w : Fin len → F, pendValue g E n ps ((K.1, childOf K.1 K.2 (List.ofFn w)) :: log) ≤
       pendValue g E (n + 1) ps log := by
   obtain ⟨node, cod⟩ := K

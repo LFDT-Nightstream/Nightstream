@@ -85,10 +85,10 @@ theorem wins_of_compiledFails {E : α → Prop}
 keeps the invariant, and the value after it, averaged over a uniform answer, is at most the value
 with one more query. -/
 theorem simulate_fresh (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) (hr : 0 < r)
-    (E : α → Prop) (h : List (Block F r c × Block F r c)) (x : Log α × List (Pending α F r c))
+    (E : α → Prop) (h : List (Block F r c × Block F r c)) (x : Log α × List (PendingDraw α F r c))
     (t : PermQuery (Block F r c)) (n : ℕ) (inv : Inv g cod tag roots h x)
     (unknown : ¬ Known h t) :
-    ∃ upd : Block F r c → Log α × List (Pending α F r c),
+    ∃ upd : Block F r c → Log α × List (PendingDraw α F r c),
       (∀ u, u ∉ capEsc roots h t → (∃ σ : Perm (Block F r c), Agrees σ (reveal t u :: h)) →
         Inv g cod tag roots (reveal t u :: h) (upd u)) ∧
       𝔼 u, (if u ∈ capEsc roots h t then 0 else pendValue g E n (upd u).2 (upd u).1) ≤

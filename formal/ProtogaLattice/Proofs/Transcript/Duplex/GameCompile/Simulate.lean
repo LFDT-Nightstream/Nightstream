@@ -145,19 +145,19 @@ theorem arrives_of_step {log : Log α}
 /-- The pending draw of a site: the elements of the rates squeezed, the number left, and the
 site's block. -/
 noncomputable def sitePending (O : Block F r c → Block F r c) (K : Node α F) (st : DState F r c)
-    (j : ℕ) (y : Block F r c) : Pending α F r c :=
+    (j : ℕ) (y : Block F r c) : PendingDraw α F r c :=
   ⟨K, ((Duplex.squeeze st (j * r)).run O).1, (drawLen K.1 K.2).getD 0 - j * r, y⟩
 
 open Classical in
 /-- One answer for the pending draw `p`, which is not yet among the pending draws when it is the
 `first` answer of its draw. -/
-noncomputable def siteStep (p : Pending α F r c) (first : Prop) (u : Block F r c)
-    (x : Log α × List (Pending α F r c)) : Log α × List (Pending α F r c) :=
+noncomputable def siteStep (p : PendingDraw α F r c) (first : Prop) (u : Block F r c)
+    (x : Log α × List (PendingDraw α F r c)) : Log α × List (PendingDraw α F r c) :=
   advance p u (if first then x.2 else x.2.erase p) x.1
 
 omit [Add F] in
-theorem subset_siteStep_log (p : Pending α F r c) (first : Prop) (u : Block F r c)
-    (x : Log α × List (Pending α F r c)) : ∀ e ∈ x.1, e ∈ (siteStep p first u x).1 := by
+theorem subset_siteStep_log (p : PendingDraw α F r c) (first : Prop) (u : Block F r c)
+    (x : Log α × List (PendingDraw α F r c)) : ∀ e ∈ x.1, e ∈ (siteStep p first u x).1 := by
   intro e he
   simp only [siteStep, advance]
   split
@@ -166,8 +166,8 @@ theorem subset_siteStep_log (p : Pending α F r c) (first : Prop) (u : Block F r
 
 omit [Add F] in
 open Classical in
-theorem mem_siteStep_of_ne {p q : Pending α F r c} (first : Prop) (u : Block F r c)
-    {x : Log α × List (Pending α F r c)} (mem : q ∈ x.2) (ne : q ≠ p) :
+theorem mem_siteStep_of_ne {p q : PendingDraw α F r c} (first : Prop) (u : Block F r c)
+    {x : Log α × List (PendingDraw α F r c)} (mem : q ∈ x.2) (ne : q ≠ p) :
     q ∈ (siteStep p first u x).2 := by
   have kept : q ∈ if first then x.2 else x.2.erase p := by
     split
@@ -179,16 +179,16 @@ theorem mem_siteStep_of_ne {p q : Pending α F r c} (first : Prop) (u : Block F 
   · exact List.mem_cons_of_mem _ kept
 
 omit [Add F] in
-theorem edge_mem_siteStep {p : Pending α F r c} (first : Prop) (u : Block F r c)
-    (x : Log α × List (Pending α F r c)) (le : p.rem ≤ r) :
+theorem edge_mem_siteStep {p : PendingDraw α F r c} (first : Prop) (u : Block F r c)
+    (x : Log α × List (PendingDraw α F r c)) (le : p.rem ≤ r) :
     p.edge ((List.ofFn u.1).take p.rem) ∈ (siteStep p first u x).1 := by
   simp only [siteStep, advance, le, ↓reduceIte]
   exact List.mem_cons_self ..
 
 omit [Add F] in
-theorem mem_siteStep_of_gt {p : Pending α F r c} (first : Prop) (u : Block F r c)
-    (x : Log α × List (Pending α F r c)) (gt : r < p.rem) :
-    (⟨p.node, p.got ++ List.ofFn u.1, p.rem - r, u⟩ : Pending α F r c) ∈
+theorem mem_siteStep_of_gt {p : PendingDraw α F r c} (first : Prop) (u : Block F r c)
+    (x : Log α × List (PendingDraw α F r c)) (gt : r < p.rem) :
+    (⟨p.node, p.got ++ List.ofFn u.1, p.rem - r, u⟩ : PendingDraw α F r c) ∈
       (siteStep p first u x).2 := by
   simp only [siteStep, advance, Nat.not_le.mpr gt, ↓reduceIte]
   exact List.mem_cons_self ..
@@ -204,8 +204,8 @@ open Classical in
 /-- **The simulator.** The state after the fresh query `t` is answered `u`: a forward query at the
 block of a site reads the next rate of the site's draw from `u`. -/
 noncomputable def simulate (g : Game α) (cod : Codec F g) (tag : Fin c → F)
-    (h : List (Block F r c × Block F r c)) (x : Log α × List (Pending α F r c)) :
-    PermQuery (Block F r c) → Block F r c → Log α × List (Pending α F r c)
+    (h : List (Block F r c × Block F r c)) (x : Log α × List (PendingDraw α F r c)) :
+    PermQuery (Block F r c) → Block F r c → Log α × List (PendingDraw α F r c)
   | .inr _, _ => x
   | .inl y, u =>
     if found : ∃ w, SiteAt g cod tag h y w then
@@ -214,7 +214,7 @@ noncomputable def simulate (g : Game α) (cod : Codec F g) (tag : Fin c → F)
     else x
 
 theorem subset_simulate_log (h : List (Block F r c × Block F r c))
-    (x : Log α × List (Pending α F r c)) (t : PermQuery (Block F r c)) (u : Block F r c) :
+    (x : Log α × List (PendingDraw α F r c)) (t : PermQuery (Block F r c)) (u : Block F r c) :
     ∀ e ∈ x.1, e ∈ (simulate g cod tag h x t u).1 := by
   intro e he
   cases t with
@@ -226,8 +226,8 @@ theorem subset_simulate_log (h : List (Block F r c × Block F r c))
     · exact he
 
 theorem mem_simulate_of_key_ne (h : List (Block F r c × Block F r c))
-    {x : Log α × List (Pending α F r c)} {y : Block F r c} (u : Block F r c)
-    {q : Pending α F r c} (mem : q ∈ x.2) (ne : q.key ≠ y) :
+    {x : Log α × List (PendingDraw α F r c)} {y : Block F r c} (u : Block F r c)
+    {q : PendingDraw α F r c} (mem : q ∈ x.2) (ne : q.key ≠ y) :
     q ∈ (simulate g cod tag h x (.inl y) u).2 := by
   simp only [simulate]
   split
@@ -248,7 +248,7 @@ theorem simulate_eq {g : Game α} {cod : Codec F g} {tag : Fin c → F}
     {y : Block F r c} (fresh : y ∉ h.map Prod.fst) {σ : Equiv.Perm (Block F r c)}
     (hσ : Agrees σ h) {tr : List (Item F)} {K : Node α F} {st : DState F r c} {j : ℕ}
     (site : Site g cod tag h σ tr K st j y) (u : Block F r c)
-    (x : Log α × List (Pending α F r c)) :
+    (x : Log α × List (PendingDraw α F r c)) :
     simulate g cod tag h x (.inl y) u = siteStep (sitePending σ K st j y) (j = 0) u x := by
   have found : ∃ w, SiteAt g cod tag h y w := ⟨(σ, tr, K, st, j), hσ, site⟩
   simp only [simulate, found, ↓reduceDIte]
@@ -269,7 +269,7 @@ variable (g : Game α) (cod : Codec F g) (tag : Fin c → F) (roots : Finset (Fi
 /-- **The simulator's invariant.** Chains are unique among the pairs `h`; a transcript that plays
 with calls among `h` reaches a node that the log reaches; and a site past its first rate, at a
 block that `h` does not answer, has its draw pending. -/
-structure Inv (h : List (Block F r c × Block F r c)) (x : Log α × List (Pending α F r c)) :
+structure Inv (h : List (Block F r c × Block F r c)) (x : Log α × List (PendingDraw α F r c)) :
     Prop where
   /-- Every state has at most one backtracking chain. -/
   unique : ChainsUnique roots h
@@ -310,7 +310,7 @@ theorem Inv.nil (spaced : Codec.Spaced g cod) (hr : 0 < r) :
 
 omit [DecidableEq F] in
 /-- A pair known already keeps the invariant. -/
-theorem Inv.again {h : List (Block F r c × Block F r c)} {x : Log α × List (Pending α F r c)}
+theorem Inv.again {h : List (Block F r c × Block F r c)} {x : Log α × List (PendingDraw α F r c)}
     (inv : Inv g cod tag roots h x) {p : Block F r c × Block F r c} (known : p ∈ h) :
     Inv g cod tag roots (p :: h) x := by
   have back : ∀ e ∈ p :: h, e ∈ h := fun e he => by
@@ -327,7 +327,7 @@ theorem Inv.again {h : List (Block F r c × Block F r c)} {x : Log α × List (P
 /-- A fresh backward answer whose capacity is not known keeps the invariant: its pair is no call
 of a sponge. -/
 theorem Inv.backward (htag : tag ∈ roots) {h : List (Block F r c × Block F r c)}
-    {x : Log α × List (Pending α F r c)} (inv : Inv g cod tag roots h x) {y u : Block F r c}
+    {x : Log α × List (PendingDraw α F r c)} (inv : Inv g cod tag roots h x) {y u : Block F r c}
     (hc : u.2 ∉ knownCaps roots h (.inr y))
     (consistent : ∃ σ : Equiv.Perm (Block F r c), Agrees σ ((u, y) :: h)) :
     Inv g cod tag roots ((u, y) :: h) x := by
@@ -352,7 +352,7 @@ theorem Inv.backward (htag : tag ∈ roots) {h : List (Block F r c × Block F r 
 simulator's step: a play that the new pair extends ends with it, at the site the simulator
 read. -/
 theorem Inv.forward (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) (hr : 0 < r)
-    {h : List (Block F r c × Block F r c)} {x : Log α × List (Pending α F r c)}
+    {h : List (Block F r c × Block F r c)} {x : Log α × List (PendingDraw α F r c)}
     (inv : Inv g cod tag roots h x) {y u : Block F r c} (fresh : y ∉ h.map Prod.fst)
     (hc : u.2 ∉ knownCaps roots h (.inl y))
     (consistent : ∃ σ : Equiv.Perm (Block F r c), Agrees σ ((y, u) :: h)) :
@@ -425,21 +425,21 @@ variable [Fintype F]
 
 omit [DecidableEq F] in
 /-- The whole of a draw that the log reaches costs one query. -/
-theorem expect_first_le (E : α → Prop) (n : ℕ) {p : Pending α F r c} {len : ℕ}
+theorem expect_first_le (E : α → Prop) (n : ℕ) {p : PendingDraw α F r c} {len : ℕ}
     (isDraw : drawLen p.node.1 p.node.2 = some len) (got : p.got = []) (rem : p.rem = len)
-    {log : Log α} (arrives : Arrives log g p.node.1) (ps : List (Pending α F r c)) :
+    {log : Log α} (arrives : Arrives log g p.node.1) (ps : List (PendingDraw α F r c)) :
     𝔼 w : Fin p.rem → F, pendValue g E n ps (p.edge (List.ofFn w) :: log) ≤
       pendValue g E (n + 1) ps log := by
   obtain ⟨node, got', rem', key⟩ := p
   simp only at isDraw got rem arrives
   subst got rem
-  simpa [Pending.edge] using expect_edge_le g E n isDraw arrives ps
+  simpa [PendingDraw.edge] using expect_edge_le g E n isDraw arrives ps
 
 /-- **A forward query costs one query of the experiment.** The value after the simulator's step,
 averaged over a uniform answer, is at most the value with one more query. -/
 theorem expect_simulate_le (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) (hr : 0 < r)
     (E : α → Prop) (n : ℕ) {h : List (Block F r c × Block F r c)}
-    {x : Log α × List (Pending α F r c)} (inv : Inv g cod tag roots h x) {y : Block F r c}
+    {x : Log α × List (PendingDraw α F r c)} (inv : Inv g cod tag roots h x) {y : Block F r c}
     (fresh : y ∉ h.map Prod.fst) :
     𝔼 u : Block F r c, pendValue g E n (simulate g cod tag h x (.inl y) u).2
         (simulate g cod tag h x (.inl y) u).1 ≤
@@ -468,7 +468,7 @@ theorem expect_simulate_le (htag : tag ∈ roots) (spaced : Codec.Spaced g cod) 
 omit [DecidableEq F] in
 /-- Where a transcript plays to a result in `E` with calls among the pairs, the value is one. -/
 theorem one_le_of_play (E : α → Prop) (n : ℕ) {h : List (Block F r c × Block F r c)}
-    {x : Log α × List (Pending α F r c)} (inv : Inv g cod tag roots h x)
+    {x : Log α × List (PendingDraw α F r c)} (inv : Inv g cod tag roots h x)
     {σ : Equiv.Perm (Block F r c)} (hσ : Agrees σ h) {tr : List (Item F)} {st : DState F r c}
     {T : List (Block F r c × Block F r c)} {a : α}
     (hplay : play g cod tag σ tr = some (⟨Game.pure a, ()⟩, st, T)) (sub : ∀ e ∈ T, e ∈ h)

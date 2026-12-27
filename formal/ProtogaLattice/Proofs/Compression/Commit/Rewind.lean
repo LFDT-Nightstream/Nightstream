@@ -18,8 +18,8 @@ is restricted. It is the tree's experiment of the prover that skips its repeated
 each position once (`Restorer.prob_replay_of_fresh`).
 
 * `Interaction.share_nonneg`, `Interaction.share_le_one`, `Interaction.share_or_le`,
-  `Interaction.share_done`, `Interaction.share_mono`, `Interaction.share_congr`: a share is a
-  probability.
+  `Interaction.share_done`, `Interaction.share_mono`, `Interaction.share_congr`,
+  `Interaction.share_const`, `Interaction.share_eq_zero`: a share is a probability.
 * `Interaction.seq`, `Interaction.All`, `Interaction.mean`, `Interaction.shareMean`: one
   experiment after another, a property of every end, and the mean of a function of the result.
 * `Interaction.prob_seq_fst`: **an event of the first of two experiments has the first one's
@@ -106,6 +106,12 @@ theorem share_const [Nonempty Ω] (ans : Ω → T → F) (I : Interaction T F α
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   exact mul_div_cancel_left₀ c card
 
+theorem share_eq_zero (ans : Ω → T → F) (I : Interaction T F α)
+    {E : Ω → List (T × F) → α → Prop} (each : ∀ ω, prob (ans ω) I (E ω) = 0) :
+    share ans I E = 0 := by
+  unfold share
+  rw [Finset.sum_eq_zero fun ω _ => each ω, zero_div]
+
 end Shares
 
 /-- **One experiment after another**: the second reads the first one's result. -/
@@ -180,15 +186,10 @@ noncomputable def shareMean {Ω : Type} [Fintype Ω] (ans : Ω → T → F) (I :
     (f : γ → ℝ) : ℝ :=
   (∑ ω, mean (ans ω) I f) / Fintype.card Ω
 
-/-- A mean that is `c` at every oracle is `c` over the oracle. -/
-theorem shareMean_const {Ω : Type} [Fintype Ω] [Nonempty Ω] (ans : Ω → T → F)
-    (I : Interaction T F γ) {f : γ → ℝ} {c : ℝ} (each : ∀ ω, mean (ans ω) I f = c) :
-    shareMean ans I f = c := by
-  have card : (Fintype.card Ω : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+theorem shareMean_eq_zero {Ω : Type} [Fintype Ω] (ans : Ω → T → F) (I : Interaction T F γ)
+    {f : γ → ℝ} (each : ∀ ω, mean (ans ω) I f = 0) : shareMean ans I f = 0 := by
   unfold shareMean
-  rw [Finset.sum_congr rfl fun ω _ => each ω]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  exact mul_div_cancel_left₀ c card
+  rw [Finset.sum_eq_zero fun ω _ => each ω, zero_div]
 
 /-- **An event of the first of two experiments has the first one's probability.** -/
 theorem prob_seq_fst (O : T → F) (E : α → Prop) (J : α → Interaction T F γ)

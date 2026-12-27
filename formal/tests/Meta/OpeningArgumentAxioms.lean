@@ -14,13 +14,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.share_mono
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.share_congr
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.share_const
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.share_eq_zero
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.All.of_forall
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.All.mono
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.All.seq
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.prob_one_of_all
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.prob_zero_of_all
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.mean_of_all
-#audit_axioms ProtogaLattice.Compression.Game.Interaction.shareMean_const
+#audit_axioms ProtogaLattice.Compression.Game.Interaction.shareMean_eq_zero
 #audit_axioms ProtogaLattice.Compression.Game.Interaction.prob_seq_fst
 #audit_axioms ProtogaLattice.Compression.Game.answerAt_eq_none_iff
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.fresh_memo

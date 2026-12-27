@@ -2097,6 +2097,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Rounds.lean](ProtogaLattice/Proofs/Compression/Argument/Rounds.lean): Sum-checks on the decoded kind-15 argument
 
+`ProtogaLattice/Proofs/Compression/Commit/`
+
+* [Ajtai.lean](ProtogaLattice/Proofs/Compression/Commit/Ajtai.lean): The commitment of the committed game as a function, and binding with the norm bound
+* [IdealProver.lean](ProtogaLattice/Proofs/Compression/Commit/IdealProver.lean): A state-restoration prover in a game with its results relabelled
+* [Restoration.lean](ProtogaLattice/Proofs/Compression/Commit/Restoration.lean): The assumption on the opening argument, about the committed game
+
 `ProtogaLattice/Proofs/Compression/Files/`
 
 * [Budget.lean](ProtogaLattice/Proofs/Compression/Files/Budget.lean): Output budgets for registered kind-15 files
@@ -3249,6 +3255,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoin.lean): Variant R: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCoinChecked.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinChecked.lean): Variant R: the compiled direct close followed by the ideal check on the same permutation
 * [TwoSlotRDirectCloseCoinClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinClear.lean): Variant R: the game with drawn positions on a setup with no hash accumulator
+* [TwoSlotRDirectCloseCoinCommitted.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCommitted.lean): Variant R: the game with drawn positions is the ideal game of a committed protocol
 * [TwoSlotRDirectCloseCoinCompiled.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge
 * [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
 * [TwoSlotRDirectCloseCoinComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComposed.lean): The game with drawn positions and the ideal extractor in one experiment
@@ -3797,6 +3804,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Relation.lean](ProtogaLattice/Spec/Compression/Argument/Relation.lean): The aggregate relation at the challenges of a kind-15 file
 * [Syntax.lean](ProtogaLattice/Spec/Compression/Argument/Syntax.lean): The complete kind-15 aggregate argument syntax
 
+`ProtogaLattice/Spec/Compression/Commit/`
+
+* [Protocol.lean](ProtogaLattice/Spec/Compression/Commit/Protocol.lean): A protocol with committed tables: the ideal game and the committed game
+
 `ProtogaLattice/Spec/Compression/Game/`
 
 * [Game.lean](ProtogaLattice/Spec/Compression/Game/Game.lean): A public-coin game against an adaptive prover
@@ -4108,6 +4119,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [LaneRefreshExecAxioms.lean](tests/Meta/LaneRefreshExecAxioms.lean): Axiom audit for the non-interactive refresh step on the lane cube
 * [NonVacuity.lean](tests/Meta/NonVacuity.lean): Non-vacuity of the soundness targets
 * [Notation.lean](tests/Meta/Notation.lean): Notation shared by the test files
+* [OpeningArgumentAxioms.lean](tests/Meta/OpeningArgumentAxioms.lean): Axiom audit for the assumption on the opening argument
 * [PremiseAudit.lean](tests/Meta/PremiseAudit.lean): Claims theorem and premise audit command
 * [PremiseCensus.lean](tests/Meta/PremiseCensus.lean): Explicit claims and their checked premise list
 * [ProfileReductionAxioms.lean](tests/Meta/ProfileReductionAxioms.lean): Axiom checks for security reductions and machine costs

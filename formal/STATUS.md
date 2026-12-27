@@ -64,6 +64,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.efficient_stage_extraction` (`b37ae0f857d3b0e3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.interactive_fold` (`8d94c2ff587947ba`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.msis_advantage` (`cbae0163b84ea56c`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.opening_argument_restoration` (`8c9720dfffeb8029`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.recursive_closure` (`a7ace05359b5582a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_admitted_compressed_opening_transfer` (`384fdbacf794a366`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_compressed_opening_transfer` (`862a49e5dfd7405a`, axioms propext, choice, Quot.sound)

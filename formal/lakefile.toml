@@ -201,3 +201,13 @@ root = "scripts.Create.JointCounter"
 [[lean_exe]]
 name = "pgl-check-direct-terminal"
 root = "scripts.check_direct_terminal"
+
+[[input_file]]
+name = "jointRust"
+path = "../crates/protogalattice/src/circuit/memory/joint/generated.rs"
+
+[[lean_lib]]
+name = "JointRustSource"
+roots = ["scripts.Create.JointRustSyntax"]
+needs = ["jointRust"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

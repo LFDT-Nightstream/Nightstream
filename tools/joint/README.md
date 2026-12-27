@@ -29,8 +29,9 @@ isolated. Only the scratch directory remains after the run.
 
 [JointRust](../../formal/scripts/Create/JointRust.lean) imports the checked-in
 Rust module through [a restricted grammar](../../formal/scripts/Create/JointRustSyntax.lean).
-The source proof checks the formatted file. After regenerating it, rebuild the
-syntax module if Lake reused an older copy. The local
+Lake tracks the exact bytes of `generated.rs` as an input to `JointRustSyntax`.
+When those bytes change, the proof build above rechecks the formatted file.
+The generator can still run when the Rust file is missing. The local
 [controls](../../formal/scripts/joint_checks.lean) read the file again and
 compare its bytes to the input of the proof. They distinguish edits to the
 loop bounds, bit inputs, clock, switch, digest domain and history order.

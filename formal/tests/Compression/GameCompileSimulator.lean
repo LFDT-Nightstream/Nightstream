@@ -18,6 +18,8 @@ that the verifier accepts with the bad challenge.
 * `oneDraw_sim`: **the bound is not vacuous.** The simulator asks at most one query and
   restores at most once, its probability is at least `17/168`, and the bound that
   `compiled_le_sim` gives is at most `31/168`.
+* `not_simulatorBound_pure`: **`SimulatorBound` fails without the hypothesis on the verdict**, at
+  the computation of no query that claims a verdict.
 -/
 
 namespace ProtogaLattice.Tests.GameCompileSimulator
@@ -205,6 +207,40 @@ theorem oneDraw_sim (tag : Fin 2 → F) :
   change 1 / 7 ≤ simScore tag + 1 / 24 at bound
   exact ⟨asks, atMost, by linarith, by linarith⟩
 
+/-- With no draw answered, no path of the game has a result. -/
+theorem walk_nil_oneDraw (p : Pos oneDraw) : walk [] oneDraw p = none := by
+  rcases p with _ | ⟨c, p⟩ <;> simp [oneDraw, walk]
+
+theorem card_filter_all {S : Type} [Fintype S] (p : S → Prop) (dec : DecidablePred p)
+    (all : ∀ x, p x) : #(@Finset.filter S p dec univ) = Fintype.card S := by
+  rw [filter_true_of_mem fun x _ => all x, card_univ]
+
+/-- **`SimulatorBound` needs the verdict to be the compiled verifier's.** The computation that
+asks nothing and claims the verdict `1` has a verdict on every permutation, and its simulator
+restores nowhere, so its path has no result and its probability of `Simulated` is zero. -/
+theorem not_simulatorBound_pure (tag : Fin 2 → F) :
+    ¬ SimulatorBound (r := 2) oneDraw oneDrawCodec tag {tag} 1 (fun _ : Unit => some (1 : F))
+      (fun _ _ => True) (.pure ()) 0 := by
+  intro bound
+  have zero : coinScore (Simulated ({tag} : Finset (Fin 2 → F)) tag (fun _ : Unit => some (1 : F))
+      fun _ _ => True) [] []
+      (sim (r := 2) oneDraw oneDrawCodec tag 1 (fun _ : Unit => some (1 : F)) (.pure ())) = 0 := by
+    rw [coinScore]
+    refine Finset.expect_eq_zero fun σ _ => ?_
+    simp only [sim, simFrom, CoinRestorer.erase, Interaction.prob]
+    refine ite_eq_right fun holds => ?_
+    obtain ⟨⟨a, result, -⟩, -⟩ := holds
+    rw [walk_nil_oneDraw] at result
+    exact Option.some_ne_none a result.symm
+  have none : ((Duplex.spongeError (#({tag} : Finset (Fin 2 → F))) 0 (Fintype.card F ^ 2)
+      (Fintype.card F ^ 2) 0 : ℚ) : ℝ) = 0 := by
+    simp [Duplex.spongeError]
+  unfold SimulatorBound at bound
+  rw [zero, none, mul_zero, add_zero] at bound
+  rw [card_filter_all _ _ fun σ => ⟨rfl, trivial⟩, Fintype.card_perm,
+    div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))] at bound
+  exact absurd bound (by norm_num)
+
 end ProtogaLattice.Tests.GameCompileSimulator
 
 #audit_axioms ProtogaLattice.Tests.GameCompileSimulator.oneDrawCodec_positive
@@ -219,3 +255,6 @@ end ProtogaLattice.Tests.GameCompileSimulator
 #audit_axioms ProtogaLattice.Tests.GameCompileSimulator.share_zeroDrawn
 #audit_axioms ProtogaLattice.Tests.GameCompileSimulator.simScore_le
 #audit_axioms ProtogaLattice.Tests.GameCompileSimulator.oneDraw_sim
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulator.walk_nil_oneDraw
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulator.card_filter_all
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulator.not_simulatorBound_pure

@@ -9,10 +9,13 @@ reaches, and the first sentence of its docstring. The fingerprint follows defini
 It replaces theorem references with a placeholder. Lean includes the module path in private
 constant names, so moving a private definition can change a pin that refers to it.
 
-The named assumptions are of four kinds:
+The named assumptions are of five kinds:
 
 * a hardness or knowledge assumption: `MSISHardFor`, `Assumption1`, Akita's `OpeningKnowledge`,
-  `OracleOpeningKnowledge`, `RestoreKnowledge`, `OracleRestoreKnowledge` and `CheckpointOpening`;
+  `OracleOpeningKnowledge`, `RestoreKnowledge`, `OracleRestoreKnowledge`,
+  `LiftedOpeningKnowledge` and `CheckpointOpening`;
+* a restriction on the experiment: `Interaction.Restores`, a run whose named positions are
+  legal at the queries asked before them (shown as `legal run`);
 * a setup that no theorem constructs: a structure with proof fields that the statement takes as
   an argument (`SETUPS`, shown as `setup`), so that every field of it is a hypothesis;
 * a property of such a setup that is assumed beside it (`RegisterComplete`);
@@ -52,6 +55,8 @@ ASSUMPTIONS = {
     "ProtogaLattice.Compression.Game.RestoreKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.OracleRestoreKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
+    "ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.LiftedOpeningKnowledge": "Akita",
+    "ProtogaLattice.Compression.Game.Interaction.Restores": "legal run",
     "ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge": "additive fold",
     "ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete":
         "register complete",

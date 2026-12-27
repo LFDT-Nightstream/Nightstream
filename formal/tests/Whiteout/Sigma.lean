@@ -5,7 +5,7 @@ namespace Whiteout.Sigma
 variable {R V T : Type} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup T] [Module R T]
 
-/-- Whiteout, Protocol 4.2. The auxiliary linear form hides the middle coefficient. -/
+/-- Whiteout, Protocol 4.2. -/
 structure Relation (R V T : Type) [CommRing R] [AddCommGroup V] [Module R V]
     [AddCommGroup T] [Module R T] where
   matrix : V →ₗ[R] T
@@ -77,7 +77,7 @@ theorem leading {a b : First R T} {c d e : R}
   apply de.mul_left_cancel
   linear_combination h - k
 
-/-- Whiteout, Lemma 5.3. The metric is the chosen lift bound, with H on response length
+/-- Whiteout, Lemma 5.3. The size is the chosen lift bound, with H on response length
 and G on multiplication by challenge differences. -/
 structure Bounds (R V : Type) [CommRing R] [AddCommGroup V] [Module R V] where
   size : V → ℝ

@@ -79,7 +79,6 @@ private noncomputable def eventWeight (event : Prop) (w : ℝ) : ℝ :=
 noncomputable def Law.prob (μ : Law Ω) (event : Ω → Prop) : ℝ :=
   ∑ ω, eventWeight (event ω) (μ.weight ω)
 
-/-- Conditional bounds in multiplied form, including zero-probability prefixes. -/
 structure AtReach (μ : Law Ω) (reached : Ω → Prop) (attempt : Ω → Attempt α)
     (δ ε : ℝ) : Prop where
   fatal : μ.prob (fun ω => reached ω ∧ attempt ω = .fatal) ≤ δ * μ.prob reached

@@ -280,11 +280,11 @@ theorem runWith_carries : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.Pro
 include hb hsys hG hcode hwidth hlay hgood hD correct in
 /-- **The honest final proof of any run is one that the register past the first refresh
 reads**, under the hypotheses of `directCompleteWith_of_correct`: the final proof
-`proveDirectWith` of a valid run of `1 ≤ n < q` steps has at most `cap` pending steps a kind,
-each accumulator's root the commitment on `O` to the codeword of its opening's message, every
-step as its slot reads it, and no accumulator of the refresh kind when
-`n ≤ (cap + 1) * (cap + 2)`. It has an accumulator of the light kind when `cap + 2 ≤ n` and one
-of the refresh kind when `(cap + 1) * (cap + 2) < n`. -/
+`proveDirectWith` of a run on the schedule of `1 ≤ n < q` steps has at most `cap` pending steps a
+kind, each accumulator's root the commitment on `O` to the codeword of its opening's message, every
+step as its slot reads it, and no accumulator of the refresh kind when `n ≤ (cap + 1) * (cap + 2)`.
+It has an accumulator of the light kind when `cap + 2 ≤ n` and one of the refresh kind when `(cap +
+1) * (cap + 2) < n`. -/
 theorem directAccWith_of_correct (z0 : X.shape.State) (ω : X.shape.Witness)
     (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 (ω :: ωs))
     (short : (ω :: ωs).length < q) :

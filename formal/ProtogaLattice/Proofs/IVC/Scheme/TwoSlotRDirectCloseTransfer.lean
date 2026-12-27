@@ -56,9 +56,9 @@ tapes. The adversary `A` runs on the seed with a uniform tape. The extractor `E`
 `A` and reads the seed, `A`'s tape and its own coins. The probability of the following event is
 at most `ε`: the output of `A` decodes under `claim seed` to a claim of at most `depth` steps
 that the clear direct close `VariantR.DirectCloseAccepts` accepts on Poseidon2, and the output
-of `E` is neither the bits of the 8-byte words of the witnesses of a valid run of the claim's
-length from `z_0` to `z_n`, nor the bits of the 8-byte words of `a ++ b` for a collision of a
-fixed sponge as in `two_slot_ideal_sponge_collision`.
+of `E` is neither the bits of the 8-byte words of the witnesses of a run on the schedule of the
+claim's length from `z_0` to `z_n`, nor the bits of the 8-byte words of `a ++ b` for a collision of
+a fixed sponge as in `two_slot_ideal_sponge_collision`.
 
 What differs from `two_slot_recursion_transfer`. The final verifier checks no tail certificate
 and no lattice witness. It checks the circuits of the uncertified steps on assignments in the

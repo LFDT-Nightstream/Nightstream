@@ -9,7 +9,7 @@ import ProtogaLattice.Proofs.Security.Oracle.Warm
 
 Decision record: `paper/decisions/DR-041-refresh-certificate.md`, section 7 (variant R) and
 "Security argument". `ideal_knowledgeSound_trace` bounds the permutations on which the extractor
-of the ideal scheme returns neither a valid run nor a collision of a fixed sponge. For the
+of the ideal scheme returns neither a run on the schedule nor a collision of a fixed sponge. For the
 honest prover as a function, run by a computation that also recomputes the commitment to the
 fresh words of every certificate it makes, the extractor returns the honest run itself on all
 but that share: the words it reads under a certificate's fresh root are the honest codewords,
@@ -242,12 +242,12 @@ variable [DecidableEq K] {H : TwoSlot.Prover X.shape}
 /-- **Off both kinds' bad events the extractor returns the honest run.** Take the hypotheses of
 `extractionWith_honest` on a permutation `σ` with a certifier that is correct on `σ`, trees
 whose tags are among `roots` with a leaf for every symbol, and a step radius below a distance
-of the base code. Let the adversary return the honest claim of a valid run of `n ≥ 1` steps
-with `n < q`, let its trace hold the calls of recomputing the fresh commitment of every state
-and kind of the run's trail, let the ideal final verifier accept, and let no kind's uncertified
-step instances at the end repeat a public input. If neither kind has the bad event of its
-checked certificates with one adversary, the extractor on the trace of the adversary followed by
-the verifier's calls returns the run's witnesses. -/
+of the base code. Let the adversary return the honest claim of a run on the schedule of `n ≥ 1`
+steps with `n < q`, let its trace hold the calls of recomputing the fresh commitment of every state
+and kind of the run's trail, let the ideal final verifier accept, and let no kind's uncertified step
+instances at the end repeat a public input. If neither kind has the bad event of its checked
+certificates with one adversary, the extractor on the trace of the adversary followed by the
+verifier's calls returns the run's witnesses. -/
 theorem idealExtractionOf_honest {σ : Perm (Block (ZMod q) rt cp)} {G : R.Certifier}
     {D : ∀ k, R.Cert k} (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R σ C₀)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
@@ -327,13 +327,13 @@ open Classical in
 `idealError` share.** Take a certifier and default certificates that are functions of the
 permutation, with the certifier correct on every permutation, and the hypotheses of
 `idealExtractionOf_honest` on every permutation, for an adversary of at most `Q` queries that
-returns the honest claim of a valid run of `n ≥ 1` steps with `n < q`, which the ideal final
-verifier accepts, and a schedule after the run's `n − 1` folds with at most one uncertified
-step instance a kind. With each kind's compiled step sound within `err kind`, the permutations
-on which the extractor, on the trace of the adversary followed by the verifier's calls, returns
-anything but the run's own witnesses are at most `idealError` at `Q + idealCalls rt bound`
-queries times the number of permutations. A collision of a fixed sponge is among the outcomes
-that are counted. -/
+returns the honest claim of a run on the schedule of `n ≥ 1` steps with `n < q`, which the ideal
+final verifier accepts, and a schedule after the run's `n − 1` folds with at most one uncertified
+step instance a kind. With each kind's compiled step sound within `err kind`, the permutations on
+which the extractor, on the trace of the adversary followed by the verifier's calls, returns
+anything but the run's own witnesses are at most `idealError` at `Q + idealCalls rt bound` queries
+times the number of permutations. A collision of a fixed sponge is among the outcomes that are
+counted. -/
 theorem ideal_honest_trace
     {G : (Block (ZMod q) rt cp → Block (ZMod q) rt cp) → R.Certifier}
     {D : (Block (ZMod q) rt cp → Block (ZMod q) rt cp) → ∀ k, R.Cert k} (hb : 2 ≤ X.b)

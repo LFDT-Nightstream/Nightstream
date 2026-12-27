@@ -13,9 +13,9 @@ its fit or if no run is valid. The conventions are those of `tests.Meta.NonVacui
 * `baseLayout`: a layout of the two-slot scheme from a layout of variant R, for the lattice
   prover.
 * `V1RCompleteNonVacuous`: **the reference block fits, and for every number of steps `n < q`
-  there is a valid run of `n` steps whose honest claim the deployed final verifier accepts on
-  Poseidon2**, for every base list, seed, circuits and lane words, at the deployed words and
-  tags (`rWords`, `rCertTags`).
+  there is a run on the schedule of `n` steps whose honest claim the deployed final verifier accepts
+  on Poseidon2**, for every base list, seed, circuits and lane words, at the deployed words and tags
+  (`rWords`, `rCertTags`).
 * `refreshCount_r`: a run of 66 steps has one refresh fold, and one of 65 steps has none.
 * `restCount_r`: the 66th step of a run is its first refresh step, which rests, and a run of
   132 steps has two.
@@ -123,9 +123,9 @@ theorem v1RCompleteNonVacuousAt (params : List ℕ) (seed : List UInt8) (T : V1T
 block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every base list,
 seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n
 < q`, the deployed final verifier of variant R with 9 children accepts on Poseidon2 the claim of the
-honest prover of `V1RComplete` for a valid run of `n` steps, which the statement names with its
-initial state and witnesses, on every choice of lattice layouts. The prover's certificates are
-chosen among those that exist; `tests.V1R.TwoSlotRHonest` states the same for the prover as a
+honest prover of `V1RComplete` for a run on the schedule of `n` steps, which the statement names
+with its initial state and witnesses, on every choice of lattice layouts. The prover's certificates
+are chosen among those that exist; `tests.V1R.TwoSlotRHonest` states the same for the prover as a
 function.
 
 The binder `circuits` is not read: the instance is the same at any two values of it

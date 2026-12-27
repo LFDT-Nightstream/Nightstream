@@ -41,12 +41,12 @@ forward and backward queries, the ideal final verifier accepts a claim for which
 `idealExtractionOf` is not `IdealValid` on at most an `idealError` share of the permutations, at
 `Q + idealCalls rt bound` queries and any number of steps. The verifier's own calls are in the
 error. The error has each kind's step error once and the tree escapes, and no factor in the
-number of certificates or steps. A valid extraction is the witnesses of a valid run from `z_0`
-to `z_n`, or a collision of a fixed sponge on two different lists of elements: of the state
-sponge or a lattice accumulator's digest sponge between inputs in range, or of the pending, a
-kind's accumulator or the export sponge. The extractor is a function of the trace of the
-adversary followed by the final verifier's calls, and of the claim. No claim bounds its running
-time (`OpenCost.two_slot_ideal_extractor`) or the share on which it returns a collision
+number of certificates or steps. A valid extraction is the witnesses of a run on the schedule from
+`z_0` to `z_n`, or a collision of a fixed sponge on two different lists of elements: of the state
+sponge or a lattice accumulator's digest sponge between inputs in range, or of the pending, a kind's
+accumulator or the export sponge. The extractor is a function of the trace of the adversary followed
+by the final verifier's calls, and of the claim. No claim bounds its running time
+(`OpenCost.two_slot_ideal_extractor`) or the share on which it returns a collision
 (`OpenSecurity.two_slot_ideal_sponge_collision`).
 
 The hypothesis `sound` does not ask that the refresh circuit checks no certificate, so the
@@ -92,10 +92,10 @@ open Classical in
 hypotheses and an adversary for which the ideal final verifier accepts and `idealExtractionOf`
 returns a collision of a fixed sponge (`IsCollision`) on at most an `ε` share of the
 permutations. Then the ideal final verifier accepts a claim for which `idealExtractionOf` is not
-the witnesses of a valid run from `z_0` to `z_n` on at most an `idealError + ε` share of the
-permutations. The hypothesis is on this adversary followed by this extractor. No theorem derives
-it from `OpenSecurity.two_slot_ideal_sponge_collision`, which is about a machine with a random
-tape on a sampled seed and no permutation, and no claim bounds the extractor's running time. -/
+the witnesses of a run on the schedule from `z_0` to `z_n` on at most an `idealError + ε` share of
+the permutations. The hypothesis is on this adversary followed by this extractor. No theorem derives
+it from `OpenSecurity.two_slot_ideal_sponge_collision`, which is about a machine with a random tape
+on a sampled seed and no permutation, and no claim bounds the extractor's running time. -/
 theorem variant_r_ideal_history_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
     [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
     [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)
@@ -181,8 +181,8 @@ the lattice with, in place of its step circuits, both step circuits of variant R
 their layouts when a refresh circuit's statement is certified on `O`, compiled steps on the
 kinds' systems whose codes extend one base code `C₀`, trees of at least `2^ν` leaves,
 certificates of `cap + 1` step instances, and each kind's system of degree at most its compiled
-step's. For every valid run of fewer than `q` steps, `IdealAccepts` holds on `O` of the honest
-prover's claim with its certificates, at every bound that is at least each kind's number of
+step's. For every run on the schedule of fewer than `q` steps, `IdealAccepts` holds on `O` of the
+honest prover's claim with its certificates, at every bound that is at least each kind's number of
 refresh folds among the run's `n − 1` folds (`refreshCount`).
 
 The function `O` is free in the statement and `hlay` restricts it. The ideal circuits, which run
@@ -252,8 +252,8 @@ theorem variant_r_ideal_complete_application {q r N M κ ℓ₀ ℓ₁ ℓz s �
 Poseidon2, the function `Duplex.poseidonZ q` on the sponge's states, which is a permutation at
 v1's `q`. It takes the hypotheses of `variant_r_ideal_complete` with the step circuits complete
 when a refresh circuit's statement is certified on Poseidon2, for a sponge of rate 12 and
-capacity 4. For every valid run of fewer than `q` steps, `RAccepts` holds on Poseidon2 of the
-honest prover's claim.
+capacity 4. For every run on the schedule of fewer than `q` steps, `RAccepts` holds on Poseidon2 of
+the honest prover's claim.
 
 By its type the final proof holds no exported certificate and at most one tail certificate a
 kind. `RAccepts` asks that each kind's pending list is within the cap (`Final.Short`), and
@@ -292,7 +292,7 @@ Poseidon2 for the honest prover as a function. It takes the hypotheses of `varia
 with three changes. The step circuits are complete for layouts that are given certificates that
 the compiled verifier accepts on Poseidon2 (`StepCompleteWith`). The compiled verifier accepts
 each default certificate of `D` on Poseidon2. The round nodes `0, …, roundDegree` of each kind's
-step are distinct in `K`. For every valid run of fewer than `q` steps, `RAccepts` holds on
+step are distinct in `K`. For every run on the schedule of fewer than `q` steps, `RAccepts` holds on
 Poseidon2 of the claim with the final proof `proveWith` of the certifier `honestCertifier`.
 
 Every part of that proof is a function of the run, the lattice prover's layouts `lat`, the
@@ -361,8 +361,8 @@ accepts the honest prover as a function, with its certificates. It takes the hyp
 `variant_r_complete_explicit` on any function `O` on the sponge's states, with a predicate
 `Good` on certificates in place of the compiled verifier's acceptance: the step circuits are
 complete for layouts that are given certificates that meet `Good`, and the defaults `D` and
-every certificate that the compiled verifier accepts on `O` meet it. For every valid run of
-fewer than `q` steps, `IdealAccepts` holds on `O` of the claim with the final proof
+every certificate that the compiled verifier accepts on `O` meet it. For every run on the schedule
+of fewer than `q` steps, `IdealAccepts` holds on `O` of the claim with the final proof
 `proveIdealWith` of the certifier `honestCertifier`, at every bound that is at least each kind's
 number of refresh folds among the run's `n − 1` folds (`refreshCount`).
 
@@ -436,15 +436,14 @@ tag, cost two more starting accumulators and certificates, so a run of 66 steps 
 10 the honest claim of a run of 66 steps is the
 output of an adversary of at most 6,644,395,846,137 queries that the ideal final verifier
 accepts on every permutation (`V1RIdealHonest`, `V1RIdealHonestExtracts`, `V1RIdealHonestTen`,
-`V1RIdealHonestExtractsTen`). That run is the only valid run of 66 steps from its initial state,
-so for this adversary a valid outcome of the extractor is that run's own witnesses or a
-collision of a fixed sponge, and the outcome is one of the two on all but a share below `2^-54`
-of the permutations (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`). The collision is not excluded
-for this adversary. For a second adversary with the same claim, which also recomputes each fresh
-commitment of the prover's certificates and makes at most 6,681,329,932,689 queries, the
-extractor returns that run's own witnesses, with no collision branch, on all but a share below
-`2^-54` of the permutations (`VariantR.ideal_honest_explicit`, `V1RIdealHonestExact`,
-`V1RIdealHonestExactTen`).
+`V1RIdealHonestExtractsTen`). That run is the only run on the schedule of 66 steps from its initial
+state, so for this adversary a valid outcome of the extractor is that run's own witnesses or a
+collision of a fixed sponge, and the outcome is one of the two on all but a share below `2^-54` of
+the permutations (`V1RIdealHonestRun`, `V1RIdealHonestRunTen`). The collision is not excluded for
+this adversary. For a second adversary with the same claim, which also recomputes each fresh
+commitment of the prover's certificates and makes at most 6,681,329,932,689 queries, the extractor
+returns that run's own witnesses, with no collision branch, on all but a share below `2^-54` of the
+permutations (`VariantR.ideal_honest_explicit`, `V1RIdealHonestExact`, `V1RIdealHonestExactTen`).
 
 From below, a computation that returns the commitments to `k` words of `n` rows on every
 function, with forward queries only, makes every call of every row's hash and one call for every

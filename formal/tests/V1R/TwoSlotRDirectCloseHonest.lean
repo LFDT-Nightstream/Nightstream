@@ -30,7 +30,7 @@ is such a claim.
 * `V1RDirectCloseSetupHonest`, `V1RDirectCloseSetupHonestTen`: the same at the deployed
   instance, with 9 and 10 children.
 * `V1RDirectCloseSetupNonVacuous`, `V1RDirectCloseSetupNonVacuousTen`: **the register is
-  cleared**: for every `1 ≤ n ≤ 65` a valid run of `n` steps of the reference block has a
+  cleared**: for every `1 ≤ n ≤ 65` a run on the schedule of `n` steps of the reference block has a
   claim that the clear final verifier accepts, a main message that clears the batch at each
   draw, and probability 1 of acceptance, at every shape with at least `n − 1` places.
 -/
@@ -294,7 +294,7 @@ def RegisterAcceptsRun
 /-- **The game accepts the honest prover of a run before its first refresh, on Poseidon2**: at
 any number of children whose honest bound fits its digits, on the span layouts after the
 refresh circuit's `rows` rows and `fin` columns, for every block that fits there with its
-spans, every valid run of `1 ≤ n` steps and every shape with at least `n − 1` places. -/
+spans, every run on the schedule of `1 ≤ n` steps and every shape with at least `n − 1` places. -/
 theorem rRegisterSetup_honest (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
     {rows fin : ℕ}
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
@@ -419,10 +419,10 @@ theorem v1RDirectCloseSetupHonestAt (params : List ℕ) (seed : List UInt8) (T :
 /-- **The game on the constructed setup accepts the honest prover of a run before its first
 refresh, with 9 children, on Poseidon2.** The step circuits are the deployed ones of
 `V1RDirectCloseComplete`. Take any base list and seed, at the deployed words and tags, a block
-that fits with its spans from row 1,374,051 and column 1,445,848, a valid run of `n ≥ 1` steps
-and a shape of the register with at least `n − 1` places a kind: `oneStepShape` for one step,
-`sevenStepShape` up to 7 steps, `beforeRefreshShape` and `bothKindsShape` up to 65 steps. For
-the claim with the final proof `rProveDirectAt` of the run (`RegisterAcceptsRun`):
+that fits with its spans from row 1,374,051 and column 1,445,848, a run on the schedule of `n ≥ 1`
+steps and a shape of the register with at least `n − 1` places a kind: `oneStepShape` for one step,
+`sevenStepShape` up to 7 steps, `beforeRefreshShape` and `bothKindsShape` up to 65 steps. For the
+claim with the final proof `rProveDirectAt` of the run (`RegisterAcceptsRun`):
 
 * the clear final verifier `DirectCloseAccepts` accepts it on Poseidon2;
 * at each draw the prover has a main message that clears the batch at every batching
@@ -509,7 +509,7 @@ theorem v1RDirectCloseSetupNonVacuousAt (params : List ℕ) (seed : List UInt8)
 /-- **The register of the constructed setup is cleared, and the game's verifier accepts**:
 `V1RDirectCloseSetupHonest` is not empty. The reference block fits on its `field` spans, and
 for every base list, seed, circuits and lane words, at the deployed words and tags, and every
-`1 ≤ n ≤ 65`, there are an initial state and witnesses of a valid run of `n` steps of the
+`1 ≤ n ≤ 65`, there are an initial state and witnesses of a run on the schedule of `n` steps of the
 reference application `chainApp` such that, on every choice of lattice layouts and at every
 shape with at least `n − 1` places a kind, the clear final verifier accepts the honest claim on
 Poseidon2, the honest main message clears the batch at each draw, and the game accepts with

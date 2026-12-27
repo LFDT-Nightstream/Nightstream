@@ -131,10 +131,10 @@ at most `n ≤ 2^64` forward and backward queries to `σ` and every bound of at 
 exported certificates a kind:
 
 * the permutations `σ` on which the verifier accepts the adversary's claim and the extractor,
-  on the trace of the adversary and the verifier, returns neither the witnesses of a valid run
-  of the claim's length from the claim's first state to its last nor a collision of a fixed
-  Poseidon2 sponge on two different lists of elements are at most an `rDirectError` share, at
-  134 positions and the adversary's and the verifier's queries;
+  on the trace of the adversary and the verifier, returns neither the witnesses of a run on the
+  schedule of the claim's length from the claim's first state to its last nor a collision of a fixed
+  Poseidon2 sponge on two different lists of elements are at most an `rDirectError` share, at 134
+  positions and the adversary's and the verifier's queries;
 * that share is below `2^-54`, and at `2^64` queries of the adversary the bound is above
   `2^-55` at every export bound. At 133 positions the bound at `2^49` exported certificates a
   kind is above `2^-54` (`rDirectError_values`): 134 is the least number of positions for which
@@ -142,7 +142,7 @@ exported certificates a kind:
   is shown;
 * for every `ε` that bounds the share on which the verifier accepts and the extractor returns
   such a collision, the share on which the verifier accepts and the extractor does not return
-  the witnesses of a valid run is at most `rDirectError + ε`.
+  the witnesses of a run on the schedule is at most `rDirectError + ε`.
 
 The bound has each kind's step error once, the four tree terms and each kind's spot-check term
 `N · rSpotRate 134` once, and no factor in the number of steps or certificates; the verifier's
@@ -208,11 +208,11 @@ theorem v1RDirectCloseIdealCompleteTenAt (params : List ℕ) (seed : List UInt8)
 function, on every function on the sponge's states**, so on every permutation. The instance is
 that of `V1RDirectCloseSoundTen`. Take any base list and seed, at the deployed words and tags
 (`rWords`, `rCertTags`), and a block that fits the ideal circuits with its spans from row
-332,901 and column 350,616. For every valid run of fewer than `q` steps and every function `O`,
-the ideal direct close accepts on `O` the claim with the final proof `rProveDirectIdealAt` of
-the run and the certificates `rDirectExportsAt`, at every bound that is at least each kind's
-number of refresh folds among the run's `n − 1` folds, and the prover hands exactly that many
-certificates a kind.
+332,901 and column 350,616. For every run on the schedule of fewer than `q` steps and every function
+`O`, the ideal direct close accepts on `O` the claim with the final proof `rProveDirectIdealAt` of
+the run and the certificates `rDirectExportsAt`, at every bound that is at least each kind's number
+of refresh folds among the run's `n − 1` folds, and the prover hands exactly that many certificates
+a kind.
 
 `rProveDirectIdealAt` picks nothing among what exists: each certificate is the output of
 `CompiledStep.prove` on `O`, each assignment is the one the step circuit's layout writes, and
@@ -256,9 +256,9 @@ theorem v1RDirectCloseCompleteTenAt (params : List ℕ) (seed : List UInt8) (T :
 Poseidon2, for the honest prover as a function.** The step circuits are the deployed ones of
 `V1RCompleteExplicitTen`, whose refresh circuit verifies its certificate. Take any base list and
 seed, at the deployed words and tags (`rWords`, `rCertTags`), and a block that fits with its
-spans from row 1,392,643 and column 1,465,654. For every valid run of fewer than `q` steps, the
-clear final verifier of the direct close `DirectCloseAccepts` accepts on Poseidon2 the claim
-with the final proof `rProveDirectAt` of the run.
+spans from row 1,392,643 and column 1,465,654. For every run on the schedule of fewer than `q`
+steps, the clear final verifier of the direct close `DirectCloseAccepts` accepts on Poseidon2 the
+claim with the final proof `rProveDirectAt` of the run.
 
 `rProveDirectAt` picks nothing among what exists: each certificate is the output of
 `CompiledStep.prove`, the refresh circuit's certificate columns are those of the certificate of
@@ -315,8 +315,8 @@ theorem v1RDirectCloseIdealNonVacuousTenAt (params : List ℕ) (seed : List UInt
 empty.** The reference block fits the ideal circuits on its `field` spans from row 332,901 and
 column 350,616. For every base list, seed, circuits and lane words, at the deployed words and
 tags (`rWords`, `rCertTags`), every function `O` on the sponge's states, so every permutation,
-and every `n ≤ 65 · 2^49`, there are an initial state and witnesses of a valid run of `n` steps
-such that, for every choice of lattice layouts,
+and every `n ≤ 65 · 2^49`, there are an initial state and witnesses of a run on the schedule of `n`
+steps such that, for every choice of lattice layouts,
 
 * the ideal direct close of variant R with 10 children accepts on `O`, at the bound of `2^49`
   exported certificates a kind, the claim with the final proof `rProveDirectIdealAt` of the run
@@ -365,11 +365,11 @@ theorem v1RDirectCloseNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T
 /-- **The hypotheses of `V1RDirectCloseCompleteTen` hold together and its conclusion is not
 empty.** The reference block fits on its `field` spans from row 1,392,643 and column 1,465,654,
 and for every base list, seed, circuits and lane words, at the deployed words and tags
-(`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a valid
-run of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of lattice
-layouts, the clear direct close of deployed variant R with 10 children accepts on Poseidon2.
-The run is of the reference application `chainApp`, from the zero state. A run of 66 steps has
-one refresh fold (`refreshCount_r`).
+(`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a run on
+the schedule of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of
+lattice layouts, the clear direct close of deployed variant R with 10 children accepts on Poseidon2.
+The run is of the reference application `chainApp`, from the zero state. A run of 66 steps has one
+refresh fold (`refreshCount_r`).
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/

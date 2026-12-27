@@ -61,8 +61,8 @@ The first part is generic in the certificates.
   an old accumulator with the kind's accumulator digest; and the accumulator that the decider
   reads is the tail certificate's new one, or an opening of the kind's accumulator digest.
 * `IdealWalk`, `IdealExtraction`, `IdealExtraction.Valid`: where the extractor is, and its
-  result: the witnesses of a valid run, or two different inputs with one hash, for the state
-  hash or one of the three digests.
+  result: the witnesses of a run on the schedule, or two different inputs with one hash, for the
+  state hash or one of the three digests.
 * `IdealScheme.back`, `IdealScheme.walk`, `IdealScheme.start`, `IdealScheme.extraction`: **the
   extractor**, from the last step down. It reads the witness of step `i` from the pending
   queue of that step's kind. A refresh step's witness exports a statement; the last unread

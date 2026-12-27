@@ -81,8 +81,8 @@ event is at most `ε`: the output of `A` decodes by `claim seed` to a claim of a
 steps that the clear direct close of the seed's instance accepts on Poseidon2, and the output
 of `E` is neither
 
-* the 8-byte code of the witnesses of a valid run of the claim's length from its first state to
-  its last, nor
+* the 8-byte code of the witnesses of a run on the schedule of the claim's length from its first
+  state to its last, nor
 * the 8-byte code of two lists of equal length that collide under the seed's sponge and that
   the scheme absorbs: two inputs of the state hash, of the lattice digest, of the pending
   digest, of a kind's accumulator digest, or of the export digest.

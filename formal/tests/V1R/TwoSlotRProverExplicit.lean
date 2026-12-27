@@ -431,8 +431,8 @@ noncomputable def rProveIdealAt (O : Block (ZMod Q) 12 4 → Block (ZMod Q) 12 4
 
 /-- **The deployed final verifier on Poseidon2 accepts `rProveAt`**, at any number of children
 whose honest bound fits its digits, on the span layouts after the refresh circuit's `rows` rows
-and `fin` columns, for every block that fits there with its spans and every valid run of fewer
-than `q` steps. -/
+and `fin` columns, for every block that fits there with its spans and every run on the schedule of
+fewer than `q` steps. -/
 theorem rCompleteExplicit_at (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
     {rows fin : ℕ}
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
@@ -475,8 +475,8 @@ theorem rCompleteExplicit_at (fitsK : limit children Params.TwoSlot.cap ≤ digi
 /-- **The ideal final verifier accepts `rProveIdealAt` on every function `O`**, at any number of
 children whose honest bound fits its digits, on the span layouts after the ideal refresh
 circuit's `rows` rows and `fin` columns, for every block that fits there with its spans, every
-valid run of fewer than `q` steps and every bound that is at least each kind's number of refresh
-folds. -/
+run on the schedule of fewer than `q` steps and every bound that is at least each kind's number of
+refresh folds. -/
 theorem rIdealCompleteExplicit_at
     (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children) {rows fin : ℕ}
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
@@ -577,8 +577,8 @@ theorem v1RCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
 /-- **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as a
 function.** The instance is that of `V1RComplete`. Take any base list and seed, at the deployed
 words and tags (`rWords`, `rCertTags`), and a block that fits with its spans from row 1,374,051 and
-column 1,445,848. For every valid run of fewer than `q` steps, the deployed final verifier on
-Poseidon2 accepts the claim with the final proof `rProve` of the run.
+column 1,445,848. For every run on the schedule of fewer than `q` steps, the deployed final verifier
+on Poseidon2 accepts the claim with the final proof `rProve` of the run.
 
 `rProve` picks no certificate and no witness column among those that exist: each certificate is
 the output of `CompiledStep.prove`, whose round messages are interpolated at the nodes
@@ -627,9 +627,9 @@ theorem v1RIdealCompleteExplicitAt (params : List ℕ) (seed : List UInt8) (T : 
 on every function on the sponge's states**, so on every permutation. The instance is that of
 `V1RIdealComplete`. Take any base list and seed, at the deployed words and tags (`rWords`,
 `rCertTags`), and a block that fits the ideal circuits with its spans from row 314,309 and column
-330,810. For every valid run of fewer than `q` steps and every function `O`, the ideal final
-verifier accepts on `O` the claim with the final proof `rProveIdeal` of the run, at every bound that
-is at least each kind's number of refresh folds among the run's `n − 1` folds.
+330,810. For every run on the schedule of fewer than `q` steps and every function `O`, the ideal
+final verifier accepts on `O` the claim with the final proof `rProveIdeal` of the run, at every
+bound that is at least each kind's number of refresh folds among the run's `n − 1` folds.
 
 `rProveIdeal` picks no certificate and no opening among those that exist: each certificate is
 the output of `CompiledStep.prove` on `O`, and a refresh circuit's opening columns hold what the

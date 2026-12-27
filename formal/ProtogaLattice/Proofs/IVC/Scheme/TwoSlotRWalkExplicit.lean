@@ -254,8 +254,8 @@ given certificates write (`StepReadsWith`). Let `ext` recover, for accumulator w
 the honest certificate of every state on the run's trail and kind whose certificate the final
 verifier checks (`Recovers`); let the decider's witnesses of the final proof be in `Rel`; and
 let no kind's uncertified step instances at the end repeat a public input. Then the extractor
-of the ideal scheme with `ext`, on the honest prover's claim of a valid run of `n ≥ 1` steps
-with `n < q`, returns the run's witnesses: no check of its walk fails, so it returns no two
+of the ideal scheme with `ext`, on the honest prover's claim of a run on the schedule of `n ≥ 1`
+steps with `n < q`, returns the run's witnesses: no check of its walk fails, so it returns no two
 inputs of a hash. -/
 theorem extractionWith_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness)
     (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q)

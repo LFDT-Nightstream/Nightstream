@@ -332,7 +332,7 @@ def AccAcceptsRun
 /-- **The game past the first refresh accepts the honest prover of a run, on Poseidon2**: at
 any number of children whose honest bound fits its digits, on the span layouts after the
 refresh circuit's `rows` rows and `fin` columns, for every block that fits there with its
-spans, every valid run of `1 ≤ n < q` steps and every shape that hosts an accumulator: the
+spans, every run on the schedule of `1 ≤ n < q` steps and every shape that hosts an accumulator: the
 shape of the light kind's accumulator alone for `n ≤ 4290`, and the shape of both for every
 `n`. -/
 theorem rAccSetup_honest (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
@@ -485,10 +485,10 @@ theorem v1RDirectCloseAccSetupNonVacuousAt (params : List ℕ) (seed : List UInt
 /-- **The game on the constructed setup past the first refresh accepts the honest prover of a
 run, with 9 children, on Poseidon2.** The step circuits are the deployed ones of
 `V1RDirectCloseComplete`. Take any base list and seed, at the deployed words and tags, a block
-that fits with its spans from row 1,374,051 and column 1,445,848, a valid run of `1 ≤ n < q`
-steps and a shape of the register that hosts an accumulator: `oneAccumulatorShape` for
-`n ≤ 4290`, `bothAccumulatorsShape` for every `n`. For the claim with the final proof
-`rProveDirectAt` of the run (`AccAcceptsRun`):
+that fits with its spans from row 1,374,051 and column 1,445,848, a run on the schedule of `1 ≤ n <
+q` steps and a shape of the register that hosts an accumulator: `oneAccumulatorShape` for `n ≤
+4290`, `bothAccumulatorsShape` for every `n`. For the claim with the final proof `rProveDirectAt` of
+the run (`AccAcceptsRun`):
 
 * the clear final verifier `DirectCloseAccepts` accepts it on Poseidon2;
 * the game of `rAccSetup` accepts with probability 1 a transcript whose clear claim is the
@@ -511,13 +511,13 @@ theorem v1RDirectCloseAccSetupHonest : V1RDirectCloseAccSetupHonest := fun _ _ =
 /-- **The register past the first refresh is cleared, and the game's verifier accepts**:
 `V1RDirectCloseAccSetupHonest` is not empty. The reference block fits on its `field` spans,
 and for every base list, seed, circuits and lane words, at the deployed words and tags, and
-every `1 ≤ n < q`, there are an initial state and witnesses of a valid run of `n` steps of the
-reference application `chainApp` such that, on every choice of lattice layouts and at every
+every `1 ≤ n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps of
+the reference application `chainApp` such that, on every choice of lattice layouts and at every
 shape that hosts the run's accumulators, the clear final verifier accepts the honest claim on
 Poseidon2 and the game accepts with probability 1. From 66 steps the final proof holds an
-accumulator of the light kind and from 4,291 steps one of the refresh kind, so the closing
-lane's openings and the linear claims on the accumulators' tables are exercised. So the bound
-of `V1RDirectCloseAccSetup` is on a verifier that accepts. -/
+accumulator of the light kind and from 4,291 steps one of the refresh kind, so the closing lane's
+openings and the linear claims on the accumulators' tables are exercised. So the bound of
+`V1RDirectCloseAccSetup` is on a verifier that accepts. -/
 def V1RDirectCloseAccSetupNonVacuous : Prop :=
   AtDeployed V1RDirectCloseAccSetupNonVacuousAt
 

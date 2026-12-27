@@ -143,7 +143,7 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 
 /-- DR-045, section 12: the honest final proof of any run is one that the register past the
 first refresh reads. Under the hypotheses of `directCompleteWith_of_correct`, with step codes
-that are the base code extended, the final proof `proveDirectWith` of a valid run of
+that are the base code extended, the final proof `proveDirectWith` of a run on the schedule of
 `1 ≤ n < q` steps has at most `cap` pending steps a kind, each accumulator's root the
 commitment on `O` to the codeword of its opening's message, no accumulator of the refresh kind
 when `n ≤ (cap + 1) * (cap + 2)`, and every step as its slot reads it. It has an accumulator

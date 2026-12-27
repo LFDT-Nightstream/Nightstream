@@ -126,11 +126,11 @@ reads no tail certificate, no accumulated word and no lattice witness.
 
 Against an adversary of at most `Q` permutation queries, the number of permutations on which
 the ideal direct close accepts the adversary's claim and the extractor, on the trace of the
-adversary followed by the verifier's calls, returns neither the witnesses of a valid run from
-`z_0` to `z_n` nor a collision of a fixed sponge on two different lists of elements
-(`IdealValid`), is at most `directError` at `Q + directCalls rt bound` queries times the number
-of permutations. `directError` has each kind's step error once with its tree escapes and each
-kind's spot-check error once, and no factor in the number of certificates or steps.
+adversary followed by the verifier's calls, returns neither the witnesses of a run on the schedule
+from `z_0` to `z_n` nor a collision of a fixed sponge on two different lists of elements
+(`IdealValid`), is at most `directError` at `Q + directCalls rt bound` queries times the number of
+permutations. `directError` has each kind's step error once with its tree escapes and each kind's
+spot-check error once, and no factor in the number of certificates or steps.
 
 Hypotheses, each with what discharges it.
 * `sound`, `ranged`, `hsys`, `hcap`, `hq`, `hstep`, `hfl`, `hfn`, `hal`, `han`, `hfr`, `had`,
@@ -189,8 +189,8 @@ ideal direct close has a valid history.** Take the hypotheses of
 `directClose_knowledgeSound_trace`, and let `ε` bound the share of the permutations on which
 the ideal direct close accepts the adversary's claim and the extractor returns a collision of a
 fixed sponge (`IsCollision`). Then the share on which the verifier accepts and the extractor
-does not return the witnesses of a valid run from `z_0` to `z_n` is at most `directError` at
-`Q + directCalls rt bound` queries plus `ε`.
+does not return the witnesses of a run on the schedule from `z_0` to `z_n` is at most `directError`
+at `Q + directCalls rt bound` queries plus `ε`.
 
 `hcol` is a hypothesis on the adversary and the fixed sponges, not proved here: it is collision
 resistance of the state, digest, pending, accumulator and export sponges on the inputs the
@@ -326,8 +326,8 @@ theorem honest_directAccepts (hsys : X.Compiles R.steps)
 /-- **The clear final verifier of the direct close accepts `proveDirectWith`**, for a correct
 certifier and a lattice prover with complete folds: let both step circuits be complete for
 layouts that are given certificates that meet `Good`, which the defaults `D` and every
-certificate that the compiled verifier accepts on `O` meet. For every valid run of fewer than
-`q` steps the clear final verifier accepts on `O` the claim with the final proof
+certificate that the compiled verifier accepts on `O` meet. For every run on the schedule of fewer
+than `q` steps the clear final verifier accepts on `O` the claim with the final proof
 `proveDirectWith`. -/
 theorem directCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hG : G.Correct R O C₀)
@@ -385,7 +385,7 @@ theorem directIdealCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R
     exact hbound kind
 
 /-- **`directExportsWith` holds one certificate for each refresh fold**, under the hypotheses
-of `directCompleteWith_of_correct`: after a valid run of `n ≥ 1` steps with `n < q`, each
+of `directCompleteWith_of_correct`: after a run on the schedule of `n ≥ 1` steps with `n < q`, each
 kind's certificates are as many as the refresh folds of that kind among the run's `n − 1`
 folds. -/
 theorem directExportsWith_length (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
@@ -402,11 +402,11 @@ theorem directExportsWith_length (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
   (R.proveWith_honest hb hsys hG hwidth hlay hgood hD correct ω ωs valid short).1.count kind
 
 /-- **Completeness of the clear direct close of variant R for the honest prover as a
-function.** Under the hypotheses of `r_complete_explicit`, for every valid run of fewer than
-`q` steps, the clear final verifier of the direct close accepts on `O` the claim with the final
-proof `proveDirectWith` of the certifier `honestCertifier`. Every part of that proof is a
-function of the run, the layouts, `D` and `O`: the assignments are those the step circuits'
-layouts write, and each spot opening is `CompiledStep.spotOpen` of the accumulator's witness. -/
+function.** Under the hypotheses of `r_complete_explicit`, for every run on the schedule of fewer
+than `q` steps, the clear final verifier of the direct close accepts on `O` the claim with the final
+proof `proveDirectWith` of the certifier `honestCertifier`. Every part of that proof is a function
+of the run, the layouts, `D` and `O`: the assignments are those the step circuits' layouts write,
+and each spot opening is `CompiledStep.spotOpen` of the accumulator's witness. -/
 theorem directClose_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M)
     (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
     (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)
@@ -505,8 +505,8 @@ theorem directClose_ideal_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (
     (folds_correct X hq h5 hM hb Ch hC hT hcap fits lat) z0 ωs valid short bound hbound
 
 /-- **`directExportsWith` of the honest certifier holds one certificate for each refresh
-fold**: under the hypotheses of `directClose_ideal_complete_explicit`, after a valid run of
-`n ≥ 1` steps with `n < q`, each kind's certificates are as many as the refresh folds of that
+fold**: under the hypotheses of `directClose_ideal_complete_explicit`, after a run on the schedule
+of `n ≥ 1` steps with `n < q`, each kind's certificates are as many as the refresh folds of that
 kind among the run's `n − 1` folds. -/
 theorem directClose_exports_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M)
     (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))

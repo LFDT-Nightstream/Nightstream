@@ -334,12 +334,12 @@ noncomputable def idealLayoutWith (C : ∀ k, 𝐑.Cert k) (kind : CircuitKind) 
 circuits, is accepted by the ideal final verifier on every function `O` on the sponge's
 states.** Take the hypotheses of `idealScheme_complete`, with the lane layouts encoding the
 assignments of the layouts `idealLayoutWith`, and round nodes `0, …, roundDegree` that are
-distinct in the tower. For every valid run of fewer than `q` steps, every `O` and any default
-certificates `D`, the ideal final verifier accepts on `O` the claim with the final proof
-`proveIdealWith` of the certifier `honestCertifier`, at every bound that is at least each
-kind's number of refresh folds. Every certificate is the output of `CompiledStep.prove`, and a
-refresh circuit's opening is what the certificate of its fold opens (`certOpening`). Nothing is
-chosen among the objects that exist. -/
+distinct in the tower. For every run on the schedule of fewer than `q` steps, every `O` and any
+default certificates `D`, the ideal final verifier accepts on `O` the claim with the final proof
+`proveIdealWith` of the certifier `honestCertifier`, at every bound that is at least each kind's
+number of refresh folds. Every certificate is the output of `CompiledStep.prove`, and a refresh
+circuit's opening is what the certificate of its fold opens (`certOpening`). Nothing is chosen among
+the objects that exist. -/
 theorem idealScheme_complete_explicit (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z)
     (hR : ∀ kind, 4 + 4 + (rRows (G kind) 𝐓 (𝐈 kind)).length + (kindBlock X kind).rows.length ≤
       2 ^ (ℓ₀ + ℓ₁))

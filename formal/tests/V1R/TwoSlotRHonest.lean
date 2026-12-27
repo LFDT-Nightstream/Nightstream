@@ -25,18 +25,18 @@ from the library.
   its refresh circuit and that the reference block fits after it. The claims with 10 children
   are in `tests.V1R.TwoSlotRExplicitTen`.
 * `V1RIdealExplicitNonVacuous`: for every `n ≤ 65 · 2^49` and every function `O` there is a
-  valid run of `n` steps whose claim with `rProveIdeal` the ideal final verifier accepts on
-  `O`, with as many exported certificates as refresh folds.
-* `V1RCompleteExplicitNonVacuous`: for every `n < q` there is a valid run of `n` steps whose
-  claim with `rProve` the deployed final verifier accepts on Poseidon2.
+  run on the schedule of `n` steps whose claim with `rProveIdeal` the ideal final verifier accepts
+  on `O`, with as many exported certificates as refresh folds.
+* `V1RCompleteExplicitNonVacuous`: for every `n < q` there is a run on the schedule of `n` steps
+  whose claim with `rProve` the deployed final verifier accepts on Poseidon2.
 * `V1RIdealHonest`: **an adversary of `V1RIdealSound` within its query bound whose claim is
   accepted on every permutation**: the honest claim of a run of 66 steps with one exported
   certificate.
 * `V1RIdealHonestExtracts`: `V1RIdealSound` at that adversary: acceptance on every permutation
   and a valid outcome of the extractor on all but a `2^-54` share.
-* `scheduledRun_unique`, `rIdealHonestRun_at`, `V1RIdealHonestRun`: **the run is the only valid run
-  of 66 steps from its first state, so the extractor's outcome is the honest run itself or a
-  collision of a fixed sponge** on all but a `2^-54` share.
+* `scheduledRun_unique`, `rIdealHonestRun_at`, `V1RIdealHonestRun`: **the run is the only run on the
+  schedule of 66 steps from its first state, so the extractor's outcome is the honest run itself or
+  a collision of a fixed sponge** on all but a `2^-54` share.
 
 What the call counts are. `rProveCalls` and the bound of `V1RIdealHonest` are those of a
 computation that recomputes a commitment for each challenge and each authentication path. They
@@ -232,12 +232,11 @@ local notation "𝐈" => rIdealSides children params seed circuits chainApp.bloc
 local notation "𝐌" => rSideGadgets children params seed circuits chainApp.block T
 
 include fitsK hcol in
-/-- For every function `O` and every `n ≤ 65 · 2^49` there is a valid run of `n` steps of the
-reference application whose claim with `rProveIdealAt`, on any lattice layouts, the ideal final
-verifier accepts on `O`
-at the bound `2^49`, with as many exported certificates a kind as refresh folds: at any number
-of children whose honest bound fits its digits, when the reference block fits after the ideal
-refresh circuit's `rows` rows and `fin` columns. -/
+/-- For every function `O` and every `n ≤ 65 · 2^49` there is a run on the schedule of `n` steps of
+the reference application whose claim with `rProveIdealAt`, on any lattice layouts, the ideal final
+verifier accepts on `O` at the bound `2^49`, with as many exported certificates a kind as refresh
+folds: at any number of children whose honest bound fits its digits, when the reference block fits
+after the ideal refresh circuit's `rows` rows and `fin` columns. -/
 theorem rIdealExplicitNonVacuous_at
     (hrows : (rRows (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh)).length = rows)
@@ -272,11 +271,10 @@ theorem rIdealExplicitNonVacuous_at
     (rIdealStep_complete_with children hK params seed circuits chainApp.block T hrows hend rest chainApp.block.fields words fits) _ ωs hrun hq hp kind
 
 include fitsK hcol in
-/-- For every `n < q` there is a valid run of `n` steps of the reference application whose claim
-with `rProveAt`, on any lattice layouts, the deployed final verifier accepts on Poseidon2: at
-any number of children
-whose honest bound fits its digits, when the reference block fits after the deployed refresh
-circuit's `rows` rows and `fin` columns. -/
+/-- For every `n < q` there is a run on the schedule of `n` steps of the reference application whose
+claim with `rProveAt`, on any lattice layouts, the deployed final verifier accepts on Poseidon2: at
+any number of children whose honest bound fits its digits, when the reference block fits after the
+deployed refresh circuit's `rows` rows and `fin` columns. -/
 theorem rCompleteExplicitNonVacuous_at
     (hrows : (rRows (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐌 .refresh)).length = rows)
@@ -357,10 +355,10 @@ open Classical in
 /-- **The ideal scheme's soundness at the honest adversary**: for the run of `rIdealHonest_at`
 and every choice of lattice layouts, one computation of at most 6,644,395,846,137 queries
 returns the honest claim of 66 steps on every permutation, the ideal final verifier accepts it
-on every permutation, and on its trace the extractor returns a valid run or a collision of a
-fixed sponge on all but an `rIdealError` share of the permutations, below `2^-54`. At any
-number of children whose honest bound fits its digits, when the reference block fits after the
-ideal refresh circuit's `rows` rows and `fin` columns. -/
+on every permutation, and on its trace the extractor returns a run on the schedule or a collision of
+a fixed sponge on all but an `rIdealError` share of the permutations, below `2^-54`. At any number
+of children whose honest bound fits its digits, when the reference block fits after the ideal
+refresh circuit's `rows` rows and `fin` columns. -/
 theorem rIdealHonestExtracts_at
     (hrows : (rRows (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh)).length = rows)
@@ -424,12 +422,11 @@ theorem scheduledRun_unique {σ ω : Type} (cap : ℕ) (valid : CircuitKind → 
 include fitsK hcol in
 open Classical in
 /-- **The extractor returns the honest run itself, or a collision**: for the run and the
-computation of `rIdealHonestExtracts_at`, the run is the only valid run of 66 steps from its
-first state, so a valid outcome of the extractor is the list of the run's own witnesses or a
+computation of `rIdealHonestExtracts_at`, the run is the only run on the schedule of 66 steps from
+its first state, so a valid outcome of the extractor is the list of the run's own witnesses or a
 collision of a fixed sponge, and the permutations on which it is neither are at most an
-`rIdealError` share, below `2^-54`. At any number of children whose honest bound fits its
-digits, when the reference block fits after the ideal refresh circuit's `rows` rows and `fin`
-columns. -/
+`rIdealError` share, below `2^-54`. At any number of children whose honest bound fits its digits,
+when the reference block fits after the ideal refresh circuit's `rows` rows and `fin` columns. -/
 theorem rIdealHonestRun_at
     (hrows : (rRows (rFolds children hK params seed circuits chainApp.block .refresh)
       (rTags children params seed circuits chainApp.block T) (𝐈 .refresh)).length = rows)
@@ -526,8 +523,8 @@ theorem v1RIdealExplicitNonVacuousAt (params : List ℕ) (seed : List UInt8) (T 
 The reference block fits the ideal circuits on its `field` spans from row 314,309 and column
 330,810. For every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`), every function `O` on the sponge's states, so every permutation, and every
-`n ≤ 65 · 2^49`, there are an initial state and witnesses of a valid run of `n` steps such that, for
-every choice of lattice layouts,
+`n ≤ 65 · 2^49`, there are an initial state and witnesses of a run on the schedule of `n` steps such
+that, for every choice of lattice layouts,
 
 * the ideal final verifier of variant R with 9 children accepts on `O`, at the bound of `2^49`
   exported certificates a kind, the claim with the final proof `rProveIdeal` of the run;
@@ -573,10 +570,10 @@ theorem v1RCompleteExplicitNonVacuousAt (params : List ℕ) (seed : List UInt8) 
 /-- **The hypotheses of `V1RCompleteExplicit` hold together and its conclusion is not empty.** The
 reference block fits on its `field` spans from row 1,374,051 and column 1,445,848, and for every
 base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
-and every `n < q`, there are an initial state and witnesses of a valid run of `n` steps whose claim
-with the final proof `rProve`, on every choice of lattice layouts, the deployed final verifier of
-variant R with 9 children accepts on Poseidon2. The run is of the reference application `chainApp`,
-from the zero state.
+and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps
+whose claim with the final proof `rProve`, on every choice of lattice layouts, the deployed final
+verifier of variant R with 9 children accepts on Poseidon2. The run is of the reference application
+`chainApp`, from the zero state.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/
@@ -621,10 +618,10 @@ theorem v1RIdealHonestAt (params : List ℕ) (seed : List UInt8) (T : V1Tags) :
 
 /-- **An adversary of `V1RIdealSound` within its query bound whose claim the ideal final verifier
 accepts on every permutation.** For every base list, seed, circuits and lane words, at the deployed
-words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a valid run of 66
-steps of the reference application such that, for every choice of lattice layouts, there is a
-computation `A` of the type that `V1RIdealSound` quantifies over, with forward and backward queries
-to the permutation, such that
+words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the
+schedule of 66 steps of the reference application such that, for every choice of lattice layouts,
+there is a computation `A` of the type that `V1RIdealSound` quantifies over, with forward and
+backward queries to the permutation, such that
 
 * `A` makes at most 6,644,395,846,137 queries, which is below `2^43` and so within `2^64`;
 * on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as
@@ -694,19 +691,19 @@ theorem v1RIdealHonestExtractsAt (params : List ℕ) (seed : List UInt8) (T : V1
       rStepFits_chain.1
 
 /-- **`V1RIdealSound` at the honest adversary: on all but a `2^-54` share of the permutations the
-extractor returns a valid run or a collision of a fixed sponge, and the verifier accepts on all of
-them.** For every base list, seed, circuits and lane words, at the deployed words and tags
-(`rWords`, `rCertTags`) there are an initial state and witnesses of a valid run of 66 steps of the
-reference application such that, for every choice of lattice layouts, there is one computation `A`
-of at most 6,644,395,846,137 queries for which
+extractor returns a run on the schedule or a collision of a fixed sponge, and the verifier accepts
+on all of them.** For every base list, seed, circuits and lane words, at the deployed words and tags
+(`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the schedule of 66
+steps of the reference application such that, for every choice of lattice layouts, there is one
+computation `A` of at most 6,644,395,846,137 queries for which
 
 * on every permutation `σ`, `A` returns the claim of the honest prover as a function,
   `rProveIdeal` on `σ`, for that run, as the computation of `V1RIdealHonest` does;
 * on every `σ` the ideal final verifier accepts that claim at the bound of `2^49` exported
   certificates a kind;
 * the permutations on which the extractor of `V1RIdealSound`, on the trace of `A` and the
-  verifier, returns neither the witnesses of a valid run nor a collision of a fixed sponge are
-  at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
+  verifier, returns neither the witnesses of a run on the schedule nor a collision of a fixed sponge
+  are at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`.
 
 The three hold of the same `A`. The statement does not say that the extractor returns the run
 on those permutations. `V1RIdealHonestRun` adds that a valid outcome is the honest run's own
@@ -776,12 +773,12 @@ theorem v1RIdealHonestRunAt (params : List ℕ) (seed : List UInt8) (T : V1Tags)
 /-- **`V1RIdealSound` at the honest adversary: the extractor returns the honest run itself, or a
 collision of a fixed sponge, on all but a `2^-54` share of the permutations.** For every base
 list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`)
-there are an initial state `z0` and the witnesses `ωs` of a valid run of 66 steps of the
+there are an initial state `z0` and the witnesses `ωs` of a run on the schedule of 66 steps of the
 reference application, with nine children, such that
 
-* `ωs` is the only valid run of 66 steps from `z0`: the reference block has one valid witness
-  at each state (`chainApp_witness_unique`), so every list of 66 witnesses that is valid from
-  `z0` is `ωs`, with the same witness, the same state before and the same state after at each
+* `ωs` is the only run on the schedule of 66 steps from `z0`: the reference block has one valid
+  witness at each state (`chainApp_witness_unique`), so every list of 66 witnesses that is valid
+  from `z0` is `ωs`, with the same witness, the same state before and the same state after at each
   step;
 * for every choice of lattice layouts, one computation `A` of at most 6,644,395,846,137 queries
   returns the honest claim of that run on every permutation `σ` and the ideal final verifier

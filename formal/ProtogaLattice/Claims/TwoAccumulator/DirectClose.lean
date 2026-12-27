@@ -39,7 +39,7 @@ positions, and field elements numbered below the field's size. Against an advers
 is not `IdealValid` on at most a `directError` share of the permutations, at
 `Q + directCalls rt bound` queries and any number of steps. The error has each kind's step
 error once, the tree escapes and each kind's spot-check error once, and no factor in the number
-of certificates or steps. A valid extraction is the witnesses of a valid run from `z_0` to
+of certificates or steps. A valid extraction is the witnesses of a run on the schedule from `z_0` to
 `z_n`, or a collision of a fixed sponge on two different lists of elements. The extractor is a
 function of the trace of the adversary followed by the final verifier's calls, and of the
 claim. No claim bounds its running time or the share on which it returns a collision
@@ -93,7 +93,7 @@ open Classical in
 Take its hypotheses and an adversary for which the ideal direct close accepts and
 `directExtractionOf` returns a collision of a fixed sponge (`IsCollision`) on at most an `ε`
 share of the permutations. Then the ideal direct close accepts a claim for which
-`directExtractionOf` is not the witnesses of a valid run from `z_0` to `z_n` on at most a
+`directExtractionOf` is not the witnesses of a run on the schedule from `z_0` to `z_n` on at most a
 `directError + ε` share of the permutations. The hypothesis is on this adversary followed by
 this extractor. No theorem derives it from `OpenSecurity.two_slot_ideal_sponge_collision`. -/
 theorem direct_close_ideal_history_sound {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
@@ -209,13 +209,13 @@ theorem direct_close_ideal_accepts_iff {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t
   R.directCloseIdealAccepts_iff O bound E claim
 
 /-- DR-044, section 4: completeness of the clear direct close for the honest prover as a
-function. Under the hypotheses of `variant_r_complete_explicit`, for every valid run of fewer
-than `q` steps, the clear final verifier of the direct close accepts on `O` the claim with the
+function. Under the hypotheses of `variant_r_complete_explicit`, for every run on the schedule of
+fewer than `q` steps, the clear final verifier of the direct close accepts on `O` the claim with the
 final proof `proveDirectWith` of the certifier `honestCertifier`. Every part of that proof is a
-function of the run, the layouts, the default certificates and `O`: the assignments are those
-the step circuits' layouts write, and each spot opening is `CompiledStep.spotOpen` of the
-accumulator's witness. At `O := Duplex.poseidonZ q` this is the deployed step circuits'
-completeness (`VariantR.directClose_complete_poseidon`). -/
+function of the run, the layouts, the default certificates and `O`: the assignments are those the
+step circuits' layouts write, and each spot opening is `CompiledStep.spotOpen` of the accumulator's
+witness. At `O := Duplex.poseidonZ q` this is the deployed step circuits' completeness
+(`VariantR.directClose_complete_poseidon`). -/
 theorem direct_close_complete_explicit {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
     [Fact q.Prime] {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K]
     [Algebra (ZMod q) K] {rt cp ν lam l₂ sp tq ρ : ℕ} (R : X.VariantR K cp ν lam l₂ sp tq ρ)

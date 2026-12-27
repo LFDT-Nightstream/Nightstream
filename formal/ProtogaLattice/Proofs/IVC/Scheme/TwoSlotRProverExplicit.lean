@@ -252,8 +252,8 @@ theorem runWith_honest : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.Prov
     exact ⟨honest, state⟩
 
 include hb hsys hG hwidth hlay hgood hD correct in
-/-- **The last state of `runWith` is honest**: after a valid run of `n ≥ 1` steps with `n < q`,
-the state has the invariant after step `n` and holds `F^n(z_0)`. -/
+/-- **The last state of `runWith` is honest**: after a run on the schedule of `n ≥ 1` steps with `n
+< q`, the state has the invariant after step `n` and holds `F^n(z_0)`. -/
 theorem proveWith_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness)
     (valid : R.ScheduledRun base z0 (ω :: ωs)) (short : (ω :: ωs).length < q) :
     (R.runWith H G lay D O z0 1 (R.firstWith H lay D z0 ω) ωs).Honest R O C₀ lat z0
@@ -279,8 +279,8 @@ variable {H : TwoSlot.Prover X.shape} {G : R.Certifier}
 /-- **The deployed final verifier accepts `proveWith`**, for a correct certifier and a lattice
 prover with complete folds: let both step circuits be complete for layouts that are given
 certificates that meet `Good`, which the defaults `D` and every certificate that the compiled
-verifier accepts on `O` meet. For every valid run of fewer than `q` steps the deployed final
-verifier accepts on `O` the claim with the final proof `proveWith`. -/
+verifier accepts on `O` meet. For every run on the schedule of fewer than `q` steps the deployed
+final verifier accepts on `O` the claim with the final proof `proveWith`. -/
 theorem completeWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hG : G.Correct R O C₀)
     (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
@@ -335,9 +335,9 @@ theorem idealCompleteWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps
     exact hbound kind
 
 /-- **`proveIdealWith` holds one certificate for each refresh fold**, under the hypotheses of
-`completeWith_of_correct`: after a valid run of `n < q` steps, each kind's exported certificates
-in the ideal final proof are as many as the refresh folds of that kind among the run's `n − 1`
-folds. -/
+`completeWith_of_correct`: after a run on the schedule of `n < q` steps, each kind's exported
+certificates in the ideal final proof are as many as the refresh folds of that kind among the run's
+`n − 1` folds. -/
 theorem exportsWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
     (hG : G.Correct R O C₀)
     (hwidth : ∀ kind, (R.steps kind).fresh.width = X.cap + 1)
@@ -361,11 +361,11 @@ theorem exportsWith_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps)
 hypotheses of `r_complete` with two changes. The step circuits are complete for layouts that are
 given certificates that the compiled verifier accepts on `O` (`StepCompleteWith`), and the
 compiled verifier accepts each default certificate of `D` on `O`. The round nodes
-`0, …, roundDegree` of each kind's step are distinct in `K`. For every valid run of fewer than
-`q` steps, the deployed final verifier accepts on `O` the claim with the final proof
-`proveWith` of the certifier `honestCertifier`. Every part of that proof is a function of the
-run, the layouts, `D` and `O`: the certificates are the outputs of `CompiledStep.prove`, and a
-refresh circuit is handed the certificate whose statement it exports. -/
+`0, …, roundDegree` of each kind's step are distinct in `K`. For every run on the schedule of fewer
+than `q` steps, the deployed final verifier accepts on `O` the claim with the final proof
+`proveWith` of the certifier `honestCertifier`. Every part of that proof is a function of the run,
+the layouts, `D` and `O`: the certificates are the outputs of `CompiledStep.prove`, and a refresh
+circuit is handed the certificate whose statement it exports. -/
 theorem r_complete_explicit (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b)
     (Ch : ChallengeSet (negaNorm q N)) (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C)
     (hT : Ch.T * (X.b - 1) ≤ expansion) (hcap : X.cap ≤ Params.TwoSlot.cap)

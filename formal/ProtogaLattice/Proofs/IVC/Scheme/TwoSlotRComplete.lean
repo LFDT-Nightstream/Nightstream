@@ -42,8 +42,8 @@ hypothesis is what restricts `O`.
   ideal final verifier for any correct certifier and any lattice prover with complete folds.
 * `folds_correct`: the folds of the two-slot lattice prover are complete.
 * `r_complete`: **completeness of deployed variant R.** The honest prover's final proof of
-  every valid run of fewer than `q` steps is accepted by `RAccepts` on every `O` at which the
-  step circuits are complete (`hlay`).
+  every run on the schedule of fewer than `q` steps is accepted by `RAccepts` on every `O` at which
+  the step circuits are complete (`hlay`).
 * `r_complete_poseidon`: the same on DR-008's Poseidon2, a function that is a permutation at
   v1's `q`.
 * `ideal_complete`: **the honest prover with its certificates is accepted by the ideal final
@@ -552,7 +552,7 @@ theorem run_honest : ∀ (ωs : List X.shape.Witness) (i : ℕ) (ps : R.ProverSt
     exact ⟨honest, state⟩
 
 include hb hsys hG hwidth hlay correct in
-/-- **The honest prover's last state is honest**: after a valid run of `n ≥ 1` steps with
+/-- **The honest prover's last state is honest**: after a run on the schedule of `n ≥ 1` steps with
 `n < q`, the state that the final proof is built from has the invariant at `n`, and its `z_n`
 is the application's. -/
 theorem prove_honest (ω : X.shape.Witness) (ωs : List X.shape.Witness)
@@ -730,8 +730,8 @@ variable {H : TwoSlot.Prover X.shape} {G : R.Certifier} {lay : ∀ kind, R.Layou
 folds be complete at the honest bounds, the certifier correct on `O`, both step circuits
 complete for their layouts with a refresh circuit's statement certified on `O`, the compiled
 steps on the kinds' systems with codes that extend `C₀`, accumulator trees of at least `2^ν`
-leaves and certificates of `cap + 1` step instances. Then for every valid run of fewer than `q`
-steps the deployed final verifier accepts the honest prover's claim on `O`. -/
+leaves and certificates of `cap + 1` step instances. Then for every run on the schedule of fewer
+than `q` steps the deployed final verifier accepts the honest prover's claim on `O`. -/
 theorem complete_of_correct (hb : 2 ≤ X.b) (hsys : X.Compiles R.steps) (hG : G.Correct R O C₀)
     (hcode : ∀ kind, (R.steps kind).step.code = (C₀.extend K).onCube)
     (hnA : ∀ kind, 2 ^ ν ≤ (R.steps kind).acc.arity ^ (R.steps kind).accHeight)
@@ -804,7 +804,7 @@ completeness on the lattice (`LaneTwoSlotIVC.complete`) with, in place of its st
 both step circuits of variant R complete for their layouts when a refresh circuit's statement
 is certified on `O`. Take compiled steps on the kinds' systems whose codes extend one base code
 `C₀`, whose systems have at most their steps' degrees, with trees of at least `2^ν` leaves and
-certificates of `cap + 1` step instances. For every valid run of fewer than `q` steps from
+certificates of `cap + 1` step instances. For every run on the schedule of fewer than `q` steps from
 `z_0` on the witnesses `ωs`, the deployed final verifier accepts on `O` the honest prover's
 claim that the steps reach `F^n(z_0)`. The final proof holds no exported certificate and at most
 one tail certificate a kind, and no hypothesis reads the run's length but `n < q`. The lattice

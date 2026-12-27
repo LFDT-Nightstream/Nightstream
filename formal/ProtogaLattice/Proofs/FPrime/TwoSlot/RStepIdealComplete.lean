@@ -362,8 +362,8 @@ the hypotheses of the two-slot IVC's completeness on the lattice, DR-008's spong
 step with the tower's coordinates whose code extends a base code `C₀`, of degree at least 7,
 with trees of at least `2^ν` leaves and certificates of `cap + 1` step instances, rows and
 columns that fit with the block's, and lane layouts that encode the prover's assignments. For
-every valid run of fewer than `q` steps and every `O`, the ideal final verifier accepts on `O`
-the honest prover's claim with its certificates, at every bound that is at least each kind's
+every run on the schedule of fewer than `q` steps and every `O`, the ideal final verifier accepts on
+`O` the honest prover's claim with its certificates, at every bound that is at least each kind's
 number of refresh folds.
 
 No hypothesis asks a step circuit to be complete, names a certificate that a circuit accepts,

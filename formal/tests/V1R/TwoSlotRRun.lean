@@ -160,11 +160,11 @@ key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certif
 certificate on Poseidon2. Take any base list and seed, at the deployed words and tags (`rWords`,
 `rCertTags`), and a block that fits with its spans from row 1,374,051 and column 1,445,848.
 
-* For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
-  the honest prover's claim. The honest prover's certificates are those of the compiled step's
-  completeness, chosen among the accepted ones that exist (`VariantR.certifier`), and the
-  certificate that the refresh circuit holds at the base step is `rDefaultCert`. No hypothesis
-  is left on a step circuit, a fold, a certificate or a system's degree.
+* For every run on the schedule of fewer than `q` steps, the deployed final verifier on Poseidon2
+  accepts the honest prover's claim. The honest prover's certificates are those of the compiled
+  step's completeness, chosen among the accepted ones that exist (`VariantR.certifier`), and the
+  certificate that the refresh circuit holds at the base step is `rDefaultCert`. No hypothesis is
+  left on a step circuit, a fold, a certificate or a system's degree.
 * On every claim, of any number of steps, the final verifier's certificate checks call the
   certificates' permutation at most 129,152,006 times. This is not the whole verifier: its
   calls of the fixed sponge and the size of the whole final proof are `V1RVerifierCalls` and
@@ -230,8 +230,8 @@ the certificates' permutation:
   statements open the kind's export digest in the last running instance. This unfolds the two
   verifiers' definitions: it holds with any function in the place of Poseidon2 and for any step
   circuits (`VariantR.idealAccepts_withExports_iff`);
-* for a block that fits, it accepts the honest prover's claim of every valid run of fewer than
-  `q` steps with the honest certificates, at every bound that is at least each kind's number of
+* for a block that fits, it accepts the honest prover's claim of every run on the schedule of fewer
+  than `q` steps with the honest certificates, at every bound that is at least each kind's number of
   refresh folds among the run's `n − 1` folds.
 
 Scope. The certificates' permutation is Poseidon2, the one that the deployed refresh circuit

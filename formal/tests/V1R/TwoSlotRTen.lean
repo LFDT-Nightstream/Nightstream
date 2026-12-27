@@ -32,8 +32,8 @@ calls and the deciders' witnesses do not read the number of children.
   the final verifier's calls.
 * `V1RBridgeTen`: **the certificate-checking final verifier on the deployed scheme with 10
   children at Poseidon2**.
-* `V1RCompleteNonVacuousTen`: the reference block fits, and for every `n < q` there is a valid
-  run of `n` steps whose honest claim the deployed final verifier accepts on Poseidon2.
+* `V1RCompleteNonVacuousTen`: the reference block fits, and for every `n < q` there is a run on
+  the schedule of `n` steps whose honest claim the deployed final verifier accepts on Poseidon2.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRTen
@@ -206,11 +206,11 @@ key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certif
 certificate on Poseidon2. Take any base list and seed, at the deployed words and tags (`rWords`,
 `rCertTags`), and a block that fits with its spans from row 1,392,643 and column 1,465,654.
 
-* For every valid run of fewer than `q` steps, the deployed final verifier on Poseidon2 accepts
-  the honest prover's claim. The honest prover's certificates are those of the compiled step's
-  completeness, chosen among the accepted ones that exist (`VariantR.certifier`), and the
-  certificate that the refresh circuit holds at the base step is `rDefaultCert`. No hypothesis
-  is left on a step circuit, a fold, a certificate or a system's degree.
+* For every run on the schedule of fewer than `q` steps, the deployed final verifier on Poseidon2
+  accepts the honest prover's claim. The honest prover's certificates are those of the compiled
+  step's completeness, chosen among the accepted ones that exist (`VariantR.certifier`), and the
+  certificate that the refresh circuit holds at the base step is `rDefaultCert`. No hypothesis is
+  left on a step circuit, a fold, a certificate or a system's degree.
 * On every claim, of any number of steps, the final verifier's certificate checks call the
   certificates' permutation at most 129,152,006 times, the bound with 9 children: the compiled
   steps do not read the number of children. This is not the whole verifier: its calls of the
@@ -278,8 +278,8 @@ the certificates' permutation:
   verifiers' definitions: it holds with any function in the place of Poseidon2 and for any step
   circuits (`VariantR.idealAccepts_withExports_iff`);
 * for a block that fits from row 1,392,643 and column 1,465,654, it accepts the honest prover's
-  claim of every valid run of fewer than `q` steps with the honest certificates, at every bound
-  that is at least each kind's number of refresh folds among the run's `n − 1` folds.
+  claim of every run on the schedule of fewer than `q` steps with the honest certificates, at every
+  bound that is at least each kind's number of refresh folds among the run's `n − 1` folds.
 
 Scope. The certificates' permutation is Poseidon2, the one that the deployed refresh circuit
 computes. A deployed refresh circuit shows a certificate that verifies on Poseidon2; with a
@@ -330,9 +330,9 @@ theorem v1RCompleteNonVacuousTenAt (params : List ℕ) (seed : List UInt8) (T : 
 reference block fits on its `field` spans from row 1,392,643 and column 1,465,654, and for every
 base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`),
 and every `n < q`, the deployed final verifier of variant R with 10 children accepts on Poseidon2
-the claim of the honest prover of `V1RCompleteTen` for a valid run of `n` steps, which the statement
-names with its initial state and witnesses, on every choice of lattice layouts. A run of 66 steps
-has one refresh fold (`refreshCount_r`).
+the claim of the honest prover of `V1RCompleteTen` for a run on the schedule of `n` steps, which the
+statement names with its initial state and witnesses, on every choice of lattice layouts. A run of
+66 steps has one refresh fold (`refreshCount_r`).
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/

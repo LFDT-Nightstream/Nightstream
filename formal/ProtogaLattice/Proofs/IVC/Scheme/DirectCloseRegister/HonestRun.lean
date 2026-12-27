@@ -198,9 +198,9 @@ theorem honest_early {n : ℕ} {ps : R.ProverState} (h : ps.Honest R O C₀ lat 
 include hb hsys hG hwidth hlay hgood hD correct in
 /-- **The honest final proof of a run of at most `cap + 1` steps is one that the register of
 the light kind alone reads**, under the hypotheses of `directCompleteWith_of_correct`: the
-final proof `proveDirectWith` of a valid run of `1 ≤ n ≤ cap + 1` steps has a last step of the
-light kind, no hash accumulator, `n − 1` pending light steps, no pending refresh step, and
-every step as its slot reads it. -/
+final proof `proveDirectWith` of a run on the schedule of `1 ≤ n ≤ cap + 1` steps has a last step of
+the light kind, no hash accumulator, `n − 1` pending light steps, no pending refresh step, and every
+step as its slot reads it. -/
 theorem directEarlyWith_of_correct (z0 : X.shape.State) (ω : X.shape.Witness)
     (ωs : List X.shape.Witness) (valid : R.ScheduledRun base z0 (ω :: ωs))
     (short : (ω :: ωs).length < q) (early : ωs.length ≤ X.cap) :

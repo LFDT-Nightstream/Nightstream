@@ -33,9 +33,8 @@ the compiled steps and the export bounds, not the number of children, so the bou
 * `V1RIdealCompleteTen`: **the ideal final verifier accepts the honest prover on every function
   on the sponge's states.**
 * `V1RIdealNonVacuousTen`: the reference block fits, and on every permutation the ideal final
-  verifier accepts at the bound `2^49` the honest claim of a valid run of `n` steps, for every
-  `n ≤ 65 · 2^49`.
--/
+  verifier accepts at the bound `2^49` the honest claim of a run on the schedule of `n` steps, for
+  every `n ≤ 65 · 2^49`. -/
 
 namespace ProtogaLattice.Tests.TwoSlotRIdealTen
 
@@ -161,15 +160,15 @@ and a block whose rows from row 332,901 end within `2^26`. For every adversary o
 forward and backward queries to `σ` and every bound of at most `2^49` exported certificates a kind:
 
 * the permutations `σ` on which the verifier accepts the adversary's claim and the extractor, on
-  the trace of the adversary and the verifier, returns neither the witnesses of a valid run of
-  the claim's length from the claim's first state to its last nor a collision of a fixed
-  Poseidon2 sponge on two different lists of elements are at most an `rIdealError` share, at
-  the adversary's and the verifier's queries;
+  the trace of the adversary and the verifier, returns neither the witnesses of a run on the
+  schedule of the claim's length from the claim's first state to its last nor a collision of a fixed
+  Poseidon2 sponge on two different lists of elements are at most an `rIdealError` share, at the
+  adversary's and the verifier's queries;
 * that share is below `2^-54`. It has each kind's step error once and no factor in the number
   of steps, certificates or children; the verifier's own calls enter it (`rIdealCalls`);
 * for every `ε` that bounds the share on which the verifier accepts and the extractor returns
   such a collision, the share on which the verifier accepts and the extractor does not return
-  the witnesses of a valid run is at most `rIdealError + ε`.
+  the witnesses of a run on the schedule is at most `rIdealError + ε`.
 
 The value of the bound and its reach are `rIdealError_values` and `refreshCount_run`, which do
 not read the number of children. At `2^64` queries the bound is above `2^-55` at every export
@@ -242,8 +241,8 @@ theorem v1RIdealCompleteTenAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
 /-- **The ideal final verifier of variant R with 10 children accepts the honest prover on every
 function on the sponge's states**, so on every permutation. Take any base list and seed, at the
 deployed words and tags (`rWords`, `rCertTags`), and a block that fits the ideal circuits with its
-spans from row 332,901 and column 350,616. For every valid run of fewer than `q` steps and every
-function `O`, the ideal final verifier accepts on `O` the honest prover's claim with its
+spans from row 332,901 and column 350,616. For every run on the schedule of fewer than `q` steps and
+every function `O`, the ideal final verifier accepts on `O` the honest prover's claim with its
 certificates, at every bound that is at least each kind's number of refresh folds among the run's `n
 − 1` folds.
 
@@ -299,9 +298,9 @@ The reference block fits the ideal circuits on its `field` spans from row 332,90
 350,616, and for every base list, seed, circuits and lane words, at the deployed words and tags
 (`rWords`, `rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the
 ideal final verifier of variant R with 10 children accepts on `σ`, at the bound of `2^49` exported
-certificates a kind, the claim of the honest prover of `V1RIdealCompleteTen` for a valid run of `n`
-steps, which the statement names with its initial state and witnesses, on every choice of lattice
-layouts.
+certificates a kind, the claim of the honest prover of `V1RIdealCompleteTen` for a run on the
+schedule of `n` steps, which the statement names with its initial state and witnesses, on every
+choice of lattice layouts.
 
 The binder `circuits` is not read: the instance is the same at any two values of it
 (`rSteps_circuits`). -/

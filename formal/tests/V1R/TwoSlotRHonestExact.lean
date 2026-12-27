@@ -248,8 +248,8 @@ theorem v1RIdealHonestExactAt (params : List ℕ) (seed : List UInt8) (T : V1Tag
 /-- **`V1RIdealSound` at an honest adversary: the extractor returns the honest run itself on all
 but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words,
 at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the
-witnesses `ωs` of a valid run of 66 steps of the reference application, with nine children,
-such that for every choice of lattice layouts there is one computation `A` for which
+witnesses `ωs` of a run on the schedule of 66 steps of the reference application, with nine
+children, such that for every choice of lattice layouts there is one computation `A` for which
 
 * `A` makes at most 6,681,329,932,689 queries;
 * on every permutation `σ` it returns the honest claim of that run, with the final proof
@@ -333,7 +333,7 @@ theorem v1RIdealHonestExactTenAt (params : List ℕ) (seed : List UInt8) (T : V1
 /-- **`V1RIdealSoundTen` at an honest adversary: the extractor returns the honest run itself on all
 but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words,
 at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the
-witnesses `ωs` of a valid run of 66 steps of the reference application, with ten children,
+witnesses `ωs` of a run on the schedule of 66 steps of the reference application, with ten children,
 such that for every choice of lattice layouts there is one computation `A` for which
 
 * `A` makes at most 6,681,329,932,689 queries;

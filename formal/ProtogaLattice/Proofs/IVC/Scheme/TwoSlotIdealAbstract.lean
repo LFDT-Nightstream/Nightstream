@@ -453,11 +453,10 @@ theorem start_inv
 Take the hypotheses of `walk_valid`, a claim that the verifier of Construction 2 accepts with
 any decider, and a final proof whose last running instance satisfies `G`, whose digests open
 (`IdealFinal.Opens`), whose checked certificates (`IdealFinal.checked`) are good and whose
-deciders' accumulators have witnesses. Then the extraction is the witnesses of a valid run from
-`z_0` to `z_n`, two hash inputs that `Col` relates, or two different inputs with one hash for
-the pending hash, the accumulator hash of a kind or the export hash of a kind. No hypothesis
-relates two exported certificates, and none relates a certificate to the state but through its
-statement. -/
+deciders' accumulators have witnesses. Then the extraction is the witnesses of a run on the schedule
+from `z_0` to `z_n`, two hash inputs that `Col` relates, or two different inputs with one hash for
+the pending hash, the accumulator hash of a kind or the export hash of a kind. No hypothesis relates
+two exported certificates, and none relates a certificate to the state but through its statement. -/
 theorem extraction_valid {P : Type} {decide : ℕ → T.Running → P × IdealFinal I → Prop}
     (c : Claim T (P × IdealFinal I)) (Col : HashInput T → HashInput T → Prop)
     (G : T.Running → Prop) (hbind : ∀ kind x w, Sat kind x w → R.Binds kind x w)
@@ -825,8 +824,8 @@ satisfying assignment of a step circuit read as `IdealScheme.Binds` says. On a p
 where the minimal final verifier accepts the adversary's claim and neither kind has the bad
 event of its checked certificates with one adversary (`CompiledStep.PicksFirstBad`), the
 extractor on the trace of the adversary followed by the final verifier's calls returns the
-witnesses of a valid run, two hash inputs that `Col` relates, or two different inputs with one
-hash for the pending hash, the accumulator hash of a kind or the export hash of a kind.
+witnesses of a run on the schedule, two hash inputs that `Col` relates, or two different inputs with
+one hash for the pending hash, the accumulator hash of a kind or the export hash of a kind.
 
 The bad event and the extractor read one trace (`checked_good_of_not_picksFirstBad`). -/
 theorem idealExtractionOf_valid (Col : HashInput T → HashInput T → Prop) (G : T.Running → Prop)
@@ -998,9 +997,9 @@ open Classical in
 /-- **Knowledge soundness of the ideal scheme of variant R with the minimal final verifier,
 with any collision of the state hash.** It is `ideal_knowledgeSound_trace` with no condition
 on running instances, at any `limit` on the step count: a valid extraction is the witnesses of
-a valid run from `z_0` to `z_n`, or two different inputs with one hash, for the state hash, the
-pending hash, the accumulator hash of a kind or the export hash of a kind. Its hypotheses are
-the soundness of each kind's compiled step (`hstep`, unit U10), what the step circuits bind
+a run on the schedule from `z_0` to `z_n`, or two different inputs with one hash, for the state
+hash, the pending hash, the accumulator hash of a kind or the export hash of a kind. Its hypotheses
+are the soundness of each kind's compiled step (`hstep`, unit U10), what the step circuits bind
 (`hbind`, unit U6), and the sizes of the trees and the rate. -/
 theorem ideal_knowledgeSound_plain
     (hbind : ∀ kind (x : Fin κ → F) (w : Fin k → F),

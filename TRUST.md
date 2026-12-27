@@ -492,8 +492,20 @@ shape, the same Waksman traversal and liveness flags, and matching field,
 builder, digest and callback operations. The adapter supplies the bit spans.
 A successful Lean registration alone does not imply that the Rust constructor
 accepts the shape or that a public callback can emit those rows. Rust compilation,
-external method implementations and the Starstream callback contracts remain
-trusted. The following checks exercise that interface on concrete data.
+external method implementations and the selection and export of the application
+template remain trusted.
+
+[Starstream.compiled_iff](formal/scripts/Create/StarstreamSource.lean)
+discharges the application hypotheses for a successfully translated R1CS
+template. It checks placement of every referenced column and coverage of both
+sets of equations. The [two directions](formal/scripts/Create/Starstream.lean)
+project and restore private witnesses, including the omitted power intermediates.
+Given successful registration, layout and [physical cell checks](formal/scripts/Create/JointCells.lean),
+the theorem derives the ROM and relates the generated Rust denotation and
+[finite block witnesses](formal/scripts/Create/JointFinite.lean) to the same
+execution. The application relation evaluates the original products on the
+named state, private and shared port words. The ordered links and decoded ports agree.
+Correctness of guest WASM execution and the host ABI remain separate.
 
 The [registration check](formal/scripts/joint_registration.lean)
 uses [Native.certify_iff](formal/scripts/Create/JointAssignment.lean#L148)
@@ -504,9 +516,21 @@ zero and all sparse equations. Given successful certification and
 [certified_execution](formal/scripts/Create/JointAssignment.lean#L167)
 gives an ordered execution for that assignment.
 
-The native comparisons rely on the test exporter and the comparison of the
-definition and assignment trace. They do not certify the ledger or the
-Starstream templates.
+[Starstream.certified_iff](formal/scripts/Create/StarstreamSource.lean)
+specializes the correspondence to successful native certification, checked
+translation, layout and physical cells. The test exporter and comparison of
+the definition and assignment trace are trusted.
+
+For the [pinned Starstream create](tools/starstream-bridge/README.md),
+[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) uses
+the upstream Lean specification. It requires native certification, a checked
+row and endpoint map, the initial memory image, the captured application
+endpoints, compression correctness, commitment equality and ordered, in-range
+events bound to the decoded accesses. It gives the upstream I/O hash break
+alternative or an accepted trace with matching per-coroutine events. The
+[batch proof](tools/starstream-bridge/Batch.lean) reconstructs the omitted
+range checks. The live capture is an executable check of a public example.
+Its three lanes match the saved ordered create inputs and source rows.
 
 #### Submitted proofs
 
@@ -556,9 +580,36 @@ this result to the ordered blocks. When the reader's statements agree with
 the computed histories and counts, its acceptance is exactly the check used
 by `v1JointCompiledSound`. Applying that bound still requires `Batch.Fits`
 and the folding hypotheses above.
-Both file results require trusted registration
-data supplied independently of the proof. The theorems do not authenticate
-the registration directory or establish the ledger's choice of statement.
+
+The [local reconstruction](formal/scripts/Create/RegisteredReplay.lean)
+builds physical registrations from the three supplied create templates.
+For this path the file results below derive the verifier inputs from those
+registrations for every submitted byte string.
+
+* [PhysicalRegistration.verify_registered_iff](formal/scripts/Create/DirectRegistration.lean)
+  checks the three-lane W23 profile with one ordered step per lane. The lane digests,
+  selectors, packing, matrix support and header wiring follow from construction
+  and checked dimensions. Acceptance is equivalent to those checks and direct
+  file verification with the physical algebra and W23 opening predicate.
+  The [link](formal/scripts/Create/DirectRegistration.lean#L410) uses blocks
+  built from physical cells. The equivalence above relates their executions to
+  the logical ordered blocks. It does not identify the two matrix layouts.
+* [Folded.verify_registered_runs_iff](formal/scripts/Create/FoldedRegistration.lean)
+  checks the physical cells, computes the shared exponent from the widest
+  lane and derives the registered folded verifier and exact returned runs.
+  [verify_history_runs_iff](formal/scripts/Create/FoldedRegistration.lean)
+  derives exponent 22 for the stated column counts. Each of the three
+  executions advances the ordered link with its initial and terminal roots
+  and a step count of one.
+* [direct_applications and history_applications](formal/scripts/Create/RegisteredReplay.lean)
+  combine successful reconstruction and acceptance to establish application
+  correspondence for each of the same physical blocks. This identifies the
+  relation checked by the verifier. Witness extraction still requires the
+  security assumptions above.
+
+The caller must independently authenticate templates, ROMs, lane roles and
+statements. The file theorems do not authenticate an external registration
+directory or establish the ledger's choice of statement.
 
 The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs)
 must authenticate the starts and their order. The verifier checks each

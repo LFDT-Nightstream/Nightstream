@@ -12,8 +12,8 @@ use super::lane_ivc::lane_v1;
 use super::on_fields;
 use crate::folding::Span;
 use crate::circuit::fprime::assembly::{AssemblyError, CellRule, LaneAssembly};
-use crate::circuit::ccs::builder::{Affine, Pow7, Row, StepBuilder, StepCircuit};
-use crate::circuit::ccs::{Ccs, Cell, row};
+use crate::circuit::builder::{Affine, Pow7, Row, StepBuilder, StepCircuit};
+use crate::ccs::{Ccs, Cell, row};
 use crate::circuit::apps::chain;
 use crate::circuit::fprime::package::Package;
 

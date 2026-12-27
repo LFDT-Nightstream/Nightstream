@@ -4,7 +4,7 @@ use pgl_arith::{D, Fq, Rq};
 use pgl_hash::{PatternOp, SampleKind, Tag, pattern::tag};
 
 use super::LaneAccInstance;
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 use crate::folding::transcript::schedule::ROWS;
 use crate::support::wire::{FormatError, Reader};
 

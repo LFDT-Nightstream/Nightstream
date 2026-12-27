@@ -32,7 +32,7 @@ use pgl_hash::{Check, Record, Replay, Role, Tag};
 
 use crate::folding::transcript::bundle::{Reject, decode};
 use crate::folding::transcript::rounds::{self, ACC_DOMAIN, RoundsTrace, STEP_DOMAIN, StatementInput};
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 use crate::folding::LaneProtocol;
 
 /// `ν = [E : F_q] = 2`: the coordinates of a stacked claim, so the rows the fold folds (DR-027,

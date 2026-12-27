@@ -13,7 +13,7 @@ use pgl_arith::{Fq, Rq, codec};
 use crate::support::backend::{Assignment, BackendError, Reason, ResidentWitness, Secret, SecretVec};
 use crate::folding::transcript::bundle::{Commitment, Reject};
 use crate::folding::LaneKey;
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 use crate::support::wire::Writer;
 
 /// Why the prover produced no proof. Never about the witness's values.

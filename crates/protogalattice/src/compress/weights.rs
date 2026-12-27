@@ -217,8 +217,8 @@ fn weighted_columns(setup: &LaneSetup, powers: &[E], weight: impl Fn(u32) -> E +
 
 #[cfg(feature = "prover")]
 fn direct_matrix_columns(
-    cols: &crate::circuit::ccs::Columns,
-    private: &[Vec<crate::circuit::ccs::Cell>],
+    cols: &crate::ccs::Columns,
+    private: &[Vec<crate::ccs::Cell>],
     mat_powers: &[E],
     eq_all: &[E],
     out: &mut [E],
@@ -340,7 +340,7 @@ pub(crate) fn fresh_only_claimed_sum(named: &[Vec<E>], omega: E, mu: E) -> E {
 
 const DIRECT_MATRIX_CHUNK: usize = 1 << 14;
 
-fn direct_matrix_evaluation(cells: &[crate::circuit::ccs::Cell], col_weights: &[E], eq_row: &Equality) -> E {
+fn direct_matrix_evaluation(cells: &[crate::ccs::Cell], col_weights: &[E], eq_row: &Equality) -> E {
     let neg_one = -Fq::ONE;
     let mut sum = super::sumcheck::ProductSum::default();
     let low_mask = eq_row.low.len() - 1;
@@ -446,7 +446,7 @@ pub(crate) fn fresh_only_g_at_rho(
                 .map(|c| eq_lo[c & chunk_mask] * group.group_eq_hi[c >> chunk_vars])
                 .collect();
             let eq_row = Equality::new(rho_f);
-            let tasks: Vec<(E, &[crate::circuit::ccs::Cell])> = matrices
+            let tasks: Vec<(E, &[crate::ccs::Cell])> = matrices
                 .iter()
                 .zip(mat_powers)
                 .flat_map(|(matrix, &power)| matrix.chunks(DIRECT_MATRIX_CHUNK).map(move |chunk| (power, chunk)))
@@ -874,7 +874,7 @@ pub(crate) fn matrix_part(claims: &[Claim<'_>], challenges: &Challenges, uses: &
             Some(values) => values[row as usize],
             None => rows.iter().fold(E::ZERO, |sum, eq| sum + eq.at(row)),
         };
-        let tasks: Vec<(E, &[crate::circuit::ccs::Cell])> = matrices
+        let tasks: Vec<(E, &[crate::ccs::Cell])> = matrices
             .iter()
             .zip(&omega[KAPPA + 1..])
             .flat_map(|(cells, &power)| cells.chunks(4096).map(move |chunk| (power, chunk)))
@@ -943,7 +943,7 @@ mod verifier_digit_tests;
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
-    use crate::circuit::ccs::{Cell, Columns};
+    use crate::ccs::{Cell, Columns};
 
     #[test]
     fn direct_matrix_verifier_matches_unsorted_cells_across_chunks() {

@@ -36,7 +36,7 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("PublicState", "support/prover.rs", "public_columns"),
     ("RoundMessage", "folding/sumcheck/direct/prover/mod.rs", "batched_sumcheck"),
     ("RoundMessage", "support/sumcheck.rs", "coefficients"),
-    ("Satisfied", "circuit/ccs/builder.rs", "execute"),
+    ("Satisfied", "circuit/builder.rs", "execute"),
     ("Verdict", "support/backend/secret.rs", "verdict"),
 ];
 
@@ -46,7 +46,7 @@ const EXPOSE: &[(&str, &str)] = &[("support/backend/mod.rs", "stage"), ("support
 
 /// Every `bool::from(` call: the one-bit verdicts, the final check's and each application's
 /// `execute`'s.
-const BOOL_FROM: &[(&str, &str)] = &[("support/backend/secret.rs", "verdict"), ("circuit/ccs/builder.rs", "execute")];
+const BOOL_FROM: &[(&str, &str)] = &[("support/backend/secret.rs", "verdict"), ("circuit/builder.rs", "execute")];
 
 fn src() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src")

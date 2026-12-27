@@ -6,7 +6,7 @@ use pgl_arith::{D, E, Fq, Rq};
 
 use super::{Rng, fixture, honest, replayed};
 use crate::support::backend::{Cpu, Reason};
-use crate::circuit::ccs::Cell;
+use crate::ccs::Cell;
 use crate::compress::key::LANE_VARS;
 use crate::compress::ring::{conjugate, multiply};
 use crate::compress::weights::equality;
@@ -101,7 +101,7 @@ fn aligned_constant_column_blocks_match_the_cell_sum() {
         let expected = matrix.iter().filter(|cell| cell.col == 0).fold(E::ZERO, |sum, cell| {
             sum + crate::support::sumcheck::eq_at(point, cell.row as usize).scale(cell.val)
         });
-        assert_eq!(crate::circuit::ccs::ConstantColumn::new(matrix).at(point), expected);
+        assert_eq!(crate::ccs::ConstantColumn::new(matrix).at(point), expected);
     };
     check(&[], &point);
     check(&cells(0, 256, Fq::ONE).collect::<Vec<_>>(), &point[..8]);

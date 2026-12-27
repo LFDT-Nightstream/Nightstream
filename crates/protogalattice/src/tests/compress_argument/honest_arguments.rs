@@ -9,12 +9,12 @@ use pgl_arith::{E, Fq, Rq};
 use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs_on};
 use crate::tests::compress::{assert_finishes, small_key};
 use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
-use crate::circuit::ccs::{Ccs, Cell, row};
+use crate::ccs::{Ccs, Cell, row};
 use crate::compress::key::SEED;
 use crate::compress::{self, CompressError, ProverKey, Run, RunWitness, layout as layout_of};
 use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout};
 use crate::support::commitment::KeySpec;
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// The same runs give the same proof, so the vectors of `vectors/compressed/` regenerate unchanged.
 #[test]
@@ -141,7 +141,7 @@ fn deferred_key_checks_the_polynomial_before_general_opening() {
 
 #[test]
 fn factored_direct_rounds_match_linear_and_quadratic_ccs() {
-    use crate::circuit::ccs::Term;
+    use crate::ccs::Term;
     use crate::folding::sumcheck::direct::DirectFresh;
     use crate::support::sumcheck::{eq_at, eq_val, eval};
     let half = E::from_base(Fq::reduce(2).inv());
@@ -299,7 +299,7 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
 struct DirectFreshRefRun<'a> {
     setup: &'a LaneSetup,
     matrices: &'a [Vec<Cell>],
-    terms: &'a [crate::circuit::ccs::Term],
+    terms: &'a [crate::ccs::Term],
     assignment: &'a [Fq],
 }
 
@@ -359,7 +359,7 @@ fn reference_direct_fresh_sumcheck(
         })
         .collect();
 
-    let eval_terms = |run_terms: &[crate::circuit::ccs::Term], vals: &[E]| -> E {
+    let eval_terms = |run_terms: &[crate::ccs::Term], vals: &[E]| -> E {
         let mut sum = E::ZERO;
         for t in run_terms {
             let mut prod = E::from_base(t.coeff);
@@ -457,7 +457,7 @@ fn reference_direct_fresh_sumcheck(
 
 #[test]
 fn direct_fresh_differential_power_rows_chunks_and_lanes() {
-    use crate::circuit::ccs::row;
+    use crate::ccs::row;
     use crate::folding::Span;
     use crate::folding::sumcheck::direct::DirectFresh;
     use crate::support::backend::{Reason, SecretVec};
@@ -600,7 +600,7 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
 
 #[test]
 fn direct_fresh_differential_generic_gate_fallback() {
-    use crate::circuit::ccs::Term;
+    use crate::ccs::Term;
     use crate::folding::Span;
     use crate::folding::sumcheck::direct::DirectFresh;
     use crate::support::backend::{Reason, SecretVec};

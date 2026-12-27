@@ -38,7 +38,7 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Pieces, Products, Rq};
 
 use super::layout::{Layout, Owners};
 use crate::support::backend::{ClaimScale, Secret, SecretVec, chunks, split, with_dit};
-use crate::circuit::ccs::{Cell, Columns};
+use crate::ccs::{Cell, Columns};
 use crate::folding::claims::merged::prover::fill;
 use super::twist::twist;
 use crate::support::sumcheck::eq_prefix;
@@ -79,7 +79,7 @@ fn column_sum<'a>(mut cells: impl Iterator<Item = &'a Cell>, eq_rows: &[E]) -> [
 
 /// Public row weights at one sum-check point, packed by column in ascending matrix order.
 pub struct SparseColumnWeights<'a> {
-    groups: &'a crate::circuit::ccs::ColumnGroups,
+    groups: &'a crate::ccs::ColumnGroups,
     values: Vec<[Fq; 2]>,
     #[cfg(feature = "compress")]
     pattern_bytes: usize,
@@ -136,7 +136,7 @@ impl<'a> SparseColumnWeights<'a> {
             for (tile, index) in tiles.iter_mut().zip(first_tile..) {
                 let first = 1 + TILE * index;
                 if let Some((plan, high, weights)) = &patterns {
-                    use crate::circuit::ccs::ColumnPatterns;
+                    use crate::ccs::ColumnPatterns;
                     let offset = groups.offsets[first] as usize;
                     for c in first..(first + TILE).min(count) {
                         let start = groups.offsets[c] as usize;
@@ -514,7 +514,7 @@ pub(crate) fn twisted_reads(
 /// the accumulator's matrix term reads, in the coefficient rounds by slot and in the position
 /// rounds at `ρ_lo`. Each element's 64 rows are written by one thread, in pieces of a few
 /// elements, since the rows' cells are uneven.
-pub(crate) fn row_reads(private: &[Vec<Cell>], rows: &crate::circuit::ccs::Rows, kappa: &[SecretVec<E>], threads: usize) -> SecretVec<E> {
+pub(crate) fn row_reads(private: &[Vec<Cell>], rows: &crate::ccs::Rows, kappa: &[SecretVec<E>], threads: usize) -> SecretVec<E> {
     let mut u = SecretVec::<E>::zeros(2 * D * rows.used().div_ceil(D));
     let mut elements: Vec<&mut [Secret<E>]> = u.chunks_mut(2 * D).collect();
     chunks(threads, &mut elements, |first, piece| {

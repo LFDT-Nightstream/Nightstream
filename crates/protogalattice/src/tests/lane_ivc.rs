@@ -21,15 +21,15 @@ use super::package::{circuit_is_leans, hex, lean, words};
 use super::row_ccs;
 use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly, slot_head};
 use crate::support::backend::{Cpu, Reason, Secret};
-use crate::circuit::ccs::builder::{Affine, ExecuteError, Row, StepBuilder, StepCircuit};
+use crate::circuit::builder::{Affine, ExecuteError, Row, StepBuilder, StepCircuit};
 use crate::folding::transcript::bundle::Reject;
-use crate::circuit::ccs::{Ccs, Cell, row};
+use crate::ccs::{Ccs, Cell, row};
 use crate::circuit::apps::{chain, counter, inverse};
 use crate::folding::{LaneAccInstance, LaneAccumulator, LaneRunState, LaneSetup, Layout, Span};
 use crate::lifecycle::{IvcError, IvcReject, LaneFinalProof, LaneIvc, LaneIvcKey, slot_width, state_hash, verify_lane_ivc};
 use crate::circuit::fprime::package::Package;
 use crate::support::commitment::{KeySpec, PpDigest};
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// The tests' profile on small circuits: v1's with κ = 2.
 pub(super) const TINY: Profile = Profile::V1.with_kappa(2);

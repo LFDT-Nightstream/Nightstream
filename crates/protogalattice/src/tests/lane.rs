@@ -26,7 +26,7 @@ use pgl_testvec::{Case, GOLDEN_CIRCUIT, LANE_FS, LANE_GOLDEN, LANE_RUN, load, lo
 
 use super::{ccs_of, e, es, fq, fqs, lane_acc_of, lane_ccs_of, pp_of, profile_of, rqs};
 use crate::folding::transcript::bundle::{Commitment, Reject};
-use crate::circuit::ccs::{Ccs, CcsSummary, Cell, row};
+use crate::ccs::{Ccs, CcsSummary, Cell, row};
 use crate::support::backend::{self, Assignment, BackendError, Cpu, Reason, Secret, SecretVec, Witness};
 use crate::folding::{
     LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneRunState, LaneSetup, Layout, LayoutError, Span, Readings, StackTags, StackTrace, T, check_and_fold, checks, claims,
@@ -37,7 +37,7 @@ use crate::support::prover::ProveError;
 use crate::folding::transcript::rounds::StatementInput;
 use crate::folding::transcript::rounds::{ACC_DOMAIN, STEP_DOMAIN};
 use crate::support::commitment::{KeySpec, PpDigest, SetupError, commit};
-use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
+use crate::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::support::wire::{FormatError, Reader};
 
 /// The accepted cases that change one part of `cube_folded`'s proof, which the step does not read.
@@ -1083,7 +1083,7 @@ fn seventh_power_gate_uses_both_public_and_private_row_support() {
     let ccs = Ccs::unpadded(256, 4, vec![
         vec![constant(0)], vec![constant(0)], vec![constant(0), constant(65), constant(129)],
         vec![Cell { row: 65, col: 2, val: Fq::ONE }, Cell { row: 129, col: 3, val: Fq::ONE }],
-    ], crate::circuit::ccs::row::terms(), 1).unwrap();
+    ], crate::ccs::row::terms(), 1).unwrap();
     let layout = Layout::from_spans(4, 4, 41, 3, &[Span::Lane]).unwrap();
     let setup = LaneSetup::new(ccs, layout, Profile::V1.with_kappa(2), KeySpec::Seed([7; 32])).unwrap();
     let cpu = Cpu::default().with_threads(2);

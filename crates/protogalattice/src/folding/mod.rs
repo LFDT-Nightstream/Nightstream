@@ -99,9 +99,9 @@ use alloc::vec::Vec;
 use pgl_arith::{Fq, codec};
 
 use crate::folding::transcript::bundle::{Body, Commitment};
-use crate::circuit::ccs::CcsSummary;
+use crate::ccs::CcsSummary;
 use crate::support::commitment::PpDigest;
-use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
+use crate::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 
 pub(crate) use accumulator::record_acc;

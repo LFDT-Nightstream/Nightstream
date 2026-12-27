@@ -27,7 +27,7 @@ use super::compress_argument::honest;
 use super::lane_ivc::{lane_v1, tiny};
 use crate::circuit::fprime::assembly::LaneAssembly;
 use crate::support::backend::{Cpu, Secret};
-use crate::circuit::ccs::builder::StepCircuit;
+use crate::circuit::builder::StepCircuit;
 use crate::circuit::apps::{chain, counter, inverse};
 use crate::compress::akita::SCHEDULES;
 use crate::compress::key::{SEED, V1_BLOCKS};

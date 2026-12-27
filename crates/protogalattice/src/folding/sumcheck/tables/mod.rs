@@ -34,7 +34,7 @@ use positions::Positions;
 use crate::folding::claims::prover::{row_reads, twisted_reads};
 use crate::folding::claims::layout::{Layout, Owners};
 use crate::support::backend::{Secret, SecretVec, chunks, split};
-use crate::circuit::ccs::{Cell, Columns, Rows, Term};
+use crate::ccs::{Cell, Columns, Rows, Term};
 use crate::folding::claims::merged::prover::{Power, add, k_table};
 use crate::folding::Multiplier;
 use crate::folding::transcript::schedule::ROWS;
@@ -119,8 +119,8 @@ impl<'a> LaneTables<'a> {
         let row_elements = used_rows.div_ceil(D);
         let eq_r_lo = eq_table(r_lo, 1);
         let mats = rows_by_element(private, public, rows, zbar, row_elements, threads);
-        let power_slots = (terms == crate::circuit::ccs::row::terms()).then(|| {
-            let s = crate::circuit::ccs::row::S as usize;
+        let power_slots = (terms == crate::ccs::row::terms()).then(|| {
+            let s = crate::ccs::row::S as usize;
             let mut masks: Vec<u64> = (0..row_elements)
                 .map(|p| {
                     if !rows.has_rows(s, p * D, (p + 1) * D) {

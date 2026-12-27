@@ -28,12 +28,12 @@ use pgl_hash::pattern::tag;
 use pgl_hash::shake::shake128;
 use pgl_hash::{Hash, Record, Role};
 
-use crate::circuit::ccs::Ccs;
+use crate::ccs::Ccs;
 #[cfg(all(feature = "prover", feature = "compress"))]
 use crate::support::par::run_without_stealing;
 use crate::folding::Layout;
 use crate::support::par;
-use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
+use crate::ccs::shape::{Profile, ShapeError, StepShape};
 
 pub(crate) const PP_DOMAIN: &str = "ProtogaLattice/v1/pp/poseidon2";
 

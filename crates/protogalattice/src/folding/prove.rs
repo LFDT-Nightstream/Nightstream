@@ -396,7 +396,7 @@ impl<'s> LaneFresh<'s> {
 #[cfg(feature = "compress")]
 fn fresh_point(
     kernels: &mut dyn StepKernels<'_>,
-    shape: &crate::circuit::ccs::shape::StepShape,
+    shape: &crate::ccs::shape::StepShape,
     alpha: &[E],
     gamma: E,
     round: &mut dyn FnMut(&[E]) -> E,

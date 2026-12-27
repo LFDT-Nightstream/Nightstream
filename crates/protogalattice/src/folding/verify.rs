@@ -23,10 +23,10 @@ use crate::folding::claims::reads::{Linear, linear, v_acc, weight0, weights_k};
 use crate::folding::transcript::schedule::{StackTrace, T, replay_proof};
 use super::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneGenerators, LaneKey};
 use crate::folding::transcript::bundle::Reject;
-use crate::circuit::ccs::{CcsSummary, combine, public_term};
+use crate::ccs::{CcsSummary, combine, public_term};
 use crate::folding::claims::range::range_poly;
 use crate::folding::transcript::rounds::StatementInput;
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 use crate::support::sumcheck::{eq_at, eq_val, replay};
 
 /// `laneFsVerify`: check one step's proof on the lane cube against the verifier's accumulator and

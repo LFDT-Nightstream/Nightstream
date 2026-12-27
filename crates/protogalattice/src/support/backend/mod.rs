@@ -71,9 +71,9 @@ pub(crate) use secret::{ChallengeRows, ClaimScale, Reason, Scaled, TernaryScaled
 pub use secret::{Assignment, Secret, SecretVec, Witness};
 pub use crate::support::commitment::{CommitKey, KeySource};
 
-use crate::circuit::ccs::{Cell, Columns, Rows, Term};
+use crate::ccs::{Cell, Columns, Rows, Term};
 use crate::folding::{LaneAccInstance, LaneSetup, Layout, Owners};
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 
 /// The version of the contract in this module.
 pub const SPI_VERSION: u32 = 1;

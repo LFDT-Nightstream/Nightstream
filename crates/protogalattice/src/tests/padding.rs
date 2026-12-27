@@ -12,7 +12,7 @@ use pgl_arith::{Fq, Rq, codec};
 use super::lane_ivc::{TINY, tiny};
 use super::r1cs_terms;
 use crate::support::backend::{Assignment, Cpu, Reason, SecretVec, Witness};
-use crate::circuit::ccs::{Ccs, Cell};
+use crate::ccs::{Ccs, Cell};
 use crate::circuit::apps::counter;
 use crate::folding::{LaneAccInstance, LaneAccumulator, LaneRunState, LaneSetup, Layout, claims, decide_lane, lane_decide, prove_lane, stack};
 use crate::lifecycle::{IvcReject, LaneFinalProof, LaneIvc, LaneIvcKey, verify_lane_ivc};

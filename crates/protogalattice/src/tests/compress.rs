@@ -22,7 +22,7 @@ use crate::compress::layout::{CAPACITY, Layout};
 use crate::compress::{CompressError, place_runs};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// Evaluate each negacyclic shift directly, including the singular cases for the fast transform.
 #[test]

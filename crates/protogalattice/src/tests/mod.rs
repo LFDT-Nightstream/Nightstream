@@ -28,13 +28,13 @@ use std::vec::Vec;
 use pgl_arith::{E, Fq, Rq};
 use pgl_testvec::Case;
 
-pub(crate) use crate::circuit::ccs::r1cs_terms;
+pub(crate) use crate::ccs::r1cs_terms;
 use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly};
-use crate::circuit::ccs::builder::StepCircuit;
-use crate::circuit::ccs::{Ccs, Cell, CcsSummary, Term, row};
+use crate::circuit::builder::StepCircuit;
+use crate::ccs::{Ccs, Cell, CcsSummary, Term, row};
 use crate::folding::{LaneAccInstance, LaneGenerators};
 use crate::support::commitment::PpDigest;
-use crate::circuit::ccs::shape::{Profile, StepShape};
+use crate::ccs::shape::{Profile, StepShape};
 
 /// `block` attached to `package` on v1's reference layout, every own column a field value on 41
 /// lanes (`Block.fields`).

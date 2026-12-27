@@ -11,7 +11,7 @@ use pgl_arith::{Fq, Q};
 use pgl_testvec::{Value, golden_words, package_file};
 
 use super::row_ccs;
-use crate::circuit::ccs::{Ccs, Cell};
+use crate::ccs::{Ccs, Cell};
 use crate::circuit::fprime::package::{BatchError, Package, PackageError};
 use crate::support::wire::FormatError;
 

@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use pgl_arith::Fq;
 
-use crate::circuit::ccs::builder::{Affine, Row, StepBuilder, StepCircuit};
+use crate::circuit::builder::{Affine, Row, StepBuilder, StepCircuit};
 
 /// The counter's step.
 pub fn circuit() -> StepCircuit {

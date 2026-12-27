@@ -53,7 +53,7 @@ use super::weights::{Equality, powers};
 use crate::support::backend::MaskedCommitter;
 #[cfg(feature = "prover")]
 use crate::support::commitment::SharedCommitmentKey;
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// A ring element's `D = 64` lanes.
 pub(crate) const LANE_VARS: usize = D.trailing_zeros() as usize;

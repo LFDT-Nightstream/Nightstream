@@ -295,7 +295,7 @@ fn eq_tables_are_the_products_over_the_point() {
 /// the last row with a cell. The cells are out of row order, one is repeated, and a row has none.
 #[test]
 fn the_row_index_lists_each_rows_cells() {
-    use crate::circuit::ccs::{Cell, Rows};
+    use crate::ccs::{Cell, Rows};
 
     let m = 16;
     let mut random = random_elements(1 << 10, 0x3a);
@@ -374,7 +374,7 @@ fn challenge_products_are_the_ring_products() {
 
 #[test]
 fn uniform_boolean_gate_index_requires_every_cell_of_the_block() {
-    use crate::circuit::ccs::{Cell, CcsSummary, Rows, row};
+    use crate::ccs::{Cell, CcsSummary, Rows, row};
     let cell = |row, col, val| Cell { row, col, val };
     let mut private = std::vec![Vec::new(); 4];
     for row in 0..385 {
@@ -396,7 +396,7 @@ fn uniform_boolean_gate_index_requires_every_cell_of_the_block() {
 
 #[test]
 fn position_lines_with_sparse_seventh_powers_match_full_polynomial_evaluation() {
-    use crate::circuit::ccs::row;
+    use crate::ccs::row;
     use crate::folding::claims::merged::prover::{Power, PositionView, position_evals};
     let mut ccs: Vec<SecretVec<E>> = (0..4).map(|i| SecretVec::new(random_elements(8, 73 + i).collect())).collect();
     let support = [true, false, false, false, false, true, false];

@@ -5,7 +5,7 @@
 //! the layout, the matrices without their public cells (`privCCS`), grouped by column, with
 //! `compress` their cells in column 0 apart, and the commitment key of `κ × 2^ℓ₁` ring elements.
 //! With `prover` it also holds the private cells by row over the lane
-//! cube's rows that hold one (`circuit::ccs::Rows`), and the layout's lanes by element ([`Owners`]), which
+//! cube's rows that hold one (`ccs::Rows`), and the layout's lanes by element ([`Owners`]), which
 //! the prover's kernels read. Public data only: the prover's steps and its final check read it,
 //! and so does the final check on a public witness.
 //!
@@ -29,13 +29,12 @@ use pgl_arith::D;
 use crate::folding::claims::layout::Owners;
 use super::{LaneKey, Layout};
 #[cfg(feature = "prover")]
-use crate::circuit::ccs::Rows;
-use crate::circuit::fprime::assembly::LaneAssembly;
+use crate::ccs::Rows;
 #[cfg(feature = "compress")]
-use crate::circuit::ccs::ConstantColumn;
-use crate::circuit::ccs::{Ccs, CcsSummary, Cell, Columns};
+use crate::ccs::ConstantColumn;
+use crate::ccs::{Ccs, CcsSummary, Cell, Columns};
 use crate::support::commitment::{CommitKey, KeySource, KeySpec, SetupError, pp_digest};
-use crate::circuit::ccs::shape::{Profile, StepShape};
+use crate::ccs::shape::{Profile, StepShape};
 
 /// What a step on the lane cube and its final check read beyond the accumulator (`laneDecide`'s
 /// layout, CCS and key, `laneHonestStep`'s too): the verifier key, the layout, the private cells by
@@ -92,13 +91,7 @@ impl LaneSetup {
         Self::build(ccs, Arc::new(layout), profile, key, protocol)
     }
 
-    pub(crate) fn from_assembly(assembly: LaneAssembly, seed: [u8; 32]) -> Self {
-        let protocol = assembly.package().protocol();
-        let (ccs, layout, profile) = assembly.into_parts();
-        Self::build(ccs, layout, profile, KeySpec::Seed(seed), protocol).expect("a package's profile and an assembly's layout make a setup on the lane cube")
-    }
-
-    fn build(ccs: Ccs, layout: Arc<Layout>, profile: Profile, key: KeySpec, protocol: super::LaneProtocol) -> Result<LaneSetup, SetupError> {
+    pub(crate) fn build(ccs: Ccs, layout: Arc<Layout>, profile: Profile, key: KeySpec, protocol: super::LaneProtocol) -> Result<LaneSetup, SetupError> {
         let (summary, shape) = lane_shape(&ccs, layout.m(), &profile)?;
         if layout.columns() != 1 << shape.ellz() {
             return Err(SetupError::Layout);
@@ -130,7 +123,7 @@ impl LaneSetup {
             if direct_fresh {
                 // DR-034 / `DirectFresh.bool_row_nc`: a CCS row `z[c]*(z[c] - 1) = 0` already constrains `z[c]` to `{-1, 0, 1}`.
                 let mut bool_covered = alloc::vec![false; direct_cols];
-                if private.len() == 4 && summary.terms() == crate::circuit::ccs::row::terms() && used_rows > 0 {
+                if private.len() == 4 && summary.terms() == crate::ccs::row::terms() && used_rows > 0 {
                     const BAD: u32 = u32::MAX;
                     let mut a_col = alloc::vec![0u32; used_rows];
                     let mut b_col = alloc::vec![0u32; used_rows];
@@ -187,8 +180,8 @@ impl LaneSetup {
             rows.index_boolean_columns(&private, &summary);
             let public_max = summary.public_cells().iter().flatten().map(|c| c.row as usize + 1).max().unwrap_or(0);
             let row_elements = rows.used().max(public_max).div_ceil(D);
-            let power_rows = (summary.terms() == crate::circuit::ccs::row::terms()).then(|| {
-                let s = crate::circuit::ccs::row::S as usize;
+            let power_rows = (summary.terms() == crate::ccs::row::terms()).then(|| {
+                let s = crate::ccs::row::S as usize;
                 let mut blocks: Vec<_> = (0..row_elements).map(|p| rows.has_rows(s, p * D, (p + 1) * D)).collect();
                 for cell in &summary.public_cells()[s] {
                     blocks[cell.row as usize / D] = true;

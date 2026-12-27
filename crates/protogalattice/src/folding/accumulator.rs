@@ -13,7 +13,7 @@ use pgl_arith::{D, E, Fq, Rq, codec};
 use pgl_hash::{Record, Role, Tag};
 
 use crate::folding::transcript::bundle::Reject;
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 use crate::folding::transcript::schedule::ROWS;
 use crate::folding::{LaneKey, LaneProtocol, Multiplier, T, claims, ell2};

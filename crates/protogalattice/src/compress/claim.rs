@@ -38,7 +38,7 @@ use super::weights::equality;
 use super::{Named, Run};
 #[cfg(feature = "prover")]
 use crate::support::backend::{Reason, Secret, SecretVec};
-use crate::circuit::ccs::{Cell, combine, public_term};
+use crate::ccs::{Cell, combine, public_term};
 use crate::folding::{LaneAccInstance, LaneSetup, Multiplier, equation_of};
 use crate::folding::claims::range::range_poly;
 use crate::support::sumcheck::{eq_table, eq_val};

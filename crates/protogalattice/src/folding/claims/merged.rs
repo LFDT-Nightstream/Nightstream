@@ -64,7 +64,7 @@ pub(crate) mod prover {
     use pgl_arith::{D, E, Fq, LOG_SLOTS, Rq};
 
     use crate::support::backend::{Secret, SecretVec, chunks, split};
-    use crate::circuit::ccs::Term;
+    use crate::ccs::Term;
     use crate::folding::claims::range::derived_claim;
     use crate::support::sumcheck::fold_table;
 

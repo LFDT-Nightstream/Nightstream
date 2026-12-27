@@ -4,12 +4,12 @@ use pgl_arith::Fq;
 use subtle::Choice;
 
 use super::rows::visit_rows;
-use crate::circuit::ccs::Cell;
+use crate::ccs::Cell;
 use crate::support::backend::Secret;
 
 pub(crate) fn check_application_rows(
     matrices: &[Vec<Cell>],
-    terms: &[crate::circuit::ccs::Term],
+    terms: &[crate::ccs::Term],
     assignment: &[Secret<Fq>],
     rows: usize,
     workers: usize,
@@ -47,7 +47,7 @@ mod tests {
     use alloc::vec;
 
     use super::*;
-    use crate::circuit::ccs::{Ccs, row};
+    use crate::ccs::{Ccs, row};
     use crate::circuit::fprime::package::rows::failing_row;
 
     #[test]

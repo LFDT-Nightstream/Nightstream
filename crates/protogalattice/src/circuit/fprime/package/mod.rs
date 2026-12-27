@@ -37,10 +37,10 @@ use alloc::vec::Vec;
 
 use pgl_arith::Fq;
 
-use crate::circuit::ccs::Ccs;
+use crate::ccs::Ccs;
 #[cfg(feature = "prover")]
-use crate::circuit::ccs::Cell;
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::Cell;
+use crate::ccs::shape::Profile;
 use crate::folding::LaneProtocol;
 use crate::support::wire::FormatError;
 use recipe::{Recipe, parse_program};

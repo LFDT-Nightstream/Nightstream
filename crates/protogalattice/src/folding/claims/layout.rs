@@ -24,7 +24,7 @@ use alloc::vec::Vec;
 
 use pgl_arith::{D, Fq, LOG_SLOTS, Rq};
 
-use crate::circuit::ccs::MAX_LOG_SIZE;
+use crate::ccs::MAX_LOG_SIZE;
 
 /// Why a list of spans is not a layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

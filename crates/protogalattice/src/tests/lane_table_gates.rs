@@ -91,7 +91,7 @@ fn seventh_power_support_folds_with_mixed_and_padded_rows() {
         }
         Positions {
             power_rows: sparse.then(|| support.to_vec()),
-            f: crate::circuit::ccs::row::terms().iter().map(Power::new).collect(), b: 2, gamma: word(9), threads: 1,
+            f: crate::ccs::row::terms().iter().map(Power::new).collect(), b: 2, gamma: word(9), threads: 1,
             points: core::array::from_fn(|j| (0..3).map(|i| word(3*j + i)).collect()), bound: 0,
             scale: [word(11), E::ONE, E::ONE], cube: vec![SecretVec::new((0..6).map(word).collect())], ccs,
         }

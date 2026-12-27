@@ -32,7 +32,7 @@ use pgl_arith::{D, E, Fq, Rq};
 
 use super::compress::small_key;
 use crate::support::backend::{self, Assignment, Backend, Cpu, ResidentWitness, Secret, SecretVec};
-use crate::circuit::ccs::{Ccs, Cell, row};
+use crate::ccs::{Ccs, Cell, row};
 use crate::compress::akita::SCHEDULES;
 use crate::compress::key::SEED;
 use crate::compress::layout::Layout;
@@ -41,7 +41,7 @@ use crate::compress::verifier::{Draws, commitments, draws};
 use crate::compress::{self, CompressError, Proof, ProverKey, Run, RunWitness, VerificationKey, claim, layout as layout_of};
 use crate::folding::{LaneAccInstance, LaneFresh, LaneGenerators, LaneSetup, Layout as LaneLayout, claims, ell2, equation};
 use crate::support::commitment::{KeySpec, commit as commit_rows};
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// SplitMix64: the tests' deterministic randomness.
 struct Rng(u64);

@@ -21,7 +21,7 @@ use core::ops::{Add, Mul, Neg, Sub};
 use pgl_arith::Fq;
 use pgl_hash::poseidon2::ALPHA;
 
-use crate::circuit::ccs::{Ccs, CcsError, Cell, Term, row};
+use crate::ccs::{Ccs, CcsError, Cell, Term, row};
 
 /// A column a builder handed out: an input state coordinate, a private input or a gate's output.
 /// Output state columns are never handed out, so no form reads one.
@@ -155,7 +155,7 @@ impl Mul<Fq> for Var {
 mod sealed {
     use alloc::vec::Vec;
 
-    use crate::circuit::ccs::Term;
+    use crate::ccs::Term;
 
     pub trait Sealed {
         /// The matrix of the kind's degree-1 term.
@@ -441,7 +441,7 @@ mod prover_side {
 
     use super::*;
     use crate::support::backend::{Assignment, Reason, Secret, SecretVec};
-    use crate::circuit::ccs::combine;
+    use crate::ccs::combine;
 
     /// Why `execute` returned no assignment.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -478,7 +478,7 @@ mod prover_side {
             z[1 + 2 * w..][..private_inputs.len()].copy_from_slice(private_inputs);
 
             let (matrices, terms) = (self.ccs.matrices(), summary.terms());
-            let fixed_row = matrices.len() == 4 && terms == crate::circuit::ccs::row::terms();
+            let fixed_row = matrices.len() == 4 && terms == crate::ccs::row::terms();
             if self.defines.iter().any(Option::is_some) {
                 let mut rows = RowCursor::new(matrices.len());
                 let mut y = SecretVec::zeros(matrices.len());

@@ -55,7 +55,7 @@ def rust(source, output, reference):
         sandbox(source, tree)
         check_caller(tree)
         append_probe(tree / "crates/pgl-starstream/tests/unit/create_history.rs", "registration.rs")
-        append_probe(tree / "crates/protogalattice/src/circuit/ccs/builder.rs", "assignment.rs")
+        append_probe(tree / "crates/protogalattice/src/circuit/builder.rs", "assignment.rs")
         subprocess.run(
             ["cargo", "test", "--release", "--locked", "-p", "pgl-starstream",
              "--lib", "export_joint_registration", "--", "--nocapture"],

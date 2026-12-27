@@ -13,7 +13,6 @@
 //! matrices without the public cells (`privCCS`), which `Ccs::into_parts` hands to the setup, by
 //! column ([`Columns`]) and, for the prover, by row (`Rows`). Everything here reads public data.
 
-pub(crate) mod builder;
 pub(crate) mod shape;
 
 use alloc::vec;
@@ -71,7 +70,7 @@ pub(crate) fn r1cs_terms() -> Vec<Term> {
 
 /// The row `a·b + s^7 = c` over four linear forms (DR-032; Lean's `Row`), SuperNeo's gate
 /// `a·b − c + s^7 = 0` (its `GatePolynomial.termData` and `bounded_depth/relation.rs` at `2e4818e`), the
-/// row of `F'` and of every IVC application (`builder::Row`). The matrices, the terms and the
+/// row of `F'` and of every IVC application (`Row`). The matrices, the terms and the
 /// degree are stated here and nowhere else.
 pub(crate) mod row {
     use alloc::vec;

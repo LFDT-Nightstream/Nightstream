@@ -31,12 +31,12 @@ use pgl_arith::{D, Fq, codec};
 use super::{LaneFinalProof, LaneLastFold, state_hash};
 use crate::circuit::fprime::assembly::{LaneAssembly, slot_head};
 use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
-use crate::circuit::ccs::builder::{ExecuteError, StepCircuit};
+use crate::circuit::builder::{ExecuteError, StepCircuit};
 use crate::folding::transcript::bundle::Commitment;
 use crate::folding::{LaneKey, LaneRunState, LaneSetup, prove_lane};
 use crate::circuit::fprime::package::PackageError;
 use crate::support::prover::ProveError;
-use crate::circuit::ccs::shape::{Profile, StepShape};
+use crate::ccs::shape::{Profile, StepShape};
 
 mod checkpoint;
 

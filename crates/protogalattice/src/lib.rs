@@ -64,15 +64,15 @@
 //! | `folding::claims::merged` | `AccLin`, `eTildeC`, `eqLoEltC`, `Implementation/Folding/Merged/Computation/Prover.lean`: DR-015's merged sum-check on an accumulator's linear equation, its weights and the prover's shared table kernels |
 //! | `folding::claims::range` | `Implementation/Folding/Range/Computation/NC.lean`, `Implementation/Folding/Range/Computation/Rq.lean` (`derivedClaim`, `ncTheta`) |
 //! | `compress` | `Implementation/Folding/Lane/Computation/Compress.lean`, `Implementation/Folding/Lane/Computation/CompressError.lean`: DR-028's argument for the runs' final checks (`compress::prove`, `compress::verify`) on Akita, with its pinned schedules and the committed Ajtai key with its pinned verification key (`compress` feature) |
-//! | `circuit::ccs` | `Implementation/CCS/Computation/Field.lean`, `Implementation/CCS/Computation/Prover.lean`, `claimLC` |
-//! | `circuit::ccs::shape` | the sizes every other module reads (`StepShape`, the parameter words) |
-//! | `circuit::ccs::builder` | DR-014's step builder: a step's CCS and its `execute` |
+//! | `ccs` | `Implementation/CCS/Computation/Field.lean`, `Implementation/CCS/Computation/Prover.lean`, `claimLC` |
+//! | `ccs::shape` | the sizes every other module reads (`StepShape`, the parameter words) |
+//! | `circuit::builder` | DR-014's step builder: a step's CCS and its `execute` |
 //! | `circuit::fprime::package` | `Implementation/Export/Circuits/LanePackageVectors.lean`'s witness program (`Recipe.values`): Lean's package for `F'` on the lane cube (DR-018, DR-027, DR-030), loaded and run |
 //! | `circuit::fprime::assembly` | `Implementation/Circuits/Assembly/Block.lean` (`assemble`, `blockColumn`), `Implementation/Circuits/Assembly/Assembly.lean` (`assembleCells`), `Implementation/FPrime/CCS.lean` (`laneFprimeCCS`), `Proofs/FPrime/V1.lean` (`V1LaneFits`, v1's layout): an application's block attached to `F'` (`LaneAssembly`) |
 //! | `circuit::memory` | `Implementation/Nebula/Circuit/Joint/`: DR-038's memory check of one step (`JointMemoryShape`), and the geometry and operation slots of an application's trace (`MemoryGeometry`, `OpSlot`) |
-//! | `circuit::apps::poseidon2` | `Implementation/CCS/Computation/Poseidon2.lean` (DR-009), built through `circuit::ccs::builder` |
-//! | `circuit::apps::chain` | `Proofs/Circuits/Assembly/ChainApp.lean` (`chainF`, `chainApp`): DR-018's reference application, built through `circuit::ccs::builder` |
-//! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::ccs::builder`, which the tests run |
+//! | `circuit::apps::poseidon2` | `Implementation/CCS/Computation/Poseidon2.lean` (DR-009), built through `circuit::builder` |
+//! | `circuit::apps::chain` | `Proofs/Circuits/Assembly/ChainApp.lean` (`chainF`, `chainApp`): DR-018's reference application, built through `circuit::builder` |
+//! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::builder`, which the tests run |
 //! | `support::wire` | canonical bytes beyond Lean's (not covered by any DR yet) |
 //! | `support::sumcheck` | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `roundPoly`, `roundClaim`, `compress` |
 //! | `support::prover` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |
@@ -86,6 +86,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+mod ccs;
 mod circuit;
 #[cfg(feature = "compress")]
 pub mod compress;
@@ -105,9 +106,9 @@ pub use circuit::apps as circuits;
 pub use support::backend;
 
 pub use circuit::fprime::assembly::{AssemblyError, CellRule, LaneAssembly};
-pub use circuit::ccs::builder::{Affine, BuildError, Pow7, Row, RowKind, StepBuilder, StepCircuit, Var};
+pub use circuit::builder::{Affine, BuildError, Pow7, Row, RowKind, StepBuilder, StepCircuit, Var};
 pub use folding::transcript::bundle::{Commitment, Reject};
-pub use circuit::ccs::{Ccs, CcsError, CcsSummary, Cell, MAX_LOG_SIZE, Term};
+pub use ccs::{Ccs, CcsError, CcsSummary, Cell, MAX_LOG_SIZE, Term};
 pub use folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneGenerators, LaneKey, LaneProtocol, LaneSetup, Layout, LayoutError, Span, verify_lane};
 #[cfg(feature = "compress")]
 pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed};
@@ -122,13 +123,13 @@ pub use circuit::fprime::package::{BatchError, Package, PackageError};
 pub use support::commitment::{KeySpec, PpDigest, SetupError};
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub use support::commitment::{SharedCommitmentKey, SharedKeyCoverage};
-pub use circuit::ccs::shape::{Profile, ShapeError, StepShape};
+pub use ccs::shape::{Profile, ShapeError, StepShape};
 pub use support::wire::FormatError;
 
 #[cfg(feature = "prover")]
 pub use support::backend::{Assignment, Cpu, Secret, SecretVec, Witness};
 #[cfg(feature = "prover")]
-pub use circuit::ccs::builder::ExecuteError;
+pub use circuit::builder::ExecuteError;
 #[cfg(feature = "prover")]
 pub use folding::{LaneRunState, decide_lane, prove_lane};
 #[cfg(feature = "prover")]

@@ -50,15 +50,15 @@ use alloc::vec::Vec;
 
 use pgl_arith::{D, Fq, LOG_SLOTS};
 
-use crate::circuit::ccs::builder::StepCircuit;
-use crate::circuit::ccs::{Ccs, Cell, MAX_LOG_SIZE};
+use crate::circuit::builder::StepCircuit;
+use crate::ccs::{Ccs, Cell, MAX_LOG_SIZE};
 #[cfg(feature = "prover")]
-use crate::circuit::ccs::{CcsSummary, splits_into};
+use crate::ccs::{CcsSummary, splits_into};
 use crate::folding::{Layout, Span};
 #[cfg(feature = "prover")]
 use crate::folding::LaneSetup;
 use crate::circuit::fprime::package::Package;
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// v1's digits a field value on the lane cube (`spanLayoutC ℓz (2^19) 64 41`): `(3^41 − 1)/2` is
 /// above `q/2`, so 41 balanced ternary digits hold every element of v1's field

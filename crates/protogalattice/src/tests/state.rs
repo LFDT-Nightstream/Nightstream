@@ -10,7 +10,7 @@ use pgl_testvec::{LANE_GOLDEN, load_in};
 
 use super::{fq, fqs, lane_acc_of, lane_ccs_of, pp_of, profile_of, r1cs_terms, rqs, shape_of};
 use crate::folding::transcript::bundle::{Commitment, Reject};
-use crate::circuit::ccs::{Ccs, CcsError, CcsSummary, Cell};
+use crate::ccs::{Ccs, CcsError, CcsSummary, Cell};
 use crate::folding::{LaneAccumulator, LaneBundle, LaneKey, pattern_of, record_step, verify_lane};
 
 /// Every state coordinate needs a column, `2w < cols` (Lean's `DeciderKey.two_w_lt`), so no

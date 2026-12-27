@@ -1,6 +1,6 @@
 # DR-040. Open a DR-038 boundary without sending RAM
 
-**Status.** Implemented in Rust on 2026-12-14 for independent runs (`crates/pgl-starstream/src/live/single.rs`). It changes DR-038's boundary digest for those runs only. The record states no acceptance by the owner.
+**Status.** Implemented in Rust on 2026-12-14. Only native Starstream executions use this variant of DR-038's boundary digest. See the [boundary computation](../../crates/pgl-starstream/src/live/mod.rs) and [verifier](../../crates/pgl-starstream/src/live/verify.rs). The record states no acceptance by the owner.
 
 Starstream checks a coroutine's final application state against its trace
 root. Its verifier does not need a dump of the machine's scratch memory.
@@ -8,7 +8,7 @@ DR-038 hashes RAM and application state together. Accepting that digest
 alone would let a sender supply a different application state alongside
 a valid proof.
 
-For an independent run, use the same DR-038 step, routing network, word
+For a native execution, use the same DR-038 step, routing network, word
 checks and ROM registration. Change the boundary at both ends of every
 step. Write H for the four-word Poseidon2 digest in [the joint memory
 specification](../../SPEC.md#joint-memory-in-a-v1-lane-dr-038).
@@ -22,7 +22,7 @@ uses. The verifier computes the initial B from its trusted program, initial
 RAM and application state. For the terminal B it uses the claimed M and
 application state. Verify the lane against both boundaries and its step
 count before using the application state. The caller still checks the
-transaction rules across the independent proofs.
+transaction rules across the lanes of the joint proof.
 
 The two domains separate the inner and outer hashes from each other and
 from DR-038's public fixture and DR-039's history. A proof for one circuit

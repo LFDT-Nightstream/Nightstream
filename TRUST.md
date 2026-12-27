@@ -543,11 +543,10 @@ the registration directory or establish the ledger's choice of statement.
 `TransactionVerifier::verify` takes the starts from its caller and the step counts from
 the proof. The caller must authenticate each start. If the proof selects the
 method dictionary or step counts, only the bound for proof-selected statements
-above applies. Starstream's joint and independent verifiers read these from
-the proof. They require a strictly increasing dictionary, and Starstream's
+above applies. Starstream reads these from the proof. It requires a strictly increasing dictionary, and Starstream's
 circuit rejects a lookup past its end.
 
-## Independent Starstream runs (DR-040)
+## Committed Starstream memory (DR-040)
 
 The verifier chooses the circuit and initial image. It reconstructs the
 terminal boundary from the final application state and RAM commitment,
@@ -561,6 +560,20 @@ claimed final opening. It yields sequential execution with that commitment
 or an inner or outer digest collision. `v1CommittedComplete` also requires
 fitting spans and layout and covers at most 64 steps. The soundness result
 starts with witnesses. Extracting them from submitted files is separate.
+
+For native executions, Starstream must also check that the authenticated
+programs, method and token bindings, terminal words and transaction
+commitment agree with the ledger. The joint proof alone does not check
+those ledger rules.
+
+## Prover checkpoints
+
+A [checkpoint](crates/pgl-starstream/src/live/checkpoint.rs) contains private
+witness data. Only resume bytes from confidential, authenticated storage.
+The checksum detects accidental corruption. Anyone who can replace a
+checkpoint can also replace its checksum. Resume restores local progress
+and confers no verification result. Verify the compressed proof against
+independently authenticated statements as usual.
 
 ## Starstream change (DR-039)
 
@@ -577,7 +590,7 @@ contract ID against the trusted issuance. Starstream statically instruments
 the program and the three input images to derive the registered entry states
 and initial RAM. These steps require no WASM execution or execution traces.
 
-The [Rust verifier](crates/pgl-starstream/src/live/change.rs) accepts
+The [Rust verifier](crates/pgl-starstream/src/live/verify.rs) accepts
 untrusted terminal RAM and application states as public openings. It checks
 the terminal conditions and transaction commitment and hashes both boundaries
 into each lane history before verifying the joint proof. The lower-level API

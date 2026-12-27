@@ -303,7 +303,7 @@ mod tests {
     fn live_batch_rejects_a_ninth_running_claim_before_reading_witnesses() {
         use crate::{
             Coroutine,
-            live::{LiveError, TransactionProver},
+            live::{LiveError, Transaction, TransactionCircuits},
         };
         use protogalattice::compress::CompressError;
 
@@ -311,19 +311,18 @@ mod tests {
         let no_witness = || run(false, vec![Vec::new(); GEOMETRY.n]);
         let interleaving = no_witness();
         let wasm: Vec<_> = (0..8).map(|i| (Coroutine::Utxo(i), no_witness())).collect();
-        let prover = TransactionProver::load_sizes(&package, &[&wasm[0].1], &interleaving).unwrap();
+        let prover = TransactionCircuits::load_public(&package, &[&wasm[0].1], &interleaving).unwrap().into_prover().unwrap();
         assert!(matches!(
-            prover.prove_public(&wasm[..7], &interleaving, false),
+            prover.start().push(&Transaction::public(&wasm[..7], &interleaving)),
             Err(LiveError::Input(_))
         ));
-        let excess = prover.prove_public(&wasm, &interleaving, false);
+        let excess = prover.start().push(&Transaction::public(&wasm, &interleaving));
         assert!(matches!(excess, Err(LiveError::Compression(CompressError::Layout(_)))), "{:?}", excess.err());
     }
 
     #[test]
-    fn change_rejects_incompatible_batches_before_setup() {
-        use crate::live::{ChainTransaction, ChangeVerifier, LiveError, change_histories, change_openings, prove_change_chain};
-        use crate::{Coroutine, EntryCall, TransactionStatement};
+    fn history_rejects_incompatible_batches_before_setup() {
+        use crate::live::{TransactionCircuits, TransactionVerifier, LiveError};
         let missing = std::path::Path::new("missing-package");
         let mut template = run(false, vec![]);
         template.geometry.n = 1;
@@ -335,141 +334,14 @@ mod tests {
                 let g = if wasm { &mut app.geometry } else { &mut interleaving.geometry };
                 g.n = n;
                 g.s_max = capacity;
-                let txs = [0, 1, 2].map(|id| ChainTransaction {
-                    digest: [id; 32],
-                    statement: TransactionStatement {
-                        entry: EntryCall { script: [0; 8], arguments: [0; 4] },
-                        inputs: vec![], outputs: vec![],
-                    },
-                    wasm: [Coroutine::Coord(1), Coroutine::Utxo(0), Coroutine::Utxo(1)]
-                        .map(|role| (role, app.clone())).to_vec(),
-                    interleaving: interleaving.clone(),
-                });
                 for error in [
-                    prove_change_chain(missing, &txs).err(),
-                    change_openings(&txs).err(),
-                    change_histories(&txs).err(),
-                    ChangeVerifier::load(missing, &app, &interleaving).err(),
+                    TransactionCircuits::load_history(missing, &[&app], &interleaving).err(),
+                    TransactionVerifier::load_history(missing, &[&app], &interleaving).err(),
                 ] {
                     assert!(matches!(error, Some(LiveError::Input("invalid joint run length"))), "{error:?}");
                 }
             }
         }
-    }
-
-    #[test]
-    fn change_histories_bind_each_digest_and_both_ram_images() {
-        use crate::live::{ChainTransaction, change_histories};
-        use crate::{Coroutine, EntryCall, OpSlot, TransactionStatement, transaction_commitment};
-        use std::collections::BTreeMap;
-
-        let capture = |names: &[&str], terminal: &[Fq]| {
-            let mut capture = run(false, vec![vec![Fq::ZERO; VARIABLES]]);
-            capture.geometry.n = 1;
-            let width = names.len() as u32;
-            capture.app_in = 0..width;
-            capture.app_out = width..2 * width;
-            capture.app_aux = 2 * width..30;
-            capture.state = names.iter().map(|name| name.to_string()).collect();
-            capture.rows = vec![row(Form::var(width), Form::var(width), Form::var(width))];
-            capture.steps[0][width as usize..2 * width as usize].copy_from_slice(terminal);
-            capture.ram = vec![5, 6];
-            capture.ops = vec![vec![OpSlot { is_write: true, is_ram: true, vw: 9, ..OpSlot::default() }]];
-            capture
-        };
-        let statement = TransactionStatement {
-            entry: EntryCall { script: [0; 8], arguments: [0; 4] },
-            inputs: vec![], outputs: vec![],
-        };
-        let wasm = capture(&[
-            "COL_ACTIVATION_FINISHED", "COL_HOST_FRAME_DEPTH", "COL_HOST_AWAITING",
-            "COL_HOST_SUSPEND_PENDING", "COL_OBJECT_ACTIVE", "COL_HOST_EVENTS_REMAINING",
-            "COL_HOST_EVENT_SLOT_CURSOR", "COL_TRAPPED", "COL_COMM_CHAIN[0]",
-            "COL_COMM_CHAIN[1]", "COL_COMM_CHAIN[2]", "COL_COMM_CHAIN[3]",
-        ], &[k(1), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0)]);
-        let roots = BTreeMap::from([(2, [k(0); 4]), (1, [k(0); 4])]);
-        let io = transaction_commitment(&statement, &roots).unwrap();
-        let interleaving = capture(&[
-            "COL_CURR", "COL_CALL_SP", "COL_INSTANCE_DEPTH", "COL_TX_PHASE",
-            "COL_IO[0]", "COL_IO[1]", "COL_IO[2]", "COL_IO[3]",
-        ], &[k(0), k(0), k(0), k(2), io[0], io[1], io[2], io[3]]);
-        let txs = [0, 1, 2].map(|id| ChainTransaction {
-            digest: [id; 32], statement: statement.clone(),
-            wasm: vec![(Coroutine::Coord(1), wasm.clone()), (Coroutine::Utxo(0), wasm.clone())],
-            interleaving: interleaving.clone(),
-        });
-        let expected = change_histories(&txs).unwrap();
-        assert_eq!(expected.len(), 3);
-        assert_eq!(expected[0], expected[1]);
-        let mut altered = txs.clone();
-        altered[1].digest[31] ^= 1;
-        let changed = change_histories(&altered).unwrap();
-        for lane in 0..3 {
-            assert_eq!(changed[lane][0], expected[lane][0]);
-            assert_ne!(changed[lane][2][2], expected[lane][2][2]);
-        }
-        let mut altered = txs.clone();
-        altered[1].wasm[0].1.ram[0] ^= 1;
-        let changed = change_histories(&altered).unwrap();
-        assert_ne!(changed[0][1][0], expected[0][1][0]);
-        assert_eq!(changed[0][1][1], expected[0][1][1]);
-        assert_ne!(changed[0][2][2], expected[0][2][2]);
-        let mut altered = txs.clone();
-        altered[1].interleaving.ops[0][0].vw ^= 1;
-        let changed = change_histories(&altered).unwrap();
-        assert_eq!(changed[2][1][0], expected[2][1][0]);
-        assert_ne!(changed[2][1][1], expected[2][1][1]);
-        assert_ne!(changed[2][2][2], expected[2][2][2]);
-        let mut altered = txs.clone();
-        altered[1].wasm[0].1.rom[0] ^= 1;
-        assert!(change_histories(&altered).is_err());
-        let mut altered = txs;
-        altered[1].statement.entry.arguments[0] ^= 1;
-        assert!(change_histories(&altered).is_err());
-    }
-
-    #[test]
-    #[ignore = "proves two streamed steps against the v1 lane package"]
-    fn independent_run_binds_terminal_state_and_ram_commitment() {
-        use crate::live::{RunProver, RunStart, RunVerifier};
-        use protogalattice::{Cpu, OpSlot};
-
-        let package = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-        let mut part = run(false, vec![witness(3, 4)]);
-        part.geometry.n = 2;
-        part.steps[0][24] = Fq::ZERO;
-        part.ops = vec![vec![OpSlot { is_write: true, is_ram: true, vw: 42, ..Default::default() }]];
-        let start = RunStart {
-            geometry: part.geometry,
-            rom: part.rom.clone(),
-            ram: vec![1, 3],
-            initial: vec![k(3), k(4)],
-        };
-        let cpu = Cpu::default();
-        let prover = RunProver::load(&package, &part, None).unwrap();
-        let mut fold = prover.start(&cpu, &start).unwrap();
-        fold.push(&part).unwrap();
-        part.steps[0] = witness(4, 0);
-        part.ops[0][0] = OpSlot { pad: true, ..Default::default() };
-        fold.push(&part).unwrap();
-        let proof = fold.compress(&[k(5), k(0)]).unwrap();
-        prover.verifier().verify(&start, &proof).unwrap();
-        drop(prover);
-
-        let verifier = RunVerifier::load(&package, &part).unwrap();
-        verifier.verify(&start, &proof).unwrap();
-        let mut altered = proof.clone();
-        altered.final_state[0] += Fq::ONE;
-        assert!(verifier.verify(&start, &altered).is_err());
-        let mut altered = proof.clone();
-        altered.ram_commitment[0] += Fq::ONE;
-        assert!(verifier.verify(&start, &altered).is_err());
-        let mut altered = start.clone();
-        altered.ram[0] ^= 1;
-        assert!(verifier.verify(&altered, &proof).is_err());
-        let mut altered = start;
-        altered.rom[0] ^= 1;
-        assert!(verifier.verify(&altered, &proof).is_err());
     }
 
     #[test]

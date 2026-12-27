@@ -1599,6 +1599,17 @@ python3 vectors/manifest.py
 cargo test --locked --release -p pgl-starstream --lib create_history_matches_lean -- --ignored
 ```
 
+To check a fresh-process resume against the same Lean proof, run these two
+commands on the public fixture. The first proves and verifies the two-create
+prefix before explicitly saving it. The second appends the third create,
+verifies the result and compares every byte with `joint.bin`.
+
+```sh
+checkpoint=$(mktemp -d)/two-creates
+cargo run --locked --release -p pgl-starstream --example create_checkpoint -- save "$checkpoint"
+cargo run --locked --release -p pgl-starstream --example create_checkpoint -- resume "$checkpoint"
+```
+
 To reproduce the inputs, use the [patched Starstream checkout](../crates/pgl-starstream/live/README.md#build-the-integration).
 The capture refuses to overwrite existing files. From the parent of the
 two repositories, run

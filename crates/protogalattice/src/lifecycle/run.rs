@@ -44,6 +44,8 @@ use crate::circuit::fprime::package::PackageError;
 use crate::support::prover::ProveError;
 use crate::circuit::ccs::shape::{Profile, StepShape};
 
+mod checkpoint;
+
 /// Why the IVC prover stopped ([`LaneIvc`]). Never about a secret value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -56,6 +58,8 @@ pub enum IvcError {
     /// assembly's. On `F'` alone, whose `z_{i+1}` is free, a run would prove state chains that
     /// follow no application.
     ForeignSetup,
+    /// The checkpoint is malformed or inconsistent with this run.
+    Checkpoint,
     /// `z0` does not have the application's width.
     StateWidth { expected: usize, found: usize },
     /// The package's input slot is not as wide as `F'`'s fields under this setup.

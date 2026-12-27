@@ -1,16 +1,21 @@
 import scripts.Create.JointRustSlot
+import scripts.Create.JointOrdered
 import scripts.Create.JointEquivalence
 
 namespace CreateHistory.JointCircuit.Rust
 
 open private Program decoded Rust.source parse parse_source SwitchWire Part Program.constants
-  Program.extra Program.skip Program.history Program.domain Program.left Program.right Program.other
+  Program.ordered Ordered.mode Ordered.initial Ordered.terminal Ordered.incoming Ordered.outgoing
+  Constants.ordered Program.extra Program.skip Program.history Program.domain
+  Program.left Program.right Program.other
   SwitchExpr.first SwitchExpr.second SwitchExpr.last Constants.cap Constants.rom Constants.history
   Constants.ram SwitchWire.a SwitchWire.b SwitchWire.left Part.initial Part.terminal
   from scripts.Create.JointRustSyntax
 open ProtogaLattice.Exec Circuit Memory
 open private Builder Emit build emit digest bindValue takeBits operations routeRows boundary
   lower checkGeometry from scripts.Create.Joint
+open private product orderedOutput orderedBuild orderedSpans orderedRegistration
+  from scripts.Create.JointOrdered
 open private takeSlot SlotBits.active SlotBits.store SlotBits.isRam SlotBits.localAddress
   SlotBits.read SlotBits.write packBits packBits_eq bit_range localBits localBits_eq
   slotRows slotRecords slotRows_eq slotRecords_eq
@@ -136,6 +141,34 @@ private def endpoint (initial terminal : Array Linear) : Part → Array Linear
   | Part.initial => initial
   | Part.terminal => terminal
 
+private def linked (p : Program) (start : ℕ) (before after : Array Linear) :
+    Emit (Array Linear) := do
+  let prior := (Array.range 4).map fun i => Lin.var (start + i)
+  let initial := (Array.range 4).map fun i => Lin.var (start + 4 + i)
+  let bits := start + 8
+  let count := Constants.ordered (Program.constants p) - 8
+  for i in [:count] do
+    let b := Lin.var (bits+i)
+    emit (.product b b b)
+  let index : Linear := ⟨0, (List.range count).map fun i => (bits+i,natWord (1 <<< i))⟩
+  let one := Lin.ofConst (natWord 1)
+  let mut first := one - Lin.var bits
+  for i in [1:count] do first ← product first (one - Lin.var (bits + i))
+  let order := Program.ordered p
+  let words := fun steps terminal =>
+    let part := endpoint initial terminal
+    prior ++ part (Ordered.initial order) ++ #[steps] ++ part (Ordered.terminal order)
+  let continuation ← digest (Ordered.incoming order) (words index before)
+  for i in [:4] do
+    emit (.product first (prior[i]! - continuation[i]!) (Lin.var (1+i) - continuation[i]!))
+    emit (.product first (before[i]! - initial[i]!) 0)
+  digest (Ordered.outgoing order) (words (index + one) after)
+
+private theorem linked_eq (start : ℕ) (before after : Array Linear) :
+    linked decoded start before after = orderedOutput start before after := by
+  simp only [linked,Nat.shiftLeft_eq,one_mul]
+  rfl
+
 private structure Port where
   active : ℕ
   store : ℕ
@@ -177,26 +210,29 @@ private def assertions (app : Fragment) : Callback := fun _ _ _ => do
   for row in app.gates do emit row
   return app.output
 
-private def reference (l : Layout) (app : Callback) (route : Routing) (img : Image Linear) :
-    Emit Unit := do
+private def reference (l : Layout) (app : Callback) (route : Routing) (img : Image Linear)
+    (ordered := false) : Emit Unit := do
+  let mode := if ordered then JointProgram.Mode.committedBoundary else l.mode
   let state := (Array.range l.width).map fun i => Lin.var (l.stateCol+i)
   let inputs := (Array.range l.inputs).map fun i => l.auxCol+i
   let ram ← (Array.range l.ram).mapM fun _ => takeBits 32
-  let initial ← boundary l.mode img.header ram state
+  let initial ← boundary mode img.header ram state
   let previous := (Array.range 4).map fun i => Lin.var (1+i)
-  if l.mode != .history then
+  if !ordered && mode != .history then
     for publicWord in previous, computed in initial do emit (.output publicWord computed)
   let (sources,targets,last) ← operations l img.sources ram
   unless (Builder.bit (← get)) == l.stateCol do throw "incorrect memory bit count"
   routeRows route l.switchCol sources targets
   let output ← app state inputs (referencePorts l)
   unless output.size == l.width do throw "incorrect application output width"
-  let terminal ← boundary l.mode img.header last output
-  let result ← if l.mode == .history then do
-    let txCol := l.switchCol + route.switches.size
-    let tx := (Array.range l.mode.txWords).map fun i => Lin.var (txCol+i)
-    digest JointProgram.Domain.history.tag (JointProgram.historyWords previous tx initial terminal)
-  else pure terminal
+  let terminal ← boundary mode img.header last output
+  let result ←
+    if ordered then orderedOutput (l.switchCol + route.switches.size) initial terminal
+    else if l.mode == .history then do
+      let txCol := l.switchCol + route.switches.size
+      let tx := (Array.range l.mode.txWords).map fun i => Lin.var (txCol+i)
+      digest JointProgram.Domain.history.tag (JointProgram.historyWords previous tx initial terminal)
+    else pure terminal
   for f in result, i in [:4] do emit (.output (Lin.var (5+i)) f) (some (5+i))
 
 private theorem reference_eq (l : Layout) (app : Fragment) (route : Routing) (img : Image Linear)
@@ -206,15 +242,16 @@ private theorem reference_eq (l : Layout) (app : Fragment) (route : Routing) (im
   rfl
 
 private def circuit (p : Program) (l : Layout) (app : Callback) (route : Routing)
-    (img : Image Linear) : Emit Unit := do
+    (img : Image Linear) (ordered := false) : Emit Unit := do
+  let mode := if ordered then Ordered.mode (Program.ordered p) else l.mode
   let stateCol := 9 + bitCount l
   let appCol := stateCol + l.width
   let routeCol := appCol + l.inputs
   let state := (Array.range l.width).map fun i => Lin.var (stateCol+i)
   let ram ← (Array.range l.ram).mapM fun _ => takePacked 32
-  let initial ← hashBoundary p l.mode img.header ram state
+  let initial ← hashBoundary p mode img.header ram state
   let previous := (Array.range 4).map fun i => Lin.var (1+i)
-  if l.mode != Program.skip p then
+  if !ordered && mode != Program.skip p then
     for publicWord in previous, computed in initial do emit (.output publicWord computed)
   let (sources,targets,last) ← collectRecords p l img.sources ram
   unless (Builder.bit (← get)) == stateCol do throw "incorrect memory bit count"
@@ -222,14 +259,16 @@ private def circuit (p : Program) (l : Layout) (app : Callback) (route : Routing
   let inputs := (Array.range l.inputs).map fun i => appCol+i
   let output ← app state inputs (ports l)
   unless output.size == l.width do throw "incorrect application output width"
-  let terminal ← hashBoundary p l.mode img.header last output
-  let result ← if l.mode == .history then do
-    let txCol := 9 + privateCount l route
-    let tx := (Array.range (Program.extra p l.mode)).map fun i => Lin.var (txCol+i)
-    let part := endpoint initial terminal
-    let words := previous ++ tx ++ part (Program.history p).1 ++ part (Program.history p).2
-    digest (Constants.history (Program.constants p)) words
-  else pure terminal
+  let terminal ← hashBoundary p mode img.header last output
+  let result ←
+    if ordered then linked p (9 + privateCount l route) initial terminal
+    else if l.mode == .history then do
+      let txCol := 9 + privateCount l route
+      let tx := (Array.range (Program.extra p l.mode)).map fun i => Lin.var (txCol+i)
+      let part := endpoint initial terminal
+      let words := previous ++ tx ++ part (Program.history p).1 ++ part (Program.history p).2
+      digest (Constants.history (Program.constants p)) words
+    else pure terminal
   for f in result, i in [:4] do emit (.output (Lin.var (5+i)) f) (some (5+i))
 
 private theorem privateCount_eq (l : Layout) (route : Routing) :
@@ -243,6 +282,21 @@ private theorem circuit_eq (l : Layout) (app : Callback) (route : Routing) (img 
     circuit decoded l app route img = reference l app route img := by
   simp only [circuit,bitCount_eq,takePacked_eq,hash_eq,records_eq l _ _ size,network_eq,
     privateCount_eq,extra_eq,ports_eq l size]
+  rfl
+
+private theorem ordered_callback_eq (l : Layout) (app : Callback) (route : Routing)
+    (img : Image Linear) (size : l.rom = l.geometry.romSize) :
+    circuit decoded l app route img true = reference l app route img true := by
+  simp only [circuit,bitCount_eq,takePacked_eq,hash_eq,records_eq l _ _ size,network_eq,
+    privateCount_eq,linked_eq,ports_eq l size]
+  rfl
+
+private theorem ordered_circuit_eq (l : Layout) (app : Fragment) (route : Routing)
+    (img : Image Linear) (size : l.rom = l.geometry.romSize) (width : app.output.size = l.width) :
+    circuit decoded l (assertions app) route img true = orderedBuild l app route img := by
+  rw [ordered_callback_eq _ _ _ _ size]
+  simp only [reference,assertions,orderedBuild,bind_assoc,pure_bind,width,
+    Bool.not_true,Bool.false_and,beq_self_eq_true,↓reduceIte]
   rfl
 
 private def finish (l : Layout) (count : ℕ) (b : Builder) : Registration :=
@@ -325,6 +379,63 @@ private theorem generated_template {l : Layout} {app : Fragment} {data : Vector 
     run Rust.source l app data = some r :=
   generated_registration (by rwa [registerTemplate_eq] at ok) routed
 
+private def runOrdered (text : ℕ) (l : Layout) (app : Fragment) (data : Vector ℕ l.rom) :
+    Option Registration := do
+  let p ← parse text
+  guard (Native.checkRouting l)
+  let route := routingPlan l.slots l.rom l.ram
+  let extra := Constants.ordered (Program.constants p)
+  let next := 9 + privateCount l route + extra
+  let builder := Builder.mk next 9 #[] #[] #[] #[] #[] (Erased.mk [])
+  let (_, b) ← ((circuit p l (assertions app) route (embedded p l data) true).run builder).toOption
+  let spans := Array.replicate (bitCount l) 1 ++ Array.replicate l.width 41 ++
+    Array.replicate l.bits 1 ++ Array.replicate (l.inputs - l.bits + route.switches.size + 8) 41 ++
+    Array.replicate (extra - 8) 1 ++ Array.replicate (Builder.next b - next) 41
+  return ⟨#[Builder.a b,Builder.b b,Builder.c b,Builder.s b],spans,Builder.defines b,next - 9⟩
+
+private theorem generated_ordered {l : Layout} {app : Fragment} {data : Vector ℕ l.rom}
+    {r : Registration} (ok : registerOrdered l app data = .ok r) (routed : Native.checkRouting l = true) :
+    runOrdered Rust.source l app data = some r := by
+  unfold registerOrdered at ok
+  cases hg : checkGeometry l data with
+  | error e => rw [hg] at ok; contradiction
+  | ok _ =>
+    rw [hg] at ok
+    simp only [Bind.bind,Except.bind] at ok
+    split at ok <;> try contradiction
+    split at ok <;> try contradiction
+    rename_i widths
+    simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at widths
+    split at ok <;> try contradiction
+    have size : l.rom = l.geometry.romSize := by
+      rw [checkGeometry] at hg
+      split at hg <;> try contradiction
+      rename_i facts
+      simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at facts
+      exact facts.1.1.1.1.1
+    let route := routingPlan l.slots l.rom l.ram
+    let first := Builder.mk (l.switchCol + route.switches.size + JointProgram.orderedWords)
+      9 #[] #[] #[] #[] #[] (Erased.mk [])
+    unfold orderedRegistration at ok
+    dsimp only at ok
+    simp only [runOrdered,parse_source,Bind.bind,Option.bind,Pure.pure,routed,guard,↓reduceIte,
+      embedded_eq,ordered_circuit_eq l app _ _ size widths.1,privateCount_eq,bitCount_eq]
+    have extra : Constants.ordered (Program.constants decoded) = JointProgram.orderedWords := rfl
+    rw [extra]
+    cases hb : (orderedBuild l app route (concrete l data)).run first with
+    | error e =>
+      simp only [first,route] at hb
+      rw [hb] at ok
+      contradiction
+    | ok pair =>
+      obtain ⟨⟨⟩,b⟩ := pair
+      simp only [first,route] at hb
+      rw [hb] at ok
+      simp only [Bind.bind,Except.bind] at ok
+      split at ok <;> try contradiction
+      cases ok
+      rfl
+
 end CreateHistory.JointCircuit.Rust
 
 namespace CreateHistory.JointCircuit.Lowering
@@ -358,3 +469,8 @@ end CreateHistory.JointCircuit.Lowering
 #audit_axioms CreateHistory.JointCircuit.Rust.generated_callback private_in scripts.Create.JointRust
 #audit_axioms CreateHistory.JointCircuit.Rust.generated_registration private_in scripts.Create.JointRust
 #audit_axioms CreateHistory.JointCircuit.Rust.generated_template private_in scripts.Create.JointRust
+
+#audit_axioms CreateHistory.JointCircuit.Rust.linked_eq private_in scripts.Create.JointRust
+#audit_axioms CreateHistory.JointCircuit.Rust.ordered_callback_eq private_in scripts.Create.JointRust
+#audit_axioms CreateHistory.JointCircuit.Rust.ordered_circuit_eq private_in scripts.Create.JointRust
+#audit_axioms CreateHistory.JointCircuit.Rust.generated_ordered private_in scripts.Create.JointRust

@@ -3,9 +3,9 @@ use std::vec;
 use std::vec::Vec;
 
 use crate::{
-    Affine, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, JointTransition,
-    LaneAssembly, LaneIvc, LaneIvcKey, MemoryOperation, MemoryWitness, RunStatement, Span,
-    StepCircuit, compress, compress_lane_ivc, verify_lane_ivc_compressed,
+    Affine, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, JointTransition, LaneAssembly,
+    LaneIvc, LaneIvcKey, MemoryOperation, MemoryPort, MemoryWitness, Row, RunStatement, Secret,
+    Span, StepBuilder, StepCircuit, Var, compress, compress_lane_ivc, verify_lane_ivc_compressed,
 };
 
 const ROM: [u32; 2] = [1, 0];
@@ -13,31 +13,38 @@ const INITIAL: [u32; 2] = [10, 20];
 
 fn counters(shape: &JointMemoryShape, transition: JointTransition) -> StepCircuit {
     shape
-        .circuit_with_transition(transition, |b, state, _, ports| {
-            let [lookup, inc, pad, current, other] = ports else {
-                unreachable!()
-            };
-            for port in [lookup, inc, current, other] {
-                b.assert_eq(port.active, Fq::ONE);
-            }
-            b.assert_eq(pad.active, Fq::ZERO);
-            b.assert_eq(lookup.is_ram, Fq::ZERO);
-            b.assert_eq(lookup.local_address.clone(), state[0].clone());
-            b.assert_eq(inc.store, Fq::ONE);
-            b.assert_eq(inc.local_address.clone(), lookup.read.clone());
-            b.assert_eq(inc.write.clone(), inc.read.clone() + Fq::ONE);
-            for load in [current, other] {
-                b.assert_eq(load.is_ram, Fq::ONE);
-                b.assert_eq(load.store, Fq::ZERO);
-            }
-            b.assert_eq(current.local_address.clone(), lookup.read.clone());
-            b.assert_eq(other.local_address.clone() + lookup.read.clone(), Fq::ONE);
-            vec![
-                Affine::from(Fq::ONE) - state[0].clone(),
-                state[1].clone() + current.read.clone() + other.read.clone(),
-            ]
-        })
+        .circuit_with_transition(transition, counter_step)
         .unwrap()
+}
+
+fn counter_step(
+    b: &mut StepBuilder<Row>,
+    state: &[Affine],
+    _: &[Var],
+    ports: &[MemoryPort],
+) -> Vec<Affine> {
+    let [lookup, inc, pad, current, other] = ports else {
+        unreachable!()
+    };
+    for port in [lookup, inc, current, other] {
+        b.assert_eq(port.active, Fq::ONE);
+    }
+    b.assert_eq(pad.active, Fq::ZERO);
+    b.assert_eq(lookup.is_ram, Fq::ZERO);
+    b.assert_eq(lookup.local_address.clone(), state[0].clone());
+    b.assert_eq(inc.store, Fq::ONE);
+    b.assert_eq(inc.local_address.clone(), lookup.read.clone());
+    b.assert_eq(inc.write.clone(), inc.read.clone() + Fq::ONE);
+    for load in [current, other] {
+        b.assert_eq(load.is_ram, Fq::ONE);
+        b.assert_eq(load.store, Fq::ZERO);
+    }
+    b.assert_eq(current.local_address.clone(), lookup.read.clone());
+    b.assert_eq(other.local_address.clone() + lookup.read.clone(), Fq::ONE);
+    vec![
+        Affine::from(Fq::ONE) - state[0].clone(),
+        state[1].clone() + current.read.clone() + other.read.clone(),
+    ]
 }
 
 fn app(n: u32) -> [Fq; 2] {
@@ -90,6 +97,46 @@ fn all_boundaries_match_lean() {
         "joint_committed.json",
         |s, ram, app| s.committed_root(ram, app).unwrap(),
     );
+}
+
+#[test]
+fn ordered_boundaries_match_lean() {
+    let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
+    let circuit = shape.ordered_circuit(counter_step).unwrap();
+    let initial = shape.committed_root(&INITIAL, &app(0)).unwrap();
+    let histories = pgl_testvec::load_json("joint_ordered.json");
+    for history in histories.as_array().unwrap() {
+        let lengths = history[0].as_array().unwrap();
+        let links = history[1].as_array().unwrap();
+        assert_eq!(lengths.len(), links.len());
+        let mut state = [Fq::ZERO; 4];
+        for (length, expected) in lengths.iter().zip(links) {
+            let prior = state;
+            let mut ram = INITIAL.to_vec();
+            let steps = u32::try_from(length.as_u64().unwrap()).unwrap();
+            for n in 0..steps {
+                let mut w = witness(&shape, n, &ram);
+                w.private_inputs
+                    .extend(prior.into_iter().chain(initial).map(Secret::new));
+                w.private_inputs
+                    .extend((0..6).map(|j| Secret::new(Fq::reduce(u64::from((n >> j) & 1)))));
+                let assignment = circuit.execute(&state, &w.private_inputs).unwrap();
+                state = assignment.declassify(super::Reason::Export)[5..9]
+                    .try_into()
+                    .unwrap();
+                ram = w.ram;
+            }
+            let terminal = shape.committed_root(&ram, &app(steps)).unwrap();
+            assert_eq!(
+                state,
+                JointMemoryShape::ordered_link(prior, initial, steps, terminal)
+            );
+            assert_eq!(
+                state.map(Fq::get),
+                core::array::from_fn(|i| expected[i].as_u64().unwrap())
+            );
+        }
+    }
 }
 
 fn check_boundaries(

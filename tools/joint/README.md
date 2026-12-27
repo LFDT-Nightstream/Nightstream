@@ -1,7 +1,8 @@
 # Checking a joint memory registration locally
 
 Run these commands at the repository root with the pinned Rust and Lean
-toolchains and the existing vector packages. No workflow runs these drivers.
+toolchains and the existing vector packages. The Lean workflow checks the source
+proof and runs `scripts/joint_checks.lean`. The Python comparisons run locally.
 Downstream Rust builds use the checked-in module directly. Regenerate it with
 `python3 tools/joint/generate.py`.
 
@@ -43,6 +44,20 @@ every registration in both passes of the comparison. The application
 correctness and completeness hypotheses are separate proof obligations.
 See [the trust boundary](../../TRUST.md#generated-rust-and-native-registrations)
 before applying the theorem to a new callback.
+
+## Checking the ordered execution circuit
+
+Run `python3 -B tools/joint/ordered.py` from the repository root.
+The script checks the [DR-041](../../paper/decisions/DR-041-ordered-executions.md)
+test circuit without a Starstream checkout. Lean checks the generated
+source against [the ordered registration](../../formal/scripts/Create/JointOrdered.lean)
+and rejects changes to the link inputs, count, and selection rules.
+
+The script then builds a Rust test in a temporary directory. It compares all
+four sparse matrices and the column defined by each row with Lean. It checks
+every assignment column at local steps 1, 2, and 64, including zero padding.
+The fixture has one RAM word, one padded slot, and an application that adds
+a private input to its state. The probe covers the step circuit only.
 
 ## Comparing the three builders
 

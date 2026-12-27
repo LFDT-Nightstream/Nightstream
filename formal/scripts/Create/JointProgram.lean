@@ -49,7 +49,7 @@ inductive Mode where
   deriving DecidableEq
 
 inductive Domain where
-  | rom | boundary | history | ram | committed
+  | rom | boundary | history | ram | committed | link
 
 def Domain.tag : Domain → Nat
   | .rom => 0x50474c52414d02
@@ -57,6 +57,7 @@ def Domain.tag : Domain → Nat
   | .history => 0x50474c52414d04
   | .ram => 0x50474c52414d05
   | .committed => 0x50474c52414d06
+  | .link => 0x50474c52414d07
 
 def Mode.boundaryDomain : Mode → Domain
   | .committedBoundary => .committed
@@ -71,5 +72,15 @@ def boundaryWords {α : Type} (header image state : Array α) : Array α :=
 
 def historyWords {α : Type} (previous tx initial terminal : Array α) : Array α :=
   previous ++ tx ++ initial ++ terminal
+
+def indexBits : Nat := 6
+
+def orderedWords : Nat := 4 + 4 + indexBits
+
+def linkWords {α : Type} (prior initial : Array α) (steps : α) (terminal : Array α) : Array α :=
+  prior ++ initial ++ #[steps] ++ terminal
+
+def selection {α : Type} [Sub α] (prior continuation input : α) : α × α :=
+  (prior - continuation, input - continuation)
 
 end CreateHistory.JointProgram

@@ -1466,12 +1466,18 @@ toggles its selector and adds their sum to its total. Lean uses `accessAll` and
 `Exec.Memory.Joint.boundary`. The Python check derives both counters and the total
 from the step number, then recomputes the digests. `joint_committed.json`
 records the same run with DR-040's inner RAM commitment at each boundary.
+Each entry in `joint_ordered.json` pairs a list of lengths with the DR-041
+link after each execution. The counters reset at each start. The first two
+entries give lanes of total lengths five and four. The third changes the
+split of the five steps and the last checks the upper bound. These are
+boundary vectors for the private prototype. They contain no proof bytes.
 Run from the repository root.
 
 ```sh
 (cd formal && lake env lean --run scripts/joint_memory_vectors.lean)
 python3 -B vectors/joint_memory_check.py
 python3 vectors/manifest.py
+cargo test --locked -p protogalattice --lib ordered_boundaries_match_lean
 cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored
 ```
 

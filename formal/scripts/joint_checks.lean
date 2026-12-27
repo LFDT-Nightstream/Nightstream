@@ -1,13 +1,14 @@
 import scripts.Create.JointRust
+import scripts.Create.JointAssignment
 
 open CreateHistory CreateHistory.JointCircuit
 open ProtogaLattice.Exec Circuit Memory
 
 open private Rust.source Rust.parse from scripts.Create.JointRustSyntax
-open private Rust.run from scripts.Create.JointRust
+open private Rust.run Rust.runOrdered from scripts.Create.JointRust
 open private Lowering.checkLayout from scripts.Create.JointEquivalence
 open private Lowering.sameLinks from scripts.Create.JointRoutable
-open private Lowering.triangular from scripts.Create.JointSolve
+open private Lowering.triangular Lowering.triangularRows from scripts.Create.JointSolve
 
 namespace CreateHistory.JointCircuit.Lowering
 
@@ -40,7 +41,13 @@ private def checkSource (text : String) : IO Unit := do
     throw (IO.userError "The proof was built for different generated.rs bytes")
   for (before,after) in [("slot + 1 < self.slots","slot < self.slots"),
       ("private.split_at(self.bit_inputs)","private.split_at(self.slots)"),
-      ("builder.assert_mul(bit, bit, bit)","builder.assert_mul(bit, bit, Fq::ONE)")] do
+      ("builder.assert_mul(bit, bit, bit)","builder.assert_mul(bit, bit, Fq::ONE)"),
+      ("index + Fq::ONE","index + Fq::ZERO"),
+      ("bits[1..]","bits[2..]"),
+      ("first, Affine::from(Fq::ONE) - bit","first, Affine::from(Fq::ONE) + bit"),
+      ("prior[i].clone() - continuation[i]","initial[i].clone() - continuation[i]"),
+      ("before[i].clone() - initial[i]","before[i].clone() - prior[i]"),
+      ("extra.split_at(ROOT_WIDTH)","extra.split_at(0)")] do
     if (Rust.parse (encode (text.replace before after))).isSome then
       throw (IO.userError s!"accepted modified Rust production {before}")
   unless (Rust.parse (encode (text ++ " "))).isNone do
@@ -78,8 +85,63 @@ private def checkMode (text : String) (mode : Transition) : IO Unit := do
     unless (Rust.parse changed).isSome && Rust.run changed l app data != some r do
       throw (IO.userError s!"failed to distinguish Rust operand {before}")
 
+private def writeOrdered (path : System.FilePath) (r : Registration) (assignments : Array ℕ) :
+    IO Unit := do
+  let mut values := #[r.inputs,9+r.spans.size,r.defines.size] ++ r.defines.map (·.elim 0 (· + 1))
+  for matrix in r.cells do
+    values := values.push matrix.size
+    for c in matrix do values := ((values.push c.row).push c.col).push c.value
+  let mut bytes := ByteArray.empty
+  for x in values ++ assignments do
+    for i in [:8] do bytes := bytes.push (x >>> (8*i)).toUInt8
+  IO.FS.writeBinFile path bytes
+
+private def checkOrdered (text : String) : IO Unit := do
+  let l : Layout := ⟨.committedBoundary,1,1,1,1,1,1⟩
+  let data : Vector ℕ l.rom := ⟨#[0],rfl⟩
+  let app : Fragment := ⟨#[],#[Lin.var l.stateCol + Lin.var l.auxCol]⟩
+  let r ← IO.ofExcept (registerOrdered l app data)
+  let committed ← IO.ofExcept (register l app data)
+  let #[a,b,c,s] := r.cells | throw (IO.userError "expected four ordered matrices")
+  unless Rust.runOrdered Rust.source l app data == some r &&
+      Lowering.triangularRows (9 + r.inputs) r a b c s &&
+      r.inputs == committed.inputs + 14 && r.defines.size == committed.defines.size + 615 &&
+      r.spans.size == committed.spans.size + 619 do
+    throw (IO.userError "invalid ordered registration")
+  for (before,after) in [("LINK_DOMAIN,","RAM_DOMAIN,"),
+      ("CommittedBoundary, ORDERED_WORDS","Boundary, ORDERED_WORDS"),
+      ("ORDERED_WORDS: usize = 14","ORDERED_WORDS: usize = 13"),
+      (".chain(terminal)",".chain(initial)")] do
+    let changed := encode (text.replace before after)
+    unless (Rust.parse changed).isSome && Rust.runOrdered changed l app data != some r do
+      throw (IO.userError s!"failed to distinguish ordered Rust operand {before}")
+  let route ← routing 1 1 #[0,2^33,0] #[0,0,2^33]
+  let witness := Array.replicate l.bitInputs 0 ++ #[7,1] ++ route.switches.map Switch.left
+  let hash (tag : ℕ) (xs : Array ℕ) := (Joint.digest tag (xs.toList.map natWord)).toArray.map Fin.val
+  let header := #[1,1,1,1,1] ++ hash 0x50474c52414d02 #[0] ++ hash 0x50474c52414d05 #[0]
+  let boundary := fun n => hash 0x50474c52414d06 (header.push n)
+  let prior := #[1,2,3,4]
+  let mut assignments := #[]
+  for index in [0,1,63] do
+    let initial := boundary (if index == 0 then 7 else 6)
+    let link := fun n state => hash 0x50474c52414d07 (prior ++ initial ++ #[n] ++ boundary state)
+    let input := if index == 0 then prior else link index 7
+    let bits := (Array.range 6).map fun i => (index >>> i) % 2
+    let inputs := witness ++ prior ++ initial ++ bits
+    let z ← IO.ofExcept (r.execute input inputs)
+    unless z.extract 5 9 == link (index+1) 8 && Native.checkAssignment r z do
+      throw (IO.userError s!"incorrect ordered assignment for step {index+1}")
+    assignments := assignments ++ z
+    for col in [1,5,9+witness.size,9+witness.size+4,9+witness.size+8,9+witness.size+13] do
+      if Native.checkAssignment r (z.modify col (· + 2)) then
+        throw (IO.userError s!"accepted altered ordered column {col} at step {index+1}")
+    if let .ok _ := r.execute input (inputs.modify (witness.size+4) (·+1)) then
+      throw (IO.userError "accepted altered ordered start")
+  if let some path ← IO.getEnv "PGL_ORDERED_REFERENCE" then writeOrdered path r assignments
+
 #eval show IO Unit from do
   let text ← IO.FS.readFile "../crates/protogalattice/src/circuit/memory/joint/generated.rs"
   checkSource text
   for mode in [JointProgram.Mode.boundary,.committedBoundary,.history] do checkMode text mode
-  IO.println "Checked joint builder source, operands, routing and definition order in all three modes"
+  checkOrdered text
+  IO.println "Checked joint builder source, operands, routing, definition order and ordered assignments"

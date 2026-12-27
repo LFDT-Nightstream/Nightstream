@@ -37,7 +37,9 @@ private structure Constants where
   committed : Nat
   ram : Nat
   history : Nat
+  link : Nat
   tx : Nat
+  ordered : Nat
   cap : Nat
 
 private inductive Part where
@@ -51,11 +53,19 @@ private structure SwitchExpr where
   second : SwitchWire
   last : SwitchWire
 
+private structure Ordered where
+  mode : Mode
+  initial : Part
+  terminal : Part
+  incoming : Nat
+  outgoing : Nat
+
 private structure Program where
   constants : Constants
   extra : Mode → Nat
   skip : Mode
   history : Part × Part
+  ordered : Ordered
   domain : Mode → Nat
   guards : List Constraint
   target : Record
@@ -131,7 +141,8 @@ private def choose {α : Type} (a b c : α) : Mode → α
 
 private def domain (c : Constants) : Read Nat :=
   (expect "BOUNDARY_DOMAIN" *> pure c.full) <|> (expect "COMMITTED_DOMAIN" *> pure c.committed) <|>
-  (expect "RAM_DOMAIN" *> pure c.ram) <|> (expect "HISTORY_DOMAIN" *> pure c.history)
+  (expect "RAM_DOMAIN" *> pure c.ram) <|> (expect "HISTORY_DOMAIN" *> pure c.history) <|>
+  (expect "LINK_DOMAIN" *> pure c.link)
 
 private def extra (c : Constants) : Read Nat :=
   (expect "TX_WORDS" *> pure c.tx) <|> (expect "0" *> pure 0)
@@ -160,9 +171,18 @@ pub(super) const RAM_DOMAIN: u64 = "#
 pub(super) const HISTORY_DOMAIN: u64 = "#
   let history ← decimal 0 21
   expect r#";
+#[cfg(all(test, feature = "prover"))]
+pub(super) const LINK_DOMAIN: u64 = "#
+  let link ← decimal 0 21
+  expect r#";
 
 pub(super) const TX_WORDS: usize = "#
   let tx ← decimal 0 21
+  expect r#";
+
+#[cfg(all(test, feature = "prover"))]
+const ORDERED_WORDS: usize = "#
+  let ordered ← decimal 0 21
   expect r#";
 
 const ROUTE_TERM_CAP: usize = "#
@@ -170,29 +190,61 @@ const ROUTE_TERM_CAP: usize = "#
   expect r#";
 
 "#
-  return ⟨rom,full,committed,ram,history,tx,cap⟩
+  return ⟨rom,full,committed,ram,history,link,tx,ordered,cap⟩
 
-private def body (c : Constants) : Read ((Mode → Nat) × Mode × Part × Part) := do
-  expect r#"impl JointMemoryShape {
+private def body (c : Constants) : Read ((Mode → Nat) × Mode × Mode × Part × Part) := do
+  expect r#"#[derive(Clone, Copy)]
+enum Circuit {
+    Standard(JointTransition),
+    #[cfg(all(test, feature = "prover"))]
+    Ordered,
+}
+
+impl JointMemoryShape {
     pub(super) fn generated_circuit(
         &self,
         transition: JointTransition,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
-        let extra = match transition {
-            JointTransition::Boundary => "#
+        self.build_joint(Circuit::Standard(transition), application)
+    }
+
+    #[cfg(all(test, feature = "prover"))]
+    pub(crate) fn ordered_circuit(
+        &self,
+        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
+    ) -> Result<StepCircuit, JointMemoryError> {
+        self.build_joint(Circuit::Ordered, application)
+    }
+
+    fn build_joint(
+        &self,
+        circuit: Circuit,
+        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
+    ) -> Result<StepCircuit, JointMemoryError> {
+        let (transition, extra) = match circuit {
+            Circuit::Standard(transition) => (
+                transition,
+                match transition {
+                    JointTransition::Boundary => "#
   let plain ← extra c
   expect r#",
-            JointTransition::CommittedBoundary => "#
+                    JointTransition::CommittedBoundary => "#
   let committed ← extra c
   expect r#",
-            JointTransition::History => "#
+                    JointTransition::History => "#
   let history ← extra c
   expect r#",
+                },
+            ),
+            #[cfg(all(test, feature = "prover"))]
+            Circuit::Ordered => ("#
+  let ordered ← mode
+  expect r#", ORDERED_WORDS),
         };
         let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
         let private = builder.private_inputs();
-        let (private, tx) = private.split_at(self.private_inputs);
+        let (private, extra) = private.split_at(self.private_inputs);
         let (bit_inputs, fields) = private.split_at(self.bit_inputs);
         let (app_input_state, fields) = fields.split_at(self.app_state_width);
         let (app_input, route_inputs) = fields.split_at(self.app_input_width);
@@ -205,7 +257,7 @@ private def body (c : Constants) : Read ((Mode → Nat) × Mode × Part × Part)
             .collect();
         let initial =
             self.circuit_boundary(&mut builder, transition, &initial_ram, &app_input_state);
-        if transition != "#
+        if matches!(circuit, Circuit::Standard(_)) && transition != "#
   let skip ← mode
   expect r#" {
             for (public, computed) in builder.input_state().into_iter().zip(&initial) {
@@ -256,13 +308,15 @@ private def body (c : Constants) : Read ((Mode → Nat) × Mode × Part × Part)
             });
         }
         let terminal = self.circuit_boundary(&mut builder, transition, &final_ram, &app_output);
-        let output = match transition {
-            JointTransition::Boundary | JointTransition::CommittedBoundary => terminal,
-            JointTransition::History => {
+        let output = match circuit {
+            Circuit::Standard(JointTransition::Boundary | JointTransition::CommittedBoundary) => {
+                terminal
+            }
+            Circuit::Standard(JointTransition::History) => {
                 let words = builder
                     .input_state()
                     .into_iter()
-                    .chain(tx.iter().copied())
+                    .chain(extra.iter().copied())
                     .map(Affine::from)
                     "#
   expect r#".chain("#
@@ -274,12 +328,14 @@ private def body (c : Constants) : Read ((Mode → Nat) × Mode × Part × Part)
                     .collect::<Vec<_>>();
                 circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
             }
+            #[cfg(all(test, feature = "prover"))]
+            Circuit::Ordered => ordered_output(&mut builder, extra, initial, terminal),
         };
         builder.finish(&output).map_err(JointMemoryError::Build)
     }
 
 "#
-  return (choose plain committed history,skip,first,second)
+  return (choose plain committed history,skip,ordered,first,second)
 
 private def boundary (c : Constants) : Read (Mode → Nat) := do
   expect r#"    fn circuit_boundary(
@@ -362,6 +418,78 @@ private def slot : Read (List Constraint × Record × Record) := do
 
 "#
   return (guards,target,source)
+
+private def orderedOutput (c : Constants) (m : Mode) : Read Ordered := do
+  expect r#"#[cfg(all(test, feature = "prover"))]
+pub(super) fn link_words<T: Clone>(
+    prior: &[T; ROOT_WIDTH],
+    initial: &[T; ROOT_WIDTH],
+    steps: T,
+    terminal: [T; ROOT_WIDTH],
+) -> Vec<T> {
+    prior
+        .iter()
+        .chain("#
+  let first ← endpoint
+  expect r#")
+        .cloned()
+        .chain([steps])
+        .chain("#
+  let last ← endpoint
+  expect r#")
+        .collect()
+}
+
+#[cfg(all(test, feature = "prover"))]
+fn ordered_output(
+    builder: &mut StepBuilder<Row>,
+    extra: &[Var],
+    before: [Affine; ROOT_WIDTH],
+    after: [Affine; ROOT_WIDTH],
+) -> [Affine; ROOT_WIDTH] {
+    let (prior, rest) = extra.split_at(ROOT_WIDTH);
+    let (initial, bits) = rest.split_at(ROOT_WIDTH);
+    let prior = core::array::from_fn(|i| Affine::from(prior[i]));
+    let initial = core::array::from_fn(|i| Affine::from(initial[i]));
+    for &bit in bits {
+        builder.assert_mul(bit, bit, bit);
+    }
+    let index = pack(bits);
+    let mut first = Affine::from(Fq::ONE) - bits[0];
+    for &bit in &bits[1..] {
+        first = builder.mul(first, Affine::from(Fq::ONE) - bit).into();
+    }
+    let continuation = circuit_digest(
+        builder,
+        "#
+  let incoming ← domain c
+  expect r#",
+        &link_words(&prior, &initial, index.clone(), before.clone()),
+    );
+    let input = builder.input_state();
+    for i in 0..ROOT_WIDTH {
+        builder.assert_mul(
+            first.clone(),
+            prior[i].clone() - continuation[i].clone(),
+            input[i] - continuation[i].clone(),
+        );
+        builder.assert_mul(
+            first.clone(),
+            before[i].clone() - initial[i].clone(),
+            Fq::ZERO,
+        );
+    }
+    circuit_digest(
+        builder,
+        "#
+  let outgoing ← domain c
+  expect r#",
+        &link_words(&prior, &initial, index + Fq::ONE, after),
+    )
+}
+
+"#
+  return ⟨m,first,last,incoming,outgoing⟩
 
 private def bitIterators : Read Unit := do
   expect r#"fn take_bit(builder: &mut StepBuilder<Row>, bits: &mut impl Iterator<Item = Var>) -> Var {
@@ -455,12 +583,13 @@ private def network : Read ((SwitchWire × SwitchWire) × (SwitchWire × SwitchW
 
 private def program : Read Program := do
   let c ← prelude
-  let (width,skip,history) ← body c
+  let (width,skip,ordered,history) ← body c
   let hashing ← boundary c
   let (guards,target,src) ← slot
+  let link ← orderedOutput c ordered
   bitIterators
   let (u,v,y) ← network
-  return ⟨c,width,skip,history,hashing,guards,target,src,u,v,y⟩
+  return ⟨c,width,skip,history,link,hashing,guards,target,src,u,v,y⟩
 
 private def parse (input : Nat) : Option Program := do
   let (p,rest) ← program.run input
@@ -469,8 +598,9 @@ private def parse (input : Nat) : Option Program := do
 
 private def decoded : Program :=
   ⟨⟨Domain.rom.tag,Domain.boundary.tag,Domain.committed.tag,Domain.ram.tag,Domain.history.tag,
-      Mode.history.txWords,routeTermCap⟩,
+      Domain.link.tag,Mode.history.txWords,orderedWords,routeTermCap⟩,
     choose 0 0 8, .history, (.initial,.terminal),
+    ⟨.committedBoundary,.initial,.terminal,Domain.link.tag,Domain.link.tag⟩,
     choose Domain.boundary.tag Domain.committed.tag Domain.boundary.tag,
     operation,JointProgram.target,JointProgram.source,(.left,.a),(.left,.b),⟨.a,.b,.left⟩⟩
 

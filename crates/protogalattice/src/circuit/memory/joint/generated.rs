@@ -11,10 +11,22 @@ pub(super) const BOUNDARY_DOMAIN: u64 = 22596391259950339;
 pub(super) const COMMITTED_DOMAIN: u64 = 22596391259950342;
 pub(super) const RAM_DOMAIN: u64 = 22596391259950341;
 pub(super) const HISTORY_DOMAIN: u64 = 22596391259950340;
+#[cfg(all(test, feature = "prover"))]
+pub(super) const LINK_DOMAIN: u64 = 22596391259950343;
 
 pub(super) const TX_WORDS: usize = 8;
 
+#[cfg(all(test, feature = "prover"))]
+const ORDERED_WORDS: usize = 14;
+
 const ROUTE_TERM_CAP: usize = 9;
+
+#[derive(Clone, Copy)]
+enum Circuit {
+    Standard(JointTransition),
+    #[cfg(all(test, feature = "prover"))]
+    Ordered,
+}
 
 impl JointMemoryShape {
     pub(super) fn generated_circuit(
@@ -22,14 +34,37 @@ impl JointMemoryShape {
         transition: JointTransition,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
-        let extra = match transition {
-            JointTransition::Boundary => 0,
-            JointTransition::CommittedBoundary => 0,
-            JointTransition::History => TX_WORDS,
+        self.build_joint(Circuit::Standard(transition), application)
+    }
+
+    #[cfg(all(test, feature = "prover"))]
+    pub(crate) fn ordered_circuit(
+        &self,
+        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
+    ) -> Result<StepCircuit, JointMemoryError> {
+        self.build_joint(Circuit::Ordered, application)
+    }
+
+    fn build_joint(
+        &self,
+        circuit: Circuit,
+        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
+    ) -> Result<StepCircuit, JointMemoryError> {
+        let (transition, extra) = match circuit {
+            Circuit::Standard(transition) => (
+                transition,
+                match transition {
+                    JointTransition::Boundary => 0,
+                    JointTransition::CommittedBoundary => 0,
+                    JointTransition::History => TX_WORDS,
+                },
+            ),
+            #[cfg(all(test, feature = "prover"))]
+            Circuit::Ordered => (JointTransition::CommittedBoundary, ORDERED_WORDS),
         };
         let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
         let private = builder.private_inputs();
-        let (private, tx) = private.split_at(self.private_inputs);
+        let (private, extra) = private.split_at(self.private_inputs);
         let (bit_inputs, fields) = private.split_at(self.bit_inputs);
         let (app_input_state, fields) = fields.split_at(self.app_state_width);
         let (app_input, route_inputs) = fields.split_at(self.app_input_width);
@@ -42,7 +77,7 @@ impl JointMemoryShape {
             .collect();
         let initial =
             self.circuit_boundary(&mut builder, transition, &initial_ram, &app_input_state);
-        if transition != JointTransition::History {
+        if matches!(circuit, Circuit::Standard(_)) && transition != JointTransition::History {
             for (public, computed) in builder.input_state().into_iter().zip(&initial) {
                 builder.assert_eq(public, computed.clone());
             }
@@ -91,19 +126,23 @@ impl JointMemoryShape {
             });
         }
         let terminal = self.circuit_boundary(&mut builder, transition, &final_ram, &app_output);
-        let output = match transition {
-            JointTransition::Boundary | JointTransition::CommittedBoundary => terminal,
-            JointTransition::History => {
+        let output = match circuit {
+            Circuit::Standard(JointTransition::Boundary | JointTransition::CommittedBoundary) => {
+                terminal
+            }
+            Circuit::Standard(JointTransition::History) => {
                 let words = builder
                     .input_state()
                     .into_iter()
-                    .chain(tx.iter().copied())
+                    .chain(extra.iter().copied())
                     .map(Affine::from)
                     .chain(initial)
                     .chain(terminal)
                     .collect::<Vec<_>>();
                 circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
             }
+            #[cfg(all(test, feature = "prover"))]
+            Circuit::Ordered => ordered_output(&mut builder, extra, initial, terminal),
         };
         builder.finish(&output).map_err(JointMemoryError::Build)
     }
@@ -192,6 +231,66 @@ impl JointMemoryShape {
             target,
         )
     }
+}
+
+#[cfg(all(test, feature = "prover"))]
+pub(super) fn link_words<T: Clone>(
+    prior: &[T; ROOT_WIDTH],
+    initial: &[T; ROOT_WIDTH],
+    steps: T,
+    terminal: [T; ROOT_WIDTH],
+) -> Vec<T> {
+    prior
+        .iter()
+        .chain(initial)
+        .cloned()
+        .chain([steps])
+        .chain(terminal)
+        .collect()
+}
+
+#[cfg(all(test, feature = "prover"))]
+fn ordered_output(
+    builder: &mut StepBuilder<Row>,
+    extra: &[Var],
+    before: [Affine; ROOT_WIDTH],
+    after: [Affine; ROOT_WIDTH],
+) -> [Affine; ROOT_WIDTH] {
+    let (prior, rest) = extra.split_at(ROOT_WIDTH);
+    let (initial, bits) = rest.split_at(ROOT_WIDTH);
+    let prior = core::array::from_fn(|i| Affine::from(prior[i]));
+    let initial = core::array::from_fn(|i| Affine::from(initial[i]));
+    for &bit in bits {
+        builder.assert_mul(bit, bit, bit);
+    }
+    let index = pack(bits);
+    let mut first = Affine::from(Fq::ONE) - bits[0];
+    for &bit in &bits[1..] {
+        first = builder.mul(first, Affine::from(Fq::ONE) - bit).into();
+    }
+    let continuation = circuit_digest(
+        builder,
+        LINK_DOMAIN,
+        &link_words(&prior, &initial, index.clone(), before.clone()),
+    );
+    let input = builder.input_state();
+    for i in 0..ROOT_WIDTH {
+        builder.assert_mul(
+            first.clone(),
+            prior[i].clone() - continuation[i].clone(),
+            input[i] - continuation[i].clone(),
+        );
+        builder.assert_mul(
+            first.clone(),
+            before[i].clone() - initial[i].clone(),
+            Fq::ZERO,
+        );
+    }
+    circuit_digest(
+        builder,
+        LINK_DOMAIN,
+        &link_words(&prior, &initial, index + Fq::ONE, after),
+    )
 }
 
 fn take_bit(builder: &mut StepBuilder<Row>, bits: &mut impl Iterator<Item = Var>) -> Var {

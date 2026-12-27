@@ -474,3 +474,84 @@ fn committed_boundary_binds_ram_and_application_across_steps() {
         start = end;
     }
 }
+
+#[test]
+fn ordered_steps_bind_the_local_count_and_both_committed_boundaries() {
+    let shape = JointMemoryShape::new(&[17], 1, 1, 1, 0).unwrap();
+    let app = |_: &mut StepBuilder<Row>, state: &[Affine], _: &[Var], ports: &[MemoryPort]| {
+        vec![state[0].clone() + ports[0].read.clone()]
+    };
+    let circuit = shape.ordered_circuit(app).unwrap();
+    let committed = shape
+        .circuit_with_transition(JointTransition::CommittedBoundary, app)
+        .unwrap();
+    assert_eq!(circuit.rows(), committed.rows() + 615);
+    assert_eq!(circuit.columns(), committed.columns() + 619);
+
+    let prior = [1, 2, 3, 4].map(word);
+    let initial = shape.committed_root(&[9], &[word(5)]).unwrap();
+    let link = |count: u32, terminal: [Fq; 4]| {
+        let mut words = prior.to_vec();
+        words.extend(initial);
+        words.push(word(count));
+        words.extend(terminal);
+        let expected = digest(0x50474c52414d07, &words, poseidon2::permute);
+        assert_eq!(
+            JointMemoryShape::ordered_link(prior, initial, count, terminal),
+            expected
+        );
+        expected
+    };
+    for index in [0, 1, 2, 32, 63] {
+        let ram = [9 + index];
+        let state = [word(5 + index)];
+        let op = MemoryOperation::Store {
+            address: 1,
+            value: 42,
+        };
+        let mut witness = shape
+            .public_witness(&ram, &state, &[], &[op])
+            .unwrap()
+            .private_inputs;
+        witness.extend(prior.into_iter().chain(initial).map(Secret::new));
+        witness.extend((0..6).map(|bit| Secret::new(word((index >> bit) & 1))));
+        let before = shape.committed_root(&ram, &state).unwrap();
+        let after = shape
+            .committed_root(&[42], &[state[0] + word(ram[0])])
+            .unwrap();
+        let input = if index == 0 {
+            prior
+        } else {
+            link(index, before)
+        };
+        let assignment = circuit.execute(&input, &witness).unwrap();
+        for (actual, expected) in assignment[5..9].iter().zip(link(index + 1, after)) {
+            assert!(actual.ct_eq(expected).verdict());
+        }
+        let wrong = if index == 0 {
+            link(index, before)
+        } else {
+            prior
+        };
+        assert_eq!(
+            circuit.execute(&wrong, &witness).err(),
+            Some(ExecuteError::Unsatisfied)
+        );
+        if index == 1 {
+            let mut nonbinary = witness.clone();
+            nonbinary[shape.private_inputs() + 9] = Secret::new(word(2));
+            assert_eq!(
+                circuit.execute(&link(5, before), &nonbinary).err(),
+                Some(ExecuteError::Unsatisfied)
+            );
+        }
+        for offset in [0, 4, 8, 13] {
+            let mut forged = witness.clone();
+            forged[shape.private_inputs() + offset] = Secret::new(word(2));
+            assert_eq!(
+                circuit.execute(&input, &forged).err(),
+                Some(ExecuteError::Unsatisfied)
+            );
+        }
+    }
+}

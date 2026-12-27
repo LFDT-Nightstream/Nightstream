@@ -17,7 +17,9 @@ mod waksman;
 #[cfg(feature = "prover")]
 pub use public_trace::{MemoryOperation, MemoryWitness};
 
-use generated::{BOUNDARY_DOMAIN, COMMITTED_DOMAIN, HISTORY_DOMAIN, RAM_DOMAIN, ROM_DOMAIN, TX_WORDS};
+use generated::{
+    BOUNDARY_DOMAIN, COMMITTED_DOMAIN, HISTORY_DOMAIN, RAM_DOMAIN, ROM_DOMAIN, TX_WORDS,
+};
 
 const WORD_BITS: usize = 32;
 const WORD_STRIDE: u64 = 1 << WORD_BITS;
@@ -291,6 +293,17 @@ impl JointMemoryShape {
             .chain(terminal)
             .collect::<Vec<_>>();
         digest(HISTORY_DOMAIN, &words, poseidon2::permute)
+    }
+
+    #[cfg(all(test, feature = "prover"))]
+    pub(crate) fn ordered_link(
+        prior: [Fq; ROOT_WIDTH],
+        initial: [Fq; ROOT_WIDTH],
+        steps: u32,
+        terminal: [Fq; ROOT_WIDTH],
+    ) -> [Fq; ROOT_WIDTH] {
+        let words = generated::link_words(&prior, &initial, word(steps), terminal);
+        digest(generated::LINK_DOMAIN, &words, poseidon2::permute)
     }
 
     fn cells(&self) -> usize {

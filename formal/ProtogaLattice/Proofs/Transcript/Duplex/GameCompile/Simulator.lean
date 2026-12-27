@@ -6,9 +6,10 @@ import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.SimScore
 Decision record: `paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1.
 
 `sim g cod tag verdict D B` maps a computation `B` that queries a permutation to one
-state-restoration prover with coins of its own (`CoinRestorer`). It is the prover transformation
-of Chiesa and Orrù, ePrint 2025/536, Section 5.4 (D2SQuery), for the codec of
-`Spec/Transcript/Duplex/GameCompile.lean`.
+state-restoration prover with coins of its own (`CoinRestorer`). It follows the prover
+transformation of Chiesa and Orrù, ePrint 2025/536, Section 5.4 (D2SQuery), for the codec of
+`Spec/Transcript/Duplex/GameCompile.lean`, and differs from it as listed under "Differences from
+the paper" below.
 
 * A query that the pairs so far answer is answered from them (`answerFrom`).
 * A fresh inverse query, and a fresh forward query at no site, goes to the permutation.
@@ -33,6 +34,24 @@ coins is the mean, over its tapes, of the scores of the provers with positions `
 bound for every prover with positions within the counts bounds it, and one tape does at least
 as well. `sim_score_le_of_restorers`, `sim_score_le_jointValue`: the same for the simulator,
 whose tapes each give a prover of at most `N` queries and `D · N` restorations.
+
+Differences from the paper (ePrint 2025/536: Definition 3.12, Lemma 5.1, Section 5.4,
+Theorem 6.1).
+
+* The simulator keeps the permutation. The paper's D2SQuery samples its own answers to `p` and
+  `p⁻¹` (items 3(b), 4(c)iii, 4(d)ii) and D2SAlgo queries only the protocol's random oracles.
+  `sim` sends a fresh inverse query, and a fresh forward query at no site, to the permutation.
+* The decoding is exactly regular (`Regular`). The paper's codec has a bias `ε_cdc`, with terms
+  for it in Lemma 5.1; a decoding with a bias is not covered here.
+* No salt. The paper's game and transformation carry salts; `Game` and `sim` have none.
+* The count. The paper's prover makes one query of the protocol's oracles for each forward
+  query of the permutation, `θ⋆ = t_p`, and none for an inverse query. `sim` is charged `D · N`
+  restorations, `N` counting the forward and the inverse queries, and `D` the longest run of
+  draws with no message between.
+* Not a machine. The paper gives D2SQuery and BackTrack with running times. `sim` finds the
+  site of a query and the position of a draw's node by choice (`simStep`, `fiberDraw`,
+  `finalPos`) and samples a uniform preimage as a uniform element of the fiber's subtype. Only
+  the counts of queries and restorations are proved; no running time is.
 
 Scope. This module defines the prover, proves its counts and derandomises its score. It does
 not bound the computation by the prover's score. That statement is `SimulatorBound`, a

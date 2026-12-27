@@ -27,6 +27,23 @@ Scope. The loss is `permSlack` as a factor and the capacity collisions as a term
 theorem takes out the game's own error. The simulator is a `CoinRestorer`, whose coins are
 uniform field elements and uniform preimages under the codec's decoding. No machine that
 samples them from bits is given, and nothing here bounds its running time beyond the counts.
+
+Differences from the paper. These theorems are not Lemma 5.1 or Theorem 6.1 of ePrint 2025/536.
+
+* One-sided, on an event. Lemma 5.1 bounds the statistical distance between the joint
+  distributions of the decision, the instance, the proof and the translated traces. Here the
+  probability of one event of the computation is bounded by `permSlack` times the probability
+  of `Simulated`, plus the capacity collisions; nothing is proved in the other direction or
+  about the distribution of the traces.
+* The simulator keeps the permutation: its experiment is over a uniform permutation that it
+  queries, where the paper's prover queries only the protocol's random oracles. So it is not a
+  prover of the game of Definition 3.12, which has no oracle beside the challenges. The game's
+  own error for a prover with an oracle is `Restorer.share_le_add`.
+* The decoding is exactly regular, with no bias term; there is no salt; the simulator restores
+  at most `D · N` times, `N` counting the forward and the inverse queries, where the paper's
+  prover makes at most `t_p` queries, one for each forward query; and the simulator is defined
+  with choice, with no running time. `Proofs.Transcript.Duplex.GameCompile.Simulator` lists
+  these at the definition.
 -/
 
 namespace ProtogaLattice.Compression.Game

@@ -82,6 +82,7 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
+- `GameCompileComposed.ZeroWithin` (tests.Compression.GameCompileComposed)
 - `ExecChange.CollisionAt` (tests.Exec.ExecChange)
 - `ExecChange.EndpointCollision` (tests.Exec.ExecChange)
 - `ExecChange.Mismatch` (tests.Exec.ExecChange)

@@ -38,6 +38,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.card_not_application_le
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_application_sound
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_ideal_complete_application
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.variant_r_complete_application
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_ideal_application_sound
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_complete_application
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_application_trace

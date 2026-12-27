@@ -18,12 +18,16 @@ of a kind is the list of the public inputs it holds, its witness is the list of 
 witnesses, and a certificate appends its public inputs to its old accumulator. A certificate
 also has a root, which no digest reads. A step witness is the augmented function's input and
 output with the statement it exports, and it satisfies a circuit of a kind when `Binds` holds
-of it. It holds no certificate.
+of it. It holds no certificate. A step's own witness is a bit: `true` runs the application,
+which adds one to the state, and `false` is a rest, which leaves the state. `kindValid` takes
+`true` alone at a light step and `false` alone at a refresh step, so it is neither always true
+nor always false, and the refresh step of the run is a rest.
 
 * `toyTypes`, `toyScheme`, `toyShape`, `toy`: the toy scheme.
 * `toyRel`, `toyExt`: a witness opens an accumulator when its step witnesses satisfy `Binds` on
   the accumulator's public inputs in order, and a certificate's extractor splits the witness.
-* `toyWit₁`, `toyWit₂`, `toyWit₃`, `toyClaim`: a run of three steps from `0` to `3`. Step 1 is
+* `toyWit₁`, `toyWit₂`, `toyWit₃`, `toyClaim`: a run of three steps from `0` to `2`, two of
+  the application and one rest. Step 1 is
   the base step with the light circuit. Step 2 is a light step that appends the first fresh
   instance's public input to the light pending digest. Step 3 is a refresh step that exports the
   statement of a certificate over the two pending light public inputs, clears the light pending
@@ -35,7 +39,10 @@ of it. It holds no certificate.
 * `IdealExtractionNonVacuous`, `idealExtractionNonVacuous`: **the hypotheses of
   `IdealScheme.extraction_valid` hold together on `toyClaim`**, with `Binds` at a light step
   and a refresh step past the base, and the extraction is the three witnesses, whichever of the
-  two certificates with one statement the final proof supplies.
+  two certificates with one statement the final proof supplies. **`kindValid` decides**: the
+  run's witnesses are a run on the schedule and the same with the application's bit at the
+  refresh step is not, and no witness of the refresh circuit that reads as an application
+  step has `Binds`.
 
 Not covered: the calls of `IdealAccepts` on a permutation (`idealClaimCheckM`), which need a
 compiled accumulation step with an accepted certificate and step circuits whose every
@@ -69,13 +76,13 @@ structure ToyRunning where
   schedule : Schedule
   deriving DecidableEq
 
-/-- The toy types: states are numbers, a step has one witness, a fresh instance is the hash it
-carries, and a fold proof is the next running instance. -/
+/-- The toy types: states are numbers, a step's witness is a bit, a fresh instance is the hash
+it carries, and a fold proof is the next running instance. -/
 abbrev toyTypes : Types where
   Key := Unit
   Digest := ToyPub
   State := ℕ
-  Witness := Unit
+  Witness := Bool
   Running := ToyRunning
   Fresh := ToyPub
   Proof := ToyRunning
@@ -94,13 +101,13 @@ instance : DecidableEq (HashInput toyTypes) := fun a b =>
       exact h,
     fun h => by subst h; exact ⟨rfl, rfl, rfl, rfl⟩⟩
 
-/-- The toy scheme: a step adds one, the state hash is `(i, z_0, z_i)`, and the fold returns
-its proof. -/
+/-- The toy scheme: a step adds one at the bit `true` and nothing at `false`, the state hash is
+`(i, z_0, z_i)`, and the fold returns its proof. -/
 def toyScheme : Scheme toyTypes where
   key := ()
   verify _ _ _ _ π := some π
   default := ⟨⟨[], []⟩, ⟨none, none⟩, ⟨[], []⟩, base⟩
-  step z _ := z + 1
+  step z w := if w then z + 1 else z
   valid _ _ := True
   hash h := (h.iteration, h.z0, h.current)
   out u := u
@@ -131,7 +138,7 @@ def listHash {α : Type} : Option (List α × α) → List α
   | none => []
   | some (d, x) => d ++ [x]
 
-/-- The toy ideal scheme. -/
+/-- The toy ideal scheme. A light step takes the bit `true` and a refresh step the bit `false`. -/
 def toy : IdealScheme toyTypes toyShape where
   scheme := toyScheme
   pendHash := listHash
@@ -143,7 +150,9 @@ def toy : IdealScheme toyTypes toyShape where
   previous U := U.schedule.previous
   cap := 1
   schedule U := U.schedule
-  kindValid _ _ _ := True
+  kindValid kind _ w := match kind with
+    | .light => w = true
+    | .refresh => w = false
   previous_schedule _ := rfl
   schedule_default := rfl
   pub u := u
@@ -166,7 +175,7 @@ def toyPub₁ : ToyPub := (1, 0, 1)
 
 def toyPub₂ : ToyPub := (2, 0, 2)
 
-def toyPub₃ : ToyPub := (3, 0, 3)
+def toyPub₃ : ToyPub := (3, 0, 2)
 
 /-- The running instance after the light step: the first public input is pending for the light
 kind. -/
@@ -194,19 +203,19 @@ def toyRunning₃ : ToyRunning :=
 
 /-- The witness of the base step, of the light circuit. -/
 def toyWit₁ : ToyWit :=
-  (⟨(), 0, 0, 0, toyScheme.default, (0, 0, 0), (), toyScheme.default⟩,
+  (⟨(), 0, 0, 0, toyScheme.default, (0, 0, 0), true, toyScheme.default⟩,
     ⟨1, toyScheme.default, toyPub₁⟩, toyStmt)
 
 /-- The witness of the light step, which folds the first fresh instance. -/
 def toyWit₂ : ToyWit :=
-  (⟨(), 1, 0, 1, toyScheme.default, toyPub₁, (), toyRunning₂⟩,
+  (⟨(), 1, 0, 1, toyScheme.default, toyPub₁, true, toyRunning₂⟩,
     ⟨2, toyRunning₂, toyPub₂⟩, toyStmt)
 
-/-- The witness of the refresh step, which folds the second fresh instance and exports
-`toyStmt`. -/
+/-- The witness of the refresh step, which folds the second fresh instance, exports `toyStmt`
+and rests: its bit is `false` and its state stays `2`. -/
 def toyWit₃ : ToyWit :=
-  (⟨(), 2, 0, 2, toyRunning₂, toyPub₂, (), toyRunning₃⟩,
-    ⟨3, toyRunning₃, toyPub₃⟩, toyStmt)
+  (⟨(), 2, 0, 2, toyRunning₂, toyPub₂, false, toyRunning₃⟩,
+    ⟨2, toyRunning₃, toyPub₃⟩, toyStmt)
 
 /-- The tail certificate of the refresh kind: the last public input on no accumulator. -/
 def toyTail : ToyCert :=
@@ -230,13 +239,13 @@ def toyFinalOf (C : ToyCert) : IdealFinal toyShape where
 def toyFinal : IdealFinal toyShape :=
   toyFinalOf toyCert
 
-/-- The claim that three steps from `0` reach `3`, with the final proof of the run. -/
+/-- The claim that three steps from `0` reach `2`, with the final proof of the run. -/
 def toyClaim : Claim toyTypes (Unit × IdealFinal toyShape) :=
-  ⟨3, 0, 3, some ⟨toyRunning₃, toyPub₃, toyRunning₃, ((), toyFinal)⟩⟩
+  ⟨3, 0, 2, some ⟨toyRunning₃, toyPub₃, toyRunning₃, ((), toyFinal)⟩⟩
 
 /-- The same claim with `toyTwin` supplied in place of `toyCert`. -/
 def toyClaimTwin : Claim toyTypes (Unit × IdealFinal toyShape) :=
-  ⟨3, 0, 3, some ⟨toyRunning₃, toyPub₃, toyRunning₃, ((), toyFinalOf toyTwin)⟩⟩
+  ⟨3, 0, 2, some ⟨toyRunning₃, toyPub₃, toyRunning₃, ((), toyFinalOf toyTwin)⟩⟩
 
 /-- **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On
 the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new
@@ -247,7 +256,13 @@ light step and at the refresh step, both past the base; the final proof has one 
 tail certificate; and the extraction is the three witnesses of the run. A second certificate
 with another root has the statement of the exported one, the final proof that supplies it opens
 the same digests, and the extraction from it is the same three witnesses: no digest has to hold
-a certificate's root. -/
+a certificate's root.
+
+`kindValid` is not trivial here. The extracted witnesses `[true, true, false]` are a run on the
+schedule from `0`, which ends at `2`, and `[true, true, true]` is not one: its third step is a
+refresh step and takes no application step. A witness of the refresh circuit whose reading
+runs the application has no `Binds`, and so has a witness of the light circuit whose reading
+rests. -/
 def IdealExtractionNonVacuous : Prop :=
   (∀ kind C W, toyRel kind (toyShape.new kind C) W →
     List.Forall₂ (toy.Binds kind) (toyShape.inputs kind C) (toyExt kind C W).1 ∧
@@ -258,23 +273,43 @@ def IdealExtractionNonVacuous : Prop :=
     (toy.Binds .light toyPub₂ toyWit₂ ∧ 0 < toyWit₂.1.iteration) ∧
     (toy.Binds .refresh toyPub₃ toyWit₃ ∧ 0 < toyWit₃.1.iteration) ∧
     toyFinal.exports .light = [toyCert] ∧ toyFinal.tail .refresh = some toyTail ∧
-    toy.extraction toyExt toyClaim = .history [(), (), ()] ∧
+    toy.extraction toyExt toyClaim = .history [true, true, false] ∧
     toyCert ≠ toyTwin ∧ toy.stmt .light toyCert = toy.stmt .light toyTwin ∧
     (toyFinalOf toyTwin).Opens toy.toIdealState toyRunning₃ toyPub₃ ∧
-    toy.extraction toyExt toyClaimTwin = .history [(), (), ()]
+    toy.extraction toyExt toyClaimTwin = .history [true, true, false] ∧
+    toy.ScheduledRun base 0 [true, true, false] ∧
+    [true, true, false].foldl toy.scheme.step 0 = 2 ∧
+    ¬ toy.ScheduledRun base 0 [true, true, true] ∧
+    (∀ x w, (toy.read .refresh x w).1.witness = true → ¬ toy.Binds .refresh x w) ∧
+    ∀ x w, (toy.read .light x w).1.witness = false → ¬ toy.Binds .light x w
 
 theorem toyBinds₁ : toy.Binds .light toyPub₁ toyWit₁ :=
-  ⟨⟨trivial, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩, rfl, fun h => absurd h (lt_irrefl 0), trivial, fun h => absurd h (lt_irrefl 0)⟩
+  ⟨⟨trivial, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩, rfl, fun h => absurd h (lt_irrefl 0), rfl,
+    fun h => absurd h (lt_irrefl 0)⟩
 
 theorem toyBinds₂ : toy.Binds .light toyPub₂ toyWit₂ :=
   ⟨⟨trivial, rfl, rfl, Or.inr ⟨Nat.one_pos, rfl, rfl⟩⟩, rfl, fun _ =>
-    ⟨funext fun kind => by cases kind <;> rfl, rfl, rfl⟩, trivial, fun _ => rfl⟩
+    ⟨funext fun kind => by cases kind <;> rfl, rfl, rfl⟩, rfl, fun _ => rfl⟩
 
 theorem toyBinds₃ : toy.Binds .refresh toyPub₃ toyWit₃ :=
   ⟨⟨trivial, rfl, rfl, Or.inr ⟨Nat.two_pos, rfl, rfl⟩⟩, rfl, fun _ =>
     ⟨rfl, funext fun kind => by cases kind <;> rfl, (fun _ h => by cases h),
       funext fun kind => by cases kind <;> rfl, funext fun kind => by cases kind <;> rfl⟩,
-    trivial, fun _ => rfl⟩
+    rfl, fun _ => rfl⟩
+
+theorem toyScheduled : toy.ScheduledRun base 0 [true, true, false] :=
+  ⟨rfl, rfl, rfl, trivial⟩
+
+theorem toyNotScheduled : ¬ toy.ScheduledRun base 0 [true, true, true] :=
+  fun run => Bool.noConfusion run.2.2.1
+
+theorem toyRefresh_rests (x : ToyPub) (w : ToyWit)
+    (runs : (toy.read .refresh x w).1.witness = true) : ¬ toy.Binds .refresh x w :=
+  fun binds => Bool.noConfusion (runs.symm.trans binds.2.2.2.1)
+
+theorem toyLight_runs (x : ToyPub) (w : ToyWit)
+    (rests : (toy.read .light x w).1.witness = false) : ¬ toy.Binds .light x w :=
+  fun binds => Bool.noConfusion (binds.2.2.2.1.symm.trans rests)
 
 theorem toyExt_sat (kind : CircuitKind) (C : ToyCert) (W : List ToyWit)
     (h : toyRel kind (toyShape.new kind C) W) :
@@ -317,7 +352,8 @@ theorem toyAccepts : toy.scheme.Accepts (fun _ _ _ => True) toyClaim :=
 
 theorem idealExtractionNonVacuous : IdealExtractionNonVacuous :=
   ⟨toyExt_sat, toyAccepts, toyOpens toyCert rfl, toyLast, ⟨toyBinds₂, Nat.one_pos⟩,
-    ⟨toyBinds₃, Nat.two_pos⟩, rfl, rfl, rfl, by decide, rfl, toyOpens toyTwin rfl, rfl⟩
+    ⟨toyBinds₃, Nat.two_pos⟩, rfl, rfl, rfl, by decide, rfl, toyOpens toyTwin rfl, rfl,
+    toyScheduled, rfl, toyNotScheduled, toyRefresh_rests, toyLight_runs⟩
 
 example : (toy.extraction toyExt toyClaim).Valid toy.toIdealState
     (fun a b => a ≠ b ∧ toy.scheme.hash a = toy.scheme.hash b) toyClaim := by
@@ -332,6 +368,10 @@ example : (toy.extraction toyExt toyClaim).Valid toy.toIdealState
 #audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyBinds₁
 #audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyBinds₂
 #audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyBinds₃
+#audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyScheduled
+#audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyNotScheduled
+#audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyRefresh_rests
+#audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyLight_runs
 #audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyExt_sat
 #audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyOpens
 #audit_axioms ProtogaLattice.Tests.TwoSlotIdealNonVacuity.toyLast

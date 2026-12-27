@@ -287,6 +287,38 @@ theorem variant_r_complete {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZ
   Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon D hq h5 hM hb Ch hC hT hcap fits lat lay
     hlay hsys C₀ hcode hdeg hnF hnA hwidth z0 ωs valid short
 
+/-- DR-046: `variant_r_complete` for a run of the application. The honest prover puts a rest at
+every refresh step that the schedule places (`withRests`). Under the hypotheses of
+`variant_r_complete` with a positive cap, for every valid run `ωs` of the application whose run
+with rests has fewer than `q` steps, `RAccepts` holds on Poseidon2 of the honest prover's claim
+from `z_0` to the application's last state, and the claim's steps less the schedule's refresh
+steps are the application's steps. This is not a statement on a random permutation and it
+gives no probability. -/
+theorem variant_r_complete_application {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
+    {X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t} {K : Type} [Field K] [Algebra (ZMod q) K]
+    {ν lam l₂ sp tq ρ : ℕ} [Fact (NonSquare q r)] [NeZero N] [Fintype K] [DecidableEq K]
+    (D : X.VariantR K 4 ν lam l₂ sp tq ρ) (hq : q ≤ 2 ^ 64)
+    (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.b) (Ch : ChallengeSet (negaNorm q N))
+    (hC : ∀ x ∈ negaChallenges q N 2, x ∈ Ch.C) (hT : Ch.T * (X.b - 1) ≤ expansion)
+    (hcap : X.cap ≤ Params.TwoSlot.cap) (fits : limit X.K Params.TwoSlot.cap ≤ digitRange X.K)
+    (lat : ∀ kind, X.Layout kind) (lay : ∀ kind, D.Layout kind)
+    (hlay : ∀ kind, D.StepComplete kind (lay kind) (D.Certified (Duplex.poseidonZ q)))
+    (hsys : X.Compiles D.steps) (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))
+    (hcode : ∀ kind, (D.steps kind).step.code = (C₀.extend K).onCube)
+    (hdeg : ∀ kind, (X.cs kind).toSystem.degree ≤ (D.steps kind).step.degree)
+    (hnF : ∀ kind, 2 ^ ν ≤ (D.steps kind).fresh.arity ^ (D.steps kind).freshHeight)
+    (hnA : ∀ kind, 2 ^ ν ≤ (D.steps kind).acc.arity ^ (D.steps kind).accHeight)
+    (hwidth : ∀ kind, (D.steps kind).fresh.width = X.cap + 1)
+    (hpos : 0 < X.cap) (z0 : X.shape.State) (ωs : List X.shape.Witness)
+    (valid : X.scheme.ValidRun z0 ωs) (short : (X.withRests z0 ωs).length < q) :
+    D.RAccepts (Duplex.poseidonZ q) ⟨(X.withRests z0 ωs).length, z0, ωs.foldl X.F z0,
+        D.prove (X.prover lat) (D.certifier (Duplex.poseidonZ q) C₀) lay (Duplex.poseidonZ q) z0
+          (X.withRests z0 ωs)⟩ ∧
+      (X.withRests z0 ωs).length - restCount X.cap base (X.withRests z0 ωs).length =
+        ωs.length :=
+  Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon_application D hq h5 hM hb Ch hC hT hcap
+    fits lat lay hlay hsys C₀ hcode hdeg hnF hnA hwidth hpos z0 ωs valid short
+
 /-- DR-041, section 7, variant R. Completeness of the deployed final verifier on DR-008's
 Poseidon2 for the honest prover as a function. It takes the hypotheses of `variant_r_complete`
 with three changes. The step circuits are complete for layouts that are given certificates that

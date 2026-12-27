@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinEvery
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTerms
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinHonestWithin
 import ProtogaLattice.Proofs.Transcript.FiatShamir.PermutationBlocks
 
@@ -156,33 +156,64 @@ theorem direct_close_coin_every_prover_no_run {lay : ∀ kind, R.Layout kind}
           (R.CoinCollisionExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst) σ) :=
   DirectCloseCoin.every_prover_no_run_atMost bound S fits hval hlt har hary claimOf atMost
 
-/-- DR-045, section 12: the prover's own event under the open proposition on the setup's
-permutation. For a setup on the permutation `σ` whose draws fit `ε₀`, assume
-`OpenSecurity.two_slot_direct_close_poseidon_terms` at `ε`: for every prover with at most `n`
-restorations and `m` queries, the lift's probabilities of `AnchoredExtractionFails` and of
-`CoinCollisionExtracted` on `σ` sum to at most `ε n m`. Then for every such prover the
-probability that the game accepts it with valid certificates for a claim of `k` steps with no
-valid run of the application of `k − restCount X.cap base k` steps from `z_0` to `z_n` is at
-most `n · ε₀ + ε n m`.
+/-- DR-045, section 12: the prover's own event under the open proposition, over a sampled
+seed and a bounded machine. For a family of instances that a seed keys, with each seed's setup
+on the permutation `σ` and draws that fit `ε₀`, parameter words `base` and then the seed's
+bytes, tree tags `certTags` and decider tags `spotTag` of those words, assume
+`OpenSecurity.two_slot_direct_close_poseidon_terms_seeded` at the profile `attackCost` and at
+`ε`. Then for every family of state-restoration provers that one machine within `attackCost`
+computes from the seed and a tape (`Restorer.Computes`), with at most `n` restorations and `m`
+queries, the mean over a uniform 32-byte seed and a uniform tape of the probability that the
+seed's game accepts the prover with valid certificates for a claim of `k` steps with no valid
+run of the application of `k − restCount X.cap base k` steps from `z_0` to `z_n` is at most
+`n · ε₀ + ε n m`.
 
-The proposition is an assumption on the fixed permutation and no theorem proves it for an
-`ε` below 2. It holds at `ε = 2` (`poseidon_terms_two`), where this bound says nothing. -/
-theorem direct_close_coin_every_prover_open {lay : ∀ kind, R.Layout kind}
-    (bound : CircuitKind → ℕ) {ε₀ : ℝ} {ε : ℕ → ℕ → ℝ} {σ : Equiv.Perm (Block (ZMod q) rt cp)}
-    (S : R.DirectCloseCoin Ds Shown σ E) (fits : S.Fits ε₀)
-    (hval : ∀ kind, Function.Injective (R.steps kind).val)
-    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
-    (har : ∀ kind, (R.steps kind).acc.digest ≤ rt)
-    (hary : ∀ kind, 0 < (R.steps kind).acc.arity)
-    (terms : two_slot_direct_close_poseidon_terms S lay C₀ ec bound ε)
-    (claimOf : α → R.DirectCloseIdealClaim Ds)
-    {prover : Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) S.game α}
-    {m n : ℕ} (asks : prover.Asks m) (atMost : prover.AtMost n) :
-    Interaction.prob (answer σ) (prover.erase [])
-        (fun _ y => R.CoinCertified Ds bound Prod.snd (claimOf ∘ Prod.fst) σ y ∧
-          R.NoValidRun (claimOf y.1).1.statement) ≤
+The bound is a mean over seeds, and not a bound at one seed. The proposition is an assumption
+of the kind of collision resistance of the seeded Poseidon2 sponge with the heuristic step of
+recursive composition, and no theorem proves it for an `ε` below 2. It holds at `ε = 2`
+(`poseidon_terms_seeded_two`), where this bound says nothing. -/
+theorem direct_close_coin_seeded_prover_open
+    {X : List UInt8 → LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t}
+    {R : ∀ seed, (X seed).VariantR K cp ν lam l₂ sp tq ρ}
+    {Ds : List UInt8 → CircuitKind → SpotDecider (ZMod q) cp}
+    {σ : Equiv.Perm (Block (ZMod q) rt cp)}
+    {S : ∀ seed, (R seed).DirectCloseCoin (Ds seed) Shown σ E}
+    {lay : ∀ seed kind, (R seed).Layout kind} {base : List ℕ}
+    {certTags : List ℕ → CircuitKind → Fin 4 → Fin cp → ZMod q}
+    {spotTag : List ℕ → CircuitKind → Fin cp → ZMod q} {bound : CircuitKind → ℕ}
+    {wire : ∀ seed, Restorer.Wire (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+      (S seed).game α}
+    {claimOf : ∀ seed, α → (R seed).DirectCloseIdealClaim (Ds seed)}
+    {attackCost : MachineProfile} {ε₀ : ℝ} {ε : ℕ → ℕ → ℝ}
+    (fits : ∀ seed, (S seed).Fits ε₀)
+    (hval : ∀ seed kind, Function.Injective ((R seed).steps kind).val)
+    (hlt : ∀ seed kind x, ((R seed).steps kind).val x < Fintype.card (ZMod q))
+    (har : ∀ seed kind, ((R seed).steps kind).acc.digest ≤ rt)
+    (hary : ∀ seed kind, 0 < ((R seed).steps kind).acc.arity)
+    (params : ∀ seed, (X seed).params = base ++ seed.map UInt8.toNat)
+    (tags : ∀ seed kind,
+      ((R seed).steps kind).fresh.leafRoot = certTags (X seed).params kind 0 ∧
+      ((R seed).steps kind).fresh.nodeRoot = certTags (X seed).params kind 1 ∧
+      ((R seed).steps kind).acc.leafRoot = certTags (X seed).params kind 2 ∧
+      ((R seed).steps kind).acc.nodeRoot = certTags (X seed).params kind 3)
+    (spot : ∀ seed kind, (Ds seed kind).tag = spotTag (X seed).params kind)
+    (terms : two_slot_direct_close_poseidon_terms_seeded X R Ds S lay base certTags spotTag C₀
+      ec bound wire claimOf attackCost ε)
+    {tape : ℕ}
+    {prover : ∀ seed, (Fin tape → Bool) →
+      Restorer (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp) (S seed).game α}
+    {m n : ℕ} (computes : Restorer.Computes attackCost tape wire prover)
+    (asks : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).Asks m)
+    (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool),
+      (prover (List.ofFn z) r).AtMost n) :
+    seedMean tape (fun z r =>
+        Interaction.prob (answer σ) ((prover (List.ofFn z) r).erase [])
+          (fun _ y => (R (List.ofFn z)).CoinCertified (Ds (List.ofFn z)) bound Prod.snd
+              (claimOf (List.ofFn z) ∘ Prod.fst) σ y ∧
+            (R (List.ofFn z)).NoValidRun (claimOf (List.ofFn z) y.1).1.statement)) ≤
       n * ε₀ + ε n m :=
-  DirectCloseCoin.every_prover_no_run_of_terms fits hval hlt har hary terms claimOf asks atMost
+  DirectCloseCoin.seeded_no_run_of_terms fits hval hlt har hary params tags spot terms computes
+    asks atMost
 
 /-- DR-045, section 10: the same for every run of the state-restoration experiment. An
 experiment of at most `m` queries that on `σ` is a run of the state-restoration experiment of

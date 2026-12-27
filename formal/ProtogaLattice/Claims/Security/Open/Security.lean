@@ -11,7 +11,7 @@ import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTerms
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -97,15 +97,19 @@ in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same seven hypothes
 that each spot-check decider opens at least 134 positions, and the same experiment, and is
 unproved for every error below one.
 
-`two_slot_direct_close_poseidon_terms` is the obligation of DR-045's game with drawn positions
-past the first refresh, on the setup's own permutation. It is stated in
-`Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTerms`: for every state-restoration prover with at
-most `n` restorations and `m` queries, the lift's probabilities of `AnchoredExtractionFails` and
-of `CoinCollisionExtracted` on that permutation sum to at most `ε n m`. It takes no seed and no
-machine: a prover is a tree, and a tree may hold a collision of a fixed sponge, so it has the
-defect of `two_slot_sponge_collision` and its content is in the `ε` a statement names. It holds
-at `ε = 2` and is unproved below. `TwoAccumulator.direct_close_coin_every_prover_open` is
-conditional on it.
+`two_slot_direct_close_poseidon_terms_seeded` is the obligation of DR-045's game with drawn
+positions past the first refresh, on the setup's own permutation. It is stated in
+`Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded`. A 32-byte seed keys a family of
+instances and is in the parameter words of every tag, a machine within the profile `attackCost`
+computes the prover's tree from the seed and a tape (`Restorer.Computes`), every tree has at
+most `n` restorations and `m` queries, and the mean over a uniform seed and tape of the lift's
+probabilities of `AnchoredExtractionFails` and of `CoinCollisionExtracted` on that permutation
+is at most `ε n m`. It is an assumption of the kind of collision resistance of the seeded
+Poseidon2 sponge with the heuristic step of recursive composition, and no proof of it is
+possible while the closing lane arithmetises Poseidon2. It holds at `ε = 2` and is unproved
+below. `TwoAccumulator.direct_close_coin_seeded_prover_open` is conditional on it. The form with
+no seed and no machine, `two_slot_direct_close_poseidon_terms`, is not exported: one tree that
+holds a collision of a fixed sponge refutes it (`DirectCloseCoin.terms_false_of_one_tree`).
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -118,7 +122,7 @@ export Exec.IVC.AdaptiveFoldGame.PhysicalRecursiveStage (recursive_closure)
 export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_fold_tree_coverage two_slot_additive_fold_knowledge)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_transfer)
-export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_poseidon_terms)
+export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_poseidon_terms_seeded)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to
 the specified depth. The attacker chooses the fitting block and statement after seeing setup. -/

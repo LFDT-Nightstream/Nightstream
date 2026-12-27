@@ -34,3 +34,4 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.r_complete_poseidon_application

@@ -747,7 +747,7 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.state_restoration_run_has_positions
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_every_prover
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_every_prover_no_run
-#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_every_prover_open
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_seeded_prover_open
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.restorer_at_most_is_exact
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_every_run
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.direct_close_coin_composed_knowledge_every

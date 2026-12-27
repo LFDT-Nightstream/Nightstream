@@ -23,6 +23,8 @@ elements of `ZMod q`, a codec with those lengths exists, and its calls are at mo
   finite and its draws have a power of `q` values.
 * `DirectCloseCoin.exists_codec`: **a codec whose draws each read an element, with at most
   `wireLength` calls** of the compiled verifier at every rate.
+* `DirectCloseCoin.card_draws_le`: main handles of at least as many elements as the positions
+  and the consistency point are at least as many as those draws.
 * `DirectCloseCoin.Lengths.restrict`, `DirectCloseCoin.Lengths.restrict_vectors`: the lengths
   of a setup with handles, from the lengths of the two handle types, and for handles that are
   vectors of `first` and `main` elements.
@@ -44,6 +46,13 @@ omit [Field E] [DecidableEq E] in
 theorem card_vector_pow {e : ℕ} (field : Fintype.card E = Fintype.card F ^ e) (n : ℕ) :
     Fintype.card (Fin n → E) = Fintype.card F ^ (e * n) := by
   rw [Fintype.card_fun, Fintype.card_fin, field, pow_mul]
+
+omit [Field E] [DecidableEq E] in
+/-- Pairs of a type of `|F|^a` values and a type of `|F|^b` values are `|F|^(a + b)`. -/
+theorem card_prod_pow {A : Type} [Fintype A] {a e : ℕ}
+    (left : Fintype.card A = Fintype.card F ^ a) (right : Fintype.card E = Fintype.card F ^ e) :
+    Fintype.card (A × E) = Fintype.card F ^ (a + e) := by
+  rw [Fintype.card_prod, left, right, pow_add]
 
 /-- **The scalar main sum-check** reads two challenges, and each round two elements of `E` and a
 challenge. -/
@@ -243,5 +252,20 @@ theorem Lengths.restrict_vectors (lengths : S.Lengths e round named rows) (first
     (toMain : (Fin first → ZMod q) → (Fin main → ZMod q) → S.Main) :
     (S.restrict toFirst toMain).Wire e (first + 1) (main + 1) round named rows :=
   lengths.restrict toFirst toMain (card_option_vector_le first) (card_option_vector_le main)
+
+omit [NeZero q] [Fact q.Prime] [Field K] [Algebra (ZMod q) K] [Algebra E K]
+  [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] [Field E] [DecidableEq E] in
+/-- **Main handles of `main` elements are at least as many as the draws before the main
+message**, where `main` is at least the elements of the positions and the consistency point. -/
+theorem card_draws_le [NeZero q] {e main : ℕ}
+    (field : Fintype.card E = Fintype.card (ZMod q) ^ e)
+    (room : (Ds .light).queries + (Ds .refresh).queries + e * ℓz ≤ main) :
+    Fintype.card (SpotCoins Ds × (Fin ℓz → E)) ≤ Fintype.card (Fin main → ZMod q) := by
+  have coins : Fintype.card (SpotCoins Ds) =
+      Fintype.card (ZMod q) ^ ((Ds .light).queries + (Ds .refresh).queries) := by
+    rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_fin,
+      Fintype.card_fin, pow_add]
+  rw [card_prod_pow coins (card_vector_pow field ℓz), Fintype.card_fun, Fintype.card_fin]
+  exact Nat.pow_le_pow_right Fintype.card_pos room
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin

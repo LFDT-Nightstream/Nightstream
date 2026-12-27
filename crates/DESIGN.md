@@ -879,8 +879,10 @@ all digits take the sign of `c`.
 
 - **Data-independent timing.** The step prover and the prover's final check run under `with_dit`, on
   aarch64 CPUs that have it. DIT is per thread, so the CPU backend sets it on each thread it starts.
-  x86_64 has no DIT, so there the kernels depend on `mul` and `adc` taking the same time for any
-  operands.
+  On x86_64 the kernels assume that `mul` and `adc` take the same time for any operands.
+  On Intel processors that expose DOITM, [Intel's timing guarantee](https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/best-practices/data-operand-independent-timing-isa-guidance.html)
+  covers listed instructions with DOITM enabled. The prover neither enables nor checks that mode.
+  The assembly review checked branches. It did not establish operand-independent timing on Intel or AMD.
 - **Blinded commitments.** `commit_blinded` computes `A(w + r) − A·r` for an `r` derived from a fresh seed of
   the operating system. Each key element is derived once for both sums. The encoding cannot be blinded
   this way, since balanced ternary digits do not add.
@@ -1156,7 +1158,7 @@ and every measurement behind them.
      field's reductions, `prepare_half` and `Toom8Products::value`. The other kernels were not read. The
      workspace's release profile turns on fat LTO, which inlines the field's operations into the kernels.
      A crate that depends on these crates builds them under its own profile.
-   - **The dudect test.** At `PGL_CT_ROUNDS=10000` every kernel passes on x86_64 (max `|t|` 3.285). On an
+   - **The dudect test.** In a 10,000-round run every kernel passed on x86_64 (max `|t|` 3.285). On an
      Apple M4 Pro under DIT, `Secret::<Scaled>::add` fails (`t = 5.256`, and 5.956 on `main` before the
      change), and the others pass. No full run on a quiet machine has been verified since the test times
      the lane kernels.

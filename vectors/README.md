@@ -1559,8 +1559,10 @@ and the three final fresh assignments.
 
 The [Lean emitter](../formal/scripts/create_history.lean) reads only the
 first three artifacts. It checks the transaction digest, all 1,901,608
-application rows and the memory trace. It builds the joint circuits and
-their assignments, then computes the parameter digests and commitments.
+application rows and the memory trace. The [handwritten Lean emitter](../formal/scripts/Create/Joint.lean)
+assembles the joint circuit rows and assignments. No proof relates those
+rows to the [formal joint block](../formal/ProtogaLattice/Implementation/Nebula/Circuit/JointBlock.lean).
+Lean then computes the parameter digests and commitments.
 [The fold prover](../formal/scripts/Create/Prove.lean) generates six proofs.
 Lean checks each with `laneFsCheck` and carries its accumulator and witness
 into the next step. Equal memory records pair in original index order.

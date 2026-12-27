@@ -1,0 +1,30 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinIdeal
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the ideal closing lane of the direct close -/
+
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pathsOpenAt_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.codePathsHashOn_of_relaxed
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.BindsShape.given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.BindsOn.shape
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.degenerate_of_binds_every
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.bindsShape_of_shaped
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.deployed_gives_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.argument_avoids_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_avoids_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_avoids_code
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.idealLaneCertified_split
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.share_mono_event
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.restores_le_add_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.extraction_at_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.lifted_extraction_at_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.composed_extraction_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.lift_certified_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.composed_certified_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_composed_knowledge_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_composed_knowledge_ideal_atMost
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_certified_knowledge_ideal_output
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_certified_knowledge_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_certified_knowledge_ideal_atMost
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_prover_no_run
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_prover_no_run_atMost

@@ -29,7 +29,7 @@ A protocol with the argument's rounds as moves of the tree is not written.
 
 * `Game.map_bind_pure`: a game with its result paired and then projected is the game.
 * `DirectCloseCoin.PublicPath`: the verifier's view, the clear parts and the coins.
-* `DirectCloseCoin.afterFirst`, `DirectCloseCoin.committedFirst`, `DirectCloseCoin.committed`:
+* `DirectCloseCoin.committedRest`, `DirectCloseCoin.committedFirst`, `DirectCloseCoin.committed`:
   **the protocol.**
 * `DirectCloseCoin.game_eq_ideal`: **the game is the protocol's ideal game**, up to dropping
   the view.
@@ -83,7 +83,7 @@ variable {Key X₁ X₂ Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂
 
 /-- The committed protocol after the first message with the clear part `x₁`: the draws of the
 positions and the consistency point, the main message, the batching challenge and the close. -/
-noncomputable def afterFirst (clear₂ : S.First → S.Main → X₂)
+noncomputable def committedRest (clear₂ : S.First → S.Main → X₂)
     (commit₂ : Key → Option S.Main → Com₂)
     (argue : Key → Com₁ → Com₂ → X₁ → SpotCoins Ds → (Fin ℓz → E) → X₂ → E → Game Bool) :
     Option X₁ → CommitProtocol Key (PublicPath ℓz Ds E X₁ X₂) (R.CoinTranscript Ds E)
@@ -130,7 +130,7 @@ noncomputable def committedFirst (clear₁ : S.First → X₁) (clear₂ : S.Fir
   Com := Com₁
   clear := Option.map clear₁
   commit := commit₁
-  rest := S.afterFirst clear₂ commit₂ argue
+  rest := S.committedRest clear₂ commit₂ argue
 
 /-- The same as a `CommitProtocol` from no table. -/
 noncomputable def committed (clear₁ : S.First → X₁) (clear₂ : S.First → S.Main → X₂)

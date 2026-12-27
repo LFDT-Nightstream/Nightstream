@@ -442,10 +442,64 @@ program step. Every satisfying assignment with column zero equal to one then
 gives a logical block witness and an `accessAll` execution with the same ports
 and endpoints, including the transaction words in history mode.
 [admits_iff_executes](formal/scripts/Create/JointRefinement.lean#L454) proves both directions between logical block admission and
-machine execution under `GeometryBounds` and `FitsWord`. The reverse direction
-constructs a logical witness. A general construction of physical columns
-from an arbitrary execution remains unproved. It would also need a complete
-application encoding and a routing assignment.
+machine execution under `GeometryBounds` and `FitsWord`.
+
+#### Constructing physical assignments
+
+[realize_execution](formal/scripts/Create/JointEquivalence.lean) constructs a
+field assignment satisfying every sparse row for **any** execution with the
+registered ROM. It preserves both public roots and the ordered list of ports.
+Only history has transaction columns. The hypotheses are successful registration,
+matching ROM words, [checkLayout](formal/scripts/Create/JointEquivalence.lean)
+and [CompleteApp](formal/scripts/Create/JointSeed.lean). For each program step
+the callback must supply values for its own auxiliary columns that make its
+assertions hold and produce the specified output for every checked encoding of
+the same input state and ports. A callback that always rejects would satisfy
+the one-way correctness condition vacuously.
+
+The layout checks depend only on the registration. They check wire use and
+bounds, compare switch inputs and retained outputs with a Waksman construction,
+and check the order and form of auxiliary definitions.
+[routable_of_checkTopology](formal/scripts/Create/JointRoutable.lean) extends
+the target records to a permutation by filling the omitted ROM positions.
+[seed_exists](formal/scripts/Create/JointSeed.lean) fills the input columns,
+including the switches. [solve_aux](formal/scripts/Create/JointSolve.lean)
+extends those values in column order. [complete](formal/scripts/Create/JointComplete.lean)
+then proves all assertions and definitions, including the published outputs.
+Adding [Implements](formal/scripts/Create/JointRefinement.lean) gives
+[realizes_iff_admits and realizes_iff_executes](formal/scripts/Create/JointEquivalence.lean)
+in all three modes. The existence theorem concerns field assignments. It does
+not certify a particular witness algorithm or the bit spans selected by a caller.
+
+#### Generated Rust and native registrations
+
+[parse_source](formal/scripts/Create/JointRustSyntax.lean) reads the checked-in
+[generated.rs](crates/protogalattice/src/circuit/memory/joint/generated.rs)
+with a grammar for this generator. Lean checks the full source, including the
+end marker. The grammar fixes the loop and method bodies and parses their
+variable parts, including the affine operands, domains and history order.
+[generated_callback](formal/scripts/Create/JointRust.lean) proves that the
+denotation of that source agrees with the reference extended to call the same
+modeled callback, given a checked routing plan and the geometry's ROM size.
+This includes the state, input variables, [port fields](formal/scripts/Create/JointRust.lean)
+and builder effects, even when the callback allocates intermediate columns.
+
+For a callback represented by the registered assertion rows and affine outputs,
+[generated_template](formal/scripts/Create/JointRust.lean) takes a successful
+template registration and checked routing. It gives the same ordered matrices,
+column definitions, input count and adapter spans. With the application,
+layout and ROM hypotheses above,
+[generated_iff_executes](formal/scripts/Create/JointRust.lean) relates row
+satisfaction for that source to execution.
+
+The source proof uses the UTF-8 import and the handwritten meaning of the
+accepted Rust constructs. Applying it to a native run requires an accepted
+shape, the same Waksman traversal and liveness flags, and matching field,
+builder, digest and callback operations. The adapter supplies the bit spans.
+A successful Lean registration alone does not imply that the Rust constructor
+accepts the shape or that a public callback can emit those rows. Rust compilation,
+external method implementations and the Starstream callback contracts remain
+trusted. The following checks exercise that interface on concrete data.
 
 [Native.certify_iff](formal/scripts/Create/JointAssignment.lean) checks the
 decoded native registration against Lean registration, the routing plan, the
@@ -456,10 +510,11 @@ requires matching dimensions, a validated registration and a satisfying assignme
 It derives the decoded final image for every machine with the same initial
 image without assuming callback correctness.
 
-These results apply to each checked registration. They rely on the test exporter
-and the native comparison of the definition and assignment trace. The Rust
-compiler, arbitrary callbacks, Starstream templates and ledger are outside this
-proof.
+The native comparisons rely on the test exporter and the comparison of the
+definition and assignment trace. They do not certify the ledger or the
+Starstream templates.
+
+#### Submitted proofs
 
 [DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean) relates the
 executable to `Base.accepts` with the same W22 verifier for every byte string.

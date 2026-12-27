@@ -1,8 +1,10 @@
 import scripts.Create.JointAssignment
+import scripts.Create.JointEquivalence
 import VCVio.Algorithms.Sha2
 
 open CreateHistory CreateHistory.JointCircuit ProtogaLattice.Exec.Memory
 open Lean (Json)
+open private CreateHistory.JointCircuit.Lowering.checkLayout from scripts.Create.JointEquivalence
 
 private def appendWord (out : ByteArray) (n : Nat) : ByteArray := Id.run do
   let mut bytes := out
@@ -56,6 +58,8 @@ private def exportLane (dir : System.FilePath) (native : Option System.FilePath)
         if Native.checkAssignment r (z.modify 5 (· + 1)) then
           throw (IO.userError s!"accepted altered output column for {file}")
         pure r
+    unless CreateHistory.JointCircuit.Lowering.checkLayout plan.1 r do
+      throw (IO.userError s!"invalid joint layout for {file}")
     IO.println s!"{lane}-{name} {r.defines.size} rows, {r.spans.size} spans"
 
 def main (args : List String) : IO Unit := do

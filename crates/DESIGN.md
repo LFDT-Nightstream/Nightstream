@@ -592,6 +592,14 @@ allocate intermediates or return affine forms. The Rust package needs no Lean
 installation, new artifact or runtime dispatch. Geometry selection, setup
 reuse, F′ and the verifier's registration rules are unchanged.
 
+The [source proof](../formal/scripts/Create/JointRust.lean) checks the
+formatted Rust file against the reference for each geometry and transition.
+It interprets the generated subset using builder and hash operations as
+primitives. The callback receives the same state, auxiliary variables and port
+fields on both paths. The registration theorem specializes this comparison to
+application fragments with assertion rows and affine outputs. See the
+[host contracts](../TRUST.md#generated-rust-and-native-registrations).
+
 [Local comparisons](../tools/joint/README.md) export both native registrations.
 Rust checks the number of private inputs, the column defined by each row,
 the assignment and zero padding. Lean decodes the generated matrices, checks

@@ -9,7 +9,8 @@ Downstream Rust builds use the checked-in module directly. Regenerate it with
 scratch=$(mktemp -d)
 git worktree add --detach "$scratch/base" 5586f969571eda3db11197615b1eb1b792de66a4e03adb03e5e6f29611d9fa53
 python3 tools/joint/generate.py --check
-(cd formal && lake build --wfail scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
+(cd formal && lake build --wfail scripts.Create.JointRust scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
+(cd formal && lake env lean -DwarningAsError=true scripts/joint_checks.lean)
 python3 -B tools/joint/compare.py "$scratch/base" "$scratch/circuits"
 python3 -B tools/joint/mixed.py "$scratch/base" "$scratch/mixed"
 python3 -B tools/joint/verify.py "$scratch/public" --capture "$scratch/circuits/lean"
@@ -23,6 +24,24 @@ a column comparison restricted to public fixture data. The host checkout and
 the packaged API stay unchanged. Run the probes only on public fixtures.
 Each copy uses its own Cargo target directory to keep the test executables
 isolated. Only the scratch directory remains after the run.
+
+## Checking the proofs against the source
+
+[JointRust](../../formal/scripts/Create/JointRust.lean) imports the checked-in
+Rust module through [a restricted grammar](../../formal/scripts/Create/JointRustSyntax.lean).
+The source proof checks the formatted file. After regenerating it, rebuild the
+syntax module if Lake reused an older copy. The local
+[controls](../../formal/scripts/joint_checks.lean) read the file again and
+compare its bytes to the input of the proof. They distinguish edits to the
+loop bounds, bit inputs, clock, switch, digest domain and history order.
+They also reject altered routing and cyclic, duplicate or misplaced definitions.
+
+[JointEquivalence](../../formal/scripts/Create/JointEquivalence.lean) relates
+sparse rows to logical admission and execution. Its layout checks run on
+every registration in both passes of the comparison. The application
+correctness and completeness hypotheses are separate proof obligations.
+See [the trust boundary](../../TRUST.md#generated-rust-and-native-registrations)
+before applying the theorem to a new callback.
 
 ## Comparing the three builders
 

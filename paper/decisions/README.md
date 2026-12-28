@@ -57,6 +57,7 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-052](DR-052-whiteout-coins.md) | Bound finite-word sampling and shared oracle searches in Whiteout | Proposed 2026-12-28. Experimental Lean result. | |
 | [DR-053](DR-053-whiteout-stages.md) | Match Whiteout transport and the selected create query to Akita | Proposed 2026-12-28. Experimental Lean result. | |
 | [DR-054](DR-054-whiteout-salted.md) | Derive the pad and quadratic corrections for every Whiteout create salt | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-055](DR-055-whiteout-honest.md) | Derive all four reference conditions for successful Whiteout creates | Proposed 2026-12-28. Experimental Lean result. | |
 
 Three numbers have no file here:
 

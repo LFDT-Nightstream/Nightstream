@@ -3351,6 +3351,36 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ProverLayout.lean](tests/Whiteout/ProverLayout.lean): Layout of the honest registered prover
 * [Public.lean](tests/Whiteout/Public.lean): Public columns and terminal sums for the three runs
 * [Receipt.lean](tests/Whiteout/Receipt.lean): Exact bytes of successful prover and verifier checks
+* [RefActual.lean](tests/Whiteout/RefActual.lean): Keeping the residual and pad draws private on each execution tape
+* [RefApp.lean](tests/Whiteout/RefApp.lean): The registered create prover issues an aligned and satisfied application
+* [RefAudit.lean](tests/Whiteout/RefAudit.lean): Reference honesty audits
+* [RefBinary.lean](tests/Whiteout/RefBinary.lean): Binary stage weights at the three physical witness layouts
+* [RefCPU.lean](tests/Whiteout/RefCPU.lean): Computing the cut value from compact stages and replaying the masked prefix
+* [RefChain.lean](tests/Whiteout/RefChain.lean): Chaining the three successful sessions at the actual masked parent slots
+* [RefClosed.lean](tests/Whiteout/RefClosed.lean): Whole-program comparison for histories produced by the direct CPU path
+* [RefCompare.lean](tests/Whiteout/RefCompare.lean): Simulator comparison integrating over both original draws
+* [RefCut.lean](tests/Whiteout/RefCut.lean): Folding the same zero-extended cut used by the residual commitment
+* [RefDirect.lean](tests/Whiteout/RefDirect.lean): Direct create with independent prover and replay weight calculations
+* [RefEntry.lean](tests/Whiteout/RefEntry.lean): From packed fields and sampled salts to a complete reference and honest statement
+* [RefFinish.lean](tests/Whiteout/RefFinish.lean): Successful range and relation session exits imply the native stage equations
+* [RefFold.lean](tests/Whiteout/RefFold.lean): The live cut suffix folds to one element in transcript order
+* [RefLayer.lean](tests/Whiteout/RefLayer.lean): Unmasking the two generated sumchecks at one recursive level
+* [RefLevel.lean](tests/Whiteout/RefLevel.lean): Generated masked stages satisfy their three native equations
+* [RefMessages.lean](tests/Whiteout/RefMessages.lean): Producing the masked layer messages from the two honest round polynomials
+* [RefPad.lean](tests/Whiteout/RefPad.lean): Unpacking all regular, operand and stage pad positions
+* [RefPadRadix.lean](tests/Whiteout/RefPadRadix.lean): Balanced decomposition of the two pad field coordinates
+* [RefPadScatter.lean](tests/Whiteout/RefPadScatter.lean): Scattering pad digits in setup order recovers every sampled pad
+* [RefPhysical.lean](tests/Whiteout/RefPhysical.lean): Prover commitment evaluations and the independently replayed stage weights
+* [RefProduce.lean](tests/Whiteout/RefProduce.lean): The assembled direct create satisfies all four reference conditions
+* [RefReach.lean](tests/Whiteout/RefReach.lean): Reachability for histories carrying the matching producer witness
+* [RefRes.lean](tests/Whiteout/RefRes.lean): Constructing and opening the cut residual from the signed witness and outer randomness
+* [RefResFixed.lean](tests/Whiteout/RefResFixed.lean): Changing residual randomness preserves both arguments of the quadratic form
+* [RefResHash.lean](tests/Whiteout/RefResHash.lean): The outer residual image splits as the scheduled shift and an independent salt image
+* [RefResHex.lean](tests/Whiteout/RefResHex.lean): Asymmetric radix-16 decomposition for the residual commitment
+* [RefRounds.lean](tests/Whiteout/RefRounds.lean): Honest quartic and cubic messages under arbitrary challenges
+* [RefSquare.lean](tests/Whiteout/RefSquare.lean): The thirty product evaluations and the affine contribution to the first message
+* [RefTape.lean](tests/Whiteout/RefTape.lean): Reading clear prover polynomials back through masked wire slots
+* [RefWitness.lean](tests/Whiteout/RefWitness.lean): Honesty at the sampled salts and a common reference for the correction
 * [Registered.lean](tests/Whiteout/Registered.lean): From the registered lane checks to execution extraction
 * [RegisteredColumns.lean](tests/Whiteout/RegisteredColumns.lean): Public and private columns of the registered circuits
 * [RegisteredLayout.lean](tests/Whiteout/RegisteredLayout.lean): Output points and the layout of private lanes

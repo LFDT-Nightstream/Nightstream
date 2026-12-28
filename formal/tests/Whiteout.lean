@@ -8,6 +8,7 @@ import tests.Whiteout.Labels
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 import tests.Whiteout.PrivateBoundary
+import tests.Whiteout.RefAudit
 import tests.Whiteout.SaltAudit
 import tests.Whiteout.StepAudit
 

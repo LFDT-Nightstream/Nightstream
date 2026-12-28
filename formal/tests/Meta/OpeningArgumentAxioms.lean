@@ -39,7 +39,22 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Committed.doomed_recv
 #audit_axioms ProtogaLattice.Compression.Committed.not_doomed_end
 #audit_axioms ProtogaLattice.Compression.Committed.SegmentSound.of_avoids
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.wire_nonempty_iff
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.not_injective_move_of_recv
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_injective_codes
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.not_prints_of_unread
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.Codes.exists_unread
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.plays_ofMove
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.atMost_ofMove
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_not_prints
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_prints_of_injective
 #audit_axioms ProtogaLattice.Compression.Committed.machineClass_exists
+#audit_axioms ProtogaLattice.Compression.Committed.machineClass_exists_name
+#audit_axioms ProtogaLattice.Compression.Committed.machineClass_exists_of_injective
+#audit_axioms ProtogaLattice.Compression.Committed.machineClass_exists_of_countable
+#audit_axioms ProtogaLattice.Compression.Committed.machineClass_not_of_unread
+#audit_axioms ProtogaLattice.Compression.Committed.not_injective_move_of_tables
+#audit_axioms ProtogaLattice.Compression.Committed.machineClass_none_of_tables
 #audit_axioms ProtogaLattice.Compression.Committed.share_unsound_le
 #audit_axioms ProtogaLattice.Compression.opening_extraction_pair.sound
 #audit_axioms ProtogaLattice.Compression.opening_extraction_pair.mono
@@ -62,6 +77,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Committed.kernel_solver
 #audit_axioms ProtogaLattice.Compression.solver_not_pair
 #audit_axioms ProtogaLattice.Compression.solver_not_pair_of_small
+#audit_axioms ProtogaLattice.Compression.solver_pair_of_unread
 #audit_axioms ProtogaLattice.Compression.chooser_spec private_in ProtogaLattice.Proofs.Compression.Commit.Extraction
 #audit_axioms ProtogaLattice.Compression.chooser_pair_of_sound
 #audit_axioms ProtogaLattice.Compression.chooser_pair_iff_sound
@@ -94,6 +110,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.machineClass_zero_time_empty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.solver_not_pair_zero
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_not_assumption_zero
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_positions
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_class_nonempty
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_not_assumption_at_codes
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.machineClass_unread_empty
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.tabled_class_none
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_wire_nonempty
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.wire_isEmpty_of_tables
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.tabled_wire_isEmpty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_rowSound_empty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_not_rowSound_full
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_assumption_of_full_row
@@ -101,6 +125,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_segmentSound
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_rowSound
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_cost
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_positions
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_wire_nonempty
+#audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_class_nonempty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_spec private_in tests.Compression.OpeningAssumption
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_pair
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_assumption

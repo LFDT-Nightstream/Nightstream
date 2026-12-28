@@ -13,7 +13,7 @@ Definition 10.15 and the generic Theorem 10.17. It is about one rewinding strate
 state-restoration provers of the committed game, `E` reruns the prover a bounded number of
 times in expectation, and fails with a bounded probability to return a relaxed opening of the
 first commitment whose table has the application relation, or a solution for the key. Against
-a family that one machine within a profile computes, `E` returns a solution with a
+a family that one machine within a profile prints, `E` returns a solution with a
 probability bounded at that profile.
 
 It is an assumption and no step of a proof. No theorem takes it, `Claims.OpenSecurity` does
@@ -43,8 +43,15 @@ holds, so the table is read from the relaxed opening (`Relaxed.table`).
   Theorem 10.45 with the tree's bad sets.
 * `Committed.Extractor`, `Committed.reruns`, `Committed.failure`, `Committed.kernel`: **the
   rewinding strategy** and its three numbers against a family of provers.
-* `Committed.machineClass`, `Committed.machineClass_exists`: **the class of provers**, and
-  that every family is in it at some profile.
+* `Committed.machineClass`, `Committed.machineClass_exists`,
+  `Committed.machineClass_exists_name`, `Committed.machineClass_exists_of_injective`,
+  `Committed.machineClass_exists_of_countable`: **the class of provers**, at codes that are a
+  parameter, and that a family is in it at some profile at codes that tell its nodes apart
+  and read its moves.
+* `Committed.machineClass_not_of_unread`, `Committed.not_injective_move_of_tables`,
+  `Committed.machineClass_none_of_tables`: a family with a move that the decoder does not
+  read is in the class at no profile, and where a first message holds a table every codes
+  leaves such a family.
 * `opening_extraction_pair`, `opening_sound`, `opening_assumption`: **the propositions.**
 * `opening_extraction_pair.sound`, `opening_sound.bad_claim`,
   `opening_assumption.no_bad_claim`: **what soundness consumes.**
@@ -53,7 +60,8 @@ holds, so the table is read from the relaxed opening (`Relaxed.table`).
   at the error 1 for the strategy that returns nothing, and with a set of seeds left out.
 * `Committed.solver`, `Committed.reruns_solver`, `Committed.failure_solver`,
   `Committed.kernel_solver`, `solver_not_pair`, `solver_not_pair_of_small`: **why the kernel
-  term is part of the proposition.**
+  term is part of the proposition.** `solver_pair_of_unread`: at codes that read nothing the
+  kernel term asks nothing.
 * `Committed.chooser`, `chooser_pair_of_sound`, `chooser_pair_iff_sound`,
   `opening_assumption_chooser_of_sound`: **the strategy by choice makes the proposition
   soundness.**
@@ -259,28 +267,129 @@ noncomputable def kernel {tape : ℕ} (prover : S.Provers T F key α tape)
     fun _ _ y => Solved R (key (List.ofFn z)) Solves y
 
 /-- **The class of provers**: the families that one machine within the profile `attack`
-computes from the seed and the tape (`Restorer.Computes`), at the codes `wire` of the
-committed game.
+prints from the seed and the tape (`Restorer.Prints`), at the codes `codes` of the committed
+game.
 
-The class is this definition and no free predicate. The codes are still a parameter: `wire`
-is a pair of `Encoding`s of the lists of events and of the moves of the committed game, and
-the tree has no `Encoding` of the positions of a `Game` that is a definition, for this game
-or any other (`two_slot_direct_close_poseidon_terms_seeded` takes its codes the same way).
-Until the codes of a protocol's messages are defined, a statement over this class names its
-`wire`, and a decoder chosen with the seed can read one string as a move that no machine
-within the profile finds. A profile may have no machine within it, and then the class is
+The class is this definition and no free predicate. The codes are still a parameter: `codes`
+is a function from the lists of events to bits and a decoder from bits to the moves of the
+committed game (`Restorer.Codes`), and nothing is asked of either. The class depends on them:
+
+* A family with a move that the decoder does not read is in the class at no profile
+  (`machineClass_not_of_unread`), so at a decoder that reads nothing the class is empty and a
+  statement over it says nothing.
+* A decoder chosen with the seed can read one string as a move that no machine within the
+  profile finds.
+* A family is in the class at some profile at codes that tell its nodes apart and read its
+  moves (`machineClass_exists`). Where the views and the moves have injective codes, as they
+  have when the positions of the committed game are countably many
+  (`Restorer.exists_injective_codes`), those give codes at which every family is
+  (`machineClass_exists_of_injective`).
+* Where a first message of the committed game holds a table on `ℕ`, the moves have no
+  injective code, and at every codes some family with at most one restoration is in the
+  class at no profile (`machineClass_none_of_tables`).
+
+So a statement over this class names its `codes` and bounds the families that the named
+decoder reads, and no other. A profile may have no machine within it, and then the class is
 empty, so a bound that is asked at one profile alone can ask nothing. -/
 def machineClass (S : Committed Key V A) (key : List UInt8 → Key) (attack : MachineProfile)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (tape : ℕ)
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) (tape : ℕ)
     (prover : S.Provers T F key α tape) : Prop :=
-  Restorer.Computes (g := fun seed => S.real (key seed)) attack tape wire prover
+  Restorer.Prints (g := fun seed => S.real (key seed)) attack tape codes prover
 
-/-- **Every family of provers is in the class at some profile**, at every codes. -/
+/-- **A family of provers is in the class at some profile**, at codes that tell its nodes
+apart (`told`) and read its moves (`coded`). -/
 theorem machineClass_exists [Fintype F] (S : Committed Key V A) (key : List UInt8 → Key)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (tape : ℕ)
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) (tape : ℕ)
+    (prover : S.Provers T F key α tape)
+    (told : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool)
+      (es es' : List (Restorer.Event F (S.real (key (List.ofFn z)))))
+      (m m' : Restorer.Move T (S.real (key (List.ofFn z))) α),
+      Restorer.Plays (prover (List.ofFn z) r) es m →
+      Restorer.Plays (prover (List.ofFn z) r) es' m' →
+      (codes (List.ofFn z)).view es = (codes (List.ofFn z)).view es' → m = m')
+    (coded : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool)
+      (es : List (Restorer.Event F (S.real (key (List.ofFn z)))))
+      (m : Restorer.Move T (S.real (key (List.ofFn z))) α),
+      Restorer.Plays (prover (List.ofFn z) r) es m →
+      ∃ bits, (codes (List.ofFn z)).move bits = some m) :
+    ∃ attack : MachineProfile, S.machineClass key attack codes tape prover :=
+  Restorer.exists_prints tape codes prover told coded
+
+/-- **A family that names one path at each seed is in the class at some profile**, at codes
+that read that move. -/
+theorem machineClass_exists_name [Fintype F] (S : Committed Key V A) (key : List UInt8 → Key)
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α)
+    (p : ∀ seed, Pos (S.real (key seed))) (a : α)
+    (reads : ∀ z : Fin 32 → UInt8, ∃ bits,
+      (codes (List.ofFn z)).move bits = some (.name (p (List.ofFn z)) a)) :
+    ∃ attack : MachineProfile,
+      S.machineClass key attack codes 0 fun seed _ => .name (p seed) a :=
+  machineClass_exists S key codes 0 _
+    (fun _ _ _ _ _ _ plays plays' _ => by cases plays; cases plays'; rfl)
+    fun z _ _ _ plays => by cases plays; exact reads z
+
+/-- **Every family of provers is in the class at some profile, at the codes of two injective
+functions** of the views and of the moves. -/
+theorem machineClass_exists_of_injective [Fintype F] (S : Committed Key V A)
+    (key : List UInt8 → Key)
+    {view : ∀ seed, List (Restorer.Event F (S.real (key seed))) → List Bool}
+    {code : ∀ seed, Restorer.Move T (S.real (key seed)) α → List Bool}
+    (views : ∀ seed, Function.Injective (view seed))
+    (moves : ∀ seed, Function.Injective (code seed)) (tape : ℕ)
     (prover : S.Provers T F key α tape) :
-    ∃ attack : MachineProfile, S.machineClass key attack wire tape prover :=
-  Restorer.exists_computes tape wire prover
+    ∃ attack : MachineProfile,
+      S.machineClass key attack (fun seed => .ofInjective (view seed) (code seed)) tape prover :=
+  Restorer.exists_prints_of_injective tape views moves prover
+
+/-- **Codes exist at which every family is in the class at some profile**, where the
+positions of the committed game are countably many, as are the queries and the outputs, and
+the answers are finitely many. -/
+theorem machineClass_exists_of_countable [Countable T] [Fintype F] [Countable α]
+    (S : Committed Key V A) (key : List UInt8 → Key)
+    (positions : ∀ seed, Countable (Pos (S.real (key seed)))) :
+    ∃ codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α,
+      ∀ (tape : ℕ) (prover : S.Provers T F key α tape),
+        ∃ attack : MachineProfile, S.machineClass key attack codes tape prover := by
+  have answers : Countable F := Finite.to_countable
+  choose view views using fun seed =>
+    haveI := positions seed
+    (Restorer.exists_injective_codes (T := T) (F := F) (α := α) (g := S.real (key seed))).1
+  choose code moves using fun seed =>
+    haveI := positions seed
+    (Restorer.exists_injective_codes (T := T) (F := F) (α := α) (g := S.real (key seed))).2
+  exact ⟨_, machineClass_exists_of_injective S key views moves⟩
+
+/-- **A family with a move that the decoder does not read is in the class at no profile.** -/
+theorem machineClass_not_of_unread (S : Committed Key V A) (key : List UInt8 → Key)
+    {codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α} {tape : ℕ}
+    {prover : S.Provers T F key α tape} {z : Fin 32 → UInt8} {r : Fin tape → Bool}
+    {es : List (Restorer.Event F (S.real (key (List.ofFn z))))}
+    {m : Restorer.Move T (S.real (key (List.ofFn z))) α}
+    (plays : Restorer.Plays (prover (List.ofFn z) r) es m)
+    (unread : ∀ bits, (codes (List.ofFn z)).move bits ≠ some m) (attack : MachineProfile) :
+    ¬ S.machineClass key attack codes tape prover :=
+  Restorer.not_prints_of_unread plays unread attack
+
+/-- **The moves of a committed game whose first message holds a table have no injective
+code.** `emb` writes a table on `ℕ` over a type with two elements into the first message, the
+clear part with the commitment. -/
+theorem not_injective_move_of_tables (S : Committed Key V A) {B : Type} [Nontrivial B]
+    {emb : (ℕ → B) → S.X × S.Com} (tables : Function.Injective emb) (k : Key)
+    (code : Restorer.Move T (S.real k) α → List Bool) : ¬ Function.Injective code :=
+  Restorer.not_injective_move_of_recv
+    (fun c injective => Restorer.not_injective_of_tables (c ∘ emb) (injective.comp tables)) code
+
+/-- **At a committed game whose first message holds a table, every codes leaves a family
+outside the class at every profile.** The family has no tape and at most one restoration. So
+the third bound of `opening_extraction_pair` asks nothing of that family, whatever the codes
+are. -/
+theorem machineClass_none_of_tables (S : Committed Key V A) {B : Type} [Nontrivial B]
+    {emb : (ℕ → B) → S.X × S.Com} (tables : Function.Injective emb) (key : List UInt8 → Key)
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) (a : α) :
+    ∃ prover : S.Provers T F key α 0, (∀ seed r, (prover seed r).AtMost 1) ∧
+      ∀ attack : MachineProfile, ¬ S.machineClass key attack codes 0 prover :=
+  Restorer.exists_not_prints (g := fun seed => S.real (key seed))
+    (fun seed => S.not_injective_move_of_tables tables (key seed)) codes a
 
 end Committed
 
@@ -295,27 +404,29 @@ provers of the committed game with at most `n` restorations, the strategy `E`
 * reruns the prover at most `runs n` times in expectation,
 * fails with probability at most `err n` (`Committed.Fails`), and
 * at every profile `attack` at which the family is in the class
-  `machineClass key attack wire`, returns a solution for the seed's key with probability at
+  `machineClass key attack codes`, returns a solution for the seed's key with probability at
   most `δ attack n`.
 
 The first two hold for every family, with no bound on its machine, as in the cited theorem.
 The third is asked at every profile and is bounded by a function of the profile, since the
 cited bound has there the advantage of a Module-SIS algorithm whose running time grows with
 the prover's (ePrint 2026/1983, equation (200)). So a profile that admits no machine removes
-no instance of the third bound: every family is in the class at some profile
-(`Committed.machineClass_exists`). One strategy has all three, so a strategy that holds a
+no instance of the third bound for a family that the codes tell apart and read: such a family
+is in the class at some profile (`Committed.machineClass_exists`). A family with a move that
+the decoder does not read is in the class at no profile, and the third bound asks nothing of
+it (`Committed.machineClass_not_of_unread`). One strategy has all three, so a strategy that holds a
 solution does not satisfy the proposition where `δ` is below 1 (`solver_not_pair`).
 
 The oracle space is asked to be inhabited: over an empty one every probability here is
 `0 / 0 = 0`. -/
 def opening_extraction_pair [Nonempty Ω] (Rapp : S.X → S.M → Prop) (runs err : ℕ → ℝ)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (δ : MachineProfile → ℕ → ℝ)
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) (δ : MachineProfile → ℕ → ℝ)
     (E : Extractor R α Sol) : Prop :=
   ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
     (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) →
       reruns R ans key prover E ≤ runs n ∧
       failure R ans key Solves Rapp prover E ≤ err n ∧
-      ∀ attack : MachineProfile, S.machineClass key attack wire tape prover →
+      ∀ attack : MachineProfile, S.machineClass key attack codes tape prover →
         kernel R ans key Solves prover E ≤ δ attack n
 
 /-- **Soundness of the committed protocol**: what the pair gives, with no strategy in it.
@@ -323,9 +434,9 @@ A family of the class with at most `n` restorations has an accepted final path w
 message no relaxed opening explains (`Committed.Unsound`) with mean probability at most
 `ε n`. The experiment is `Restorer.replay` on the empty table. -/
 def opening_sound [Nonempty Ω] (Rapp : S.X → S.M → Prop) (attack : MachineProfile)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (ε : ℕ → ℝ) : Prop :=
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) (ε : ℕ → ℝ) : Prop :=
   ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
-    S.machineClass key attack wire tape prover →
+    S.machineClass key attack codes tape prover →
     (∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) →
     seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
       fun _ _ y => Unsound R (key (List.ofFn z)) Rapp y) ≤ ε n
@@ -342,7 +453,7 @@ committed table, the relaxed openings `R` of its commitment, the oracle `ans` ov
 inhabited space, a key `key seed` for each 32-byte seed, the predicate `Solves` of a solution
 for a key, the application relation `Rapp`, the row `Row` that the opening argument is
 declared to prove, the opening argument's numbers `tree`, `εopen` and `δsetup`, the codes
-`wire`, the kernel term `δ` at each profile, and the rewinding strategy `E`.
+`codes`, the kernel term `δ` at each profile, and the rewinding strategy `E`.
 
 The proposition: for every list `es` of stage densities, none negative, if
 
@@ -378,7 +489,14 @@ densities are asked to be nonnegative because `Game.StageCostLe` asks nothing of
 `es` past the last draw of a path. `δ` is assumed and is not derived from Module-SIS: no
 statement of that reduction is in the tree, since the solver of (200) runs a strategy that
 is no machine here. `Solves` is free, and a statement names it with its norm bound
-(`Ajtai.Solves`). The class has the codes `wire` as a parameter (`Committed.machineClass`).
+(`Ajtai.Solves`). The class has the codes `codes` as a parameter (`Committed.machineClass`),
+and nothing is asked of them: the kernel term bounds the families whose moves the named
+decoder reads, and at codes that read nothing the strategy that holds a solution satisfies
+the pair (`solver_pair_of_unread`), so a statement has content only at codes that read the
+provers it is to bound. Codes at which every family is in the class at some profile exist
+where the positions of the committed game are countably many
+(`Committed.machineClass_exists_of_countable`), and at no protocol whose first message holds
+a table (`Committed.machineClass_none_of_tables`).
 The bounds are means over the seed and say nothing of one seed. The experiment is by
 position, as the table of the cited definition: a position restored twice has one answer
 (`Restorer.replay`), and the verifier accepts a final path whose draws were answered at their
@@ -386,12 +504,12 @@ positions (`follow`). The tree's experiment `Restorer.erase` with `walk` accepts
 often (`Committed.prob_accepted_view_le`). -/
 def opening_assumption [Nonempty Ω] (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop) (Row : S.X → V → S.M → Prop)
-    (tree : ℕ) (εopen δsetup : ℝ) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    (tree : ℕ) (εopen δsetup : ℝ) (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α)
     (δ : MachineProfile → ℕ → ℝ) (E : Extractor R α Sol) : Prop :=
   ∀ es : List ℝ, (∀ e ∈ es, 0 ≤ e) → S.InShape → S.SegmentSound Rapp → S.RowSound Row →
     (∀ x m, (S.idealAt x m).StageCostLe es) →
     opening_extraction_pair R ans key Solves Rapp (fun n => 2 * (n + 2) * tree)
-      (fun n => (n + 1) * (εopen + es.sum) + δsetup) wire δ E
+      (fun n => (n + 1) * (εopen + es.sum) + δsetup) codes δ E
 
 end Propositions
 
@@ -432,11 +550,11 @@ variable [Nonempty Ω]
 /-- **The pair gives soundness** at every profile, at the sum of the error and the kernel
 term. -/
 theorem opening_extraction_pair.sound {Rapp : S.X → S.M → Prop} {runs err : ℕ → ℝ}
-    {δ : MachineProfile → ℕ → ℝ} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
+    {δ : MachineProfile → ℕ → ℝ} {codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α}
     {E : Extractor R α Sol}
-    (pair : opening_extraction_pair R ans key Solves Rapp runs err wire δ E)
+    (pair : opening_extraction_pair R ans key Solves Rapp runs err codes δ E)
     (attack : MachineProfile) :
-    opening_sound R ans key Rapp attack wire fun n => err n + δ attack n :=
+    opening_sound R ans key Rapp attack codes fun n => err n + δ attack n :=
   fun tape n prover inClass atMost => by
     obtain ⟨-, fails, solved⟩ := pair tape n prover atMost
     have each := seedMean_mono (tape := tape) fun z r =>
@@ -447,12 +565,12 @@ theorem opening_extraction_pair.sound {Rapp : S.X → S.M → Prop} {runs err : 
 
 /-- **The pair passes to larger numbers.** -/
 theorem opening_extraction_pair.mono {Rapp : S.X → S.M → Prop} {runs err runs' err' : ℕ → ℝ}
-    {δ δ' : MachineProfile → ℕ → ℝ} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
+    {δ δ' : MachineProfile → ℕ → ℝ} {codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α}
     {E : Extractor R α Sol}
-    (pair : opening_extraction_pair R ans key Solves Rapp runs err wire δ E)
+    (pair : opening_extraction_pair R ans key Solves Rapp runs err codes δ E)
     (hruns : ∀ n, runs n ≤ runs' n) (herr : ∀ n, err n ≤ err' n)
     (hδ : ∀ attack n, δ attack n ≤ δ' attack n) :
-    opening_extraction_pair R ans key Solves Rapp runs' err' wire δ' E :=
+    opening_extraction_pair R ans key Solves Rapp runs' err' codes δ' E :=
   fun tape n prover atMost => by
     obtain ⟨runs₀, fails, solved⟩ := pair tape n prover atMost
     exact ⟨runs₀.trans (hruns n), fails.trans (herr n),
@@ -462,10 +580,10 @@ theorem opening_extraction_pair.mono {Rapp : S.X → S.M → Prop} {runs err run
 `Rapp` holds of no bad first message, a family of the class has an accepted final path with a
 bad first message with mean probability at most `ε n`. -/
 theorem opening_sound.bad_claim {Rapp : S.X → S.M → Prop} {ε : ℕ → ℝ}
-    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
-    (sound : opening_sound R ans key Rapp attack wire ε) (Bad : S.X → Prop)
+    {attack : MachineProfile} {codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α}
+    (sound : opening_sound R ans key Rapp attack codes ε) (Bad : S.X → Prop)
     (good : ∀ x m, Rapp x m → ¬ Bad x) {tape n : ℕ} (prover : S.Provers T F key α tape)
-    (inClass : S.machineClass key attack wire tape prover)
+    (inClass : S.machineClass key attack codes tape prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) :
     seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
       fun _ _ y => S.Accepted (key (List.ofFn z)) y ∧
@@ -485,14 +603,14 @@ restorations has an accepted final path with a bad first message with mean proba
 most `(n + 1) (εopen + ∑ es) + δsetup + δ attack n`. -/
 theorem opening_assumption.no_bad_claim {Bad : S.X → Prop} {Row : S.X → V → S.M → Prop}
     {tree : ℕ} {εopen δsetup : ℝ} {δ : MachineProfile → ℕ → ℝ}
-    {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α} {E : Extractor R α Sol}
+    {codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α} {E : Extractor R α Sol}
     (holds : opening_assumption S R ans key Solves (fun x _ => ¬ Bad x) Row tree εopen δsetup
-      wire δ E)
+      codes δ E)
     (shape : S.InShape) {es : List ℝ} (nonneg : ∀ e ∈ es, 0 ≤ e)
     (avoids : ∀ x m, (S.idealAt x m).Avoids fun y => CommitProtocol.IdealAccepts y → ¬ Bad x)
     (row : S.RowSound Row) (cost : ∀ x m, (S.idealAt x m).StageCostLe es)
     (attack : MachineProfile) {tape n : ℕ} (prover : S.Provers T F key α tape)
-    (inClass : S.machineClass key attack wire tape prover)
+    (inClass : S.machineClass key attack codes tape prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) :
     seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
       fun _ _ y => S.Accepted (key (List.ofFn z)) y ∧
@@ -596,8 +714,8 @@ def Committed.silent (R : S.Relaxed) (α Sol : Type) : Extractor R α Sol :=
 no solution, for every protocol, every relation and every codes. -/
 theorem opening_extraction_pair_one (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) :
-    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 1) wire
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) :
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 1) codes
       (fun _ _ => 0) (silent R α Sol) :=
   fun tape _ prover _ => ⟨(seedMean_eq fun _ _ => shareMean_experiment_out ans _ _).le,
     (seedMean_mono fun _ _ => share_le_one _ _ _).trans (seedMean_const tape 1).le,
@@ -609,11 +727,11 @@ nothing, at every nonnegative `εopen` and kernel term: it is `opening_extractio
 theorem opening_assumption_one (S : Committed Key V A) (R : S.Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop)
     (Row : S.X → V → S.M → Prop) (tree : ℕ) {εopen δsetup : ℝ}
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) {δ : MachineProfile → ℕ → ℝ}
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) {δ : MachineProfile → ℕ → ℝ}
     (hε : 0 ≤ εopen) (hsetup : 1 ≤ δsetup) (hδ : ∀ attack n, 0 ≤ δ attack n) :
-    opening_assumption S R ans key Solves Rapp Row tree εopen δsetup wire δ (silent R α Sol) :=
+    opening_assumption S R ans key Solves Rapp Row tree εopen δsetup codes δ (silent R α Sol) :=
   fun es nonneg _ _ _ _ =>
-    (opening_extraction_pair_one R ans key Solves Rapp wire).mono
+    (opening_extraction_pair_one R ans key Solves Rapp codes).mono
       (fun n => by positivity)
       (fun n => le_add_of_nonneg_of_le
         (mul_nonneg (by positivity) (add_nonneg hε (List.sum_nonneg nonneg))) hsetup)
@@ -625,7 +743,7 @@ tape. Then the pair holds with the share of `bad` among the `2^256` seeds added 
 and to the kernel term, whatever the provers hold for the seeds of `bad`. -/
 theorem opening_extraction_pair_of_all_but (R : S.Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (Rapp : S.X → S.M → Prop)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α)
     (bad : Finset (Fin 32 → UInt8)) {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ}
     (E : Extractor R α Sol) (herr : ∀ n, 0 ≤ err n) (hδ : ∀ attack n, 0 ≤ δ attack n)
     (off : ∀ (tape n : ℕ) (prover : S.Provers T F key α tape),
@@ -636,11 +754,11 @@ theorem opening_extraction_pair_of_all_but (R : S.Relaxed) (ans : Ω → T → F
       ∀ z, z ∉ bad → ∀ r : Fin tape → Bool,
         share ans (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
           (fun _ _ y => Fails R (key (List.ofFn z)) Solves Rapp y) ≤ err n ∧
-        ∀ attack : MachineProfile, S.machineClass key attack wire tape prover →
+        ∀ attack : MachineProfile, S.machineClass key attack codes tape prover →
           share ans (experiment (prover (List.ofFn z) r) (E (key (List.ofFn z))))
             (fun _ _ y => Solved R (key (List.ofFn z)) Solves y) ≤ δ attack n) :
     opening_extraction_pair R ans key Solves Rapp runs
-      (fun n => err n + 1 * ((bad.card : ℝ) / Fintype.card (Fin 32 → UInt8))) wire
+      (fun n => err n + 1 * ((bad.card : ℝ) / Fintype.card (Fin 32 → UInt8))) codes
       (fun attack n => δ attack n + 1 * ((bad.card : ℝ) / Fintype.card (Fin 32 → UInt8))) E := by
   intro tape n prover atMost
   obtain ⟨every, good⟩ := off tape n prover atMost
@@ -694,30 +812,65 @@ kernel term is below 1. -/
 theorem solver_not_pair (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (sol : Key → Sol)
     (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
-    {attack : MachineProfile} {wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α}
+    {attack : MachineProfile} {codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α}
     {tape n : ℕ} (prover : S.Provers T F key α tape)
-    (inClass : S.machineClass key attack wire tape prover)
+    (inClass : S.machineClass key attack codes tape prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n)
     {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ} (small : δ attack n < 1) :
-    ¬ opening_extraction_pair R ans key Solves Rapp runs err wire δ (solver R α sol) :=
+    ¬ opening_extraction_pair R ans key Solves Rapp runs err codes δ (solver R α sol) :=
   fun pair => by
     have le := (pair tape n prover atMost).2.2 attack inClass
     rw [kernel_solver R ans key Solves sol solves prover] at le
     linarith
 
 /-- **No profile shelters it**: with a kernel term below 1 at every profile the strategy
-that holds a solution does not satisfy the pair, at every codes and for every protocol with
-a prover. The profile that admits no machine is among them. -/
+that holds a solution does not satisfy the pair, for every protocol with a prover, at codes
+that tell the prover's nodes apart and read its moves. The profile that admits no machine is
+among them. -/
 theorem solver_not_pair_of_small [Fintype F] (R : S.Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (sol : Key → Sol)
     (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) {tape n : ℕ}
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) {tape n : ℕ}
     (prover : S.Provers T F key α tape)
     (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n)
+    (told : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool)
+      (es es' : List (Restorer.Event F (S.real (key (List.ofFn z)))))
+      (m m' : Restorer.Move T (S.real (key (List.ofFn z))) α),
+      Restorer.Plays (prover (List.ofFn z) r) es m →
+      Restorer.Plays (prover (List.ofFn z) r) es' m' →
+      (codes (List.ofFn z)).view es = (codes (List.ofFn z)).view es' → m = m')
+    (coded : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool)
+      (es : List (Restorer.Event F (S.real (key (List.ofFn z)))))
+      (m : Restorer.Move T (S.real (key (List.ofFn z))) α),
+      Restorer.Plays (prover (List.ofFn z) r) es m →
+      ∃ bits, (codes (List.ofFn z)).move bits = some m)
     {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ} (small : ∀ attack, δ attack n < 1) :
-    ¬ opening_extraction_pair R ans key Solves Rapp runs err wire δ (solver R α sol) := by
-  obtain ⟨attack, inClass⟩ := machineClass_exists S key wire tape prover
+    ¬ opening_extraction_pair R ans key Solves Rapp runs err codes δ (solver R α sol) := by
+  obtain ⟨attack, inClass⟩ := machineClass_exists S key codes tape prover told coded
   exact solver_not_pair R ans key Solves sol solves Rapp prover inClass atMost (small attack)
+
+/-- **At codes that read nothing the strategy that holds a solution satisfies the pair**, with
+no rerun, no error and the kernel term 0, when every key has a solution: the class is empty at
+every profile, so the third bound asks nothing. The pair has content only at codes that read
+the provers it is to bound. -/
+theorem solver_pair_of_unread (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
+    (Solves : Key → Sol → Prop) (sol : Key → Sol)
+    (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
+    (view : ∀ seed, List (Restorer.Event F (S.real (key seed))) → List Bool) :
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0)
+      (fun seed => ⟨view seed, fun _ => none⟩) (fun _ _ => 0) (solver R α sol) :=
+  fun tape _ prover _ =>
+    ⟨(reruns_solver R ans key sol prover).le,
+      (failure_solver R ans key Solves sol solves Rapp prover).le,
+      fun attack inClass => by
+        obtain ⟨m, plays⟩ : ∃ m, Restorer.Plays
+            (prover (List.ofFn fun _ : Fin 32 => (0 : UInt8)) fun _ => false) [] m := by
+          cases prover (List.ofFn fun _ : Fin 32 => (0 : UInt8)) fun _ => false with
+          | query t k => exact ⟨_, .query t k⟩
+          | restore p next => exact ⟨_, .restore p next⟩
+          | name p a => exact ⟨_, .name p a⟩
+        exact absurd inClass
+          (machineClass_not_of_unread S key plays (fun _ => (Option.some_ne_none m).symm) attack)⟩
 
 end Solver
 
@@ -768,9 +921,9 @@ every key has a solution. -/
 theorem chooser_pair_of_sound (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (sol : Key → Sol)
     (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) {ε : MachineProfile → ℕ → ℝ}
-    (sound : ∀ attack, opening_sound R ans key Rapp attack wire (ε attack)) :
-    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0) wire ε
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) {ε : MachineProfile → ℕ → ℝ}
+    (sound : ∀ attack, opening_sound R ans key Rapp attack codes (ε attack)) :
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0) codes ε
       (chooser R Rapp sol) := by
   classical
   intro tape n prover atMost
@@ -797,12 +950,12 @@ to be a definition that a reader can check against the cited one. -/
 theorem chooser_pair_iff_sound (R : S.Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) (sol : Key → Sol)
     (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
-    (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α) (ε : MachineProfile → ℕ → ℝ) :
-    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0) wire ε
+    (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α) (ε : MachineProfile → ℕ → ℝ) :
+    opening_extraction_pair R ans key Solves Rapp (fun _ => 0) (fun _ => 0) codes ε
         (chooser (α := α) R Rapp sol) ↔
-      ∀ attack, opening_sound R ans key Rapp attack wire (ε attack) :=
+      ∀ attack, opening_sound R ans key Rapp attack codes (ε attack) :=
   ⟨fun pair attack => by simpa using pair.sound attack,
-    chooser_pair_of_sound R ans key Solves sol solves Rapp wire⟩
+    chooser_pair_of_sound R ans key Solves sol solves Rapp codes⟩
 
 /-- **The assumption of the strategy by choice follows from soundness**, at every tree size
 and every nonnegative error, when the keys have solutions: for this strategy `tree`, `εopen`
@@ -811,13 +964,13 @@ theorem opening_assumption_chooser_of_sound (S : Committed Key V A) (R : S.Relax
     (ans : Ω → T → F) (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (sol : Key → Sol)
     (solves : ∀ seed, Solves (key seed) (sol (key seed))) (Rapp : S.X → S.M → Prop)
     (Row : S.X → V → S.M → Prop) (tree : ℕ) {εopen δsetup : ℝ} (hε : 0 ≤ εopen)
-    (hsetup : 0 ≤ δsetup) (wire : ∀ seed, Restorer.Wire T F (S.real (key seed)) α)
+    (hsetup : 0 ≤ δsetup) (codes : ∀ seed, Restorer.Codes T F (S.real (key seed)) α)
     {δ : MachineProfile → ℕ → ℝ}
-    (sound : ∀ attack, opening_sound R ans key Rapp attack wire (δ attack)) :
-    opening_assumption S R ans key Solves Rapp Row tree εopen δsetup wire δ
+    (sound : ∀ attack, opening_sound R ans key Rapp attack codes (δ attack)) :
+    opening_assumption S R ans key Solves Rapp Row tree εopen δsetup codes δ
       (chooser R Rapp sol) :=
   fun _ nonneg _ _ _ _ =>
-    (chooser_pair_of_sound R ans key Solves sol solves Rapp wire sound).mono
+    (chooser_pair_of_sound R ans key Solves sol solves Rapp codes sound).mono
       (fun n => by positivity)
       (fun n => by have := List.sum_nonneg nonneg; positivity)
       (fun _ _ => le_rfl)
@@ -876,10 +1029,10 @@ below 1 at no restoration, for every relaxed openings and every class with the f
 names the one path. Whether the key has solutions plays no part. -/
 theorem accepting_not_sound (R : (accepting Key).Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (a : α) {attack : MachineProfile}
-    {wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α}
-    (inClass : (accepting Key).machineClass key attack wire 0 (acceptingProver T F key a))
+    {codes : ∀ seed, Restorer.Codes T F ((accepting Key).real (key seed)) α}
+    (inClass : (accepting Key).machineClass key attack codes 0 (acceptingProver T F key a))
     {ε : ℕ → ℝ} (small : ε 0 < 1) :
-    ¬ opening_sound R ans key (fun _ _ => False) attack wire ε := by
+    ¬ opening_sound R ans key (fun _ _ => False) attack codes ε := by
   intro sound
   have le := sound 0 0 _ inClass fun _ _ => .name _ _ _
   have one : ∀ (z : Fin 32 → UInt8) (r : Fin 0 → Bool),
@@ -894,11 +1047,11 @@ strategy and whatever the predicate of a solution is, the one that everything sa
 included: a strategy that returns a solution is charged to `δ`. -/
 theorem accepting_not_pair (R : (accepting Key).Relaxed) (ans : Ω → T → F)
     (key : List UInt8 → Key) (Solves : Key → Sol → Prop) (a : α) {attack : MachineProfile}
-    {wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α}
-    (inClass : (accepting Key).machineClass key attack wire 0 (acceptingProver T F key a))
+    {codes : ∀ seed, Restorer.Codes T F ((accepting Key).real (key seed)) α}
+    (inClass : (accepting Key).machineClass key attack codes 0 (acceptingProver T F key a))
     {runs err : ℕ → ℝ} {δ : MachineProfile → ℕ → ℝ} (E : Extractor R α Sol)
     (small : err 0 + δ attack 0 < 1) :
-    ¬ opening_extraction_pair R ans key Solves (fun _ _ => False) runs err wire δ E :=
+    ¬ opening_extraction_pair R ans key Solves (fun _ _ => False) runs err codes δ E :=
   fun pair => accepting_not_sound R ans key a inClass small (pair.sound attack)
 
 /-- **The assumption is false for an opening argument that accepts everything**, for every
@@ -909,32 +1062,35 @@ theorem accepting_not_assumption (R : (accepting Key).Relaxed) (ans : Ω → T �
     {Row : (accepting Key).X → Unit → (accepting Key).M → Prop}
     (row : (accepting Key).RowSound Row) {tree : ℕ} {εopen δsetup : ℝ}
     {δ : MachineProfile → ℕ → ℝ} {attack : MachineProfile}
-    {wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α}
-    (inClass : (accepting Key).machineClass key attack wire 0 (acceptingProver T F key a))
+    {codes : ∀ seed, Restorer.Codes T F ((accepting Key).real (key seed)) α}
+    (inClass : (accepting Key).machineClass key attack codes 0 (acceptingProver T F key a))
     (E : Extractor R α Sol) (small : εopen + δsetup + δ attack 0 < 1) :
     ¬ opening_assumption (accepting Key) R ans key Solves (fun _ _ => False) Row tree εopen
-      δsetup wire δ E :=
+      δsetup codes δ E :=
   fun holds => accepting_not_pair R ans key Solves a inClass E
     (by simp only [Nat.cast_zero, zero_add, one_mul, List.sum_nil, add_zero]; exact small)
     (holds [] (fun _ mem => absurd mem List.not_mem_nil) accepting_inShape
       accepting_segmentSound row fun _ _ => trivial)
 
-/-- **No profile and no codes make it true**: with `εopen + δsetup + δ attack 0 < 1` at every
-profile, the assumption is false for the argument that accepts everything, for every
-strategy. The family that names the one path is in the class at some profile, so a profile
+/-- **No profile makes it true at codes that read the one move**: with
+`εopen + δsetup + δ attack 0 < 1` at every profile, the assumption is false for the argument
+that accepts everything, for every strategy, at codes whose decoder reads the move that names
+the one path with the output `a`. That family is in the class at some profile, so a profile
 that admits no machine discharges nothing. -/
-theorem accepting_not_assumption_of_small [Fintype F] [Nonempty α]
+theorem accepting_not_assumption_of_small [Fintype F]
     (R : (accepting Key).Relaxed) (ans : Ω → T → F) (key : List UInt8 → Key)
     (Solves : Key → Sol → Prop) {Row : (accepting Key).X → Unit → (accepting Key).M → Prop}
     (row : (accepting Key).RowSound Row)
-    (wire : ∀ seed, Restorer.Wire T F ((accepting Key).real (key seed)) α) {tree : ℕ}
+    (codes : ∀ seed, Restorer.Codes T F ((accepting Key).real (key seed)) α) (a : α)
+    (reads : ∀ z : Fin 32 → UInt8, ∃ bits, (codes (List.ofFn z)).move bits =
+      some (.name (acceptingPath (key (List.ofFn z))) a)) {tree : ℕ}
     {εopen δsetup : ℝ} {δ : MachineProfile → ℕ → ℝ} (E : Extractor R α Sol)
     (small : ∀ attack, εopen + δsetup + δ attack 0 < 1) :
     ¬ opening_assumption (accepting Key) R ans key Solves (fun _ _ => False) Row tree εopen
-      δsetup wire δ E := by
-  obtain ⟨attack, inClass⟩ := machineClass_exists (accepting Key) key wire 0
-    (acceptingProver T F key (Classical.arbitrary α))
-  exact accepting_not_assumption R ans key Solves _ row inClass E (small attack)
+      δsetup codes δ E := by
+  obtain ⟨attack, inClass⟩ := machineClass_exists_name (accepting Key) key codes
+    (fun seed => acceptingPath (key seed)) a reads
+  exact accepting_not_assumption R ans key Solves a row inClass E (small attack)
 
 end Accepting
 

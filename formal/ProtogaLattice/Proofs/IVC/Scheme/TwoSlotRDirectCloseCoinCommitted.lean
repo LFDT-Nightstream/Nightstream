@@ -196,11 +196,11 @@ theorem committedFirst_assumption_vacuous {T F α Sol Ω : Type} [Fintype Ω] [N
       PublicPath ℓz Ds E X₁ X₂ →
       (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).M → Prop)
     (tree : ℕ) (εopen δsetup : ℝ)
-    (wire : ∀ seed, Restorer.Wire T F
+    (codes : ∀ seed, Restorer.Codes T F
       ((S.committedFirst clear₁ clear₂ commit₁ commit₂ argue).real (key seed)) α)
     (δ : MachineProfile → ℕ → ℝ) (strategy : Committed.Extractor Rel α Sol) :
     opening_assumption (S.committedFirst clear₁ clear₂ commit₁ commit₂ argue) Rel ans key Solves
-      Rapp Row tree εopen δsetup wire δ strategy :=
+      Rapp Row tree εopen δsetup codes δ strategy :=
   fun _ _ shape =>
     absurd shape (S.committedFirst_not_inShape clear₁ clear₂ commit₁ commit₂ argue)
 

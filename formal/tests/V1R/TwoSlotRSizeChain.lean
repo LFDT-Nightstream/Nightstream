@@ -18,7 +18,9 @@ are each proved "inside the table" share cells.
   `2^29`.
 * `alignedFirst_room`: with the first message as one aligned block of `2^26` cells the free
   cells hold a block of at most 1,312,115 rows with a seventh power, below the joint shape's
-  1,739,022.
+  1,739,022 rows.
+* `alignedFirst_measured`: the measured count of rows with a seventh power, at most 117,048,
+  is within that bound and within the bounds of the aligned maps of section 15.
 * `treeCell`, `cubes_cover_trees`, `cubes_meet_trees_both`, `cubes_meet_trees_one`,
   `recorded_layouts_collide`: **`AccCubesFit` at the recorded base does not keep the cube
   cells off the trees' cells.**
@@ -55,6 +57,16 @@ theorem alignedFirst_room :
     2 ^ 29 - 131 * 2 ^ 21 - 2 ^ 26 - 2 ^ 19 = 194510848 ∧ 194510848 < 223967409 ∧
       103974891 + 69 * 1312115 ≤ 194510848 ∧ 194510848 < 103974891 + 69 * 1312116 ∧
       1312115 < 1739022 := by
+  norm_num
+
+/-- **The measured rows with a seventh power are within the room of `alignedFirst_room`.**
+The bound there is on the rows with a seventh power and its last comparison is with the count
+of all rows, 1,739,022. The measured count of rows with a seventh power is at most 117,048
+(`TwoSlotRCubeCount.measured_sevenths`). It is within 1,312,115, and within the bounds 430,703
+and 412,111 of the map of `TwoSlotRDirectCloseAligned.aligned_bounds` with that block, which
+are lower because the cubes there are the cells after the trees alone. -/
+theorem alignedFirst_measured :
+    117048 ≤ 412111 ∧ 412111 ≤ 430703 ∧ 430703 ≤ 1312115 ∧ 1312115 - 117048 = 1195067 := by
   norm_num
 
 /-- The trees' cells of `rTreeSizes`: the `2^19` cells from `148 · 2^21`. -/
@@ -120,6 +132,7 @@ end ProtogaLattice.Tests.TwoSlotRSizeChain
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.firstGroup_exceeds_measured
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.firstTable_unaligned
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.alignedFirst_room
+#audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.alignedFirst_measured
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.cubes_cover_trees
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.cubes_meet_trees_both
 #audit_axioms ProtogaLattice.Tests.TwoSlotRSizeChain.cubes_meet_trees_one

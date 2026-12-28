@@ -40,6 +40,8 @@ is any, so its rows are a parameter: `seventhRows B.rows`, at most `B.rows.lengt
   register there.
 * `measured_rows`: the measured blocks' rows are within every bound but that of 7 steps in
   `2^24` cells.
+* `measured_sevenths`: the measured count of rows whose seventh form is written, at most
+  117,048 for the joint block, is within every bound, that of 7 steps in `2^24` cells too.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRCubeCount
@@ -447,6 +449,19 @@ theorem measured_rows :
       161511 < interleavingShape.rows := by
   norm_num [wasmShape, interleavingShape, jointShape]
 
+/-- **The measured rows whose seventh form is written against the bounds.** The bounds of this
+file are on `seventhRows` of the block's rows, which `measured_rows` compares with the count
+of all rows. The measurement is the row probe's at commit 5766dda4 for the create transition:
+7,868 such rows in the WASM block and 109,164 in the interleaving block, and for the joint
+block their sum 117,032 and at most 16 rows of joining, 117,048. The joint block's count is
+that sum and not a measurement of the joint block. It is within every bound, the 161,511 of
+7 steps in `2^24` cells too, and it is below the count of all rows by 1,621,974. -/
+theorem measured_sevenths :
+    7868 + 109164 = 117032 ∧ 117032 + 16 = 117048 ∧ 117048 ≤ 161511 ∧ 161511 ≤ 1787414 ∧
+      1787414 ≤ 1859620 ∧ 1859620 ≤ 1878617 ∧ 1878617 ≤ 2267863 ∧ 2267863 ≤ 2518607 ∧
+      jointShape.rows - 117048 = 1621974 := by
+  norm_num [wasmShape, interleavingShape, jointShape]
+
 end ProtogaLattice.Tests.TwoSlotRCubeCount
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rStep_sevenths_le
@@ -471,3 +486,4 @@ end ProtogaLattice.Tests.TwoSlotRCubeCount
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccCubes_both_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.acc_table_needs_29
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.measured_rows
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.measured_sevenths

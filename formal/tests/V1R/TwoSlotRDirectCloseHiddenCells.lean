@@ -28,6 +28,8 @@ register: `accCubes_cover_trees`. Here the cube cells start where the trees end.
   **the cell map at variant R's circuits**, for a block with at most 1,847,672, 1,768,017,
   1,830,158 and 1,749,425 rows whose seventh form is written.
 * `hidden_measured_rows`: the measured joint block's 1,739,022 rows are within each bound.
+* `hidden_measured_sevenths`: the measured count of rows whose seventh form is written, at
+  most 117,048, is within each bound by more than 1,632,000 rows.
 * `first_group_over`, `first_group_one`, `first_group_pieces`: **the cells committed before
   the coins.** With both accumulators they are `2^25 + 664`, more than `2^25`, in two pieces
   that are not one aligned block. With one accumulator they are `2^24 + 536`.
@@ -325,6 +327,15 @@ theorem hidden_measured_rows :
       1749425 - jointShape.rows = 10403 ∧ 1768017 < 1806006 ∧ 1749425 < 1787414 := by
   norm_num [wasmShape, interleavingShape, jointShape]
 
+/-- **The measured rows whose seventh form is written are within each bound**, by 1,632,377
+rows with 10 children and both accumulators. The bounds of this file are on `seventhRows` of
+the block's rows, and the measured count for the joint block is at most 117,048
+(`measured_sevenths`), where `hidden_measured_rows` compares the count of all rows. -/
+theorem hidden_measured_sevenths :
+    117048 ≤ 1749425 ∧ 1749425 ≤ 1768017 ∧ 1768017 ≤ 1830158 ∧ 1830158 ≤ 1847672 ∧
+      1749425 - 117048 = 1632377 := by
+  norm_num
+
 /-! ## The cells committed before the coins -/
 
 /-- **With both accumulators the cells committed before the coins are more than `2^25`**: the
@@ -438,6 +449,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.rHiddenCells_one_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.rHiddenCells_both_ten
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.hidden_measured_rows
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.hidden_measured_sevenths
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_over
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_one
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_pieces

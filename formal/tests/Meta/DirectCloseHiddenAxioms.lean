@@ -5,6 +5,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitEqSums
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenBatch
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.TowerTieRows
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.TieMembers
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSums
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -90,3 +91,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tieWeightsB_odd
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tieWeightsB_even
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ties_tied
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.EqTied.congr
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.split_leaves
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.split_start
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.evaluation_start
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.mle_rowValue
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.rowValue_cell
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.rowValue_form
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.window_value
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.split_final

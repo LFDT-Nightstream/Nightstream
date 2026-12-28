@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseFreeRegister
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointPublic
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the game on any first table as the game of a register -/
@@ -17,3 +18,4 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.freed_fits
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeArgument_eq
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeGame_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.freeCell_hosted

@@ -280,6 +280,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAlignedFree",
   "tests.V1R.TwoSlotRDirectCloseAlignedFreeHonest",
   "tests.V1R.TwoSlotRDirectCloseAlignedFreeAnchors",
+  "tests.V1R.TwoSlotRDirectCloseAlignedFreeRegister",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",
   "tests.V1R.TwoSlotRDirectCloseAccEvery",

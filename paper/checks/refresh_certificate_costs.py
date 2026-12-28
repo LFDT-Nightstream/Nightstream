@@ -799,6 +799,21 @@ def direct_close_output():
     assert solved_wire[1] + VERIFIER_OPENING_BOUND + 2 * 479 == 82_498
     assert (solved_wire[1] - 48, solved_wire[0] - 16) == (4013, 3757)
     assert [(2 * a + 8) * 16 for a in (1, 2)] == [160, 192]
+    assert 96 + 64 + 64 + 128 == 352 and 352 + 48 + (2 * 2 + 8) * 16 + 14 + 32 == 638
+    aligned_wire = {"two tables of 2^25": 8 * solved_points(2) + frame_bytes(3),
+                    "one table of 2^26": 8 * solved_points(2) + frame_bytes(2),
+                    "one accumulator": 8 * solved_points(1) + frame_bytes(2)}
+    assert list(aligned_wire.values()) == [4077, 4061, 3773]
+    assert [OUTPUT_LIMIT_BYTES - w for w in aligned_wire.values()] == [75_923, 75_939, 76_227]
+    pair_low, _, pair_high, _ = AKITA_OTHER_SHAPES["one group of two tables of 2^25"]
+    aligned_measured = {"two tables of 2^25": (pair_low, pair_high),
+                        "one table of 2^26": (wide_low, wide_high),
+                        "one accumulator": (akita_low, akita_high)}
+    aligned_totals = [(aligned_wire[m] + low, aligned_wire[m] + high)
+                      for m, (low, high) in aligned_measured.items()]
+    assert aligned_totals == [(79_662, 79_781), (79_673, 79_802), (79_169, 79_301)]
+    assert [(OUTPUT_LIMIT_BYTES - high, OUTPUT_LIMIT_BYTES - low)
+            for low, high in aligned_totals] == [(219, 338), (198, 327), (699, 831)]
     index_rounds, named_once, merged, eta, linear = (7 * 2 - 2) * 8, (64, 32), (64, 32), (48, 16), 80
     both = index_rounds + named_once[0] + merged[0] + eta[0] + linear
     one = index_rounds + named_once[1] + merged[1] + eta[1] + linear

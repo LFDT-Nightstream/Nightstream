@@ -8,7 +8,7 @@ import tests.Meta.AxiomAudit
 kind
 
 Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 13.
-`tests/V1R/TwoSlotRDirectCloseHiddenSolved.lean` has the register `rHiddenSolved`. Here is
+`tests/V1R/TwoSlotRDirectCloseHiddenSplit.lean` has the register `rHiddenSplit`. Here is
 `hiddenSolved` at variant R's sizes: the same batch, sums, rounds and last check's function,
 with a message that leaves out the two coordinates of each kind's first leaf value of `τ` and
 of its word's value less its `µ`'s. The main sum-check binds their combination with the last
@@ -16,7 +16,7 @@ check's coefficients as one form of the table.
 
 * `rHiddenSolved`: **the register at variant R's sizes**, on the setup `rPointSetup`.
 * `rHiddenSolved_checks`: its batch, round encodings, sums' claimed values and ends are those
-  of `rHiddenSolved`, and the values that it leaves out.
+  of `rHiddenSplit`, and the values that it leaves out.
 * `rHiddenSolved_shape`: its messages, `429 + 36 a` elements.
 * `rHiddenSolved_blind`: the verifier's parts are the same at two views that differ in the
   points alone.

@@ -15,7 +15,10 @@ the table. The verifier divides by nothing.
 
 Here the verifier computes each coefficient as a difference of two values of `F` at the sent
 values, and puts the one combined claim at the place `pivot` of the main sum-check, with the
-zero form at the other places of `free`. No bad set changes.
+zero form at the other places of `free`. The draws before the main sum-check have the bad sets
+of `splitGame`. The main sum-check's bad sets are those of `solvedForms` and `solvedValues`:
+other sets than `splitGame`'s, which are those of the named forms and values, with the same
+bound on their size (`solvedGame_densityLe`).
 
 * `hold`, `raised`, `slope`, `AffineOn`: the sent values with zero at `free`, and **a function
   that is affine in the values of `free`** with the differences as its coefficients.

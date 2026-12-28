@@ -10,8 +10,10 @@ named values: the batch's terminal value plus the mixed ends of the sums. Where 
 is affine in a set `free` of the values, `Solved` is the register whose message holds the
 other values alone. Its game is the first game's moves around `DirectFresh.solvedSplitGame`.
 
-Every statement of knowledge here has the event and the bound of the register `split`: the
-draws and the bad sets are `split`'s.
+Every statement of knowledge here has the event and the bound of the register `split`. The
+draws are `split`'s, and so are the bad sets before the main sum-check. The main sum-check's
+bad sets are those of the forms and values that the last check's function fixes
+(`solvedForms`, `solvedValues`): other sets than `split`'s, with the same bound on their size.
 
 * `DirectCloseCoin.Solved`: **the register**: a register `split`, the places `free`, one of
   them `pivot`, the message `Sent`, that the last check is affine in `free`, and that

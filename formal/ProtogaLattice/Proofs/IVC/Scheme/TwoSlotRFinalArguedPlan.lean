@@ -105,9 +105,9 @@ noncomputable def fineIdealPlan (P : Option (R.CoinTranscript Ds E) → Prop) (a
     (within _ _ _ _ _ (tail _ _ _ _ ((main (Classical.arbitrary _) (Classical.arbitrary _)).2
       (Classical.arbitrary _)).canEnsure)).1
   refine Plan.send (some f) ?_
-  show Plan ((A.fineRest sized commit₂ argue (sizedPart Seen.Sized (S.opening f).seen)).ideal
+  show Plan ((A.fineRest sized commit₂ argue (sizedPart A.ClearSized (A.clear (S.opening f).seen))).ideal
     ((), some f)) _
-  rw [sizedPart_pos first]
+  rw [sizedPart_pos ((A.clearSized_iff _).mpr first)]
   intro x point
   obtain ⟨m, won⟩ := main x point
   have second : sized (S.shown f m) :=
@@ -118,8 +118,9 @@ noncomputable def fineIdealPlan (P : Option (R.CoinTranscript Ds E) → Prop) (a
     | some x₂ => _) (((), some f), some m)) _
   rw [sizedPart_pos second]
   intro batch
-  refine cast (congrArg (fun g => Plan g _) (A.fine_ideal_argument argue (S.opening f).seen
-    x point (S.shown f m) batch (some f) f m rfl)).symm ?_
+  refine cast (congrArg (fun g => Plan g _) (A.fine_ideal_argument argue
+    (A.clear (S.opening f).seen) x point (S.shown f m) batch (some f) f m rfl)).symm ?_
+  rw [A.rounds_fill, A.test_fill]
   have tested := won batch
   rw [A.argument_eq (R.placesAt Ds x.lists) f point m batch, Game.bind_assoc] at tested
   refine Plan.bind _ (fun p holds => Plan.done ?_) (Plan.ofBindPure _ tested)

@@ -63,7 +63,7 @@ variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
   (argue : Key → Com₁ → Com₂ → A.FineView → Game Bool) (key : Key)
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
-theorem tailEmb_apart (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok) (x₁ : R.Seen)
+theorem tailEmb_apart (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok) (x₁ : A.Clear)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown) (batch : E) (f : S.First) (m : S.Main)
     (cs : (Unit × Com₁) × Com₂) :
     (A.tailEmb argue key x₁ x point x₂ batch f m cs).Apart :=
@@ -71,13 +71,13 @@ theorem tailEmb_apart (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = 
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
 theorem tailEmb_accepted (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok)
-    (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown) (batch : E) (f : S.First)
+    (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown) (batch : E) (f : S.First)
     (m : S.Main) (cs : (Unit × Com₁) × Com₂)
     (steps : List (Step ((A.fineTail argue x₁ x point x₂ batch).real key cs)))
     (p : Pos ((A.fineTail argue x₁ x point x₂ batch).real key cs)) (b : A.FineView × Bool)
     (followed : follow _ steps p = some b) :
     ∃ p₀, (A.tailEmb argue key x₁ x point x₂ batch f m cs).result p =
-        some (if A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p₀ then
+        some (if A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p₀ then
           some (⟨S.transcript f point m batch, x, S.word f⟩ : R.CoinTranscript Ds E)
         else none) ∧
       b.1 = some (x₁, x, point, some ((x₂, p₀), batch)) ∧
@@ -87,7 +87,7 @@ theorem tailEmb_accepted (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
 /-- A position that the map after the main table's message keeps has a main table with the
 clear part of the message. -/
-theorem mainEmb_live (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.opening f).seen)
+theorem mainEmb_live (x₁ : A.Clear) (f : S.First) (h₁ : x₁ = A.clear (S.opening f).seen)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (c₁ : Com₁) :
     ∀ (x₂ : Option {x : Shown // sized x}) (second : Option S.Main) (c₂ : Com₂)
       (p : Pos ((A.fineBranch sized argue x₁ x point x₂).real key (((), c₁), c₂))),
@@ -106,8 +106,8 @@ theorem mainEmb_live (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.opening f).
       exact False.elim live
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
-theorem mainEmb_apart (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok) (x₁ : R.Seen)
-    (f : S.First) (h₁ : x₁ = (S.opening f).seen) (x : SpotCoins Ds) (point : Fin ℓz → E)
+theorem mainEmb_apart (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok) (x₁ : A.Clear)
+    (f : S.First) (h₁ : x₁ = A.clear (S.opening f).seen) (x : SpotCoins Ds) (point : Fin ℓz → E)
     (c₁ : Com₁) :
     ∀ (x₂ : Option {x : Shown // sized x}) (second : Option S.Main) (c₂ : Com₂),
       (A.mainEmb sized argue key x₁ f h₁ x point c₁ x₂ second c₂).Apart := by
@@ -133,17 +133,17 @@ omit [Nonempty Com₁] in
 /-- A position that the map after the first message keeps has a first table with the clear
 part of the message. -/
 theorem restEmb_live :
-    ∀ (x₁ : Option {x : R.Seen // x.Sized}) (first : Option S.First) (c₁ : Com₁)
+    ∀ (x₁ : Option {x : A.Clear // A.ClearSized x}) (first : Option S.First) (c₁ : Com₁)
       (w : (A.fineRest sized commit₂ argue x₁).Tables)
       (p : Pos ((A.fineRest sized commit₂ argue x₁).real key ((), c₁))),
       (A.restEmb sized commit₂ argue key x₁ first c₁ w).Live p →
-      ∃ x₁' f, x₁ = some x₁' ∧ first = some f ∧ x₁'.1 = (S.opening f).seen := by
+      ∃ x₁' f, x₁ = some x₁' ∧ first = some f ∧ x₁'.1 = A.clear (S.opening f).seen := by
   classical
   rintro (_ | x₁) (_ | f) c₁ w p live
   · exact False.elim live
   · exact False.elim live
   · exact False.elim live
-  · by_cases h₁ : x₁.1 = (S.opening f).seen
+  · by_cases h₁ : x₁.1 = A.clear (S.opening f).seen
     · exact ⟨x₁, f, rfl, rfl, h₁⟩
     · have unfolded : A.restEmb sized commit₂ argue key (some x₁) (some f) c₁ w = .cut _ _ :=
         dite_eq_right h₁
@@ -186,14 +186,14 @@ theorem lift₂_injective : Function.Injective U.lift₂ := fun a b same =>
   Option.some.inj ((U.cut_lift₂ a).symm.trans ((congrArg U.cut₂ same).trans (U.cut_lift₂ b)))
 
 theorem rest_apart (key : Key) (c₁ : Option T₁) :
-    ∀ (x₁ : Option {x : R.Seen // x.Sized}) (first : Option S.First),
+    ∀ (x₁ : Option {x : A.Clear // A.ClearSized x}) (first : Option S.First),
       (A.restEmb sized U.commit₂ U.argue key x₁ first c₁ (U.restTables Key x₁)).Apart := by
   classical
   rintro (_ | x₁) (_ | f)
   · exact trivial
   · exact trivial
   · exact trivial
-  · by_cases h₁ : x₁.1 = (S.opening f).seen
+  · by_cases h₁ : x₁.1 = A.clear (S.opening f).seen
     · have unfolded : A.restEmb sized U.commit₂ U.argue key (some x₁) (some f) c₁
             (U.restTables Key (some x₁)) =
           .draw fun x => .draw fun point =>
@@ -233,11 +233,11 @@ theorem fine_apart (key : Key) :
   have tables : m.2 = m'.2 := Option.map_injective U.lift₁_injective same
   have firsts : f = f' := Option.some.inj (first.symm.trans (same.trans first'))
   exact Prod.ext (clear.trans ((congrArg some (Subtype.ext
-    (seen.trans ((congrArg (fun f => (S.opening f).seen) firsts).trans seen'.symm)))).trans
+    (seen.trans ((congrArg (fun f => A.clear (S.opening f).seen) firsts).trans seen'.symm)))).trans
       clear'.symm)) tables
 
 omit [DecidableEq K] in
-theorem branch_accepted (key : Key) (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.opening f).seen)
+theorem branch_accepted (key : Key) (x₁ : A.Clear) (f : S.First) (h₁ : x₁ = A.clear (S.opening f).seen)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (c₁ : Option T₁)
     (first : c₁.map U.lift₁ = some f) :
     ∀ (x₂ : Option {x : Shown // sized x}) (c₂ : Option T₂)
@@ -281,13 +281,14 @@ theorem branch_accepted (key : Key) (x₁ : R.Seen) (f : S.First) (h₁ : x₁ =
       exact ⟨⟨S.transcript f point m batch, x, S.word f⟩,
         ((Emb.cast_result (A.argument_bind_eq x₁ x₂.1 x point batch f m h₁ shown) _ p').trans
           result).trans (congrArg some (ite_eq_left passed)),
-        congrArg (fun x : R.Seen => some x.statement) h₁⟩
+        (congrArg (fun c : A.Clear => some (A.fill c).statement) h₁).trans
+          (congrArg some (A.fill_statement _))⟩
   · have ends := U.branch_ends key x₁ x point c₁ c₂ (some x₂) fun x₂' o batch same accepted =>
       opens ⟨o, batch, by cases same; exact accepted⟩
     exact absurd (Game.follow_ends _ ends steps p _ followed) (by simp)
 
 theorem rest_accepted (key : Key) (c₁ : Option T₁) :
-    ∀ (x₁ : Option {x : R.Seen // x.Sized})
+    ∀ (x₁ : Option {x : A.Clear // A.ClearSized x})
       (steps : List (Step ((A.fineRest sized U.commit₂ U.argue x₁).real key ((), c₁))))
       (p : Pos ((A.fineRest sized U.commit₂ U.argue x₁).real key ((), c₁))) (v : A.FineView),
       follow _ steps p = some (v, true) →

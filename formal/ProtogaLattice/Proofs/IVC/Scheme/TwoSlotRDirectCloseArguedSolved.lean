@@ -135,6 +135,12 @@ noncomputable def argued : S.Argued where
       (D.split.base.forms (S.view pl f point m batch))
       (D.split.base.finish (S.view pl f point m batch) ζ) D.free D.pivot D.Sent
       (D.sent (S.view pl f point m batch)) (f, m)
+  Clear := R.Seen
+  clear := id
+  fill := id
+  fill_statement _ := rfl
+  rounds_fill _ _ _ _ _ := rfl
+  test_fill _ _ _ _ _ := rfl
 
 /-- **The game around the register's argument in this form is the register's game.** -/
 theorem argued_game : D.argued.game = D.game :=

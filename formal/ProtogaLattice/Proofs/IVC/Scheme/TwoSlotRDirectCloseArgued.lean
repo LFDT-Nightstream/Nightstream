@@ -78,7 +78,12 @@ variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
   tables, at a view of the verifier.
 * `test`: the last test, on the two tables and the public result.
 * `argument`, `argument_eq`: the argument as a game on the two tables, and that it is the
-  rounds on those tables followed by the test. -/
+  rounds on those tables followed by the test.
+* `Clear`, `clear`, `fill`: **the clear part of the first message**: its type, the clear part
+  of a first table's `Seen`, and the `Seen` at which the verifier reads a clear part.
+* `fill_statement`, `rounds_fill`, `test_fill`: the verifier reads the statement of the first
+  table, and its rounds and its test are those at the first table's `Seen`. So the rounds and
+  the test read nothing of a `Seen` that its clear part leaves out. -/
 structure Argued (S : R.DirectCloseCoin Ds Shown O E Paths) where
   End : Type
   rounds : R.CompactView Ds Shown E → TGame (S.First × S.Main) End
@@ -87,6 +92,14 @@ structure Argued (S : R.DirectCloseCoin Ds Shown O E Paths) where
   argument_eq : ∀ pl f point m batch, argument pl f point m batch =
     ((rounds (S.view pl f point m batch)).run (f, m)).bind fun o =>
       .pure (test (S.view pl f point m batch) (f, m) o)
+  Clear : Type
+  clear : R.Seen → Clear
+  fill : Clear → R.Seen
+  fill_statement : ∀ x, (fill (clear x)).statement = x.statement
+  rounds_fill : ∀ x pl (shown : Shown) (point : Fin ℓz → E) (batch : E),
+    rounds ((fill (clear x)).view pl shown point batch) = rounds (x.view pl shown point batch)
+  test_fill : ∀ x pl (shown : Shown) (point : Fin ℓz → E) (batch : E),
+    test ((fill (clear x)).view pl shown point batch) = test (x.view pl shown point batch)
 
 namespace Argued
 
@@ -109,11 +122,24 @@ otherwise the clear part of the first table, the drawn positions and the consist
 with the clear part of the main table, the public result of the rounds and the batching
 challenge unless the second message is absent. -/
 abbrev FineView : Type :=
-  PublicPath ℓz Ds E R.Seen (Shown × A.End)
+  PublicPath ℓz Ds E A.Clear (Shown × A.End)
 
 /-- The statement of a view. -/
 def FineView.statement (v : A.FineView) : Option (Claim R.types Unit) :=
-  v.map fun path => path.1.statement
+  v.map fun path => (A.fill path.1).statement
+
+/-- **A clear part's step count is below `q`** (`Seen.Sized` of the `Seen` at which the
+verifier reads it). -/
+abbrev ClearSized (c : A.Clear) : Prop :=
+  (A.fill c).Sized
+
+omit [DecidableEq K] in
+/-- The clear part of a `Seen` is within the bound exactly when the `Seen` is. -/
+theorem clearSized_iff (x : R.Seen) : A.ClearSized (A.clear x) ↔ x.Sized := by
+  have steps : (A.fill (A.clear x)).steps = x.steps :=
+    congrArg (fun c : Claim R.types Unit => c.steps) (A.fill_statement x)
+  unfold ClearSized Seen.Sized
+  rw [steps]
 
 variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
 
@@ -121,7 +147,7 @@ variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
 main table is sent only within the bound `sized`. -/
 noncomputable def fineRest (sized : Shown → Prop) (commit₂ : Key → Option S.Main → Com₂)
     (argue : Key → Com₁ → Com₂ → A.FineView → Game Bool) :
-    Option {x : R.Seen // x.Sized} → CommitProtocol Key A.FineView (R.CoinTranscript Ds E)
+    Option {x : A.Clear // A.ClearSized x} → CommitProtocol Key A.FineView (R.CoinTranscript Ds E)
       (Unit × Option S.First) (Unit × Com₁)
   | none => .close none (fun _ => .pure none) fun _ _ => .pure false
   | some x₁ =>
@@ -141,10 +167,10 @@ noncomputable def fineRest (sized : Shown → Prop) (commit₂ : Key → Option 
                 | some f, some m => batchExceptionsAt S.generator (R.placesAt Ds x.lists)
                     (S.opening f) point (S.body f m)
                 | _, _ => ∅) fun batch =>
-              (A.rounds (x₁.1.view (R.placesAt Ds x.lists) x₂.1 point batch)).protocol
+              (A.rounds ((A.fill x₁.1).view (R.placesAt Ds x.lists) x₂.1 point batch)).protocol
                 (fun p => some (x₁.1, x, point, some ((x₂.1, p), batch)))
                 (fun ts p =>
-                  if A.test (x₁.1.view (R.placesAt Ds x.lists) x₂.1 point batch) ts p then
+                  if A.test ((A.fill x₁.1).view (R.placesAt Ds x.lists) x₂.1 point batch) ts p then
                     some (⟨S.transcript ts.1 point ts.2 batch, x, S.word ts.1⟩ :
                       R.CoinTranscript Ds E)
                   else none)
@@ -157,8 +183,8 @@ noncomputable def fineRest (sized : Shown → Prop) (commit₂ : Key → Option 
 
 /-- **The committed protocol of the game around the argument, with the rounds as moves.**
 It is `DirectCloseCoin.fine` with the rounds and the last test of `A` in place of the
-setup's own. The first message is the first table, with the clear part `CloseOpening.seen`
-and the commitment `commit₁`. The verifier draws the positions and the consistency point.
+setup's own. The first message is the first table, with the clear part `A.clear` of
+`CloseOpening.seen` and the commitment `commit₁`. The verifier draws the positions and the consistency point.
 The second message is the main table, with the clear part `shown` and the commitment
 `commit₂`. The verifier draws the batching challenge, and the messages of the rounds are
 sent in the clear. The ideal check is the last test on the two tables. The committed check
@@ -169,9 +195,9 @@ noncomputable def fine (sized : Shown → Prop) (commit₁ : Key → Option S.Fi
     (argue : Key → Com₁ → Com₂ → A.FineView → Game Bool) :
     Committed Key A.FineView (R.CoinTranscript Ds E) where
   M := Option S.First
-  X := Option {x : R.Seen // x.Sized}
+  X := Option {x : A.Clear // A.ClearSized x}
   Com := Com₁
-  clear f := f.bind fun f => sizedPart Seen.Sized (S.opening f).seen
+  clear f := f.bind fun f => sizedPart A.ClearSized (A.clear (S.opening f).seen)
   commit := commit₁
   rest := A.fineRest sized commit₂ argue
 
@@ -181,12 +207,12 @@ variable (sized : Shown → Prop) (commit₁ : Key → Option S.First → Com₁
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
 /-- **The ideal game of the protocol after both tables and the batching challenge** is the
 rounds on the two tables with the view and the test's result. -/
-theorem fine_ideal_argument (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
+theorem fine_ideal_argument (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
     (batch : E) (first : Option S.First) (f : S.First) (m : S.Main) (present : first = some f) :
-    ((A.rounds (x₁.view (R.placesAt Ds x.lists) x₂ point batch)).protocol (Key := Key)
+    ((A.rounds ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch)).protocol (Key := Key)
       (fun p => (some (x₁, x, point, some ((x₂, p), batch)) : A.FineView))
       (fun ts p =>
-        if A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) ts p then
+        if A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) ts p then
           some (⟨S.transcript ts.1 point ts.2 batch, x, S.word ts.1⟩ : R.CoinTranscript Ds E)
         else none)
       (fun (key : Key) (cs : Com₁ × Com₂) p =>
@@ -195,9 +221,9 @@ theorem fine_ideal_argument (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz
         | some f, some m => some (f, m)
         | _, _ => none)
       (fun cs : (Unit × Com₁) × Com₂ => (cs.1.2, cs.2))).ideal (((), first), some m) =
-      ((A.rounds (x₁.view (R.placesAt Ds x.lists) x₂ point batch)).run (f, m)).bind fun p =>
+      ((A.rounds ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch)).run (f, m)).bind fun p =>
           .pure (some (x₁, x, point, some ((x₂, p), batch)),
-            if A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p then
+            if A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p then
               some (⟨S.transcript f point m batch, x, S.word f⟩ : R.CoinTranscript Ds E)
             else none) := by
   subst present
@@ -241,9 +267,9 @@ theorem fine_ideal_canEnsure (P : Option (R.CoinTranscript Ds E) → Prop) (abse
     obtain ⟨m, won⟩ := main (Classical.arbitrary _) (Classical.arbitrary _)
     exact (within _ _ _ _ _ (tail _ _ _ _ (won (Classical.arbitrary _)))).1
   refine ⟨some f, ?_⟩
-  show ((A.fineRest sized commit₂ argue (sizedPart Seen.Sized (S.opening f).seen)).ideal
+  show ((A.fineRest sized commit₂ argue (sizedPart A.ClearSized (A.clear (S.opening f).seen))).ideal
     ((), some f)).CanEnsure _
-  rw [sizedPart_pos first]
+  rw [sizedPart_pos ((A.clearSized_iff _).mpr first)]
   intro x point
   obtain ⟨m, won⟩ := main x point
   have second : sized (S.shown f m) :=
@@ -254,8 +280,9 @@ theorem fine_ideal_canEnsure (P : Option (R.CoinTranscript Ds E) → Prop) (abse
     | some x₂ => _) (((), some f), some m)).CanEnsure _
   rw [sizedPart_pos second]
   intro batch
-  refine (congrArg (fun g => Game.CanEnsure g _) (A.fine_ideal_argument argue (S.opening f).seen
-    x point (S.shown f m) batch (some f) f m rfl)).mpr ?_
+  refine (congrArg (fun g => Game.CanEnsure g _) (A.fine_ideal_argument argue
+    (A.clear (S.opening f).seen) x point (S.shown f m) batch (some f) f m rfl)).mpr ?_
+  rw [A.rounds_fill, A.test_fill]
   have tested := won batch
   rw [A.argument_eq (R.placesAt Ds x.lists) f point m batch, Game.bind_assoc] at tested
   exact (CanEnsure.of_bind_pure _ _ tested).bind _ fun p holds => holds
@@ -279,8 +306,8 @@ theorem fine_not_inShape [Nonempty S.First] [Nonempty S.Main] :
   obtain ⟨f⟩ := ‹Nonempty S.First›
   obtain ⟨m⟩ := ‹Nonempty S.Main›
   have checkpoints := (Committed.inShape_iff _).mp shape
-    (some ⟨⟨0, (S.opening f).z0, (S.opening f).zn, fun _ => none⟩,
-      Nat.pos_of_ne_zero (NeZero.ne q)⟩)
+    (some ⟨A.clear ⟨0, (S.opening f).z0, (S.opening f).zn, fun _ => none⟩,
+      (A.clearSized_iff _).mpr (Nat.pos_of_ne_zero (NeZero.ne q))⟩)
     (Classical.arbitrary _) (Classical.arbitrary _)
   rcases checkpoints with ⟨injective, -⟩ | ⟨j, impossible, -⟩
   · exact absurd (@injective ((), none) none (some m) rfl) (by simp)
@@ -292,7 +319,7 @@ table, a table with another clear part included. -/
 theorem fine_idealAt_densityLe {ε : ℝ} {draws : ℕ} (fits : A.Fits ε draws)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
-    (x₁ : Option {x : R.Seen // x.Sized}) (first : Option S.First) :
+    (x₁ : Option {x : A.Clear // A.ClearSized x}) (first : Option S.First) :
     ((A.fine sized commit₁ commit₂ argue).idealAt x₁ first).DensityLe ε := by
   have empty : ∀ C : Type, [Fintype C] → ((∅ : Finset C).card : ℝ) / Fintype.card C ≤ ε :=
     fun C _ => by rw [card_empty, Nat.cast_zero, zero_div]; exact fits.shell.nonneg
@@ -321,7 +348,7 @@ theorem fine_idealAt_densityLe {ε : ℝ} {draws : ℕ} (fits : A.Fits ε draws)
 draws**: the positions, the consistency point, the batching challenge, and the draws of the
 rounds. -/
 theorem fine_idealAt_drawsLe {ε : ℝ} {draws : ℕ} (fits : A.Fits ε draws)
-    (x₁ : Option {x : R.Seen // x.Sized}) (first : Option S.First) :
+    (x₁ : Option {x : A.Clear // A.ClearSized x}) (first : Option S.First) :
     ((A.fine sized commit₁ commit₂ argue).idealAt x₁ first).DrawsLe (draws + 3) := by
   rcases x₁ with _ | x₁
   · trivial
@@ -347,7 +374,7 @@ each. It is the premise of `two_checkpoint_opening_assumption` about the ideal g
 theorem fine_stageCostLe {ε : ℝ} {draws : ℕ} (fits : A.Fits ε draws)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
-    (x₁ : Option {x : R.Seen // x.Sized}) (first : Option S.First) :
+    (x₁ : Option {x : A.Clear // A.ClearSized x}) (first : Option S.First) :
     ((A.fine sized commit₁ commit₂ argue).idealAt x₁ first).StageCostLe
       (List.replicate (draws + 3) ε) :=
   StageCostLe.of_density
@@ -361,9 +388,9 @@ theorem fine_ideal_ends :
       ∀ T, y.2 = some T → FineView.statement A y.1 = some T.close.claim.statement := by
   rintro (_ | f)
   · exact fun T accepted => absurd accepted (by simp)
-  show ((A.fineRest sized commit₂ argue (sizedPart Seen.Sized (S.opening f).seen)).ideal
+  show ((A.fineRest sized commit₂ argue (sizedPart A.ClearSized (A.clear (S.opening f).seen))).ideal
     ((), some f)).Ends _
-  rcases first : sizedPart Seen.Sized (S.opening f).seen with _ | x₁
+  rcases first : sizedPart A.ClearSized (A.clear (S.opening f).seen) with _ | x₁
   · exact fun T accepted => absurd accepted (by simp)
   intro x point
   rintro (_ | m)
@@ -380,7 +407,8 @@ theorem fine_ideal_ends :
   dsimp only at accepted
   split at accepted
   · obtain rfl := Option.some.inj accepted
-    exact congrArg (fun x : R.Seen => some x.statement) (sizedPart_eq_some first)
+    exact (congrArg (fun c : A.Clear => some (A.fill c).statement)
+      (sizedPart_eq_some first)).trans (congrArg some (A.fill_statement _))
   · exact absurd accepted (by simp)
 
 /-- **The view of an explained path holds the statement of the accepted transcript.** If the
@@ -407,19 +435,19 @@ theorem fine_argueComplete (key : Key)
       A.test ((S.opening f).seen.view (R.placesAt Ds x.lists) (S.shown f m) point batch)
         (f, m) p = true →
       (argue key (commit₁ key (some f)) (commit₂ key (some m))
-        (some ((S.opening f).seen, x, point, some ((S.shown f m, p), batch)))).CanEnsure
+        (some (A.clear (S.opening f).seen, x, point, some ((S.shown f m, p), batch)))).CanEnsure
           (· = true)) :
     (A.fine sized commit₁ commit₂ argue).protocol.ArgueComplete key () () := by
   rintro (_ | f)
   · exact fun (accepted : (none : Option (R.CoinTranscript Ds E)).isSome = true) =>
       absurd accepted (by simp)
-  show (A.fineRest sized commit₂ argue (sizedPart Seen.Sized (S.opening f).seen)).ArgueComplete
+  show (A.fineRest sized commit₂ argue (sizedPart A.ClearSized (A.clear (S.opening f).seen))).ArgueComplete
     key ((), some f) ((), commit₁ key (some f))
-  rcases first : sizedPart Seen.Sized (S.opening f).seen with _ | x₁
+  rcases first : sizedPart A.ClearSized (A.clear (S.opening f).seen) with _ | x₁
   · exact fun (accepted : (none : Option (R.CoinTranscript Ds E)).isSome = true) =>
       absurd accepted (by simp)
   obtain ⟨x₁, sized₁⟩ := x₁
-  obtain rfl : x₁ = (S.opening f).seen := sizedPart_eq_some first
+  obtain rfl : x₁ = A.clear (S.opening f).seen := sizedPart_eq_some first
   intro x point
   rintro (_ | m)
   · exact fun (accepted : (none : Option (R.CoinTranscript Ds E)).isSome = true) =>
@@ -436,6 +464,7 @@ theorem fine_argueComplete (key : Key)
   refine TGame.protocol_argueComplete _ _ _ key _ _ _ _ _ fun p t present accepted => ?_
   obtain rfl : (f, m) = t := Option.some.inj present
   dsimp only at accepted
+  rw [A.test_fill] at accepted
   split at accepted
   · exact complete f m x point batch p ‹_›
   · exact absurd accepted (by simp)

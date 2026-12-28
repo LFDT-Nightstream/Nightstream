@@ -10,6 +10,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedAcceptAll
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedRejecting
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedDegenerate
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedKeyed
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedConverse
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedLevel
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the truncated-table instance around any argument with public rounds -/
@@ -103,3 +105,20 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.prints_keyedCodes
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.tableGameSound_of_extends
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_extends_keyedCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_final_break_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_final_breaker_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_final_break_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_final_breaker_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.rest_follow_nil
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_follow_nil
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_committedHonest_zero
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_zero
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_milestone_slack
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.committedHonest_mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_table_zero_of_valid
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_valid
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.milestone_target_mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.milestone_attack_antitone
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.milestone_raise
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.sound_envelope
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_breaker

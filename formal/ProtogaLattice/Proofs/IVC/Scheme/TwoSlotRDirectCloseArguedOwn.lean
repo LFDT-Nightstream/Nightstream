@@ -54,6 +54,12 @@ noncomputable def own : S.Argued where
   test := S.argumentTest
   argument := S.argument
   argument_eq := S.argument_eq_public
+  Clear := R.Seen
+  clear := id
+  fill := id
+  fill_statement _ := rfl
+  rounds_fill _ _ _ _ _ := rfl
+  test_fill _ _ _ _ _ := rfl
 
 /-- The game around the setup's own argument is the setup's game. -/
 theorem own_game : S.own.game = S.game :=

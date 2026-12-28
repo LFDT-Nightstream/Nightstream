@@ -72,10 +72,10 @@ theorem fine_acceptAll_argueComplete (key : Key) :
 /-- **With the argument that accepts everything the committed game can be won** at every
 clear part of the first table and every shown value within their bounds, with a view that
 holds the statement of the clear part. No table is asked for. -/
-theorem fine_acceptAll_canEnsure (key : Key) (x₁ : {x : R.Seen // x.Sized})
+theorem fine_acceptAll_canEnsure (key : Key) (x₁ : {x : A.Clear // A.ClearSized x})
     (x₂ : {x : Shown // sized x}) :
     ((A.fine sized commit₁ commit₂ (A.acceptAll (Key := Key))).real key).CanEnsure fun y =>
-      y.2 = true ∧ FineView.statement A y.1 = some x₁.1.statement := by
+      y.2 = true ∧ FineView.statement A y.1 = some (A.fill x₁.1).statement := by
   refine ⟨(some x₁, Classical.arbitrary Com₁), fun x point =>
     ⟨(some x₂, Classical.arbitrary Com₂), fun batch => ?_⟩⟩
   exact (TGame.protocol_real_accepting _ _ key _ _ _ _).mono fun y ⟨accepted, p, view⟩ =>
@@ -126,7 +126,8 @@ theorem direct_close_acceptAll_accepts (seed : List UInt8) (stmt : Claim (R seed
     ∃ proof, directCloseFinalVerify A sized commit₁ commit₂ (fun seed => (A seed).acceptAll)
       key tag cod seed stmt proof = true := by
   have won := (A seed).fine_acceptAll_canEnsure sized (commit₁ seed) (commit₂ seed) (key seed)
-    ⟨⟨stmt.steps, stmt.z0, stmt.zn, fun _ => none⟩, small⟩ shown
+    ⟨(A seed).clear ⟨stmt.steps, stmt.z0, stmt.zn, fun _ => none⟩,
+      ((A seed).clearSized_iff _).mpr small⟩ shown
   obtain ⟨y, result, accepted, statement⟩ :=
     compiledVerify_honest won (tag seed) (cod seed) (answer σ)
   generalize (honestProver _ _ (tag seed) (cod seed)).run (answer σ) = proof at result
@@ -134,6 +135,7 @@ theorem direct_close_acceptAll_accepts (seed : List UInt8) (stmt : Claim (R seed
   · rw [Committed.finalResult, result]
     exact congrArg some (Prod.ext rfl accepted)
   · rw [statement]
+    refine (congrArg some ((A seed).fill_statement _)).trans ?_
     obtain ⟨steps, z0, zn, final⟩ := stmt
     obtain rfl : final = none := plain
     rfl
@@ -149,11 +151,13 @@ theorem direct_close_acceptAll_forgeable (shown : {x : Shown // sized x}) (seed 
       FinalBad A seed v := by
   obtain ⟨a, b, differ⟩ := states
   have won := (A seed).fine_acceptAll_canEnsure sized (commit₁ seed) (commit₂ seed) (key seed)
-    ⟨⟨0, a, b, fun _ => none⟩, Nat.pos_of_ne_zero (NeZero.ne q)⟩ shown
+    ⟨(A seed).clear ⟨0, a, b, fun _ => none⟩,
+      ((A seed).clearSized_iff _).mpr (Nat.pos_of_ne_zero (NeZero.ne q))⟩ shown
   obtain ⟨y, result, accepted, statement⟩ :=
     compiledVerify_honest won (tag seed) (cod seed) (answer σ)
   generalize (honestProver _ _ (tag seed) (cod seed)).run (answer σ) = proof at result
-  refine ⟨proof, y.1, ?_, _, statement, noValidRun_of_zero _ rfl differ⟩
+  refine ⟨proof, y.1, ?_, _, statement.trans (congrArg some ((A seed).fill_statement _)),
+    noValidRun_of_zero _ rfl differ⟩
   rw [Committed.finalResult, result]
   exact congrArg some (Prod.ext rfl accepted)
 

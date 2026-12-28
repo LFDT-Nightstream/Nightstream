@@ -51,7 +51,7 @@ first table and a main table, the view holds their clear parts, and the argument
 accepts the view's public result on them. -/
 def ClearOpens (c₁ : Option S.First) (c₂ : Option S.Main) (v : A.FineView) : Prop :=
   ∃ f m x point p batch, c₁ = some f ∧ c₂ = some m ∧
-    v = some ((S.opening f).seen, x, point, some ((S.shown f m, p), batch)) ∧
+    v = some (A.clear (S.opening f).seen, x, point, some ((S.shown f m, p), batch)) ∧
     A.test ((S.opening f).seen.view (R.placesAt Ds x.lists) (S.shown f m) point batch)
       (f, m) p = true
 

@@ -54,7 +54,7 @@ variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
 /-- The position after a first message with no clear part, stopped there. -/
 noncomputable def unsizedPos (c₁ : Com₁) : Pos ((A.fine sized commit₁ commit₂ argue).real key) :=
   (some ⟨(none, c₁), Pos.stop _⟩ :
-    Option (Σ m : Option {x : R.Seen // x.Sized} × Com₁,
+    Option (Σ m : Option {x : A.Clear // A.ClearSized x} × Com₁,
       Pos ((A.fineRest sized commit₂ argue m.1).real key ((), m.2))))
 
 /-- **The map of the trees keeps no position after a first message with no clear part**, for
@@ -68,12 +68,12 @@ theorem fineEmb_not_live_unsized (w : (A.fine sized commit₁ commit₂ argue).p
 /-- **The map of the trees keeps the root**, for every tables. -/
 theorem fineEmb_live_root (w : (A.fine sized commit₁ commit₂ argue).protocol.Tables) :
     (A.fineEmb sized commit₂ argue key commit₁ w).Live
-      (none : Option (Σ m : Option {x : R.Seen // x.Sized} × Com₁,
+      (none : Option (Σ m : Option {x : A.Clear // A.ClearSized x} × Com₁,
         Pos ((A.fineRest sized commit₂ argue m.1).real key ((), m.2)))) :=
   (Emb.cast_live _ _ _).mpr trivial
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
-theorem tailEmb_kept (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok) (x₁ : R.Seen)
+theorem tailEmb_kept (plain : ∀ c₁ c₂ v, ∃ ok, argue key c₁ c₂ v = Game.pure ok) (x₁ : A.Clear)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown) (batch : E) (f : S.First) (m : S.Main)
     (cs : (Unit × Com₁) × Com₂)
     (steps : List (Step ((A.fineTail argue x₁ x point x₂ batch).real key cs)))
@@ -89,7 +89,7 @@ namespace Truncation
 variable {A sized} {T₁ T₂ : Type} (U : A.Truncation sized T₁ T₂) {Key : Type}
 
 omit [DecidableEq K] in
-theorem branch_kept (key : Key) (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.opening f).seen)
+theorem branch_kept (key : Key) (x₁ : A.Clear) (f : S.First) (h₁ : x₁ = A.clear (S.opening f).seen)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (c₁ : Option T₁)
     (first : c₁.map U.lift₁ = some f) :
     ∀ (x₂ : Option {x : Shown // sized x}) (c₂ : Option T₂)
@@ -130,7 +130,7 @@ theorem branch_kept (key : Key) (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.
     exact absurd (Game.follow_ends _ ends steps p _ followed) (by simp)
 
 theorem rest_kept (key : Key) (c₁ : Option T₁) :
-    ∀ (x₁ : Option {x : R.Seen // x.Sized})
+    ∀ (x₁ : Option {x : A.Clear // A.ClearSized x})
       (steps : List (Step ((A.fineRest sized U.commit₂ U.argue x₁).real key ((), c₁))))
       (p : Pos ((A.fineRest sized U.commit₂ U.argue x₁).real key ((), c₁))) (v : A.FineView),
       follow _ steps p = some (v, true) →

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedSolved
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedHidden
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArgued
 import tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduledExact
@@ -22,6 +22,8 @@ errors 1 and completeness are stated for the final verifier whose argument is th
 * `v1AlignedSetup`, `v1AlignedSolved`, `v1Reduced`: the setup, the register and its argument
   of a seed at the deployed instance, on an aligned map, with the weights `rAlignedCube` and
   `rAlignedTowerCube` that the honest prover's table is written for.
+* `v1AlignedSolved_blind`, `v1_aligned_clear_blind`: **the register's rounds and test read no
+  point, and the first message of its committed protocol holds no point in the clear.**
 * `v1Reduced_fits`: its draws fit `2^−119` and a path of its rounds has at most 69 draws.
 * `v1_aligned_final_composition`: **the bound**, with every error a symbol.
 * `v1_aligned_final_composition_trivial`: the four statements hold together at errors 1.
@@ -103,13 +105,47 @@ noncomputable abbrev v1AlignedSolved (base : List ℕ)
       (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays
       words tbase)
 
-/-- **The argument of the register of a seed**, as public rounds and one test. -/
+/-- **The rounds and the test of the register's argument read no point.** At a view and at
+the view without the points (`CompactView.hide`) the batch, the weights, the forms, the sent
+values, the claimed values and the ends are the same (`rAlignedSolved_blind`), the encoding
+of the first rounds is one constant, and the encoding of the later rounds reads the view
+only in the batch's number of rounds. -/
+theorem v1AlignedSolved_blind (base : List ℕ)
+    (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+    (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (s : AccShape)
+    {fbase tbase : ℕ} (bases : AlignedBases s.hosted fbase tbase) (seed : List UInt8) :
+    (v1AlignedSolved base circuits B lays words s bases seed).argued.Blind := by
+  intro V
+  obtain ⟨batch, weights, forms, sent, claimed, ends⟩ :=
+    rAlignedSolved_blind 9 nine_children (rWords base seed) seed circuits B
+      (rCertTags (rWords base seed))
+      (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays
+      words (rWords base seed) s bases
+      (rAlignedCube 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed))
+        (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays
+        words tbase)
+      (rAlignedTowerCube 9 nine_children (rWords base seed) seed circuits B
+        (rCertTags (rWords base seed))
+        (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays
+        words tbase) V.hide V (CompactView.hide_hide V)
+  refine DirectCloseCoin.Solved.argued_congr _ rfl rfl rfl batch weights ?_ ?_ forms claimed
+    ends sent
+  · exact heq_of_rounds (congrArg (fun b => b.n) batch) fun _ _ =>
+      (v1AlignedSolved base circuits B lays words s bases seed).split.base.codec V fun _ => 0
+  · exact heq_of_rounds (E := Fq2 Q 2) (congrArg (fun b => b.n) batch)
+      fun n (α : Fin n → Fq2 Q 2) (hint : Fq2 Q 2) => RoundCodec.offsetQuotient (fun i => (List.ofFn α).getD i 0)
+        (fun i => 2 ^ (n - i - 1) * hint) 3
+
+/-- **The argument of the register of a seed**, as public rounds and one test, with the
+clear part that the register sends: the statement and each accumulator's `η`, without its
+points (`Argued.hidden`). -/
 noncomputable abbrev v1Reduced (base : List ℕ)
     (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (s : AccShape)
     {fbase tbase : ℕ} (bases : AlignedBases s.hosted fbase tbase) (seed : List UInt8) :
     (v1AlignedSetup base circuits B lays words s bases seed).Argued :=
-  (v1AlignedSolved base circuits B lays words s bases seed).argued
+  DirectCloseCoin.Argued.hidden (v1AlignedSolved_blind base circuits B lays words s bases seed)
 
 /-- **The game around the argument is the register's game.** -/
 theorem v1Reduced_game (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
@@ -128,11 +164,11 @@ theorem v1Reduced_fits (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64
     (s : AccShape) {fbase tbase : ℕ} (bases : AlignedBases s.hosted fbase tbase)
     (seed : List UInt8) :
     (v1Reduced base circuits B lays words s bases seed).Fits (1 / 2 ^ 119) 69 :=
-  DirectCloseCoin.Solved.argued_fits _
+  DirectCloseCoin.Argued.hidden_fits _ (DirectCloseCoin.Solved.argued_fits _
     (rAlignedSolved_fits 9 nine_children (rWords base seed) seed circuits B
       (rCertTags (rWords base seed))
       (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays
-      words s bases _ _) (rounds := 33) fun _ => le_of_eq rfl
+      words s bases _ _) (rounds := 33) fun _ => le_of_eq rfl)
 
 section Bound
 
@@ -164,6 +200,28 @@ variable (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (
   (strategy : PathExtractor (Argued.finalProtocol (σ := fieldPermutation)
     (v1Reduced base circuits B lays words s bases) v1Sized commit₁ commit₂ argue) key α Sol)
   (δ : MachineProfile → ℕ → ℝ) (attack attackC attackT : MachineProfile)
+
+/-- **The first message of the committed protocol of the final register holds no point in
+the clear.** At every seed, two first tables with one statement, the same kinds held and the
+same `η`s have the same clear part, whatever their `α`s and `τ`s. The clear part is a
+`VariantR.Blind`: the step count, the two states and each held accumulator's `η`
+(`Blind.ext_of_held`). -/
+theorem v1_aligned_clear_blind (seed : List UInt8)
+    (f f' : (v1AlignedSetup base circuits B lays words s bases seed).First)
+    (statement :
+      ((v1AlignedSetup base circuits B lays words s bases seed).opening f).seen.statement =
+        ((v1AlignedSetup base circuits B lays words s bases seed).opening f').seen.statement)
+    (etas : ∀ kind,
+      (((v1AlignedSetup base circuits B lays words s bases seed).opening f).seen.accs kind).map
+          (·.η) =
+        (((v1AlignedSetup base circuits B lays words s bases seed).opening f').seen.accs
+          kind).map (·.η)) :
+    (Argued.finalProtocol (σ := fieldPermutation) (v1Reduced base circuits B lays words s bases)
+        v1Sized commit₁ commit₂ argue seed).clear (some f) =
+      (Argued.finalProtocol (σ := fieldPermutation) (v1Reduced base circuits B lays words s bases)
+        v1Sized commit₁ commit₂ argue seed).clear (some f') :=
+  DirectCloseCoin.Argued.hidden_clear_eq _ v1Sized (commit₁ seed) (commit₂ seed) (argue seed) f f'
+    statement etas
 
 /-- **The conditional end-to-end bound at the v1 sizes of variant R for the register of
 degree 4 on an aligned map**, with nine children, for every base list, every block, every
@@ -425,7 +483,9 @@ theorem v1_aligned_final_maps (base : List ℕ)
 
 end ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved
 
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved.v1AlignedSolved_blind
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved.v1Reduced_game
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved.v1_aligned_clear_blind
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved.v1Reduced_fits
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved.v1_aligned_final_composition
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved.v1_aligned_final_composition_trivial

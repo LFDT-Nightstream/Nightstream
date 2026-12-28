@@ -102,7 +102,7 @@ theorem commit₂_lift (key : Key) (c₂ : Option T₂) : U.commit₂ key (c₂.
 
 variable (Key) in
 /-- The tables after the main table's message: each message is its own table. -/
-noncomputable def branchTables (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) :
+noncomputable def branchTables (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) :
     (x₂ : Option {x : Shown // sized x}) →
       (A.fineBranch (Com₁ := Option T₁) sized (U.argue (Key := Key)) x₁ x point x₂).Tables
   | none => ()
@@ -110,7 +110,7 @@ noncomputable def branchTables (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin �
 
 variable (Key) in
 /-- The tables after the first message: the main table is that of its commitment. -/
-noncomputable def restTables : (x₁ : Option {x : R.Seen // x.Sized}) →
+noncomputable def restTables : (x₁ : Option {x : A.Clear // A.ClearSized x}) →
     (A.fineRest (Com₁ := Option T₁) sized (U.commit₂ (Key := Key)) U.argue x₁).Tables
   | none => ()
   | some x₁ => fun x point =>
@@ -124,17 +124,17 @@ noncomputable def tables : (A.fine sized (U.commit₁ (Key := Key)) U.commit₂ 
 
 omit [DecidableEq K] in
 /-- What the argument's acceptance at a view says of the two truncated tables. -/
-theorem argue_accepts {c₁ : Option T₁} {c₂ : Option T₂} {x₁ : R.Seen}
+theorem argue_accepts {c₁ : Option T₁} {c₂ : Option T₂} {x₁ : A.Clear}
     {x : SpotCoins Ds} {point : Fin ℓz → E} {x₂ : Shown} {p : A.End} {batch : E}
     (accepted : A.ClearOpens (c₁.map U.lift₁) (c₂.map U.lift₂)
       (some (x₁, x, point, some ((x₂, p), batch)))) :
-    ∃ f m, c₁.map U.lift₁ = some f ∧ c₂.map U.lift₂ = some m ∧ x₁ = (S.opening f).seen ∧
+    ∃ f m, c₁.map U.lift₁ = some f ∧ c₂.map U.lift₂ = some m ∧ x₁ = A.clear (S.opening f).seen ∧
       x₂ = S.shown f m ∧
-      A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p = true := by
+      A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p = true := by
   obtain ⟨f, m, x', point', p', batch', first, second, view, passed⟩ := accepted
   simp only [Option.some.injEq, Prod.mk.injEq] at view
   obtain ⟨rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl⟩ := view
-  exact ⟨f, m, first, second, rfl, rfl, passed⟩
+  exact ⟨f, m, first, second, rfl, rfl, by rw [A.test_fill]; exact passed⟩
 
 /-- **The argument is complete** along the protocol whose commitments are the truncated
 tables. -/
@@ -143,13 +143,13 @@ theorem fine_argueComplete (key : Key) :
   rintro (_ | f)
   · exact fun (accepted : (none : Option (R.CoinTranscript Ds E)).isSome = true) =>
       absurd accepted (by simp)
-  show (A.fineRest sized U.commit₂ U.argue (sizedPart Seen.Sized (S.opening f).seen)).ArgueComplete
+  show (A.fineRest sized U.commit₂ U.argue (sizedPart A.ClearSized (A.clear (S.opening f).seen))).ArgueComplete
     key ((), some f) ((), U.commit₁ key (some f))
-  rcases first : sizedPart Seen.Sized (S.opening f).seen with _ | x₁
+  rcases first : sizedPart A.ClearSized (A.clear (S.opening f).seen) with _ | x₁
   · exact fun (accepted : (none : Option (R.CoinTranscript Ds E)).isSome = true) =>
       absurd accepted (by simp)
   obtain ⟨x₁, sized₁⟩ := x₁
-  obtain rfl : x₁ = (S.opening f).seen := sizedPart_eq_some first
+  obtain rfl : x₁ = A.clear (S.opening f).seen := sizedPart_eq_some first
   intro x point
   rintro (_ | m)
   · exact fun (accepted : (none : Option (R.CoinTranscript Ds E)).isSome = true) =>
@@ -169,7 +169,8 @@ theorem fine_argueComplete (key : Key) :
   dsimp only at accepted
   split at accepted
   · rename_i passed
-    obtain ⟨t₁, cut₁, seen⟩ := U.seen f sized₁
+    rw [A.test_fill] at passed
+    obtain ⟨t₁, cut₁, seen⟩ := U.seen f ((A.clearSized_iff _).mp sized₁)
     obtain ⟨u, cut₂, shown⟩ := U.shown f t₁ m cut₁ sized₂
     refine (A.clearArgue_accepts_iff key _ _ _).mpr ⟨U.lift₁ t₁, U.lift₂ u, x, point, p, batch,
       ?_, ?_, ?_, ?_⟩
@@ -185,7 +186,7 @@ theorem fine_argueComplete (key : Key) :
   · exact absurd accepted (by simp)
 
 omit [DecidableEq K] in
-theorem branch_ends (key : Key) (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E)
+theorem branch_ends (key : Key) (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E)
     (c₁ : Option T₁) (c₂ : Option T₂) :
     ∀ x₂ : Option {x : Shown // sized x},
       (∀ x₂' p batch, x₂ = some x₂' → ¬ A.ClearOpens (c₁.map U.lift₁) (c₂.map U.lift₂)
@@ -200,7 +201,7 @@ theorem branch_ends (key : Key) (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin 
       decide_eq_false (no x₂ p batch rfl)
 
 theorem rest_ends (key : Key) (c₁ : Option T₁) :
-    ∀ x₁ : Option {x : R.Seen // x.Sized},
+    ∀ x₁ : Option {x : A.Clear // A.ClearSized x},
       (∀ x₁' x point (c₂ : Option T₂) (x₂ : Shown) p batch, x₁ = some x₁' →
         ¬ A.ClearOpens (c₁.map U.lift₁) (c₂.map U.lift₂)
           (some (x₁'.1, x, point, some ((x₂, p), batch)))) →
@@ -212,7 +213,7 @@ theorem rest_ends (key : Key) (c₁ : Option T₁) :
       no x₁ x point m₂.2 x₂'.1 p batch rfl
 
 omit [DecidableEq K] in
-theorem branch_reads (key : Key) (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E)
+theorem branch_reads (key : Key) (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E)
     (c₁ : Option T₁) (c₂ : Option T₂) :
     ∀ x₂ : Option {x : Shown // sized x},
       (A.fineBranch sized U.argue x₁ x point x₂).Reads (CommitProtocol.Relaxation.exact _)
@@ -227,7 +228,7 @@ theorem branch_reads (key : Key) (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin
     simp only [first, second, Option.bind_some, passed, ite_true, Option.isSome_some]
 
 theorem rest_reads (key : Key) (c₁ : Option T₁) :
-    ∀ x₁ : Option {x : R.Seen // x.Sized},
+    ∀ x₁ : Option {x : A.Clear // A.ClearSized x},
       (A.fineRest sized U.commit₂ U.argue x₁).Reads (CommitProtocol.Relaxation.exact _)
         (U.restTables Key x₁) key ((), c₁.map U.lift₁) ((), c₁) := by
   rintro (_ | x₁)
@@ -255,7 +256,7 @@ theorem fine_reads (key : Key) :
   refine U.rest_ends key m.2 m.1 fun x₁' x point c₂ x₂ p batch same accepted =>
     inconsistent ⟨?_, U.commit₁_lift key m.2⟩
   obtain ⟨f, m', first, -, seen, -, -⟩ := U.argue_accepts accepted
-  show ((m.2.map U.lift₁).bind fun f => sizedPart Seen.Sized (S.opening f).seen) = m.1
+  show ((m.2.map U.lift₁).bind fun f => sizedPart A.ClearSized (A.clear (S.opening f).seen)) = m.1
   rw [first, same]
   exact sizedPart_of_eq x₁' seen
 

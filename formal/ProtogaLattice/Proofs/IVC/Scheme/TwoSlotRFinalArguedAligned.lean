@@ -75,13 +75,13 @@ variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂] (sized :
   (commit₂ : Key → Option S.Main → Com₂) (argue : Key → Com₁ → Com₂ → A.FineView → Game Bool)
 
 /-- The fine protocol after the batching challenge. -/
-noncomputable def fineTail (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
+noncomputable def fineTail (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
     (batch : E) : CommitProtocol Key A.FineView (R.CoinTranscript Ds E)
       ((Unit × Option S.First) × Option S.Main) ((Unit × Com₁) × Com₂) :=
-  (A.rounds (x₁.view (R.placesAt Ds x.lists) x₂ point batch)).protocol
+  (A.rounds ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch)).protocol
     (fun p => some (x₁, x, point, some ((x₂, p), batch)))
     (fun ts p =>
-      if A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) ts p then
+      if A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) ts p then
         some (⟨S.transcript ts.1 point ts.2 batch, x, S.word ts.1⟩ : R.CoinTranscript Ds E)
       else none)
     (fun (key : Key) (cs : Com₁ × Com₂) p =>
@@ -92,7 +92,7 @@ noncomputable def fineTail (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz 
     fun cs => (cs.1.2, cs.2)
 
 /-- The fine protocol after the main table's clear part. -/
-noncomputable def fineBranch (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) :
+noncomputable def fineBranch (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) :
     Option {x : Shown // sized x} → CommitProtocol Key A.FineView (R.CoinTranscript Ds E)
       ((Unit × Option S.First) × Option S.Main) ((Unit × Com₁) × Com₂)
   | none => .close (some (x₁, x, point, none)) (fun _ => .pure none) fun _ _ => .pure false
@@ -103,7 +103,7 @@ noncomputable def fineBranch (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓ
         | _, _ => ∅) fun batch => A.fineTail argue x₁ x point x₂.1 batch
 
 omit [Nonempty Com₁] in
-theorem fineRest_some (x₁ : {x : R.Seen // x.Sized}) :
+theorem fineRest_some (x₁ : {x : A.Clear // A.ClearSized x}) :
     A.fineRest sized commit₂ argue (some x₁) =
       .draw (SpotCoins Ds) (fun ts => match ts.2 with
           | none => ∅
@@ -120,27 +120,27 @@ theorem fineRest_some (x₁ : {x : R.Seen // x.Sized}) :
 omit [DecidableEq K] in
 /-- The table game after the batching challenge is the public argument on the two tables
 followed by the last test, at clear parts that are the tables'. -/
-theorem argument_bind_eq (x₁ : R.Seen) (x₂ : Shown) (x : SpotCoins Ds) (point : Fin ℓz → E)
-    (batch : E) (f : S.First) (m : S.Main) (h₁ : x₁ = (S.opening f).seen)
+theorem argument_bind_eq (x₁ : A.Clear) (x₂ : Shown) (x : SpotCoins Ds) (point : Fin ℓz → E)
+    (batch : E) (f : S.First) (m : S.Main) (h₁ : x₁ = A.clear (S.opening f).seen)
     (h₂ : x₂ = S.shown f m) :
-    (((A.rounds (x₁.view (R.placesAt Ds x.lists) x₂ point batch)).run (f, m)).bind fun p =>
-          .pure (if A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p then
+    (((A.rounds ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch)).run (f, m)).bind fun p =>
+          .pure (if A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p then
             some (⟨S.transcript f point m batch, x, S.word f⟩ : R.CoinTranscript Ds E)
           else none)) =
       Game.bind (A.argument (R.placesAt Ds x.lists) f point m batch) fun ok =>
         .pure (if ok then some ⟨S.transcript f point m batch, x, S.word f⟩ else none) := by
   subst h₁ h₂
-  rw [A.argument_eq, Game.bind_assoc]
+  rw [A.argument_eq, Game.bind_assoc, A.rounds_fill, A.test_fill]
   rfl
 
 variable (key : Key)
 
 /-- The map after the batching challenge. -/
-noncomputable def tailEmb (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
+noncomputable def tailEmb (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
     (batch : E) (f : S.First) (m : S.Main) (cs : (Unit × Com₁) × Com₂) :
     Emb ((A.fineTail argue x₁ x point x₂ batch).real key cs)
-      (((A.rounds (x₁.view (R.placesAt Ds x.lists) x₂ point batch)).run (f, m)).bind fun p =>
-          .pure (if A.test (x₁.view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p then
+      (((A.rounds ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch)).run (f, m)).bind fun p =>
+          .pure (if A.test ((A.fill x₁).view (R.placesAt Ds x.lists) x₂ point batch) (f, m) p then
             some (⟨S.transcript f point m batch, x, S.word f⟩ : R.CoinTranscript Ds E)
           else none)) :=
   TGame.emb _ _ _ key (f, m) _ _ _ _ _ cs
@@ -148,7 +148,7 @@ noncomputable def tailEmb (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz �
 open Classical in
 /-- The map after the main table's message, to the table game after the main table
 `second`. It stops unless the clear part is that of the table. -/
-noncomputable def mainEmb (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.opening f).seen)
+noncomputable def mainEmb (x₁ : A.Clear) (f : S.First) (h₁ : x₁ = A.clear (S.opening f).seen)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (c₁ : Com₁) :
     (x₂ : Option {x : Shown // sized x}) → (second : Option S.Main) → (c₂ : Com₂) →
       Emb ((A.fineBranch sized argue x₁ x point x₂).real key (((), c₁), c₂))
@@ -163,11 +163,11 @@ noncomputable def mainEmb (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.openin
 open Classical in
 /-- The map after the first message, to the table game after the first table `first`. It
 stops unless the clear part is that of the table. -/
-noncomputable def restEmb : (x₁ : Option {x : R.Seen // x.Sized}) → (first : Option S.First) →
+noncomputable def restEmb : (x₁ : Option {x : A.Clear // A.ClearSized x}) → (first : Option S.First) →
     (c₁ : Com₁) → (A.fineRest sized commit₂ argue x₁).Tables →
       Emb ((A.fineRest sized commit₂ argue x₁).real key ((), c₁)) (A.gameFirst first)
   | some x₁, some f, c₁, w =>
-      if h₁ : x₁.1 = (S.opening f).seen then
+      if h₁ : x₁.1 = A.clear (S.opening f).seen then
         .draw fun x => .draw fun point => .recv (fun m₂ => (w x point).1 m₂) fun m₂ =>
           A.mainEmb sized argue key x₁.1 f h₁ x point c₁ m₂.1 ((w x point).1 m₂) m₂.2
       else .cut _ _
@@ -184,12 +184,12 @@ noncomputable def fineEmb (w : (A.fine sized commit₁ commit₂ argue).protocol
   Emb.cast A.game_eq.symm
     (Emb.recv (fun m => w.1 m) fun m =>
       A.restEmb sized commit₂ argue key m.1 (w.1 m) m.2 (w.2 m.1) :
-      Emb (Game.recv (Option {x : R.Seen // x.Sized} × Com₁) fun m =>
+      Emb (Game.recv (Option {x : A.Clear // A.ClearSized x} × Com₁) fun m =>
           (A.fineRest sized commit₂ argue m.1).real key ((), m.2))
         (Game.recv (Option S.First) A.gameFirst))
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
-theorem tailEmb_explained (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
+theorem tailEmb_explained (x₁ : A.Clear) (x : SpotCoins Ds) (point : Fin ℓz → E) (x₂ : Shown)
     (batch : E) (f : S.First) (m : S.Main) (cs : (Unit × Com₁) × Com₂)
     (rel : (A.fineTail argue x₁ x point x₂ batch).Relaxation)
     (w : (A.fineTail argue x₁ x point x₂ batch).Tables)
@@ -204,7 +204,7 @@ theorem tailEmb_explained (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz �
     followed explained
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
-theorem mainEmb_explained (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.opening f).seen)
+theorem mainEmb_explained (x₁ : A.Clear) (f : S.First) (h₁ : x₁ = A.clear (S.opening f).seen)
     (x : SpotCoins Ds) (point : Fin ℓz → E) (c₁ : Com₁) :
     ∀ (x₂ : Option {x : Shown // sized x}) (second : Option S.Main) (c₂ : Com₂)
       (rel : (A.fineBranch sized argue x₁ x point x₂).Relaxation)
@@ -244,7 +244,7 @@ theorem mainEmb_explained (x₁ : R.Seen) (f : S.First) (h₁ : x₁ = (S.openin
     exact ⟨(Emb.cast_live _ _ q).mpr inner.1, (Emb.cast_result _ _ q).trans inner.2⟩
 
 omit [Nonempty Com₁] in
-theorem restEmb_explained : ∀ (x₁ : Option {x : R.Seen // x.Sized}) (first : Option S.First)
+theorem restEmb_explained : ∀ (x₁ : Option {x : A.Clear // A.ClearSized x}) (first : Option S.First)
     (c₁ : Com₁) (rel : (A.fineRest sized commit₂ argue x₁).Relaxation)
     (w : (A.fineRest sized commit₂ argue x₁).Tables)
     (steps : List (Step ((A.fineRest sized commit₂ argue x₁).real key ((), c₁))))
@@ -252,7 +252,7 @@ theorem restEmb_explained : ∀ (x₁ : Option {x : R.Seen // x.Sized}) (first :
     (b : A.FineView × Bool) (y : A.FineView × R.CoinTranscript Ds E),
     follow _ steps p = some b →
     (A.fineRest sized commit₂ argue x₁).ExplainsWith rel w key ((), first) ((), c₁) p y →
-    (first.bind fun f => sizedPart Seen.Sized (S.opening f).seen) = x₁ →
+    (first.bind fun f => sizedPart A.ClearSized (A.clear (S.opening f).seen)) = x₁ →
     (A.restEmb sized commit₂ argue key x₁ first c₁ w).Live p ∧
       (A.restEmb sized commit₂ argue key x₁ first c₁ w).result p = some (some y.2) := by
   classical
@@ -260,7 +260,7 @@ theorem restEmb_explained : ∀ (x₁ : Option {x : R.Seen // x.Sized}) (first :
   · exact absurd (Game.pure.inj explained.1) (by simp)
   rcases first with _ | f
   · cases clear
-  have h₁ : x₁.1 = (S.opening f).seen := sizedPart_eq_some clear
+  have h₁ : x₁.1 = A.clear (S.opening f).seen := sizedPart_eq_some clear
   have unfolded : A.restEmb sized commit₂ argue key (some x₁) (some f) c₁ w =
       .draw fun x => .draw fun point => .recv (fun m₂ => (w x point).1 m₂) fun m₂ =>
         A.mainEmb sized argue key x₁.1 f h₁ x point c₁ m₂.1 ((w x point).1 m₂) m₂.2 :=

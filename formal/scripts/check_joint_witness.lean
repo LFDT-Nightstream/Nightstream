@@ -1,8 +1,9 @@
-import ProtogaLattice.Implementation.Nebula.Circuit.JointBlock
+import Batteries.Tactic.OpenPrivate
+import ProtogaLattice.Implementation.Nebula.Circuit.JointOrdered
 import Lean.Data.Json
 
 /-!
-# DR-038 native witness cross-check
+# DR-041 native witness cross-check
 
 Read the public counter fixture from the Rust test. Translate active flags to padding
 flags and expose the running counts. Check both the reference ROM and a wider ROM that prunes switches.
@@ -10,6 +11,9 @@ flags and expose the running counts. Check both the reference ROM and a wider RO
 
 open ProtogaLattice.Exec.Memory ProtogaLattice.Exec.Memory.Joint
 open ProtogaLattice.Protocols.Memory
+open ProtogaLattice.Protocols.Memory.Unified (Image)
+open ProtogaLattice.Exec.Memory.Joint.Endpoints (Root)
+open private Committed.bundle from ProtogaLattice.Implementation.Nebula.Circuit.JointCommitted
 
 def geometry : Geometry := ⟨1, 1, 3, 5, 4, 1, 1⟩
 
@@ -63,15 +67,34 @@ def accepts (ops : List (Circuit.Op fieldModulus)) (inputs : Array F) : Bool := 
         return false
   return true
 
-def verify (geometry : Geometry) (n : ℕ) (values : Array ℕ) (roots : Array (Array ℕ))
+def image (g : Geometry) (n : ℕ) : Image g := fun i =>
+  if i.val < g.romSize then (if i.val == 0 then 1 else 0)
+  else if i.val == g.romSize then 10 + n / 2 else 20 + (n + 1) / 2
+
+def boundaryAt (g : Geometry) (slots : g.bOps = 5) (n : ℕ) : Root :=
+  let app : Fin 2 → F := fun j =>
+    natWord (if j.val = 0 then n % 2 else 30 * n + n * (n + 1) / 2)
+  Committed.commit (counters g slots) (fun i => if i.val == 0 then 1 else 0) (app, image g n)
+
+def verify (geometry : Geometry) (slots : geometry.bOps = 5) (n : ℕ) (values : Array ℕ)
     (ops : List (ProtogaLattice.Exec.Circuit.Op fieldModulus)) : IO Unit := do
-  unless values.all (· < fieldModulus) && values.extract 0 4 == roots[n]! &&
-      values.extract 4 8 == roots[n+1]! do
-    throw (IO.userError s!"invalid counter boundary at step {n+1}")
-  let words := counterWords geometry n ((values.extract 8 values.size).map natWord)
+  let initial := boundaryAt geometry slots 0
+  let before := boundaryAt geometry slots n
+  let after := boundaryAt geometry slots (n + 1)
+  let roots := Array.ofFn (Ordered.input 0 initial n before) ++
+    Array.ofFn (Ordered.link 0 initial (n + 1) after)
+  let extra := Array.replicate 4 0 ++ (Array.ofFn initial).map Fin.val ++
+    Array.ofFn (fun i : Fin 6 => (n >>> i.val) % 2)
+  let stop := values.size - extra.size
+  unless values.all (· < fieldModulus) && values.extract 0 8 == roots.map Fin.val &&
+      values.extract stop values.size == extra do
+    throw (IO.userError s!"invalid ordered link at step {n+1}")
+  let words := counterWords geometry n ((values.extract 8 stop).map natWord)
   unless words.size == Layout.compactCount geometry (⟨2, 0⟩ : AppShape) do
     throw (IO.userError s!"wrong private column count at step {n+1}")
-  let columns := #[natWord 1] ++ (values.extract 0 8).map natWord ++ words
+  let commitment := fun i => Array.ofFn (Committed.commitment geometry (image geometry i))
+  let columns := #[natWord 1] ++ Array.ofFn before ++ Array.ofFn after ++
+    commitment n ++ commitment (n + 1) ++ words
   unless accepts ops columns do
     throw (IO.userError s!"native witness violates a compiled Lean row at step {n+1}")
   for i in [1, 5, columns.size-1] do
@@ -82,27 +105,23 @@ def wide : Geometry := ⟨3, 1, 3, 5, 4, 1, 1⟩
 
 #guard prunedCount wide.bOps wide.romSize (wide.cells + wide.bOps) < switchCount 15
 
-def wideBoundary (n : ℕ) : Array ℕ :=
-  let app : Fin 2 → F := fun j =>
-    natWord (if j.val = 0 then n % 2 else 30 * n + n * (n + 1) / 2)
-  let cells := [1, 0, 0, 0, 0, 0, 0, 0, 10 + n / 2, 20 + (n + 1) / 2]
-  (List.ofFn (boundary wide 0 (app, fun j => cells.getD j.val 0))).toArray.map Fin.val
-
-def check (output marker : String) (geometry : Geometry) (slots : geometry.bOps = 5)
-    (roots : Array (Array ℕ)) : IO Unit := do
+def check (output marker : String) (geometry : Geometry) (slots : geometry.bOps = 5) : IO Unit := do
   let samples := (output.splitOn "\n").filter (·.startsWith marker)
   unless samples.length == 64 do throw (IO.userError s!"expected 64 witnesses, got {samples.length}")
-  let b := Layout.bundle geometry (counters geometry slots) (fun i => if i.val == 0 then 1 else 0)
+  let b := Committed.bundle (p := geometry) (counters geometry slots) (fun i => if i.val == 0 then 1 else 0)
   let ops := b.program.main.ops (9 + b.count)
   for line in samples, n in [:64] do
     let values ← IO.ofExcept (Lean.Json.parse (line.drop marker.length).toString >>= Lean.fromJson?)
-    verify geometry n values roots ops
+    verify geometry slots n values ops
   IO.println s!"{marker}checked 64 native witnesses against {b.block.rows.length} compiled rows each and rejected 192 altered inputs."
 
 def main : IO Unit := do
   let output ← (← IO.getStdin).readToEnd
-  let data ← IO.FS.readFile "../vectors/joint_memory.json"
+  let data ← IO.FS.readFile "../vectors/joint_committed.json"
   let roots : Array (Array ℕ) ← IO.ofExcept (Lean.Json.parse data >>= Lean.fromJson?)
   unless roots.size == 65 do throw (IO.userError "expected 65 boundary digests")
-  check output "JOINT_COUNTER " geometry rfl roots
-  check output "JOINT_PRUNED " wide rfl ((List.range 65).toArray.map wideBoundary)
+  for n in [:65] do
+    unless (Array.ofFn (boundaryAt geometry rfl n)).map Fin.val == roots[n]! do
+      throw (IO.userError s!"invalid committed root at step {n}")
+  check output "JOINT_COUNTER " geometry rfl
+  check output "JOINT_PRUNED " wide rfl

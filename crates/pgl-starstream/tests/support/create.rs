@@ -6,7 +6,7 @@ use std::path::Path;
 
 use pgl_starstream::{
     Coroutine, Fq, Run, TransactionStatement,
-    live::{CapturedTransaction, RunStart, TransactionCircuits, TransactionProver},
+    live::{CapturedTransaction, RunStart, TransactionProver},
 };
 use pgl_starstream::{EntryCall, Form, MemoryGeometry, OpSlot, OutputUtxo, R1csRow, Statement};
 
@@ -143,13 +143,11 @@ pub(super) fn capture() -> CapturedTransaction {
 }
 
 pub(super) fn prover(tx: &CapturedTransaction) -> TransactionProver {
-    let mut prover = TransactionCircuits::load_history(
+    let mut prover = TransactionProver::load(
         &Path::new(VECTORS).join("lane_package"),
         &[&tx.wasm[0].1],
         &tx.interleaving,
     )
-    .unwrap()
-    .into_prover()
     .unwrap();
     prover.defer_commitment_key(896 << 20);
     prover

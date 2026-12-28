@@ -5,11 +5,9 @@ open CreateHistory CreateHistory.JointCircuit
 open ProtogaLattice.Exec Circuit Memory
 
 open private Rust.source Rust.parse from scripts.Create.JointRustSyntax
-open private Rust.run Rust.runOrdered from scripts.Create.JointRust
-open private Lowering.checkLayout from scripts.Create.JointEquivalence
+open private Rust.runOrdered from scripts.Create.JointRust
 open private Lowering.sameLinks from scripts.Create.JointRoutable
 open private Lowering.checkOrderedLayout from scripts.Create.JointOrderedEquivalence
-open private Lowering.triangular from scripts.Create.JointSolve
 
 namespace CreateHistory.JointCircuit.Lowering
 
@@ -43,6 +41,9 @@ private def checkSource (text : String) : IO Unit := do
   for (before,after) in [("slot + 1 < self.slots","slot < self.slots"),
       ("private.split_at(self.bit_inputs)","private.split_at(self.slots)"),
       ("builder.assert_mul(bit, bit, bit)","builder.assert_mul(bit, bit, Fq::ONE)"),
+      ("self.private_inputs + ORDERED_WORDS","self.private_inputs"),
+      ("&self.boundary_words(&commitment, app)","&self.boundary_words(ram, app)"),
+      ("extra, initial, terminal","extra, terminal, initial"),
       ("index + Fq::ONE","index + Fq::ZERO"),
       ("bits[1..]","bits[2..]"),
       ("first, Affine::from(Fq::ONE) - bit","first, Affine::from(Fq::ONE) + bit"),
@@ -54,17 +55,13 @@ private def checkSource (text : String) : IO Unit := do
   unless (Rust.parse (encode (text ++ " "))).isNone do
     throw (IO.userError "accepted trailing source")
 
-private def checkMode (text : String) (mode : Transition) : IO Unit := do
-  let l : Layout := ⟨mode,2,1,3,0,0,0⟩
+private def checkEmptyCallback (text : String) : IO Unit := do
+  let l : Layout := ⟨.committedBoundary,2,1,3,0,0,0⟩
   let data : Vector ℕ l.rom := ⟨#[7,31],rfl⟩
   let app : Fragment := ⟨#[],#[]⟩
-  let r ← IO.ofExcept (register l app data)
-  unless Lowering.checkLayout l r && Rust.run Rust.source l app data == some r do
-    throw (IO.userError "source and direct registration disagree")
-  if mode == .committedBoundary then
-    let ordered ← IO.ofExcept (registerOrdered l app data)
-    unless Lowering.checkOrderedLayout l ordered && Rust.runOrdered Rust.source l app data == some ordered do
-      throw (IO.userError "ordered registration failed for the empty callback")
+  let r ← IO.ofExcept (registerOrdered l app data)
+  unless Lowering.checkOrderedLayout l r && Rust.runOrdered Rust.source l app data == some r do
+    throw (IO.userError "ordered registration failed for the empty callback")
   let plan := routingPlan l.slots l.rom l.ram
   let links := plan.switches.modify 0 fun s => {s with first := s.first+1}
   if Lowering.sameLinks l {plan with switches := links} ||
@@ -75,19 +72,15 @@ private def checkMode (text : String) (mode : Transition) : IO Unit := do
   let some j := r.defines[i]?.join | throw (IO.userError "expected defining row")
   let future := r.cells.modify 0 fun a => a.push ⟨i,j,1⟩
   let duplicate := r.cells.modify 2 fun c => c.push ⟨i,j,1⟩
-  if Lowering.triangular l {r with cells := future} ||
-      Lowering.triangular l {r with cells := duplicate} ||
-      Lowering.triangular l {r with defines := r.defines.set! i (some 9)} then
+  if Lowering.checkOrderedLayout l {r with cells := future} ||
+      Lowering.checkOrderedLayout l {r with cells := duplicate} ||
+      Lowering.checkOrderedLayout l {r with defines := r.defines.set! i (some 9)} then
     throw (IO.userError "accepted cyclic, duplicate or input definition")
-  let mut changes := [("stamp + gap + active","stamp - gap + active"),
-    ("left - b.clone()","left - a.clone()"),("active, prior.clone()","store, prior.clone()")]
-  if mode == .history then
-    changes := (".chain(initial)",".chain(terminal)") :: changes
-  if mode == .committedBoundary then
-    changes := ("COMMITTED_DOMAIN,","BOUNDARY_DOMAIN,") :: changes
-  for (before,after) in changes do
+  for (before,after) in [("stamp + gap + active","stamp - gap + active"),
+      ("left - b.clone()","left - a.clone()"),("active, prior.clone()","store, prior.clone()"),
+      ("COMMITTED_DOMAIN,","RAM_DOMAIN,"),("RAM_DOMAIN, ram","LINK_DOMAIN, ram")] do
     let changed := encode (text.replace before after)
-    unless (Rust.parse changed).isSome && Rust.run changed l app data != some r do
+    unless (Rust.parse changed).isSome && Rust.runOrdered changed l app data != some r do
       throw (IO.userError s!"failed to distinguish Rust operand {before}")
 
 private def writeOrdered (path : System.FilePath) (r : Registration) (assignments : Array ℕ) :
@@ -106,18 +99,15 @@ private def checkOrdered (text : String) (output : Option System.FilePath) : IO 
   let data : Vector ℕ l.rom := ⟨#[0],rfl⟩
   let app : Fragment := ⟨#[],#[Lin.var l.stateCol + Lin.var l.auxCol]⟩
   let r ← IO.ofExcept (registerOrdered l app data)
-  let committed ← IO.ofExcept (register l app data)
   unless Rust.runOrdered Rust.source l app data == some r &&
       Lowering.checkOrderedLayout l r &&
-      r.inputs == committed.inputs + 14 && r.defines.size == committed.defines.size + 615 &&
-      r.spans.size == committed.spans.size + 619 do
+      r.inputs == 153 && r.defines.size == 1671 && r.spans.size == 1661 do
     throw (IO.userError "invalid ordered registration")
   let some i := r.defines.findIdx? (fun c => 9 ≤ c.getD 0)
     | throw (IO.userError "expected an ordered auxiliary column")
   if Lowering.checkOrderedLayout l {r with defines := r.defines.set! i (some (9+r.inputs-1))} then
     throw (IO.userError "accepted an auxiliary definition in the ordered index bits")
   for (before,after) in [("LINK_DOMAIN,","RAM_DOMAIN,"),
-      ("CommittedBoundary, ORDERED_WORDS","Boundary, ORDERED_WORDS"),
       ("ORDERED_WORDS: usize = 14","ORDERED_WORDS: usize = 13"),
       (".chain(terminal)",".chain(initial)")] do
     let changed := encode (text.replace before after)
@@ -154,6 +144,6 @@ def main (args : List String) : IO Unit := do
     | _ => throw (IO.userError "usage: joint_checks.lean [output.bin]")
   let text ← IO.FS.readFile "../crates/protogalattice/src/circuit/memory/joint/generated.rs"
   checkSource text
-  for mode in [JointProgram.Mode.boundary,.committedBoundary,.history] do checkMode text mode
+  checkEmptyCallback text
   checkOrdered text output
   IO.println "Checked joint builder source, operands, routing, definition order and ordered assignments"

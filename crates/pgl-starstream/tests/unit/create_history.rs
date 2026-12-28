@@ -1,7 +1,7 @@
 #[path = "../support/create.rs"]
 mod create;
 use super::*;
-use create::{capture, prover, start, vector};
+use create::{capture, fixture, prover, start, vector};
 use protogalattice::{LaneAccumulator, verify_lane};
 use serde_json::{Value, from_slice, json};
 use sha2::{Digest, Sha256};
@@ -34,38 +34,14 @@ fn push_two_more(session: &mut TransactionRun<'_>, input: &Transaction<'_>) -> [
     })
 }
 
-#[test]
-#[ignore = "proves three live create transactions in release mode"]
-fn create_history_matches_lean() {
-    let tx = capture();
-    let prover = prover(&tx);
-    let mut session = prover.start();
-    let input = Transaction::history(&tx);
-    session.push(&input).unwrap();
-    let prefixes = push_two_more(&mut session, &input);
-    let proof = session.compress().unwrap();
-    let starts: Vec<_> = tx.wasm.iter().map(|(id, run)| (*id, start(run))).collect();
-    let il_start = start(&tx.interleaving);
-    let statements =
-        [(); 3].map(|_| Statement::history(&tx.digest, &tx.statement, &starts, &il_start));
-    prover.verifier().verify(&statements, &proof).unwrap();
-    let mut changed = tx.digest;
-    changed[31] ^= 1;
-    let mut wrong = statements;
-    wrong[1] = Statement::history(&changed, &tx.statement, &starts, &il_start);
-    assert!(prover.verifier().verify(&wrong, &proof).is_err());
-    check_folds("create_history", &tx, &session, prefixes, &proof);
-}
-
 fn check_folds(
-    group: &str,
     tx: &CapturedTransaction,
     session: &TransactionRun<'_>,
     prefixes: [Vec<Vec<u8>>; 2],
     proof: &TransactionProof,
 ) {
     let prover = session.prover;
-    let read = |name| vector(group, name);
+    let read = |name| vector(ORDERED, name);
     let expected_history: Value = from_slice(&read("history.json.xz")).unwrap();
     let lanes = session.active().unwrap();
     assert_eq!(lanes.len(), 3);
@@ -87,11 +63,7 @@ fn check_folds(
         let frames = &lane.frames;
         let golden = &expected_history["lanes"][index];
         let ram: Vec<u32> = serde_json::from_value(golden["ram"].clone()).unwrap();
-        let opening = if prover.verifier.transition == Transition::Ordered {
-            MemoryOpening::Commitment(verifier.shape.ram_commitment(&ram).unwrap())
-        } else {
-            MemoryOpening::Ram(ram)
-        };
+        let opening = verifier.shape.ram_commitment(&ram).unwrap();
         for claims in proof.runs.chunks_exact(lanes.len()) {
             let claim = &claims[index];
             assert_eq!(claim.steps, 1);
@@ -199,12 +171,12 @@ fn check_folds(
     check_words("folds.lanes", &json!(folds), &expected_folds["lanes"]);
     check_words("fresh", &json!(fresh), &expected_folds["fresh"]);
     check_words("parameters", &json!({ "pp": pp, "aux": aux }), &parameters);
-    check_bytes(group, "messages.bin", &messages);
-    check_bytes(group, "joint.bin", &proof.joint);
+    check_bytes("messages.bin", &messages);
+    check_bytes("joint.bin", &proof.joint);
 }
 
-fn check_bytes(group: &str, name: &str, rust: &[u8]) {
-    let expected = vector(group, name);
+fn check_bytes(name: &str, rust: &[u8]) {
+    let expected = vector(ORDERED, name);
     assert_eq!(rust.len(), expected.len(), "{name} length");
     for (i, &byte) in rust.iter().enumerate() {
         assert_eq!(byte, expected[i], "{name}[{i}]");
@@ -282,10 +254,7 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     }
 
     let tx = capture();
-    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let mut prover =
-        TransactionProver::load_ordered(&package, &[&tx.wasm[0].1], &tx.interleaving).unwrap();
-    prover.defer_commitment_key(896 << 20);
+    let prover = prover(&tx);
     let wasm = tx
         .wasm
         .iter()
@@ -306,11 +275,14 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     let direct = session.compress().unwrap();
     assert!(direct.joint.starts_with(b"PGL\x11\x01"));
     verify_ordered(verifier, &statements[..1], &direct);
-    check_bytes(ORDERED, "direct.bin", &direct.joint);
+    check_bytes("direct.bin", &direct.joint);
 
     let prefixes = push_two_more(&mut session, &input);
     let folded = session.compress().unwrap();
     verify_ordered(verifier, &statements, &folded);
     assert_eq!(direct.runs, folded.runs[..3]);
-    check_folds(ORDERED, &tx, &session, prefixes, &folded);
+    check_folds(&tx, &session, prefixes, &folded);
+    let mut historical = folded;
+    historical.joint = fixture("joint.bin");
+    assert!(verifier.verify(&statements, &historical).is_err());
 }

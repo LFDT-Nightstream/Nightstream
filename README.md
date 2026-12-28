@@ -35,9 +35,9 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 ## Applications
 
-Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. Each fold checks computation and memory together. The create compresses three lanes into one ledger proof. The benchmark adapter requires public traces and discloses final RAM.
+[DR-041](paper/decisions/DR-041-ordered-executions.md) proves an ordered sequence of executions over a fixed list of circuits. Each execution supplies fresh starting images. The proof binds the final application state and RAM commitment for each lane.
 
-Native Starstream uses [one incremental prover](crates/pgl-starstream/src/live/prove.rs) for the whole transaction. Each lane opens its final application state and [a commitment to final RAM](paper/decisions/DR-040-committed-boundary.md). Starstream checks the links between runs. The [checkpoint example](crates/pgl-starstream/examples/create_checkpoint.rs) saves a two-transaction history explicitly, resumes in a new process and checks the three-transaction proof against Lean.
+[Starstream](https://github.com/LFDT-Nightstream/Starstream) is a programming language for UTXO smart contracts. Its [frontend](crates/pgl-starstream/src/live/prove.rs) assigns one lane to each WebAssembly coroutine and another to interleaving. Starstream checks the ledger rules and links between runs. The [live benchmark](crates/pgl-starstream/live/README.md) uses a create call with three lanes. Its adapter requires public traces.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 
@@ -96,7 +96,7 @@ lake build --wfail
 
 ### Prove a Starstream transaction
 
-This benchmark captures a create transaction from a live Starstream ledger, proves its three executions with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the parent of the Nightstream checkout.
+This benchmark captures a create transaction from a live Starstream ledger, proves all three lanes with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the parent of the Nightstream checkout.
 
 Clone Starstream at the pinned revision and apply the adapter:
 

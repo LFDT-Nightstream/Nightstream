@@ -81,7 +81,7 @@ impl Circuit {
         if lane_inputs > shape.application_input_width() {
             return Err(Error::Input("too many single-lane application inputs"));
         }
-        let step = shape.ordered_circuit(application)?;
+        let step = shape.circuit(application)?;
         let mut spans = step.fields();
         spans[..shape.bit_inputs()].fill(Span::Lane);
         let aux = shape.bit_inputs() + state_width;

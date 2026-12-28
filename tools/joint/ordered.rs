@@ -9,7 +9,7 @@ fn compare_ordered_registration() {
         .map(|b| u64::from_le_bytes(b.try_into().unwrap()));
     let shape = JointMemoryShape::new(&[0], 1, 1, 1, 1).unwrap();
     let circuit = shape
-        .ordered_circuit(|_, state, input, _| vec![state[0].clone() + input[0]])
+        .circuit(|_, state, input, _| vec![state[0].clone() + input[0]])
         .unwrap();
     assert_eq!(words.next(), Some(circuit.private_inputs as u64));
     assert_eq!(words.next(), Some(circuit.columns() as u64));

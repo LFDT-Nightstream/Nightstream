@@ -1,8 +1,11 @@
 # Prove a Starstream create from its live trace
 
-The live adapter compresses the coordinator, UTXO and interleaving into one
-v1 proof. Each step checks the application and its memory accesses on
-the same ports ([DR-038](../../../paper/decisions/DR-038-incremental-memory.md)).
+The live adapter uses [DR-041](../../../paper/decisions/DR-041-ordered-executions.md)
+for every execution. The coordinator, UTXO and interleaving share one
+v1 proof. Each lane checks the application and memory accesses on the same
+ports ([DR-038](../../../paper/decisions/DR-038-incremental-memory.md)).
+The submitted claims include four canonical field words for each terminal
+RAM commitment.
 The measured create takes one step in each of three lanes.
 The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
 interleaving lanes admit up to 64 steps each when the circuit fits the key.
@@ -14,7 +17,7 @@ lanes, it packs up to 64 interleaving rows into one step. Otherwise it uses
 in the eight-UTXO regression. More than 64 occupied interleaving rows in
 that case still require a ninth running claim and exceed the pinned limit.
 The verifier derives this width from the registered WASM counts. The
-DR-039 change chain keeps its registered 32-row interleaving step.
+Coin change chain keeps its registered 32-row interleaving step.
 
 The ledger supplies one trusted `PglSchedule` for the transaction. Register
 the ordered coroutine IDs, source sizes, automatic widths and rows when
@@ -30,20 +33,18 @@ opens the packed assignments directly. Any additional step requires kind 15
 for the whole transaction. A format mismatch fails immediately.
 
 The [IVC prover](../../protogalattice/src/lifecycle/run.rs) keeps the latest
-assignment fresh. A continuous three-step lane has two folds before
-compression. Each benchmark capture starts a new transaction and new lanes.
-The cold create and two warm creates check the same [golden transaction](../../../vectors/README.md#starstream-create-golden-transcript-dr-038)
-independently. The [two-fold golden vector](../../../vectors/README.md#three-starstream-creates-with-two-folds)
-uses the same three-lane capture in a continuous history. From the proofless
-transaction, witness and rows, Lean generates all six folds and the joint
-proof, including Akita. The Rust release test reproduces the proof bytes
-and compares the running witness after each fold.
+assignment fresh. Each cold or warm sample starts a new session. The
+[ordered vectors](../../../vectors/README.md#dr-041-ordered-create-proofs)
+also exercise three creates in one session. Each lane starts from fresh
+memory on every create and folds twice. Lean and Rust independently produce
+the direct and folded proofs from the same recorded Automatic capture.
 
-Use public traces and images only. The proof includes final RAM. The ledger
-rebuilds WASM programs and entry states from trusted inputs. The benchmark derives
-the interleaving dictionary from the registered contract's `create` identity
-and the ABI names `amount` and `spend`. The verifier checks every submitted
-word against the registration and builds the ROM from that registration. See [TRUST.md](../../../TRUST.md#joint-application-and-memory-steps-dr-038).
+Use public traces and images only. The ledger rebuilds WASM programs and
+entry states from trusted inputs. The benchmark derives the interleaving
+dictionary from the registered contract's `create` identity and the ABI
+names `amount` and `spend`. The verifier checks every submitted word
+against the registration and builds the ROM from that registration.
+See [TRUST.md](../../../TRUST.md#ordered-executions-dr-041).
 
 ## Build the integration
 
@@ -57,8 +58,7 @@ python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --run
 ```
 
 The full v1 lane package ships with this checkout. The adapter builds the joint
-circuits in Rust. It needs no external memory packages. Keep a matching adapter
-and package to verify older proofs.
+circuits in Rust. It needs no external memory packages.
 
 The circuit keys depend on the exact padded ROM of each program and the
 interleaving dictionary. Changing an image requires fresh setup even at the
@@ -130,10 +130,14 @@ including cold setup. macOS reports physical footprint and Linux reports RSS.
 
 The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
-and verifies it in a fresh ledger process. See `public-verification.log`.
-The automatic test also rejects fourteen altered envelopes and the fresh process
-checks three more changes to the circuit and source, including a substituted
-ROM word with a recomputed program digest. It also checks rejection at
+and verifies it in a fresh ledger process. For Automatic it also checks that
+the submitted proof contains the entire [Lean direct proof](../../../vectors/starstream/ordered_create/direct.bin).
+See `public-verification.log`.
+
+The Automatic test rejects sixteen altered envelopes, including a changed
+RAM commitment, a noncanonical limb and a commitment with the wrong width.
+The fresh process checks three more changes to the circuit and source,
+including a substituted ROM word with a recomputed program digest. It also checks rejection at
 registration for an empty dictionary, a prepended method and a change to
 each of the 24 words in the three registered entries.
 
@@ -193,32 +197,33 @@ At ProtogaLattice `1982a5b5`, the default 896 MiB cache and 1 MiB main sum-check
 
 ## Prove three spends of change
 
-The [DR-039 fixture](../../../paper/decisions/DR-039-starstream-change.md)
-starts with a trusted output of 100. Each spend pays 10 and consumes the
-preceding change. The adapter registers one WASM program shared by the coordinator,
-input and payment roles. It pushes each spend into one transaction session.
-Each WASM role and the interleaving lane take one step per spend.
-The single joint proof stays outside the transaction bodies because
-Starstream hashes the proof field into each outpoint.
+This workload uses the Coin contract and amounts from the
+[DR-039 fixture](../../../paper/decisions/DR-039-starstream-change.md)
+with the DR-041 circuit. It starts with a trusted output of 100. Each
+spend pays 10 and consumes the preceding change. The coordinator, input
+and payment roles share one WASM program. Each of these roles and the
+interleaving lane take one step per spend.
 
-Run the separate verifier test from the patched Starstream checkout. It needs
-only the trusted lane package and seven public files. It derives the initial states
-from the registered Coin program and resolved input snapshots without
-executing WASM. It rejects a modified snapshot even after the next input
-is relinked, a stale initial balance, changed output storage, altered RAM,
-a substituted transaction ID, trailing opening bytes and a kind-17 header.
+The ledger authenticates the issuance, computes transaction IDs and checks
+every outpoint, script, balance and snapshot. The execution proof binds
+ordered starts, counts and committed ends. It stays outside the transaction
+bodies because Starstream hashes the proof field into each outpoint.
 
-```sh
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
-```
-
-The prover tests execute the three spends, check ledger mutations and
-regenerate the proof. Run them from Starstream with `target/change` absent.
-The Lean emitter generates `histories.json` separately as described in the [vector guide](../../../vectors/README.md#three-starstream-change-spends-dr-039).
+Run the following commands from the patched Starstream checkout with
+`target/change` absent. The emitter writes the proof and claims there.
+The separate verifier derives initial states from the registered program
+and resolved snapshots without executing WASM. It checks the new proof
+and rejects duplicate spends and altered snapshots even after relinking.
+It also rejects a stale balance, changed storage, a changed RAM commitment,
+trailing claim bytes and a kind-17 header.
 
 ```sh
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::change_requires_registered_roles_and_shared_program -- --exact
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
-diff -r -x histories.json target/change ../Nightstream/vectors/starstream/change
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
 ```
+
+The [historical vectors](../../../vectors/README.md#three-starstream-change-spends-dr-039)
+use the original DR-039 history and full RAM openings. Keep them separate
+from this live output.

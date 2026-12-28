@@ -20,7 +20,7 @@ FIXTURE = ROOT / "vectors/starstream/create_history"
 ORDERED = FIXTURE.with_name("ordered_create")
 
 
-def history(run, aux, tx, ordered):
+def history(run, aux):
     ram = run["ram"].copy()
     for pad, store, _, address, _, value, _ in run["ops"]:
         if not pad and store:
@@ -31,20 +31,15 @@ def history(run, aux, tx, ordered):
     shape = [len(rom), len(ram), len(run["ops"]), len(start), aux]
 
     def boundary(image, app):
-        if ordered:
-            commitment = digest(0x50474C52414D05, image)
-            return digest(0x50474C52414D06, shape + program + commitment + app)
-        return digest(0x50474C52414D03, shape + program + image + app)
+        commitment = digest(0x50474C52414D05, image)
+        return digest(0x50474C52414D06, shape + program + commitment + app)
 
     initial = boundary(run["ram"], start)
     terminal = boundary(ram, end)
     prior = [0] * 4
     states = []
     for _ in range(3):
-        if ordered:
-            prior = digest(0x50474C52414D07, prior + initial + [1] + terminal)
-        else:
-            prior = digest(0x50474C52414D04, prior + tx + initial + terminal)
+        prior = digest(0x50474C52414D07, prior + initial + [1] + terminal)
         states.append(prior)
     return dict(initial=initial, terminal=terminal, history=states, app=end, ram=ram, ops=run["ops"])
 
@@ -80,7 +75,7 @@ def folds(messages, pp, states):
     return trace, package.state_hash(z, pp, 3, zero, states[2], root), prefix + struct.pack("<4Q", *before)
 
 
-def check(directory, ordered):
+def check(directory):
     source = json.loads((directory / "input.json").read_bytes())
     params = json.loads((directory / "parameters.json").read_bytes())
     tx = hashlib.sha256((directory / "create.cbor").read_bytes()).digest()
@@ -91,17 +86,16 @@ def check(directory, ordered):
     joint = b"PGL\x0f\x01"
     direct = b"PGL\x11\x01"
     for run, aux, pp in zip(source["lanes"], params["aux"], params["pp"], strict=True):
-        frame = history(run, aux, list(struct.unpack("<8I", tx)), ordered)
+        frame = history(run, aux)
         trace, output, prefix = folds(messages, pp, frame["history"])
         joint += prefix
         direct += struct.pack("<4Q", *trace[0]["input"])
         histories.append(frame)
         lanes.append(trace)
         fresh.append(output)
-    if ordered:
-        single = (directory / "direct.bin").read_bytes()
-        if not single.startswith(direct) or len(single) == len(direct):
-            raise ValueError("expected three initial state hashes in the direct proof")
+    single = (directory / "direct.bin").read_bytes()
+    if not single.startswith(direct) or len(single) == len(direct):
+        raise ValueError("expected three initial state hashes in the direct proof")
     proof = (directory / "joint.bin").read_bytes()
     if messages.read() or not proof.startswith(joint) or len(proof) == len(joint):
         raise ValueError("expected exactly three lanes and the computed joint prefix")
@@ -124,23 +118,20 @@ def witness_hashes(directory):
     return (json.dumps(hashes, indent=2) + "\n").encode()
 
 
-def compare_or_emit(directory, ordered, emit):
-    check(directory, ordered)
-    fixture = ORDERED if ordered else FIXTURE
+def compare_or_emit(directory, emit):
+    check(directory)
     if emit:
-        fixture.mkdir(exist_ok=True)
+        ORDERED.mkdir(exist_ok=True)
     (directory / "witnesses.json").write_bytes(witness_hashes(directory))
-    names = ["parameters.json", "witnesses.json", "messages.bin", "joint.bin"]
-    if ordered:
-        names.append("direct.bin")
+    names = ["parameters.json", "witnesses.json", "messages.bin", "joint.bin", "direct.bin"]
     for name in names:
         if emit:
-            shutil.copyfile(directory / name, fixture / name)
-        elif (directory / name).read_bytes() != (fixture / name).read_bytes():
+            shutil.copyfile(directory / name, ORDERED / name)
+        elif (directory / name).read_bytes() != (ORDERED / name).read_bytes():
             raise ValueError(f"stale {name}")
     for name in ("history.json", "folds.json"):
         raw = (directory / name).read_bytes()
-        path = fixture / (name + ".xz")
+        path = ORDERED / (name + ".xz")
         if path.exists() and lzma.decompress(path.read_bytes()) == raw:
             continue
         if not emit:
@@ -151,7 +142,6 @@ def compare_or_emit(directory, ordered, emit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--emit", action="store_true", help="write the checked Lean outputs")
-    parser.add_argument("--ordered", action="store_true", help="generate DR-041 for one and three creates")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
@@ -159,11 +149,9 @@ def main():
         for name in ("input.json", "rows.json"):
             with lzma.open(FIXTURE / (name + ".xz")) as src, (directory / name).open("wb") as dest:
                 shutil.copyfileobj(src, dest)
-        flags = ["--ordered"] if args.ordered else []
-        subprocess.run(["lake", "exe", "pgl-create-history", *flags, directory], cwd=ROOT / "formal", check=True)
-        compare_or_emit(directory, args.ordered, args.emit)
-    if args.ordered:
-        print("Checked DR-041 committed boundaries, ordered links and the direct prefix")
+        subprocess.run(["lake", "exe", "pgl-create-history", directory], cwd=ROOT / "formal", check=True)
+        compare_or_emit(directory, args.emit)
+    print("Checked DR-041 committed boundaries, ordered links and the direct prefix")
     print("Checked three Starstream creates, two folds per lane and the joint prefix")
 
 

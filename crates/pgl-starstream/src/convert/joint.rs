@@ -1,38 +1,10 @@
 use protogalattice::{
-    Affine, JointMemoryError, JointMemoryShape, JointTransition, MemoryPort, Row, Span,
-    StepBuilder, StepCircuit, Var,
+    Affine, JointMemoryError, JointMemoryShape, MemoryPort, Row, Span, StepBuilder, StepCircuit,
+    Var,
 };
 
 use super::{Planned, op_fields, plan, span};
 use crate::{ConvertError, Form, Fq, Run, live::LiveError};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Transition {
-    Standard(JointTransition),
-    Ordered,
-}
-
-impl From<JointTransition> for Transition {
-    fn from(transition: JointTransition) -> Self {
-        Self::Standard(transition)
-    }
-}
-
-impl Transition {
-    pub(crate) fn opening(self) -> JointTransition {
-        match self {
-            Self::Standard(t) => t,
-            Self::Ordered => JointTransition::CommittedBoundary,
-        }
-    }
-
-    pub(crate) fn independent(self) -> bool {
-        matches!(
-            self,
-            Self::Ordered | Self::Standard(JointTransition::History)
-        )
-    }
-}
 
 pub(crate) const INDEX_BITS: usize = 6;
 
@@ -122,14 +94,13 @@ impl<'a> JointLayout<'a> {
 }
 
 impl JointBlock {
-    pub(crate) fn new(run: &Run, transition: impl Into<Transition>) -> Result<Self, LiveError> {
+    pub(crate) fn new(run: &Run) -> Result<Self, LiveError> {
         let JointLayout {
             shape,
             plans,
             inputs,
             lane_count,
         } = JointLayout::new(run)?;
-        let transition = transition.into();
         let constrain =
             |b: &mut StepBuilder<Row>, state: &[Affine], aux: &[Var], ports: &[MemoryPort]| {
                 let mut columns = vec![Affine::default(); run.variables];
@@ -156,19 +127,13 @@ impl JointBlock {
                 }
                 run.app_out.clone().map(var).collect()
             };
-        let application = match transition {
-            Transition::Standard(t) => shape.circuit_with_transition(t, constrain),
-            Transition::Ordered => shape.ordered_circuit(constrain),
-        }
-        .map_err(LiveError::Joint)?;
+        let application = shape.circuit(constrain).map_err(LiveError::Joint)?;
         let mut spans = application.fields();
         spans[..shape.bit_inputs()].fill(Span::Lane);
         let start = shape.bit_inputs() + run.state.len();
         spans[start..start + lane_count].fill(Span::Lane);
-        if transition == Transition::Ordered {
-            let index = shape.private_inputs() + 8;
-            spans[index..index + INDEX_BITS].fill(Span::Lane);
-        }
+        let index = shape.private_inputs() + 8;
+        spans[index..index + INDEX_BITS].fill(Span::Lane);
         Ok(Self {
             shape,
             application,

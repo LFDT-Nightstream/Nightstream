@@ -1,9 +1,7 @@
-//! Prove live Starstream transactions from public traces and verify their public boundaries.
-//! Each application step constrains the memory ports on the same lane.
-//! Native transactions use committed RAM. The public-trace and history fixtures open RAM.
+//! Prove and verify ordered executions with DR-041. Each execution supplies its own
+//! initial memory and application state and commits to its terminal RAM.
 
 pub mod application;
-mod checkpoint;
 mod packages;
 mod prove;
 mod verify;
@@ -17,14 +15,13 @@ use std::time::{Duration, Instant};
 
 use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
 use protogalattice::{
-    AssemblyError, Cpu, IvcError, JointMemoryError, JointMemoryShape, JointTransition,
-    LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError, RunStatement,
-    verify_lane_ivc_compressed,
+    AssemblyError, Cpu, IvcError, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc,
+    LaneIvcKey, LaneSetup, MemoryOperation, PackageError, RunStatement, verify_lane_ivc_compressed,
 };
 
 pub use protogalattice::{Fq, MemoryGeometry, OpSlot};
 
-use crate::convert::joint::{JointBlock, Transition};
+use crate::convert::joint::{INDEX_BITS, JointBlock};
 use crate::transaction::{Boundaries, check_boundaries};
 use crate::{ConvertError, Coroutine, Run, TransactionReject, TransactionStatement};
 
@@ -69,19 +66,12 @@ pub struct RunStart {
     pub initial: Vec<Fq>,
 }
 
-/// The terminal memory data required by the registered circuit.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum MemoryOpening {
-    Commitment([Fq; 4]),
-    Ram(Vec<u32>),
-}
-
-/// Terminal application state and memory opening for one lane.
+/// Terminal application state and RAM commitment for one lane of one execution.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunClaim {
     pub steps: u32,
     pub final_state: Vec<Fq>,
-    pub memory: MemoryOpening,
+    pub memory: [Fq; 4],
 }
 
 #[derive(Clone, Debug, Default)]
@@ -137,7 +127,6 @@ struct ProverCircuit {
 
 /// Verifier keys for the trusted WASM and interleaving applications.
 pub struct TransactionVerifier {
-    transition: Transition,
     wasm: Vec<VerifierCircuit>,
     interleaving: VerifierCircuit,
     pinned: VerificationKey,
@@ -156,7 +145,6 @@ pub struct TransactionProver {
 }
 
 struct Circuits<T> {
-    transition: Transition,
     wasm: Vec<T>,
     interleaving: T,
     timings: SetupTimings,
@@ -167,15 +155,9 @@ impl<T> Circuits<T> {
         fprime_dir: &Path,
         wasm: &[&Run],
         il_template: &Run,
-        transition: Transition,
         finish: impl Fn(LaneAssembly, JointMemoryShape, Vec<u32>, &Run) -> T,
     ) -> Result<Self, LiveError> {
         let start = Instant::now();
-        if transition.opening() == JointTransition::History {
-            for template in wasm.iter().copied().chain([il_template]) {
-                check_batch_count(template.geometry, 1)?;
-            }
-        }
         let package = packages::fprime(fprime_dir)?;
         let mut packages = start.elapsed();
         let mut apps = Vec::with_capacity(wasm.len() + 1);
@@ -193,7 +175,7 @@ impl<T> Circuits<T> {
                     "duplicate WASM program image and geometry",
                 ));
             }
-            let block = JointBlock::new(template, transition)?;
+            let block = JointBlock::new(template)?;
             apps.push((block.application, block.spans));
             data.push((block.shape, block.inputs, template));
             if index == wasm.len() {
@@ -224,7 +206,6 @@ impl<T> Circuits<T> {
             compression_key: Duration::ZERO,
         };
         Ok(Self {
-            transition,
             wasm: circuits,
             interleaving,
             timings,
@@ -232,69 +213,22 @@ impl<T> Circuits<T> {
     }
 }
 
-/// Verified circuit relations and execution data ready for a shared commitment key.
-/// Their source templates can be released before the public key is expanded.
-pub struct TransactionCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
-
-impl TransactionCircuits {
-    /// Compile public traces that disclose the entire terminal RAM of every lane.
-    /// Use `TransactionProver::load` for native executions with committed RAM.
-    /// Each template must include its full padded ROM from the trusted program.
-    /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
-    pub fn load_public(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-    ) -> Result<Self, LiveError> {
-        Self::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            JointTransition::Boundary.into(),
-        )
-    }
-
-    /// Register one-step templates for an ordered history. Each transaction opens its terminal RAM.
-    pub fn load_history(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-    ) -> Result<Self, LiveError> {
-        Self::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            JointTransition::History.into(),
-        )
-    }
-
-    fn load_with_transition(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-        transition: Transition,
-    ) -> Result<Self, LiveError> {
-        Circuits::load(
-            fprime_dir,
-            wasm,
-            il_template,
-            transition,
-            ProverCircuit::build,
-        )
-        .map(Self)
-    }
-
-    /// Set up compression for these circuits. Returns an error if a circuit or the setup
-    /// differs from the pinned key.
-    pub fn into_prover(self) -> Result<TransactionProver, LiveError> {
+impl TransactionProver {
+    /// Load DR-041 prover and verifier keys from trusted WASM and interleaving templates.
+    /// Supply the application's relation, layout, names and padded ROM. Register each
+    /// WASM geometry and padded ROM pair once. Invalid templates, duplicates or
+    /// incompatible keys return an error.
+    ///
+    /// Each push supplies one complete execution in the same lane order and programs.
+    /// Claims are grouped by execution, with interleaving last.
+    pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
         let Circuits {
-            transition,
             wasm,
             interleaving: (il_key, mut interleaving),
             mut timings,
-        } = self.0;
+        } = Circuits::load(fprime_dir, wasm, il_template, ProverCircuit::build)?;
         let (keys, mut wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
-        let verifier = TransactionVerifier::from_keys(transition, keys, il_key)?;
+        let verifier = TransactionVerifier::from_keys(keys, il_key)?;
         let start = Instant::now();
         let (compression_key, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
             .map_err(LiveError::Compression)?;
@@ -324,43 +258,6 @@ impl TransactionCircuits {
                 .collect(),
         })
     }
-}
-
-impl TransactionProver {
-    /// Load the lane F′ package for native executions. Each lane commits to its terminal RAM.
-    /// Each template supplies its application's static relation, layout, names and padded ROM.
-    /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
-    pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
-        TransactionCircuits::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            JointTransition::CommittedBoundary.into(),
-        )?
-        .into_prover()
-    }
-
-    /// Load the DR-041 circuit for independent native executions with committed RAM.
-    /// Supply each trusted WASM geometry and padded ROM pair once, as for [`Self::load`].
-    /// Each push of [`Transaction::new`] must supply one complete execution with the
-    /// same lane order and programs. Each lane starts afresh and carries its ordered
-    /// history forward. Claims are grouped by execution, with interleaving last.
-    /// Invalid templates or incompatible keys return an error. Checkpoint export
-    /// and resume are unavailable for this circuit.
-    pub fn load_ordered(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-    ) -> Result<Self, LiveError> {
-        TransactionCircuits::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            Transition::Ordered,
-        )?
-        .into_prover()
-    }
-
     /// Prepare the canonical CPU commitment key within one total byte budget. All WASM
     /// geometries and interleaving share the prefix, up to their largest live column count.
     /// Returns the retained payload bytes. Pass zero to release the prefix.
@@ -481,25 +378,6 @@ impl ProverCircuit {
     }
 }
 
-struct Registered<'a> {
-    boundaries: Boundaries<'a>,
-    key: &'a LaneIvcKey,
-    steps: u32,
-    initial: [Fq; 4],
-    terminal: [Fq; 4],
-}
-
-impl Registered<'_> {
-    fn statement(&self) -> RunStatement<'_> {
-        RunStatement {
-            key: self.key,
-            steps: self.steps,
-            z0: &self.initial,
-            zn: &self.terminal,
-        }
-    }
-}
-
 impl VerifierCircuit {
     fn new(assembly: LaneAssembly, shape: JointMemoryShape, template: &Run) -> Self {
         Self {
@@ -510,13 +388,18 @@ impl VerifierCircuit {
         }
     }
 
-    fn max_steps(&self) -> usize {
-        batch_capacity(self.geometry).min(self.key.lane_key().shape().max_folds() as usize)
-    }
-
-    fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
-        check_complete_batches(steps, self.geometry.n, self.max_steps())?;
-        Ok(steps as u32)
+    fn next_count(&self, previous: u32, steps: usize) -> Result<u32, LiveError> {
+        let n = self.geometry.n;
+        let limit = self.key.lane_key().shape().max_folds().min(1 << INDEX_BITS);
+        if n == 0
+            || steps == 0
+            || !steps.is_multiple_of(n)
+            || steps > n.saturating_mul(self.geometry.s_max)
+            || steps > limit.saturating_sub(previous) as usize
+        {
+            return Err(LiveError::Input("invalid joint run length"));
+        }
+        Ok(previous + steps as u32)
     }
 
     fn check_program(&self, start: &RunStart) -> Result<(), LiveError> {
@@ -531,46 +414,17 @@ impl VerifierCircuit {
         Ok(())
     }
 
-    fn initial(
-        &self,
-        transition: JointTransition,
-        ram: &[u32],
-        state: &[Fq],
-    ) -> Result<Root, LiveError> {
-        match transition {
-            JointTransition::CommittedBoundary => self.shape.committed_root(ram, state),
-            _ => self.shape.root(ram, state),
-        }
-        .map_err(LiveError::Joint)
+    fn initial(&self, ram: &[u32], state: &[Fq]) -> Result<Root, LiveError> {
+        self.shape
+            .committed_root(ram, state)
+            .map_err(LiveError::Joint)
     }
 
-    fn terminal(&self, transition: JointTransition, claim: &RunClaim) -> Result<Root, LiveError> {
-        match (transition, &claim.memory) {
-            (JointTransition::CommittedBoundary, MemoryOpening::Commitment(commitment)) => self
-                .shape
-                .root_from_commitment(*commitment, &claim.final_state),
-            (JointTransition::Boundary | JointTransition::History, MemoryOpening::Ram(ram)) => {
-                self.shape.root(ram, &claim.final_state)
-            }
-            _ => return Err(LiveError::Input("unexpected memory opening")),
-        }
-        .map_err(LiveError::Joint)
+    fn terminal(&self, claim: &RunClaim) -> Result<Root, LiveError> {
+        self.shape
+            .root_from_commitment(claim.memory, &claim.final_state)
+            .map_err(LiveError::Joint)
     }
-}
-
-fn batch_capacity(geometry: MemoryGeometry) -> usize {
-    geometry.n.saturating_mul(geometry.s_max)
-}
-
-fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveError> {
-    check_complete_batches(steps, geometry.n, batch_capacity(geometry))
-}
-
-fn check_complete_batches(steps: usize, n: usize, max_steps: usize) -> Result<(), LiveError> {
-    if n == 0 || !(1..=max_steps).contains(&steps) || !steps.is_multiple_of(n) {
-        return Err(LiveError::Input("invalid joint run length"));
-    }
-    Ok(())
 }
 
 /// Reject a joint proof header inconsistent with the ledger's registered step counts.
@@ -601,7 +455,6 @@ pub fn check_joint_kind(steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Resul
 
 impl TransactionVerifier {
     fn from_keys(
-        transition: Transition,
         wasm: Vec<VerifierCircuit>,
         interleaving: VerifierCircuit,
     ) -> Result<Self, LiveError> {
@@ -615,7 +468,6 @@ impl TransactionVerifier {
         }
         let pinned = VerificationKey::new(&SEED, blocks).map_err(LiveError::Compression)?;
         Ok(Self {
-            transition,
             wasm,
             interleaving,
             pinned,
@@ -631,83 +483,17 @@ impl TransactionVerifier {
             ))
     }
 
-    /// Build verifier keys for native executions with committed terminal RAM.
-    /// This does not commit an Akita prover key.
-    /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
+    /// Load DR-041 verifier keys from trusted WASM and interleaving templates.
+    /// Register each WASM geometry and padded ROM pair once. Invalid templates,
+    /// duplicates or incompatible keys return an error.
     pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
-        Self::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            JointTransition::CommittedBoundary.into(),
-        )
-    }
-
-    /// Load DR-041 verifier keys from the same trusted templates as [`Self::load`].
-    /// Reject duplicate WASM templates and incompatible keys. Supply one [`Statement::new`]
-    /// per execution in order, with independently authenticated starts. The caller
-    /// checks the verified claims against application rules and binds external identities.
-    /// Choose this circuit from trusted configuration before reading the proof.
-    pub fn load_ordered(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-    ) -> Result<Self, LiveError> {
-        Self::load_with_transition(fprime_dir, wasm, il_template, Transition::Ordered)
-    }
-
-    /// Register trusted templates for public traces with full terminal RAM.
-    pub fn load_public(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-    ) -> Result<Self, LiveError> {
-        Self::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            JointTransition::Boundary.into(),
-        )
-    }
-
-    /// Register static one-step templates without any captured rows or operation logs.
-    pub fn load_history(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-    ) -> Result<Self, LiveError> {
-        for template in wasm.iter().copied().chain([il_template]) {
-            check_batch_count(template.geometry, 1)?;
-            if template.rows.is_empty()
-                || !template.steps.is_empty()
-                || !template.ops.is_empty()
-                || template.statement.steps != 0
-            {
-                return Err(LiveError::Input("expected a static history template"));
-            }
-        }
-        Self::load_with_transition(
-            fprime_dir,
-            wasm,
-            il_template,
-            JointTransition::History.into(),
-        )
-    }
-
-    fn load_with_transition(
-        fprime_dir: &Path,
-        wasm: &[&Run],
-        il_template: &Run,
-        transition: Transition,
-    ) -> Result<Self, LiveError> {
         let circuits = Circuits::load(
             fprime_dir,
             wasm,
             il_template,
-            transition,
             |assembly, shape, _, template| VerifierCircuit::new(assembly, shape, template),
         )?;
-        Self::from_keys(transition, circuits.wasm, circuits.interleaving)
+        Self::from_keys(circuits.wasm, circuits.interleaving)
     }
 
     fn circuit(&self, program: usize) -> Result<&VerifierCircuit, LiveError> {
@@ -723,11 +509,6 @@ impl TransactionVerifier {
 
 type Root = [Fq; 4];
 const ZERO: Root = [Fq::ZERO; 4];
-
-fn digest_words(digest: &[u8; 32]) -> [Fq; 8] {
-    let (words, _) = digest.as_chunks::<4>();
-    std::array::from_fn(|i| Fq::reduce(u32::from_le_bytes(words[i]).into()))
-}
 
 #[cfg(test)]
 #[path = "../../tests/unit/create_history.rs"]

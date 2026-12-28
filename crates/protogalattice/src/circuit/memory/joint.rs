@@ -17,9 +17,7 @@ mod waksman;
 #[cfg(feature = "prover")]
 pub use public_trace::{MemoryOperation, MemoryWitness};
 
-use generated::{
-    BOUNDARY_DOMAIN, COMMITTED_DOMAIN, HISTORY_DOMAIN, RAM_DOMAIN, ROM_DOMAIN, TX_WORDS,
-};
+use generated::{COMMITTED_DOMAIN, RAM_DOMAIN, ROM_DOMAIN};
 
 const WORD_BITS: usize = 32;
 const WORD_STRIDE: u64 = 1 << WORD_BITS;
@@ -44,17 +42,6 @@ pub enum JointMemoryError {
     AppOutputLength { expected: usize, found: usize },
     /// The combined step could not be represented as a v1 circuit.
     Build(BuildError),
-}
-
-/// The four public coordinates carried between joint steps.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum JointTransition {
-    /// Carry the memory and application boundary into the next step.
-    Boundary,
-    /// Carry a boundary that can be opened with an application state and a RAM commitment.
-    CommittedBoundary,
-    /// Carry the ordered transaction history. Each step opens its own starting boundary.
-    History,
 }
 
 /// Trusted ROM and fixed geometry of a joint application and memory step for `LaneIvc`.
@@ -147,7 +134,12 @@ impl JointMemoryShape {
             + ram_words as u64 * stamp_bits as u64;
         let private_inputs =
             bit_inputs + app_state_width as u64 + app_input_width as u64 + switches;
-        let hash_chunks = 2 * (5 + ROOT_WIDTH + ram_words + app_state_width).div_ceil(RATE);
+        let boundary_chunks =
+            ram_words.div_ceil(RATE) + (5 + 2 * ROOT_WIDTH + app_state_width).div_ceil(RATE);
+        let link_chunks = (3 * ROOT_WIDTH + 1).div_ceil(RATE);
+        let hash_chunks = 2 * (boundary_chunks + link_chunks);
+        let index_bits = 6;
+        let first_products = index_bits - 1;
         let hash_rows = hash_chunks as u64 * poseidon2::CONSTANT_COUNT as u64;
         let rows = bit_inputs
             + 2 * switches
@@ -155,10 +147,15 @@ impl JointMemoryShape {
             + wires as u64
             + (ram_words + slots) as u64
             + 7 * slots as u64
-            + 2 * ROOT_WIDTH as u64
+            + index_bits
+            + first_products
+            + 3 * ROOT_WIDTH as u64
             - 1;
         let columns = 2 * ROOT_WIDTH as u64
             + private_inputs
+            + 2 * ROOT_WIDTH as u64
+            + index_bits
+            + first_products
             + hash_rows
             + wires as u64
             + switches
@@ -202,23 +199,11 @@ impl JointMemoryShape {
         self.bit_inputs
     }
 
-    /// Number of private inputs before any transaction ID. `bit_inputs()` bits come first, then
+    /// Number of private inputs before the two roots and six index bits. `bit_inputs()` bits come first, then
     /// the input application state, application inputs, and the chosen first output of each
     /// retained Waksman switch in circuit order.
     pub fn private_inputs(&self) -> usize {
         self.private_inputs
-    }
-
-    /// Computes the boundary digest using the fixed ROM. Rejects RAM or application state
-    /// of the wrong length. Use trusted boundary inputs for the verification statement.
-    pub fn root(&self, ram: &[u32], app: &[Fq]) -> Result<[Fq; ROOT_WIDTH], JointMemoryError> {
-        self.check_boundary_lengths(ram, app)?;
-        let ram_words: Vec<_> = ram.iter().copied().map(word).collect();
-        Ok(digest(
-            BOUNDARY_DOMAIN,
-            &self.boundary_words(&ram_words, app),
-            poseidon2::permute,
-        ))
     }
 
     /// Commits to an exact-width RAM image. This digest is deterministic and does not hide guesses.
@@ -257,48 +242,8 @@ impl JointMemoryShape {
     /// the configured private application inputs, and the ordered operation ports, then returns
     /// the next application state. The callback must enforce the application's rules on those
     /// ports, including which slots are active and how each operation affects the application.
-    /// The memory rows use the fixed ROM and the RAM at each boundary. Returns an error
-    /// if the output state has the wrong width or the combined circuit fails to build.
-    pub fn circuit(
-        &self,
-        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
-    ) -> Result<StepCircuit, JointMemoryError> {
-        self.circuit_with_transition(JointTransition::Boundary, application)
-    }
-
-    /// Builds the same joint relation as [`Self::circuit`] with the selected state transition.
-    /// For history, append the transaction digest as eight little-endian u32 fields to the
-    /// private inputs. Verify from zero against [`Self::advance_history`] folded over trusted
-    /// transaction IDs and both boundary roots in order, with the same count.
-    pub fn circuit_with_transition(
-        &self,
-        transition: JointTransition,
-        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
-    ) -> Result<StepCircuit, JointMemoryError> {
-        self.generated_circuit(transition, application)
-    }
-
-    /// Computes Lean `ProtogaLattice.Tests.ExecChange.advance` on the previous history,
-    /// the eight transaction words, and the two roots from [`Self::root`].
-    pub fn advance_history(
-        prior: [Fq; ROOT_WIDTH],
-        tx: [Fq; TX_WORDS],
-        initial: [Fq; ROOT_WIDTH],
-        terminal: [Fq; ROOT_WIDTH],
-    ) -> [Fq; ROOT_WIDTH] {
-        let words = prior
-            .into_iter()
-            .chain(tx)
-            .chain(initial)
-            .chain(terminal)
-            .collect::<Vec<_>>();
-        digest(HISTORY_DOMAIN, &words, poseidon2::permute)
-    }
-
-    /// Builds one step of an ordered execution over committed boundaries (DR-041).
-    /// The callback must constrain the operation ports as in [`Self::circuit`].
-    /// Returns an error if the next application state has the wrong width or the circuit
-    /// fails to build.
+    /// Each DR-041 step opens two committed boundaries. Returns an error if the output state
+    /// has the wrong width or the combined circuit fails to build.
     ///
     /// Append 14 field elements to the layout in [`Self::private_inputs`], in order.
     ///
@@ -311,14 +256,14 @@ impl JointMemoryShape {
     /// `ordered_link(prior, initial, j - 1, before)`. Each step outputs
     /// `ordered_link(prior, initial, j, after)`, where `before` and `after` are the
     /// step's committed boundaries. See [`Self::ordered_link`] for verification.
-    pub fn ordered_circuit(
+    pub fn circuit(
         &self,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
-        self.generated_ordered_circuit(application)
+        self.generated_circuit(application)
     }
 
-    /// Computes Lean `ProtogaLattice.Exec.Memory.Joint.Ordered.link` for [`Self::ordered_circuit`].
+    /// Computes Lean `ProtogaLattice.Exec.Memory.Joint.Ordered.link` for [`Self::circuit`].
     /// This function hashes its inputs without validating them.
     ///
     /// For each lane, process executions in order. Use four zero words as the first
@@ -363,6 +308,7 @@ impl JointMemoryShape {
         Fq::reduce(address as u64 * self.address_stride)
     }
 
+    #[cfg(feature = "prover")]
     fn check_boundary_lengths(&self, ram: &[u32], app: &[Fq]) -> Result<(), JointMemoryError> {
         check_length("RAM", self.ram_words, ram.len())?;
         check_length("application state", self.app_state_width, app.len())

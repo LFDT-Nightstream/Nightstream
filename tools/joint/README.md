@@ -8,14 +8,12 @@ Downstream Rust builds use the checked-in module directly. Regenerate it with
 
 ```sh
 scratch=$(mktemp -d)
-git worktree add --detach "$scratch/base" 08a86722845424596e0d81dc31f2e00c6eeae4ecc9eafb33837311592c61830d
 python3 tools/joint/generate.py --check
 (cd formal && lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment scripts.Create.DirectProof scripts.Create.FoldedProof)
 (cd formal && lake env lean -DwarningAsError=true --run scripts/joint_checks.lean)
-python3 -B tools/joint/compare.py "$scratch/base" "$scratch/circuits"
-python3 -B tools/joint/mixed.py "$scratch/base" "$scratch/mixed"
+python3 -B tools/joint/ordered.py
+python3 -B tools/joint/compare.py "$scratch/circuits"
 python3 -B tools/joint/verify.py "$scratch/public" --capture "$scratch/circuits/lean"
-git worktree remove "$scratch/base"
 ```
 
 Use a fresh directory for each run. Allow several GiB for public circuit data
@@ -38,11 +36,8 @@ compare its bytes to the input of the proof. They distinguish edits to the
 loop bounds, bit inputs, clock, switch, digest domain and history order.
 They also reject altered routing and cyclic, duplicate or misplaced definitions.
 
-[JointEquivalence](../../formal/scripts/Create/JointEquivalence.lean) relates
-sparse rows to logical admission and execution. Its layout checks run on
-every registration in both passes of the comparison. The application
-correctness and completeness hypotheses are separate proof obligations.
-See [the trust boundary](../../TRUST.md#generated-rust-and-native-registrations)
+The application correctness and completeness hypotheses are separate
+proof obligations. See [the trust boundary](../../TRUST.md#generated-rust-and-native-registrations)
 before applying the theorem to a new callback.
 
 ## Checking the ordered execution circuit
@@ -64,52 +59,31 @@ every assignment column at local steps 1, 2, and 64, including zero padding.
 The fixture has one RAM word, one padded slot, and an application that adds
 a private input to its state. The probe covers the step circuit only.
 
-## Comparing the three builders
+## Comparing the three create lanes
 
-[The reference](../../formal/scripts/Create/Joint.lean) computes the layout
-and routing plan before it supplies RAM contents, application inputs, port
-values, switches or a transaction ID. The registration script checks the
-digest against the canonical transaction bytes. Each lane uses its captured
-application constraints. It runs full RAM, committed RAM and ordered history.
+`compare.py` loads the public Automatic create and checks the coordinator,
+UTXO and interleaving registrations against the Lean DR-041 emitter.
+It compares both links, matrix entries, spans and row counts. Rust checks
+the input count, column definitions, assignments and zero padding. Lean
+checks the layout and sparse equations and rejects an altered output.
+A downstream Rust test also exercises the public callback API.
 
-`compare.py` runs the original and generated constructors and compares each
-execution with Lean. For each lane and mode it checks both public states,
-row count, spans, the ordered triples in all four matrices, the column defined
-by each row, the entire assignment and zero padding. Before the probes are added, an unchanged external caller
-checks a custom geometry, a consuming callback, an intermediate column, an
-affine output, the public input sizes and a wrong-width error.
-
-Lean then reads the generated matrices with `pgl-joint-registration --check`.
-It checks the wiring, rebuilds the registration, executes it and evaluates the
-sparse equations independently on the assignment. It also changes the first
-output word and requires the sparse equations to reject it for every case.
-The files ending in `.trace`
-contain the private input count, one word per row (zero for no definition,
-otherwise the defined column plus one), then the unpadded assignment. The other binary files contain eight state words, row and span
-counts, the spans and each counted matrix. All words are little-endian u64.
-These files are temporary test inputs and have no protocol role.
-
-To compare the two counter geometries, run the existing Rust exporter and
-pipe its public assignments to the reference. This also checks zero ROM
-specialization and the committed boundary vector.
+For the 64-step counter, run the following from the repository root.
+The first Lean checker executes the ordered physical registration.
+The second checks the links and the logical committed memory rows.
+Both run on two ROM sizes.
 
 ```sh
-cargo test --locked --release -p protogalattice --lib public_counter_witnesses -- --ignored --nocapture > "$scratch/counter"
+cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory::public_counter_witnesses -- --ignored --exact --nocapture > "$scratch/counter"
 (cd formal && lake exe pgl-joint-counter < "$scratch/counter")
-python3 -B vectors/create_history_check.py
-cargo test --locked --release -p pgl-starstream --lib create_history_matches_lean -- --ignored
+(cd formal && lake env lean --run scripts/check_joint_witness.lean < "$scratch/counter")
 ```
 
 ## Checking submitted files
 
-`mixed.py` uses three prefixes of a counter with distinct synthetic transaction
-IDs. The lanes have one, two and three steps. Both Rust builds prove the
-batch and compare bytes. The Rust verifiers and the Lean reader also check
-a changed count, swapped IDs and a different final RAM word with the history
-recomputed. A separate two-step proof checks committed RAM with the same
-public counter. All three verifiers reject a changed terminal RAM word after
-both the RAM commitment and the outer root have been recomputed. These
-application fixtures are independent of ledger admission.
+The [DR-041 vector check](../../vectors/README.md#dr-041-ordered-create-proofs)
+compares complete proof bytes for one and three creates. The commands
+below replay the archived full-RAM proofs with the historical Lean definitions.
 
 `verify.py` first builds trusted registrations from the public fixture. It
 checks the folded three-create file and the 64-step reference through the
@@ -129,25 +103,6 @@ proof scope and remaining implementation checks.
 
 ## Three linked Coin spends
 
-Prepare the [patched Starstream checkout](../../crates/pgl-starstream/live/README.md).
-The local driver needs space for a separate Starstream release build.
-
-```sh
-python3 -B tools/joint/change.py ../Starstream "$scratch/change"
-```
-
-The driver runs the existing transaction, boundary and history checker. It
-exports the two public circuits while the ledger test registers the Coin
-program in a temporary copy. Lean checks the complete parameter digest of
-each circuit against `change/pp.json`. It uses the final states from the
-checked histories for three WASM lanes and one interleaving lane.
-
-To check another submission against those same public inputs, run the
-following from the repository root with an absolute proof path.
-
-```sh
-(cd formal && lake exe pgl-verify-create-file --change "$scratch/change" "$proof")
-```
-
-The Lean verdict covers the folded proof and its Akita opening. The ledger
-still authenticates the issuance, resolves each spend and checks admission.
+Run the [live DR-041 workload](../../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
+to generate and verify the three-spend proof. The [archive checker](../../vectors/README.md#three-starstream-change-spends-dr-039)
+replays the historical fixture independently.

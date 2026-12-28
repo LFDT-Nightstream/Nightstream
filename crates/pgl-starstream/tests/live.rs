@@ -2,10 +2,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use pgl_starstream::{
     Coroutine, EntryCall, Fq, Run, TransactionReject, TransactionStatement,
-    live::{
-        CapturedTransaction, LiveError, MemoryOpening, RunStart, Statement, Transaction,
-        TransactionCircuits, TransactionVerifier,
-    },
+    live::{LiveError, RunStart, Statement, Transaction, TransactionProver, TransactionVerifier},
     transaction_commitment,
 };
 use synthetic::{INTERLEAVING_STATE, run};
@@ -93,10 +90,7 @@ fn public_create_proves_and_verifies_one_joint_proof() {
     let (statement, wasm, interleaving) = create();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let templates = [&wasm[0].1];
-    let prover = TransactionCircuits::load_public(&fprime, &templates, &interleaving)
-        .unwrap()
-        .into_prover()
-        .unwrap();
+    let prover = TransactionProver::load(&fprime, &templates, &interleaving).unwrap();
     let starts: Vec<_> = wasm.iter().map(|(id, run)| (*id, start(run))).collect();
     let il_start = start(&interleaving);
 
@@ -113,13 +107,9 @@ fn public_create_proves_and_verifies_one_joint_proof() {
     let proof = session.compress().unwrap();
     assert_eq!(proof.runs.len(), 3);
     assert!(proof.joint.starts_with(b"PGL\x0f\x01"));
-    let checkpoint = session.checkpoint().unwrap();
-    let restored = prover.resume(&checkpoint).unwrap();
-    assert_eq!(proof.joint, restored.compress().unwrap().joint);
-    drop(restored);
     drop(session);
     drop(prover);
-    let verifier = TransactionVerifier::load_public(&fprime, &templates, &interleaving).unwrap();
+    let verifier = TransactionVerifier::load(&fprime, &templates, &interleaving).unwrap();
     let verify = |tx: &TransactionStatement, wasm: &[_], il: &RunStart, proof: &_| {
         verifier.verify(&[Statement::public(tx, wasm, il)], proof)
     };
@@ -174,10 +164,7 @@ fn public_create_proves_and_verifies_one_joint_proof() {
     ));
     for index in 0..proof.runs.len() {
         let mut altered = proof.clone();
-        let MemoryOpening::Ram(ram) = &mut altered.runs[index].memory else {
-            panic!()
-        };
-        ram[0] ^= 1;
+        altered.runs[index].memory[0] += Fq::ONE;
         refused(&starts, &altered);
     }
 }
@@ -196,10 +183,7 @@ fn exported_runs_must_use_the_registered_auxiliary_and_operation_columns() {
     }
 
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::load_public(&fprime, &[], &template)
-        .unwrap()
-        .into_prover()
-        .unwrap();
+    let prover = TransactionProver::load(&fprime, &[], &template).unwrap();
     let mut fold = prover.start();
     let mut moved_aux = template.clone();
     moved_aux.app_aux = end..end + 1;
@@ -220,10 +204,7 @@ fn exported_runs_must_use_the_registered_auxiliary_and_operation_columns() {
 fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
     let (_, _, good) = create();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::load_public(&fprime, &[], &good)
-        .unwrap()
-        .into_prover()
-        .unwrap();
+    let prover = TransactionProver::load(&fprime, &[], &good).unwrap();
     let mut fold = prover.start();
     let mut narrow = good.clone();
     narrow.steps[1].pop();
@@ -239,16 +220,13 @@ fn a_fold_stays_usable_after_it_refuses_a_part_with_an_invalid_later_step() {
     ));
 
     fold.push(&Transaction::public(&[], &good)).unwrap();
-    assert!(matches!(
-        fold.push(&Transaction::public(&[], &good)),
-        Err(LiveError::Input("invalid joint run length"))
-    ));
+    fold.push(&Transaction::public(&[], &good)).unwrap();
     fold.compress().unwrap();
 }
 
 #[test]
-#[ignore = "proves independent transactions with distinct IDs and initial images"]
-fn histories_bind_order_ids_and_both_memory_images() {
+#[ignore = "proves independent executions with distinct initial images"]
+fn histories_bind_order_and_both_memory_images() {
     let (statement, wasm, il) = create();
     let mut il = run(
         &INTERLEAVING_STATE,
@@ -260,83 +238,68 @@ fn histories_bind_order_ids_and_both_memory_images() {
     );
     il.geometry.n = 1;
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionCircuits::load_history(&fprime, &[&wasm[0].1], &il)
-        .unwrap()
-        .into_prover()
-        .unwrap();
+    let prover = TransactionProver::load(&fprime, &[&wasm[0].1], &il).unwrap();
     let captures = [1u8, 2, 3].map(|i| {
         let mut wasm = wasm.clone();
         wasm[0].1.ram[0] = u32::from(i);
         let mut interleaving = il.clone();
         interleaving.ops[0][0].vw = u64::from(i);
-        CapturedTransaction {
-            digest: [i; 32],
-            statement: statement.clone(),
-            wasm,
-            interleaving,
-        }
+        (wasm, interleaving)
     });
     let mut session = prover.start();
-    session.push(&Transaction::history(&captures[0])).unwrap();
-    let mut wrong = captures[1].clone();
-    wrong.wasm.swap(0, 1);
-    assert!(session.push(&Transaction::history(&wrong)).is_err());
-    let mut wrong = captures[1].clone();
-    wrong.statement.entry.arguments[0] ^= 1;
-    assert!(session.push(&Transaction::history(&wrong)).is_err());
-    let mut wrong = captures[1].clone();
-    wrong.wasm[0].1.rom[0] ^= 1;
-    assert!(session.push(&Transaction::history(&wrong)).is_err());
-    session.push(&Transaction::history(&captures[1])).unwrap();
-    let checkpoint = session.checkpoint().unwrap();
+    session
+        .push(&Transaction::public(&captures[0].0, &captures[0].1))
+        .unwrap();
+    let mut wrong = captures[1].0.clone();
+    wrong.swap(0, 1);
+    assert!(session.push(&Transaction::public(&wrong, &il)).is_err());
+    let mut wrong = captures[1].0.clone();
+    wrong[0].1.rom[0] ^= 1;
+    assert!(session.push(&Transaction::public(&wrong, &il)).is_err());
+    session
+        .push(&Transaction::public(&captures[1].0, &captures[1].1))
+        .unwrap();
     let prefix = session.compress().unwrap();
-    session.push(&Transaction::history(&captures[2])).unwrap();
+    session
+        .push(&Transaction::public(&captures[2].0, &captures[2].1))
+        .unwrap();
     let proof = session.compress().unwrap();
-    let mut resumed = prover.resume(&checkpoint).unwrap();
-    resumed.push(&Transaction::history(&captures[2])).unwrap();
-    assert_eq!(proof.joint, resumed.compress().unwrap().joint);
     let frames = session.histories().unwrap();
-    assert_eq!(frames, resumed.histories().unwrap());
     assert_ne!(frames[0][0][0], frames[0][1][0]);
     assert_eq!(frames[0][0][1], frames[0][1][1]);
     assert_ne!(frames[2][0][1], frames[2][1][1]);
-    let wasm_starts = captures.each_ref().map(|tx| {
-        tx.wasm
-            .iter()
+    let starts = captures.each_ref().map(|(wasm, _)| {
+        wasm.iter()
             .map(|(id, run)| (*id, start(run)))
             .collect::<Vec<_>>()
     });
     let il_start = start(&il);
-    let statements = |starts: &[Vec<_>; 3], digests: &[[u8; 32]; 3], proof: &_| {
-        let inputs = (0..digests.len())
-            .map(|i| Statement::history(&digests[i], &statement, &starts[i], &il_start))
-            .collect::<Vec<_>>();
-        prover.verifier().verify(&inputs, proof)
-    };
-    let digests = captures.each_ref().map(|tx| tx.digest);
-    let first_two =
-        [0, 1].map(|i| Statement::history(&digests[i], &statement, &wasm_starts[i], &il_start));
-    prover.verifier().verify(&first_two, &prefix).unwrap();
-    statements(&wasm_starts, &digests, &proof).unwrap();
-    let reordered = [1, 0, 2].map(|i| {
-        Statement::history(
-            &digests[i],
-            &captures[i].statement,
-            &wasm_starts[i],
+    let statements = starts
+        .each_ref()
+        .map(|s| Statement::public(&statement, s, &il_start));
+    let verifier = prover.verifier();
+    verifier.verify(&statements[..2], &prefix).unwrap();
+    verifier.verify(&statements, &proof).unwrap();
+    assert!(verifier.verify(&statements[..2], &proof).is_err());
+    let reordered = [1, 0, 2].map(|i| Statement::public(&statement, &starts[i], &il_start));
+    assert!(verifier.verify(&reordered, &proof).is_err());
+    let mut wrong = statement.clone();
+    wrong.entry.arguments[0] ^= 1;
+    let altered = [0, 1, 2].map(|i| {
+        Statement::public(
+            if i == 1 { &wrong } else { &statement },
+            &starts[i],
             &il_start,
         )
     });
-    assert!(prover.verifier().verify(&reordered, &proof).is_err());
-    let mut wrong = digests;
-    wrong[1][31] ^= 1;
-    assert!(statements(&wasm_starts, &wrong, &proof).is_err());
-    let mut altered = wasm_starts.clone();
-    altered[1][0].1.ram[0] ^= 1;
-    assert!(statements(&altered, &digests, &proof).is_err());
-    let mut altered = proof.clone();
-    let MemoryOpening::Ram(ram) = &mut altered.runs[5].memory else {
-        panic!()
-    };
-    ram[0] ^= 1;
-    assert!(statements(&wasm_starts, &digests, &altered).is_err());
+    assert!(verifier.verify(&altered, &proof).is_err());
+    let mut altered_starts = starts.clone();
+    altered_starts[1][0].1.ram[0] ^= 1;
+    let altered = altered_starts
+        .each_ref()
+        .map(|s| Statement::public(&statement, s, &il_start));
+    assert!(verifier.verify(&altered, &proof).is_err());
+    let mut altered = proof;
+    altered.runs[5].memory[0] += Fq::ONE;
+    assert!(verifier.verify(&statements, &altered).is_err());
 }

@@ -3,19 +3,13 @@ use std::vec;
 use std::vec::Vec;
 
 use crate::{
-    Affine, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, JointTransition, LaneAssembly,
-    LaneIvc, LaneIvcKey, MemoryOperation, MemoryPort, MemoryWitness, Row, RunStatement, Secret,
-    Span, StepBuilder, StepCircuit, Var, compress, compress_lane_ivc, verify_lane_ivc_compressed,
+    Affine, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, LaneAssembly, LaneIvc, LaneIvcKey,
+    MemoryOperation, MemoryPort, MemoryWitness, Row, RunStatement, Secret, Span, StepBuilder, Var,
+    compress, compress_lane_ivc, verify_lane_ivc_compressed,
 };
 
 const ROM: [u32; 2] = [1, 0];
 const INITIAL: [u32; 2] = [10, 20];
-
-fn counters(shape: &JointMemoryShape, transition: JointTransition) -> StepCircuit {
-    shape
-        .circuit_with_transition(transition, counter_step)
-        .unwrap()
-}
 
 fn counter_step(
     b: &mut StepBuilder<Row>,
@@ -72,6 +66,21 @@ fn witness(shape: &JointMemoryShape, n: u32, ram: &[u32]) -> MemoryWitness {
         .unwrap()
 }
 
+fn step_inputs(
+    shape: &JointMemoryShape,
+    n: u32,
+    ram: &[u32],
+    prior: [Fq; 4],
+    initial: [Fq; 4],
+) -> MemoryWitness {
+    let mut w = witness(shape, n, ram);
+    w.private_inputs
+        .extend(prior.into_iter().chain(initial).map(Secret::new));
+    w.private_inputs
+        .extend((0..6).map(|j| Secret::new(Fq::reduce(u64::from((n >> j) & 1)))));
+    w
+}
+
 fn reference(file: &str) -> Vec<[Fq; 4]> {
     let data = pgl_testvec::load_json(file);
     let roots = data.as_array().unwrap();
@@ -86,23 +95,9 @@ fn reference(file: &str) -> Vec<[Fq; 4]> {
 }
 
 #[test]
-fn all_boundaries_match_lean() {
-    check_boundaries(
-        JointTransition::Boundary,
-        "joint_memory.json",
-        |s, ram, app| s.root(ram, app).unwrap(),
-    );
-    check_boundaries(
-        JointTransition::CommittedBoundary,
-        "joint_committed.json",
-        |s, ram, app| s.committed_root(ram, app).unwrap(),
-    );
-}
-
-#[test]
 fn ordered_boundaries_match_lean() {
     let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
-    let circuit = shape.ordered_circuit(counter_step).unwrap();
+    let circuit = shape.circuit(counter_step).unwrap();
     let initial = shape.committed_root(&INITIAL, &app(0)).unwrap();
     let histories = pgl_testvec::load_json("joint_ordered.json");
     for history in histories.as_array().unwrap() {
@@ -115,11 +110,7 @@ fn ordered_boundaries_match_lean() {
             let mut ram = INITIAL.to_vec();
             let steps = u32::try_from(length.as_u64().unwrap()).unwrap();
             for n in 0..steps {
-                let mut w = witness(&shape, n, &ram);
-                w.private_inputs
-                    .extend(prior.into_iter().chain(initial).map(Secret::new));
-                w.private_inputs
-                    .extend((0..6).map(|j| Secret::new(Fq::reduce(u64::from((n >> j) & 1)))));
+                let w = step_inputs(&shape, n, &ram, prior, initial);
                 let assignment = circuit.execute(&state, &w.private_inputs).unwrap();
                 state = assignment.declassify(super::Reason::Export)[5..9]
                     .try_into()
@@ -139,23 +130,24 @@ fn ordered_boundaries_match_lean() {
     }
 }
 
-fn check_boundaries(
-    transition: JointTransition,
-    file: &str,
-    root: impl Fn(&JointMemoryShape, &[u32], &[Fq]) -> [Fq; 4],
-) {
+#[test]
+fn all_boundaries_match_lean() {
     let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
-    let circuit = counters(&shape, transition);
-    let roots = reference(file);
+    let circuit = shape.circuit(counter_step).unwrap();
+    let roots = reference("joint_committed.json");
     let mut ram = INITIAL.to_vec();
-    assert_eq!(root(&shape, &ram, &app(0)), roots[0]);
-    for (n, pair) in roots.windows(2).enumerate() {
-        let w = witness(&shape, n as u32, &ram);
-        let assignment = circuit.execute(&pair[0], &w.private_inputs).unwrap();
+    let zero = [Fq::ZERO; 4];
+    let mut state = zero;
+    assert_eq!(shape.committed_root(&ram, &app(0)).unwrap(), roots[0]);
+    for n in 0..64 {
+        let w = step_inputs(&shape, n, &ram, zero, roots[0]);
+        let assignment = circuit.execute(&state, &w.private_inputs).unwrap();
         let words = assignment.declassify(super::Reason::Export);
-        assert_eq!(words[5..9], pair[1]);
         ram = w.ram;
-        assert_eq!(root(&shape, &ram, &app(n as u32 + 1)), pair[1]);
+        let end = shape.committed_root(&ram, &app(n + 1)).unwrap();
+        assert_eq!(end, roots[n as usize + 1]);
+        state = JointMemoryShape::ordered_link(zero, roots[0], n + 1, end);
+        assert_eq!(words[5..9], state);
     }
 }
 
@@ -168,11 +160,12 @@ fn public_counter_witnesses() {
 
 fn export_counter(rom: &[u32], marker: &str) {
     let shape = JointMemoryShape::new(rom, 2, 5, 2, 0).unwrap();
-    let circuit = counters(&shape, JointTransition::Boundary);
+    let circuit = shape.circuit(counter_step).unwrap();
     let mut ram = INITIAL.to_vec();
-    let mut state = shape.root(&ram, &app(0)).unwrap();
+    let initial = shape.committed_root(&ram, &app(0)).unwrap();
+    let mut state = [Fq::ZERO; 4];
     for n in 0..64 {
-        let w = witness(&shape, n, &ram);
+        let w = step_inputs(&shape, n, &ram, [Fq::ZERO; 4], initial);
         let assignment = circuit.execute(&state, &w.private_inputs).unwrap();
         let words = assignment.declassify(super::Reason::Export);
         let next: [Fq; 4] = words[5..9].try_into().unwrap();
@@ -196,9 +189,10 @@ fn export_counter(rom: &[u32], marker: &str) {
 #[ignore = "compress and verify a v1 proof after every fold in release"]
 fn every_prefix_on_one_lane() {
     let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
-    let block = counters(&shape, JointTransition::Boundary);
+    let block = shape.circuit(counter_step).unwrap();
     let mut spans = block.fields();
     spans[..shape.bit_inputs()].fill(Span::Lane);
+    spans[shape.private_inputs() + 8..shape.private_inputs() + 14].fill(Span::Lane);
     let assembly = LaneAssembly::new(super::lane_v1().clone(), block, &spans).unwrap();
     let seed = core::array::from_fn(|i| i as u8);
     let key = LaneIvcKey::new(assembly.clone(), seed);
@@ -207,31 +201,35 @@ fn every_prefix_on_one_lane() {
     assert!(setup.share_commitment_key(&shared));
     let cpu = Cpu::default();
     let vk = compress::VerificationKey::new(&seed, 1 << 19).unwrap();
-    let roots = reference("joint_memory.json");
+    let roots = reference("joint_committed.json");
     let mut ram = INITIAL.to_vec();
-    let start = shape.root(&ram, &app(0)).unwrap();
-    let wrong_start = shape.root(&[10, 21], &app(0)).unwrap();
+    let start = [Fq::ZERO; 4];
+    let initial = shape.committed_root(&ram, &app(0)).unwrap();
+    let wrong_start = shape.committed_root(&[10, 21], &app(0)).unwrap();
     let other = JointMemoryShape::new(&[0, 1], 2, 5, 2, 0).unwrap();
     let mut other_ram = INITIAL.to_vec();
-    let other_start = other.root(&other_ram, &app(0)).unwrap();
-    assert_eq!(start, roots[0]);
+    let other_start = other.committed_root(&other_ram, &app(0)).unwrap();
+    assert_eq!(initial, roots[0]);
     let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &start).unwrap();
     for n in 0..64 {
         let mut alternate = ram.clone();
         alternate[shape.rom()[(n % 2) as usize] as usize] += 1;
-        let stale = witness(&shape, n, &alternate);
+        let stale = step_inputs(&shape, n, &alternate, start, initial);
         assert_eq!(
             ivc.step(&stale.private_inputs),
             Err(IvcError::Execute(ExecuteError::Unsatisfied))
         );
         assert_eq!(ivc.steps(), n);
         let begin = Instant::now();
-        let w = witness(&shape, n, &ram);
+        let w = step_inputs(&shape, n, &ram, [Fq::ZERO; 4], initial);
         ivc.step(&w.private_inputs).unwrap();
         let fold_ns = begin.elapsed().as_nanos();
         ram = w.ram;
-        let end = shape.root(&ram, &app(n + 1)).unwrap();
-        assert_eq!(end, roots[n as usize + 1]);
+        let terminal = shape.committed_root(&ram, &app(n + 1)).unwrap();
+        assert_eq!(terminal, roots[n as usize + 1]);
+        let link =
+            |initial, terminal| JointMemoryShape::ordered_link(start, initial, n + 1, terminal);
+        let end = link(initial, terminal);
         assert_eq!(ivc.state(), &end);
         let begin = Instant::now();
         let proof = compress_lane_ivc(&pk, &[(&key, &ivc)]).unwrap().to_bytes();
@@ -256,16 +254,23 @@ fn every_prefix_on_one_lane() {
             n + 1,
             proof.len()
         );
-        let wrong_end = shape.root(&stale.ram, &app(n + 1)).unwrap();
+        let wrong_end = link(
+            initial,
+            shape.committed_root(&stale.ram, &app(n + 1)).unwrap(),
+        );
         assert_ne!(wrong_end, end);
         assert!(verify(n + 1, &start, &wrong_end).is_err());
-        assert!(verify(n + 1, &wrong_start, &end).is_err());
+        assert!(verify(n + 1, &start, &link(wrong_start, terminal)).is_err());
         other_ram = witness(&other, n, &other_ram).ram;
-        let other_end = other.root(&other_ram, &app(n + 1)).unwrap();
-        assert!(verify(n + 1, &other_start, &other_end).is_err());
+        let other_end = other.committed_root(&other_ram, &app(n + 1)).unwrap();
+        assert!(verify(n + 1, &start, &link(other_start, other_end)).is_err());
         assert!(verify(if n == 0 { 2 } else { n }, &start, &end).is_err());
     }
-    let next = witness(&shape, 64, &ram);
+    let next = step_inputs(&shape, 0, &ram, ivc.state().try_into().unwrap(), roots[64]);
     assert_eq!(ivc.step(&next.private_inputs), Err(IvcError::Full));
-    assert_eq!((ivc.steps(), ivc.state()), (64, &roots[64][..]));
+    assert_eq!(ivc.steps(), 64);
+    assert_eq!(
+        ivc.state(),
+        &JointMemoryShape::ordered_link(start, initial, 64, roots[64])
+    );
 }

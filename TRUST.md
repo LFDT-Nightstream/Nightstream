@@ -403,9 +403,10 @@ absent from public outputs. The verifier compares the complete submitted table
 to the registration before program or key setup and builds interleaving ROM
 from the registered table. The create fixture derives this table from its
 trusted contract and ABI. Other programs need their own trusted registration.
-The adapter discloses final RAM and uses data-dependent access and routing.
-Use only public traces and images. The [local checks](tools/joint/README.md) compare the three modes on the
-captured lanes and test translated counter witnesses.
+The live adapter commits to terminal RAM. The public trace adapter still uses
+data-dependent access and routing. Use only public traces and images there.
+The [local checks](tools/joint/README.md) compare ordered registrations on
+the three captured lanes and test translated counter witnesses.
 
 [The specialization theorem](formal/scripts/Create/Joint.lean)
 [registerTemplate_eq](formal/scripts/Create/Joint.lean#L249) holds for every layout, application fragment and ROM
@@ -473,24 +474,20 @@ not certify a particular witness algorithm or the bit spans selected by a caller
 
 #### Generated Rust and native registrations
 
-[parse_source](formal/scripts/Create/JointRustSyntax.lean) reads the checked-in
-[generated.rs](crates/protogalattice/src/circuit/memory/joint/generated.rs)
-with a grammar for this generator. Lean checks the full source, including the
-end marker. The grammar fixes the loop and method bodies and parses their
-variable parts, including the affine operands, domains and history order.
-[generated_callback](formal/scripts/Create/JointRust.lean) proves that the
-denotation of that source agrees with the reference extended to call the same
-modeled callback, given a checked routing plan and the geometry's ROM size.
-This includes the state, input variables, [port fields](formal/scripts/Create/JointRust.lean)
-and builder effects, even when the callback allocates intermediate columns.
-
-For a callback represented by the registered assertion rows and affine outputs,
-[generated_template](formal/scripts/Create/JointRust.lean) takes a successful
-template registration and checked routing. It gives the same ordered matrices,
-column definitions, input count and adapter spans. With the application,
-layout and ROM hypotheses above,
-[generated_iff_executes](formal/scripts/Create/JointRust.lean) relates row
-satisfaction for that source to execution.
+[parse_source](formal/scripts/Create/JointRustSyntax.lean#L484) checks the
+full [generated source](crates/protogalattice/src/circuit/memory/joint/generated.rs)
+against a restricted grammar.
+[ordered_callback_eq](formal/scripts/Create/JointRust.lean#L249) equates the
+parsed program with the reference for the same modeled callback, routing
+plan and image when the ROM sizes agree. This includes state, input
+variables, port fields and builder effects.
+[ordered_circuit_eq](formal/scripts/Create/JointRust.lean#L256) specializes
+this to assertion rows and affine outputs with the registered output width.
+Given successful ordered registration and checked routing,
+[generated_ordered](formal/scripts/Create/JointRust.lean#L278) yields
+the same matrices, column definitions, input count and spans.
+The [ordered equivalence theorem](#ordered-executions-dr-041) states
+the additional hypotheses for logical admission.
 
 The source proof uses the UTF-8 import and the handwritten meaning of the
 accepted Rust constructs. Applying it to a native run requires an accepted
@@ -501,14 +498,13 @@ accepts the shape or that a public callback can emit those rows. Rust compilatio
 external method implementations and the Starstream callback contracts remain
 trusted. The following checks exercise that interface on concrete data.
 
-[Native.certify_iff](formal/scripts/Create/JointAssignment.lean) checks the
-decoded native registration against Lean registration, the routing plan, the
-assignment produced by `Registration.execute`, column zero and every sparse
-equation. [certified_execution](formal/scripts/Create/JointAssignment.lean#L92) applies the refinement to that assignment given
-[Implements](formal/scripts/Create/JointRefinement.lean#L561). For the memory part alone, [validated_execution](formal/scripts/Create/JointRefinement.lean)
-requires matching dimensions, a validated registration and a satisfying assignment.
-It derives the decoded final image for every machine with the same initial
-image without assuming callback correctness.
+The [registration check](formal/scripts/joint_registration.lean)
+compares the decoded native registration with the Lean matrices and the
+assignment from `Registration.execute`. It checks the ordered layout and
+uses [Native.checkAssignment_iff](formal/scripts/Create/JointAssignment.lean)
+to check column zero and all sparse equations. The earlier Lean-only
+[certification theorem](formal/scripts/Create/JointAssignment.lean#L92)
+applies to the historical registrations.
 
 The native comparisons rely on the test exporter and the comparison of the
 definition and assignment trace. They do not certify the ledger or the
@@ -543,18 +539,18 @@ Both file results require trusted registration
 data supplied independently of the proof. The theorems do not authenticate
 the registration directory or establish the ledger's choice of statement.
 
-The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L161)
-must authenticate each start and, for histories, the ordered transaction
-digests. For a history, the verifier requires [one step per lane per transaction](crates/pgl-starstream/src/live/verify.rs#L129)
-and sets each lane's total step count to the [number of caller-supplied statements](crates/pgl-starstream/src/live/verify.rs#L211).
-Outside history mode, the verifier reads each lane's step count from the
-proof and checks it against the registered circuit.
+The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L140)
+must authenticate the starts and their order. The verifier checks each
+claim's step count against its registration and sums the counts for each
+lane. Transaction identity and authorization remain ledger obligations.
 
 If the proof selects the method dictionary or step counts, only the bound for
 proof-selected statements above applies. Starstream requires a strictly
 increasing dictionary, and its circuit rejects a lookup past the end.
 
 ## Committed Starstream memory (DR-040)
+
+DR-041 reuses these boundary hashes. The standalone transition is historical.
 
 The verifier chooses the circuit and initial image. It reconstructs the
 terminal boundary from the final application state and RAM commitment,
@@ -607,7 +603,7 @@ checks routing, topology and the order of auxiliary definitions.
 The [solver](formal/scripts/Create/JointSolve.lean) preserves the input
 columns, including two four-word roots and all six index bits.
 
-The [source interpretation](formal/scripts/Create/JointRust.lean#L396)
+The [source interpretation](formal/scripts/Create/JointRust.lean#L278)
 still assumes the host primitives described above. Field assignment
 existence leaves witness encoding, span bounds and extraction from
 a submitted proof as separate obligations. Each application must
@@ -620,7 +616,7 @@ the supplied application rows, witness and starting images. Agreement on
 these files leaves the general extraction and application obligations above
 in place.
 
-The [ordered loaders](crates/pgl-starstream/src/live/mod.rs) select this circuit
+The [prover and verifier](crates/pgl-starstream/src/live/mod.rs) select this circuit
 at registration. The verifier checks the execution count and ordered starts
 against the supplied statements. It reconstructs per-lane histories from
 the claims. The caller must authenticate those statements and select the
@@ -630,7 +626,7 @@ ordered checkpoint or batch submission format.
 
 ## Prover checkpoints
 
-A [checkpoint](crates/pgl-starstream/src/live/checkpoint.rs) contains private
+A [lane checkpoint](crates/protogalattice/src/lifecycle/run/checkpoint.rs) contains private
 witness data. Only resume bytes from confidential, authenticated storage.
 The checksum detects accidental corruption. Anyone who can replace a
 checkpoint can also replace its checksum. Resume restores local progress
@@ -652,13 +648,11 @@ contract ID against the trusted issuance. Starstream statically instruments
 the program and the three input images to derive the registered entry states
 and initial RAM. These steps require no WASM execution or execution traces.
 
-The [Rust verifier](crates/pgl-starstream/src/live/verify.rs) accepts
-untrusted terminal RAM and application states as public openings. It checks
-the terminal conditions and transaction commitment and hashes both boundaries
-into each lane history before verifying the joint proof. The lower-level API
-requires independently authenticated lane templates, starts and transaction
-statements. Do not let the prover choose them. The openings disclose all
-terminal RAM, including unchanged cells.
+The archived DR-039 openings disclose all terminal RAM. The live
+[Rust verifier](crates/pgl-starstream/src/live/verify.rs) now uses DR-041
+commitments and ordered links. The ledger supplies independently authenticated
+templates, starts and statements. It checks the transaction identities
+and the links between spent and created outputs.
 
 In the [history block](formal/tests/Exec/ExecJointEndpoints.lean),
 `v1HistoryStep` uses bounded geometry and injective packing to obtain one

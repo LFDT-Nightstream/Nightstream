@@ -1,7 +1,7 @@
 //! # Starstream transaction proving
 //!
-//! [`live::TransactionRun::push`] folds each public application and its ordered
-//! memory accesses together under DR-038. Native proofs carry a RAM commitment per lane.
+//! [`live::TransactionRun::push`] folds each execution and its ordered memory accesses
+//! under DR-041. Every lane commits to its terminal RAM on each push.
 //! [`live::TransactionVerifier`] reconstructs the lane statements from trusted circuit templates,
 //! authenticated programs, initial states and terminal openings.
 //!

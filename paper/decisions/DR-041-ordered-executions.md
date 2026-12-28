@@ -1,12 +1,12 @@
 # DR-041. Prove ordered executions of one or more circuits
 
-**Implemented for complete executions, 2026-12-27.** The ordered circuit
-and its two frontend loaders are available in regular builds.
-[DR-038](DR-038-incremental-memory.md),
+**Implemented for complete executions, 2026-12-27.** The Rust prover and
+verifier use DR-041 for every joint memory circuit. This supersedes the
+loader choices in [DR-038](DR-038-incremental-memory.md),
 [DR-039](DR-039-starstream-change.md) and
-[DR-040](DR-040-committed-boundary.md) still govern their existing
-loaders. All proof and checkpoint encodings remain unchanged. The more
-general segmented interface below is a private prototype.
+[DR-040](DR-040-committed-boundary.md). The compressed proof encoding
+and low-level lane checkpoint format stay the same. The segmented
+interface below is a private prototype.
 
 ## Decision
 
@@ -16,11 +16,10 @@ proof. The same lifecycle handles a single circuit, a single execution or both.
 The private prototype also accepts segments and can pause between them
 without changing the statement.
 
-The original [joint memory API](../../crates/protogalattice/src/circuit/memory/joint.rs)
-selects a transition for a full RAM opening, a committed boundary or a
-history of independent steps. Use one transition per registered circuit
-instead. Carry the history of completed executions and commit to RAM at
-each boundary. A fixture can supply RAM separately and check its commitment.
+The [joint memory API](../../crates/protogalattice/src/circuit/memory/joint.rs)
+uses one transition. Carry the history of completed executions and commit
+to RAM at each boundary. A fixture can supply RAM separately and check its
+commitment.
 
 This separation applies to the prover and verifier. A frontend in the
 Nightstream repository can translate a specific language's programs,
@@ -49,18 +48,17 @@ by a circuit or checked by the caller against verified claims.
 ## Public entry points
 
 The [core](../../crates/protogalattice/src/circuit/memory/joint.rs) exposes
-two methods on the existing joint memory shape. The ordered circuit builder
-takes the same application callback as the other builders. The ordered
-link function reconstructs one history update from two committed boundaries,
+one step builder, `JointMemoryShape::circuit`. The method
+`JointMemoryShape::ordered_link` reconstructs one history update from two committed boundaries,
 the previous history and a positive step count. Callers supply the counts
 and must enforce the bounds below.
 
 The [Starstream frontend](../../crates/pgl-starstream/src/live/mod.rs)
-selects this circuit when both sides call the new constructors.
+registers the same circuit for native executions and exported traces.
 
 ```rust
-let prover = TransactionProver::load_ordered(package, templates, interleaving)?;
-let verifier = TransactionVerifier::load_ordered(package, templates, interleaving)?;
+let prover = TransactionProver::load(package, templates, interleaving)?;
+let verifier = TransactionVerifier::load(package, templates, interleaving)?;
 let mut run = prover.start();
 run.push(&Transaction::new(&wasm, &il))?;
 let proof = run.compress()?;
@@ -70,15 +68,12 @@ verifier.verify(&[Statement::new(&trusted_wasm, &trusted_il)], &proof)?;
 Each push supplies one complete execution. More pushes start fresh images
 and keep the same programs and positions. The in-memory proof groups the
 existing run claims in execution order. Supply one independently authenticated
-statement per group. No persistent checkpoint encoding exists for this
-loader. Export and resume return an error.
+statement per group. The frontend has no persistent checkpoint API.
 
 The single-execution Starstream codec already carries the counts, terminal
 states, RAM commitments and compressed argument. The circuit and keys change,
-so proof bytes are specific to the selected circuit. Both sides must agree on
-the circuit through trusted configuration. Use the existing committed loader
-for earlier proofs. Never infer the circuit from the submitted bytes or retry
-verification under a different circuit. Multi-execution submission would
+so both sides must upgrade together. The verifier accepts only DR-041.
+The proof contains no transition tag. Multi-execution submission would
 also need a source for each group's claims and authenticated starts.
 
 ## Private Rust prototype
@@ -86,7 +81,7 @@ also need a source for each group's claims and authenticated starts.
 The [test module](../../crates/protogalattice/src/joint.rs) compiles only
 with the prover and compression enabled in crate tests. The examples use
 its private names. Neither the Nightstream frontend nor a downstream crate
-can call these methods. The original three loaders keep their semantics.
+can call these methods.
 The public [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs)
 API remains available for building custom steps.
 
@@ -269,11 +264,21 @@ step for the live frontend and the private tests. Its witness extends the
 committed transition with the previous history, initial boundary and step
 index. The frontend owns package loading, application rows and role mapping.
 
-The three original loaders retain their contracts. A native call to `load`
-continues one execution across pushes. A public trace opens RAM. The history
-loader authenticates an identifier per one-step input. The ordered loader
-selects a different statement at setup. No new public lifecycle type, enum
-variant, codec or feature gate is required.
+### Migrating callers
+
+- Register the templates with `TransactionProver::load` and
+  `TransactionVerifier::load`. Each push finishes an execution. Supply the
+  full trace in that push, including all steps that share memory.
+- Use `Transaction::new` and `Statement::new` for native executions.
+  `Transaction::public` and `Statement::public` adapt exported traces to the
+  same circuit. The latter also requests the frontend's transaction checks.
+- Read `RunClaim.memory` as a four-word commitment. To compare a known
+  image, recompute its commitment. The frontend no longer opens raw RAM,
+  accepts transaction IDs as history inputs or resumes transaction checkpoints.
+- For custom circuits, append the prior link, initial committed root and
+  six little-endian bits of the zero-based step index to the private inputs.
+  Use `JointMemoryShape::ordered_link` with the total number of steps to reconstruct the
+  expected final link. The initial link of a new lane is zero.
 
 ## Reproducing the checks
 
@@ -400,11 +405,11 @@ The current `authorized_amount.create()` benchmark uses coordinator WASM,
 UTXO WASM and interleaving. These are three ordinary positions in this
 workload. Neither their number nor their roles define Nightstream's API.
 
-The [frontend](../../crates/pgl-starstream/src/live/mod.rs#L165) can
+The [frontend](../../crates/pgl-starstream/src/live/mod.rs#L154) can
 keep its convention of placing interleaving last. It translates each
 instance into one lane position, including multiple instances of the
 same circuit. Compiled keys can be shared. Progress and claims remain
-separate. Starstream IDs have no dedicated field in the proposed prover
+separate. Starstream IDs have no dedicated field in the core prover
 API, witness, history, public claims or checkpoint.
 
 With the [current integration](https://github.com/LFDT-Nightstream/Starstream/blob/832761aa608825d3e02ed5779dc8f3564af10679/starstream-interleaving-prover/src/memory.rs#L266),
@@ -454,7 +459,7 @@ The static count predicts **83 chunks before and after**, with the same
 22-variable witness table. Each lane stays below 2²⁰ assignment columns.
 The estimate assumes unchanged application inputs, routing and the
 shipped v1 package. The [release test](../../crates/pgl-starstream/tests/unit/create_history.rs)
-proves the pinned capture with the ordered loader, checks that it uses
+proves the pinned capture with the DR-041 circuit, checks that it uses
 direct proof kind 17 and verifies it. The three terminal application states
 and RAM commitments match the [ordered trace](../../vectors/starstream/ordered_create/history.json.xz).
 The test continues the same session through two more creates and verifies
@@ -480,7 +485,7 @@ on the compiled circuits.
 
 ### Comparison with the public benchmark
 
-The existing full-RAM benchmark has a different baseline. For application
+The earlier full-RAM benchmark used a different baseline. For application
 width `w` the committed boundary takes `ceil(R/12) + ceil((13+w)/12)`
 permutations versus `ceil((9+R+w)/12)` per public boundary. The two WASM
 lanes (`w = 47`) tie. Interleaving (`w = 32`) adds one permutation at each

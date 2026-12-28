@@ -72,43 +72,16 @@ r#"        (
         )
     }"#]
 
-private def domainName : Domain → String
-  | .rom => "ROM_DOMAIN"
-  | .boundary => "BOUNDARY_DOMAIN"
-  | .committed => "COMMITTED_DOMAIN"
-  | .ram => "RAM_DOMAIN"
-  | .history => "HISTORY_DOMAIN"
-  | .link => "LINK_DOMAIN"
-
-private def domains : List Domain := [.rom, .boundary, .committed, .ram, .history, .link]
-
-private def modeName : Mode → String
-  | .boundary => "JointTransition::Boundary"
-  | .committedBoundary => "JointTransition::CommittedBoundary"
-  | .history => "JointTransition::History"
-
-private def matchMode (render : Mode → String) : String :=
-  let cases := [Mode.boundary, .committedBoundary, .history].map fun m =>
-    modeName m ++ " => " ++ render m ++ ","
-  "match transition {\n" ++ String.intercalate "\n" cases ++ "\n}"
-
-private def boundaryArm (mode : Mode) : String :=
-  let call := fun ram => s!"circuit_digest(builder, {domainName mode.boundaryDomain}, &self.boundary_words({ram}, app))"
-  match mode with
-  | .committedBoundary =>
-    "{ let commitment = circuit_digest(builder, RAM_DOMAIN, ram); " ++ call "&commitment" ++ " }"
-  | .boundary | .history => call "ram"
-
-private def boundary := String.intercalate "\n" [
+private def boundary :=
 r#"    fn circuit_boundary(
         &self,
         builder: &mut StepBuilder<Row>,
-        transition: JointTransition,
         ram: &[Affine],
         app: &[Affine],
-    ) -> [Affine; ROOT_WIDTH] {"#,
-  matchMode boundaryArm,
-  "}"]
+    ) -> [Affine; ROOT_WIDTH] {
+        let commitment = circuit_digest(builder, RAM_DOMAIN, ram);
+        circuit_digest(builder, COMMITTED_DOMAIN, &self.boundary_words(&commitment, app))
+    }"#
 
 private structure Code where
   text : String
@@ -120,13 +93,6 @@ private def routingGate : String :=
   let (u, v) := switchGuard (α := Code) ⟨"a.clone()"⟩ ⟨"b.clone()"⟩ ⟨"left"⟩
   let other := switchOther (α := Code) ⟨"a"⟩ ⟨"b"⟩ ⟨"left"⟩
   s!"builder.assert_mul({u.text}, {v.text}, Fq::ZERO);\nlet right = {other.text};"
-
-private def history : String :=
-  let parts := historyWords #["builder.input_state().into_iter()"] #["extra.iter().copied()"]
-    #["initial"] #["terminal"]
-  let start := parts[0]! ++ ".chain(" ++ parts[1]! ++ ").map(Affine::from)"
-  let all := (parts.extract 2 parts.size).foldl (fun s p => s ++ ".chain(" ++ p ++ ")") start
-  "let words = " ++ all ++ ".collect::<Vec<_>>();"
 
 private def ordered : String :=
   let parts := linkWords #["prior.iter()"] #["initial"] "[steps]" #["terminal"]
@@ -178,34 +144,12 @@ r#"        builder.assert_mul(first.clone(), before[i].clone() - initial[i].clon
     )
 }"#]
 
-private def circuit := String.intercalate "\n" [
+private def circuit :=
 r#"    pub(super) fn generated_circuit(
         &self,
-        transition: JointTransition,
-        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
-    ) -> Result<StepCircuit, JointMemoryError> {"#,
-r#"        self.build_joint(Circuit::Standard(transition), application)
-    }
-
-    pub(super) fn generated_ordered_circuit(
-        &self,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
-        self.build_joint(Circuit::Ordered, application)
-    }
-
-    fn build_joint(
-        &self,
-        circuit: Circuit,
-        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
-    ) -> Result<StepCircuit, JointMemoryError> {
-        let (transition, extra) = match circuit {
-            Circuit::Standard(transition) => (transition,"#,
-  matchMode (fun m => if m.txWords == 0 then "0" else "TX_WORDS"),
-r#"            ),
-            Circuit::Ordered => (JointTransition::CommittedBoundary, ORDERED_WORDS),
-        };
-        let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
+        let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + ORDERED_WORDS);
         let private = builder.private_inputs();
         let (private, extra) = private.split_at(self.private_inputs);
         let (bit_inputs, fields) = private.split_at(self.bit_inputs);
@@ -218,13 +162,7 @@ r#"            ),
         let initial_ram: Vec<_> = (0..self.ram_words)
             .map(|_| take_word(&mut builder, &mut bits).0)
             .collect();
-        let initial =
-            self.circuit_boundary(&mut builder, transition, &initial_ram, &app_input_state);
-        if matches!(circuit, Circuit::Standard(_)) && transition != JointTransition::History {
-            for (public, computed) in builder.input_state().into_iter().zip(&initial) {
-                builder.assert_eq(public, computed.clone());
-            }
-        }
+        let initial = self.circuit_boundary(&mut builder, &initial_ram, &app_input_state);
 
         let mut sources = Vec::with_capacity(self.wires());
         let mut targets = Vec::with_capacity(self.slots + self.ram_words);
@@ -268,31 +206,21 @@ r#"            ),
                 found: app_output.len(),
             });
         }
-        let terminal = self.circuit_boundary(&mut builder, transition, &final_ram, &app_output);"#,
-r#"        let output = match circuit {
-            Circuit::Standard(JointTransition::Boundary | JointTransition::CommittedBoundary) => terminal,
-            Circuit::Standard(JointTransition::History) => {"#,
-  history,
-r#"                circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
-            }
-            Circuit::Ordered => ordered_output(&mut builder, extra, initial, terminal),
-        };
+        let terminal = self.circuit_boundary(&mut builder, &final_ram, &app_output);
+        let output = ordered_output(&mut builder, extra, initial, terminal);
         builder.finish(&output).map_err(JointMemoryError::Build)
-    }"#]
+    }"#
 
 private def rust := String.intercalate "\n\n" [
   "// Generated by formal/scripts/joint_rust.lean from CreateHistory.JointProgram.",
-  "use super::{Affine, Fq, JointMemoryError, JointMemoryShape, JointTransition, MemoryPort, ROOT_WIDTH, Row, SLOT_FLAGS, StepBuilder, StepCircuit, Var, Vec, WORD_BITS, WORD_STRIDE, circuit_digest, waksman, word};",
-  String.intercalate "\n" (domains.map fun d =>
-    s!"pub(super) const {domainName d}: u64 = {d.tag};"),
-  s!"pub(super) const TX_WORDS: usize = {Mode.history.txWords};",
+  "use super::{Affine, Fq, JointMemoryError, JointMemoryShape, MemoryPort, ROOT_WIDTH, Row, SLOT_FLAGS, StepBuilder, StepCircuit, Var, Vec, WORD_BITS, WORD_STRIDE, circuit_digest, waksman, word};",
+  String.intercalate "\n" [
+    s!"pub(super) const ROM_DOMAIN: u64 = {Domain.rom.tag};",
+    s!"pub(super) const COMMITTED_DOMAIN: u64 = {Domain.committed.tag};",
+    s!"pub(super) const RAM_DOMAIN: u64 = {Domain.ram.tag};",
+    s!"pub(super) const LINK_DOMAIN: u64 = {Domain.link.tag};"],
   s!"const ORDERED_WORDS: usize = {orderedWords};",
   s!"const ROUTE_TERM_CAP: usize = {routeTermCap};",
-r#"#[derive(Clone, Copy)]
-enum Circuit {
-    Standard(JointTransition),
-    Ordered,
-}"#,
   "impl JointMemoryShape {", circuit, boundary, slot, "}", ordered,
 r#"fn take_bit(builder: &mut StepBuilder<Row>, bits: &mut impl Iterator<Item = Var>) -> Var {
     let bit = bits.next().expect("shape counts each bit input");

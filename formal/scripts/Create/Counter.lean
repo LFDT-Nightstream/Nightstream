@@ -1,4 +1,4 @@
-import scripts.Create.Joint
+import scripts.Create.JointOrdered
 
 open ProtogaLattice.Exec Circuit Memory
 open CreateHistory JointCircuit
@@ -26,43 +26,29 @@ private def counter (l : Layout) : Fragment :=
      .output (addr 4 + read 0) one],
    #[one - state 0, state 1 + read 3 + read 4]⟩
 
-private def compare (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) : IO Registration := do
-  let a ← IO.ofExcept (register l app rom)
-  let b ← IO.ofExcept (registerTemplate l app rom)
-  let cells (r : Registration) := r.cells.map fun m => m.map fun c => (c.row, c.col, c.value)
-  unless cells a == cells b && a.spans == b.spans && a.defines == b.defines &&
-      a.inputs == b.inputs do throw (IO.userError "specialized registration differs from reference")
-  return a
-
-def checkImage (mode : Transition) (rows cols cells extra : ℕ) : IO Unit := do
-  let l : Layout := ⟨mode, 2, 1, 1, 0, 0, 0⟩
-  let build (x y : ℕ) := compare l ⟨#[], #[]⟩ ⟨#[x,y], rfl⟩
-  let zero ← build 0 0
-  let one ← build 1 0
-  let maxWord ← build (2^32-1) (2^32-1)
-  let count (r : Registration) := r.cells.foldl (fun n m => n + m.size) 0
-  unless zero.defines.size == rows && zero.spans.size + 9 == cols && count zero == cells &&
-      one.defines == zero.defines && one.spans == zero.spans && count one == cells + 1 &&
+def checkImage : IO Unit := do
+  let l : Layout := ⟨.committedBoundary, 2, 1, 1, 0, 0, 0⟩
+  let build (x y : ℕ) := registerOrdered l ⟨#[], #[]⟩ ⟨#[x,y], rfl⟩
+  let zero ← IO.ofExcept (build 0 0)
+  let one ← IO.ofExcept (build 1 0)
+  let maxWord ← IO.ofExcept (build (2^32-1) (2^32-1))
+  let cells (r : Registration) := r.cells.foldl (fun n m => n + m.size) 0
+  unless zero.defines.size == 1675 && zero.spans.size + 9 == 1672 && cells zero == 35833 &&
+      one.defines == zero.defines && one.spans == zero.spans && cells one == cells zero + 1 &&
       maxWord.defines == zero.defines && maxWord.spans == zero.spans do
     throw (IO.userError "ROM specialization changed the wrong dimensions")
   for a in zero.cells, b in one.cells, j in [:4] do
     let positions (m : Array Cell) := m.map fun c => (c.row, c.col)
-    let added (c : Cell) := j == 0 && c.row == extra && c.col == 0
+    let added (c : Cell) := j == 0 && c.row == 591 && c.col == 0
     unless positions a == positions (b.filter fun c => !added c) &&
         (j != 0 || b.any (fun c => added c && c.value == 1)) do
       throw (IO.userError "incorrect sparse cell after changing a zero ROM word")
-  if let .ok _ := register l ⟨#[], #[]⟩ ⟨#[2^32, 0], rfl⟩ then
+  if let .ok _ := build (2^32) 0 then
     throw (IO.userError "accepted oversized ROM word")
 
-def registration (mode : Transition) (size : ℕ) : IO Registration := do
-  let l : Layout := ⟨mode, size, 2, 5, 2, 0, 0⟩
+def registration (size : ℕ) : IO Registration := do
+  let l : Layout := ⟨.committedBoundary, size, 2, 5, 2, 0, 0⟩
   let rom := Vector.ofFn fun i : Fin l.rom => if i.val == 0 then 1 else 0
-  compare l (counter l) rom
-
-def roots (name : String) : IO (Array (Array ℕ)) := do
-  let raw ← IO.FS.readFile s!"../vectors/{name}.json"
-  let xs : Array (Array ℕ) ← IO.ofExcept (Lean.Json.parse raw >>= Lean.fromJson?)
-  unless xs.size == 65 do throw (IO.userError s!"expected 65 {name} boundaries")
-  return xs
+  IO.ofExcept (registerOrdered l (counter l) rom)
 
 end Counter

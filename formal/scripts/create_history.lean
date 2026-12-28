@@ -1,5 +1,4 @@
 import ProtogaLattice.Spec.Nebula.Memory.Reference
-import tests.Exec.ExecChange
 import VCVio.Algorithms.Sha2
 import ProtogaLattice.Implementation.Export.Vectors.LaneFsVectors
 import ProtogaLattice.Proofs.Security.StateHash.Lane
@@ -13,18 +12,16 @@ import scripts.Create.JointOrdered
 import ProtogaLattice.Implementation.Nebula.Circuit.JointOrdered
 import scripts.Create.DirectProve
 
-open ProtogaLattice ProtogaLattice.Tests.ExecChange ProtogaLattice.Protocols.Memory
+open ProtogaLattice ProtogaLattice.Protocols.Memory
 open ProtogaLattice.Exec.Memory
+open ProtogaLattice.Exec.Memory.Joint.Endpoints (Root)
 open Lean (Json toJson)
 
 open CreateHistory
 
-def transactionId (wire : ByteArray) (digest : Array ℕ) : IO Id := do
+private def checkCapture (wire : ByteArray) (digest : Array ℕ) : IO Unit := do
   let bytes := (VCVio.Algorithms.Sha2.sha256 wire).data.map UInt8.toNat
   unless bytes == digest do throw (IO.userError "wrong create transaction digest")
-  return fun i =>
-    let start := 4 * i.val
-    natWord ((bytes.extract start (start + 4)).foldr (fun b n => b + 256 * n) 0)
 
 def applicationOutput (c : Capture) (rows : Rows) : IO (Array ℕ) := do
   let eval := fun (form : Form) => do
@@ -80,17 +77,13 @@ def replayMemory (c : Capture) (g : Geometry) : IO (Array (List ℕ) × Array �
     throw (IO.userError s!"reference memory disagrees with {c.name}")
   return (ops, Array.ofFn fun i : Fin g.ramSize => (m.memory (g.romSize + i.val)).value)
 
-private inductive Fixture where
-  | history (tx : Id)
-  | ordered
-
 private structure LaneTrace where
   description : Json
   start : Root
   states : Array Root
   deriving Inhabited
 
-private def laneTrace (fixture : Fixture) (c : Capture) (aux : ℕ) (rows : Rows) : IO LaneTrace := do
+private def laneTrace (c : Capture) (aux : ℕ) (rows : Rows) : IO LaneTrace := do
   let [r, mu, ts, slots, scan, 1, capacity] := c.geometry
     | throw (IO.userError "expected a single step per create")
   let (ops, ram) ← replayMemory c ⟨r, mu, ts, slots, scan, 1, capacity⟩
@@ -98,22 +91,17 @@ private def laneTrace (fixture : Fixture) (c : Capture) (aux : ℕ) (rows : Rows
   let start := c.values.extract c.app_in.1 c.app_in.2
   let boundary (image state : Array ℕ) : Array F :=
     let app := state.toList.map natWord
-    match fixture with
-    | .history _ => (Joint.root slots aux c.rom.toList image.toList app).toArray
-    | .ordered =>
-      let shape := [c.rom.size, image.size, slots, state.size, aux].map natWord
-      let program := Joint.digest JointProgram.Domain.rom.tag (c.rom.toList.map natWord)
-      let memory := Joint.digest JointProgram.Domain.ram.tag (image.toList.map natWord)
-      (Joint.digest JointProgram.Domain.committed.tag (shape ++ program ++ memory ++ app)).toArray
+    let shape := [c.rom.size, image.size, slots, state.size, aux].map natWord
+    let program := Joint.digest JointProgram.Domain.rom.tag (c.rom.toList.map natWord)
+    let memory := Joint.digest JointProgram.Domain.ram.tag (image.toList.map natWord)
+    (Joint.digest JointProgram.Domain.committed.tag (shape ++ program ++ memory ++ app)).toArray
   let initial := boundary c.ram start
   let terminal := boundary ram app
   let root (words : Array F) : Root := fun i => words[i.val]!
   let mut history := #[]
   let mut prior : Root := 0
   for _ in [:3] do
-    prior := match fixture with
-      | .history tx => advance prior ⟨tx, root initial, root terminal⟩
-      | .ordered => Joint.Ordered.link prior (root initial) 1 (root terminal)
+    prior := Joint.Ordered.link prior (root initial) 1 (root terminal)
     history := history.push prior
   let states := history.map fun h => (List.ofFn h).map Fin.val
   return ⟨Json.mkObj [("initial", toJson (initial.map Fin.val)), ("terminal", toJson (terminal.map Fin.val)),
@@ -145,23 +133,15 @@ private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings :
   let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
   IO.FS.writeBinFile path (Akita.encodeWords words)
 
-private def laneBlock (fixture : Fixture) (c : Capture) (rows : Rows) (start : Root) :
+private def laneBlock (c : Capture) (rows : Rows) (start : Root) :
     IO (State → State → IO Block) := do
   let app ← JointCircuit.application c rows
-  let (mode, tx) := match fixture with
-    | .history id => (JointProgram.Mode.history, (Array.ofFn id).map Fin.val)
-    | .ordered => (.committedBoundary, #[])
-  let plan := JointCircuit.captureFragment mode c app
-  let inputs ← JointCircuit.captureInputs plan.1 c app tx
-  let register := match fixture with
-    | .history _ => JointCircuit.register
-    | .ordered => JointCircuit.registerOrdered
-  let circuit ← IO.ofExcept (register plan.1 plan.2 ⟨c.rom, rfl⟩)
+  let plan := JointCircuit.captureFragment .committedBoundary c app
+  let inputs ← JointCircuit.captureInputs plan.1 c app #[]
+  let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
   return fun prior next => do
     let before := (words prior).toArray
-    let witness := match fixture with
-      | .history _ => inputs
-      | .ordered => inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
+    let witness := inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
     let z ← IO.ofExcept (circuit.execute before witness)
     unless z.extract 5 9 == (words next).toArray do throw (IO.userError s!"{c.name} incorrect joint output")
     return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩
@@ -222,16 +202,12 @@ private def traceLane (circuit : CircuitData) (blockAt : State → State → IO 
   throw (IO.userError "missing final assignment")
 
 def main (args : List String) : IO Unit := do
-  let (ordered, directory) ← match args with
-    | [dir] => pure (false, dir)
-    | ["--ordered", dir] => pure (true, dir)
-    | _ => throw (IO.userError "expected [--ordered] followed by the create fixture directory")
+  let [directory] := args | throw (IO.userError "expected the create fixture directory")
   let dir : System.FilePath := directory
   let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
   let input ← read "input.json"
-  let tx ← transactionId (← IO.FS.readBinFile (dir / "create.cbor"))
+  checkCapture (← IO.FS.readBinFile (dir / "create.cbor"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
-  let fixture := if ordered then Fixture.ordered else .history tx
   let captures ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
@@ -240,21 +216,20 @@ def main (args : List String) : IO Unit := do
   let constraints := #[wasm, wasm, interleaving]
   let widths ← (captures.zip constraints).mapM fun (c, rows) => applicationWidth c rows
   let traces ← ((captures.zip widths).zip constraints).mapM fun ((c, width), rows) =>
-    laneTrace fixture c width rows
+    laneTrace c width rows
   let histories ← three (← traces.mapM fun t => three t.states)
   IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
   let circuit := circuitData ()
   let mut results := #[]
   for c in captures, rows in constraints, i in List.finRange 3 do
-    let blockAt ← laneBlock fixture c rows traces[i.val]!.start
+    let blockAt ← laneBlock c rows traces[i.val]!.start
     let result ← traceLane circuit blockAt (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
     results := results.push result
-  if ordered then
-    let lanes ← three results
-    let direct := fun i : Fin 3 =>
-      let lane := lanes i
-      (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
-    IO.FS.writeBinFile (dir / "direct.bin") (← DirectProve.prove direct)
+  let lanes ← three results
+  let direct := fun i : Fin 3 =>
+    let lane := lanes i
+    (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
+  IO.FS.writeBinFile (dir / "direct.bin") (← DirectProve.prove direct)
   let final ← three (results.map LaneResult.toFinalLane)
   let (proof, session) ← Compress.compress final (fun i => histories i 2)
   let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof

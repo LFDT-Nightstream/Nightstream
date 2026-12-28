@@ -20,7 +20,7 @@ pub enum MemoryOperation {
 
 /// Witness and next RAM image calculated from a public trace.
 pub struct MemoryWitness {
-    /// Pass these values to `LaneIvc::step` for the circuit of this shape.
+    /// Append the two roots and six index bits specified by [`JointMemoryShape::circuit`] before stepping.
     pub private_inputs: Vec<Secret<Fq>>,
     /// The final RAM image. Use it with the next application state for the next step.
     pub ram: Vec<u32>,

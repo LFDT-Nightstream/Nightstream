@@ -20,13 +20,13 @@ TESTS = {
     "superneo": "benchmark_live_superneo_create",
 }
 PROOFS = {
-    "pgl": (83409, "9104381fe474b715e41ec84d41e9ae9c7a3ca433f52d6e230f32086e2b3f5c0b"),
+    "pgl": (77339, "6f74a0a04ddd09ed24610e07c9007688624654a14da1cef2f6dcd77b4b8032fd"),
     "superneo": (313339, "938304309bfc82d1f367603da8f47eda819f4fcfbab7387154aadd5f1da042db"),
 }
-AUTOMATIC_PROOF = (80548, "03c6ed134c8537da6c6620186937f55b67193958a1c8250e9fba1edad2fbfc09")
+AUTOMATIC_PROOF = (76232, "95f272147dd58da320befae749d9a791a91c52b92b3e823f6afb44bffdc104fa")
 PGL_TRANSACTIONS = {
-    "small": (83658, "eb673fc615bdb08de1c73199412f63a6d177c808e51adf1a4bdd7028c6ed0f92"),
-    "automatic": (80797, "104aa8f1de6303c93540928abd39d7d831145ad6bac47311d3f9916ff8083c55"),
+    "small": (77588, "3299ad0eb72bd9747f8f42853876774d216dedbd3e42353d94dc678e8c086709"),
+    "automatic": (76481, "f7ea1a6d22454ce4b529bff4c7668dc5eaaad376836ed042d6a4504aa68b8a24"),
 }
 COMMITMENT = "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]"
 
@@ -74,8 +74,8 @@ def read_run(log, side, count, engine=None, profile="small"):
             r"^PGL_JOINT_ARTIFACT pass=(\w+) profiles=\[Small, Small\] joint_bytes=([1-9]\d*) "
             r"prepared_key_bytes=(\d+) ledger_bytes=(\d+) transaction_sha256=([0-9a-f]{64})$",
             raw, re.M)
-        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=14" if automatic
-                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=12")
+        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=16" if automatic
+                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=14")
         if ([row[0] for row in artifacts] != names or len({row[1:] for row in artifacts}) != 1 or
                 checks not in raw.splitlines()):
             raise ValueError(f"{log}: joint transaction or its rejection controls changed")
@@ -140,6 +140,10 @@ def verify_export(binary, directory, count, result):
     submitted = (directory / "submitted-proof.cbor").read_bytes()
     if (len(submitted), hashlib.sha256(submitted).hexdigest()) != (result["ledger_proof_bytes"], result["sha256"]):
         raise ValueError("exported submitted proof differs from the measured proof")
+    if result["profile"] == "automatic":
+        direct = (PGL / "vectors/starstream/ordered_create/direct.bin").read_bytes()
+        if len(direct) != result["joint_bytes"] or direct not in submitted:
+            raise ValueError("Automatic create differs from the Lean DR-041 direct proof")
     log = directory / "public-verification.log"
     with log.open("w") as stream:
         subprocess.run([str(binary), "live_create::verify_exported_joint_create", "--exact", "--ignored", "--nocapture"],

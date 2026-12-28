@@ -8,11 +8,11 @@ use pgl_application::{
     MemoryPortActivation, MemoryPortKind, MemoryPortSpec, MemoryPreload, MemorySpec, R1csBuilder,
     plan_ordered_memory_slots,
 };
-use protogalattice::{ExecuteError, JointTransition};
+use protogalattice::{ExecuteError, JointMemoryShape, Secret};
 
 use super::super::{
-    JointBlock, MemoryOpening, RunClaim, Statement, Transaction, TransactionCircuits,
-    TransactionProof, TransactionProver, TransactionVerifier, operation,
+    JointBlock, RunClaim, Statement, Transaction, TransactionProof, TransactionProver,
+    TransactionVerifier, operation,
 };
 use super::*;
 use crate::TransactionReject;
@@ -167,10 +167,12 @@ fn execute_joint_circuit(
     steps: &[Step],
 ) -> Result<(), ExecuteError> {
     let relation = relation(program);
-    let block = JointBlock::new(&relation, JointTransition::CommittedBoundary).unwrap();
+    let block = JointBlock::new(&relation).unwrap();
     let start = run_start(program, initial).unwrap();
     let (mut ram, mut state) = (start.ram, start.initial);
-    for step in steps {
+    let initial = block.shape.committed_root(&ram, &state).unwrap();
+    let prior = [Fq::ZERO; 4];
+    for (index, step) in steps.iter().enumerate() {
         let operations: Vec<_> = step
             .ops
             .iter()
@@ -182,11 +184,23 @@ fn execute_joint_circuit(
             .map(|&column| step.values[column as usize])
             .collect();
         let root = block.shape.committed_root(&ram, &state).unwrap();
-        let witness = block
+        let mut witness = block
             .shape
             .public_witness(&ram, &state, &inputs, &operations)
             .unwrap();
-        block.application.execute(&root, &witness.private_inputs)?;
+        let index = u32::try_from(index).unwrap();
+        witness
+            .private_inputs
+            .extend(prior.into_iter().chain(initial).map(Secret::new));
+        witness
+            .private_inputs
+            .extend((0..6).map(|i| Secret::new(Fq::reduce(u64::from((index >> i) & 1)))));
+        let input = if index == 0 {
+            prior
+        } else {
+            JointMemoryShape::ordered_link(prior, initial, index, root)
+        };
+        block.application.execute(&input, &witness.private_inputs)?;
         ram = witness.ram;
         state =
             step.values[relation.app_out.start as usize..relation.app_out.end as usize].to_vec();
@@ -278,59 +292,38 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
         start: start.clone(),
         steps: steps.to_vec(),
     };
-    let mut altered = steps[0].clone();
-    altered.values[relation(&honest).app_aux.start as usize + WORD] += Fq::ONE;
+    let mut altered = steps.clone();
+    altered[0].values[relation(&honest).app_aux.start as usize + WORD] += Fq::ONE;
     let mut failed = prover.start();
     assert!(matches!(
-        failed.push(&Transaction::new(&[], &part(&start, &[altered]))),
+        failed.push(&Transaction::new(&[], &part(&start, &altered))),
         Err(LiveError::Ivc(_))
     ));
     assert!(failed.compress().is_err());
-    assert!(failed.checkpoint().is_err());
     assert!(
         failed
             .push(&Transaction::new(&[], &part(&start, &steps)))
             .is_err()
     );
 
-    let mut narrow = steps[0].clone();
-    narrow.values.pop();
+    let mut narrow = steps.clone();
+    narrow[0].values.pop();
     let mut session = prover.start();
     assert!(matches!(
-        session.push(&Transaction::new(&[], &part(&start, &[narrow]))),
+        session.push(&Transaction::new(&[], &part(&start, &narrow))),
         Err(LiveError::Input("a step has a different witness width"))
     ));
-    session
-        .push(&Transaction::new(&[], &part(&start, &steps[..1])))
-        .unwrap();
     let capacity = start.geometry.n * start.geometry.s_max;
-    let too_many = vec![steps[1].clone(); capacity];
+    let too_many = vec![steps[1].clone(); capacity + start.geometry.n];
     assert!(matches!(
         session.push(&Transaction::new(&[], &part(&start, &too_many))),
         Err(LiveError::Input("invalid joint run length"))
     ));
-    let checkpoint = session.checkpoint().unwrap();
-    let mut session = prover.resume(&checkpoint).unwrap();
-    let mut middle = start.clone();
-    middle.initial = canonical_state(&[1, 125]).unwrap();
-    middle.ram[1] = 125;
-    let mut stale = middle.clone();
-    stale.ram[1] ^= 1;
-    assert!(
-        session
-            .push(&Transaction::new(&[], &part(&stale, &steps[1..])))
-            .is_err()
-    );
     session
-        .push(&Transaction::new(&[], &part(&middle, &steps[1..])))
+        .push(&Transaction::new(&[], &part(&start, &steps)))
         .unwrap();
     let proof = session.compress().unwrap();
     assert_eq!(proof.runs[0].final_state, canonical_state(&last).unwrap());
-    let mut whole = prover.start();
-    whole
-        .push(&Transaction::new(&[], &part(&start, &steps)))
-        .unwrap();
-    assert_eq!(proof.joint, whole.compress().unwrap().joint);
     let verifier = TransactionVerifier::load(&fprime, &[], &relation(&honest)).unwrap();
     verifier
         .verify(&[Statement::new(&[], &start)], &proof)
@@ -354,8 +347,6 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
         verifier.verify(&[Statement::new(&[], &altered_start)], &proof),
         Err(LiveError::Input("program ROM differs from trusted circuit"))
     ));
-    let other = TransactionProver::load(&fprime, &[], &relation(&altered_rom)).unwrap();
-    assert!(other.resume(&checkpoint).is_err());
     let altered_verifier =
         TransactionVerifier::load(&fprime, &[], &relation(&altered_rom)).unwrap();
     assert!(rejects(&altered_verifier, &altered_start, &proof));
@@ -379,79 +370,29 @@ fn execution(rom: [u32; 4]) -> Execution {
 }
 
 #[test]
-#[ignore = "proves a two-step lane against the v1 lane package in release mode"]
-fn a_recomputed_checksum_cannot_make_an_altered_witness_verify() {
-    use sha2::{Digest, Sha256};
-
-    let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let template = relation(&program(ROM, RAM));
-    let prover = TransactionProver::load(&package, &[], &template).unwrap();
-    let execution = execution(ROM);
-    let mut run = prover.start();
-    run.push(&Transaction::new(&[], &execution)).unwrap();
-    let mut saved = run.checkpoint().unwrap();
-    let (body, checksum) = saved.split_last_chunk_mut::<32>().unwrap();
-    let terminal_words = execution.start.initial.len();
-    let ram_commitment_words = 4;
-    let witness_end = body.len() - (terminal_words + ram_commitment_words) * 8;
-    body[witness_end - 8] ^= 1;
-    checksum.copy_from_slice(&Sha256::digest(&*body));
-
-    let resumed = prover.resume(&saved).unwrap();
-    let proof = resumed.compress().unwrap();
-    assert!(matches!(
-        prover
-            .verifier()
-            .verify(&[Statement::new(&[], &execution.start)], &proof),
-        Err(LiveError::Transaction(TransactionReject::Proof(_)))
-    ));
-}
-
-#[test]
 #[ignore = "proves four lanes across different CPU budgets in release mode"]
-fn four_lanes_resume_in_smaller_batches_without_changing_the_proof() {
+fn four_lanes_keep_the_same_proof_across_worker_budgets() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let template = relation(&program(ROM, RAM));
     let mut prover = TransactionProver::load(&package, &[&template], &template).unwrap();
     let whole = execution(ROM);
     let starts = [0, 1, 2].map(|id| (id, whole.start.clone()));
-    let first = || Execution {
-        start: whole.start.clone(),
-        steps: whole.steps[..1].to_vec(),
+    let wasm = [0, 1, 2].map(|id| (id, execution(ROM)));
+    let tx = Transaction::new(&wasm, &whole);
+    let prove = |prover: &TransactionProver| {
+        let mut run = prover.start();
+        run.push(&tx).unwrap();
+        run.push(&tx).unwrap();
+        run.compress().unwrap()
     };
-    let last = || {
-        let mut start = whole.start.clone();
-        start.initial = canonical_state(&[1, 125]).unwrap();
-        start.ram[1] = 125;
-        Execution {
-            start,
-            steps: whole.steps[1..].to_vec(),
-        }
-    };
-    let mut run = prover.start();
-    run.push(&Transaction::new(
-        &[0, 1, 2].map(|id| (id, first())),
-        &first(),
-    ))
-    .unwrap();
-    let checkpoint = run.checkpoint().unwrap();
-    let wasm = [0, 1, 2].map(|id| (id, last()));
-    let interleaving = last();
-    let next = Transaction::new(&wasm, &interleaving);
-    run.push(&next).unwrap();
-    let proof = run.compress().unwrap();
-    drop(run);
-    assert_eq!(proof.runs.len(), 4);
+    let proof = prove(&prover);
+    assert_eq!(proof.runs.len(), 8);
     prover.cpus_by_thread_count.truncate(2);
-    let mut resumed = prover.resume(&checkpoint).unwrap();
-    resumed.push(&next).unwrap();
-    let restored = resumed.compress().unwrap();
-    assert_eq!(restored.joint, proof.joint);
-    assert_eq!(restored.runs, proof.runs);
-    prover
-        .verifier()
-        .verify(&[Statement::new(&starts, &whole.start)], &restored)
-        .unwrap();
+    let repeated = prove(&prover);
+    assert_eq!(proof.joint, repeated.joint);
+    assert_eq!(proof.runs, repeated.runs);
+    let statements = [(); 2].map(|_| Statement::new(&starts, &whole.start));
+    prover.verifier().verify(&statements, &proof).unwrap();
 }
 
 #[test]
@@ -578,13 +519,7 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
     for run in 0..3 {
         let edits: [fn(&mut RunClaim); 3] = [
             |claim| claim.final_state[1] += Fq::ONE,
-            |claim| {
-                if let MemoryOpening::Commitment(d) = &mut claim.memory {
-                    d[1] += Fq::ONE;
-                } else {
-                    panic!()
-                }
-            },
+            |claim| claim.memory[1] += Fq::ONE,
             |claim| claim.steps += 2,
         ];
         for (field, edit) in ["final state", "final RAM", "steps"].iter().zip(edits) {
@@ -603,7 +538,7 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
 
 #[test]
 #[ignore = "proves one run both ways against the v1 lane package; run in release mode"]
-fn public_and_committed_memory_openings_do_not_replace_each_other() {
+fn exported_and_native_executions_produce_identical_proofs() {
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let relation = relation(&program(ROM, RAM));
     let Execution { start, steps } = execution(ROM);
@@ -624,33 +559,25 @@ fn public_and_committed_memory_openings_do_not_replace_each_other() {
             .ops
             .push(step.ops.iter().map(|&op| op_slot(op).unwrap()).collect());
     }
-    let public = TransactionCircuits::load_public(&fprime, &[], &relation)
-        .unwrap()
-        .into_prover()
-        .unwrap();
-    let mut opened = public.start();
+    let mut opened = prover.start();
     opened.push(&Transaction::public(&[], &export)).unwrap();
     let exported = opened.compress().unwrap();
     assert_eq!(exported.runs[0].final_state, last);
     assert_eq!(native_proof.runs[0].final_state, last);
-    assert!(public.resume(&native.checkpoint().unwrap()).is_err());
+    assert_eq!(native_proof.joint, exported.joint);
+    assert_eq!(native_proof.runs, exported.runs);
     let verify = |proof: &TransactionProof| {
         prover
             .verifier()
             .verify(&[Statement::new(&[], &start)], proof)
     };
     verify(&native_proof).unwrap();
-    assert!(verify(&exported).is_err());
-    let disguised = TransactionProof {
-        joint: exported.joint,
-        ..native_proof
-    };
-    assert!(verify(&disguised).is_err());
+    verify(&exported).unwrap();
 }
 
 #[test]
 #[ignore = "proves direct and folded DR-041 executions against the v1 package in release mode"]
-fn ordered_loaders_bind_fresh_starts_and_reject_legacy_proofs() {
+fn load_binds_fresh_starts_order_and_step_counts() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let mut template = relation(&program(ROM, RAM));
     template.geometry.n = 1;
@@ -669,27 +596,14 @@ fn ordered_loaders_bind_fresh_starts_and_reject_legacy_proofs() {
     let tx = Transaction::new(&first, &first_il);
     let starts = [(4, first[0].1.start.clone())];
     let statement = || Statement::new(&starts, &first_il.start);
-    let ordered = TransactionProver::load_ordered(&package, &[&template], &template).unwrap();
-    let verifier = TransactionVerifier::load_ordered(&package, &[&template], &template).unwrap();
-    let legacy = TransactionProver::load(&package, &[&template], &template).unwrap();
-    let mut old = legacy.start();
-    old.push(&tx).unwrap();
-    let original = old.compress().unwrap();
-    legacy.verifier().verify(&[statement()], &original).unwrap();
-    let checkpoint = old.checkpoint().unwrap();
-    assert!(ordered.resume(&checkpoint).is_err());
-    assert!(verifier.verify(&[statement()], &original).is_err());
-
-    let mut run = ordered.start();
+    let prover = TransactionProver::load(&package, &[&template], &template).unwrap();
+    let verifier = TransactionVerifier::load(&package, &[&template], &template).unwrap();
+    let mut run = prover.start();
     assert!(run.compress().is_err());
     run.push(&tx).unwrap();
     let direct = run.compress().unwrap();
     assert_eq!(direct.joint[3], 17);
-    assert_eq!(direct.runs, original.runs);
-    assert_ne!(direct.joint, original.joint);
     verifier.verify(&[statement()], &direct).unwrap();
-    assert!(legacy.verifier().verify(&[statement()], &direct).is_err());
-    assert!(run.checkpoint().is_err());
 
     let second = [(4, capture(0, 2))];
     let second_il = capture(0, 1);
@@ -716,9 +630,6 @@ fn ordered_loaders_bind_fresh_starts_and_reject_legacy_proofs() {
     changed.runs[0].final_state[0] += Fq::ONE;
     assert!(verifier.verify(&[statement(), next()], &changed).is_err());
     let mut changed = proof;
-    let MemoryOpening::Commitment(root) = &mut changed.runs[1].memory else {
-        panic!()
-    };
-    root[1] += Fq::ONE;
+    changed.runs[1].memory[1] += Fq::ONE;
     assert!(verifier.verify(&[statement(), next()], &changed).is_err());
 }

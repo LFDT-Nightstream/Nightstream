@@ -1,10 +1,9 @@
-"""Check the live Starstream create against the benchmark and Rust's public transcript."""
+"""Replay the archived DR-038 create against its pinned Rust transcript."""
 import argparse
 import hashlib
 import io
 import json
 from pathlib import Path
-import runpy
 import struct
 import subprocess
 import tempfile
@@ -15,6 +14,8 @@ import lane_package_check as package
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "vectors/starstream"
+TRANSACTION = (80797, "104aa8f1de6303c93540928abd39d7d831145ad6bac47311d3f9916ff8083c55")
+SUBMITTED_PROOF = (80548, "03c6ed134c8537da6c6620186937f55b67193958a1c8250e9fba1edad2fbfc09")
 RUST_TRANSCRIPT = "b7af5d7282d13769a80e2146d2b81bcd2a19ad0f1250783b22e732ea11765c22"
 
 
@@ -46,15 +47,14 @@ def decode(data, *, arrays=None):
 
 
 def joint_proof():
-    benchmark = runpy.run_path(str(ROOT / "crates/pgl-starstream/live/compare.py"))
     tx = (FIXTURE / "create.bin").read_bytes()
-    if (len(tx), hashlib.sha256(tx).hexdigest()) != benchmark["PGL_TRANSACTIONS"]["automatic"]:
+    if (len(tx), hashlib.sha256(tx).hexdigest()) != TRANSACTION:
         raise ValueError("expected the pinned automatic benchmark transaction")
     *fields, proof = decode(tx)
     capture = (FIXTURE / "create_history/create.cbor").read_bytes()
     if decode(capture) != [*fields, b""]:
         raise ValueError("history capture differs from the proofless benchmark transaction")
-    if (len(proof), hashlib.sha256(proof).hexdigest()) != benchmark["AUTOMATIC_PROOF"]:
+    if (len(proof), hashlib.sha256(proof).hexdigest()) != SUBMITTED_PROOF:
         raise ValueError("submitted proof differs from the benchmark")
     contract, script, _, _, lanes = decode(proof)
     headers, methods, runs, joint, _, (widths, rows, steps) = lanes

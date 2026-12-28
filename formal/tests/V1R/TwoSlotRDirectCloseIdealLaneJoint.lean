@@ -19,9 +19,8 @@ number give on the lift alone, in one experiment.
 * `RDirectCloseIdealLaneExtractsFor`, `rDirectCloseIdealLaneExtracts_of`,
   `V1RDirectCloseIdealLaneExtracts`: **a prover that is accepted with probability 1 over the
   permutation has a lift on which the extractor succeeds with probability above `1 − 2^−53`.**
-  It is conditional: no prover accepted with probability 1 over the permutation is exhibited.
-  `Restorer.exists_prover_of_computes` builds one from a value that counted queries compute
-  and a family of provers indexed by it, and the family is not built.
+  It is conditional on such a prover. `V1RDirectCloseIdealLaneWitness` in
+  `tests/V1R/TwoSlotRDirectCloseIdealLaneWitness.lean` exhibits one.
 
 It is knowledge soundness or a collision of the fixed sponges: the extractor succeeds when it
 returns either, and no theorem bounds the second.
@@ -129,8 +128,10 @@ with `P` with probability 1. Then on the lift of the prover padded to `n` restor
 extractor returns a run on the schedule or a collision of a fixed sponge, on an output with
 `P`, with probability at least `1 − (n / 2^119 + rCoinError)`, which is above `1 − 2^−53`.
 
-The hypothesis is on one prover in the experiment over the permutation. No theorem here
-exhibits such a prover: `IdealLaneHonestCertified` has one prover for each permutation. -/
+The hypothesis is on one prover in the experiment over the permutation.
+`IdealLaneHonestCertified` has one prover for each permutation, and
+`RDirectCloseIdealLaneWitnessFor` in `tests/V1R/TwoSlotRDirectCloseIdealLaneWitness.lean` has
+one prover for the experiment. -/
 def RDirectCloseIdealLaneExtractsFor {children : ℕ} {hK : children + 1 < 2 ^ 32}
     {params : List ℕ} {seed : List UInt8} {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)}
     {B : Block Q 4} {T : V1Tags} {Ms : CircuitKind → SideGadget}
@@ -193,7 +194,7 @@ extractor succeeds with probability above `1 − 2^−53`, with 9 children**, at
 words and tags and the ideal step circuits: `RDirectCloseIdealLaneExtractsFor` at the ideal
 layouts. The extractor's success is a run on the schedule or a collision of a fixed sponge.
 The statement is conditional on a prover that is accepted with probability 1 over the
-permutation, and none is exhibited. -/
+permutation. `V1RDirectCloseIdealLaneWitness` exhibits one. -/
 def V1RDirectCloseIdealLaneExtracts : Prop :=
   AtDeployed V1RDirectCloseIdealLaneExtractsAt
 

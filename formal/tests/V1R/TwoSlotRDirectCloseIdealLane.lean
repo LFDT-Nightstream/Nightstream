@@ -32,9 +32,10 @@ uniform permutation.
 * `V1RDirectCloseIdealLaneHonest`, `V1RDirectCloseIdealLaneHonestTen`: the bound and the honest
   provers at one instance.
 
-The step circuits are the ideal ones. The honest prover is one prover for each permutation,
-with that permutation's hashes as data, and it asks no query. One prover that computes those
-hashes by queries, and so is accepted over the uniform permutation, is not built here.
+The step circuits are the ideal ones. The honest prover here is one prover for each
+permutation, with that permutation's hashes as data, and it asks no query. One prover that
+computes those hashes by queries, and so is accepted over the uniform permutation, is
+`V1RDirectCloseIdealLaneWitness` in `tests/V1R/TwoSlotRDirectCloseIdealLaneWitness.lean`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane
@@ -706,6 +707,85 @@ def IdealLaneHonestCertified
               (66 ≤ ωs.length → p.close.acc .light ≠ none) ∧
               (4290 < ωs.length → p.close.acc .refresh ≠ none)) = 1
 
+/-- **What the honest claim of a run has on a permutation `σ`, at the ideal side gadgets**: a
+final proof, acceptance by the clear final verifier on `σ`, the fit to the shape on `σ`
+(`AccClaimFitsOn`), certificates `rDirectExportsAt` within the bound that the compiled verifier
+accepts on `σ` and whose statements open the export digests, an accumulator of the light kind
+when the run has at least 66 steps and one of the refresh kind when it has more than 4,290. -/
+theorem rDirectIdeal_honest_claim
+    (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children) {rows fin : ℕ}
+    (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T)
+      (rIdealSides children params seed circuits B T .refresh)).length = rows)
+    (hend : rEnd (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T)
+      (rIdealSides children params seed circuits B T .refresh) = fin)
+    (rest : RRestFits rows fin) (spans : List Span)
+    (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
+    (lat : ∀ kind, (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).Layout kind)
+    (z0 : (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.State)
+    (ω : (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
+    (ωs : List (rSteps children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).shape.Witness)
+    (valid : (rScheme children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words).ScheduledRun base z0 (ω :: ωs))
+    (short : (ω :: ωs).length < Q) (s : AccShape) (hosted : 1 ≤ s.hosted)
+    (early : s.hosted = 1 → (ω :: ωs).length ≤ 4290) (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind)
+    (σ : Perm (RoK.Block (ZMod Q) 12 4)) :
+    let R := rScheme children hK params seed circuits B T
+      (rIdealSides children params seed circuits B T)
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words
+    let claim : R.DirectCloseClaim (rSpot params) := ⟨(ω :: ωs).length, z0,
+      (ω :: ωs).foldl R.scheme.step z0, rProveDirectIdealAt children hK params seed circuits B T
+        (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words params σ lat z0 (ω :: ωs)⟩
+    let E := rDirectExportsAt children hK params seed circuits B T
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words σ lat z0 (ω :: ωs)
+    ∃ p, claim.proof = some p ∧ R.DirectCloseAccepts (rSpot params) σ claim ∧
+      AccClaimFitsOn (rFolds children hK params seed circuits B)
+        (rIdealSides children params seed circuits B T)
+        (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
+        (rSystems children hK params seed circuits B T
+          (rIdealSides children params seed circuits B T)
+          (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words)
+        Nat.one_pos 64 s.hosted σ claim ∧
+      (∀ kind, (E kind).length ≤ bound kind) ∧ (∀ kind, ∀ C ∈ E kind, R.Verified σ kind C) ∧
+      (∀ kind, chainDigest (R.expHash kind) ((E kind).map R.stmt) =
+        p.running.2.exp.get kind) ∧
+      (66 ≤ (ω :: ωs).length → p.close.acc .light ≠ none) ∧
+      (4290 < (ω :: ωs).length → p.close.acc .refresh ≠ none) := by
+  intro R claim E
+  have ideal := (rDirectIdealComplete_at children hK params seed circuits B T words params
+    fitsK hrows hend rest spans fits σ lat z0 (ω :: ωs) valid short bound hbound).1
+  obtain ⟨p, proof, pending, rooted, absent, -, -, light, refresh⟩ :=
+    rScheme_directAccWith children hK params seed circuits B T _
+      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words params fitsK σ lat _ _
+      (fun kind C inp out binds within kindOf _ exported =>
+        rIdealStep_complete_with children hK params seed circuits B T hrows hend rest spans
+          words fits kind C inp out binds within kindOf (fun _ => trivial) exported)
+      (rBaseCert_verified children hK params seed circuits B T _
+        (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words σ)
+      z0 ω ωs valid short
+  rw [← rProveDirectIdealAt] at proof
+  have held : claim.proof = some p := proof
+  obtain ⟨accepts, certs⟩ := (R.directCloseIdealAccepts_iff σ bound _ claim).mp ideal
+  obtain ⟨within, verified, opens⟩ := certs p held
+  have only : ∀ kind, ¬kindIndex kind < s.hosted → p.close.acc kind = none := fun kind far => by
+    cases kind
+    · exact absurd hosted far
+    · exact absent (early (le_antisymm (Nat.not_lt.mp far) hosted))
+  exact ⟨p, held, accepts, fun p' eq => by
+    obtain rfl : p = p' := Option.some.inj (held.symm.trans eq)
+    exact ⟨pending, only, rooted⟩, within, verified, opens, light, refresh⟩
+
 /-- **The honest prover of a run past its first refresh is accepted by the ideal lane's game
 on every permutation, at the ideal side gadgets**: at any number of children whose honest
 bound fits its digits, on the span layouts after the ideal refresh circuit's `rows` rows and
@@ -744,37 +824,12 @@ theorem rAccSetupIdeal_honest_ideal
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words lat z0 (ω :: ωs) s bound := by
   unfold IdealLaneHonestCertified
   intro R S σ
-  have ideal := (rDirectIdealComplete_at children hK params seed circuits B T words params
-    fitsK hrows hend rest spans fits σ lat z0 (ω :: ωs) valid short bound hbound).1
-  obtain ⟨p, proof, pending, rooted, absent, -, -, light, refresh⟩ :=
-    rScheme_directAccWith children hK params seed circuits B T _
-      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words params fitsK σ lat _ _
-      (fun kind C inp out binds within kindOf _ exported =>
-        rIdealStep_complete_with children hK params seed circuits B T hrows hend rest spans
-          words fits kind C inp out binds within kindOf (fun _ => trivial) exported)
-      (rBaseCert_verified children hK params seed circuits B T _
-        (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words σ)
-      z0 ω ωs valid short
-  rw [← rProveDirectIdealAt] at proof
+  obtain ⟨p, held, accepts, fitsClaim, within, verified, opens, light, refresh⟩ :=
+    rDirectIdeal_honest_claim children hK params seed circuits B T words fitsK hrows hend rest
+      spans fits lat z0 ω ωs valid short s hosted early bound hbound σ
   let claim : R.DirectCloseClaim (rSpot params) := ⟨(ω :: ωs).length, z0,
     (ω :: ωs).foldl R.scheme.step z0, rProveDirectIdealAt children hK params seed circuits B T
       (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words params σ lat z0 (ω :: ωs)⟩
-  have held : claim.proof = some p := proof
-  obtain ⟨accepts, certs⟩ := (R.directCloseIdealAccepts_iff σ bound _ claim).mp ideal
-  obtain ⟨within, verified, opens⟩ := certs p held
-  have only : ∀ kind, ¬kindIndex kind < s.hosted → p.close.acc kind = none := fun kind far => by
-    cases kind
-    · exact absurd hosted far
-    · exact absent (early (le_antisymm (Nat.not_lt.mp far) hosted))
-  have fitsClaim : AccClaimFitsOn (rFolds children hK params seed circuits B)
-      (rIdealSides children params seed circuits B T)
-      (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words (rVerifierStep T)
-      (rSystems children hK params seed circuits B T
-        (rIdealSides children params seed circuits B T)
-        (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words)
-      Nat.one_pos 64 s.hosted σ claim := fun p' eq => by
-    obtain rfl : p = p' := Option.some.inj (held.symm.trans eq)
-    exact ⟨pending, only, rooted⟩
   obtain ⟨prover, rounds, asks, sure⟩ := rAccSetupIdeal_honest_prover children hK params seed
     circuits B T (rIdealSides children params seed circuits B T)
     (rSpanLays 126071 (1 + 4 + 4 + fin) spans) words s σ claim held accepts fitsClaim bound
@@ -857,8 +912,8 @@ folds:
 So the game is not degenerate at any permutation, and the event of the bound without
 `NoValidRun` has probability 1 at each `σ` for a prover within the bound's hypotheses. The
 honest prover is one for each `σ` and holds that permutation's hashes as data. It is not one
-prover for the uniform experiment: that prover would compute the hashes by queries, and it is
-not built here. -/
+prover for the uniform experiment: that prover computes the hashes by queries, and it is
+`V1RDirectCloseIdealLaneWitness` in `tests/V1R/TwoSlotRDirectCloseIdealLaneWitness.lean`. -/
 def V1RDirectCloseIdealLaneHonest : Prop :=
   AtDeployed V1RDirectCloseIdealLaneHonestAt
 
@@ -920,6 +975,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLane
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneTenAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneTen
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rDirectIdeal_honest_claim
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rAccSetupIdeal_honest_ideal
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneHonestAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneHonest

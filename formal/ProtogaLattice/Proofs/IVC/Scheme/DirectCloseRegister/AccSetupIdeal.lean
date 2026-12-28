@@ -18,8 +18,10 @@ verifier of its game checks each opened path's hashes on the permutation in the 
   the clear final verifier accepts on `O`, the game accepts at every challenge, on a transcript
   whose paths hash on `O` and that has the relaxed final predicate on `O`. The honest cells are
   built with `O`, and the batch that they clear does not depend on `O`. It is not completeness
-  over a sampled permutation: the cells are a function of `O`, and no one prover that computes
-  them by counted queries is built.
+  over a sampled permutation: the cells are a function of `O`, and one prover that computes
+  them by counted queries is not built in this file. The accepted transcript's paths hash on
+  every function on which the honest paths on `O` open (`AccOpensOn`), which is what such a
+  prover needs.
 * `accSetup_gives_ideal`: **the deployed register at Poseidon2.** A table that clears the
   deployed batch has the ideal lane's conclusions and the clear check on Poseidon2. The
   converse, from a table of the ideal lane whose paths hash on Poseidon2 to a table of the
@@ -107,7 +109,7 @@ built with `O` passes the clear check on `O'`.
 The setup and its game are the same for every `O`. The prover's cells depend on `O`: its paths
 are the honest paths in the tree on `O`. So this is not completeness over a sampled
 permutation, which would be one prover that computes those cells by counted queries and is
-accepted on every permutation. No such prover is built. -/
+accepted on every permutation. That prover is not built in this file. -/
 theorem accSetupIdeal_complete [DecidableEq (Fq4 Q r)] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes (mode := .ideal) G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase
       base index)

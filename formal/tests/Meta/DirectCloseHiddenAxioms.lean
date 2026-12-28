@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSided
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenLane
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointTable
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -29,3 +30,10 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRows_sound
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRows_length
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRows_blind
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointTable_outside
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointCell_inside
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointTable_cell
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellK_alpha
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellK_tau
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accTable_apart
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accTable_point

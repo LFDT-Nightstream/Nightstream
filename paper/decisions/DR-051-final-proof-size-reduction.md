@@ -367,11 +367,11 @@ Section 11 left acceptance conditional on a table that clears the register. This
 | Step slots, 65 a kind | `2^21` | `131 · 2^21` | after |
 | First table: messages and coefficients, then roots, `µ` and `x` | `131 · 2^21` | `131 · 2^21 + a · (2^24 + 128)` | before |
 | Trees of the points, eight of `2^14` nodes of 4 cells | `148 · 2^21` | `148 · 2^21 + 2^19` | after |
-| Cubes of values of `ℤ_q`, one cell a row with a seventh power of each slot, and one a lane row | `148 · 2^21 + 2^19` | that plus `65 · (s_light + s_refresh) + 867,294` | after |
-| Light kind's cubes over `K`, 4 cells a row with a seventh power | after those | plus `4 · s_light` | after |
-| Refresh kind's cubes over `K` | after those | plus `4 · s_refresh` | after |
+| Cubes of values of `ℤ_q`, one cell a row with a seventh power of each slot, and one a lane row | `148 · 2^21 + 2^19` | that plus 65 · (*s_light* + *s_refresh*) + 867,294 | after |
+| Light kind's cubes over `K`, 4 cells a row with a seventh power | after those | plus 4 · *s_light* | after |
+| Refresh kind's cubes over `K` | after those | plus 4 · *s_refresh* | after |
 
-`s_light` and `s_refresh` are the numbers of rows with a seventh power of the two circuits. The ranges are pairwise apart and inside the table for a block with at most 1,768,017 rows whose seventh form is written with 9 children and 1,749,425 with 10 (Lean, `rHiddenCells_both`, `rHiddenCells_both_ten`). With the light kind's accumulator alone the count allows 1,847,672 and 1,830,158 (`rHiddenCells_one`, `rHiddenCells_one_ten`), but the table that is built writes both kinds' cubes at every shape, so the theorems below use the bounds for both. The measured joint block has 1,739,022 rows (`hidden_measured_rows`). The bounds are upper bounds: every row of a circuit counts as a row with a seventh power, and the true number is not measured.
+*s_light* and *s_refresh* are the numbers of rows with a seventh power of the two circuits. The ranges are pairwise apart and inside the table for a block with at most 1,768,017 rows whose seventh form is written with 9 children and 1,749,425 with 10 (Lean, `rHiddenCells_both`, `rHiddenCells_both_ten`). With the light kind's accumulator alone the count allows 1,847,672 and 1,830,158 (`rHiddenCells_one`, `rHiddenCells_one_ten`), but the table that is built writes both kinds' cubes at every shape, so the theorems below use the bounds for both. The measured joint block has 1,739,022 rows (`hidden_measured_rows`). The bounds are upper bounds: every row of a circuit counts as a row with a seventh power, and the true number is not measured.
 
 **The lane starts 408 cells later than the lane of `accSetup`.** Its own columns start at cell 58,176 where those of `accSetup` start at 57,768, with the same width (Lean, `hiddenWidth_eq`). The honest lane witness of `accSetup` is at the old cells, so it is not reused: the lane's witness is generated again at the new cells (Lean, `hidden_clears`).
 

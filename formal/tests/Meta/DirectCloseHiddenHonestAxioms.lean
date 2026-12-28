@@ -42,8 +42,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTable_below
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_written
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.evaluation_of_claim
-#audit_axioms
-  ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.game_complete_coins
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.game_complete_coins
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTable_fixed
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_honest_at_on
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_complete_on

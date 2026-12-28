@@ -231,6 +231,13 @@ theorem columns_new (t : Fin extra) (o : Option (Fin eqs)) (i : ℕ) :
     unfold weights
     simp only [Fin.append_right]
 
+theorem run_old (j : Fin B.members) :
+    (P.extended d).run (Fin.castAdd extra j) = Fin.castAdd extra (B.run j) :=
+  Fin.append_left (fun j => Fin.castAdd extra (B.run j)) (Fin.natAdd k) j
+
+theorem run_new (t : Fin extra) : (P.extended d).run (Fin.natAdd B.members t) = Fin.natAdd k t :=
+  Fin.append_right (fun j => Fin.castAdd extra (B.run j)) (Fin.natAdd k) t
+
 theorem lane_old (j : Fin B.members) :
     (P.extended d).lane (Fin.castAdd extra j) = rename P.old (B.lane j) :=
   Fin.append_left (fun j => rename P.old (B.lane j)) P.lane j

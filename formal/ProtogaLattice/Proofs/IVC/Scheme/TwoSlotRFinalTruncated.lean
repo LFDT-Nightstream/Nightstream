@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalClear
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalAligned
 import ProtogaLattice.Proofs.Compression.Commit.PublicGameReads
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaimEnds
 
 /-!
 # Variant R: the direct close with truncated tables as their own commitments
@@ -19,6 +20,9 @@ the clear check on their tables, this file proves that the argument is complete,
 it accepts only what the tables read off the commitments explain
 (`CommitProtocol.Reads`), with no slack in the openings.
 
+* `DirectCloseCoin.ArgEnd.Sized`, `DirectCloseCoin.publicArgument_ends`,
+  `DirectCloseCoin.argumentTest_congr`: **the last test reads the first `2^wVars` cells of
+  the table**, at every public result of the argument.
 * `DirectCloseCoin.Truncation`: **the truncated tables.**
 * `Truncation.commit₁`, `Truncation.commit₂`, `Truncation.argue`, `Truncation.tables`: the
   commitments, the opening argument, and the tables read off the commitments.
@@ -53,13 +57,34 @@ namespace DirectCloseCoin
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
   (S : R.DirectCloseCoin Ds Shown O E) (sized : Shown → Prop)
 
+/-- The point of the main sum-check in a public result has `wVars` coordinates. -/
+def ArgEnd.Sized (o : S.ArgEnd) : Prop :=
+  ∀ p, o = some p → p.2.2.2.2.1.length = S.wVars
+
+omit [DecidableEq K] in
+/-- Every public result of the argument has a point of `wVars` coordinates. -/
+theorem publicArgument_ends (V : R.CompactView Ds Shown E) (claimed : CircuitKind → K)
+    (point : Fin ℓz → E) (batch : E) :
+    (S.publicArgument V claimed point batch).Ends (ArgEnd.Sized S) :=
+  fun _ => publicSharedGame_ends _ _ _ _ _ _ _ _ _ _ _ _ _
+
+omit [DecidableEq K] in
+/-- **The last test reads the first `2^wVars` cells of the opened table**, at a public
+result of the argument. -/
+theorem argumentTest_congr (V : R.CompactView Ds Shown E) (ts ts' : S.First × S.Main)
+    (o : S.ArgEnd) (sized : ArgEnd.Sized S o)
+    (same : ∀ x < 2 ^ S.wVars, S.table ts.1 ts.2 x = S.table ts'.1 ts'.2 x) :
+    S.argumentTest V ts o = S.argumentTest V ts' o :=
+  sharedTest_congr S.wVars (S.forms V) o sized same
+
 /-- **Truncated tables.** `T₁` and `T₂` are the truncated first and main tables, each with
 the table it stands for (`lift₁`, `lift₂`) and a cut of a table to its truncated one
 (`cut₁`, `cut₂`), which returns nothing for a table with no truncated one. The cut of the
 table of a truncated table is that truncated table. A first table whose clear part is
 within its bound has a cut with the same clear part (`seen`); so does a main table, beside
-a first table that has a cut (`shown`); and the argument's last test reads two tables only
-through their cuts (`test`). -/
+a first table that has a cut (`shown`); and the table that the argument opens has, in its
+first `2^wVars` cells, the cells of the table of the cuts (`table`). The argument's last test
+reads no other cell (`argumentTest_congr`). -/
 structure Truncation (T₁ T₂ : Type) where
   lift₁ : T₁ → S.First
   lift₂ : T₂ → S.Main
@@ -71,8 +96,8 @@ structure Truncation (T₁ T₂ : Type) where
     ∃ t, cut₁ f = some t ∧ (S.opening (lift₁ t)).seen = (S.opening f).seen
   shown : ∀ f t m, cut₁ f = some t → sized (S.shown f m) →
     ∃ u, cut₂ m = some u ∧ S.shown (lift₁ t) (lift₂ u) = S.shown f m
-  test : ∀ f t m u V p, cut₁ f = some t → cut₂ m = some u →
-    S.argumentTest V (lift₁ t, lift₂ u) p = S.argumentTest V (f, m) p
+  table : ∀ f t m u, cut₁ f = some t → cut₂ m = some u →
+    ∀ x < 2 ^ S.wVars, S.table (lift₁ t) (lift₂ u) x = S.table f m x
 
 namespace Truncation
 
@@ -165,7 +190,8 @@ theorem fine_argueComplete (key : Key) :
   obtain ⟨x₂, sized₂⟩ := x₂
   obtain rfl : x₂ = S.shown f m := sizedPart_eq_some second
   intro batch
-  refine TGame.protocol_argueComplete _ _ _ key _ _ _ _ _ fun p t present accepted => ?_
+  refine TGame.protocol_argueComplete_of_ends _ _ _ key (ArgEnd.Sized S) _ _ _ _ _
+    (S.publicArgument_ends _ _ _ _) fun p t ends present accepted => ?_
   obtain rfl : (f, m) = t := Option.some.inj present
   dsimp only at accepted
   split at accepted
@@ -181,7 +207,8 @@ theorem fine_argueComplete (key : Key) :
       rw [Option.bind_some, cut₂]
       rfl
     · rw [seen, shown]
-    · rw [seen, shown, U.test f t₁ m u _ p cut₁ cut₂]
+    · rw [seen, shown, S.argumentTest_congr _ (U.lift₁ t₁, U.lift₂ u) (f, m) p ends
+        (U.table f t₁ m u cut₁ cut₂)]
       exact passed
   · exact absurd accepted (by simp)
 

@@ -195,6 +195,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedKnowledgeSoundStatementTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
 - `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` (tests.V1R.TwoSlotRDirectCloseVerifier)
 - `TwoSlotRFinalComposition.v1Sized` (tests.V1R.TwoSlotRFinalComposition)
+- `TwoSlotRFinalHonest.V1Good` (tests.V1R.TwoSlotRFinalHonest)
 - `TwoSlotRSlotCompression.RSlotCompression` (tests.V1R.TwoSlotRSlotCompression)
 - `TwoSlotRSlotCompressionRun.RSlotCompressionRun` (tests.V1R.TwoSlotRSlotCompressionRun)
 - `TwoSlotRSteps.RStepFits` (tests.V1R.TwoSlotRSteps)
@@ -314,6 +315,10 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseCubedHonest.rRegisterReduced_honest_clears` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_classes_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_milestone_committed` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_milestone_of_prints` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalNonVacuity.v1_acceptAll_bound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalWitness.v1_truncated_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalWitness.v1_truncated_honest_printer_exists` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.

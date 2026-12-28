@@ -2170,6 +2170,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [EnsureEnds.lean](ProtogaLattice/Proofs/Compression/Game/EnsureEnds.lean): What an accepted game says of the prover's messages
 * [ExtraDraws.lean](ProtogaLattice/Proofs/Compression/Game/ExtraDraws.lean): The value of a game, and of its state-restoration experiment
 * [FaithfulCodes.lean](ProtogaLattice/Proofs/Compression/Game/FaithfulCodes.lean): Codes that read every prover within a bound, and codes that leave results out
+* [HonestReplay.lean](ProtogaLattice/Proofs/Compression/Game/HonestReplay.lean): An honest prover on a challenge table that names kept positions alone
 * [HonestRestore.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestore.lean): A prover that can ensure an end gives a run with legal positions
 * [HonestRestoreWithin.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestoreWithin.lean): The honest run with a stated number of restorations
 * [NamedRestoration.lean](ProtogaLattice/Proofs/Compression/Game/NamedRestoration.lean): A state-restoration prover with its positions as data
@@ -2181,6 +2182,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RestorerAlong.lean](ProtogaLattice/Proofs/Compression/Game/RestorerAlong.lean): The machine that prints a prover prints the prover mapped along a map of the trees
 * [RestorerKept.lean](ProtogaLattice/Proofs/Compression/Game/RestorerKept.lean): A prover that names only the positions that acceptance needs loses nothing
 * [RestorerMachine.lean](ProtogaLattice/Proofs/Compression/Game/RestorerMachine.lean): A state-restoration prover that a machine within a profile prints
+* [RestorerPull.lean](ProtogaLattice/Proofs/Compression/Game/RestorerPull.lean): A machine that prints the mapped family prints the family at the codes read through the map
 * [SeededCoins.lean](ProtogaLattice/Proofs/Compression/Game/SeededCoins.lean): A seeded bound for a class of families of provers with coins
 * [SizedProver.lean](ProtogaLattice/Proofs/Compression/Game/SizedProver.lean): Sized provers at the canonical codes
 * [SubfieldSumCheck.lean](ProtogaLattice/Proofs/Compression/Game/SubfieldSumCheck.lean): A sum-check with challenges in a subfield
@@ -3347,6 +3349,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFinalClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClear.lean): Variant R: the direct close with the tables as their own commitments
 * [TwoSlotRFinalComposition.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalComposition.lean): Variant R: the final verifier of the direct close and the conditional end-to-end bound
 * [TwoSlotRFinalConverse.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalConverse.lean): Variant R: a break of the table game that can be ensured is a break of the final verifier
+* [TwoSlotRFinalHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalHonest.lean): Variant R: the honest families of the truncated tables, from one printed family
+* [TwoSlotRFinalImage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalImage.lean): Variant R: where the map of the trees sends a kept position
 * [TwoSlotRFinalMilestone.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalMilestone.lean): Variant R: the milestone for the final verifier of the direct close
 * [TwoSlotRFinalRejecting.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalRejecting.lean): Variant R: the direct close with a verifier that accepts nothing
 * [TwoSlotRFinalTruncated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalTruncated.lean): Variant R: the direct close with truncated tables as their own commitments
@@ -4211,6 +4215,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
 * [FinalCompositionAxioms.lean](tests/Meta/FinalCompositionAxioms.lean): Axiom audit for the final verifier and the conditional end-to-end bound
+* [FinalHonestAxioms.lean](tests/Meta/FinalHonestAxioms.lean): Axiom audit for the honest families of the final composition
 * [FinalMilestoneAxioms.lean](tests/Meta/FinalMilestoneAxioms.lean): Axiom audit for the repaired milestone of the final composition
 * [FinalWitnessAxioms.lean](tests/Meta/FinalWitnessAxioms.lean): Axiom audit for the maps of game trees and the instance of the final composition
 * [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
@@ -4420,6 +4425,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseVerifier.lean](tests/V1R/TwoSlotRDirectCloseVerifier.lean): The clear direct close of variant R at its sizes: the verifier's calls and the proof's size
 * [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
 * [TwoSlotRFinalComposition.lean](tests/V1R/TwoSlotRFinalComposition.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier
+* [TwoSlotRFinalHonest.lean](tests/V1R/TwoSlotRFinalHonest.lean): Variant R at its sizes: the honest families of the truncated tables
 * [TwoSlotRFinalNonVacuity.lean](tests/V1R/TwoSlotRFinalNonVacuity.lean): Variant R at its sizes: the final verifier and its bound are not empty
 * [TwoSlotRFinalWitness.lean](tests/V1R/TwoSlotRFinalWitness.lean): Variant R at its sizes: the final composition for truncated tables as commitments
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme

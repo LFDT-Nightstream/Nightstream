@@ -2,6 +2,8 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubedAccRegister
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubedBundle
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccCubedRegister
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePastRefreshOutput
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.EqTieRows
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitEqRounds
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register with cubes past the first refresh -/
@@ -44,3 +46,21 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.hiddenPointsShape_breakdown
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_against_limit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_room
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_eqTieRow
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_eqTieSum
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTieRow_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTieSum_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTied_leaves
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTree_tied
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqVal_split
+#audit_axioms ProtogaLattice.Compression.Lib.eval_splitComb
+#audit_axioms ProtogaLattice.Compression.Lib.aeval_splitComb
+#audit_axioms ProtogaLattice.Compression.Lib.splitComb_degree
+#audit_axioms ProtogaLattice.Compression.Lib.splitTruth_nil
+#audit_axioms ProtogaLattice.Compression.Lib.splitTruth_final
+#audit_axioms ProtogaLattice.Compression.Lib.lineAt_flat
+#audit_axioms ProtogaLattice.Compression.Lib.fold_high_flat
+#audit_axioms ProtogaLattice.Compression.Lib.fold_low_flat
+#audit_axioms ProtogaLattice.Compression.Lib.splitEq_rounds
+#audit_axioms ProtogaLattice.Exec.binEquiv_split
+#audit_axioms ProtogaLattice.Exec.binEquiv_split_mod_div

@@ -452,9 +452,9 @@ spot-checked. This holds
 
 The prover's main table is `hiddenTable` at the map's bases with the points' cells exchanged.
 No table is among the hypotheses. Each bound is the room for the cubes of both kinds after the
-trees, which the table writes at every shape. The opening of the table is not part of this
-statement, and neither is that a block of cells is one committed group of the opening
-argument. -/
+trees, which the table writes at every shape. The game's main sum-check is over the two
+committed tables of the register (`pairMainGame`). The commitments and the opening argument
+are not part of this statement. -/
 def V1RDirectCloseAlignedSolvedHonest : Prop :=
   AtDeployed (V1RAlignedSolvedHonestAt (160 * 2 ^ 21) (192 * 2 ^ 21) 430703 (fun _ => True)
       fun s _ => bothBlockBases s) ∧

@@ -34,7 +34,9 @@ committed before the challenges are in aligned blocks. Here is one register with
   deployed parameters on each of the three maps.
 
 That the game accepts the honest prover with no table among the hypotheses is in
-`tests/V1R/TwoSlotRDirectCloseAlignedSolvedHonest.lean`.
+`tests/V1R/TwoSlotRDirectCloseAlignedSolvedHonest.lean`. The two committed tables that the
+game's main sum-check reads on each map, and the output as a function of a play's messages,
+are in `tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean` (section 17).
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved
@@ -294,8 +296,10 @@ register is `rAlignedSolved`.
 
 Knowledge holds for every `cube` and `ycube`. `OpeningKnowledge` is a hypothesis about this
 game and is not discharged, and `εAkita` has no number. The count is for interactive coins.
-That the opening argument takes the map's block as one committed group is not part of this
-statement. -/
+The game's main sum-check is over the two committed tables of the register
+(`DirectCloseCoin.Groups`, `pairMainGame`): the main message's table is any table, and what it
+holds at the first message's cells has no weight. The commitments and the opening argument are
+not part of this statement. -/
 def RAlignedSolvedAt (fbase tbase : ℕ) (hosts : AccShape → Prop)
     (bases : ∀ s, hosts s → AlignedBases s.hosted fbase tbase) (children : ℕ)
     (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8) (T : V1Tags) : Prop :=

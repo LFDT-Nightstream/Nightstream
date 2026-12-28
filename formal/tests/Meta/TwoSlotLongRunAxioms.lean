@@ -7,6 +7,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.plus_succ
 #audit_axioms ProtogaLattice.Protocols.IVC.Chain.Within.last
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.additiveStep_empty
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.additiveStep_of_profiles
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.additive_chain
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.assumption1_of_additive
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.hardwired_admitted

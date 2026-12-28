@@ -21,8 +21,9 @@ holds any given stage, through an extractor that writes one kernel vector.
 * `MachineProfile.plus`: a profile with `n` copies of an overhead.
 * `Chain.Within`, `Chain.Within.last`: one machine within `P.plus c (j + i)` computes the `i`-th
   stage of a chain, and so the last one within `P.plus c (j + k)`.
-* `AdditiveStep`, `additiveStep_empty`: the one-fold premise for a class of profiles and stages,
-  and its instance at the empty class.
+* `AdditiveStep`, `additiveStep_empty`, `additiveStep_of_profiles`: the one-fold premise for a
+  class of profiles and stages, its instance at the empty class, and the form on a class of
+  profiles that gives it.
 * `additive_chain`: from `AdditiveStep` and `CircuitSound`, `k` stages from a stage of the class
   within `P.plus c j` stay within their profiles and leave at most an `x + k ε` share of
   failures.
@@ -96,8 +97,8 @@ the next stage is in the class at `P.plus c 1` and one machine within `P.plus c 
 
 The class reads the stage and not the profile alone. A class of profiles cannot bound the tapes
 or the records of the stages that a profile admits, and every instance known here needs such a
-bound (`StageProduct.framed_next`, `additiveStep_of_break`). A class `fun P _ => inClass P` that
-is closed under `plus c 1` gives the form on profiles. -/
+bound (`StageProduct.framed_next`, `additiveStep_of_break`). The form on a class of profiles
+that is closed under `plus c 1` gives this one (`additiveStep_of_profiles`). -/
 def AdditiveStep (limit : MachineProfile → Stage T T.RunningWitness → Prop) (c : MachineProfile)
     (ε : ℝ) : Prop :=
   ∀ (P : MachineProfile) (st : Stage T T.RunningWitness), limit P st → stageAdmitted P wire st →
@@ -109,6 +110,20 @@ def AdditiveStep (limit : MachineProfile → Stage T T.RunningWitness → Prop) 
 theorem additiveStep_empty (c : MachineProfile) (ε : ℝ) :
     AdditiveStep S R wire (fun _ _ => False) c ε :=
   fun _ _ none => none.elim
+
+/-- The premise on a class of profiles gives `AdditiveStep`. When every stage that one machine
+within a profile `P` of `inClass` computes has an extractor with at most an `ε` share of failures
+and a next stage within `P.plus c 1`, and `inClass` is closed under `plus c 1`, the premise holds
+at the class that reads the profile alone. -/
+theorem additiveStep_of_profiles {inClass : MachineProfile → Prop} {c : MachineProfile} {ε : ℝ}
+    (closed : ∀ P, inClass P → inClass (P.plus c 1))
+    (step : ∀ (P : MachineProfile) (st : Stage T T.RunningWitness), inClass P →
+      stageAdmitted P wire st → ∃ E : NifsExtractor st.nifs,
+        stageAdmitted (P.plus c 1) wire (st.next S R E) ∧
+          ((E.failures S R).card : ℝ) ≤ ε * Fintype.card (st.Tape × E.Coins)) :
+    AdditiveStep S R wire (fun P _ => inClass P) c ε := fun P st member at_ =>
+  let ⟨E, up, lost⟩ := step P st member at_
+  ⟨E, closed P member, up, lost⟩
 
 /-- Lemma 17's reverse extraction with an additive overhead per stage. From a stage of the class
 at `P.plus c j` that one machine within that profile computes and whose bad tapes with `k` stages

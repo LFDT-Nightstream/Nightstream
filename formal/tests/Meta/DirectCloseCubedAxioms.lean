@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubeLayout
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CubedSetup
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCubedOutput
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisterCubeCells
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SeventhCount
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the cube members, the second register and the count with cube members -/
@@ -112,3 +113,19 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.map_cubeSum
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.baseColumn_map
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubes_table
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_le_length
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_append
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_eq_zero
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_map_le
+#audit_axioms ProtogaLattice.Exec.Circuit.Lin.toForm_plain
+#audit_axioms ProtogaLattice.Exec.Circuit.form_of_mem_formRows
+#audit_axioms ProtogaLattice.Exec.Circuit.rowUsed_compile
+#audit_axioms ProtogaLattice.Exec.Circuit.count_le_countP
+#audit_axioms ProtogaLattice.Exec.Circuit.sevenths_compile_le
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_linkRows
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_shift
+#audit_axioms ProtogaLattice.Exec.Circuit.sevenths_linkedCCS_le
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_place_le
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_assemble_le
+#audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_rest
+#audit_axioms ProtogaLattice.Exec.Circuit.sevenths_congr

@@ -70,7 +70,7 @@ variable {Key α : Type} {V A : List UInt8 → Type} {q r c : ℕ}
 /-- **The Fiat-Shamir step holds outright where `attack` has no control**, at the factor 1
 and the error 0, for every committed game, codes, class profile and number of restorations:
 the profile admits no machine. A statement that takes the step as a premise is therefore
-empty at such a profile unless it also asks that `attack` admit a machine. -/
+empty at such a profile unless it also asks for a machine that `attack` admits. -/
 theorem fiat_shamir_fixed_of_no_control (tape time : Polynomial ℕ) (attackC : MachineProfile)
     (n : ℕ) :
     fiat_shamir_fixed S key tag cod O Bad codes ⟨0, tape, time⟩ attackC n 1 0 :=

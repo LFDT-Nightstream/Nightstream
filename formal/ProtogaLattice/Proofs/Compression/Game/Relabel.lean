@@ -155,6 +155,13 @@ theorem names_relabel (L : Relabel g) {Q : Pos g → Prop} {X : Restorer T F g �
   | restore here h ih => exact .restore here fun c => ih _
   | name a here => exact .name a here
 
+theorem Names.mono {Q Q' : Pos g → Prop} (imp : ∀ p, Q p → Q' p) {X : Restorer T F g α}
+    (names : X.Names Q) : X.Names Q' := by
+  induction names with
+  | query h ih => exact .query ih
+  | restore here h ih => exact .restore (imp _ here) ih
+  | name a here => exact .name a (imp _ here)
+
 theorem names_true (X : Restorer T F g α) : X.Names fun _ => True := by
   induction X with
   | query t k ih => exact .query ih

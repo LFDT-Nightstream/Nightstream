@@ -141,7 +141,7 @@ they are theorems.
 
 What the four statements are worth together. Each is false at a degenerate value of its own
 parameters (`fiat_shamir_fixed_false_of_slack`, `explained_path_lift_false_of_neg`,
-`explained_path_lift_false_of_unread`, `directCloseCompressedSound_false_of_family`,
+`explained_path_lift_false_of_unread`, `compressed_transfer_false_of_family`,
 `two_checkpoint_opening_assumption_false_of_unexplained`). They hold together at errors 1
 (`direct_close_final_composition_trivial`). No instance in which they hold together with a
 bound below 1 is proved.

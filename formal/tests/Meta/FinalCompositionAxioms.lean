@@ -1,0 +1,81 @@
+import ProtogaLattice.Proofs.Compression.Commit.Checkpoints
+import ProtogaLattice.Proofs.Compression.Commit.TwoCheckpoint
+import ProtogaLattice.Proofs.Compression.Commit.FinalVerifier
+import ProtogaLattice.Proofs.Compression.Commit.Composition
+import ProtogaLattice.Proofs.Compression.Commit.PublicGame
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaimPublic
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFine
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFineSound
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalComposition
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the final verifier and the conditional end-to-end bound -/
+
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.clearAfter_iff
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.Checkpoints.mono
+#audit_axioms ProtogaLattice.Compression.Game.follow_bind_pair
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.explainsWith_view
+#audit_axioms ProtogaLattice.Compression.Committed.inShape_iff
+#audit_axioms ProtogaLattice.Compression.Committed.InShapeAt.mono
+#audit_axioms ProtogaLattice.Compression.Committed.Explained.view
+#audit_axioms ProtogaLattice.Compression.Game.StageCostLe.of_density
+#audit_axioms ProtogaLattice.Compression.share_first private_in ProtogaLattice.Proofs.Compression.Commit.TwoCheckpoint
+#audit_axioms ProtogaLattice.Compression.Committed.share_unexplained_le
+#audit_axioms ProtogaLattice.Compression.Committed.share_accepted_le
+#audit_axioms ProtogaLattice.Compression.checkpoint_extraction_pair.unexplained
+#audit_axioms ProtogaLattice.Compression.checkpoint_extraction_pair.accepted
+#audit_axioms ProtogaLattice.Compression.checkpoint_extraction_pair.mono
+#audit_axioms ProtogaLattice.Compression.checkpoint_extraction_pair_one
+#audit_axioms ProtogaLattice.Compression.two_checkpoint_opening_assumption_one
+#audit_axioms ProtogaLattice.Compression.accepting_not_checkpoint_pair
+#audit_axioms ProtogaLattice.Compression.accepting_not_two_checkpoint_assumption
+#audit_axioms ProtogaLattice.Compression.finalVerify_eq_true_iff
+#audit_axioms ProtogaLattice.Compression.canEnsure_of_bind_pure private_in ProtogaLattice.Proofs.Compression.Commit.FinalVerifier
+#audit_axioms ProtogaLattice.Compression.Game.CanEnsure.exists_result private_in ProtogaLattice.Proofs.Compression.Commit.FinalVerifier
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.real_canEnsure
+#audit_axioms ProtogaLattice.Compression.Committed.final_complete
+#audit_axioms ProtogaLattice.Compression.Committed.final_uniform_le_sim
+#audit_axioms ProtogaLattice.Compression.evidenceChance_le_one
+#audit_axioms ProtogaLattice.Compression.fiat_shamir_fixed_one
+#audit_axioms ProtogaLattice.Compression.fiat_shamir_fixed_false_of_adversary
+#audit_axioms ProtogaLattice.Compression.fiat_shamir_fixed_false_of_no_control
+#audit_axioms ProtogaLattice.Compression.explainedShare_le_one
+#audit_axioms ProtogaLattice.Compression.tableShare_nonneg
+#audit_axioms ProtogaLattice.Compression.explained_path_lift_one
+#audit_axioms ProtogaLattice.Compression.explained_path_lift_false_of_family
+#audit_axioms ProtogaLattice.Compression.explained_path_lift_false_of_no_control
+#audit_axioms ProtogaLattice.Compression.final_composition
+#audit_axioms ProtogaLattice.Compression.Game.bind_assoc
+#audit_axioms ProtogaLattice.Compression.Game.DensityLe.of_bind_pure
+#audit_axioms ProtogaLattice.Compression.TGame.run_bind
+#audit_axioms ProtogaLattice.Compression.TGame.run_ite
+#audit_axioms ProtogaLattice.Compression.TGame.protocol_ideal
+#audit_axioms ProtogaLattice.Compression.TGame.protocol_checkpoints
+#audit_axioms ProtogaLattice.Compression.TGame.protocol_argueComplete
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.explainsWith_ends
+#audit_axioms ProtogaLattice.Compression.Game.DrawsLe.of_bind_pure
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.publicSumcheck_run
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.compactMainGame_eq_public
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.sharedGame_eq_public
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.claimedOf_eq_seen
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.side_eq_seen
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.argument_eq_public
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_ideal_argument
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.game_eq_fine_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_inShapeAt
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_not_inShape
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.canEnsure_of_map private_in ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFineSound
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.canEnsure_and_ends private_in ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFineSound
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.publicArgument_densityLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.publicArgument_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_idealAt_densityLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_idealAt_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_stageCostLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_ideal_ends
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_explained_statement
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_argueComplete
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_final_complete
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.finalBreak_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_composition
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_composition_trivial
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_complete

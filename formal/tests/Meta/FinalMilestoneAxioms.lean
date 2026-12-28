@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Commit.AlignedLift
 import ProtogaLattice.Proofs.Compression.Game.FaithfulCodes
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalMilestone
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalClass
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalConverse
 import tests.Meta.AxiomAudit
 
@@ -28,3 +29,25 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_breaker_of_ensure
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_final_break_of_ensure
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_final_breaker_of_ensure
+#audit_axioms ProtogaLattice.Compression.Game.Pos.Answered.and
+#audit_axioms ProtogaLattice.Compression.Game.follow_of_answered
+#audit_axioms ProtogaLattice.Compression.Game.keep_cons_pos
+#audit_axioms ProtogaLattice.Compression.Game.keep_cons_neg
+#audit_axioms ProtogaLattice.Compression.Game.mem_keep
+#audit_axioms ProtogaLattice.Compression.Game.answerAt_keep
+#audit_axioms ProtogaLattice.Compression.Game.Drawn.exists_prob_into_le
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_within
+#audit_axioms ProtogaLattice.Compression.Game.Emb.cast_kept
+#audit_axioms ProtogaLattice.Compression.Game.Emb.exists_names_live
+#audit_axioms ProtogaLattice.Compression.Game.Pos.answered_of_pure
+#audit_axioms ProtogaLattice.Compression.TGame.emb_kept
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fineEmb_not_live_unsized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fineEmb_live_root
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.tailEmb_kept
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Truncation.branch_kept
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Truncation.rest_kept
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Truncation.fine_accepted_kept
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_class_excludes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_class_names
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_accepted_kept
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_confined_share

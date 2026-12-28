@@ -12,6 +12,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSide
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenEnds
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSetup
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenComplete
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSidedLogged
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -140,3 +141,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenNamed_of
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_lossless
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_starts
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.walk_anchored
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.withLog_fits
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.restores_anchored_on
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.restores_le_add_on
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.extraction_at_on

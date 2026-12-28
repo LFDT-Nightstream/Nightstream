@@ -212,6 +212,8 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedHonestTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
 - `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedKnowledgeSoundStatementTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
 - `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` (tests.V1R.TwoSlotRDirectCloseVerifier)
+- `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` (tests.V1R.TwoSlotRFinalAlignedMilestone)
+- `TwoSlotRFinalAlignedSolved.V1AlignedGood` (tests.V1R.TwoSlotRFinalAlignedSolved)
 - `TwoSlotRFinalComposition.v1Sized` (tests.V1R.TwoSlotRFinalComposition)
 - `TwoSlotRFinalHonest.V1FinalMilestone` (tests.V1R.TwoSlotRFinalHonest)
 - `TwoSlotRFinalHonest.V1Good` (tests.V1R.TwoSlotRFinalHonest)
@@ -390,6 +392,16 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedMilestone.v1_aligned_milestone_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1Reduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1Reduced_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_maps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_game_canEnsure` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalExplicit.v1Honest_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.

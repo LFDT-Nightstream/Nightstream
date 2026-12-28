@@ -2155,8 +2155,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SharedLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedLane.lean): A shared lane: every slot of one CCS as one lane of the direct fresh game
 * [SharedLaneForm.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedLaneForm.lean): The shared lane's forms: what the verifier evaluates
 * [SharedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedTable.lean): The shared sum-check reads its table below `2^w` alone
+* [SolvedAffine.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedAffine.lean): Functions of the named values that are affine in some of them
+* [SolvedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaim.lean): One sum-check for a direct batch and a side claim, with named values left out of the message
+* [SplitClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitClaim.lean): One sum-check for a direct batch and a side claim, with a shorter encoding past the side claim
 * [SplitEqRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqRounds.lean): A sum with two half tables has rounds of one degree more than its combination
 * [SplitEqSums.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqSums.lean): The sums that read a committed point through two tied trees
+* [TieRowsLeaves.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/TieRowsLeaves.lean): The rows of a batch extended by tie members read no lane of a member without rows
 * [TowerCubeRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/TowerCubeRows.lean): Cube rows over a quadratic extension, in the coordinates of the base field
 * [TowerTieRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/TowerTieRows.lean): Tie rows over `E` for a tree of values of a quadratic extension
 
@@ -3349,8 +3353,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseShell.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseShell.lean): Variant R: the game with drawn positions around any argument on the two tables
 * [TwoSlotRDirectCloseSided.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSided.lean): Variant R: a register with any number of sums in its one sum-check, and its game
 * [TwoSlotRDirectCloseSidedLogged.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedLogged.lean): A register with side sums on the setup whose first message carries a list of queries
+* [TwoSlotRDirectCloseSidedRecombined.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedRecombined.lean): Variant R: a register whose lanes name combinations of their values
 * [TwoSlotRDirectCloseSidedRenamed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedRenamed.lean): Variant R: a register with another encoding of its named values
 * [TwoSlotRDirectCloseSimulator.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSimulator.lean): Variant R: the compiled direct close against one explicit interactive prover
+* [TwoSlotRDirectCloseSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolved.lean): Variant R: a register that leaves out of its message the values its last check is affine in
+* [TwoSlotRDirectCloseSolvedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedOutput.lean): Variant R past the first refresh: the count without two values of each accumulator
+* [TwoSlotRDirectCloseSplit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplit.lean): Variant R: a register whose rounds past its sums' rounds have a shorter encoding
+* [TwoSlotRDirectCloseSplitOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplitOutput.lean): The final output past the first refresh, with two encodings of the one sum-check's rounds
 * [TwoSlotRDirectCloseTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean): The direct close of variant R: its open security obligation
 * [TwoSlotRDirectCloseWireOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseWireOutput.lean): The final output on the wire: the items that the count of elements leaves out
 * [TwoSlotRFinalAcceptAll.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalAcceptAll.lean): Variant R: the final verifier of the direct close with an opening argument that accepts
@@ -3421,10 +3430,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HiddenEnds.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenEnds.lean): What the sums of the register with committed points end in
 * [HiddenHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenHonest.lean): The honest prover of the register that keeps each accumulator's points committed
 * [HiddenLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenLane.lean): The closing lane with each accumulator's points on columns
+* [HiddenMerged.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenMerged.lean): The register with committed points, each `µ` named with its word, and a shorter encoding of
 * [HiddenRegister.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenRegister.lean): The batch of the register that keeps each accumulator's points committed, of degree 4
 * [HiddenSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSetup.lean): The register that keeps each accumulator's points committed
 * [HiddenShared.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenShared.lean): The register with committed points, with each tower lane's `D` read from the matrices' lanes
 * [HiddenSide.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSide.lean): The sums of the register that keeps each accumulator's points committed
+* [HiddenSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolved.lean): The register with committed points whose message leaves out two values of each kind
 * [HiddenSums.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSums.lean): The sums of a register that keeps a point committed, on the cells of the packed table
 * [HiddenTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTable.lean): The honest table of the register that keeps each accumulator's points committed
 * [HiddenTrees.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTrees.lean): The trees of the committed points, and the tables that the register's sums read
@@ -4236,6 +4247,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseHiddenAxioms.lean](tests/Meta/DirectCloseHiddenAxioms.lean): Axiom audit for the register that keeps each accumulator's points committed
 * [DirectCloseHiddenHonestAxioms.lean](tests/Meta/DirectCloseHiddenHonestAxioms.lean): Axiom audit for the honest table of the register that keeps the points committed
 * [DirectCloseHiddenSharedAxioms.lean](tests/Meta/DirectCloseHiddenSharedAxioms.lean): Axiom audit for the register with committed points and each `D` named once
+* [DirectCloseHiddenSolvedAxioms.lean](tests/Meta/DirectCloseHiddenSolvedAxioms.lean): Axiom audit for the register whose message leaves out the values its last check is
+* [DirectCloseHiddenSplitAxioms.lean](tests/Meta/DirectCloseHiddenSplitAxioms.lean): Axiom audit for the register with each `µ` named with its word and three elements in
 * [DirectCloseHonestAxioms.lean](tests/Meta/DirectCloseHonestAxioms.lean): Axiom audit for the honest prover of the register of the direct close with drawn positions
 * [DirectCloseIdealLaneAxioms.lean](tests/Meta/DirectCloseIdealLaneAxioms.lean): Axiom audit for the ideal closing lane of the direct close
 * [DirectCloseModePin.lean](tests/Meta/DirectCloseModePin.lean): The mode of the closing lane: the five claims of the register in the deployed mode
@@ -4450,6 +4463,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseHiddenCells.lean](tests/V1R/TwoSlotRDirectCloseHiddenCells.lean): Variant R past the first refresh: the cells of the register that keeps the points committed
 * [TwoSlotRDirectCloseHiddenHonest.lean](tests/V1R/TwoSlotRDirectCloseHiddenHonest.lean): Variant R at its sizes: the register with committed points accepts the honest prover
 * [TwoSlotRDirectCloseHiddenShared.lean](tests/V1R/TwoSlotRDirectCloseHiddenShared.lean): Variant R past the first refresh: the register with committed points and each `D` named once
+* [TwoSlotRDirectCloseHiddenSolved.lean](tests/V1R/TwoSlotRDirectCloseHiddenSolved.lean): Variant R past the first refresh: the register whose message leaves out two values of each
+* [TwoSlotRDirectCloseHiddenSplit.lean](tests/V1R/TwoSlotRDirectCloseHiddenSplit.lean): Variant R past the first refresh: the register with committed points, each `µ` named with
 * [TwoSlotRDirectCloseHonest.lean](tests/V1R/TwoSlotRDirectCloseHonest.lean): Variant R at its sizes: the constructed setup accepts what the clear final verifier accepts
 * [TwoSlotRDirectCloseIdealLane.lean](tests/V1R/TwoSlotRDirectCloseIdealLane.lean): Variant R at its sizes: the ideal closing lane past the first refresh
 * [TwoSlotRDirectCloseIdealLaneJoint.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneJoint.lean): Variant R at its sizes: the ideal lane's bound on the lift alone

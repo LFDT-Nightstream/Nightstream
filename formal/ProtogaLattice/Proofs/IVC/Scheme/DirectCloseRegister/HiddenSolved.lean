@@ -203,7 +203,8 @@ theorem hiddenEnd_affine (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) (i : Fin (
     have leaf : ∀ e : Fin 4, DirectFresh.hold muFree v (leafLane (kindAt k.val) 1) e =
         v (leafLane (kindAt k.val) 1) e :=
       fun e => hold_out v (muFree_plain ((muLane_leaf _ 1).trans (by decide)) e)
-    have word : ∀ e : Fin 2, DirectFresh.hold muFree v (leafLane (kindAt k.val) 2) (Fin.castAdd 2 e) = 0 :=
+    have word : ∀ e : Fin 2,
+        DirectFresh.hold muFree v (leafLane (kindAt k.val) 2) (Fin.castAdd 2 e) = 0 :=
       fun e => hold_in v (muFree_word _ e)
     have mu : ∀ e : Fin 2, DirectFresh.hold muFree v (leafLane (kindAt k.val) 2) (Fin.natAdd 2 e) =
         v (leafLane (kindAt k.val) 2) (Fin.natAdd 2 e) :=
@@ -251,11 +252,12 @@ noncomputable def hiddenSolved [mode : CloseMode Z.acc]
   affine V ζ α γ β ρ claim mix :=
     ((hiddenFull_terminal_affine G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base
       index lo hi tbase V.hide (α, γ, β, ρ, claim)).add
-      (DirectCloseCoin.Sided.finish_affine (hiddenMerged G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
-      hleaves hS long g evaluates two short cube ycube few) V ζ ρ
+      (DirectCloseCoin.Sided.finish_affine (hiddenMerged G Ms lays words Z S hold (Ds := Ds)
+        (hq := hq) sizes hidden trees hX hc hν hQ hleaves hS long g evaluates two short cube ycube
+        few) V ζ ρ
         (fun i => hiddenEnd_affine G Ms lays words Z S hold V.hide i ρ) mix)).affineOn
-  names := (hiddenMerged_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
-      hleaves hS long g evaluates two short cube ycube few).names
+  names := (hiddenMerged_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden
+    trees hX hc hν hQ hleaves hS long g evaluates two short cube ycube few).names
 
 /-- **The register's encodings lose nothing.** -/
 theorem hiddenSolved_lossless [mode : CloseMode Z.acc]
@@ -272,10 +274,12 @@ theorem hiddenSolved_lossless [mode : CloseMode Z.acc]
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄) (few : a ≤ 2) :
     (hiddenSolved G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
       hleaves hS long g evaluates two short cube ycube few).Lossless := by
-  refine ⟨hiddenSplit_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
-      hleaves hS long g evaluates two short cube ycube few, fun pl f point m batch' at' => ?_⟩
-  obtain ⟨msg, holds⟩ := (hiddenMerged_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
-      hleaves hS long g evaluates two short cube ycube few).names pl f point m batch' at'
+  refine ⟨hiddenSplit_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees
+    hX hc hν hQ hleaves hS long g evaluates two short cube ycube few,
+    fun pl f point m batch' at' => ?_⟩
+  obtain ⟨msg, holds⟩ := (hiddenMerged_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq)
+    sizes hidden trees hX hc hν hQ hleaves hS long g evaluates two short cube ycube few).names
+    pl f point m batch' at'
   exact ⟨(msg.1, msg.2.1, (msg.2.2.1, msg.2.2.2.1)), fun c e out =>
     (solvedNamed_of msg c e out).trans (congrFun (congrFun holds c) e)⟩
 

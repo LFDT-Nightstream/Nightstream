@@ -148,7 +148,8 @@ theorem game_avoids {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
     (D.argument_avoids pl f point m batch).mono fun _ shown accept =>
       ⟨(shown accept).1, opens _ _ (shown accept).2.1, (shown accept).2.2⟩
 
-/-- **Each draw of the register's game has density at most `ε`**, when the first register's draws fit. -/
+/-- **Each draw of the register's game has density at most `ε`**, when the first register's
+draws fit. -/
 theorem game_densityLe {ε : ℝ} (fits : D.split.base.Fits ε)
     (hval : ∀ kind, Function.Injective (R.steps kind).val)
     (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q)) : D.game.DensityLe ε :=

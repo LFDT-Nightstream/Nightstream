@@ -134,11 +134,12 @@ theorem protocol_checkpoints (g : TGame Ts₀ P) :
       exact fun pt pc k => Or.inl ⟨fun _ _ _ equal => equal, fun m => ih m _ _ k⟩
 
 /-- **The opening argument is complete along the protocol** from the commitments `cs`, if at
-every result that the test accepts on some tables it can be won on the key and the
+every result that the test accepts on the hidden tables it can be won on the key and the
 commitments of the hidden tables. -/
 theorem protocol_argueComplete (key : Key) (g : TGame Ts₀ P) :
     ∀ {Ts Cs : Type} (pt : Ts → Option Ts₀) (pc : Cs → Cs₀) (ts : Ts) (cs : Cs),
-      (∀ p t, (check t p).isSome = true → (argue key (pc cs) p).CanEnsure (· = true)) →
+      (∀ p t, pt ts = some t → (check t p).isSome = true →
+        (argue key (pc cs) p).CanEnsure (· = true)) →
       (g.protocol view check argue pt pc).ArgueComplete key ts cs := by
   induction g with
   | pure p =>
@@ -148,7 +149,7 @@ theorem protocol_argueComplete (key : Key) (g : TGame Ts₀ P) :
       · rw [present] at accepted
         exact absurd accepted (by simp)
       · rw [present] at accepted
-        exact complete p t accepted
+        exact complete p t present accepted
   | draw C bad next ih => exact fun pt pc ts cs complete c => ih c pt pc ts cs complete
   | recv M next ih =>
       exact fun pt pc ts cs complete m => ih m _ _ (ts, m) (cs, PUnit.unit) complete

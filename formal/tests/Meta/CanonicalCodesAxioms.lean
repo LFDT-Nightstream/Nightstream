@@ -60,3 +60,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.table_then_table
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.tableThen_profile
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.table_both_table
+#audit_axioms ProtogaLattice.Compression.Game.BitCodes.step_le private_in ProtogaLattice.Proofs.Compression.Game.CanonicalCodes
+#audit_axioms ProtogaLattice.Protocols.IVC.output_le_reach private_in ProtogaLattice.Implementation.Machines.Cost.ProfileSequence
+#audit_axioms ProtogaLattice.Protocols.IVC.steps_le_time private_in ProtogaLattice.Implementation.Machines.Cost.ProfileSequence
+#audit_axioms ProtogaLattice.Protocols.IVC.sum_coins_le private_in ProtogaLattice.Implementation.Machines.Cost.ProfileSequence

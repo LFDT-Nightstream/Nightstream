@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCodes
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinRelabel
 import ProtogaLattice.Proofs.Compression.Game.SizedProver
+import ProtogaLattice.Proofs.Compression.Game.EnsureEnds
 
 /-!
 # The sized positions of the game with drawn positions
@@ -23,6 +24,11 @@ honest prover's condition in the same terms.
 * `bitCodes_ensures`: **the prover ensures an end with sized messages** when its first message
   is sized and, at every draw, some sized main message has a game below it in which the prover
   can ensure the end.
+* `after_ends`, `exists_first_of_canEnsure`: the ends of the game after a main message, and
+  the first message of a prover that can ensure an end the rejection is not in.
+* `bitCodes_ensures_of_accepted`: **a prover that can ensure accepted transcripts ensures them
+  with sized messages**, where every accepted transcript has a sized first message and a main
+  message that a map the game does not tell from the identity makes sized.
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -180,5 +186,57 @@ theorem bitCodes_ensures {C : S.MessageCodes} (total : C.Total) (f : S.First)
   refine ⟨some f, first, fun x point => ?_⟩
   obtain ⟨m, sized, ensure⟩ := honest x point
   exact ⟨some m, sized, BitCodes.Total.ensures _ _ (afterCodes_total total f x point m) ensure⟩
+
+omit [DecidableEq K] in
+/-- **An end of the game after a main message** is a rejection or the transcript of the two
+messages, the drawn positions, the point and a batching challenge. -/
+theorem after_ends (f : S.First) (x : SpotCoins Ds) (point : Fin ℓz → E) (m : S.Main) :
+    (S.after f x point m).Ends fun res => ∀ t, res = some t →
+      ∃ batch, t = ⟨S.transcript f point m batch, x, S.word f⟩ := by
+  intro batch
+  refine (Game.ends_bind _ _ _).mpr (Game.Ends.of_forall (fun ok => ?_) _)
+  intro t held
+  cases ok
+  · cases held
+  · exact ⟨batch, (Option.some.inj held).symm⟩
+
+/-- **A prover that can ensure an end the rejection is not in sends a first message, and at
+every draw of the positions and of the point a main message** below which it can ensure the
+end. -/
+theorem exists_first_of_canEnsure {P : Option (R.CoinTranscript Ds E) → Prop}
+    (rejects : ¬ P none) (ensure : CanEnsure S.game P) :
+    ∃ f : S.First, ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m : S.Main,
+      CanEnsure (S.after f x point m) P := by
+  obtain ⟨_ | f, ensured⟩ := ensure
+  · exact absurd ensured rejects
+  · refine ⟨f, fun x point => ?_⟩
+    obtain ⟨_ | m, below⟩ := ensured x point
+    · exact absurd below rejects
+    · exact ⟨m, below⟩
+
+/-- **A prover that can ensure accepted transcripts ensures them with sized messages**, at
+codes with every other coin and message sized: the end `P` holds no rejection, every
+transcript in it has a sized first message, and its main message is sized after the map
+`norm`, which the game does not tell from the identity. -/
+theorem bitCodes_ensures_of_accepted {C : S.MessageCodes} (total : C.Total)
+    {norm : S.First → S.Main → S.Main} (reads : S.Reads norm)
+    {P : Option (R.CoinTranscript Ds E) → Prop} (rejects : ¬ P none)
+    (sized : ∀ f x point m batch, P (some ⟨S.transcript f point m batch, x, S.word f⟩) →
+      C.first.Sized f ∧ C.main.Sized (norm f m))
+    (ensure : CanEnsure S.game P) : BitCodes.Ensures S.game (bitCodes C) P := by
+  obtain ⟨f, each⟩ := exists_first_of_canEnsure rejects ensure
+  have accepted (x : SpotCoins Ds) (point : Fin ℓz → E) : ∃ m,
+      (C.first.Sized f ∧ C.main.Sized (norm f m)) ∧ CanEnsure (S.after f x point m) P := by
+    obtain ⟨m, below⟩ := each x point
+    obtain ⟨res, held, shape⟩ := below.exists_end (after_ends f x point m)
+    rcases res with _ | t
+    · exact absurd held rejects
+    · obtain ⟨batch, rfl⟩ := shape t rfl
+      exact ⟨m, sized f x point m batch held, below⟩
+  have first : C.first.Sized f :=
+    (accepted (Classical.arbitrary _) (fun _ => 0)).choose_spec.1.1
+  refine bitCodes_ensures total f first P fun x point => ?_
+  obtain ⟨m, both, below⟩ := accepted x point
+  exact ⟨norm f m, both.2, (reads.after f x point m).symm ▸ below⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin

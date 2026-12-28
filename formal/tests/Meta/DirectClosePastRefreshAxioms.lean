@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubedAccRegister
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubedBundle
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccCubedRegister
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePastRefreshOutput
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register with cubes past the first refresh -/
@@ -38,3 +39,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubes_towerHeld
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accReduced_lossless
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accReduced_clears
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.accCubedRegisterShape_elements
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.hiddenPointsShape_elements
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.hiddenPointsShape_breakdown
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_against_limit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_room

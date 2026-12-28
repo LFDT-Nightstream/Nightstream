@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccCubedRegister
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCubedOutput
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePastRefreshOutput
 import tests.V1R.TwoSlotRDirectCloseAccSetup
 import tests.V1R.TwoSlotRDirectCloseCubed
 import tests.Meta.AxiomAudit
@@ -13,8 +13,7 @@ positions for a run past its first refresh, with one sum-check of degree 8. Here
 register on the same two tables: three cube members, a tower member for each kind, and one
 sum-check of degree 4 that carries the bundled claims.
 
-* `accCubedRegisterShape`, `accCubedRegisterShape_elements`: the constructed messages' count,
-  `425 + 232 a` elements of `ℤ_q`.
+* `accCubedRegisterShape_saving`: the constructed messages' count against the setup's.
 * `rAccReduced`: **the second register at variant R's sizes.**
 * `rAccReduced_sizes`, `rAccReduced_shape`: its sizes and its messages.
 * `rAccReduced_fits`: its draws fit with error at most `2^−119`.
@@ -55,25 +54,12 @@ attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt
 attribute [local instance high] neZero_64
 local notation "Q" => Params.v1Modulus
 
-/-- **The messages of the second register outside its two tables**, for `a` hosted kinds: 33
-rounds of 4 elements, and the named values of the setup's eight lanes, the three cube lanes'
-one and each hosted kind's tower member's four. -/
-def accCubedRegisterShape (a : ℕ) : CompactShape :=
-  ⟨4, 2, a, 208, 33, 4, 14 + 8 * a + 3 + 4 * a, 29⟩
-
-/-- **The count**: `425 + 232 a` elements of `ℤ_q`, which is `258 − 8 a` fewer than the
-setup's `683 + 224 a` and `4 + 4 a` more than `compactCubedPastRefresh a`: 657 with one
-accumulator and 889 with both, 5,256 B and 7,112 B at 8 B an element. -/
-theorem accCubedRegisterShape_elements (a : ℕ) :
-    (accCubedRegisterShape a).elements = 425 + 232 * a ∧
-      (accCubedRegisterShape a).elements + 258 = (accRegisterShape a).elements + 8 * a ∧
-      (accCubedRegisterShape a).elements = (compactCubedPastRefresh a).elements + 4 + 4 * a ∧
-      (accCubedRegisterShape 1).elements = 657 ∧ (accCubedRegisterShape 2).elements = 889 ∧
-      (accCubedRegisterShape 1).elements * 8 = 5256 ∧
-      (accCubedRegisterShape 2).elements * 8 = 7112 := by
-  refine ⟨?_, ?_, ?_, by decide, by decide, by decide, by decide⟩ <;>
-    simp only [CompactShape.elements, accCubedRegisterShape, accRegisterShape,
-      compactCubedPastRefresh] <;> ring
+/-- **The constructed count against the setup's**: `258 − 8 a` elements fewer than the
+`683 + 224 a` of the register with one sum-check of degree 8. -/
+theorem accCubedRegisterShape_saving (a : ℕ) :
+    (accCubedRegisterShape a).elements + 258 = (accRegisterShape a).elements + 8 * a := by
+  simp only [CompactShape.elements, accCubedRegisterShape, accRegisterShape]
+  ring
 
 section Scheme
 
@@ -266,7 +252,7 @@ theorem v1RDirectCloseAccCubedTen : V1RDirectCloseAccCubedTen := fun _ _ =>
 
 end ProtogaLattice.Tests.TwoSlotRDirectCloseAccCubed
 
-#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccCubed.accCubedRegisterShape_elements
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccCubed.accCubedRegisterShape_saving
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccCubed.rAccReduced_sizes
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccCubed.rAccReduced_shape
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAccCubed.rAccReduced_fits

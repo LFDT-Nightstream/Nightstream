@@ -12,6 +12,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedDegenerate
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedKeyed
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedConverse
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedLevel
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedSolvedEnds
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the truncated-table instance around any argument with public rounds -/
@@ -122,3 +123,5 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.milestone_raise
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.sound_envelope
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_breaker
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argued_ends
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argued_test_congr

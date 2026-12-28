@@ -233,15 +233,15 @@ def main (args : List String) : IO Unit := do
     (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
   IO.FS.writeBinFile (dir / "direct.bin") (← DirectProve.prove direct)
   let final ← three (results.map LaneResult.toFinalLane)
-  let (proof, session) ← Compress.compress final (fun i => histories i 2)
-  let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof
   let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]
-  let json := Json.mkObj [
-    ("lanes", toJson (results.map LaneResult.folds)),
-    ("fresh", toJson (results.map (words ·.output))), ("session", toJson session)]
-  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (final i).part)
+  IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")
   let all := results.toList.flatMap LaneResult.messages
   IO.FS.writeBinFile (dir / "messages.bin") ⟨all.toArray⟩
+  let folds := results.map LaneResult.folds
+  let fresh := results.map (words ·.output)
+  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (final i).part)
+  let (proof, session) ← Compress.compress final (fun i => histories i 2)
+  let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof
   IO.FS.writeBinFile (dir / "joint.bin") ⟨(wire ++ argument).toArray⟩
-  IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")
+  let json := Json.mkObj [("lanes", toJson folds), ("fresh", toJson fresh), ("session", toJson session)]
   IO.FS.writeFile (dir / "folds.json") (json.compress ++ "\n")

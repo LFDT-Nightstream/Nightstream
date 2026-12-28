@@ -65,17 +65,18 @@ private def mainSlices (w : Witnesses) (inv : Inverses) (weights : Array Table)
   let combined := combine inv psi
   let scaled := combine inv (psi.zipWith E.scale taus)
   let digits := arrayOf entries fun i => base (submod i.toUInt64 bound.toUInt64)
-  let mut slices := #[]
-  for ws in w.running, i in [:3] do
-    slices := slices.push ({
-      witness := ws.map (fun n => digits[code n]!)
-      weights := weights[i]!
-      inverse := ws.map (fun n => combined[code n]!)
-      scaled := ws.map (fun n => scaled[code n]!) } : Slice)
   let ternary := #[base 0, base 1, base (P.toUInt64 - 1)]
-  for bs in w.fresh, i in [3:6] do
-    let values := arrayOf laneSize fun j => ternary[min bs[j]!.toNat 2]!
-    slices := slices.push { witness := values, weights := weights[i]! }
+  let slices := weights.mapIdx fun i table =>
+    if i < w.running.size then
+      let ws := w.running[i]!
+      { witness := ws.map (fun n => digits[code n]!)
+        weights := table
+        inverse := ws.map (fun n => combined[code n]!)
+        scaled := ws.map (fun n => scaled[code n]!) : Slice }
+    else
+      let bs := w.fresh[i - w.running.size]!
+      let values := arrayOf laneSize fun j => ternary[min bs[j]!.toNat 2]!
+      { witness := values, weights := table }
   let mut counts := #[]
   let mut g := #[]
   for hist in w.counts, k in [:3] do
@@ -110,9 +111,8 @@ def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Tabl
     rounds := rounds.push poly
     rho := rho.push r
     state := next
-    let updates := slices.map fun s => Task.spawn fun _ => s.bindAt r
     eq := bind eq r
-    slices := updates.map (·.get)
+    slices := slices.map (·.bindAt r)
   let mut upper := mergeSlices slices eq[0]! xi lambda
   for _ in [:3] do
     let poly := upper.coefficients #[] 0 0

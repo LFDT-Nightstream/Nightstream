@@ -352,6 +352,8 @@ The counted part past the first refresh is `441 + 52 a` elements and the frame: 
 
 ## 14. The honest table of the register with committed points
 
+Two statements of this section are superseded by section 15. The aligned block of `2^26` cells has room for the cubes at the measured count of rows with a seventh power, where this section compares with the count of every row. The aligned maps need no change to the setup of the points: section 15 moves cells by a permutation of the table.
+
 Section 11 left acceptance conditional on a table that clears the register. This section builds that table and proves that the honest prover is accepted (Lean, `formal/ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenWidth.lean`, `TieHonest.lean`, `HiddenCells.lean`, `HiddenClears.lean`, `HiddenTable.lean`, `HiddenHonest.lean`, and at v1's sizes `formal/tests/V1R/TwoSlotRDirectCloseHiddenCells.lean` and `TwoSlotRDirectCloseHiddenHonest.lean`).
 
 **The cube cells of section 10 collide with the trees.** Section 10 starts the cube cells at the end of the first table, cell `147 · 2^21 + 256` with both accumulators. The trees start at cell `148 · 2^21`. More than `2^21 − 256` cube cells reach the trees, and every deployed circuit has more (Lean, `accCubes_cover_trees`, `accCubes_both_meet_trees`, `accCubes_one_meet_trees`). So the cubes start after the trees.
@@ -415,6 +417,8 @@ So with both accumulators the register with committed points is not inside 80,00
 - Counted, upper bounds: the cube cells. The number of rows with a seventh power of the deployed circuits is not measured.
 - Measured, on synthetic tables: the opening's size at each shape. Nothing is measured on the honest table of this section.
 - Not built: the aligned map; the opening argument's group as an object of the Lean model; the theorems past the game (section 11).
+
+**With every reduction of section 13.** The totals of this section take the register that names each `D` once, 4,349 B with both accumulators. The register with all four reductions of section 13 is 4,061 B (Lean, `solvedPoints_against_limit`), so by count the totals with both accumulators are 79,662 to 79,781 B with two tables of `2^25` cells and 79,673 to 79,802 B with one of `2^26`. That register is not yet placed on an aligned map, and its honest acceptance is not yet proved; both are needed before this is more than a count.
 
 ## 15. The aligned cell maps
 

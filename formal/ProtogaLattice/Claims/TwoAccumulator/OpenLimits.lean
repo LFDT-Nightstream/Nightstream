@@ -25,18 +25,18 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
 chance is at most one. -/
 theorem sponge_collision_one {attackCost : MachineProfile} (attackers : attackCost.HasMachine) :
     OpenSecurity.two_slot_sponge_collision X pair attackCost 1 :=
-  ⟨zero_le_one, attackers, fun _ A _ => evidenceChance_le_one 0 A _⟩
+  Exec.IVC.LaneTwoSlotIVC.sponge_collision_one X pair attackers
 
 /-- `OpenSecurity.two_slot_sponge_collision` is false at a profile with no control, at every
 bound: no machine is within that profile. -/
 theorem sponge_collision_false_of_no_control (tape time : Polynomial ℕ) (δ : ℚ) :
     ¬ OpenSecurity.two_slot_sponge_collision X pair ⟨0, tape, time⟩ δ :=
-  fun resistant => MachineProfile.not_hasMachine_of_no_control tape time resistant.2.1
+  Exec.IVC.LaneTwoSlotIVC.sponge_collision_false_of_no_control X pair tape time δ
 
 /-- `OpenSecurity.two_slot_sponge_collision` is false at a negative bound. -/
 theorem sponge_collision_false_of_neg (attackCost : MachineProfile) {δ : ℚ} (neg : δ < 0) :
     ¬ OpenSecurity.two_slot_sponge_collision X pair attackCost δ :=
-  fun resistant => absurd resistant.1 (not_le.mpr neg)
+  Exec.IVC.LaneTwoSlotIVC.sponge_collision_false_of_neg X pair attackCost neg
 
 end Sponge
 
@@ -53,7 +53,7 @@ machine: a chance is at most one. -/
 theorem ideal_sponge_collision_one {attackCost : MachineProfile}
     (attackers : attackCost.HasMachine) :
     OpenSecurity.two_slot_ideal_sponge_collision X R base attackCost 1 :=
-  fun _ _ _ => ⟨zero_le_one, attackers, fun _ A _ => evidenceChance_le_one 32 A _⟩
+  Exec.IVC.LaneTwoSlotIVC.ideal_sponge_collision_one X R base attackers
 
 /-- `OpenSecurity.two_slot_ideal_sponge_collision` is false at a profile with no control, at
 every bound, where its three hypotheses hold: no machine is within that profile. -/
@@ -61,8 +61,8 @@ theorem ideal_sponge_collision_false_of_no_control
     (params : ∀ seed, (X seed).params = base ++ seed.map UInt8.toNat)
     (outputs : ∀ seed, 0 < (X seed).w) (word : q ≤ 2 ^ 64) (tape time : Polynomial ℕ) (δ : ℚ) :
     ¬ OpenSecurity.two_slot_ideal_sponge_collision X R base ⟨0, tape, time⟩ δ :=
-  fun resistant =>
-    MachineProfile.not_hasMachine_of_no_control tape time (resistant params outputs word).2.1
+  Exec.IVC.LaneTwoSlotIVC.ideal_sponge_collision_false_of_no_control X R base params outputs word tape
+    time δ
 
 /-- `OpenSecurity.two_slot_ideal_sponge_collision` is false at a negative bound, where its three
 hypotheses hold. -/
@@ -71,7 +71,8 @@ theorem ideal_sponge_collision_false_of_neg
     (outputs : ∀ seed, 0 < (X seed).w) (word : q ≤ 2 ^ 64) (attackCost : MachineProfile)
     {δ : ℚ} (neg : δ < 0) :
     ¬ OpenSecurity.two_slot_ideal_sponge_collision X R base attackCost δ :=
-  fun resistant => absurd (resistant params outputs word).1 (not_le.mpr neg)
+  Exec.IVC.LaneTwoSlotIVC.ideal_sponge_collision_false_of_neg X R base params outputs word attackCost
+    neg
 
 end IdealSponge
 
@@ -101,9 +102,7 @@ theorem recursion_transfer_one
     (extractors : extractCost.HasMachine) :
     OpenSecurity.two_slot_recursion_transfer X R lay base C₀ ec err claim depth attackCost
       extractCost 1 :=
-  fun _ _ _ _ _ _ =>
-    let ⟨eBits, E, admitted⟩ := extractors
-    ⟨sound, zero_le_one, honest, fun _ A _ => ⟨eBits, E, admitted, advantage_le_one 32 _ A E⟩⟩
+  Exec.IVC.LaneTwoSlotIVC.recursion_transfer_one sound honest extractors
 
 /-- `OpenSecurity.two_slot_recursion_transfer` is false at an adversary's profile with no
 control, at every `ε`, where its six hypotheses hold: the class is empty, so it holds no honest
@@ -117,8 +116,8 @@ theorem recursion_transfer_false_of_no_control {ε : ℚ}
     (compiles : ∀ seed, (X seed).Compiles (R seed).steps) (tape time : Polynomial ℕ) :
     ¬ OpenSecurity.two_slot_recursion_transfer X R lay base C₀ ec err claim depth
       ⟨0, tape, time⟩ extractCost ε :=
-  fun transfer => not_honestWithin_of_no_control tape time _
-    (transfer params outputs word stepSound ranged compiles).2.2.1
+  Exec.IVC.LaneTwoSlotIVC.recursion_transfer_false_of_no_control params outputs word stepSound ranged
+    compiles tape time
 
 /-- `OpenSecurity.two_slot_recursion_transfer` is false at a negative `ε`, where its six
 hypotheses hold. -/
@@ -131,8 +130,7 @@ theorem recursion_transfer_false_of_neg {ε : ℚ}
     (compiles : ∀ seed, (X seed).Compiles (R seed).steps) (neg : ε < 0) :
     ¬ OpenSecurity.two_slot_recursion_transfer X R lay base C₀ ec err claim depth attackCost
       extractCost ε :=
-  fun transfer => absurd
-    (transfer params outputs word stepSound ranged compiles).2.1 (not_le.mpr neg)
+  Exec.IVC.LaneTwoSlotIVC.recursion_transfer_false_of_neg params outputs word stepSound ranged compiles neg
 
 /-- `OpenSecurity.two_slot_recursion_transfer` is false where a compiled step is not sound
 within `err`, at every `ε` and every pair of profiles, where its six hypotheses hold. An `err`
@@ -149,7 +147,8 @@ theorem recursion_transfer_false_of_unsound {ε : ℚ}
     (unsound : ¬ ((R seed).steps kind).SoundWithin C₀ ec 12 (err kind)) :
     ¬ OpenSecurity.two_slot_recursion_transfer X R lay base C₀ ec err claim depth attackCost
       extractCost ε :=
-  fun transfer => unsound ((transfer params outputs word stepSound ranged compiles).1 seed kind)
+  Exec.IVC.LaneTwoSlotIVC.recursion_transfer_false_of_unsound params outputs word stepSound ranged
+    compiles unsound
 
 end Transfer
 

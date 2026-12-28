@@ -106,6 +106,7 @@ roots = [
   "tests.Meta.DirectCloseHiddenHonestAxioms",
   "tests.Meta.DirectCloseHiddenSolvedAxioms",
   "tests.Meta.DirectCloseHiddenSplitAxioms",
+  "tests.Meta.DirectCloseMovedAxioms",
   "tests.Meta.DirectCloseHonestAxioms",
   "tests.Meta.DirectCloseAccSetupAxioms",
   "tests.Meta.DirectCloseAccHonestAxioms",

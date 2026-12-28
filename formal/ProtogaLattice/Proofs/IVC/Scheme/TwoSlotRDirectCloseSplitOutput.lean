@@ -21,7 +21,7 @@ value less its `µ`'s where `hiddenShared` names four values.
 * `splitPoints_at_measurement`, `splitPoints_at_wider_table`, `splitPoints_other_shapes`:
   the totals at the measured ranges of Akita's part.
 * `splitPoints_format_bound`: the format does not keep the total under 80,000 bytes.
-* `splitPoints_designs`: what the reductions that are not constructed would add.
+* `splitPoints_designs`: what `η` committed would add, by count.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
@@ -255,13 +255,12 @@ theorem splitPoints_format_bound :
       80000 < (splitPointsShape 1).wireBytes + 78437 := by
   decide
 
-/-- **What the reductions that are not constructed would add, by count.** With `η` committed,
-48 bytes with both accumulators and 16 with one, the bytes outside Akita's part would be 4,141
-and 3,821, and the total at most 80,000 for an Akita's part of at most 75,859 with both. The
-values that enter the last check linearly would save at most 80 more. -/
+/-- **What `η` committed would add to this register, by count**: 48 bytes with both
+accumulators and 16 with one, so 4,141 and 3,821 bytes outside Akita's part, and a total of at
+most 80,000 for an Akita's part of at most 75,859 with both. It is not constructed. -/
 theorem splitPoints_designs :
     (splitPointsShape 2).wireBytes - 48 = 4141 ∧ (splitPointsShape 1).wireBytes - 16 = 3821 ∧
-      80000 - 4141 = 75859 ∧ 4141 - 80 = 4061 := by
+      80000 - 4141 = 75859 := by
   decide
 
 end VariantR

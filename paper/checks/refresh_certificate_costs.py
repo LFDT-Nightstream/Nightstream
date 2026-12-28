@@ -649,6 +649,26 @@ def shared_points(a):
     return compact_elements(4, 2, a, 4, 33, 4, 14 + 8 * a + 3 + 2 * a + 2 * 4 + 3 * 4 * a, 29)
 
 
+def split_elements(state, shown, accumulators, acc_shown, head_rounds, head_elements,
+                   tail_rounds, tail_elements, named, main_rounds):
+    """SplitShape.elements: the rounds past the sums' rounds send fewer elements after one."""
+    return (1 + 2 * state + shown + accumulators * acc_shown
+            + 2 * (head_rounds * head_elements + 1 + tail_rounds * tail_elements + named
+                   + main_rounds * 2))
+
+
+def split_points(a):
+    """splitPointsShape: each mu named with its word, three elements in the 7 later rounds."""
+    return split_elements(4, 2, a, 4, 26, 4, 7, 3,
+                          14 + 8 * a + 3 + 2 * a + 2 * 4 + (2 * 4 + 2) * a, 29)
+
+
+def solved_points(a):
+    """solvedPointsShape: without the values that the last check is affine in."""
+    return split_elements(4, 2, a, 4, 26, 4, 7, 3,
+                          14 + 8 * a + 3 + 2 * a + 2 * 4 + (2 + 4) * a, 29)
+
+
 def hidden_points(a):
     return compact_elements(4, 2, a, 4, 33, 4, 17 + 12 * a + 2 * 4 + 3 * 4 * a, 29)
 
@@ -755,6 +775,30 @@ def direct_close_output():
     shared_medians = [shared_wire[1] + extra + median
                       for _, median, _, extra in AKITA_OTHER_SHAPES.values()]
     assert shared_medians == [80_024, 80_029, 80_311]
+    for a in (1, 2):
+        assert split_points(a) == 429 + 44 * a == shared_points(a) - (12 + 4 * a)
+        assert solved_points(a) == 429 + 36 * a == split_points(a) - 8 * a
+    split_wire = [8 * split_points(a) + frame_bytes(2) for a in (1, 2)]
+    solved_wire = [8 * solved_points(a) + frame_bytes(2) for a in (1, 2)]
+    assert (split_wire, solved_wire) == ([3837, 4189], [3773, 4061])
+    assert [OUTPUT_LIMIT_BYTES - w for w in solved_wire] == [76_227, 75_939]
+    solved_totals = [(w + akita_low, w + akita_high) for w in solved_wire]
+    assert solved_totals == [(79_169, 79_301), (79_457, 79_589)]
+    assert [OUTPUT_LIMIT_BYTES - t for t in reversed(solved_totals[1])] == [411, 543]
+    wide_low, wide_median, wide_high, _ = AKITA_OTHER_SHAPES["a precommitted table of 2^26 cells"]
+    solved_wide = [(w + wide_low, w + wide_high) for w in solved_wire]
+    assert solved_wide == [(79_385, 79_514), (79_673, 79_802)]
+    assert [OUTPUT_LIMIT_BYTES - t for t in reversed(solved_wide[1])] == [198, 327]
+    assert (solved_wire[1] + AKITA_MEDIAN, solved_wire[1] + wide_median) == (79_526, 79_736)
+    split_wide = (split_wire[1] + wide_low, split_wire[1] + wide_high)
+    assert split_wide == (79_801, 79_930)
+    solved_other = {name: (solved_wire[1] + extra + low, solved_wire[1] + extra + high)
+                    for name, (low, _, high, extra) in AKITA_OTHER_SHAPES.items()}
+    assert solved_other["one group of two tables of 2^25"] == (79_662, 79_781)
+    assert solved_other["a second group of 2^11"] == (79_975, 80_077)
+    assert solved_wire[1] + VERIFIER_OPENING_BOUND + 2 * 479 == 82_498
+    assert (solved_wire[1] - 48, solved_wire[0] - 16) == (4013, 3757)
+    assert [(2 * a + 8) * 16 for a in (1, 2)] == [160, 192]
     index_rounds, named_once, merged, eta, linear = (7 * 2 - 2) * 8, (64, 32), (64, 32), (48, 16), 80
     both = index_rounds + named_once[0] + merged[0] + eta[0] + linear
     one = index_rounds + named_once[1] + merged[1] + eta[1] + linear
@@ -819,6 +863,18 @@ def direct_close_output():
           f"statement, under 600; with the {both} the count with both accumulators would be "
           f"{designed:,} + Akita's part [furtherReductions_count, furtherReductions_at_shapes, "
           f"degreeTwo_rows_overflow]")
+    print(f"  constructed, with each mu named with its word and three elements in the 7 later "
+          f"rounds: {split_wire[0]:,} and {split_wire[1]:,} + Akita's part; without the values "
+          f"that the last check is affine in: {solved_wire[0]:,} and {solved_wire[1]:,} + Akita's "
+          f"part, at most {OUTPUT_LIMIT_BYTES:,} for Akita's part up to "
+          f"{OUTPUT_LIMIT_BYTES - solved_wire[0]:,} and {OUTPUT_LIMIT_BYTES - solved_wire[1]:,}; "
+          f"with both accumulators {solved_totals[1][0]:,} to {solved_totals[1][1]:,} at the "
+          f"measured Akita's part with a precommitted table of 2^25 cells and "
+          f"{solved_wide[1][0]:,} to {solved_wide[1][1]:,} with 2^26, by count "
+          f"[rHiddenSplit_shape, splitPoints_against_limit, rHiddenSolved_shape, "
+          f"solvedPointsShape_elements, solvedPoints_against_limit, solvedPoints_at_measurement, "
+          f"solvedPoints_at_wider_table, solvedPoints_other_shapes, solvedPoints_format_bound, "
+          f"solvedPoints_designs]")
     print(f"  its largest draw has size 270 against the bound 300 [rHidden_fits]; it adds "
           f"{point_cells + tree_cells:,} cells to the main table, the last at cell "
           f"{trees_end:,} of 2^29 = {2**29:,} [rHidden_cells]")

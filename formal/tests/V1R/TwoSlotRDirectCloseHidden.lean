@@ -87,7 +87,7 @@ local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays wo
 
 /-- **The sizes of the layout with the points' cells at variant R's parameters**: the 408
 cells of the two kinds' points follow the closing lane's 57,768 input columns, below the first
-table at `131 · 2^21`, and the lane's 866,957 rows with the 348 added rows are below `2^33`. -/
+table at `131 · 2^21`, and the lane's 866,946 rows with the 348 added rows are below `2^33`. -/
 theorem rHiddenSizes (s : AccShape) :
     HiddenSizes (rFolds children hK params seed circuits B) Ms lays words (rVerifierStep T)
       (rSystems children hK params seed circuits B T Ms lays words) Nat.one_pos 64 134

@@ -396,6 +396,32 @@ theorem first_group_used :
       2 * pointBlock (6 + 20) 25 = 408 ∧ 2 ^ 25 < 2 ^ 25 + 80 + 408 := by
   norm_num [pointBlock]
 
+/-- **An aligned block for the cells committed before the coins, with the cubes in one range
+after it.** The step slots end at cell `131 · 2^21`, so the first aligned block of `2^25` cells
+past them starts at `144 · 2^21` and the first of `2^26` at `160 · 2^21`.
+
+* One accumulator, block of `2^25` cells from `144 · 2^21`: it holds the `2^24 + 536` cells.
+  With the trees after it and the cubes in one range after the trees, the count
+  `98,478,719 + 69 b` fits for a block of at most 1,482,950 rows, below the joint block's
+  1,739,022.
+* Both accumulators, block of `2^26` cells from `160 · 2^21`: the count `103,974,891 + 69 b`
+  fits for at most 430,703 rows. With every cell from `131 · 2^21` outside the block and the
+  trees free, 194,510,848 cells, the joint block's count 223,967,409 does not fit either.
+
+The counts are upper bounds: a row of a circuit counts as a row with a seventh power. -/
+theorem aligned_block_cubes :
+    (144 * 2 ^ 21) % 2 ^ 25 = 0 ∧ 131 * 2 ^ 21 ≤ 144 * 2 ^ 21 ∧
+      firstWidth 21 1 + 2 * pointBlock (6 + 20) 25 ≤ 2 ^ 25 ∧
+      144 * 2 ^ 21 + 2 ^ 25 + 2 ^ 19 + (98478719 + 69 * 1482950) ≤ 2 ^ 29 ∧
+      2 ^ 29 < 144 * 2 ^ 21 + 2 ^ 25 + 2 ^ 19 + (98478719 + 69 * 1482951) ∧
+      1482950 < jointShape.rows ∧
+      (160 * 2 ^ 21) % 2 ^ 26 = 0 ∧
+      160 * 2 ^ 21 + 2 ^ 26 + 2 ^ 19 + (103974891 + 69 * 430703) ≤ 2 ^ 29 ∧
+      2 ^ 29 < 160 * 2 ^ 21 + 2 ^ 26 + 2 ^ 19 + (103974891 + 69 * 430704) ∧
+      2 ^ 29 - 131 * 2 ^ 21 - 2 ^ 26 - 2 ^ 19 = 194510848 ∧
+      103974891 + 69 * jointShape.rows = 223967409 ∧ 194510848 < 223967409 := by
+  norm_num [firstWidth, pointBlock, wasmShape, interleavingShape, jointShape]
+
 end ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.rHiddenLane_inside
@@ -418,3 +444,4 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.aligned_block_room
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_block_full
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_used
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.aligned_block_cubes

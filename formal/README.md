@@ -646,6 +646,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [FoldKnowledge.lean](ProtogaLattice/Claims/TwoAccumulator/FoldKnowledge.lean): One fold of the two-slot IVC: extraction from trees and the open step to `Assumption1`
 * [Instance.lean](ProtogaLattice/Claims/TwoAccumulator/Instance.lean): The two-slot IVC over the lane steps: state hash, knowledge soundness and completeness
 * [LongRun.lean](ProtogaLattice/Claims/TwoAccumulator/LongRun.lean): Long runs of the two-slot IVC from the additive knowledge assumption on one fold
+* [OpenLimits.lean](ProtogaLattice/Claims/TwoAccumulator/OpenLimits.lean): The open propositions of variant R and of the fixed sponges: where each holds trivially and what refutes it
 * [Parameters.lean](ProtogaLattice/Claims/TwoAccumulator/Parameters.lean): Norm bounds of the two-slot schedule at `T = 128` and cap `64`
 * [Reader.lean](ProtogaLattice/Claims/TwoAccumulator/Reader.lean): Two-slot reader: inversion, acceptance, round trip and the light lane step
 * [Refresh.lean](ProtogaLattice/Claims/TwoAccumulator/Refresh.lean): The refresh step on the lane cube: counting, completeness and extraction from a tree
@@ -3019,6 +3020,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/`
 
+* [ClassLimits.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/ClassLimits.lean): Limits of a machine class: the empty class and the range of the two chances
 * [Game.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/Game.lean): Setup-dependent attacks against the v1 lane fold
 * [Projection.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/Projection.lean): The setup and pending fold supplied to the next recursive extractor
 * [Selection.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/Selection.lean): Optimal finite-table extraction for the adaptive fixed-hash fold
@@ -3221,6 +3223,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/History/Recovery/Terminal/Table/`
 
+* [HonestMachine.lean](ProtogaLattice/Proofs/History/Recovery/Terminal/Table/HonestMachine.lean): Some profile has an honest machine: a table over the 32-byte seeds
 * [Realization.lean](ProtogaLattice/Proofs/History/Recovery/Terminal/Table/Realization.lean): Machine realization of the same terminal report on extractor and joint tapes
 * [Support.lean](ProtogaLattice/Proofs/History/Recovery/Terminal/Table/Support.lean): Finite support of terminal reports with a fixed setup seed width
 
@@ -3312,6 +3315,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRSize.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSize.lean): Variant R: the certificate part of the deployed final proof, counted by its type
 * [TwoSlotRSlotCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSlotCompression.lean): Variant R: knowledge and completeness of the compressed slot check
 * [TwoSlotRSlotCompressionRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSlotCompressionRun.lean): Variant R: the compressed final verifier that runs the slot argument
+* [TwoSlotRTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRTransfer.lean): Variant R and the fixed sponges: three open security obligations and their limits
 * [TwoSlotRVerifierCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRVerifierCalls.lean): Variant R: the fixed-sponge calls of the whole deployed final verifier
 * [TwoSlotRWalk.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalk.lean): The ideal scheme's extractor walks back along the honest prover's states
 * [TwoSlotRWalkExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalkExplicit.lean): The ideal scheme's extractor on the honest prover's claim returns the run
@@ -4317,7 +4321,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotRApplicationComplete.lean](tests/V1R/TwoSlotRApplicationComplete.lean): Completeness of variant R at its sizes for every run of the application
 * [TwoSlotRApplicationRun.lean](tests/V1R/TwoSlotRApplicationRun.lean): The application's run of variant R at its sizes, at each scheme and number of children
-* [TwoSlotRBlockFit.lean](tests/V1R/TwoSlotRBlockFit.lean): The measured dimensions of the application blocks and the light step circuit of variant R
+* [TwoSlotRBlockFit.lean](tests/V1R/TwoSlotRBlockFit.lean): Arithmetic on the measured dimensions: no block is defined
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
 * [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
 * [TwoSlotRDirectCloseAccEvery.lean](tests/V1R/TwoSlotRDirectCloseAccEvery.lean): Variant R at its sizes: every prover past the first refresh, and the terms on Poseidon2
@@ -4360,6 +4364,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRIdealTen.lean](tests/V1R/TwoSlotRIdealTen.lean): The ideal scheme of variant R with 10 children, over the ideal step circuits
 * [TwoSlotRInstance.lean](tests/V1R/TwoSlotRInstance.lean): The instance of variant R at its sizes, and the certificate of its base step
 * [TwoSlotRNonVacuity.lean](tests/V1R/TwoSlotRNonVacuity.lean): Non-vacuity of deployed variant R's completeness at its sizes
+* [TwoSlotROpenAttacks.lean](tests/V1R/TwoSlotROpenAttacks.lean): The open propositions of the two-slot scheme: degenerate parameters refute them
 * [TwoSlotRProverExplicit.lean](tests/V1R/TwoSlotRProverExplicit.lean): Variant R at its sizes: completeness for the honest prover as a function
 * [TwoSlotRRun.lean](tests/V1R/TwoSlotRRun.lean): Deployed variant R at its sizes: completeness, the final verifier's calls and the bridge
 * [TwoSlotRSharedLane.lean](tests/V1R/TwoSlotRSharedLane.lean): Variant R at its sizes: the shared step lanes of the compact direct close
@@ -4369,6 +4374,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRTagSeparation.lean](tests/V1R/TwoSlotRTagSeparation.lean): Variant R at v1: the certificates' capacities are separated
 * [TwoSlotRTen.lean](tests/V1R/TwoSlotRTen.lean): Deployed variant R with 10 children: the step circuits, completeness and the bridge
 * [TwoSlotRTransferApplication.lean](tests/V1R/TwoSlotRTransferApplication.lean): The open transfers of variant R give the application's own run
+* [TwoSlotRTransferHonest.lean](tests/V1R/TwoSlotRTransferHonest.lean): Variant R at v1: the classes of the two open propositions on it hold an honest machine
 * [TwoSlotRTransferPremises.lean](tests/V1R/TwoSlotRTransferPremises.lean): Variant R at v1: the deployed instance meets the hypotheses of the open proposition on it
 * [TwoSlotRVerifier.lean](tests/V1R/TwoSlotRVerifier.lean): Deployed variant R at its sizes: the whole final verifier's calls and the final proof's size
 

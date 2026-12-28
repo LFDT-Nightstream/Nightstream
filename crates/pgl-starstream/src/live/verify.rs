@@ -1,11 +1,11 @@
-use super::{
-    Boundaries, Coroutine, JointMemoryShape, LiveError, Root, RunClaim, RunStart, RunStatement,
-    TransactionProof, TransactionReject, TransactionStatement, TransactionVerifier,
-    VerifierCircuit, VerifyTimings, ZERO, check_boundaries, check_joint_kind,
-    verify_lane_ivc_compressed,
-};
-use std::collections::BTreeSet;
 use std::time::Instant;
+
+use protogalattice::joint;
+
+use super::{
+    Boundaries, Coroutine, LiveError, Order, RunClaim, RunStart, TransactionProof,
+    TransactionStatement, TransactionVerifier, VerifyTimings, check_boundaries,
+};
 
 /// Independently authenticated programs and starts, in the same coroutine order as the transaction.
 pub struct Statement<'a> {
@@ -41,71 +41,72 @@ impl<'a> Statement<'a> {
         }
     }
 
-    fn append(
+    fn order(&self, verifier: &TransactionVerifier) -> Result<Order, LiveError> {
+        verifier.order(
+            self.wasm
+                .iter()
+                .map(|(role, start)| (*role, start.geometry, start.rom.as_slice())),
+        )
+    }
+
+    fn starts(
         &self,
-        lanes: &mut [RegisteredLane<'_>],
+        verifier: &TransactionVerifier,
+        order: &Order,
         claims: &[RunClaim],
-    ) -> Result<(), LiveError> {
+    ) -> Result<Vec<joint::Start>, LiveError> {
+        if !self
+            .wasm
+            .iter()
+            .map(|p| p.0)
+            .eq(order.roles.iter().copied().map(Some))
+        {
+            return Err(LiveError::Input("a lane changed program or role"));
+        }
         let starts = self.wasm.iter().map(|(_, s)| *s).chain([self.interleaving]);
+        let mut inputs = Vec::with_capacity(claims.len());
         let mut boundaries = Vec::with_capacity(claims.len());
-        for ((lane, start), claim) in lanes.iter_mut().zip(starts).zip(claims) {
-            let circuit = lane.circuit;
-            circuit.check_program(start)?;
-            lane.steps = circuit.next_count(lane.steps, claim.steps as usize)?;
-            let initial = circuit.initial(&start.ram, &start.initial)?;
-            let terminal = circuit.terminal(claim)?;
-            lane.history =
-                JointMemoryShape::ordered_link(lane.history, initial, claim.steps, terminal);
+        for ((&index, start), claim) in order.programs.iter().zip(starts).zip(claims) {
+            verifier.check_program(index, start)?;
+            inputs.push(joint::Start {
+                ram: start.ram.clone(),
+                initial: start.initial.clone(),
+            });
             boundaries.push(Boundaries {
-                names: &circuit.names,
+                names: &verifier.programs[index].names,
                 initial: &start.initial,
                 terminal: &claim.final_state,
             });
         }
         if let Some(tx) = self.transaction {
-            let (il, wasm) = boundaries.split_last().unwrap();
+            let (il, wasm) = boundaries.split_last().expect("interleaving lane");
             check_boundaries(
                 tx,
-                self.wasm
+                order
+                    .roles
                     .iter()
                     .zip(wasm)
-                    .map(|((role, _), &run)| (Coroutine::from_packed(role.unwrap()), run)),
+                    .map(|(&role, &run)| (Coroutine::from_packed(role), run)),
                 *il,
             )
             .map_err(LiveError::Transaction)?;
         }
-        Ok(())
-    }
-}
-
-struct RegisteredLane<'a> {
-    circuit: &'a VerifierCircuit,
-    steps: u32,
-    history: Root,
-}
-
-impl RegisteredLane<'_> {
-    fn statement(&self) -> RunStatement<'_> {
-        RunStatement {
-            key: &self.circuit.key,
-            steps: self.steps,
-            z0: &ZERO,
-            zn: &self.history,
-        }
+        Ok(inputs)
     }
 }
 
 impl TransactionVerifier {
     /// Registered operation slots, private application input width and ROM, with interleaving last.
     pub fn layouts(&self) -> Vec<(usize, usize, &[u32])> {
-        self.wasm
+        self.programs
             .iter()
-            .chain([&self.interleaving])
-            .map(|c| {
+            .enumerate()
+            .map(|(index, program)| {
+                let shape = self.shape(index);
                 (
-                    c.geometry.b_ops,
-                    c.shape.application_input_width(),
-                    c.shape.rom(),
+                    program.geometry.b_ops,
+                    shape.application_input_width(),
+                    shape.rom(),
                 )
             })
             .collect()
@@ -113,25 +114,15 @@ impl TransactionVerifier {
 
     /// Parameter digests in execution order for independently checking the registered circuits.
     pub fn parameters(&self, statement: &Statement<'_>) -> Result<Vec<[u64; 4]>, LiveError> {
-        Ok(self
-            .circuits(statement)?
+        Ok(statement
+            .order(self)?
+            .programs
             .into_iter()
-            .map(|c| c.key.lane_key().pp().words().map(|x| x.get()))
+            .map(|index| {
+                let key = self.inner.key(index).expect("registered circuit");
+                key.lane_key().pp().words().map(|x| x.get())
+            })
             .collect())
-    }
-
-    fn circuits(&self, statement: &Statement<'_>) -> Result<Vec<&VerifierCircuit>, LiveError> {
-        let mut seen = BTreeSet::new();
-        let mut circuits = Vec::with_capacity(statement.wasm.len() + 1);
-        for (run, (role, start)) in statement.wasm.iter().enumerate() {
-            if !role.is_some_and(|id| seen.insert(id)) {
-                return Err(LiveError::Transaction(TransactionReject::Coroutine { run }));
-            }
-            let index = self.wasm_index(&start.geometry, &start.rom)?;
-            circuits.push(&self.wasm[index]);
-        }
-        circuits.push(&self.interleaving);
-        Ok(circuits)
     }
 
     /// Verify one complete prefix in order. Supply independently authenticated starts
@@ -146,38 +137,35 @@ impl TransactionVerifier {
         let first = statements
             .first()
             .ok_or(LiveError::Input("missing transaction"))?;
-        let mut lanes = self
-            .circuits(first)?
-            .into_iter()
-            .map(|circuit| RegisteredLane {
-                circuit,
-                steps: 0,
-                history: ZERO,
-            })
-            .collect::<Vec<_>>();
-        if statements.len().checked_mul(lanes.len()) != Some(proof.runs.len()) {
+        let order = first.order(self)?;
+        let lanes = order.programs.len();
+        if statements.len().checked_mul(lanes) != Some(proof.runs.len()) {
             return Err(LiveError::Input(
                 "the claim count differs from the number of runs",
             ));
         }
-        for (statement, claims) in statements.iter().zip(proof.runs.chunks_exact(lanes.len())) {
-            if !statement
-                .wasm
-                .iter()
-                .map(|p| p.0)
-                .eq(first.wasm.iter().map(|p| p.0))
-            {
-                return Err(LiveError::Input("a lane changed program or role"));
-            }
-            statement.append(&mut lanes, claims)?;
+        let mut starts = Vec::with_capacity(statements.len());
+        let mut claims = Vec::with_capacity(statements.len());
+        for (statement, runs) in statements.iter().zip(proof.runs.chunks_exact(lanes)) {
+            starts.push(statement.starts(self, &order, runs)?);
+            claims.push(
+                runs.iter()
+                    .map(|run| joint::Claim {
+                        steps: run.steps,
+                        final_state: run.final_state.clone(),
+                        ram_commitment: run.memory,
+                    })
+                    .collect(),
+            );
         }
-        check_joint_kind(lanes.iter().map(|lane| lane.steps), &proof.joint)?;
-        let statements = lanes
-            .iter()
-            .map(RegisteredLane::statement)
-            .collect::<Vec<_>>();
-        verify_lane_ivc_compressed(&self.pinned, &statements, &proof.joint)
-            .map_err(|err| LiveError::Transaction(TransactionReject::Proof(err)))?;
+        let starts: Vec<_> = starts.iter().map(Vec::as_slice).collect();
+        let argument = joint::Proof {
+            claims,
+            compressed: proof.joint.clone(),
+        };
+        self.inner
+            .verify(&order.programs, &starts, &argument)
+            .map_err(LiveError::joint)?;
         Ok(VerifyTimings {
             joint: start.elapsed(),
         })

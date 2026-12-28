@@ -539,7 +539,7 @@ Both file results require trusted registration
 data supplied independently of the proof. The theorems do not authenticate
 the registration directory or establish the ledger's choice of statement.
 
-The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L140)
+The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L131)
 must authenticate the starts and their order. The verifier checks each
 claim's step count against its registration and sums the counts for each
 lane. Transaction identity and authorization remain ledger obligations.
@@ -616,15 +616,22 @@ the supplied application rows, witness and starting images. Agreement on
 these files leaves the general extraction and application obligations above
 in place.
 
-The [prover and verifier](crates/pgl-starstream/src/live/mod.rs) select this circuit
-at registration. The verifier checks the execution count and ordered starts
-against the supplied statements. It reconstructs per-lane histories from
-the claims. The caller must authenticate those statements and select the
-verification circuit independently of the submitted bytes. A shared wire
+The [generic verifier](crates/protogalattice/src/joint.rs) checks the
+execution count and reconstructs per-lane histories from the expected
+circuit indices, trusted starts and ordered claims. The
+[Starstream adapter](crates/pgl-starstream/src/live/verify.rs) maps
+programs and coroutine roles to those positions. The caller authenticates
+the statements and selects the verification circuit independently of the
+submitted bytes. A shared wire
 encoding does not make proofs interchangeable. The frontend has no persistent
 ordered checkpoint or batch submission format.
 
 ## Prover checkpoints
+
+The [ordered checkpoint](crates/protogalattice/src/joint/prove/checkpoint.rs)
+holds private state in memory. Resume requires matching registrations.
+The caller must retain the same capture across segments and track its
+position independently. Starts and lengths do not uniquely identify a capture.
 
 A [lane checkpoint](crates/protogalattice/src/lifecycle/run/checkpoint.rs) contains private
 witness data. Only resume bytes from confidential, authenticated storage.

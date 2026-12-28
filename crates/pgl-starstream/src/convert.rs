@@ -341,19 +341,18 @@ mod tests {
         let ram = [1, 3];
         let state = &source[4..6];
         let inputs: Vec<_> = block.inputs.iter().map(|&v| source[v as usize]).collect();
-        let mut witness = block
-            .shape
+        let shape = block.circuit.shape();
+        let mut witness = shape
             .public_witness(&ram, state, &inputs, &[operation])
             .unwrap();
-        let initial = block.shape.committed_root(&ram, state).unwrap();
+        let initial = shape.committed_root(&ram, state).unwrap();
         let zero = [Fq::ZERO; 4];
         witness.private_inputs.extend(zero.map(Secret::new));
         witness.private_inputs.extend(initial.map(Secret::new));
-        witness
-            .private_inputs
-            .extend([Fq::ZERO; super::joint::INDEX_BITS].map(Secret::new));
+        witness.private_inputs.extend([Fq::ZERO; 6].map(Secret::new));
         block
-            .application
+            .circuit
+            .step()
             .execute(&zero, &witness.private_inputs)
             .map(|_| ())
     }
@@ -464,9 +463,9 @@ mod tests {
             block.inputs,
             [8, 9, 24, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 6, 7]
         );
-        let first = block.shape.bit_inputs() + s.state.len();
+        let first = block.circuit.shape().bit_inputs() + s.state.len();
         assert_eq!(
-            block.spans[first..][..block.inputs.len()],
+            block.circuit.spans()[first..][..block.inputs.len()],
             [vec![Span::Lane; 3], vec![Span::Field; 13]].concat()
         );
         let mut z = witness(3, 4);

@@ -37,6 +37,8 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 [DR-041](paper/decisions/DR-041-ordered-executions.md) proves an ordered sequence of executions over a fixed list of circuits. Each execution supplies fresh starting images. The proof binds the final application state and RAM commitment for each lane.
 
+Language frontends use [`protogalattice::joint`](crates/protogalattice/src/joint.rs) to register circuits, select a lane order and prove whole executions or segments. [The Rust examples](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) show verification and in-memory recovery.
+
 [Starstream](https://github.com/LFDT-Nightstream/Starstream) is a programming language for UTXO smart contracts. Its [frontend](crates/pgl-starstream/src/live/prove.rs) assigns one lane to each WebAssembly coroutine and another to interleaving. Starstream checks the ledger rules and links between runs. The [live benchmark](crates/pgl-starstream/live/README.md) uses a create call with three lanes. Its adapter requires public traces.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.

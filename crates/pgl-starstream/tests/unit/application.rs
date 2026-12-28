@@ -11,11 +11,12 @@ use pgl_application::{
 use protogalattice::{ExecuteError, JointMemoryShape, Secret};
 
 use super::super::{
-    JointBlock, RunClaim, Statement, Transaction, TransactionProof, TransactionProver,
-    TransactionVerifier, operation,
+    RunClaim, Statement, Transaction, TransactionProof, TransactionProver, TransactionVerifier,
+    operation,
 };
 use super::*;
 use crate::TransactionReject;
+use crate::convert::joint::JointBlock;
 
 const ONE: usize = 0;
 const COUNT_BEFORE: usize = 1;
@@ -170,7 +171,9 @@ fn execute_joint_circuit(
     let block = JointBlock::new(&relation).unwrap();
     let start = run_start(program, initial).unwrap();
     let (mut ram, mut state) = (start.ram, start.initial);
-    let initial = block.shape.committed_root(&ram, &state).unwrap();
+    let shape = block.circuit.shape();
+    let application = block.circuit.step();
+    let initial = shape.committed_root(&ram, &state).unwrap();
     let prior = [Fq::ZERO; 4];
     for (index, step) in steps.iter().enumerate() {
         let operations: Vec<_> = step
@@ -183,9 +186,8 @@ fn execute_joint_circuit(
             .iter()
             .map(|&column| step.values[column as usize])
             .collect();
-        let root = block.shape.committed_root(&ram, &state).unwrap();
-        let mut witness = block
-            .shape
+        let root = shape.committed_root(&ram, &state).unwrap();
+        let mut witness = shape
             .public_witness(&ram, &state, &inputs, &operations)
             .unwrap();
         let index = u32::try_from(index).unwrap();
@@ -200,7 +202,7 @@ fn execute_joint_circuit(
         } else {
             JointMemoryShape::ordered_link(prior, initial, index, root)
         };
-        block.application.execute(&input, &witness.private_inputs)?;
+        application.execute(&input, &witness.private_inputs)?;
         ram = witness.ram;
         state =
             step.values[relation.app_out.start as usize..relation.app_out.end as usize].to_vec();
@@ -287,13 +289,14 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
     let honest = program(ROM, RAM);
     let start = run_start(&honest, &INITIAL).unwrap();
     let (steps, last) = captured();
-    let prover = TransactionProver::load(&fprime, &[], &relation(&honest)).unwrap();
+    let template = relation(&honest);
+    let prover = TransactionProver::load(&fprime, &[], &template).unwrap();
     let part = |start: &RunStart, steps: &[Step]| Execution {
         start: start.clone(),
         steps: steps.to_vec(),
     };
     let mut altered = steps.clone();
-    altered[0].values[relation(&honest).app_aux.start as usize + WORD] += Fq::ONE;
+    altered[0].values[template.app_aux.start as usize + WORD] += Fq::ONE;
     let mut failed = prover.start();
     assert!(matches!(
         failed.push(&Transaction::new(&[], &part(&start, &altered))),
@@ -313,6 +316,14 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
         session.push(&Transaction::new(&[], &part(&start, &narrow))),
         Err(LiveError::Input("a step has a different witness width"))
     ));
+    let mut discontinuous = steps.clone();
+    discontinuous[1].values[template.app_in.start as usize] += Fq::ONE;
+    assert!(matches!(
+        session.push(&Transaction::new(&[], &part(&start, &discontinuous))),
+        Err(LiveError::Input(
+            "a step differs from the previous step's output state"
+        ))
+    ));
     let capacity = start.geometry.n * start.geometry.s_max;
     let too_many = vec![steps[1].clone(); capacity + start.geometry.n];
     assert!(matches!(
@@ -324,7 +335,7 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
         .unwrap();
     let proof = session.compress().unwrap();
     assert_eq!(proof.runs[0].final_state, canonical_state(&last).unwrap());
-    let verifier = TransactionVerifier::load(&fprime, &[], &relation(&honest)).unwrap();
+    let verifier = TransactionVerifier::load(&fprime, &[], &template).unwrap();
     verifier
         .verify(&[Statement::new(&[], &start)], &proof)
         .unwrap();
@@ -387,7 +398,7 @@ fn four_lanes_keep_the_same_proof_across_worker_budgets() {
     };
     let proof = prove(&prover);
     assert_eq!(proof.runs.len(), 8);
-    prover.cpus_by_thread_count.truncate(2);
+    prover.inner.set_thread_limit(2);
     let repeated = prove(&prover);
     assert_eq!(proof.joint, repeated.joint);
     assert_eq!(proof.runs, repeated.runs);

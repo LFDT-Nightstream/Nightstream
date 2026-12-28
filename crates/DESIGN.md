@@ -178,7 +178,7 @@ non-obvious:
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases, for any `&dyn Backend`, through the public API only | `protogalattice`, `pgl-testvec` |
 
 `protogalattice` has four private module trees, `circuit`, `folding`, `lifecycle` and `support`, and
-the public `compress`. The crate root exports the entry points, `circuits` and `backend`.
+the public modules `compress` and `joint`. The crate root exports the entry points, `circuits` and `backend`.
 
 Three folders are outside this workspace. `frontend/` is a second workspace with the crates that build
 Starstream's circuits ([below](#the-starstream-front-end-without-the-old-nightstream-crates)).
@@ -577,26 +577,27 @@ builds the ordered step with `circuit`. Its witness ends with the prior
 history, the initial committed boundary and six little-endian index bits.
 The verifier uses `ordered_link` to compute the expected history.
 
-The [live frontend](pgl-starstream/src/live/mod.rs) registers that step
-through `TransactionProver::load` and `TransactionVerifier::load`. Each
-push completes one execution. Each lane starts from zero history and
-carries the previous link between executions. The verifier reconstructs
-both committed boundaries per execution and sums the step counts per lane.
-The proof carries no circuit selector.
+The [public lifecycle](protogalattice/src/joint.rs) registers circuits
+once. A run selects a fixed sequence of circuit indices. Repeated indices
+share keys and retain independent lane state. Every execution supplies a
+fresh start for each position. A segment advances each unfinished lane by
+one step. The [prover](protogalattice/src/joint/prove.rs) checks the full
+layout before advancing, distributes workers across lanes and compresses
+only complete prefixes. The verifier reconstructs the histories from
+trusted order, independent starts and the ordered claims.
 
-The [private prototype](protogalattice/src/joint.rs) registers an ordered
-list of circuits. Cloning a circuit reuses its assembly. Each occurrence
-has its own lane state and history. A complete execution supplies a fresh
-start for every position. A segment advances each unfinished lane by one
-real step. The run checks the full layout before it advances and refuses
-compression until every lane finishes. The verifier rebuilds each history
-from independently supplied starts and the ordered claims.
+[Recovery](protogalattice/src/joint/prove/checkpoint.rs) uses the lane
+checkpoint codec. The enclosing value stays in memory. It holds the lane
+order, boundary roots, claims and any unfinished execution. Completed
+executions need no retained RAM images.
 
-[Recovery](protogalattice/src/joint/prove/checkpoint.rs) uses the existing
-lane checkpoint codec. An in-memory value also holds the execution lengths,
-working images and completed claims. No caller can serialize this value
-through the crate. Both interfaces use the same generated circuit. See [DR-041](../paper/decisions/DR-041-ordered-executions.md)
-for the statement, capacity limits and remaining checks.
+The [Starstream adapter](pgl-starstream/src/live/mod.rs) converts templates
+and captures, resolves program and role order and checks application
+boundaries. Native and exported traces both use the public lifecycle.
+Setup timings count shared registration under `packages`, template conversion
+under `wasm` and `interleaving`, and compression key setup separately.
+[DR-041](../paper/decisions/DR-041-ordered-executions.md) records the
+statement, capacity limits and caller obligations.
 
 ### Generating the joint step
 

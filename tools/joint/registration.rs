@@ -1,7 +1,8 @@
 #[test]
 fn export_joint_registration() {
     use crate::convert::joint::JointBlock;
-    use protogalattice::{Secret, Span};
+    use crate::live::operation;
+    use protogalattice::{JointMemoryShape, Secret, Span};
     use std::fs;
     use std::io::{BufWriter, Write};
     use std::path::Path;
@@ -30,7 +31,7 @@ fn export_joint_registration() {
             .iter()
             .map(|&i| run.steps[0][i as usize])
             .collect();
-        let shape = &block.shape;
+        let shape = block.circuit.shape();
         let mut witness = shape.public_witness(&run.ram, initial, &aux, &ops).unwrap();
         let start = ZERO;
         let before = shape.committed_root(&run.ram, initial).unwrap();
@@ -40,20 +41,18 @@ fn export_joint_registration() {
             .extend(start.into_iter().chain(before).map(Secret::new));
         witness.private_inputs.extend([Secret::new(Fq::ZERO); 6]);
         let end = JointMemoryShape::ordered_link(start, before, 1, after);
-        let z = block
-            .application
-            .execute(&start, &witness.private_inputs)
-            .unwrap();
+        let step = block.circuit.step();
+        let z = step.execute(&start, &witness.private_inputs).unwrap();
         let name = format!("{lane}-Ordered");
         let reference = std::env::var_os("JOINT_REFERENCE").unwrap();
         let trace = fs::read(Path::new(&reference).join(format!("{name}.trace"))).unwrap();
-        block.application.check_public_fixture(&z, &trace);
+        step.check_public_fixture(&z, &trace);
         let mut out = BufWriter::new(fs::File::create(Path::new(&dir).join(&name)).unwrap());
         let mut word = |n: u64| out.write_all(&n.to_le_bytes()).unwrap();
         for x in start.into_iter().chain(end) {
             word(x.get());
         }
-        let matrices = block.application.ccs().matrices();
+        let matrices = step.ccs().matrices();
         assert_eq!(matrices.len(), 4);
         let rows = matrices
             .iter()
@@ -63,8 +62,9 @@ fn export_joint_registration() {
             .unwrap()
             + 1;
         word(u64::from(rows));
-        word(block.spans.len() as u64);
-        for span in &block.spans {
+        let spans = block.circuit.spans();
+        word(spans.len() as u64);
+        for span in spans {
             word(match span {
                 Span::Field => 41,
                 Span::Lane => 1,
@@ -79,6 +79,6 @@ fn export_joint_registration() {
             }
         }
         out.flush().unwrap();
-        println!("{name} {rows} rows, {} spans", block.spans.len());
+        println!("{name} {rows} rows, {} spans", spans.len());
     }
 }

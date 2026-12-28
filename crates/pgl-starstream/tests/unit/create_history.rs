@@ -1,10 +1,19 @@
 #[path = "../support/create.rs"]
 mod create;
-use super::*;
+use super::{
+    CapturedTransaction, Fq, LiveError, SEED, Statement, Transaction, TransactionProof,
+    TransactionRun, TransactionVerifier, application,
+};
+use crate::{Run, TransactionReject};
 use create::{capture, fixture, prover, start, vector};
-use protogalattice::{LaneAccumulator, verify_lane};
+use protogalattice::compress::VerificationKey;
+use protogalattice::{
+    LaneAccumulator, RunStatement, joint, verify_lane, verify_lane_ivc_compressed,
+};
 use serde_json::{Value, from_slice, json};
 use sha2::{Digest, Sha256};
+
+const ZERO: [Fq; 4] = [Fq::ZERO; 4];
 const ORDERED: &str = "ordered_create";
 const STEPS: u32 = 3;
 const HEADER_BYTES: usize = 5;
@@ -21,31 +30,46 @@ fn decode_words(bytes: &[u8]) -> Vec<u64> {
     words.iter().copied().map(u64::from_le_bytes).collect()
 }
 
-fn push_two_more(session: &mut TransactionRun<'_>, input: &Transaction<'_>) -> [Vec<Vec<u8>>; 2] {
+fn push_two_more(
+    session: &mut TransactionRun<'_>,
+    input: &Transaction<'_>,
+) -> [joint::Checkpoint; 2] {
     [(); 2].map(|_| {
-        let checkpoints = session
-            .active()
-            .unwrap()
-            .iter()
-            .map(|lane| lane.ivc.checkpoint().unwrap())
-            .collect();
+        let checkpoint = session.inner.as_ref().unwrap().checkpoint().unwrap();
         session.push(input).unwrap();
-        checkpoints
+        checkpoint
     })
 }
 
 fn check_folds(
     tx: &CapturedTransaction,
     session: &TransactionRun<'_>,
-    prefixes: [Vec<Vec<u8>>; 2],
+    prefixes: [joint::Checkpoint; 2],
     proof: &TransactionProof,
 ) {
-    let prover = session.prover;
+    let prover = &session.prover.inner;
+    let verifier = prover.verifier();
     let read = |name| vector(ORDERED, name);
     let expected_history: Value = from_slice(&read("history.json.xz")).unwrap();
-    let lanes = session.active().unwrap();
-    assert_eq!(lanes.len(), 3);
-    assert_eq!(proof.runs.len(), 3 * lanes.len());
+    let active = session.inner.as_ref().unwrap();
+    let histories = active.histories().unwrap();
+    assert_eq!(histories.len(), 3);
+    assert_eq!(active.order().len(), histories.len());
+    assert_eq!(proof.runs.len(), 3 * histories.len());
+    let [first, second] = prefixes;
+    let prefixes = [(1, first), (2, second)].map(|(len, checkpoint)| {
+        let resumed = prover.resume(&checkpoint).unwrap();
+        drop(checkpoint);
+        assert_eq!(resumed.order(), active.order());
+        let restored = resumed.histories().unwrap();
+        assert_eq!(restored.len(), histories.len());
+        for (prefix, frames) in restored.iter().zip(histories) {
+            assert_eq!(prefix, &frames[..len]);
+        }
+        let proofs = resumed.finish().unwrap();
+        assert_eq!(proofs.len(), histories.len());
+        proofs
+    });
     let mut pp = Vec::new();
     let mut aux = Vec::new();
     let mut history = Vec::new();
@@ -55,16 +79,16 @@ fn check_folds(
 
     let mut endpoints = Vec::new();
     let inputs = tx.wasm.iter().map(|(_, run)| run).chain([&tx.interleaving]);
-    for (index, (lane, run)) in lanes.iter().zip(inputs).enumerate() {
-        let (circuit, verifier) = prover.circuit(lane.program).unwrap();
-        let key = &verifier.key;
+    for (index, (frames, run)) in histories.iter().zip(inputs).enumerate() {
+        let program = active.order()[index];
+        let key = verifier.key(program).unwrap();
+        let shape = verifier.shape(program).unwrap();
         pp.push(key.lane_key().pp().words().map(Fq::get));
-        aux.push(verifier.shape.application_input_width());
-        let frames = &lane.frames;
+        aux.push(shape.application_input_width());
         let golden = &expected_history["lanes"][index];
         let ram: Vec<u32> = serde_json::from_value(golden["ram"].clone()).unwrap();
-        let opening = verifier.shape.ram_commitment(&ram).unwrap();
-        for claims in proof.runs.chunks_exact(lanes.len()) {
+        let opening = shape.ram_commitment(&ram).unwrap();
+        for claims in proof.runs.chunks_exact(histories.len()) {
             let claim = &claims[index];
             assert_eq!(claim.steps, 1);
             assert_eq!(claim.memory, opening);
@@ -91,22 +115,11 @@ fn check_folds(
             "ops": ops,
         }));
 
-        let prefix = |len: usize| {
-            let ivc = LaneIvc::resume(
-                &circuit.assembly,
-                &circuit.setup,
-                &prover.cpu,
-                &prefixes[len - 1][index],
-            )
-            .unwrap();
-            assert_eq!(ivc.state(), frames[len - 1][2]);
-            ivc
-        };
         let mut fold_messages = Vec::new();
         let mut acc = LaneAccumulator::initial(key.lane_key());
         let mut state = key.state_hash(0, &ZERO, &ZERO, &acc);
         folds.push([1, 2].map(|len| {
-            let proof = prefix(len).finish().unwrap().unwrap();
+            let proof = &prefixes[len - 1][index];
             assert!(
                 proof.running() == &acc,
                 "{} prefix {len} accumulator",
@@ -126,6 +139,12 @@ fn check_folds(
             }
             witnesses.push(format!("{:x}", hash.finalize()));
             let bundle = proof.bundle();
+            assert_eq!(
+                bundle.output_state(),
+                key.state_hash(len as u32, &ZERO, &frames[len - 1][2], &acc),
+                "{} prefix {len} output",
+                run.name
+            );
             fold_messages.extend_from_slice(&bundle.fresh().to_bytes()[HEADER_BYTES..]);
             fold_messages.extend_from_slice(bundle.proof());
             acc = verify_lane(key.lane_key(), &acc, &state, bundle).unwrap();
@@ -141,6 +160,7 @@ fn check_folds(
         fresh.push(words(&key.state_hash(STEPS, &ZERO, &end, &acc)));
         endpoints.push((key, end, acc, state, fold_messages));
     }
+    drop(prefixes);
     let mut parts = proof.joint.strip_prefix(b"PGL\x0f\x01").unwrap();
     let mut statements = Vec::new();
     let mut messages = Vec::new();
@@ -162,7 +182,9 @@ fn check_folds(
             zn: end,
         });
     }
-    verify_lane_ivc_compressed(&prover.verifier.pinned, &statements, &proof.joint).unwrap();
+    let blocks = statements[0].key.lane_key().shape().m();
+    let pinned = VerificationKey::new(&SEED, blocks).unwrap();
+    verify_lane_ivc_compressed(&pinned, &statements, &proof.joint).unwrap();
     let expected_folds: Value = from_slice(&read("folds.json.xz")).unwrap();
     let parameters: Value = from_slice(&read("parameters.json")).unwrap();
     let expected: Vec<String> = from_slice(&read("witnesses.json")).unwrap();

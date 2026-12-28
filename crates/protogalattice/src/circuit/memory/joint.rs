@@ -283,7 +283,7 @@ impl JointMemoryShape {
         digest(generated::LINK_DOMAIN, &words, poseidon2::permute)
     }
 
-    #[cfg(all(test, feature = "compress", feature = "prover"))]
+    #[cfg(feature = "compress")]
     pub(crate) fn dimensions(&self) -> (usize, usize, usize) {
         (self.ram_words, self.slots, self.app_state_width)
     }

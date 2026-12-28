@@ -1,19 +1,18 @@
 # DR-041. Prove ordered executions of one or more circuits
 
-**Implemented for complete executions, 2026-12-27.** The Rust prover and
+**Implemented, 2026-12-28.** The Rust prover and
 verifier use DR-041 for every joint memory circuit. This supersedes the
 loader choices in [DR-038](DR-038-incremental-memory.md),
 [DR-039](DR-039-starstream-change.md) and
 [DR-040](DR-040-committed-boundary.md). The compressed proof encoding
-and low-level lane checkpoint format stay the same. The segmented
-interface below is a private prototype.
+and low-level lane checkpoint format stay the same.
 
 ## Decision
 
 Give Nightstream one way to prove an ordered sequence of executions over
 a fixed list of circuits. A run collects those executions into one joint
 proof. The same lifecycle handles a single circuit, a single execution or both.
-The private prototype also accepts segments and can pause between them
+Callers can advance a complete execution or pause between segments
 without changing the statement.
 
 The [joint memory API](../../crates/protogalattice/src/circuit/memory/joint.rs)
@@ -29,7 +28,7 @@ prover depends on neither the frontend nor the application.
 
 | Quantity | Who chooses it | What it changes |
 | --- | --- | --- |
-| Circuits per execution | The caller registers an ordered list once per setup. | Each position is a lane with its own circuit, state and memory. No position has a special role. |
+| Circuits per execution | The caller registers circuits once and selects their indices at the start of a run. | Each position is a lane with its own circuit, state and memory. No position has a special role. |
 | Steps per lane | Each captured trace supplies one or more steps. | Within an execution, each step continues the lane's state and RAM. Lanes may finish at different times. |
 | Executions per run | The caller supplies successive complete inputs or their segments. | Each execution supplies fresh starts. The run carries the ordered history and accumulates the steps for compression. |
 
@@ -45,65 +44,36 @@ lanes or executions. Joint compression alone establishes no application
 relationship between two lanes. A required relation must be constrained
 by a circuit or checked by the caller against verified claims.
 
-## Public entry points
+## Public Rust lifecycle
 
-The [core](../../crates/protogalattice/src/circuit/memory/joint.rs) exposes
-one step builder, `JointMemoryShape::circuit`. The method
-`JointMemoryShape::ordered_link` reconstructs one history update from two committed boundaries,
-the previous history and a positive step count. Callers supply the counts
-and must enforce the bounds below.
-
-The [Starstream frontend](../../crates/pgl-starstream/src/live/mod.rs)
-registers the same circuit for native executions and exported traces.
+[`protogalattice::joint`](../../crates/protogalattice/src/joint.rs) provides
+the verifier with the `compress` feature. The default features also include
+the [prover](../../crates/protogalattice/src/joint/prove.rs). Frontends use
+this API for registration, execution, recovery, compression and verification.
 
 ```rust
-let prover = TransactionProver::load(package, templates, interleaving)?;
-let verifier = TransactionVerifier::load(package, templates, interleaving)?;
-let mut run = prover.start();
-run.push(&Transaction::new(&wasm, &il))?;
-let proof = run.compress()?;
-verifier.verify(&[Statement::new(&trusted_wasm, &trusted_il)], &proof)?;
-```
+use protogalattice::joint::{Execution, Prover, Verifier};
 
-Each push supplies one complete execution. More pushes start fresh images
-and keep the same programs and positions. The in-memory proof groups the
-existing run claims in execution order. Supply one independently authenticated
-statement per group. The frontend has no persistent checkpoint API.
-
-The single-execution Starstream codec already carries the counts, terminal
-states, RAM commitments and compressed argument. The circuit and keys change,
-so both sides must upgrade together. The verifier accepts only DR-041.
-The proof contains no transition tag. Multi-execution submission would
-also need a source for each group's claims and authenticated starts.
-
-## Private Rust prototype
-
-The [test module](../../crates/protogalattice/src/joint.rs) compiles only
-with the prover and compression enabled in crate tests. The examples use
-its private names. Neither the Nightstream frontend nor a downstream crate
-can call these methods.
-The public [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs)
-API remains available for building custom steps.
-
-```rust
-let prover = Prover::load(&proving_setup, &circuits)?;
-let verifier = Verifier::load(&verification_setup, &trusted_circuits)?;
-
-let mut run = prover.start();
+let prover = Prover::load(&proving_setup, circuits)?;
+let verifier = Verifier::load(&verification_setup, trusted_circuits)?;
+let order = [0, 1];
+let mut run = prover.start(&order)?;
 let first = Execution::new(&traces_a)?;
 run.push(&first)?;
 
 let proof = run.compress()?;
-let claims = verifier.verify(&[&starts_a], &proof)?;
+verifier.verify(&order, &[&starts_a], &proof)?;
+let claims = &proof.claims;
 ```
 
 A circuit registration supplies the relation, witness layout, memory
 geometry and fixed ROM. A trace supplies an initial state, starting RAM
-and ordered step inputs, including memory operations. Each slice is in
-registration order. The verifier builds its registrations and starts
-independently. It returns the verified step count, terminal application
-state and RAM commitment for each execution and lane, in that order.
-The caller checks the returned values against its requirements.
+and ordered step inputs, including memory operations. Each slice is in lane order.
+The caller selects the order independently of the proof. For example,
+`[0, 0, 1]` uses two registrations for three positions. The first two
+positions share a key and have independent histories. The verifier checks
+the step count, terminal state and RAM commitment in each claim. After
+verification the caller applies its own rules to those claims.
 
 Compression borrows the run. Skip the first compression if only the final
 proof is needed. The same `push` accepts a whole execution or a borrowed
@@ -116,14 +86,14 @@ for segment in second.segments(&run)? {
 }
 
 let proof = run.compress()?;
-let claims = verifier.verify(&[&starts_a, &starts_b], &proof)?;
+verifier.verify(&order, &[&starts_a, &starts_b], &proof)?;
 ```
 
 Here is the same run with a pause after the first segment of the second
 execution. The checkpoint records how far each lane advanced.
 
 ```rust
-let mut run = prover.start();
+let mut run = prover.start(&order)?;
 run.push(&first)?;
 for segment in second.segments(&run)?.take(1) {
     run.push(&segment)?;
@@ -135,7 +105,7 @@ for segment in second.segments(&resumed)? {
     resumed.push(&segment)?;
 }
 let proof = resumed.compress()?;
-let claims = verifier.verify(&[&starts_a, &starts_b], &proof)?;
+verifier.verify(&order, &[&starts_a, &starts_b], &proof)?;
 ```
 
 There is no mode, application identifier, end flag, offset, manual step
@@ -180,9 +150,10 @@ across pauses, use segments of the same execution.
 
 ## Checkpoint and resume
 
-The private checkpoint holds completed claims and starts, per-lane
-history and fold state. For an unfinished execution, also save the original
-starts, full lengths, accepted counts, working RAM and current states.
+The opaque checkpoint holds the lane order, completed claims, boundary
+roots, accumulated histories and fold state. For an unfinished execution
+it also saves the original starts, full lengths, accepted counts, working
+RAM and current states.
 Each lane uses its existing checkpoint bytes. On resume, validate the lane
 version, setup, fold counts and saved boundaries before accepting another
 step. The enclosing Rust value stays in memory and has no byte encoding.
@@ -240,9 +211,9 @@ alone provides no confidentiality.
 - Keep each position's circuit, ROM and geometry fixed within a run.
   A different registration starts another run. Different positions may
   use the same circuit. Match lanes by position, never by program name.
-- Every execution uses every registered lane at least once. A lane can
+- Every execution uses every selected lane at least once. A lane can
   finish early. A workload with a different set of active circuits uses
-  another registration. This keeps the first version free of absent lanes
+  a new run. This keeps the first version free of absent lanes
   and artificial steps.
 - Apply the current 64-step cumulative limit per lane or its lower key
   limit. Reuse [`ProverKey::check_lane_layout`](../../crates/protogalattice/src/lifecycle/compressed/prove.rs#L21)
@@ -256,13 +227,40 @@ alone provides no confidentiality.
 
 ## Implementation boundary
 
-The prototype builds on [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs),
+The generic lifecycle builds on [LaneIvc](../../crates/protogalattice/src/lifecycle/run.rs),
 [lane checkpoints](../../crates/protogalattice/src/lifecycle/run/checkpoint.rs)
 and [joint compression](../../crates/protogalattice/src/lifecycle/compressed/mod.rs).
 The [generator](../../formal/scripts/joint_rust.lean) emits the same ordered
-step for the live frontend and the private tests. Its witness extends the
-committed transition with the previous history, initial boundary and step
-index. The frontend owns package loading, application rows and role mapping.
+step for every frontend. Its witness includes the previous history,
+initial boundary and step index. The core owns witness construction, the shared commitment key,
+lane scheduling and the proof encoding. A frontend owns package loading,
+application rows and role mapping.
+
+### Starstream adapter
+
+The [Starstream frontend](../../crates/pgl-starstream/src/live/mod.rs)
+translates native executions and exported traces into the same generic
+traces. It maps coroutine identities to lane positions and puts interleaving last.
+
+```rust
+let prover = TransactionProver::load(package, templates, interleaving)?;
+let verifier = TransactionVerifier::load(package, templates, interleaving)?;
+let mut run = prover.start();
+run.push(&Transaction::new(&wasm, &il))?;
+let proof = run.compress()?;
+verifier.verify(&[Statement::new(&trusted_wasm, &trusted_il)], &proof)?;
+```
+
+Each push supplies one complete execution. More pushes start fresh images
+and keep the same programs and positions. The in-memory proof groups the
+existing run claims in execution order. Supply one independently authenticated
+statement per group. The frontend has no persistent checkpoint API.
+
+The single-execution Starstream codec already carries the counts, terminal
+states, RAM commitments and compressed argument. The circuit and keys change,
+so both sides must upgrade together. The verifier accepts only DR-041.
+The proof contains no transition tag. Multi-execution submission would
+also need a source for each group's claims and authenticated starts.
 
 ### Migrating callers
 
@@ -275,16 +273,16 @@ index. The frontend owns package loading, application rows and role mapping.
 - Read `RunClaim.memory` as a four-word commitment. To compare a known
   image, recompute its commitment. The frontend no longer opens raw RAM,
   accepts transaction IDs as history inputs or resumes transaction checkpoints.
-- For custom circuits, append the prior link, initial committed root and
-  six little-endian bits of the zero-based step index to the private inputs.
-  Use `JointMemoryShape::ordered_link` with the total number of steps to reconstruct the
-  expected final link. The initial link of a new lane is zero.
+- For a new frontend, supply the relation through `Circuit::new` and convert
+  each lane into a `Trace`. The generic run appends both roots and all six
+  index bits. The generic verifier reconstructs the history with
+  `JointMemoryShape::ordered_link` starting from zero.
 
 ## Reproducing the checks
 
 Run these from the Nightstream root. The [release cases](../../crates/protogalattice/src/joint/tests.rs)
-exercise one, two and three positions. They include repeated circuit
-registrations, unequal lengths, compression of a prefix and recovery after
+exercise one, two and three positions. They include a shared circuit
+in several positions, unequal lengths, compression of a prefix and recovery after
 each segment. The three-position example uses small test circuits.
 
 ```sh
@@ -305,7 +303,7 @@ python3 -B vectors/joint_memory_check.py
    Separately prove one execution with lengths `[1, 1]` on direct-eligible
    circuits. Require kind 17 there and kind 15 for the `[5, 4]` totals.
 2. Require identical claims and proof bytes for whole inputs, segments
-   and recovery in a fresh process at every cut. Test both a partial
+   and in-memory recovery at every cut. Test both a partial
    execution and a completed prefix followed by an identical execution.
    Discarding an iterator must leave progress unchanged.
 3. Reject gaps, overlaps, stale segments, invalid registrations and
@@ -405,8 +403,7 @@ The current `authorized_amount.create()` benchmark uses coordinator WASM,
 UTXO WASM and interleaving. These are three ordinary positions in this
 workload. Neither their number nor their roles define Nightstream's API.
 
-The [frontend](../../crates/pgl-starstream/src/live/mod.rs#L154) can
-keep its convention of placing interleaving last. It translates each
+The [frontend](../../crates/pgl-starstream/src/live/mod.rs) places interleaving last. It translates each
 instance into one lane position, including multiple instances of the
 same circuit. Compiled keys can be shared. Progress and claims remain
 separate. Starstream IDs have no dedicated field in the core prover

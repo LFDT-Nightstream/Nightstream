@@ -101,13 +101,17 @@ fn ordered_capture_and_registration_checks() {
 #[ignore = "release lane setup and direct compression"]
 fn ordered_direct_and_preflight() {
     let setup = setup();
-    let circuits = [circuit(1), circuit(2)];
-    assert!(Verifier::load(&setup, &[]).is_err());
-    let prover = Prover::load(&setup, &circuits).unwrap();
-    let verifier = Verifier::load(&setup, &[circuit(1), circuit(2)]).unwrap();
+    let order = [0, 1];
+    let circuits = vec![circuit(1), circuit(2)];
+    assert!(Verifier::load(&setup, vec![]).is_err());
+    let prover = Prover::load(&setup, circuits).unwrap();
+    let verifier = Verifier::load(&setup, vec![circuit(1), circuit(2)]).unwrap();
     let traces = [trace(3, 10, &[(Some(4), 14)]), trace(8, 20, &[(None, 22)])];
     let execution = Execution::new(&traces).unwrap();
-    let mut run = prover.start();
+    assert!(prover.start(&[]).is_err());
+    assert!(prover.start(&[0; 65]).is_err());
+    assert!(prover.start(&[2]).is_err());
+    let mut run = prover.start(&order).unwrap();
     assert!(run.compress().is_err());
     assert!(run.checkpoint().is_err());
     assert!(run.push(&Execution::new(&traces[..1]).unwrap()).is_err());
@@ -130,30 +134,39 @@ fn ordered_direct_and_preflight() {
         Err(Error::Ivc(crate::IvcError::Checkpoint))
     ));
     checkpoint.lanes[0].1[4] ^= 1;
-    checkpoint.starts[0][1].initial[0] += Fq::ONE;
+    checkpoint.frames[1][0][0][0] += Fq::ONE;
     assert!(prover.resume(&checkpoint).is_err());
-    checkpoint.starts[0][1].initial[0] -= Fq::ONE;
+    checkpoint.frames[1][0][0][0] -= Fq::ONE;
     checkpoint.claims[0][1].steps = 2;
     assert!(prover.resume(&checkpoint).is_err());
     checkpoint.claims[0][1].steps = 1;
     let resumed = prover.resume(&checkpoint).unwrap();
     let proof = run.compress().unwrap();
     assert_eq!(proof.compressed[3], 17);
+    assert_eq!(resumed.order(), order);
+    assert_eq!(resumed.histories().unwrap(), run.histories().unwrap());
     assert_eq!(proof, resumed.compress().unwrap());
     let starts = [start(3, 10), start(8, 20)];
-    let claims = verifier.verify(&[&starts], &proof).unwrap();
-    assert_eq!(claims, [vec![claim(1, 4, 14), claim(1, 8, 22)]]);
-    assert!(verifier.verify(&[&starts, &starts], &proof).is_err());
+    verifier.verify(&order, &[&starts], &proof).unwrap();
+    assert!(verifier.verify(&[1, 0], &[&starts], &proof).is_err());
+    assert!(verifier.verify(&[0, 2], &[&starts], &proof).is_err());
+    let claims = &proof.claims;
+    assert_eq!(claims.as_slice(), [vec![claim(1, 4, 14), claim(1, 8, 22)]]);
+    assert!(
+        verifier
+            .verify(&order, &[&starts, &starts], &proof)
+            .is_err()
+    );
     let mut changed = starts.clone();
     changed[0].ram[0] += 1;
-    assert!(verifier.verify(&[&changed], &proof).is_err());
+    assert!(verifier.verify(&order, &[&changed], &proof).is_err());
     let mut altered = proof.clone();
     altered.claims[0][1].final_state[0] += Fq::ONE;
-    assert!(verifier.verify(&[&starts], &altered).is_err());
+    assert!(verifier.verify(&order, &[&starts], &altered).is_err());
     let mut altered = proof.clone();
     altered.claims[0][0] = claim(1, 9, 14);
-    assert!(verifier.verify(&[&starts], &altered).is_err());
-    let mut run = prover.start();
+    assert!(verifier.verify(&order, &[&starts], &altered).is_err());
+    let mut run = prover.start(&order).unwrap();
     let mut bad = traces.clone();
     bad[1].steps[0].final_state[0] += Fq::ONE;
     assert!(run.push(&Execution::new(&bad).unwrap()).is_err());
@@ -166,10 +179,11 @@ fn ordered_direct_and_preflight() {
 #[ignore = "release compression layout"]
 fn ordered_ninth_running_lane() {
     let setup = setup();
-    let prover = Prover::load(&setup, &vec![circuit(1); 9]).unwrap();
+    let order = [0; 9];
+    let prover = Prover::load(&setup, vec![circuit(1)]).unwrap();
     let traces = vec![trace(3, 0, &[(None, 1), (None, 2)]); 9];
     let execution = Execution::new(&traces).unwrap();
-    let mut run = prover.start();
+    let mut run = prover.start(&order).unwrap();
     assert!(matches!(
         run.push(&execution),
         Err(Error::Compression(CompressError::Layout(_)))
@@ -187,9 +201,9 @@ fn ordered_ninth_running_lane() {
 #[ignore = "release recursive folds and general compression"]
 fn ordered_unequal_lengths_and_recovery() {
     let setup = setup();
-    let repeated = circuit(1);
-    let prover = Prover::load(&setup, &[repeated.clone(), repeated]).unwrap();
-    let verifier = Verifier::load(&setup, &[circuit(1), circuit(1)]).unwrap();
+    let order = [0, 0];
+    let prover = Prover::load(&setup, vec![circuit(1)]).unwrap();
+    let verifier = Verifier::load(&setup, vec![circuit(1)]).unwrap();
     let a = [
         trace(
             3,
@@ -210,7 +224,7 @@ fn ordered_unequal_lengths_and_recovery() {
     ];
     let first = Execution::new(&a).unwrap();
     let second = Execution::new(&b).unwrap();
-    let mut segmented = prover.start();
+    let mut segmented = prover.start(&order).unwrap();
     let views = first.segments(&segmented).unwrap().collect::<Vec<_>>();
     assert_eq!(views.len(), 4);
     assert!(segmented.push(&views[1]).is_err());
@@ -242,11 +256,13 @@ fn ordered_unequal_lengths_and_recovery() {
     }
     assert!(segmented.push(&views[0]).is_err());
     let prefix = segmented.compress().unwrap();
-    assert_eq!(
-        verifier.verify(&[&starts_a], &prefix).unwrap(),
-        expected[..1]
+    verifier.verify(&order, &[&starts_a], &prefix).unwrap();
+    assert_eq!(prefix.claims, expected[..1]);
+    assert!(
+        verifier
+            .verify(&order, &[&starts_a, &starts_b], &prefix)
+            .is_err()
     );
-    assert!(verifier.verify(&[&starts_a, &starts_b], &prefix).is_err());
     for segment in second.segments(&segmented).unwrap() {
         segmented.push(&segment).unwrap();
         segmented = prover.resume(&segmented.checkpoint().unwrap()).unwrap();
@@ -254,34 +270,32 @@ fn ordered_unequal_lengths_and_recovery() {
     let recovered = segmented.compress().unwrap();
     drop(segmented);
     assert_eq!(recovered.compressed[3], 15);
-    assert_eq!(
-        verifier
-            .verify(&[&starts_a, &starts_b], &recovered)
-            .unwrap(),
-        expected
-    );
+    verifier
+        .verify(&order, &[&starts_a, &starts_b], &recovered)
+        .unwrap();
+    assert_eq!(recovered.claims, expected);
     assert!(
         verifier
-            .verify(&[&starts_b, &starts_a], &recovered)
+            .verify(&order, &[&starts_b, &starts_a], &recovered)
             .is_err()
     );
-    assert!(verifier.verify(&[&starts_a], &recovered).is_err());
+    assert!(verifier.verify(&order, &[&starts_a], &recovered).is_err());
     let mut repartitioned = recovered.clone();
     repartitioned.claims[0][0].steps = 3;
     repartitioned.claims[1][0].steps = 2;
     assert!(
         verifier
-            .verify(&[&starts_a, &starts_b], &repartitioned)
+            .verify(&order, &[&starts_a, &starts_b], &repartitioned)
             .is_err()
     );
     let mut reordered = recovered.clone();
     reordered.claims.swap(0, 1);
     assert!(
         verifier
-            .verify(&[&starts_b, &starts_a], &reordered)
+            .verify(&order, &[&starts_b, &starts_a], &reordered)
             .is_err()
     );
-    let mut whole = prover.start();
+    let mut whole = prover.start(&order).unwrap();
     whole.push(&first).unwrap();
     whole.push(&second).unwrap();
     assert_eq!(whole.compress().unwrap(), recovered);
@@ -291,28 +305,31 @@ fn ordered_unequal_lengths_and_recovery() {
 #[ignore = "release single lane and repeated identical execution"]
 fn ordered_identical_executions() {
     let setup = setup();
-    let prover = Prover::load(&setup, &[circuit(0)]).unwrap();
-    let verifier = Verifier::load(&setup, &[circuit(0)]).unwrap();
+    let order = [0];
+    let prover = Prover::load(&setup, vec![circuit(0)]).unwrap();
+    let verifier = Verifier::load(&setup, vec![circuit(0)]).unwrap();
     let capture = [trace(9, 5, &[(None, 5)])];
     let execution = Execution::new(&capture).unwrap();
-    let mut run = prover.start();
+    let mut run = prover.start(&order).unwrap();
     let stale = execution.segments(&run).unwrap().next().unwrap();
     run.push(&execution).unwrap();
     let checkpoint = run.checkpoint().unwrap();
     let prefix = run.compress().unwrap();
     let starts = [start(9, 5)];
     let expected = vec![claim(1, 9, 5)];
-    assert_eq!(
-        verifier.verify(&[&starts], &prefix).unwrap(),
-        core::slice::from_ref(&expected)
+    verifier.verify(&order, &[&starts], &prefix).unwrap();
+    assert_eq!(prefix.claims, core::slice::from_ref(&expected));
+    assert!(
+        verifier
+            .verify(&order, &[&starts, &starts], &prefix)
+            .is_err()
     );
-    assert!(verifier.verify(&[&starts, &starts], &prefix).is_err());
     run.push(&execution).unwrap();
     let proof = run.compress().unwrap();
-    assert_eq!(
-        verifier.verify(&[&starts, &starts], &proof).unwrap(),
-        [expected.clone(), expected]
-    );
+    verifier
+        .verify(&order, &[&starts, &starts], &proof)
+        .unwrap();
+    assert_eq!(proof.claims, [expected.clone(), expected]);
     drop(run);
     let mut resumed = prover.resume(&checkpoint).unwrap();
     assert!(resumed.push(&stale).is_err());
@@ -326,9 +343,9 @@ fn ordered_identical_executions() {
 #[ignore = "release direct and folded compression for three positions"]
 fn ordered_three_executions_keep_shared_positions_distinct() {
     let setup = setup();
-    let shared = circuit(1);
-    let prover = Prover::load(&setup, &[shared.clone(), shared, circuit(2)]).unwrap();
-    let verifier = Verifier::load(&setup, &[circuit(1), circuit(1), circuit(2)]).unwrap();
+    let order = [0, 0, 1];
+    let prover = Prover::load(&setup, vec![circuit(1), circuit(2)]).unwrap();
+    let verifier = Verifier::load(&setup, vec![circuit(1), circuit(2)]).unwrap();
     let starts = [start(3, 10), start(8, 20), start(5, 1)];
     let traces = [
         trace(3, 10, &[(Some(4), 14)]),
@@ -337,30 +354,26 @@ fn ordered_three_executions_keep_shared_positions_distinct() {
     ];
     let expected = vec![claim(1, 4, 14), claim(1, 9, 29), claim(1, 5, 3)];
     let input = Execution::new(&traces).unwrap();
-    let mut run = prover.start();
+    let mut run = prover.start(&order).unwrap();
     run.push(&input).unwrap();
     let prefix = run.compress().unwrap();
     assert_eq!(prefix.compressed[3], 17);
-    assert_eq!(
-        verifier.verify(&[&starts], &prefix).unwrap(),
-        core::slice::from_ref(&expected)
-    );
+    verifier.verify(&order, &[&starts], &prefix).unwrap();
+    assert_eq!(prefix.claims, core::slice::from_ref(&expected));
     run.push(&input).unwrap();
     run.push(&input).unwrap();
     let mut proof = run.compress().unwrap();
     assert_eq!(proof.compressed[3], 15);
-    assert_eq!(
-        verifier
-            .verify(&[&starts, &starts, &starts], &proof)
-            .unwrap(),
-        vec![expected; 3]
-    );
+    verifier
+        .verify(&order, &[&starts, &starts, &starts], &proof)
+        .unwrap();
+    assert_eq!(proof.claims, vec![expected; 3]);
     let mut swapped = starts.clone();
     swapped.swap(0, 1);
     proof.claims[1].swap(0, 1);
     assert!(
         verifier
-            .verify(&[&starts, &swapped, &starts], &proof)
+            .verify(&order, &[&starts, &swapped, &starts], &proof)
             .is_err()
     );
 }

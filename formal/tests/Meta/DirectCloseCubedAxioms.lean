@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubeCells
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubeLayout
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CubedSetup
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCubedOutput
 import tests.Meta.AxiomAudit
@@ -81,3 +81,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_cell
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_no_cell
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ofCubes_table
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.slotCell_marked
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.slotCell_eq
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.slotCell_none
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.rank_lt
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.slotCell_range
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.slotCell_apart
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.withCubes_outside
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.withCubes_cell
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_withCubes_cell
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_withCubes_none
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cellWeights_cubeAt

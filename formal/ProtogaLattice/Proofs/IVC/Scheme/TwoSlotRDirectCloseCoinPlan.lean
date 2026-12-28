@@ -18,6 +18,8 @@ the functions of `Sends`.
 * `DirectCloseCoin.Sends.lossless`: the setup's encodings lose nothing where it has them.
 * `DirectCloseCoin.argumentPlan`: the plan of the argument on a table that clears the batch.
 * `DirectCloseCoin.gamePlan`: **the plan of the game.**
+* `DirectCloseCoin.coinsPlan`: the same with a property of the drawn positions and the
+  declared words.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -142,6 +144,24 @@ noncomputable def gamePlan (sends : S.Sends) (f : S.First)
         Bundled (S.transcript f point (main x point) batch) ∧
         Good (S.transcript f point (main x point) batch)) :
     Plan S.game fun res => ∃ T, res = some T ∧ Good T.close := by
+  refine Plan.send (some f) ?_
+  intro x point
+  refine Plan.send (some (main x point)) ?_
+  intro batch
+  refine (argumentPlan sends _ f point (main x point) batch (honest x point batch).1
+    (honest x point batch).2.1).bind _ ?_
+  rintro _ rfl
+  exact Plan.done ⟨_, rfl, (honest x point batch).2.2⟩
+
+/-- **The plan of the game, with a property of the drawn elements.** It is `gamePlan` with a
+property `Good` of the two tables, the draw `x` and the declared words. -/
+noncomputable def coinsPlan (sends : S.Sends) (f : S.First)
+    (Good : R.CoinTranscript Ds E → Prop) (main : SpotCoins Ds → (Fin ℓz → E) → S.Main)
+    (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E) (batch : E),
+      S.Clears (R.placesAt Ds x.lists) f point (main x point) batch ∧
+        Bundled (S.transcript f point (main x point) batch) ∧
+        Good ⟨S.transcript f point (main x point) batch, x, S.word f⟩) :
+    Plan S.game fun res => ∃ T, res = some T ∧ Good T := by
   refine Plan.send (some f) ?_
   intro x point
   refine Plan.send (some (main x point)) ?_

@@ -111,9 +111,11 @@ def hiddenKindInputs (kind : CircuitKind) (shown : Option (Fq4 Q r))
   live j := Lin.var (𝐂.live kind j)
   pubs j c := Lin.var (𝐂.pub kind j c)
   inst := ⟨fun i => Lin.var (𝐂.root kind i),
-    ⟨fun i => shown.elim (KLin.const (0 : Fq4 Q r)) fun _ => kVar (alphaColumn 𝐖 (ℓ₀ + ℓ₁) ν kind i.val),
+    ⟨fun i => shown.elim (KLin.const (0 : Fq4 Q r)) fun _ =>
+        kVar (alphaColumn 𝐖 (ℓ₀ + ℓ₁) ν kind i.val),
       kVar (𝐂.mu kind),
-      fun i => shown.elim (KLin.const (0 : Fq4 Q r)) fun _ => kVar (tauColumn 𝐖 (ℓ₀ + ℓ₁) ν kind i.val),
+      fun i => shown.elim (KLin.const (0 : Fq4 Q r)) fun _ =>
+        kVar (tauColumn 𝐖 (ℓ₀ + ℓ₁) ν kind i.val),
       fun j => kVar (𝐂.x kind j), KLin.const (shown.getD 0)⟩⟩
   draws k := Lin.ofConst (Fin.ofNat Q (binEquiv ν (places k)).val)
   leaves k i := Lin.var (𝐂.leaf kind k i)

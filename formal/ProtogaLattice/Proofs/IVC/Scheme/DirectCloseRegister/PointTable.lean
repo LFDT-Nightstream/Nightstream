@@ -15,6 +15,7 @@ and are not the prover's to choose.
 
 * `pointCell`, `pointWidth`: **the cells.**
 * `pointAt`, `pointCells`, `pointTable`: **the table.**
+* `pointAt_alpha`, `pointAt_tau`, `pointAt_past`: the points by number.
 * `pointTable_cell`, `pointTable_outside`: what the cells hold.
 * `cellK_alpha`, `cellK_tau`: the elements of `K` in those cells.
 * `accTable_point`: the first table over a table with the points keeps the points' cells, for
@@ -95,23 +96,34 @@ theorem pointTable_cell (W : ℕ → ZMod Q) (entry : first kind = some t) {i : 
   rw [Nat.add_sub_cancel_left, block, offset, kindAt_kindIndex, entry]
   exact cellOf_at _ i b
 
+theorem pointAt_alpha (inst : AccInstance (Fin D → ZMod Q) (Fq4 Q r) m (4 + 4) ν) (i : Fin ν) :
+    pointAt inst i.val = inst.claim.α i :=
+  dite_eq_left i.isLt
+
+theorem pointAt_tau (inst : AccInstance (Fin D → ZMod Q) (Fq4 Q r) m (4 + 4) ν) (i : Fin m) :
+    pointAt inst (ν + i.val) = inst.claim.τ i := by
+  unfold pointAt
+  rw [dite_eq_right (Nat.not_lt.mpr (Nat.le_add_right _ _)),
+    dite_eq_left (by rw [Nat.add_sub_cancel_left]; exact i.isLt)]
+  exact congrArg inst.claim.τ (Fin.ext (Nat.add_sub_cancel_left ..))
+
+theorem pointAt_past (inst : AccInstance (Fin D → ZMod Q) (Fq4 Q r) m (4 + 4) ν) {i : ℕ}
+    (past : ν + m ≤ i) : pointAt inst i = 0 := by
+  unfold pointAt
+  rw [dite_eq_right (by omega), dite_eq_right (by omega)]
+
 /-- **The four cells of an element of a kind's `α` hold it.** -/
 theorem cellK_alpha (W : ℕ → ZMod Q) (entry : first kind = some t) (i : Fin ν) :
     cellK (pointTable qbase first W) (pointCell qbase m ν kind i.val) = t.1.claim.α i :=
   cellK_coords _ _ _ fun b => by
-    rw [pointTable_cell W entry (Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)) b]
-    unfold pointAt
-    rw [dite_eq_left i.isLt]
+    rw [pointTable_cell W entry (Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)) b,
+      pointAt_alpha]
 
 /-- **The four cells of an element of a kind's `τ` hold it.** -/
 theorem cellK_tau (W : ℕ → ZMod Q) (entry : first kind = some t) (i : Fin m) :
     cellK (pointTable qbase first W) (pointCell qbase m ν kind (ν + i.val)) = t.1.claim.τ i :=
   cellK_coords _ _ _ fun b => by
-    rw [pointTable_cell W entry (Nat.add_lt_add_left i.isLt _) b]
-    unfold pointAt
-    rw [dite_eq_right (Nat.not_lt.mpr (Nat.le_add_right _ _)),
-      dite_eq_left (by rw [Nat.add_sub_cancel_left]; exact i.isLt)]
-    exact congrArg (fun j => toZ ((t.1.claim.τ j).coord b)) (Fin.ext (Nat.add_sub_cancel_left ..))
+    rw [pointTable_cell W entry (Nat.add_lt_add_left i.isLt _) b, pointAt_tau]
 
 /-- **The first table over a table with the points keeps a cell that is not the first
 table's.** -/

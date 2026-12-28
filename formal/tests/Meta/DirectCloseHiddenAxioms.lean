@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSided
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenLane
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointTable
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitEqSums
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenBatch
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -34,6 +35,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointTable_outside
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointCell_inside
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointTable_cell
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointAt_alpha
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointAt_tau
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointAt_past
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellK_alpha
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellK_tau
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accTable_apart
@@ -47,3 +51,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.padded_point
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.mle_geomWord
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tied_evaluation
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.CompactView.hide_isSome
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.CompactView.hide_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.jointAccepts_of_hidden
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.lane_binds
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointBlock_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenJointRow_kind
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenLane_cells
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.revealed_shown
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_binds

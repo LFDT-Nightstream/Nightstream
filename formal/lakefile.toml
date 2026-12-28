@@ -242,6 +242,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAccSetup",
   "tests.V1R.TwoSlotRDirectCloseAccCubed",
   "tests.V1R.TwoSlotRDirectCloseHidden",
+  "tests.V1R.TwoSlotRSizeChain",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",
   "tests.V1R.TwoSlotRDirectCloseAccEvery",

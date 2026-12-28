@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.PairPath
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseFree
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointFree
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the paths of a game, the main sum-check on two committed tables along a
@@ -34,3 +35,23 @@ path, and the game whose first committed table is any table -/
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_walk_anchored
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_restores_le_add_on
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_extraction_at_on
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.toZ_coord_cellK
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.toZ_coord_zero
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindIndex_kindAt_lt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.firstCells_free
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointCells_free
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.vecCell_marked
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.headCell_marked
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rootCell_marked
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointCell_marked
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellK_same
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellEntries_marked
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellEntry_honest
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellEntries_honest
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointFree_table_free
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointFree_cells_early
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointFree_decode_marked
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointFree_decode_honest
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pointFree_word
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenSolved_free_word
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenSolved_free_moved_complete_on

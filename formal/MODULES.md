@@ -3227,6 +3227,17 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [JointPrivacy.lean](tests/Whiteout/JointPrivacy.lean): Joint simulation of commitments, masked rounds and retries
 * [Labels.lean](tests/Whiteout/Labels.lean): Adaptive residue labels in the transport sampler
 * [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
+* [LawCombined.lean](tests/Whiteout/LawCombined.lean): From the salted schedule to a public response kernel
+* [LawCreate.lean](tests/Whiteout/LawCreate.lean): The twelve salt draws of the direct create profile
+* [LawGeometry.lean](tests/Whiteout/LawGeometry.lean): Outer, residual and joint pad image bounds for direct create
+* [LawHash.lean](tests/Whiteout/LawHash.lean): Finite leftover hash bound for joint image laws
+* [LawJoint.lean](tests/Whiteout/LawJoint.lean): Accepted joint response, counted retries and the programmed Sigma view
+* [LawNonce.lean](tests/Whiteout/LawNonce.lean): First passing fresh challenge and its programmed reply
+* [LawOrdered.lean](tests/Whiteout/LawOrdered.lean): Retaining the pad image from the header through all masked rounds
+* [LawPad.lean](tests/Whiteout/LawPad.lean): Joint uniform pad image and mixed coefficient after selection
+* [LawSalt.lean](tests/Whiteout/LawSalt.lean): Balanced salt differences and collisions under uniformly sampled ring matrices
+* [LawSchedule.lean](tests/Whiteout/LawSchedule.lean): Adaptive commitment games under one public setup
+* [LawTransport.lean](tests/Whiteout/LawTransport.lean): Joint label and capped response law for exact transport
 * [LinearAux.lean](tests/Whiteout/LinearAux.lean): The eight bit-plane contractions in the auxiliary evaluation
 * [LinearCut.lean](tests/Whiteout/LinearCut.lean): The low lanes, slot weights and final partial ring of the residual adjoint
 * [LinearEvaluation.lean](tests/Whiteout/LinearEvaluation.lean): Equality of the optimized and padded Whiteout evaluation pairs

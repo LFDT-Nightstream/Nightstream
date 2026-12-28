@@ -4,6 +4,7 @@ import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
 import tests.Whiteout.Labels
+import tests.Whiteout.LawCombined
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 import tests.Whiteout.PrivateBoundary
@@ -548,6 +549,54 @@ import tests.Whiteout.PrivateBoundary
 #audit_axioms Whiteout.Interactive.run_safe
 #audit_axioms Whiteout.Interactive.start_density
 #audit_axioms Whiteout.Interactive.v1_errors
+#audit_axioms Whiteout.LawCombined.combined private_in tests.Whiteout.LawCombined
+#audit_axioms Whiteout.LawCreate.charges private_in tests.Whiteout.LawCreate
+#audit_axioms Whiteout.LawCreate.create private_in tests.Whiteout.LawCreate
+#audit_axioms Whiteout.LawGeometry.bound private_in tests.Whiteout.LawGeometry
+#audit_axioms Whiteout.LawGeometry.margin private_in tests.Whiteout.LawGeometry
+#audit_axioms Whiteout.LawGeometry.outerBound private_in tests.Whiteout.LawGeometry
+#audit_axioms Whiteout.LawGeometry.padBound private_in tests.Whiteout.LawGeometry
+#audit_axioms Whiteout.LawGeometry.project_onto private_in tests.Whiteout.LawGeometry
+#audit_axioms Whiteout.LawGeometry.residualBound private_in tests.Whiteout.LawGeometry
+#audit_axioms Whiteout.LawHash.average_const private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.average_mono private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.average_scale private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.average_shift private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.average_square private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.centered_close private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.collision private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.deficit_square private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.exchange private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.leftover private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawHash.sum_square private_in tests.Whiteout.LawHash
+#audit_axioms Whiteout.LawJoint.checked private_in tests.Whiteout.LawJoint
+#audit_axioms Whiteout.LawJoint.joint_response private_in tests.Whiteout.LawJoint
+#audit_axioms Whiteout.LawNonce.bit private_in tests.Whiteout.LawNonce
+#audit_axioms Whiteout.LawNonce.exhaustion private_in tests.Whiteout.LawNonce
+#audit_axioms Whiteout.LawNonce.law private_in tests.Whiteout.LawNonce
+#audit_axioms Whiteout.LawNonce.passing_reply private_in tests.Whiteout.LawNonce
+#audit_axioms Whiteout.LawNonce.programmed private_in tests.Whiteout.LawNonce
+#audit_axioms Whiteout.LawNonce.split_average private_in tests.Whiteout.LawNonce
+#audit_axioms Whiteout.LawOrdered.ordered private_in tests.Whiteout.LawOrdered
+#audit_axioms Whiteout.LawOrdered.suffix private_in tests.Whiteout.LawOrdered
+#audit_axioms Whiteout.LawPad.mixed private_in tests.Whiteout.LawPad
+#audit_axioms Whiteout.LawPad.separation private_in tests.Whiteout.LawPad
+#audit_axioms Whiteout.LawSalt.collision private_in tests.Whiteout.LawSalt
+#audit_axioms Whiteout.LawSalt.difference_bound private_in tests.Whiteout.LawSalt
+#audit_axioms Whiteout.LawSalt.product_onto private_in tests.Whiteout.LawSalt
+#audit_axioms Whiteout.LawSalt.uniform_zero private_in tests.Whiteout.LawSalt
+#audit_axioms Whiteout.LawSalt.unit_coordinate private_in tests.Whiteout.LawSalt
+#audit_axioms Whiteout.LawSchedule.chain private_in tests.Whiteout.LawSchedule
+#audit_axioms Whiteout.LawSchedule.charge private_in tests.Whiteout.LawSchedule
+#audit_axioms Whiteout.LawSchedule.meanLoss private_in tests.Whiteout.LawSchedule
+#audit_axioms Whiteout.LawTransport.accepted private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.exact_output private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.failed private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.same_inner private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.same_trial private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.scaled_bounded private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.trial_eq_ideal private_in tests.Whiteout.LawTransport
+#audit_axioms Whiteout.LawTransport.trial_mean private_in tests.Whiteout.LawTransport
 #audit_axioms Whiteout.Layout.firstForm
 #audit_axioms Whiteout.Layout.secondForm
 #audit_axioms Whiteout.LinearAux.auxAt_eq private_in tests.Whiteout.LinearAux

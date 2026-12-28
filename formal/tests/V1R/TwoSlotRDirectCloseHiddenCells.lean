@@ -370,6 +370,32 @@ theorem aligned_block_room :
       jointShape.rows ≤ 1895141 := by
   norm_num [wasmShape, interleavingShape, jointShape]
 
+/-- **With both accumulators the first `2^25` cells of the first table are the cells of the two
+kinds' messages and coefficients, with no cell idle**: every cell of the block of `2^25` cells
+from `fbase` is coordinate `b` of element `i < 2^21` of a kind's message (`which = 0`) or
+coefficients (`which = 1`), `vecCell`. An entry's message and coefficients are any two vectors
+of `2^21` elements of `F_{q^4}`. So the 40 cells of a kind's root, `µ` and `x` and the 204
+cells of its point have no place in that block: the cells committed before the coins are at
+least `2^25 + 488`. -/
+theorem first_block_full (fbase y : ℕ) (inside : y < 2 ^ 25) :
+    ∃ (which : ℕ) (kind : CircuitKind) (i : ℕ) (b : Fin 4), which < 2 ∧ i < 2 ^ 21 ∧
+      vecCell 21 fbase which kind i b = fbase + y := by
+  have index := kindIndex_kindAt ⟨y / 2 ^ 23 / 2, by omega⟩
+  refine ⟨y / 2 ^ 23 % 2, kindAt (y / 2 ^ 23 / 2), y % 2 ^ 23 / 4,
+    ⟨y % 2 ^ 23 % 4, Nat.mod_lt _ (by norm_num)⟩, Nat.mod_lt _ (by norm_num), by omega, ?_⟩
+  unfold vecCell
+  rw [index]
+  simp only
+  omega
+
+/-- **The cells committed before the coins that are in use**, with both accumulators: the
+`2^25` cells of the vectors, 4 cells of a root and 36 of `µ` and `x` for each kind, and the
+408 cells of the points: `2^25 + 488`, more than `2^25`. -/
+theorem first_group_used :
+    2 * 2 * (4 * 2 ^ 21) = 2 ^ 25 ∧ 2 * (4 + 4 * (1 + (4 + 4))) = 80 ∧
+      2 * pointBlock (6 + 20) 25 = 408 ∧ 2 ^ 25 < 2 ^ 25 + 80 + 408 := by
+  norm_num [pointBlock]
+
 end ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.rHiddenLane_inside
@@ -390,3 +416,5 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_one
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_pieces
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.aligned_block_room
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_block_full
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenCells.first_group_used

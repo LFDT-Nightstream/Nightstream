@@ -305,11 +305,13 @@ What Lean proves for that final verifier (audited in `tests/Meta/DirectCloseArgu
 | `v1_aligned_game_canEnsure`, `v1_aligned_final_complete`, `v1_aligned_final_accepts`, `v1_aligned_final_maps` | At the reference block the table game can be won with a transcript of a valid run within the bounds, from the honest acceptance of `rAlignedSolved`, so the final verifier accepts an honest proof where the opening argument is complete; on each of the three aligned maps |
 | `v1AlignedCodes`, `V1AlignedFinalMilestone`, `V1AlignedFinalMilestone.sound`, `v1_aligned_milestone_accepting` | The milestone at the canonical codes of this game, what it gives, and three of its premises at the reference block |
 
+**The clear part of the first message.** The first version of these statements was on a committed form that sends each accumulator's `α` and `τ` in the clear, which the count of DR-051 does not have. The clear part is now a field of the argument (`Argued.Clear`), and `v1Reduced` sends the statement and each accumulator's `η` alone (`Argued.hidden`, `v1AlignedSolved_blind`, `v1_aligned_clear_blind`; DR-051, section 20). The committed protocol of section 1 for the first register is unchanged (`own_fine`). The truncated-table chain of section 8 is restated for any argument with public rounds (`Argued.Truncation`, `Argued.truncated_milestone`, `Argued.truncated_honest_of_prints`), with no instance at `v1Reduced` yet.
+
 What is not proved for it. The open items (a) to (g) apply to it as they stand, and four more are specific to it:
 
 - **H1 has less evidence.** For the first register H1 follows from two statements about an ideal lane (`V1RDirectCloseCompressedTransferGives`). That transfer, the lift of an arbitrary prover to a run with legal positions and `every_prover_at` are not restated for `rAlignedSolved`. Its knowledge bound is proved for the game and for a run with legal positions (`v1RDirectCloseAlignedSolved`, `rAlignedSolved_restores`).
 - **No instance of the milestone.** Nothing like `v1_milestone_of_prints` is proved for `V1AlignedFinalMilestone`: the truncated instance, the honest families of the two classes and the faithfulness of the canonical codes are not restated.
-- **The sanity theorems** of sections 6 and 8 (`acceptAll`, `rejectAll`, `not_milestone_*`, `cleanCodes`, `keyedCodes`) are not restated.
+- **The sanity theorems** of sections 6 and 8 (`acceptAll`, `rejectAll`, `not_milestone_*`, `cleanCodes`, `keyedCodes`) are restated for any argument with public rounds (`Argued.acceptAll`, `Argued.not_milestone_rejectAll`, `Argued.not_milestone_of_cleanCodes`, `Argued.keyedCodes_faithful`; DR-051, section 20). They are not instantiated at `v1Reduced`.
 - **The codes of the table game** are a parameter of `v1_aligned_final_composition`. `V1AlignedFinalMilestone` names `v1AlignedCodes`, of which no property is proved.
 
 ## Open items

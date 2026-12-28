@@ -4,7 +4,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Variant R past the first refresh: the committed tables of the register on an aligned map
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 17.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 18.
 
 The register `rAlignedSolved` runs its main sum-check over two committed tables
 (`DirectCloseCoin.Groups`, `pairMainGame`): the table committed with the first message, before

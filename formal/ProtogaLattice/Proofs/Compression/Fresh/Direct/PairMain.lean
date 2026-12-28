@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaimComplete
 /-!
 # The scalar main sum-check on two committed tables
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 17.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 18.
 
 `DirectFresh.compactMainGame` ends in one value of one table at the final point. An opening
 argument with a group committed before the challenges and a group committed after them gives

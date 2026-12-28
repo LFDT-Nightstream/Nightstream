@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.PairMain
 /-!
 # Variant R: the two committed tables of a setup
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 17.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 18.
 
 A setup `DirectCloseCoin` has one table `table f m`, a function of the first message and the
 main message. An opening argument has no such table. It has a group of tables committed with

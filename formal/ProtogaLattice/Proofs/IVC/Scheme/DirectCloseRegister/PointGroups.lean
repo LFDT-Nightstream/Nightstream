@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseGroups
 /-!
 # The two committed tables of the setup with committed points
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 17.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 18.
 
 The packed table of `pointSetup` is the first message's cells on the cells of the first table
 and of the points, and the main message's table at every other cell (`accTable`,

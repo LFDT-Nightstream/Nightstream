@@ -12,7 +12,7 @@ is affine in a set `free` of the values, `Solved` is the register whose message 
 other values alone. Its game is the first game's moves around `DirectFresh.solvedSplitGame`.
 
 The register names the two committed tables that the setup's table is read from (`Groups`,
-section 17), and its main sum-check is `DirectFresh.pairMainGame` on them: the last check of
+section 18), and its main sum-check is `DirectFresh.pairMainGame` on them: the last check of
 the game reads one value of the table committed with the first message and one value of the
 table committed with the main message, and no value of the setup's one table. The main
 message's table is the prover's at every cell. Its cells that the setup reads from the first

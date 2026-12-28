@@ -18,7 +18,7 @@ values, and puts the one combined claim at the place `pivot` of the main sum-che
 zero form at the other places of `free`. The main sum-check is a parameter `main` of the game:
 any game that binds claimed values of forms of the table, with draws within the size. It is
 `compactMainGame` on one table, and `pairMainGame` where the table is read from two committed
-tables (section 17). The draws before the main sum-check have the bad sets of `splitGame`.
+tables (section 18). The draws before the main sum-check have the bad sets of `splitGame`.
 The main sum-check's bad sets are those of `solvedForms` and `solvedValues`: other sets than
 `splitGame`'s, which are those of the named forms and values, with the same bound on their
 size (`solvedGame_densityLe`).

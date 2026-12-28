@@ -36,7 +36,7 @@ committed before the challenges are in aligned blocks. Here is one register with
 That the game accepts the honest prover with no table among the hypotheses is in
 `tests/V1R/TwoSlotRDirectCloseAlignedSolvedHonest.lean`. The two committed tables that the
 game's main sum-check reads on each map, and the output as a function of a play's messages,
-are in `tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean` (section 17).
+are in `tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean` (section 18).
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved

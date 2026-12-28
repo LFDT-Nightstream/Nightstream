@@ -5,7 +5,7 @@ import tests.Meta.AxiomAudit
 # Variant R at its sizes: runs that the game on two committed tables accepts, with the
 accumulators of each aligned map
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 17.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 18.
 
 `V1RDirectCloseAlignedSolvedNonVacuous` states its runs for every shape that a map hosts, with
 the shape of one accumulator for at most 4,290 steps alone. On the map with one accumulator

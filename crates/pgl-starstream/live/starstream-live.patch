@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 7d1ad0f..8a4248f 100644
+index 7d1ad0f2..a63160c4 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2,6 +2,15 @@
@@ -18,17 +18,17 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "addr2line"
  version = "0.25.1"
-@@ -49,6 +58,20 @@ dependencies = [
-  "tracing",
+@@ -35,6 +44,20 @@ dependencies = [
+  "memchr",
  ]
 
 +[[package]]
 +name = "akita-algebra"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-poly",
 + "rand_core 0.6.4",
@@ -39,17 +39,17 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-algebra"
  version = "0.1.0"
-@@ -75,6 +98,18 @@ dependencies = [
-  "smallvec",
+@@ -63,6 +86,18 @@ dependencies = [
+  "tracing",
  ]
 
 +[[package]]
 +name = "akita-challenges"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "serde",
 + "smallvec",
@@ -58,29 +58,57 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-challenges"
  version = "0.1.0"
-@@ -102,6 +137,21 @@ dependencies = [
-  "jolt-field",
+@@ -87,6 +122,21 @@ dependencies = [
+  "smallvec",
  ]
 
 +[[package]]
 +name = "akita-config"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-schedules 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-schedules 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 +]
 +
  [[package]]
  name = "akita-config"
  version = "0.1.0"
-@@ -127,7 +177,7 @@ dependencies = [
+@@ -117,6 +167,27 @@ dependencies = [
+  "jolt-field",
+ ]
+
++[[package]]
++name = "akita-cpu-backend"
++version = "0.1.0"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
++dependencies = [
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "jolt-field",
++ "jolt-poly",
++ "rayon",
++ "tracing",
++]
++
+ [[package]]
+ name = "akita-cpu-backend"
+ version = "0.1.0"
+@@ -127,7 +198,7 @@ dependencies = [
   "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
@@ -89,42 +117,14 @@ index 7d1ad0f..8a4248f 100644
   "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
-@@ -138,6 +188,27 @@ dependencies = [
+@@ -138,6 +209,14 @@ dependencies = [
   "tracing",
- ]
-
-+[[package]]
-+name = "akita-cpu-backend"
-+version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
-+dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "jolt-field",
-+ "jolt-poly",
-+ "rayon",
-+ "tracing",
-+]
-+
- [[package]]
- name = "akita-error"
- version = "0.1.0"
-@@ -146,6 +217,14 @@ dependencies = [
-  "thiserror 2.0.21",
  ]
 
 +[[package]]
 +name = "akita-error"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
 + "thiserror 2.0.21",
 +]
@@ -132,21 +132,21 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-error"
  version = "0.1.0"
-@@ -171,6 +250,23 @@ dependencies = [
-  "sha3 0.12.0",
+@@ -154,6 +233,23 @@ dependencies = [
+  "thiserror 2.0.21",
  ]
 
 +[[package]]
 +name = "akita-params"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-transcript",
 + "serde",
@@ -156,7 +156,36 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-params"
  version = "0.1.0"
-@@ -196,12 +292,12 @@ dependencies = [
+@@ -188,6 +284,28 @@ dependencies = [
+  "sha3 0.12.0",
+ ]
+
++[[package]]
++name = "akita-pcs"
++version = "0.1.0"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
++dependencies = [
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-setup 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-verifier 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "jolt-field",
++ "rayon",
++ "tracing",
++]
++
+ [[package]]
+ name = "akita-pcs"
+ version = "0.1.0"
+@@ -196,12 +314,12 @@ dependencies = [
   "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
@@ -172,73 +201,44 @@ index 7d1ad0f..8a4248f 100644
   "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-verifier 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
-@@ -210,6 +306,28 @@ dependencies = [
-  "tracing",
- ]
-
-+[[package]]
-+name = "akita-pcs"
-+version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
-+dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-prover 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-setup 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-verifier 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "jolt-field",
-+ "rayon",
-+ "tracing",
-+]
-+
- [[package]]
- name = "akita-prover"
- version = "0.1.0"
-@@ -229,6 +347,25 @@ dependencies = [
+@@ -210,6 +328,25 @@ dependencies = [
   "tracing",
  ]
 
 +[[package]]
 +name = "akita-prover"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-poly",
 + "tracing",
 +]
 +
  [[package]]
- name = "akita-schedules"
+ name = "akita-prover"
  version = "0.1.0"
-@@ -243,6 +380,20 @@ dependencies = [
-  "serde_json",
+@@ -229,6 +366,20 @@ dependencies = [
+  "tracing",
  ]
 
 +[[package]]
 +name = "akita-schedules"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "postcard",
 + "serde",
 + "serde_bytes",
@@ -248,14 +248,14 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-schedules"
  version = "0.1.0"
-@@ -267,6 +418,16 @@ dependencies = [
-  "thiserror 2.0.21",
+@@ -257,6 +408,16 @@ dependencies = [
+  "serde_json",
  ]
 
 +[[package]]
 +name = "akita-serialization"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
 + "jolt-field",
 + "jolt-poly",
@@ -265,7 +265,28 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-serialization"
  version = "0.1.0"
-@@ -283,7 +444,7 @@ version = "0.1.0"
+@@ -277,13 +438,28 @@ dependencies = [
+  "thiserror 2.0.21",
+ ]
+
++[[package]]
++name = "akita-setup"
++version = "0.1.0"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
++dependencies = [
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "jolt-field",
++ "tracing",
++]
++
+ [[package]]
+ name = "akita-setup"
+ version = "0.1.0"
  source = "git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be#5a2a2db2c554cdd4dde7dd2f303cb304ce5460be"
  dependencies = [
   "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
@@ -274,41 +295,19 @@ index 7d1ad0f..8a4248f 100644
   "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
-@@ -292,6 +453,21 @@ dependencies = [
+@@ -292,6 +468,19 @@ dependencies = [
   "tracing",
- ]
-
-+[[package]]
-+name = "akita-setup"
-+version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
-+dependencies = [
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-cpu-backend 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "jolt-field",
-+ "tracing",
-+]
-+
- [[package]]
- name = "akita-sumcheck"
- version = "0.1.0"
-@@ -305,6 +481,19 @@ dependencies = [
-  "jolt-poly",
  ]
 
 +[[package]]
 +name = "akita-sumcheck"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-poly",
 +]
@@ -316,16 +315,16 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-sumcheck"
  version = "0.1.0"
-@@ -330,6 +519,18 @@ dependencies = [
-  "spongefish",
+@@ -318,6 +507,18 @@ dependencies = [
+  "jolt-poly",
  ]
 
 +[[package]]
 +name = "akita-transcript"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-transcript",
 + "sha3 0.12.0",
@@ -335,22 +334,22 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-transcript"
  version = "0.1.0"
-@@ -361,6 +562,25 @@ dependencies = [
-  "tracing",
+@@ -342,6 +543,25 @@ dependencies = [
+  "spongefish",
  ]
 
 +[[package]]
 +name = "akita-types"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-poly",
 + "rand_core 0.6.4",
@@ -361,24 +360,24 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "akita-types"
  version = "0.1.0"
-@@ -400,6 +620,26 @@ dependencies = [
+@@ -380,6 +600,26 @@ dependencies = [
   "tracing",
  ]
 
 +[[package]]
 +name = "akita-verifier"
 +version = "0.1.0"
-+source = "git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23#af8d0df2d4c86b8803edfd9ad0aa988293032a23"
++source = "git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c#28cff48022513f4f625eba2756b7aff5c716ae6c"
 +dependencies = [
-+ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-algebra 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-challenges 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-error 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-serialization 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-sumcheck 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-transcript 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "jolt-field",
 + "jolt-poly",
 + "rayon",
@@ -586,7 +585,7 @@ index 7d1ad0f..8a4248f 100644
   "akita-serialization 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
   "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=5a2a2db2c554cdd4dde7dd2f303cb304ce5460be)",
   "akita-types 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-@@ -2979,6 +3250,39 @@ dependencies = [
+@@ -2979,6 +3250,46 @@ dependencies = [
   "indexmap",
  ]
 
@@ -602,6 +601,13 @@ index 7d1ad0f..8a4248f 100644
 +[[package]]
 +name = "pgl-arith"
 +version = "0.1.0"
++
++[[package]]
++name = "pgl-arm64"
++version = "0.1.0"
++dependencies = [
++ "pgl-arith",
++]
 +
 +[[package]]
 +name = "pgl-hash"
@@ -626,7 +632,7 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "pin-project-lite"
  version = "0.2.17"
-@@ -3088,6 +3392,29 @@ dependencies = [
+@@ -3088,6 +3399,30 @@ dependencies = [
   "unicode-ident",
  ]
 
@@ -635,18 +641,19 @@ index 7d1ad0f..8a4248f 100644
 +version = "0.1.0"
 +dependencies = [
 + "aarch64-dit",
-+ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-config 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "akita-config 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-+ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-params 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "akita-params 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-+ "akita-pcs 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-pcs 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "akita-serialization 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
-+ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=af8d0df2d4c86b8803edfd9ad0aa988293032a23)",
++ "akita-types 0.1.0 (git+https://github.com/nicarq/akita.git?rev=28cff48022513f4f625eba2756b7aff5c716ae6c)",
 + "akita-types 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
 + "akita-verifier 0.1.0 (git+https://github.com/LayerZero-Labs/akita.git?rev=d50f700fb1a292395a717cef0e6f437c7ce2cdb1)",
 + "getrandom 0.4.3",
 + "jolt-field",
 + "pgl-arith",
++ "pgl-arm64",
 + "pgl-hash",
 + "rayon",
 + "subtle",
@@ -656,7 +663,7 @@ index 7d1ad0f..8a4248f 100644
  [[package]]
  name = "psm"
  version = "0.1.32"
-@@ -3499,7 +3826,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -3499,7 +3834,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "bc9bad02c26382724b2d2692c6f179285e4b54eeecd7968f52a50059c3c11759"
  dependencies = [
   "digest 0.11.3",
@@ -665,7 +672,7 @@ index 7d1ad0f..8a4248f 100644
   "sponge-cursor",
  ]
 
-@@ -3510,7 +3837,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -3510,7 +3845,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "09057cb2149ad4cbd2da1e26b351f9a4c354219421229c69c3063e6f61947c4a"
  dependencies = [
   "digest 0.11.3",
@@ -674,7 +681,7 @@ index 7d1ad0f..8a4248f 100644
   "sponge-cursor",
  ]
 
-@@ -3633,7 +3960,7 @@ checksum = "62560b5029264a655fc461a0ecadc4d24862799190897d3225b3272b7a3f13b7"
+@@ -3633,7 +3968,7 @@ checksum = "62560b5029264a655fc461a0ecadc4d24862799190897d3225b3272b7a3f13b7"
  dependencies = [
   "digest 0.11.3",
   "getrandom 0.4.3",
@@ -683,7 +690,7 @@ index 7d1ad0f..8a4248f 100644
   "zeroize",
  ]
 
-@@ -3784,8 +4111,11 @@ dependencies = [
+@@ -3784,8 +4119,11 @@ dependencies = [
   "minicbor",
   "multibase",
   "multihash",
@@ -695,7 +702,7 @@ index 7d1ad0f..8a4248f 100644
   "sha2",
   "starstream-compiler",
   "starstream-proving-runtime",
-@@ -3896,6 +4226,7 @@ dependencies = [
+@@ -3896,6 +4234,7 @@ dependencies = [
   "neo-math",
   "neo-wasm",
   "nightstream",
@@ -3078,10 +3085,11 @@ index 41f2b8d..7ea801f 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..0d8be60
+index 0000000..2c908a3
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1174 @@
+@@ -0,0 +1,1237 @@
++use rayon::prelude::*;
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3189,7 +3197,20 @@ index 0000000..0d8be60
 +    interleaving_rows: usize,
 +}
 +
++struct SourceProgram {
++    size: WasmSize,
++    preload: neo_wasm::WasmMemoryPreload,
++    program: nebula::Program,
++}
++
++impl SourceProgram {
++    fn matches(&self, size: WasmSize, preload: &neo_wasm::WasmMemoryPreload) -> bool {
++        self.size == size && self.preload == *preload
++    }
++}
++
 +pub struct PglTransactionProver {
++    source_programs: Vec<SourceProgram>,
 +    packages: PglPackages,
 +    commitment_key_budget: usize,
 +    applications: BTreeMap<CircuitProfile, WasmApplication>,
@@ -3484,6 +3505,7 @@ index 0000000..0d8be60
 +            packages,
 +            commitment_key_budget,
 +            applications: BTreeMap::new(),
++            source_programs: Vec::new(),
 +            wasm_profile: WasmProfile::default(),
 +            active: None,
 +            verifying_application: None,
@@ -3579,6 +3601,7 @@ index 0000000..0d8be60
 +        let mut sizing = Duration::ZERO;
 +        let profile = self.wasm_profile;
 +        let choose_automatic = profile == WasmProfile::Automatic;
++        let mut previous = std::mem::take(&mut self.source_programs).into_iter();
 +        let inputs = instances
 +            .into_iter()
 +            .zip(coroutines)
@@ -3587,6 +3610,9 @@ index 0000000..0d8be60
 +                    index,
 +                    captured,
 +                    |size, preload| {
++                        if let Some(cached) = previous.next().filter(|c| c.matches(size, preload)) {
++                            return Ok(cached.program);
++                        }
 +                        let source = CircuitProfile::Fixed(size);
 +                        self.prepare_application(source)?;
 +                        Ok(self.application(source)?.program(preload)?)
@@ -3673,14 +3699,20 @@ index 0000000..0d8be60
 +                profile,
 +                rom: capture::program_images(program).0.to_vec(),
 +            };
-+            Ok((
-+                header,
-+                image,
-+                (
-+                    custom_program.unwrap_or(input.program),
-+                    steps,
-+                    capture.statement(),
++            let (program, source) = match custom_program {
++                Some(program) => (
++                    program,
++                    Some(SourceProgram {
++                        size,
++                        preload: input.preload,
++                        program: input.program,
++                    }),
 +                ),
++                None => (input.program, None),
++            };
++            Ok((
++                (header, image, (program, steps, capture.statement())),
++                source,
 +            ))
 +        };
 +        let methods = method_dictionary(&transaction.trace);
@@ -3691,11 +3723,18 @@ index 0000000..0d8be60
 +                &roots,
 +            )
 +        };
-+        let wasm = inputs
-+            .into_iter()
-+            .map(prepare_wasm)
-+            .collect::<wasmtime::Result<Vec<_>>>()?;
-+        let interleaving = prepare_interleaving()?;
++        let (wasm, interleaving) = rayon::join(
++            || {
++                inputs
++                    .into_par_iter()
++                    .map(prepare_wasm)
++                    .collect::<wasmtime::Result<Vec<_>>>()
++            },
++            prepare_interleaving,
++        );
++        let (wasm, programs): (Vec<_>, Vec<_>) = wasm?.into_iter().unzip();
++        let interleaving = interleaving?;
++        self.source_programs = programs.into_iter().flatten().collect();
 +        let (program, steps, statement) = interleaving;
 +        let images = CircuitImages {
 +            wasm: wasm.iter().map(|(_, key, ..)| key.clone()).collect(),
@@ -4256,12 +4295,43 @@ index 0000000..0d8be60
 +            .collect(),
 +    }
 +}
++
++#[cfg(test)]
++mod source_tests {
++    use super::*;
++
++    #[test]
++    fn source_reuse_requires_the_same_size_and_every_preload_cell() {
++        let size = WasmSize::Micro;
++        let g = size.geometry();
++        let mut preload = neo_wasm::WasmMemoryPreload::default();
++        let memory = neo_wasm::WasmMemoryId::FunctionEntry;
++        preload.insert(memory, vec![7], 42);
++        let cached = SourceProgram {
++            size,
++            preload: preload.clone(),
++            program: nebula::Program::new(g, vec![0; g.rom_size()], vec![0; g.ram_size()]).unwrap(),
++        };
++        assert!(cached.matches(size, &preload));
++        assert!(!cached.matches(WasmSize::Small, &preload));
++        preload.insert(memory, vec![7], 41);
++        assert!(!cached.matches(size, &preload));
++        preload.insert(memory, vec![7], 42);
++        preload.insert(memory, vec![8], 42);
++        assert!(!cached.matches(size, &preload));
++        preload.remove(memory, &[7]);
++        assert!(!cached.matches(size, &preload));
++        preload.remove(memory, &[8]);
++        preload.insert(neo_wasm::WasmMemoryId::FunctionType, vec![7], 42);
++        assert!(!cached.matches(size, &preload));
++    }
++}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..3c34a2a
+index 0000000..9e716fb
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,359 @@
+@@ -0,0 +1,370 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -4345,11 +4415,22 @@ index 0000000..3c34a2a
 +    }
 +
 +    fn measure(preload: WasmLimits, trace: &[WasmVmStep]) -> wasmtime::Result<Self> {
-+        let mut widths = Self::from_limits(preload);
-+        for row in trace {
-+            let witness = neo_wasm::batch::build_batched_witness(std::slice::from_ref(row), 1, 0)?;
-+            widths.include(Self::from_limits(WasmLimits::of(&[], &[witness])?));
-+        }
++        let mut widths = trace
++            .par_chunks(16)
++            .map(|rows| -> wasmtime::Result<Self> {
++                let mut chunk = Self::default();
++                for row in rows {
++                    let witness =
++                        neo_wasm::batch::build_batched_witness(std::slice::from_ref(row), 1, 0)?;
++                    chunk.include(Self::from_limits(WasmLimits::of(&[], &[witness])?));
++                }
++                Ok(chunk)
++            })
++            .try_reduce(Self::default, |mut left, right| {
++                left.include(right);
++                Ok(left)
++            })?;
++        widths.include(Self::from_limits(preload));
 +        Ok(widths)
 +    }
 +

@@ -38,7 +38,7 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Pieces, Products, Rq};
 
 use super::layout::{Layout, Owners};
 use crate::support::backend::{ClaimScale, Secret, SecretVec, chunks, split, with_dit};
-use crate::circuit::ccs::{Cell, Columns};
+use crate::circuit::ccs::{Cell, Columns, column_sum};
 use crate::folding::claims::merged::prover::fill;
 use super::twist::twist;
 use crate::support::sumcheck::eq_prefix;
@@ -52,29 +52,6 @@ fn threes(n: usize) -> Vec<Fq> {
         Some(x)
     })
     .collect()
-}
-
-fn column_sum<'a>(mut cells: impl Iterator<Item = &'a Cell>, eq_rows: &[E]) -> [Fq; 2] {
-    let Some(first) = cells.next() else { return [Fq::ZERO; 2] };
-    let Some(second) = cells.next() else {
-        let row = eq_rows[first.row as usize];
-        let weight = if first.val == Fq::ONE { row } else if first.val == -Fq::ONE { -row } else { row.scale(first.val) };
-        return [weight.re, weight.im];
-    };
-    let mut sums = [0u128; 2];
-    let mut carries = [0u32; 2];
-    // The column index stores the total cell count in a u32. Each cell
-    // adds one product, so each coordinate has at most that many carries.
-    for cell in [first, second].into_iter().chain(cells) {
-        let weight = eq_rows[cell.row as usize];
-        for (i, coordinate) in [weight.re, weight.im].into_iter().enumerate() {
-            let term = u128::from(coordinate.get()) * u128::from(cell.val.get());
-            let (sum, carry) = sums[i].overflowing_add(term);
-            sums[i] = sum;
-            carries[i] += u32::from(carry);
-        }
-    }
-    core::array::from_fn(|i| Fq::from_u160(sums[i], carries[i]))
 }
 
 /// Public row weights at one sum-check point, packed by column in ascending matrix order.

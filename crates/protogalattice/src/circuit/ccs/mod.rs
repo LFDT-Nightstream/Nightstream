@@ -456,6 +456,29 @@ pub(crate) fn public_term(cells: &[Cell], point: &[E], state: &[Fq]) -> E {
     cells.iter().fold(E::ZERO, |acc, c| acc + eq_at(point, c.row as usize) * E::from_base(c.val * state[c.col as usize - 1]))
 }
 
+#[cfg(feature = "prover")]
+pub(crate) fn column_sum<'a>(mut cells: impl ExactSizeIterator<Item = &'a Cell>, eq_rows: &[E]) -> [Fq; 2] {
+    assert!(u32::try_from(cells.len()).is_ok());
+    let Some(first) = cells.next() else { return [Fq::ZERO; 2] };
+    let Some(second) = cells.next() else {
+        let row = eq_rows[first.row as usize];
+        let weight = if first.val == Fq::ONE { row } else if first.val == -Fq::ONE { -row } else { row.scale(first.val) };
+        return [weight.re, weight.im];
+    };
+    let mut sums = [0u128; 2];
+    let mut carries = [0u32; 2];
+    for cell in [first, second].into_iter().chain(cells) {
+        let weight = eq_rows[cell.row as usize];
+        for (i, coordinate) in [weight.re, weight.im].into_iter().enumerate() {
+            let term = u128::from(coordinate.get()) * u128::from(cell.val.get());
+            let (sum, carry) = sums[i].overflowing_add(term);
+            sums[i] = sum;
+            carries[i] += u32::from(carry);
+        }
+    }
+    core::array::from_fn(|i| Fq::from_u160(sums[i], carries[i]))
+}
+
 /// The private cells grouped by column (Lean's `colWeightC`), public and built once with the setup:
 /// column `b`'s cells, matrix by matrix, so that the claims (`folding::decide::claims`,
 /// `folding::secret_claims`) read each column's value once.
@@ -477,8 +500,6 @@ pub(crate) struct Columns {
 #[cfg(feature = "prover")]
 #[derive(Debug, Clone)]
 pub(crate) struct ColumnGroups {
-    #[cfg(feature = "compress")]
-    plan: std::sync::OnceLock<Vec<u32>>,
     #[cfg(feature = "compress")]
     patterns: std::sync::OnceLock<ColumnPatterns>,
     pub(crate) masks: Vec<u8>,
@@ -596,24 +617,8 @@ impl Columns {
                 // Each set bit represents at least one distinct cell in the u32 cell index.
                 offsets.push(offsets.last().unwrap() + mask.count_ones());
             }
-            ColumnGroups { masks, offsets, plan: Default::default(), patterns: Default::default() }
+            ColumnGroups { masks, offsets, patterns: Default::default() }
         }))
-    }
-
-    #[cfg(all(feature = "compress", feature = "prover"))]
-    pub(crate) fn weight_plan<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>]) -> &'a [u32] {
-        groups.plan.get_or_init(|| {
-            let mut plan = Vec::with_capacity(*groups.offsets.last().unwrap() as usize);
-            for (column, &mask) in groups.masks.iter().enumerate() {
-                for mut cells in self.occupied(private, column, mask) {
-                    let head = cells.next().expect("occupied group");
-                    let unit = cells.next().is_none() && (head.val == Fq::ONE || head.val == -Fq::ONE);
-                    let code = if unit { head.row.checked_mul(2).map(|row| row | u32::from(head.val != Fq::ONE)) } else { None };
-                    plan.push(code.unwrap_or(u32::MAX));
-                }
-            }
-            plan
-        })
     }
 
     /// The index of `private`, whose columns lie below `size`: a counting sort by column, which
@@ -652,7 +657,7 @@ impl Columns {
     /// Cell lists in occupied matrix order. The setup's occupancy mask identifies the
     /// next matrix and, when each remaining group has one cell, its exact length.
     #[cfg(all(feature = "compress", feature = "prover"))]
-    pub(crate) fn occupied<'c>(&'c self, private: &'c [Vec<Cell>], b: usize, mut mask: u8) -> impl Iterator<Item = impl Iterator<Item = &'c Cell>> {
+    pub(crate) fn occupied<'c>(&'c self, private: &'c [Vec<Cell>], b: usize, mut mask: u8) -> impl Iterator<Item = impl ExactSizeIterator<Item = &'c Cell>> {
         let mut rest = &self.cells[self.starts[b] as usize..self.starts[b + 1] as usize];
         core::iter::from_fn(move || {
             if mask == 0 { return None; }
@@ -669,7 +674,7 @@ impl Columns {
 
     /// Column `b`'s cells as `(matrix, its cells there)`, each matrix with a cell in the column
     /// once, in order.
-    pub(crate) fn column<'c>(&'c self, private: &'c [Vec<Cell>], b: usize) -> impl Iterator<Item = (usize, impl Iterator<Item = &'c Cell>)> {
+    pub(crate) fn column<'c>(&'c self, private: &'c [Vec<Cell>], b: usize) -> impl Iterator<Item = (usize, impl ExactSizeIterator<Item = &'c Cell>)> {
         let mut rest = &self.cells[self.starts[b] as usize..self.starts[b + 1] as usize];
         core::iter::from_fn(move || {
             let &number = rest.first()?;

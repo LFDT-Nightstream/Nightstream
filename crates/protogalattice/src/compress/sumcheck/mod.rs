@@ -742,6 +742,32 @@ pub(crate) struct FreshGroup {
 #[cfg(feature = "prover")]
 pub(crate) type FreshSumcheckOutput = (Vec<KeyRound>, Vec<E>, E, Vec<Vec<E>>, Vec<Vec<[E; 2]>>);
 
+#[cfg(all(feature = "prover", target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
+use pgl_arm64::bind_and_sum;
+
+#[cfg(all(feature = "prover", not(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))))]
+use bind_and_sum_rust as bind_and_sum;
+
+#[cfg(all(feature = "prover", any(test, not(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon")))))]
+fn bind_and_sum_rust(entries: &mut [[E; 2]], challenge: E) -> [E; 2] {
+    let mut acc = [ProductSum::default(); 2];
+    for q in 0..entries.len() / 4 {
+        let [w00, g00] = entries[4 * q];
+        let [w01, g01] = entries[4 * q + 1];
+        let [w10, g10] = entries[4 * q + 2];
+        let [w11, g11] = entries[4 * q + 3];
+        let wl = w00 + (w01 - w00) * challenge;
+        let gl = g00 + (g01 - g00) * challenge;
+        let wh = w10 + (w11 - w10) * challenge;
+        let gh = g10 + (g11 - g10) * challenge;
+        entries[2 * q] = [wl, gl];
+        entries[2 * q + 1] = [wh, gh];
+        acc[0].add(wl, gl);
+        acc[1].add(wh - wl, gh - gl);
+    }
+    acc.map(ProductSum::value)
+}
+
 /// Implements `DirectFresh.scalarMainGame` from DR-034 for chunk-packed witnesses.
 /// Each group has `num_chunks` aligned chunks of `2^chunk_vars` cells with `chunk_vars >= 1`.
 #[cfg(feature = "prover")]
@@ -884,28 +910,10 @@ pub(crate) fn prove_fresh_only(
         for _ in 1..(chunk_vars - 1) {
             let challenge = push_round(sums, &mut claim, &mut messages, &mut point);
             let next_width = width / 2;
-            let pairs = next_width / 2;
             sums = crate::support::par::on_large_stacks(|| {
                 entries
                     .par_chunks_exact_mut(half_chunk)
-                    .map(|buf| {
-                        let mut acc = [ProductSum::default(); 2];
-                        for q in 0..pairs {
-                            let [w00, g00] = buf[4 * q];
-                            let [w01, g01] = buf[4 * q + 1];
-                            let [w10, g10] = buf[4 * q + 2];
-                            let [w11, g11] = buf[4 * q + 3];
-                            let wl = w00 + (w01 - w00) * challenge;
-                            let gl = g00 + (g01 - g00) * challenge;
-                            let wh = w10 + (w11 - w10) * challenge;
-                            let gh = g10 + (g11 - g10) * challenge;
-                            buf[2 * q] = [wl, gl];
-                            buf[2 * q + 1] = [wh, gh];
-                            acc[0].add(wl, gl);
-                            acc[1].add(wh - wl, gh - gl);
-                        }
-                        acc.map(ProductSum::value)
-                    })
+                    .map(|buf| bind_and_sum(&mut buf[..width], challenge))
                     .reduce(|| [E::ZERO; 2], add)
             });
             width = next_width;
@@ -1112,6 +1120,41 @@ mod fresh_only_tests {
         fn round(&mut self, coeffs: &[E; 3]) -> E {
             self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407 ^ coeffs[0].re.get());
             E { re: Fq::reduce(self.0), im: Fq::reduce(self.0.rotate_left(17)) }
+        }
+    }
+
+    #[cfg(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
+    #[test]
+    fn arm64_matches_rust_on_in_place_folds_and_both_round_coefficients() {
+        use pgl_arith::Q;
+        let edges = [0, 1, 2, 58, 59, 60, Q / 2, Q / 2 + 1, Q - 60, Q - 2, Q - 1];
+        let mut seed = 0xa8d7_f72d_381b_8e43u64;
+        let mut field = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            Fq::reduce(seed)
+        };
+        let mut element = || E { re: field(), im: field() };
+        let compare = |mut rows: Vec<[E; 2]>, challenge: E| {
+            let mut rust = rows.clone();
+            assert_eq!(bind_and_sum(&mut rows, challenge), bind_and_sum_rust(&mut rust, challenge));
+            assert_eq!(rows, rust);
+        };
+        for re in edges {
+            for im in edges {
+                let challenge = E { re: Fq::reduce(re), im: Fq::reduce(im) };
+                let rows = (0..256).map(|i| {
+                    let value = |j: usize| Fq::reduce(edges[j % edges.len()]);
+                    [E { re: value(i), im: value(i / 11) }, E { re: value(3 * i), im: value(7 * i) }]
+                }).collect();
+                compare(rows, challenge);
+            }
+        }
+        let max = E { re: Fq::reduce(Q - 1), im: Fq::reduce(Q - 1) };
+        compare(alloc::vec![[max; 2]; 1 << 14], max);
+        for n in [0, 4, 8, 12, 28, 1024, 16380, 16384] {
+            compare((0..n).map(|_| [element(), element()]).collect(), element());
         }
     }
 

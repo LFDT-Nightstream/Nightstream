@@ -10,6 +10,16 @@ use crate::support::backend::{RangeProduct, Secret, SecretVec};
 use crate::folding::claims::merged::prover::{Power, f_at, kept};
 use crate::support::sumcheck::{eq_prefix, fold_table};
 
+#[cfg(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
+use pgl_arm64::bind_pairs;
+
+#[cfg(not(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon")))]
+fn bind_pairs(input: &[E], challenge: E, out: &mut [E]) {
+    for (pair, dst) in input.as_chunks::<2>().0.iter().zip(out) {
+        *dst = pair[0].fused_lerp(pair[1], challenge);
+    }
+}
+
 pub(super) struct ExtChunk {
     pub(super) len: usize,
     pub(super) all_bool: bool,
@@ -469,15 +479,11 @@ impl ExtPhase {
                     let out_len = (z_keep - first).min(EXT_CHUNK);
                     let mut dst = vec![E::ZERO; out_len];
                     if let Some(l) = left {
-                        for y in 0..l.len() / 2 {
-                            dst[y] = l[2 * y].fused_lerp(l[2 * y + 1], r);
-                        }
+                        bind_pairs(&l, r, &mut dst[..l.len() / 2]);
                     }
                     if let Some(ri) = right {
                         let off = EXT_CHUNK / 2;
-                        for y in 0..ri.len() / 2 {
-                            dst[off + y] = ri[2 * y].fused_lerp(ri[2 * y + 1], r);
-                        }
+                        bind_pairs(&ri, r, &mut dst[off..off + ri.len() / 2]);
                     }
                     out_chunks.push(Some(dst));
                 }

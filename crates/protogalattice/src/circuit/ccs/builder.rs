@@ -482,9 +482,10 @@ mod prover_side {
             if self.defines.iter().any(Option::is_some) {
                 let mut rows = RowCursor::new(matrices.len());
                 let mut y = SecretVec::zeros(matrices.len());
-                for &defines in &self.defines {
-                    let has_s = rows.next(matrices, &z, &mut y);
+                for (row, &defines) in self.defines.iter().enumerate() {
                     if let Some(col) = defines {
+                        rows.advance_to(row as u32, matrices);
+                        let has_s = rows.next(matrices, &z, &mut y);
                         let residual = if fixed_row {
                             eval_fixed_row(&y, has_s)
                         } else {
@@ -545,6 +546,22 @@ mod prover_side {
     impl RowCursor {
         fn new(matrices: usize) -> RowCursor {
             RowCursor { row: 0, at: vec![0; matrices] }
+        }
+
+        fn advance_to(&mut self, row: u32, matrices: &[Vec<Cell>]) {
+            if row == self.row {
+                return;
+            }
+            for (cells, at) in matrices.iter().zip(&mut self.at) {
+                if row - self.row >= 64 {
+                    *at += cells[*at..].partition_point(|c| c.row < row);
+                } else {
+                    while cells.get(*at).is_some_and(|c| c.row < row) {
+                        *at += 1;
+                    }
+                }
+            }
+            self.row = row;
         }
 
         /// `y[l] = (M_l z)_row` for every matrix `l`, at the next row. Returns whether matrix 3 had a cell.

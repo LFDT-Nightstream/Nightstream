@@ -77,6 +77,13 @@ name = "pgl-arith"
 version = "0.1.0"
 
 [[package]]
+name = "pgl-arm64"
+version = "0.1.0"
+dependencies = [
+ "pgl-arith",
+]
+
+[[package]]
 name = "pgl-hash"
 version = "0.1.0"
 dependencies = [
@@ -99,6 +106,7 @@ dependencies = [
  "aarch64-dit",
  "getrandom",
  "pgl-arith",
+ "pgl-arm64",
  "pgl-hash",
  "subtle",
  "zeroize",

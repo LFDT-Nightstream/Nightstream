@@ -161,7 +161,7 @@ non-obvious:
 - **Large objects.** At v1's `2^19` ring elements the explicit key would take 4.25 GiB, one witness
   takes 256 MiB, and one sum-check table of `E` over the `2^25` lanes would take 512 MiB (computed).
 - **Constraints:**
-  - no `unsafe` in our crates;
+  - no `unsafe` in the main workspace;
   - a `no_std` verifier for wasm32;
   - only well-known dependencies.
 
@@ -180,8 +180,9 @@ non-obvious:
 `protogalattice` has four private module trees, `circuit`, `folding`, `lifecycle` and `support`, and
 the public `compress`. The crate root exports the entry points, `circuits` and `backend`.
 
-Three folders are outside this workspace. `frontend/` is a second workspace with the crates that build
+Four folders are outside this workspace. `frontend/` is a second workspace with the crates that build
 Starstream's circuits ([below](#the-starstream-front-end-without-the-old-nightstream-crates)).
+`arm64/` isolates the inline assembly for the direct prover's main sum-check.
 `timing/` holds the timing probes of open question 8, which set Apple's DIT bit with inline assembly.
 `fuzz/` holds eight fuzz targets, for decoders, the package loader and the assembler.
 
@@ -546,6 +547,42 @@ the packed assignments directly. At most 64 such runs fit, if their packed width
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
+When `StepCircuit::execute` solves a witness, it reads matrix cells only for rows that
+define a column. The cursor skips short runs of assertion rows in order and uses the
+builder's sorted row numbers to seek past runs of 64 or more. The subsequent satisfaction
+check still evaluates every row, including assertions.
+
+### ARM64 sum-check
+
+For [`DirectFresh.scalarMainGame`](../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/Assignment.lean#L385),
+`prove_fresh_only` binds pairs of witness and weight rows in place. After the first two messages,
+each remaining round within a chunk takes four rows at a time. It writes the two interpolated
+rows `(w₀, g₀)` and `(w₁, g₁)` into the consumed prefix and sums `w₀g₀` and
+`(w₁ − w₀)(g₁ − g₀)` for the constant and quadratic coefficients. Rust reconstructs the linear
+coefficient from the claim and draws the next challenge.
+
+On little-endian AArch64 with 64-bit pointers and NEON, [`pgl-arm64`](../arm64/src/lib.rs)
+does both operations in one pass. The unpublished crate checks the field layout at compile
+time and the slice length before entering [assembly](../arm64/src/bind.s). A chunk starts with
+at most 2¹⁵ cells, so the first bind leaves at most 2¹⁴ rows. Each of the four coordinate sums
+then accumulates at most 4,096 pairs of 128-bit products. A third word counts carries until
+`Fq::from_u160` reduces the sum. Other targets use the Rust loop. The ARM64 differential test
+compares both coefficients and the entire buffer with that loop.
+
+The [affine assembly macros](../arm64/src/affine.s) also handle two contiguous operations.
+`scale` fills a row of the equality table from the low-bit factors and one high-bit factor.
+`bind_pairs` interpolates adjacent entries of the direct prover's public lane masks. Both
+write two results per iteration after a possible single leading result. Witness tables stay
+in their existing secret buffers. Copying those tables to make contiguous inputs cost more
+than the assembly saved on the M5 Ultra.
+
+For a large equality prefix in a Rayon worker, the prover divides the output among workers
+in that pool. Each piece can start or end inside a low-bit row. For the direct matrix weights
+the prover now uses the same [column patterns](protogalattice/src/circuit/ccs/mod.rs) as the
+folding claims. The setup holds only the indices and public coefficients. The prover computes
+the pattern values afresh at the current point and reads the original cells for groups without
+a pattern.
+
 ### Metal and concurrent final checks
 
 Keys and verifiers use one shared pool for Akita and the direct one-step batch. The pool has at most 16 workers.
@@ -709,6 +746,17 @@ steps cover the same 15,936 rows as the source's 24 batches of 664. Both
 sides derive that schedule from the source tag and keep each named
 application separate from the active automatic application. No proof selects a second layout
 after a failed attempt.
+
+The live prover measures each trace in parallel chunks and takes the maximum
+of each width across all chunks and the preload. Once it has selected the
+geometry, it prepares the WASM runs and interleaving concurrently. The WASM
+runs retain their transaction order.
+
+When a run uses a separate batched program, the prover keeps the fixed source
+program and its preload for the next capture. Reuse requires the same source
+profile and equal preload maps, including every memory ID, address and value.
+Each capture builds the batched program and witnesses from the current inputs.
+The verifier constructs its own programs from the supplied sources.
 
 The capture geometry describes the source columns, including run-wide stamps.
 The joint circuit reads the operations and computes its own step-local stamps.
@@ -1079,19 +1127,18 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
 ### Dependencies
 
 - The workspace lints forbid `unsafe_code` in every crate of this workspace. It is a local guarantee
-  only. `timing/` is outside the workspace and uses `unsafe` for its DIT probes.
+  only. Outside the workspace, `timing/` uses `unsafe` for its DIT probes and `arm64/` uses it
+  for the [ARM64 sum-check](#arm64-sum-check).
 - **The verifier alone** (`--no-default-features`) depends on RustCrypto's `keccak` 0.2.4 for
   Keccak-f[1600], and builds 6 crates outside the workspace.
-- **The `prover` feature** adds `subtle`, `zeroize`, `getrandom` for the blinding seed and, on aarch64,
-  `aarch64-dit`. It builds 11 crates outside the workspace (counted 2026-12-21 on Apple Silicon with
-  `cargo tree -p protogalattice --no-default-features --features prover -e normal`). Each of these
-  dependencies contains reviewed `unsafe`.
+- **The `prover` feature** adds `subtle`, `zeroize`, `getrandom` for the blinding seed and, on AArch64,
+  `aarch64-dit`. It also includes `pgl-arm64` on supported targets. Only the compression prover calls it.
 - **One Keccak.** `pgl-hash` writes the sponge once, Lean's `Keccak.shake`, and runs every SHAKE on
   `keccak`'s permutation. That permutation uses the ARMv8 SHA3 instructions or x86_64 AVX2 and
   AVX-512 when the CPU has them, checked at run time, and software elsewhere, wasm32 included. Its
   `parallel` feature permutes several states in one pass. All its backends are data-independent,
   and the prover keeps DIT on around them, so the blinding mask's secret seed may go through them.
-- **The `compress` feature** uses upstream Akita at `d50f700` for verification and `nicarq/akita` at `af8d0df2` for
+- **The `compress` feature** uses upstream Akita at `d50f700` for verification and `nicarq/akita` at `28cff480` for
   proving. The prover fork batches the recursive openings and uses signed witness digits. Both use
   Jolt's field at `25d87ba`, and Akita runs on `rayon`.
 - **The `metal` feature** builds `pgl-metal` with wgpu 30.0.2 on Apple Silicon macOS. A key

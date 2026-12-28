@@ -220,74 +220,59 @@ fn direct_matrix_columns(
     cols: &crate::circuit::ccs::Columns,
     private: &[Vec<crate::circuit::ccs::Cell>],
     mat_powers: &[E],
+    point: &[E],
     eq_all: &[E],
     out: &mut [E],
 ) {
-    let neg_one = -Fq::ONE;
-    let column_weight = |column| {
-        cols.column(private, column).fold(E::ZERO, |sum, (matrix, cells)| {
-            let subtotal = cells.fold(E::ZERO, |acc, cell| {
-                let w = eq_all[cell.row as usize];
-                if cell.val == Fq::ONE {
-                    acc + w
-                } else if cell.val == neg_one {
-                    acc - w
-                } else {
-                    acc + w.scale(cell.val)
-                }
-            });
-            sum + mat_powers[matrix] * subtotal
-        })
-    };
-    if let Some(groups) = cols.groups(private) {
-        let plan = cols.weight_plan(groups, private);
-        let first_is_one = mat_powers.first().copied() == Some(E::ONE);
-        out.par_chunks_mut(512).enumerate().for_each(|(tile, out)| {
-            let first = tile * 512;
-            let mut start = groups.offsets[first] as usize;
-            for ((column, dst), &occupied) in (first..).zip(out).zip(&groups.masks[first..]) {
-                let end = start + occupied.count_ones() as usize;
-                let codes = &plan[start..end];
-                if column == 0 || occupied == 0 {
-                    *dst = E::ZERO;
-                } else {
-                    let mut mask = occupied;
-                    let mut acc = super::sumcheck::ProductSum::default();
-                    let mut has_acc = false;
-                    let mut direct = E::ZERO;
-                    let mut fallback = false;
-                    for &code in codes {
-                        if code == u32::MAX {
-                            fallback = true;
-                            break;
-                        }
-                        let matrix = mask.trailing_zeros() as usize;
-                        mask &= mask - 1;
-                        let e = eq_all[(code >> 1) as usize];
-                        let signed = if code & 1 == 0 { e } else { -e };
-                        if matrix == 0 && first_is_one {
-                            direct += signed;
-                        } else {
-                            acc.add(signed, mat_powers[matrix]);
-                            has_acc = true;
-                        }
-                    }
-                    *dst = if fallback {
-                        column_weight(column)
-                    } else if has_acc {
-                        direct + acc.value()
-                    } else {
-                        direct
-                    };
-                }
-                start = end;
-            }
-        });
-    } else {
+    use crate::circuit::ccs::{ColumnPatterns, column_sum};
+
+    let Some(groups) = cols.groups(private) else {
         out.par_iter_mut().enumerate().for_each(|(column, dst)| {
-            *dst = if column == 0 { E::ZERO } else { column_weight(column) };
+            *dst = if column == 0 {
+                E::ZERO
+            } else {
+                cols.column(private, column).fold(E::ZERO, |sum, (matrix, cells)| {
+                    let [re, im] = column_sum(cells, eq_all);
+                    sum + mat_powers[matrix] * E { re, im }
+                })
+            };
         });
-    }
+        return;
+    };
+    let plan = cols.patterns(groups, private);
+    let (lo, hi) = point.split_at(point.len().min(LANE_VARS));
+    let values = plan.weights(&eq_table(lo, 1));
+    let high = crate::support::sumcheck::eq_prefix(hi, eq_all.len().div_ceil(D), 1);
+    let read = |code| ColumnPatterns::read(code, eq_all, &high, &values);
+    out.par_chunks_mut(512).enumerate().for_each(|(tile, out)| {
+        let first = tile * 512;
+        for ((column, dst), &occupied) in (first..).zip(out).zip(&groups.masks[first..]) {
+            if column == 0 || occupied == 0 {
+                *dst = E::ZERO;
+                continue;
+            }
+            let start = groups.offsets[column] as usize;
+            let end = groups.offsets[column + 1] as usize;
+            let codes = &plan.codes[start..end];
+            let mut mask = occupied;
+            let mut acc = super::sumcheck::ProductSum::default();
+            let mut add = |[re, im]: [Fq; 2]| {
+                let matrix = mask.trailing_zeros() as usize;
+                mask &= mask - 1;
+                acc.add(E { re, im }, mat_powers[matrix]);
+            };
+            if codes.contains(&ColumnPatterns::RAW) {
+                for (&code, cells) in codes.iter().zip(cols.occupied(private, column, occupied)) {
+                    add(read(code).unwrap_or_else(|| column_sum(cells, eq_all)));
+                }
+            } else {
+                for &code in codes {
+                    add(read(code).expect("compiled column"));
+                }
+            }
+            *dst = acc.value();
+        }
+    });
 }
 
 /// Direct-assignment scalar weight vector over one circuit's `num_chunks << chunk_vars` packed
@@ -315,7 +300,7 @@ pub(crate) fn fresh_group_weights(
         let max_lane_end = lane_ranges.iter().map(|&(_, end)| end.min(direct_cols)).max().unwrap_or(0);
         let eq_all = crate::support::sumcheck::eq_prefix(rho_fresh, used.max(max_lane_end), crate::support::par::threads());
         buf.resize(padded_len, E::ZERO);
-        direct_matrix_columns(setup.columns(), setup.private_matrices(), mat_powers, &eq_all, &mut buf[..direct_cols]);
+        direct_matrix_columns(setup.columns(), setup.private_matrices(), mat_powers, rho_fresh, &eq_all, &mut buf[..direct_cols]);
         buf[direct_cols..padded_len].fill(E::ZERO);
         for &(start, end) in lane_ranges {
             let end = end.min(direct_cols);
@@ -974,7 +959,7 @@ mod tests {
     #[test]
     fn direct_projection_matches_the_matrix_cells_across_tiles() {
         let cell = |row, col, val| Cell { row, col, val };
-        let point = [E { re: Fq::reduce(2), im: Fq::reduce(5) }; 4];
+        let point = [E { re: Fq::reduce(2), im: Fq::reduce(5) }; 8];
         let rows = eq_table(&point, 1);
         let powers = powers(E { re: Fq::reduce(3), im: Fq::reduce(7) }, 9);
         for shift in [E::ONE, E { re: Fq::reduce(11), im: Fq::reduce(13) }] {
@@ -987,6 +972,10 @@ mod tests {
                     cell(3, 37, -Fq::ONE),
                     cell(4, 511, Fq::ONE),
                     cell(5, 512, -Fq::ONE),
+                    cell(130, 512, Fq::reduce(17)),
+                    cell(137, 513, Fq::reduce(17)),
+                    cell(143, 513, Fq::ONE),
+                    cell(143, 513, -Fq::ONE),
                     cell(6, 519 + m as u32, Fq::reduce(5)),
                 ]).collect();
                 let columns = Columns::new(&matrices, 530);
@@ -998,7 +987,7 @@ mod tests {
                         }
                     }
                     let mut actual = vec![E::ONE; len];
-                    direct_matrix_columns(&columns, &matrices, &shifted_powers[..count], &rows, &mut actual);
+                    direct_matrix_columns(&columns, &matrices, &shifted_powers[..count], &point, &rows, &mut actual);
                     assert_eq!(actual, expect, "shift={shift:?}, matrices={count}, columns={len}");
                 }
             }

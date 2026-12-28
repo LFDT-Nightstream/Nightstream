@@ -79,6 +79,9 @@ jobs:
       - name: Tests, with the vectors, the constant-time allowlist and the usage example
         run: cargo test --offline --workspace
 
+      - name: ARM64 sum-check kernel
+        run: cargo test --locked --offline --release --manifest-path arm64/Cargo.toml
+
       - name: Save the build for the branches, once per lock file
         if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

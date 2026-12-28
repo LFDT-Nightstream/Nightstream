@@ -25,10 +25,7 @@ use crate::support::par;
 /// `eqVec point`: entry `x` is `∏_j (point_j if bit j of x, else 1 − point_j)` (`cubeGet_eqVec`),
 /// `2^n` entries. The product splits at the point's middle variable `k`: entry `x` is entry
 /// `x mod 2^k` of the low variables' table times entry `⌊x / 2^k⌋` of the high ones', each table
-/// built a variable at a time ([`eq_steps`]). So an entry takes one product, and the entries are
-/// filled on `threads` threads ([`par::chunks`]). The field's products do not depend on their
-/// grouping, so the table is the same for any number of threads. Challenges are public, so this
-/// table is public.
+/// built a variable at a time ([`eq_steps`]).
 pub(crate) fn eq_table(point: &[E], threads: usize) -> Vec<E> {
     eq_prefix(point, 1 << point.len(), threads)
 }
@@ -45,14 +42,37 @@ pub(crate) fn eq_prefix(point: &[E], n: usize, threads: usize) -> Vec<E> {
     let (low, high) = point.split_at(point.len() / 2);
     let (bits, low) = (low.len(), eq_steps(low));
     let high: Vec<E> = eq_steps(high).into_iter().map(|h| h * outside).collect();
-    let mask = low.len() - 1;
     let mut t = vec![E::ZERO; n];
-    par::chunks(par::threads_for(threads, n, 1 << 12), &mut t, |first, piece| {
-        for (e, x) in piece.iter_mut().zip(first..) {
-            *e = low[x & mask] * high[x >> bits];
+    let fill = |mut first: usize, mut piece: &mut [E]| {
+        while !piece.is_empty() {
+            let offset = first & (low.len() - 1);
+            let count = piece.len().min(low.len() - offset);
+            let (row, rest) = piece.split_at_mut(count);
+            scale_row(&low[offset..offset + count], high[first >> bits], row);
+            first += count;
+            piece = rest;
         }
-    });
+    };
+    let workers = par::threads_for(threads, n, 1 << 12);
+    #[cfg(all(feature = "prover", feature = "compress"))]
+    if workers > 1 && rayon::current_thread_index().is_some() {
+        use rayon::prelude::*;
+        let chunk = n.div_ceil(workers);
+        t.par_chunks_mut(chunk).enumerate().for_each(|(i, piece)| fill(i * chunk, piece));
+        return t;
+    }
+    par::chunks(workers, &mut t, fill);
     t
+}
+
+#[cfg(all(feature = "prover", target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
+use pgl_arm64::scale as scale_row;
+
+#[cfg(not(all(feature = "prover", target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon")))]
+fn scale_row(input: &[E], factor: E, out: &mut [E]) {
+    for (&v, dst) in input.iter().zip(out) {
+        *dst = v * factor;
+    }
 }
 
 /// `eqVec point` a variable at a time, low bit first.

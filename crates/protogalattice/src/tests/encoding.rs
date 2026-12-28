@@ -291,6 +291,20 @@ fn eq_tables_are_the_products_over_the_point() {
     }
 }
 
+#[cfg(feature = "compress")]
+#[test]
+fn partial_equality_rows_match_point_evaluation_inside_and_outside_the_pool() {
+    use crate::support::sumcheck::{eq_at, eq_prefix};
+
+    let point: Vec<_> = random_elements(19, 0xed).collect();
+    for len in [0, 1, 4095, 4097, 65_539] {
+        let expected: Vec<_> = (0..len).map(|x| eq_at(&point, x)).collect();
+        let prefix = || eq_prefix(&point, len, 3);
+        assert_eq!(prefix(), expected);
+        assert_eq!(crate::support::par::on_large_stacks(prefix), expected);
+    }
+}
+
 /// The setup's row index lists each row's cells in the matrix's order, and its used rows end at
 /// the last row with a cell. The cells are out of row order, one is repeated, and a row has none.
 #[test]

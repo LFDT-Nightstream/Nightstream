@@ -2142,6 +2142,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [EqTieRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/EqTieRows.lean): Tie rows: a committed table of `eq(τ, ·)` for a committed point `τ`
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [PairMain.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairMain.lean): The scalar main sum-check on two committed tables
+* [PairPath.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairPath.lean): The main sum-check on two committed tables along a path, and weights over aligned blocks
 * [RegisterBatch.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterBatch.lean): The batch of a register: two shared lanes, a lane of rows and a clear check
 * [RegisterCubeCells.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterCubeCells.lean): The cube cells of the register's batch
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
@@ -2160,6 +2161,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SolvedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaim.lean): One sum-check for a direct batch and a side claim, with named values left out of the message
 * [SolvedClaimEnds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimEnds.lean): The public result of the game on two committed tables has a point of the tables' length
 * [SolvedClaimPublic.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimPublic.lean): The sum-check in two phases with values left out, as a game with public messages
+* [SolvedPath.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedPath.lean): The messages and the challenges of a path of the game that leaves values out
 * [SolvedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedTable.lean): The game with values left out reads its tables below `2^w` alone
 * [SplitClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitClaim.lean): One sum-check for a direct batch and a side claim, with a shorter encoding past the side claim
 * [SplitEqRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqRounds.lean): A sum with two half tables has rounds of one degree more than its combination
@@ -2187,6 +2189,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [NamedRestoration.lean](ProtogaLattice/Proofs/Compression/Game/NamedRestoration.lean): A state-restoration prover with its positions as data
 * [OpeningKnowledge.lean](ProtogaLattice/Proofs/Compression/Game/OpeningKnowledge.lean): Transfer of event probabilities under opening knowledge
 * [OracleExperiment.lean](ProtogaLattice/Proofs/Compression/Game/OracleExperiment.lean): A prover with an oracle against a public-coin game, over the oracle and the coins
+* [Path.lean](ProtogaLattice/Proofs/Compression/Game/Path.lean): The paths of a game to its end
 * [Plan.lean](ProtogaLattice/Proofs/Compression/Game/Plan.lean): A winning plan as an object, and the honest prover that plays it
 * [Relabel.lean](ProtogaLattice/Proofs/Compression/Game/Relabel.lean): A prover with its messages relabelled
 * [RestorationDrawBudget.lean](ProtogaLattice/Proofs/Compression/Game/RestorationDrawBudget.lean): Minimum oracle queries for an accepted restoration path
@@ -3354,6 +3357,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompression.lean): Variant R: the compression game of the direct close
 * [TwoSlotRDirectCloseCubedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCubedOutput.lean): Variant R: the count of the final output with cube members
 * [TwoSlotRDirectCloseExtended.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseExtended.lean): Variant R: the second register that an extension of a setup's batch gives
+* [TwoSlotRDirectCloseFree.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFree.lean): Variant R: a register whose first message carries any table
 * [TwoSlotRDirectCloseGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseGroups.lean): Variant R: the two committed tables of a setup
 * [TwoSlotRDirectCloseIdealLaneTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseIdealLaneTransfer.lean): The table game of the deployed register of variant R: its open security obligation
 * [TwoSlotRDirectCloseMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseMoved.lean): Variant R: a setup and a register with the cells of the main table in another order
@@ -3462,6 +3466,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CubedHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedHonest.lean): The honest prover of the register with cube members
 * [CubedSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedSetup.lean): The register's setup with cube members: a sum-check of degree 4
 * [Decode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Decode.lean): The register of the direct close: the table's layout and what it decodes to
+* [FreeCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/FreeCells.lean): The accumulators read from the cells of any table
 * [HiddenBatch.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenBatch.lean): The batch of a register that keeps each accumulator's points committed
 * [HiddenCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenCells.lean): The cells of the cubes of a register with a first table
 * [HiddenClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenClears.lean): A table whose cells open clears the batch that reads no point
@@ -3485,6 +3490,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HonestCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestCells.lean): The honest prover's cells of the register: the table of a clear claim
 * [HonestClaim.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestClaim.lean): The honest prover of the register: an accepted clear claim clears the register
 * [HonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestRun.lean): The honest run before its first refresh: what its final proof holds
+* [PointFree.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointFree.lean): The setup with committed points on a first message that carries any table
 * [PointGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointGroups.lean): The two committed tables of the setup with committed points
 * [PointTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointTable.lean): The cells of an accumulator's points in the packed table
 * [RowLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/RowLane.lean): A circuit's rows as a lane of a direct batch
@@ -4288,6 +4294,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseArguedAxioms.lean](tests/Meta/DirectCloseArguedAxioms.lean): Axiom audit for the final composition around any argument with public rounds
 * [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
 * [DirectCloseCubedAxioms.lean](tests/Meta/DirectCloseCubedAxioms.lean): Axiom audit for the cube members, the second register and the count with cube members
+* [DirectCloseFreeAxioms.lean](tests/Meta/DirectCloseFreeAxioms.lean): Axiom audit for the paths of a game, the main sum-check on two committed tables along a
 * [DirectCloseHiddenAxioms.lean](tests/Meta/DirectCloseHiddenAxioms.lean): Axiom audit for the register that keeps each accumulator's points committed
 * [DirectCloseHiddenHonestAxioms.lean](tests/Meta/DirectCloseHiddenHonestAxioms.lean): Axiom audit for the honest table of the register that keeps the points committed
 * [DirectCloseHiddenSharedAxioms.lean](tests/Meta/DirectCloseHiddenSharedAxioms.lean): Axiom audit for the register with committed points and each `D` named once
@@ -4497,6 +4504,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseAccOpen.lean](tests/V1R/TwoSlotRDirectCloseAccOpen.lean): Variant R at its sizes: the family of instances that a seed keys
 * [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh
 * [TwoSlotRDirectCloseAligned.lean](tests/V1R/TwoSlotRDirectCloseAligned.lean): Variant R past the first refresh: the cells committed before the challenges in aligned blocks
+* [TwoSlotRDirectCloseAlignedFree.lean](tests/V1R/TwoSlotRDirectCloseAlignedFree.lean): Variant R past the first refresh: the game whose first committed table is any table of the
+* [TwoSlotRDirectCloseAlignedFreeHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeHonest.lean): Variant R past the first refresh: the game whose first committed table is any table accepts
 * [TwoSlotRDirectCloseAlignedGroups.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean): Variant R past the first refresh: the committed tables of the register on an aligned map
 * [TwoSlotRDirectCloseAlignedGroupsHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroupsHonest.lean): Variant R at its sizes: runs that the game on two committed tables accepts, with the
 * [TwoSlotRDirectCloseAlignedHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedHonest.lean): Variant R at its sizes: the register on an aligned map accepts the honest prover

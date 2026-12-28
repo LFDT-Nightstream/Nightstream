@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 893 targets in 149 test modules.
-- 866 depend on: choice, Quot.sound, propext.
+- 901 targets in 150 test modules.
+- 874 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -25,7 +25,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 39 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 64 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 72 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -162,6 +162,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` (tests.V1R.TwoSlotRDirectCloseAccSetup)
+- `TwoSlotRDirectCloseAlignedFreeHonest.AlignedFreeAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAlignedFreeHonest)
 - `TwoSlotRDirectCloseAlignedGroups.Hosts` (tests.V1R.TwoSlotRDirectCloseAlignedGroups)
 - `TwoSlotRDirectCloseAlignedGroupsHonest.AlignedWitnessAt` (tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest)
 - `TwoSlotRDirectCloseAlignedHonest.AlignedAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
@@ -298,6 +299,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccAnchored_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccSetup_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAnchoredExtraction_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
+- `TwoSlotRDirectCloseAlignedFreeHonest.rAlignedFree_honest` states `TwoSlotRDirectCloseAlignedFreeHonest.AlignedFreeAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
 - `TwoSlotRDirectCloseAlignedGroupsHonest.alignedWitnessAt_of` states `TwoSlotRDirectCloseAlignedGroupsHonest.AlignedWitnessAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), runs (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousAt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host, hosted (LE.le), early (LE.le)`.
 - `TwoSlotRDirectCloseAlignedHonest.rAligned_honest` states `TwoSlotRDirectCloseAlignedHonest.AlignedAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
 - `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedRoom_ideal` states `TwoSlotRDirectCloseAlignedHonest.AlignedRoom` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le), hrows (Eq), fits (LE.le)`.
@@ -397,6 +399,19 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseAligned.rAligned_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAligned.rAligned_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAligned.rAligned_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFreeWire.eq_1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFreeWire_keeps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFreeWire_values` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_accepted` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_early_both` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_early_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_off` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_table_free` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedMarked_early` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeHonest.rAlignedFree_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAlignedGroups.rAlignedSolvedWire.eq_1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAlignedGroups.rAlignedSolvedWire_keeps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_blocks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1614,6 +1629,19 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RDirectCloseAnchoredExtractionAt` | `v1RDirectCloseAnchoredExtractionAt`, for its parameters | choice, Quot.sound, propext |  | `cbf2ea2340283942` | The statement of `V1RDirectCloseAnchoredExtraction` at a parameter list, a seed and any five tags. |
 | `V1RDirectCloseAnchoredExtractionTen` | `v1RDirectCloseAnchoredExtractionTen` | choice, Quot.sound, propext |  | `0fa3919fd32d82af` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
 | `V1RDirectCloseAnchoredExtractionTenAt` | `v1RDirectCloseAnchoredExtractionTenAt`, for its parameters | choice, Quot.sound, propext |  | `a305952345df98b2` | The statement of `V1RDirectCloseAnchoredExtractionTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedFreeHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RAlignedFreeHonestAt` | `v1RAlignedFreeHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `df3062b2bf6dd628` | The statement of `V1RDirectCloseAlignedFreeHonest` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `nineRows`. |
+| `V1RAlignedFreeHonestTenAt` | `v1RAlignedFreeHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `68eb605ea7d0d1a9` | The statement of `V1RDirectCloseAlignedFreeHonestTen` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `tenRows`. |
+| `V1RAlignedFreeNonVacuousAt` | `v1RAlignedFreeNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `5669fa404324d499` | The statement of `V1RDirectCloseAlignedFreeNonVacuous` on one map. |
+| `V1RAlignedFreeNonVacuousTenAt` | `v1RAlignedFreeNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `b502af7d09afc9a4` | The statement of `V1RDirectCloseAlignedFreeNonVacuousTen` on one map. |
+| `V1RDirectCloseAlignedFreeHonest` | `v1RDirectCloseAlignedFreeHonest` | choice, Quot.sound, propext | setup | `2d5f9250f81b89c6` | **The game whose first committed table is any table of the map's aligned blocks accepts the honest prover of a run, on each aligned map, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseAlignedFreeHonestTen` | `v1RDirectCloseAlignedFreeHonestTen` | choice, Quot.sound, propext | setup | `f811b8bbeb8783fe` | **The same with 10 children**, for a block with at most `tenRows` rows whose seventh form is written: 412,111, 898,407 and 1,384,703. |
+| `V1RDirectCloseAlignedFreeNonVacuous` | `v1RDirectCloseAlignedFreeNonVacuous` | choice, Quot.sound, propext | setup | `02ec4e7534e02516` | **`V1RDirectCloseAlignedFreeHonest` is not empty**: on each map the reference block fits and is within the map's bound, and for every `1 ≤ n < q` there are an initial state and witnesses of a run on the schedule of `n` steps of the reference application `chainApp` that the game accepts at every shape that the map hosts and that hosts the run's accumulators, with any content of the cells that are not read. |
+| `V1RDirectCloseAlignedFreeNonVacuousTen` | `v1RDirectCloseAlignedFreeNonVacuousTen` | choice, Quot.sound, propext | setup | `02a2f77b81e52605` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest`
 

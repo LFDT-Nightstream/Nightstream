@@ -241,6 +241,7 @@ roots = [
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",
   "tests.Compression.OpeningAssumption",
+  "tests.Compression.OpeningCanonicalCodes",
   "tests.Compression.CompressionAlgebra",
   "tests.Compression.CompressionVerifier",
   "tests.Compression.CompressionLane",

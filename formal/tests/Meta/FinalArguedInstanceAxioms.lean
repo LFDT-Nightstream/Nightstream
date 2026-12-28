@@ -6,6 +6,10 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedClass
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedImage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedPlan
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedAcceptAll
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedRejecting
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedDegenerate
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedKeyed
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the truncated-table instance around any argument with public rounds -/
@@ -70,3 +74,32 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.Truncation.fine_argueQuiet
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncatedHonest_honest
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncatedHonest_of_prints
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_acceptAll_argueComplete
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_acceptAll_canEnsure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_acceptAll_accepts
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_acceptAll_forgeable
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_acceptAll_break
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_acceptAll_forged
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_acceptAll_bound
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_rejectAll_rejecting
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_rejecting_of_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_final_verify_false_of_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_table_zero_of_onlyName
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_rejectAll_statements
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_rejectAll_statements_closed
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_rejecting
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_rejectAll
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_honest_of_onlyName
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_onlyName
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_table_zero_of_cleanCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.prints_cleanCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.cleanCodes_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_faithful_cleanCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_milestone_of_cleanCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.keyedCodes_faithful
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.keyed_table_zero
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.prints_keyedCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.tableGameSound_of_extends
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_extends_keyedCodes

@@ -96,6 +96,22 @@ theorem cubes_degree (short : ∀ kind, (C kind).cubedLongest 3 ≤ 3) :
   ⟨lane_degree clear, cubedRows_degree C short,
     fun _ => (totalDegree_zero (R := E)).trans_le (Nat.zero_le 3), fun _ => cubeRow_degree _ _⟩
 
+/-- **A cube member's rows vanish at a row where its cell holds the cube** of value `3` of its
+member. -/
+theorem cubes_held (d w : ℕ) (W : ℕ → E) (A : Fin 3 → Fin 4 → ℕ → ℕ → E)
+    (Y : Fin 3 → Fin 4 → ℕ → ℕ → E) (t : Fin 3) (i : ℕ)
+    (cube : (cubeSum w fun z => W z * Y t 0 i z) =
+      (batch (E := E) C count read L index clear).columns w W A (t, some 3) i ^ 3) :
+    ((cubes (E := E) C count read L index clear).extended d).residual
+          (((cubes (E := E) C count read L index clear).extended d).lane (Fin.natAdd 3 t))
+          (((cubes (E := E) C count read L index clear).extended d).columns w W
+            ((cubes (E := E) C count read L index clear).weights A Y)) i = 0 ∧
+      ((cubes (E := E) C count read L index clear).extended d).residual
+          (((cubes (E := E) C count read L index clear).extended d).ccs (Fin.natAdd 3 t))
+          (((cubes (E := E) C count read L index clear).extended d).columns w W
+            ((cubes (E := E) C count read L index clear).weights A Y)) i = 0 :=
+  Extension.ofCubes_held _ _ _ _ _ _ d w W A Y t i cube
+
 end Register
 
 namespace AccRegister
@@ -159,6 +175,22 @@ theorem cubes_degree (short : ∀ kind, (C kind).cubedLongest 3 ≤ 3) :
       ∀ t, ((cubes (E := E) C count read L index clear).rows t).totalDegree ≤ 3 :=
   ⟨lane_degree clear, cubedRows_degree C short,
     fun _ => (totalDegree_zero (R := E)).trans_le (Nat.zero_le 3), fun _ => cubeRow_degree _ _⟩
+
+/-- **A cube member's rows vanish at a row where its cell holds the cube** of value `3` of its
+member. -/
+theorem cubes_held (d w : ℕ) (W : ℕ → E) (A : Fin 8 → Fin 4 → ℕ → ℕ → E)
+    (Y : Fin 3 → Fin 4 → ℕ → ℕ → E) (t : Fin 3) (i : ℕ)
+    (cube : (cubeSum w fun z => W z * Y t 0 i z) =
+      (batch (E := E) C count read L index clear).columns w W A ((Fin.castLE (by norm_num) t : Fin 4), some 3) i ^ 3) :
+    ((cubes (E := E) C count read L index clear).extended d).residual
+          (((cubes (E := E) C count read L index clear).extended d).lane (Fin.natAdd 4 t))
+          (((cubes (E := E) C count read L index clear).extended d).columns w W
+            ((cubes (E := E) C count read L index clear).weights A Y)) i = 0 ∧
+      ((cubes (E := E) C count read L index clear).extended d).residual
+          (((cubes (E := E) C count read L index clear).extended d).ccs (Fin.natAdd 4 t))
+          (((cubes (E := E) C count read L index clear).extended d).columns w W
+            ((cubes (E := E) C count read L index clear).weights A Y)) i = 0 :=
+  Extension.ofCubes_held _ _ _ _ _ _ d w W A Y t i cube
 
 end AccRegister
 

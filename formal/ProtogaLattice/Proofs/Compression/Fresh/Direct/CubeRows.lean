@@ -24,6 +24,7 @@ degree 3 and vanish together exactly when `y = D^3` and the first row vanishes.
 * `Extension.degree`: the extended batch has degree `d + 1` for rows of degree `d`.
 * `cubeRow`, `eval_cubeRow`, `cubeRow_degree`, `Extension.ofCubes`: the row `y − D^3` of a cube
   member, and **the extension by cube members**.
+* `Extension.ofCubes_held`: a cube member's rows vanish at a row where its cell holds the cube.
 * `cubedRowGate`, `eval_cubedRowGate`, `cubedRowGate_degree`: the row `a · b − c + y · y · s`.
 * `SharedLane.cubedPoly`, `SharedLane.eval_cubedPoly`, `SharedLane.cubedPoly_degree`: a shared
   lane's row with cubes, in an extended batch's variables.
@@ -369,6 +370,43 @@ noncomputable def Extension.ofCubes (B : DirectBatch E k eqs) {extra : ℕ}
   ccs := ccs
   agree j v held := agree j v fun t =>
     sub_eq_zero.mp ((eval_cubeRow _ _ v).symm.trans (held t).2)
+
+/-- **A cube member's rows vanish at a row where its cell holds the cube**: the table against
+the cube lane's weights is the cube of the source member's value. -/
+theorem Extension.ofCubes_held (B : DirectBatch E k eqs) {extra : ℕ}
+    (src : Fin extra → Fin B.members) (y x : Fin eqs)
+    (ccs : Fin B.members → MvPolynomial (Fin (B.members + extra) × Option (Fin eqs)) E)
+    (agree : ∀ (j : Fin B.members) (v : Fin (B.members + extra) × Option (Fin eqs) → E),
+      (∀ t, v (Fin.natAdd B.members t, some y) = v (Fin.castAdd extra (src t), some x) ^ 3) →
+      eval v (ccs j) = eval (fun p => v (Fin.castAdd extra p.1, p.2)) (B.ccs j))
+    (d w : ℕ) (W : ℕ → E) (A : Fin k → Fin eqs → ℕ → ℕ → E)
+    (Y : Fin extra → Fin eqs → ℕ → ℕ → E) (t : Fin extra) (i : ℕ)
+    (cube : (cubeSum w fun z => W z * Y t y i z) = B.columns w W A (src t, some x) i ^ 3) :
+    ((Extension.ofCubes B src y x ccs agree).extended d).residual
+          (((Extension.ofCubes B src y x ccs agree).extended d).lane (Fin.natAdd B.members t))
+          (((Extension.ofCubes B src y x ccs agree).extended d).columns w W
+            ((Extension.ofCubes B src y x ccs agree).weights A Y)) i = 0 ∧
+      ((Extension.ofCubes B src y x ccs agree).extended d).residual
+          (((Extension.ofCubes B src y x ccs agree).extended d).ccs (Fin.natAdd B.members t))
+          (((Extension.ofCubes B src y x ccs agree).extended d).columns w W
+            ((Extension.ofCubes B src y x ccs agree).weights A Y)) i = 0 := by
+  refine ⟨?_, ?_⟩
+  · refine (congrArg (eval fun s : Fin (B.members + extra) × Option (Fin eqs) =>
+      ((Extension.ofCubes B src y x ccs agree).extended d).columns w W
+        ((Extension.ofCubes B src y x ccs agree).weights A Y) s i)
+      ((Extension.ofCubes B src y x ccs agree).lane_new d t)).trans ?_
+    exact map_zero _
+  · refine (congrArg (eval fun s : Fin (B.members + extra) × Option (Fin eqs) =>
+      ((Extension.ofCubes B src y x ccs agree).extended d).columns w W
+        ((Extension.ofCubes B src y x ccs agree).weights A Y) s i)
+      ((Extension.ofCubes B src y x ccs agree).ccs_new d t)).trans ?_
+    refine (eval_cubeRow _ _ _).trans (sub_eq_zero.mpr ?_)
+    have new := (Extension.ofCubes B src y x ccs agree).columns_new d w W A Y t (some y) i
+    have old := (Extension.ofCubes B src y x ccs agree).columns_old d w W A Y (src t, some x) i
+    refine new.trans (Eq.trans ?_ (congrArg (· ^ 3) old.symm))
+    change 0 + _ = _
+    rw [zero_add]
+    exact cube
 
 section RowGate
 

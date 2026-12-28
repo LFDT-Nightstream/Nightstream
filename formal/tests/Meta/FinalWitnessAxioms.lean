@@ -1,5 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Commit.Embed
 import ProtogaLattice.Proofs.Compression.Commit.TableReader
+import ProtogaLattice.Proofs.Compression.Commit.AlignedLift
+import ProtogaLattice.Proofs.Compression.Game.RestorerAlong
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the maps of game trees and the instance of the final composition -/
@@ -30,3 +32,18 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.share_le_of_prob
 #audit_axioms ProtogaLattice.Compression.Committed.prob_unexplained_le
 #audit_axioms ProtogaLattice.Compression.two_checkpoint_opening_of_reads
+#audit_axioms ProtogaLattice.Compression.Game.Emb.push_unmap
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.plays_memo
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.plays_along
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.names_of_plays
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.Codes.pull_move
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.Prints.along
+#audit_axioms ProtogaLattice.Compression.explained_path_lift_of_aligned
+#audit_axioms ProtogaLattice.Compression.alignedShare_le_one
+#audit_axioms ProtogaLattice.Compression.aligned_path_lift_one
+#audit_axioms ProtogaLattice.Compression.aligned_path_lift_false_of_neg
+#audit_axioms ProtogaLattice.Compression.aligned_path_lift_false_of_unread
+#audit_axioms ProtogaLattice.Compression.aligned_path_lift_false_of_family
+#audit_axioms ProtogaLattice.Compression.share_le_share
+#audit_axioms ProtogaLattice.Compression.aligned_path_lift_reader
+#audit_axioms ProtogaLattice.Compression.explained_path_lift_reader

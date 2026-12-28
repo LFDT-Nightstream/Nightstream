@@ -41,6 +41,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.prob_erase_after
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.share_after_eq_one
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_prover_of_computes
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_prover_of_each
 #audit_axioms ProtogaLattice.Compression.Game.BitCodes.Total.draws
 #audit_axioms ProtogaLattice.Compression.Game.BitCodes.Total.sizedPos
 #audit_axioms ProtogaLattice.Compression.Game.BitCodes.DrawsTotal.drawn

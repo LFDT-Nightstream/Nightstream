@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseShellLift
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedLift
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedEvery
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedHonest
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the lift of every prover of the game around an argument, and of a register with a reduced message -/
@@ -63,3 +64,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_composed_knowledge_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_certified_knowledge_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_composed_knowledge_real_every
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheck_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainGame_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.gameWith_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argument_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.game_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.honest_prover_within
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.withLog_lossless
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.honest_run_within

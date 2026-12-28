@@ -96,6 +96,7 @@ roots = [
   "tests.Meta.DirectCloseAccHonestAxioms",
   "tests.Meta.DirectCloseIdealLaneAxioms",
   "tests.Meta.CanonicalCodesAxioms",
+  "tests.Meta.DirectCloseWitnessAxioms",
   "tests.Meta.DirectCloseModePin",
   "tests.Meta.DirectCloseAxioms",
   "tests.Meta.TwoSlotIdealAxioms",

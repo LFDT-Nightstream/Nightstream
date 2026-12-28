@@ -1,6 +1,8 @@
 import scripts.Create.JointOrderedBridge
 import scripts.Create.JointOrderedSeed
 import scripts.Create.JointRust
+import scripts.Create.JointRoutable
+import scripts.Create.JointSolve
 
 namespace CreateHistory.JointCircuit.Lowering
 
@@ -37,14 +39,14 @@ private theorem ordered_iff_admits (ok : registerOrdered l app data = .ok r)
     OrderedRealizes l app prog rom r prior next ports ↔ OrderedAdmits prog rom prior next ports := by
   simp only [checkOrderedLayout,Bool.and_eq_true] at layout
   obtain ⟨⟨route,topology⟩,order⟩ := layout
-  obtain ⟨mode,output,width,fits,_⟩ := ordered_extract ok
+  obtain ⟨output,width,fits,_⟩ := ordered_extract ok
   have bounds := geometry_bounds l fits
   constructor
   · rintro ⟨z,one,sat,rfl,rfl,rfl⟩
-    exact ordered_refines mode image width output bounds fits route sound one
+    exact ordered_refines image width output bounds fits route sound one
       ((ordered_bridge ok route one).1 sat)
   · intro run
-    obtain ⟨seed,unit,fill⟩ := ordered_seed_exists mode image width bounds fits
+    obtain ⟨seed,unit,fill⟩ := ordered_seed_exists image width bounds fits
       (routable_of_checkTopology topology) appOk run
     obtain ⟨z,same,aux⟩ := solve_aux_from seed order
     obtain ⟨ready,trace⟩ := fill z same

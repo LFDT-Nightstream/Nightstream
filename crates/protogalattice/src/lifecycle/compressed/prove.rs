@@ -10,7 +10,6 @@ use crate::compress::{self, CompressError, ProverKey, Run};
 use crate::compress::layout::Layout;
 use crate::compress::prover::PreparedRun;
 use crate::folding::LaneFresh;
-use crate::lifecycle::run::CompressRun;
 use crate::lifecycle::{LaneIvc, LaneIvcKey};
 
 impl ProverKey {
@@ -58,33 +57,20 @@ impl ProverKey {
 /// claims alone or 31 claims including up to 8 running claims. Use [`ProverKey::check_lane_layout`]
 /// to check capacity before generating any witnesses.
 pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) -> Result<CompressedFinalProof, CompressError> {
-    let mut runs: Vec<_> = runs.iter().map(|&(k, run)| (k, CompressRun::borrowed(run))).collect();
-    compress_final(key, &mut runs)
-}
-
-pub fn compress_finished_runs(key: &ProverKey, runs: Vec<(&LaneIvcKey, LaneIvc<'_>)>) -> Result<CompressedFinalProof, CompressError> {
-    let mut runs: Vec<_> = runs.into_iter().map(|(k, run)| (k, CompressRun::owned(run))).collect();
-    compress_final(key, &mut runs)
-}
-
-fn compress_final(
-    key: &ProverKey,
-    runs: &mut [(&LaneIvcKey, CompressRun<'_, '_>)],
-) -> Result<CompressedFinalProof, CompressError> {
     let counts: Vec<_> = runs.iter().map(|(ivc, run)| (*ivc, run.steps())).collect();
     let layout = key.lane_layout(&counts)?;
     if layout.chunk_vars > 0 {
         let failed = |_| CompressError::Statement("the backend failed on a run's last fresh instance");
         let mut prepared_inputs = Vec::with_capacity(runs.len());
         let mut states = Vec::with_capacity(runs.len());
-        for (ivc, run) in runs.iter_mut() {
+        for (ivc, run) in runs {
             let (setup, _) = run.fresh_context();
-            let z = run.take_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
+            let z = run.last_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
             if setup.verifier_key().pp() != ivc.lane_key().pp() {
                 return Err(CompressError::Statement("a run is not of its key's assembly"));
             }
             prepared_inputs.push((setup, z));
-            states.push((setup, run.accumulator().clone()));
+            states.push((setup, run.running().accumulator().clone()));
         }
         let instances: Vec<_> = crate::support::par::on_large_stacks(|| {
             use rayon::prelude::*;
@@ -132,13 +118,13 @@ fn compress_final(
     {
         let mut jobs = Vec::with_capacity(runs.len());
         let mut states = Vec::new();
-        for (ivc, run) in runs.iter_mut() {
+        for (ivc, run) in runs {
             let (setup, backend) = run.fresh_context();
-            let z = run.take_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
+            let z = run.last_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
             if setup.verifier_key().pp() != ivc.lane_key().pp() {
                 return Err(CompressError::Statement("a run is not of its key's assembly"));
             }
-            states.push(run.accumulator().clone());
+            states.push(run.running().accumulator().clone());
             jobs.push((setup, backend, z));
         }
         let last_index = runs.len() - 1;
@@ -243,16 +229,16 @@ fn compress_final(
     }
     macro_rules! prepare {
         ($group:expr) => {{
-        let group: &mut [(&LaneIvcKey, CompressRun<'_, '_>)] = $group;
+        let group: &[(&LaneIvcKey, &LaneIvc<'_>)] = $group;
         (|| {
         let width = group.len();
         let (setup, backend) = group[0].1.fresh_context();
         let cpu = backend.reference_cpu();
         let mut held = Vec::with_capacity(width);
         let mut batch = Vec::new();
-        for (ivc, run) in group.iter_mut() {
+        for (ivc, run) in group {
             let (setup, backend) = run.fresh_context();
-            let z = run.take_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
+            let z = run.last_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
             if setup.verifier_key().pp() != ivc.lane_key().pp() {
                 return Err(CompressError::Statement("a run is not of its key's assembly"));
             }
@@ -260,10 +246,10 @@ fn compress_final(
             if width == 1 {
                 let (instance, fresh) = LaneFresh::new(setup, backend, z).map_err(failed)?;
                 let input_state = instance.public()[..setup.verifier_key().shape().state_width()].to_vec();
-                held.push((RunPart { running: run.accumulator().clone(), fresh: Some(fresh), input_state }, instance));
+                held.push((RunPart { running: run.running().accumulator().clone(), fresh: Some(fresh), input_state }, instance));
             } else {
                 let (instance, ()) = LaneFresh::prepare(setup, backend, z, |_| Ok(())).map_err(failed)?;
-                batch.push((setup, run.accumulator().clone(), instance));
+                batch.push((setup, run.running().accumulator().clone(), instance));
             }
         }
         if !batch.is_empty() {
@@ -281,14 +267,14 @@ fn compress_final(
     }
     let mut held = Vec::with_capacity(runs.len());
     if groups.len() == 2 && groups[0].len() > 1 && groups[1].len() == 1 {
-        let (first_slice, second_slice) = runs.split_at_mut(groups[1].start);
-        let (ivc, last) = &mut second_slice[0];
+        let (first_slice, second_slice) = runs.split_at(groups[1].start);
+        let (ivc, last) = second_slice[0];
         let (setup, backend) = last.fresh_context();
-        let z = last.take_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
+        let z = last.last_assignment().ok_or(CompressError::Statement("a run of no steps has no final proof"))?;
         if setup.verifier_key().pp() != ivc.lane_key().pp() {
             return Err(CompressError::Statement("a run is not of its key's assembly"));
         }
-        let running = last.accumulator().clone();
+        let running = last.running().accumulator().clone();
         std::thread::scope(|scope| {
             let other = scope.spawn(move || LaneFresh::new(setup, backend, z));
             held.extend(prepare!(first_slice)?);
@@ -302,7 +288,7 @@ fn compress_final(
         })?;
     } else {
         for group in groups {
-            held.extend(prepare!(&mut runs[group])?);
+            held.extend(prepare!(&runs[group])?);
         }
     }
     let (parts, instances): (Vec<_>, Vec<_>) = held
@@ -321,20 +307,17 @@ fn compress_final(
     let committed = {
         let running = statements.iter().enumerate().filter_map(|(i, run)| {
             run.running()?;
-            Some(compress::prover::Source::Resident(runs[i].1.resident_witness(), run.setup().live_elements()))
+            Some(compress::prover::Source::Resident(runs[i].1.running().witness(), run.setup().live_elements()))
         });
         let sources: Vec<compress::prover::Source<'_>> = running
             .chain(instances.iter().map(|instance| compress::prover::Source::Host(instance.witness())))
             .collect();
         compress::prover::commit(key, layout, &sources)?
     };
-    for (_, run) in runs.iter_mut() {
-        run.drop_resident_witness();
-    }
     let witnesses = runs
         .iter()
         .zip(instances)
-        .map(|((_, run), instance)| PreparedRun { carried: (run.steps() >= 2).then(|| run.claims()), instance })
+        .map(|((_, run), instance)| PreparedRun { carried: (run.steps() >= 2).then(|| &run.running().claims()[..]), instance })
         .collect();
     let argument = committed.prove_prepared(&statements, witnesses)?;
     Ok(CompressedFinalProof { runs: parts.into_iter().map(|(part, _)| part).collect(), argument })

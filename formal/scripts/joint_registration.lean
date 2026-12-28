@@ -34,26 +34,25 @@ private def initial (c : Capture) (aux : Nat) : Array Nat := Id.run do
 private def exportLane (dir : System.FilePath) (native : Option System.FilePath)
     (lane : Nat) (c : Capture) (rows : Rows) : IO Unit := do
   let app ← application c rows
-  let plan := captureFragment .committedBoundary c app
-  let base ← captureInputs plan.1 c app #[]
+  let plan := captureFragment c app
+  let base ← captureInputs plan.1 c app
   let prior := #[0,0,0,0]
   let inputs := base ++ prior ++ initial c app.inputs.size ++ Array.replicate JointProgram.indexBits 0
   let file := s!"{lane}-Ordered"
-  let r ← IO.ofExcept (registerOrdered plan.1 plan.2 ⟨c.rom,rfl⟩)
-  let z ← IO.ofExcept (r.execute prior inputs)
-  match native with
-  | none => writeRegistration (dir / file) r z
-  | some source =>
-    let data ← IO.FS.readBinFile (source / file)
-    let trace ← IO.FS.readBinFile ((dir / file).addExtension "trace")
-    let some (actual,assignment) := Native.decode data trace
-      | throw (IO.userError s!"invalid native registration for {file}")
-    unless actual = r ∧ assignment = z do
-      throw (IO.userError s!"native registration differs for {file}")
-    unless Native.checkAssignment actual assignment do
-      throw (IO.userError s!"invalid assignment for {file}")
-    if Native.checkAssignment actual (assignment.modify 5 (· + 1)) then
-      throw (IO.userError s!"accepted altered output column for {file}")
+  let r ← match native with
+    | none => do
+      let r ← IO.ofExcept (registerOrdered plan.1 plan.2 ⟨c.rom,rfl⟩)
+      let z ← IO.ofExcept (r.execute prior inputs)
+      writeRegistration (dir / file) r z
+      pure r
+    | some source => do
+      let data ← IO.FS.readBinFile (source / file)
+      let trace ← IO.FS.readBinFile ((dir / file).addExtension "trace")
+      let some (actual,assignment) := Native.certify plan.1 plan.2 ⟨c.rom,rfl⟩ prior inputs data trace
+        | throw (IO.userError s!"invalid native registration or assignment for {file}")
+      if Native.checkAssignment actual (assignment.modify 5 (· + 1)) then
+        throw (IO.userError s!"accepted altered output column for {file}")
+      pure actual
   unless CreateHistory.JointCircuit.Lowering.checkOrderedLayout plan.1 r do
     throw (IO.userError s!"invalid joint layout for {file}")
   IO.println s!"{file} {r.defines.size} rows, {r.spans.size} spans"
@@ -67,8 +66,8 @@ def main (args : List String) : IO Unit := do
   let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
   let input ← read "input.json"
   let digest ← IO.ofExcept (input.getObjValAs? (Array Nat) "digest")
-  let actual := (VCVio.Algorithms.Sha2.sha256 (← IO.FS.readBinFile (dir / "create.cbor"))).data
-  unless actual.map UInt8.toNat == digest do throw (IO.userError "invalid transaction ID")
+  let actual := (VCVio.Algorithms.Sha2.sha256 (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))).data
+  unless actual.map UInt8.toNat == digest do throw (IO.userError "invalid create contract digest")
   let #[coord, utxo, links] ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
     | throw (IO.userError "expected three lanes")
   let #[wasm, il] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) (← read "rows.json"))

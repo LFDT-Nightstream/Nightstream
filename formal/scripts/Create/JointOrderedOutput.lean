@@ -238,9 +238,9 @@ private theorem pack_next {bits : ℕ} (good : Bits z bits 6) :
 
 private theorem orderedEnd_sound (one : z 0 = 1) (h : fresh z a)
     {start : ℕ} {initial terminal : Array Linear}
-    (run : (orderedEnd start initial terminal).run a = .ok ((),b)) (ok : valid z b) :
-    valid z a ∧ (initial.size = 4 → terminal.size = 4 →
-      orderedState z start (Endpoint.words z initial) (Endpoint.words z terminal)) := by
+    (run : (orderedEnd start initial terminal).run a = .ok ((),b)) :
+    fresh z b ∧ (valid z b → valid z a ∧ (initial.size = 4 → terminal.size = 4 →
+      orderedState z start (Endpoint.words z initial) (Endpoint.words z terminal))) := by
   rw [end_eq,linkStages] at run
   obtain ⟨_,b₁,r₁,run⟩ := split_run run
   obtain ⟨first,b₂,r₂,run⟩ := split_run run
@@ -252,7 +252,9 @@ private theorem orderedEnd_sound (one : z 0 = 1) (h : fresh z a)
   obtain ⟨h₃,_,s₃⟩ := digest_sound one h₂ r₃
   obtain ⟨h₄,s₄⟩ := guards_iff one h₃ r₄
   obtain ⟨h₅,_,s₅⟩ := digest_sound one h₄ r₅
-  obtain ⟨v₄,final⟩ := s₅ ((keeps_publish one out r₆ h₅).2 ok)
+  obtain ⟨hb,published⟩ := keeps_publish one out r₆ h₅
+  refine ⟨hb,fun ok => ?_⟩
+  obtain ⟨v₄,final⟩ := s₅ (published ok)
   obtain ⟨v₃,rows⟩ := s₄.mp v₄
   obtain ⟨v₂,hashed⟩ := s₃ v₃
   obtain ⟨v₁,flag⟩ := s₂ v₂

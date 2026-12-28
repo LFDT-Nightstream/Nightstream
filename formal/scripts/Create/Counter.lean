@@ -27,7 +27,7 @@ private def counter (l : Layout) : Fragment :=
    #[one - state 0, state 1 + read 3 + read 4]⟩
 
 def checkImage : IO Unit := do
-  let l : Layout := ⟨.committedBoundary, 2, 1, 1, 0, 0, 0⟩
+  let l : Layout := ⟨2, 1, 1, 0, 0, 0⟩
   let build (x y : ℕ) := registerOrdered l ⟨#[], #[]⟩ ⟨#[x,y], rfl⟩
   let zero ← IO.ofExcept (build 0 0)
   let one ← IO.ofExcept (build 1 0)
@@ -47,7 +47,7 @@ def checkImage : IO Unit := do
     throw (IO.userError "accepted oversized ROM word")
 
 def registration (size : ℕ) : IO Registration := do
-  let l : Layout := ⟨.committedBoundary, size, 2, 5, 2, 0, 0⟩
+  let l : Layout := ⟨size, 2, 5, 2, 0, 0⟩
   let rom := Vector.ofFn fun i : Fin l.rom => if i.val == 0 then 1 else 0
   IO.ofExcept (registerOrdered l (counter l) rom)
 

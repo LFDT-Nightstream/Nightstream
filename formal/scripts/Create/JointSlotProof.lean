@@ -173,4 +173,3 @@ end CreateHistory.JointCircuit.Slot
 #audit_axioms CreateHistory.JointCircuit.Slot.next_count
 #audit_axioms CreateHistory.JointCircuit.Slot.packed_value
 #audit_axioms CreateHistory.JointCircuit.Term.fill_eval
-#audit_axioms CreateHistory.JointCircuit.registerTemplate_eq

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use crate::compress::ProverKey;
 use crate::{
-    Cpu, Fq, JointMemoryError, JointMemoryShape, LaneAssembly, LaneFinalProof, LaneIvc, LaneSetup,
+    Cpu, Fq, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc, LaneSetup,
     MemoryOperation, Secret, SharedCommitmentKey, SharedKeyCoverage, compress_lane_ivc,
 };
 
@@ -571,20 +571,6 @@ impl Run<'_> {
             Phase::Ready => {}
         }
         Ok(())
-    }
-
-    /// Consume a nonempty, complete run and return its individual lane proofs
-    /// in order. These include witness data. Use [Self::compress] for joint submission.
-    pub fn finish(self) -> Result<Vec<LaneFinalProof>, Error> {
-        self.complete()?;
-        self.lanes
-            .into_iter()
-            .map(|lane| {
-                lane.finish()
-                    .map_err(Error::Ivc)?
-                    .ok_or(Error::Input("empty lane"))
-            })
-            .collect()
     }
 
     /// Compress the completed prefix without consuming it. Empty, incomplete and

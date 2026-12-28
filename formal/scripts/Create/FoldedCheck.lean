@@ -23,10 +23,10 @@ private def registration (dir : System.FilePath) : IO (Fin 3 → LaneData) := do
   let json ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (dir / "endpoints.json")))
   let endpoints ← IO.ofExcept (Lean.fromJson? (α := Array (Array Nat)) json)
   unless endpoints.size == 3 do throw (IO.userError "expected three create endpoints")
+  let (assemblies, batchWidth) ← readBatch dir
   let mut lanes := #[]
-  for endpoint in endpoints, i in [:3] do
-    let a ← IO.ofExcept (decode (← IO.FS.readBinFile (dir / s!"lane-{i}.bin")))
-    let pp ← state (← CreateHistory.parameterDigest a.cells a.spans)
+  for endpoint in endpoints, a in assemblies do
+    let pp ← state (← CreateHistory.parameterDigest a.cells a.spans batchWidth)
     lanes := lanes.push (⟨a, pp, ⟨3, 0, ← state endpoint⟩⟩ : LaneData)
   let #[a,b,c] := lanes | throw (IO.userError "incomplete registration")
   return ![a,b,c]

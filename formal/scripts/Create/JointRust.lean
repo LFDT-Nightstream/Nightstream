@@ -1,6 +1,5 @@
 import scripts.Create.JointRustSlot
-import scripts.Create.JointOrdered
-import scripts.Create.JointEquivalence
+import scripts.Create.JointNative
 
 namespace CreateHistory.JointCircuit.Rust
 
@@ -134,7 +133,7 @@ private def hashBoundary (p : Program) (header ram state : Array Linear) :
   digest (Program.domain p) (header ++ words ++ state)
 
 private theorem hash_eq (header ram state : Array Linear) :
-    hashBoundary decoded header ram state = boundary .committedBoundary header ram state := by rfl
+    hashBoundary decoded header ram state = boundary header ram state := by rfl
 
 private def endpoint (initial terminal : Array Linear) : Part → Array Linear
   | Part.initial => initial
@@ -214,13 +213,13 @@ private def reference (l : Layout) (app : Callback) (route : Routing)
   let state := (Array.range l.width).map fun i => Lin.var (l.stateCol+i)
   let inputs := (Array.range l.inputs).map fun i => l.auxCol+i
   let ram ← (Array.range l.ram).mapM fun _ => takeBits 32
-  let initial ← boundary .committedBoundary img.header ram state
+  let initial ← boundary img.header ram state
   let (sources,targets,last) ← operations l img.sources ram
   unless (Builder.bit (← get)) == l.stateCol do throw "incorrect memory bit count"
   routeRows route l.switchCol sources targets
   let output ← app state inputs (referencePorts l)
   unless output.size == l.width do throw "incorrect application output width"
-  let terminal ← boundary .committedBoundary img.header last output
+  let terminal ← boundary img.header last output
   let result ← orderedOutput (l.switchCol + route.switches.size) initial terminal
   for f in result, i in [:4] do emit (.output (Lin.var (5+i)) f) (some (5+i))
 
@@ -284,7 +283,6 @@ private theorem generated_ordered {l : Layout} {app : Fragment} {data : Vector �
   | ok _ =>
     rw [hg] at ok
     simp only [Bind.bind,Except.bind] at ok
-    split at ok <;> try contradiction
     split at ok <;> try contradiction
     rename_i widths
     simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at widths

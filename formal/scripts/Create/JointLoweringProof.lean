@@ -6,8 +6,8 @@ import scripts.Create.JointSlotProof
 namespace CreateHistory.JointCircuit.Lowering
 
 open ProtogaLattice.Exec Circuit Memory
-open private Builder Emit lower build emit digest bindValue appendCells takeBits operations
-  routeRows boundary pack var const checkGeometry from scripts.Create.Joint
+open private Builder Emit emit digest bindValue appendCells takeBits operations
+  routeRows boundary pack var const from scripts.Create.Joint
 
 private abbrev height (b : Builder) := (Builder.defines b).size
 
@@ -240,36 +240,26 @@ private theorem digest_sound (one : z 0 = 1) (h : fresh z a) {tag : ℕ} {xs out
     Nat.sub_zero, offsets_eq, List.map_map, Function.comp_def, chunkWords, evalAll, Lin.eval_ofConst]
   erw [List.map_id]
 
-private def boundaryHash (mode : Transition) (header ram state : List F) : List F :=
-  let image := if mode == .committedBoundary then Joint.digest JointProgram.Domain.ram.tag ram else ram
-  Joint.digest mode.boundaryDomain.tag (header ++ image ++ state)
+private def boundaryHash (header ram state : List F) : List F :=
+  let image := Joint.digest JointProgram.Domain.ram.tag ram
+  Joint.digest JointProgram.Domain.committed.tag (header ++ image ++ state)
 
-private theorem boundary_sound (one : z 0 = 1) (h : fresh z a) {m : Transition}
+private theorem boundary_sound (one : z 0 = 1) (h : fresh z a)
     {header ram state out : Array Linear}
-    (run : (boundary m header ram state).run a = .ok (out,b)) :
+    (run : (boundary header ram state).run a = .ok (out,b)) :
     fresh z b ∧ Builder.bit b = Builder.bit a ∧
       (valid z b → valid z a ∧ Endpoint.words z out =
-      boundaryHash m (Endpoint.words z header) (Endpoint.words z ram) (Endpoint.words z state)) := by
+      boundaryHash (Endpoint.words z header) (Endpoint.words z ram) (Endpoint.words z state)) := by
   rw [boundary] at run
-  split at run
-  · rename_i yes
-    obtain ⟨payload,d,inner,outer⟩ := split_run run
-    obtain ⟨hd,same,mid⟩ := digest_sound one h inner
-    obtain ⟨hb,bits,final⟩ := digest_sound one hd outer
-    refine ⟨hb,bits.trans same,fun ok => ?_⟩
-    obtain ⟨good,eq⟩ := final ok
-    obtain ⟨ha,pl⟩ := mid good
-    refine ⟨ha,?_⟩
-    rw [eq,JointProgram.boundaryWords,Endpoint.words_append,Endpoint.words_append,pl,
-      boundaryHash,ite_eq_left yes]
-  · rename_i no
-    simp only [pure_bind] at run
-    obtain ⟨hb,bits,final⟩ := digest_sound one h run
-    refine ⟨hb,bits,fun ok => ?_⟩
-    obtain ⟨good,eq⟩ := final ok
-    refine ⟨good,?_⟩
-    rw [eq,JointProgram.boundaryWords,Endpoint.words_append,Endpoint.words_append,
-      boundaryHash,ite_eq_right no]
+  obtain ⟨payload,d,inner,outer⟩ := split_run run
+  obtain ⟨hd,same,mid⟩ := digest_sound one h inner
+  obtain ⟨hb,bits,final⟩ := digest_sound one hd outer
+  refine ⟨hb,bits.trans same,fun ok => ?_⟩
+  obtain ⟨good,eq⟩ := final ok
+  obtain ⟨ha,pl⟩ := mid good
+  refine ⟨ha,?_⟩
+  rw [eq,JointProgram.boundaryWords,Endpoint.words_append,Endpoint.words_append,pl,
+    boundaryHash]
 
 private def Keeps {α : Type} (z : Memory.Env) (p : Emit α) : Prop :=
   ∀ {a b : Builder} {x}, p.run a = .ok (x,b) → fresh z a →
@@ -406,9 +396,6 @@ private theorem ram_iff (one : z 0 = 1) (h : fresh z a) {n : ℕ} {out : Array L
 private def publish (out : Array Linear) : Emit Unit := do
   for f in out, i in [:4] do emit (.output (var (5+i)) f) (some (5+i))
 
-private def startRows (out : Array Linear) : Emit Unit := do
-  for w in Endpoint.columns 1 4, f in out do emit (.output w f)
-
 private theorem four (out : Array Linear) (eq : out.size = 4) :
     ∃ x y u v, out = #[x,y,u,v] := by
   refine ⟨out[0]'(by omega),out[1]'(by omega),out[2]'(by omega),out[3]'(by omega),?_⟩
@@ -466,27 +453,6 @@ private theorem publish_iff (one : z 0 = 1) (h : fresh z a) {out : Array Linear}
   rw [exp] at run
   exact outputs_iff one h run
 
-private theorem startRows_iff (one : z 0 = 1) (h : fresh z a) {out : Array Linear}
-    (len : out.size = 4) (run : (startRows out).run a = .ok ((),b)) :
-    fresh z b ∧ Builder.bit b = Builder.bit a ∧
-      (valid z b ↔ valid z a ∧ Endpoint.words z (Endpoint.columns 1 4) =
-      Endpoint.words z out) := by
-  obtain ⟨x,y,u,v,rfl⟩ := four out len
-  have exp : startRows #[x,y,u,v] = outputs 1 (fun _ => none) x y u v := by
-    rw [startRows,cols_four]
-    rfl
-  rw [exp] at run
-  exact outputs_iff one h run
-
-private theorem keeps_startRows (one : z 0 = 1) (out : Array Linear) :
-    Keeps z (startRows out) := by
-  simp only [startRows,← Array.forIn_toList]
-  refine keeps_bind (keeps_list _ _ ?_) (fun _ => keeps_pure _)
-  intro i s
-  split
-  · exact keeps_pure _
-  · exact keeps_bind (keeps_emit one _ _) (fun _ => keeps_pure _)
-
 private theorem keeps_publish (one : z 0 = 1) (out : Array Linear) :
     Keeps z (publish out) := by
   simp only [publish,← Array.forIn_toList]
@@ -496,101 +462,13 @@ private theorem keeps_publish (one : z 0 = 1) (out : Array Linear) :
   · exact keeps_pure _
   · exact keeps_bind (keeps_emit one _ _) (fun _ => keeps_pure _)
 
-private def beginStep (m : Transition) (initial : Array Linear) : Emit Unit :=
-  if m != .history then startRows initial else pure ()
-
-private def endStep (l : Layout) (sw : ℕ) (initial terminal : Array Linear) : Emit Unit := do
-  if l.mode == .history then
-    let tx := Endpoint.columns (l.switchCol + sw) l.mode.txWords
-    let res ← digest JointProgram.Domain.history.tag (JointProgram.historyWords
-      (Endpoint.columns 1 4) tx initial terminal)
-    publish res
-  else publish terminal
-
 private def checkCount (l : Layout) : Emit Unit := do
   unless (Builder.bit (← get)) == l.stateCol do throw "incorrect memory bit count"
-
-private def stages (l : Layout) (app : Fragment) (route : Routing) (img : Image Linear) :
-    Emit Unit := do
-  let ram ← (Array.range l.ram).mapM fun _ => takeBits 32
-  let initial ← boundary l.mode img.header ram (Endpoint.columns l.stateCol l.width)
-  beginStep l.mode initial
-  let (sources,targets,last) ← operations l img.sources ram
-  checkCount l
-  routeRows route l.switchCol sources targets
-  emitRows app.gates.toList
-  let terminal ← boundary l.mode img.header last app.output
-  endStep l route.switches.size initial terminal
 
 private theorem sequence_if {α β : Type} (c : Prop) [Decidable c] (a b : Emit α)
     (f : α → Emit β) : ((if c then a else b) >>= f) =
       if c then (a >>= f) else (b >>= f) := by
   split <;> rfl
-
-private theorem build_eq (l : Layout) (app : Fragment) (route : Routing) (img : Image Linear) :
-    build l app route img = stages l app route img := by
-  by_cases h : l.mode = .history <;>
-    simp only [build, stages, checkCount,beginStep, endStep, startRows, publish, emitRows,
-      Endpoint.columns, var, Array.forIn_toList, h, bne_iff_ne, beq_iff_eq, Ne,
-      not_true_eq_false, not_false_eq_true, ↓reduceIte, bind_assoc, pure_bind, sequence_if] <;> rfl
-
-private def rootWords (z : Memory.Env) (start : ℕ) :=
-  Endpoint.words z (Endpoint.columns start 4)
-
-private def StateRelation (z : Memory.Env) (l : Layout) (sw : ℕ)
-    (initial terminal : List F) : Prop :=
-  if l.mode == .history then
-    rootWords z 5 = Joint.digest JointProgram.Domain.history.tag (rootWords z 1 ++
-      Endpoint.words z (Endpoint.columns (l.switchCol + sw) l.mode.txWords) ++ initial ++ terminal)
-  else rootWords z 1 = initial ∧ rootWords z 5 = terminal
-
-private theorem begin_sound (one : z 0 = 1) (h : fresh z a)
-    {m : Transition} {initial : Array Linear} (run : (beginStep m initial).run a = .ok ((),b)) :
-    fresh z b ∧ (valid z b → valid z a ∧
-      (initial.size = 4 → Builder.bit b = Builder.bit a ∧ (m ≠ .history → rootWords z 1 = Endpoint.words z initial))) := by
-  rw [beginStep] at run
-  split at run
-  · obtain ⟨hb,prev⟩ := keeps_startRows one _ run h
-    exact ⟨hb,fun ok => ⟨prev ok,fun len => ⟨(startRows_iff one h len run).2.1,
-      fun _ => ((startRows_iff one h len run).2.2.mp ok).2⟩⟩⟩
-  · rename_i no
-    obtain ⟨_,rfl⟩ := Prod.mk.inj (Except.ok.inj run)
-    exact ⟨h,fun ok => ⟨ok,fun _ => ⟨rfl,fun ne => False.elim (no (bne_iff_ne.mpr ne))⟩⟩⟩
-
-private theorem fresh_end (one : z 0 = 1) (h : fresh z a)
-    {l : Layout} {sw : ℕ} {initial terminal : Array Linear}
-    (run : (endStep l sw initial terminal).run a = .ok ((),b)) : fresh z b := by
-  rw [endStep] at run
-  split at run
-  · obtain ⟨out,d,hash,write⟩ := split_run run
-    exact (keeps_publish one out write (digest_sound one h hash).1).1
-  · exact (keeps_publish one terminal run h).1
-
-private theorem end_sound (one : z 0 = 1) (h : fresh z a)
-    {l : Layout} {sw : ℕ} {initial terminal : Array Linear}
-    (run : (endStep l sw initial terminal).run a = .ok ((),b)) (ok : valid z b) :
-    valid z a ∧ (terminal.size = 4 → (l.mode ≠ .history →
-      rootWords z 1 = Endpoint.words z initial) →
-      StateRelation z l sw (Endpoint.words z initial) (Endpoint.words z terminal)) := by
-  rw [endStep] at run
-  split at run
-  · rename_i yes
-    obtain ⟨out,d,hash,write⟩ := split_run run
-    obtain ⟨hd,_,step⟩ := digest_sound one h hash
-    have middle := (keeps_publish one _ write hd).2 ok
-    obtain ⟨start,value⟩ := step middle
-    have len : out.size = 4 := by
-      simpa [Endpoint.words] using (congrArg List.length value).trans (Joint.digest_length _ _)
-    refine ⟨start,fun _ _ => ?_⟩
-    have eq := ((publish_iff one hd len write).2.2.mp ok).2
-    rw [value,JointProgram.historyWords,Endpoint.words_append, Endpoint.words_append,
-      Endpoint.words_append] at eq
-    rw [StateRelation,ite_eq_left yes]
-    exact eq
-  · rename_i no
-    refine ⟨(keeps_publish one _ run h).2 ok,fun len first => ?_⟩
-    rw [StateRelation,ite_eq_right no]
-    exact ⟨first (fun e => no (beq_iff_eq.mpr e)),((publish_iff one h len run).2.2.mp ok).2⟩
 
 private theorem count_eq {l : Layout} (run : (checkCount l).run a = .ok ((),b)) : a = b := by
   rw [checkCount,run_get] at run
@@ -601,8 +479,8 @@ private theorem count_eq {l : Layout} (run : (checkCount l).run a = .ok ((),b)) 
 private theorem words_len (z : Memory.Env) (xs : Array Linear) :
     (Endpoint.words z xs).length = xs.size := by simp [Endpoint.words]
 
-private theorem boundary_len {m : Transition} {header ram state : List F} :
-    (boundaryHash m header ram state).length = 4 := Joint.digest_length _ _
+private theorem boundary_len {header ram state : List F} :
+    (boundaryHash header ram state).length = 4 := Joint.digest_length _ _
 
 private abbrev Batch := Array Linear × Array Linear × Linear
 
@@ -1061,149 +939,10 @@ private theorem route_sound (one : z 0 = 1) (h : fresh z a)
     simpa only [Fin.getElem_fin,Array.getElem_toList] using
       step ⟨j.val,by simp⟩
 
-private def equations (z : Memory.Env) (l : Layout) (app : Fragment) (route : Routing)
-    (img : Image Linear) (start : ℕ) : Prop :=
-  let first := (ramForms start l.ram).toArray
-  let ops := start + l.ram*32
-  let fin := ops + l.slots*l.slotWidth
-  let last := (ramForms fin l.ram).toArray
-  let src := srcForms l img.sources first ops
-  let dst := dstForms l last ops
-  RowsHold z app.gates.toList ∧
-  Bits z start (l.ram*32) ∧
-  Joint.Checked l.geometry 0 (accesses z l ops 0 l.slots) ∧
-  Bits z fin (l.ram*32) ∧
-  Bits z (fin + l.ram*32) (l.ram*l.stampWidth) ∧
-  (route.validate src.length dst.length →
-    (evalAll z dst : Multiset F) ≤ evalAll z src) ∧
-  StateRelation z l route.switches.size
-    (boundaryHash l.mode (Endpoint.words z img.header) (Endpoint.words z first)
-      (Endpoint.words z (Endpoint.columns l.stateCol l.width)))
-    (boundaryHash l.mode (Endpoint.words z img.header) (Endpoint.words z last)
-      (Endpoint.words z app.output))
-
-private theorem stages_sound (one : z 0 = 1) (h : fresh z a)
-    {l : Layout} {app : Fragment} {route : Routing} {img : Image Linear}
-    (run : (build l app route img).run a = .ok ((),b)) :
-    fresh z b ∧ (valid z b → equations z l app route img (Builder.bit a)) := by
-  rw [build_eq,stages] at run
-  obtain ⟨ram,b₁,r₁,run⟩ := split_run run
-  obtain ⟨initial,b₂,r₂,run⟩ := split_run run
-  obtain ⟨_,b₃,r₃,run⟩ := split_run run
-  obtain ⟨⟨sources,targets,last⟩,b₄,r₄,run⟩ := split_run run
-  obtain ⟨_,_,count,run⟩ := split_run run
-  obtain rfl := count_eq count
-  obtain ⟨_,b₅,r₅,run⟩ := split_run run
-  obtain ⟨_,b₆,r₆,run⟩ := split_run run
-  obtain ⟨terminal,b₇,r₇,r₈⟩ := split_run run
-  obtain ⟨h₁,pos₁,mem₁,s₁⟩ := ram_iff one h r₁
-  obtain ⟨h₂,pos₂,s₂⟩ := boundary_sound one h₁ r₂
-  obtain ⟨h₃,s₃⟩ := begin_sound one h₂ r₃
-  obtain ⟨h₄,mem₂,src,dst,s₄⟩ := ops_sound one h₃ r₄
-  obtain ⟨h₅,s₅⟩ := route_sound one h₄ r₅
-  obtain ⟨h₆,_,_,s₆⟩ := emitRows_iff one h₅ r₆
-  obtain ⟨h₇,_,s₇⟩ := boundary_sound one h₆ r₇
-  refine ⟨fresh_end one h₇ r₈,fun ok => ?_⟩
-  obtain ⟨v₇,s₈⟩ := end_sound one h₇ r₈ ok
-  obtain ⟨v₆,final⟩ := s₇ v₇
-  obtain ⟨v₅,rows⟩ := s₆.mp v₆
-  obtain ⟨v₄,perm⟩ := s₅ v₅
-  obtain ⟨v₃,ops,fin,stamps⟩ := s₄ v₄
-  obtain ⟨v₂,start⟩ := s₃ v₃
-  obtain ⟨v₁,first⟩ := s₂ v₂
-  have len₁ : initial.size = 4 := by rw [← words_len z,first,boundary_len]
-  have len₂ : terminal.size = 4 := by rw [← words_len z,final,boundary_len]
-  obtain ⟨pos₃,beginning⟩ := start len₁
-  have pos := pos₃.trans (pos₂.trans pos₁)
-  rw [pos] at mem₂ src dst ops fin stamps
-  have init : (ramForms (Builder.bit a) l.ram).toArray = ram := by
-    rw [← mem₁,Array.toArray_toList]
-  have term : (ramForms (Builder.bit a + l.ram*32+l.slots*l.slotWidth) l.ram).toArray = last := by
-    rw [← mem₂,Array.toArray_toList]
-  dsimp only [equations]
-  rw [init,term]
-  refine ⟨rows,(s₁.mp v₁).2,ops,fin,stamps,?_,first ▸ final ▸ s₈ len₂ beginning⟩
-  rw [← src,← dst,Array.length_toList,Array.length_toList]
-  exact perm
-
-private theorem keeps_build (one : z 0 = 1) (h : fresh z a)
-    {l : Layout} {app : Fragment} {route : Routing} {img : Image Linear}
-    (run : (build l app route img).run a = .ok ((),b)) : fresh z b :=
-  (stages_sound one h run).1
-
-def Relates (z : Memory.Env) (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) : Prop :=
-  equations z l app (routingPlan l.slots l.rom l.ram) (concrete l rom) 9
-
-private def initialBuilder (l : Layout) (route : Routing) : Builder :=
-  Builder.mk (l.switchCol + route.switches.size + l.mode.txWords) 9 #[] #[] #[] #[] #[] (Erased.mk [])
-
-def Emits (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) (rows : List Gate) : Prop :=
-  let route := routingPlan l.slots l.rom l.ram
-  ∃ b, (build l app route (concrete l rom)).run (initialBuilder l route) = .ok ((),b) ∧
-    (Builder.gates b).out = rows
-
-private theorem initial_fresh (l : Layout) (route : Routing) : fresh z (initialBuilder l route) := by
-  simp [fresh, emptyTail, valid, initialBuilder, height, dot, rowsHold_nil]
-
 private theorem matrices_iff {r : Registration}
     (cells : r.cells = #[Builder.a b,Builder.b b,Builder.c b,Builder.s b])
     (defs : r.defines = Builder.defines b) : Satisfies z r ↔ valid z b := by
   simp [Satisfies,cells,defs,valid,height]
-
-private theorem extract_build {l : Layout} {app : Fragment} {rom : Vector ℕ l.rom}
-    {r : Registration} (ok : register l app rom = .ok r) :
-    let route := routingPlan l.slots l.rom l.ram
-    ∃ b, (build l app route (concrete l rom)).run (initialBuilder l route) = .ok ((),b) ∧
-      r.cells = #[Builder.a b,Builder.b b,Builder.c b,Builder.s b] ∧ r.defines = Builder.defines b := by
-  unfold register at ok
-  cases hg : checkGeometry l rom with
-  | error e => rw [hg] at ok; contradiction
-  | ok _ =>
-    rw [hg] at ok
-    change lower l app (concrete l rom) = .ok r at ok
-    unfold lower at ok
-    dsimp only at ok
-    split at ok <;> try contradiction
-    split at ok <;> try contradiction
-    let route := routingPlan l.slots l.rom l.ram
-    cases hb : (build l app route (concrete l rom)).run (initialBuilder l route) with
-    | error e => simp [route,initialBuilder] at hb; rw [hb] at ok; contradiction
-    | ok pair =>
-      obtain ⟨_,b⟩ := pair
-      refine ⟨b,hb,?_⟩
-      simp [route,initialBuilder] at hb
-      rw [hb] at ok
-      simp [Bind.bind, Except.bind] at ok
-      split at ok <;> try contradiction
-      cases ok
-      exact ⟨rfl,rfl⟩
-
-theorem register_iff {l : Layout} {app : Fragment} {rom : Vector ℕ l.rom}
-    {r : Registration} (ok : register l app rom = .ok r) :
-    ∃ rows, Emits l app rom rows ∧
-      ∀ z : Memory.Env, z 0 = 1 → (Satisfies z r ↔ RowsHold z rows) := by
-  obtain ⟨b,run,cells,defs⟩ := extract_build ok
-  refine ⟨_,⟨b,run,rfl⟩,fun env one => ?_⟩
-  exact (matrices_iff cells defs).trans (keeps_build one (initial_fresh ..) run).2
-
-#audit_axioms CreateHistory.JointCircuit.Lowering.register_iff
-
-theorem validated_iff {l : Layout} {app : Fragment} {rom : Vector ℕ l.rom}
-    {prior inputs assignment : Array ℕ} {data trace : ByteArray} {r : Registration}
-    (ok : Native.validate l app rom prior inputs data trace = some (r,assignment)) :
-    ∃ rows, Emits l app rom rows ∧
-      ∀ z : Memory.Env, z 0 = 1 → (Satisfies z r ↔ RowsHold z rows) :=
-  register_iff ((Native.validate_iff ..).mp ok).2.2.1
-
-#audit_axioms CreateHistory.JointCircuit.Lowering.validated_iff
-
-theorem register_sound {l : Layout} {app : Fragment} {rom : Vector ℕ l.rom}
-    {r : Registration} (ok : register l app rom = .ok r)
-    (one : z 0 = 1) (sat : Satisfies z r) : Relates z l app rom := by
-  obtain ⟨b,run,cells,defs⟩ := extract_build ok
-  exact (stages_sound one (initial_fresh ..) run).2 ((matrices_iff cells defs).mp sat)
-
-#audit_axioms CreateHistory.JointCircuit.Lowering.register_sound
 
 private theorem ram_length (start n : ℕ) : (ramForms start n).length = n := by
   induction n generalizing start <;> simp_all [ramForms]

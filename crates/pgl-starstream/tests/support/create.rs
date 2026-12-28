@@ -8,7 +8,7 @@ use pgl_application::nebula::live::Step;
 use serde_json::{Value, from_slice, from_value};
 use sha2::{Digest, Sha256};
 
-const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors");
+pub(super) const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors");
 const COORD_1: u32 = 4;
 const UTXO_0: u32 = 1;
 
@@ -89,7 +89,7 @@ fn lane(mut data: Value, rows: Vec<R1csRow>) -> (Run, Execution) {
 }
 
 pub(super) struct RecordedCreate {
-    templates: [Run; 3],
+    pub(super) templates: [Run; 3],
     pub(super) wasm: [(u32, Execution); 2],
     pub(super) interleaving: Execution,
 }

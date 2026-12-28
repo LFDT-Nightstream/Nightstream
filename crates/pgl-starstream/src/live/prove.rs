@@ -20,7 +20,7 @@ impl<'a> Transaction<'a> {
 }
 
 impl WitnessLayout {
-    fn translate(&self, run: &Execution) -> Result<joint::Trace, LiveError> {
+    pub(super) fn translate(&self, run: &Execution) -> Result<joint::Trace, LiveError> {
         let start = &run.start;
         if start.ram.len() != 1 << start.geometry.mu {
             return Err(LiveError::Input("a run has a different RAM size"));

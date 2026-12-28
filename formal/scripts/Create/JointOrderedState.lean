@@ -39,9 +39,9 @@ private def orderedRows (z : Memory.Env) (l : Layout) (app : Fragment) (data : V
   Bits z (fin + l.ram*32) (l.ram*l.stampWidth) ∧
   routes route src dst ∧
   orderedState z (l.switchCol + route.switches.size)
-    (boundaryHash l.mode (Endpoint.words z img.header) (Endpoint.words z first)
+    (boundaryHash (Endpoint.words z img.header) (Endpoint.words z first)
       (Endpoint.words z (Endpoint.columns l.stateCol l.width)))
-    (boundaryHash l.mode (Endpoint.words z img.header) (Endpoint.words z last)
+    (boundaryHash (Endpoint.words z img.header) (Endpoint.words z last)
       (Endpoint.words z app.output))
 
 private def OrderedReady (z : Memory.Env) (l : Layout) (app : Fragment) (data : Vector ℕ l.rom) : Prop :=

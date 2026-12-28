@@ -17,8 +17,8 @@ open private CompleteApp from scripts.Create.JointSeed
 
 private def emptyProgram : Joint.Program := ⟨⟨0,0⟩,0,[]⟩
 
-private theorem empty_callback (mode : Transition) :
-    let l : Layout := ⟨mode,2,1,3,0,0,0⟩
+private theorem empty_callback :
+    let l : Layout := ⟨2,1,3,0,0,0⟩
     let app : Fragment := ⟨#[],#[]⟩
     Implements l app emptyProgram ∧ CompleteApp l app emptyProgram := by
   intro l app
@@ -56,7 +56,7 @@ private def checkSource (text : String) : IO Unit := do
     throw (IO.userError "accepted trailing source")
 
 private def checkEmptyCallback (text : String) : IO Unit := do
-  let l : Layout := ⟨.committedBoundary,2,1,3,0,0,0⟩
+  let l : Layout := ⟨2,1,3,0,0,0⟩
   let data : Vector ℕ l.rom := ⟨#[7,31],rfl⟩
   let app : Fragment := ⟨#[],#[]⟩
   let r ← IO.ofExcept (registerOrdered l app data)
@@ -95,7 +95,7 @@ private def writeOrdered (path : System.FilePath) (r : Registration) (assignment
   IO.FS.writeBinFile path bytes
 
 private def checkOrdered (text : String) (output : Option System.FilePath) : IO Unit := do
-  let l : Layout := ⟨.committedBoundary,1,1,1,1,1,1⟩
+  let l : Layout := ⟨1,1,1,1,1,1⟩
   let data : Vector ℕ l.rom := ⟨#[0],rfl⟩
   let app : Fragment := ⟨#[],#[Lin.var l.stateCol + Lin.var l.auxCol]⟩
   let r ← IO.ofExcept (registerOrdered l app data)

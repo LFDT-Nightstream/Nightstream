@@ -382,11 +382,11 @@ theorems give no numerical security level for the deployed adapter.
 When all registered counts are one, `v1JointDirectExecution` recovers the
 one-step execution or explicit collision evidence under the layout, support,
 packing and header conditions of the registered direct assignment.
-`v1JointDirectFile` checks canonical framing at the automatic W22 profile and
+`v1JointDirectFile` checks canonical framing at the native Small W23 profile and
 replays the transcript given a terminal checker. The combined model checks the
 input words against the registered headers, each fresh terminal equation and the
 aggregate matrix evaluation. The direct reader supplies the replayed session,
-commitment, evaluation point, value and opening bytes to the W22 verifier below.
+commitment, evaluation point, value and opening bytes to the W23 verifier below.
 
 `v1JointDirectCheckpoint` assumes a coupling between actual submissions and the
 ideal opening game. Its bound adds the number of queries times the draw bound
@@ -396,28 +396,27 @@ bound to the folded bounds above. It requires the coupling to cover the exact
 accepted direct registration. A one-step transaction requires kind 17. Any
 longer lane requires kind 15. Rejection ends verification in either case.
 
-The historical Automatic fixture fixes the schedule and complete method
-dictionary from the contract and ABI before verification. Its registration
-includes internal methods and effects even when they have no public output.
-That fixed-registration assumption applies only when the caller has
-independently authenticated the complete table. See
-[submitted proofs](#submitted-proofs) for proof-selected statements and
-[DR-041](#ordered-executions-dr-041) for the current frontend.
+[v1LiveRegistration and v1LiveMethodROM](formal/tests/Exec/ExecJointLive.lean)
+assume an independently registered set of profiles, counts and method hashes.
+They relate equality of these decoded fields to the file prefix and method ROM
+words. The Starstream ledger must authenticate any fields it treats as fixed.
+See [submitted proofs](#submitted-proofs) for proof-selected statements.
 
 The [local checks](tools/joint/README.md) compare ordered registrations on
 the three captured lanes and test translated counter witnesses.
 
-[The specialization theorem](formal/scripts/Create/Joint.lean)
-[registerTemplate_eq](formal/scripts/Create/Joint.lean#L249) holds for every layout, application fragment and ROM
-of the declared length. Both paths use the same Lean lowering. In
+[specialize_eq](formal/scripts/Create/JointTemplate.lean#L99) identifies the
+prepared image after ROM substitution with the concrete image for every
+layout and ROM of the declared length. In
 [JointSlotProof](formal/scripts/Create/JointSlotProof.lean), [rows_iff](formal/scripts/Create/JointSlotProof.lean#L60) relates
 the bit and operation rows to `ValidSlot` when the prior form evaluates to the
 clock. [honest_assignment](formal/scripts/Create/JointSlotProof.lean#L104) requires bounded geometry, a fitting legal operation,
 an admissible stamp and clock, and a disjoint prior. [switch_iff](formal/scripts/Create/JointSlotProof.lean#L13) checks one
 routing switch over the v1 field. In
 [JointEndpointProof](formal/scripts/Create/JointEndpointProof.lean),
-[boundary_rows_iff](formal/scripts/Create/JointEndpointProof.lean#L127) and [invocation_iff](formal/scripts/Create/JointEndpointProof.lean#L154) require matching ROM, correctly
-evaluated inputs, four digest outputs and the specified hash equations.
+[boundary_rows_iff](formal/scripts/Create/JointEndpointProof.lean#L88)
+requires a matching ROM, correctly evaluated inputs, four digest outputs
+and the RAM and boundary hash equations.
 
 For any linear form and environment with column zero equal to one,
 [appendCells_correct](formal/scripts/Create/JointSparseProof.lean#L14)
@@ -426,7 +425,7 @@ appended cells have strictly increasing columns and nonzero canonical values.
 
 ### What the local Lean verifiers establish
 
-[Lowering.register_iff](formal/scripts/Create/JointLoweringProof.lean) proves that
+[Lowering.register_iff](formal/scripts/Create/JointOrderedBridge.lean#L181) proves that
 after successful registration, for **every** assignment with column zero equal to
 one, the sparse equations hold exactly when all gates emitted during construction
 hold. The builder records the gates in an erased list. This includes the auxiliary
@@ -435,55 +434,49 @@ columns used by the hashes, clock and routing switches.
 wire indices, single use of each retained wire, and the per-switch permutations.
 It gives multiset inclusion after the final ROM wires are omitted.
 
-[Lowering.register_refines](formal/scripts/Create/JointRefinement.lean) takes successful registration,
-[Native.checkRouting](formal/scripts/Create/JointNative.lean#L41) and [Implements](formal/scripts/Create/JointRefinement.lean#L561). The last premise requires matching state
-and input widths and a proof that the application gates imply the registered
-program step. Every satisfying assignment with column zero equal to one then
-gives a logical block witness and an `accessAll` execution with the same ports
-and endpoints, including the transaction words in history mode.
-[admits_iff_executes](formal/scripts/Create/JointRefinement.lean#L468) proves both directions between logical block admission and
-machine execution under `GeometryBounds` and `FitsWord`.
+[Lowering.register_refines](formal/scripts/Create/JointAssignment.lean#L29)
+requires successful ordered registration, [checked routing](formal/scripts/Create/JointNative.lean#L41)
+and [Implements](formal/scripts/Create/JointRefinement.lean#L347). The last premise
+requires matching state and input widths and a proof that the callback gates
+imply the program step. Every satisfying assignment with column zero equal
+to one then gives an ordered block witness and an execution with the same
+links and ports. [ordered_admits_iff_executes](formal/scripts/Create/JointOrderedSeed.lean#L30)
+relates those conclusions in both directions under geometry and field bounds.
 
 #### Constructing physical assignments
 
-[realize_execution](formal/scripts/Create/JointEquivalence.lean) constructs a
-field assignment satisfying every sparse row for **any** execution with the
-registered ROM. It preserves both public roots and the ordered list of ports.
-Only history has transaction columns. The hypotheses are successful registration,
-matching ROM words, [checkLayout](formal/scripts/Create/JointEquivalence.lean)
-and [CompleteApp](formal/scripts/Create/JointSeed.lean). For each program step
-the callback must supply values for its own auxiliary columns that make its
-assertions hold and produce the specified output for every checked encoding of
-the same input state and ports. A callback that always rejects would satisfy
-the one-way correctness condition vacuously.
+[ordered_iff_admits](formal/scripts/Create/JointOrderedEquivalence.lean#L35)
+also requires the registered ROM, checked layout and
+[CompleteApp](formal/scripts/Create/JointSeed.lean#L162). For each program step
+the callback must supply auxiliary values satisfying its assertions and
+producing the specified output for every checked encoding of the same input
+state and ports. A callback that always rejects would satisfy the one-way
+correctness condition vacuously.
 
-The layout checks depend only on the registration. They check wire use and
-bounds, compare switch inputs and retained outputs with a Waksman construction,
-and check the order and form of auxiliary definitions.
-[routable_of_checkTopology](formal/scripts/Create/JointRoutable.lean) extends
-the target records to a permutation by filling the omitted ROM positions.
-[seed_exists](formal/scripts/Create/JointSeed.lean) fills the input columns,
-including the switches. [solve_aux](formal/scripts/Create/JointSolve.lean)
-extends those values in column order. [complete](formal/scripts/Create/JointComplete.lean)
-then proves all assertions and definitions, including the published outputs.
-Adding [Implements](formal/scripts/Create/JointRefinement.lean) gives
-[realizes_iff_admits and realizes_iff_executes](formal/scripts/Create/JointEquivalence.lean)
-in all three modes. The existence theorem concerns field assignments. It does
-not certify a particular witness algorithm or the bit spans selected by a caller.
+The layout checks bound the wires, compare switch inputs and retained
+outputs with the Waksman construction, and check auxiliary definitions.
+[routable_of_checkTopology](formal/scripts/Create/JointRoutable.lean)
+extends the target records to a permutation by filling omitted ROM positions.
+[ordered_seed_exists](formal/scripts/Create/JointOrderedSeed.lean#L104) fills
+the input columns, including switches, roots and index bits.
+[solve_aux_from](formal/scripts/Create/JointSolve.lean#L82) extends those
+values in column order. [ordered_bridge](formal/scripts/Create/JointOrderedBridge.lean#L194)
+connects the resulting assignment to the sparse equations. The caller
+remains responsible for witness encoding and the bit spans.
 
 #### Generated Rust and native registrations
 
 [parse_source](formal/scripts/Create/JointRustSyntax.lean#L484) checks the
 full [generated source](crates/protogalattice/src/circuit/memory/joint/generated.rs)
 against a restricted grammar.
-[ordered_callback_eq](formal/scripts/Create/JointRust.lean#L249) equates the
+[ordered_callback_eq](formal/scripts/Create/JointRust.lean#L248) equates the
 parsed program with the reference for the same modeled callback, routing
 plan and image when the ROM sizes agree. This includes state, input
 variables, port fields and builder effects.
-[ordered_circuit_eq](formal/scripts/Create/JointRust.lean#L256) specializes
+[ordered_circuit_eq](formal/scripts/Create/JointRust.lean#L255) specializes
 this to assertion rows and affine outputs with the registered output width.
 Given successful ordered registration and checked routing,
-[generated_ordered](formal/scripts/Create/JointRust.lean#L278) yields
+[generated_ordered](formal/scripts/Create/JointRust.lean#L277) yields
 the same matrices, column definitions, input count and spans.
 The [ordered equivalence theorem](#ordered-executions-dr-041) states
 the additional hypotheses for logical admission.
@@ -498,12 +491,12 @@ external method implementations and the Starstream callback contracts remain
 trusted. The following checks exercise that interface on concrete data.
 
 The [registration check](formal/scripts/joint_registration.lean)
-compares the decoded native registration with the Lean matrices and the
-assignment from `Registration.execute`. It checks the ordered layout and
-uses [Native.checkAssignment_iff](formal/scripts/Create/JointAssignment.lean)
-to check column zero and all sparse equations. The earlier Lean-only
-[certification theorem](formal/scripts/Create/JointAssignment.lean#L92)
-applies to the historical registrations.
+uses [Native.certify_iff](formal/scripts/Create/JointAssignment.lean)
+to check routing, decode the native registration and assignment, compare
+them with the ordered registration and its execution, and check column
+zero and all sparse equations. Given successful certification and
+`Implements`, [certified_execution](formal/scripts/Create/JointAssignment.lean)
+gives an ordered execution for that assignment.
 
 The native comparisons rely on the test exporter and the comparison of the
 definition and assignment trace. They do not certify the ledger or the
@@ -511,17 +504,25 @@ Starstream templates.
 
 #### Submitted proofs
 
-[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean) relates the
-executable to `Base.accepts` with the same W22 verifier for every byte string.
-It requires a fitting one-step batch, valid packing and support, and [Linked](formal/scripts/Create/DirectProof.lean#L692)
-including the pinned seed and key, statements, parameter words, geometry,
-matrix entries, lane selectors and column offsets.
-[W22.verify_iff and W22.verified](formal/scripts/Create/W22.lean) require successful
-replay of the single-group schedule. They link it to the terminal equations,
-norm bound and exact end of input. Lean uses the fixed setup seed and the
-descriptor digests, geometry and norm limits for the W22 row of
-[key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks). [terminal_schedule](formal/scripts/Create/W22.lean#L228) identifies the common final five-block
-draw. The row constants and agreement with upstream Akita remain conformance
+[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L814)
+relates the executable verifier to `Base.accepts` on every kind-17 submission
+for the native Small profile. The two WASM lanes share a 22-round batch.
+Interleaving takes 21 rounds and the packed witness uses 23 variables.
+The theorem requires a fitting one-step batch, valid packing and support,
+and [Linked](formal/scripts/Create/DirectProof.lean#L692) agreement on the
+seed, key, statements, parameter words, geometry, matrix entries, lane
+selectors and column offsets.
+
+[DirectCheck.submitted](formal/scripts/Create/DirectProof.lean#L818)
+also links acceptance to the canonical encoding and the W23 response
+on the replayed session, commitment, point, value and opening bytes.
+[W23.verify_iff and W23.verified](formal/scripts/Create/W23.lean)
+relate successful replay to the terminal equations, norm bound and exact
+end of input. The first two levels use the W23 geometry. Levels three
+through seven reuse the corresponding stages of row `(26,27)`.
+Lean uses the fixed setup seed and descriptor digests for the W23 row of
+[key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks).
+The constants and agreement with upstream Akita remain conformance
 assumptions. The ideal opening-game coupling above is still required.
 
 [Folded.verify_iff](formal/scripts/Create/FoldedProof.lean#L581) relates the folded
@@ -594,7 +595,7 @@ The caller still authenticates starts and checks
 application requirements. External events with identical public inputs and
 outputs have no separate identities in this statement.
 
-[generated_ordered_iff_admits](formal/scripts/Create/JointOrderedEquivalence.lean#L54)
+[generated_ordered_iff_admits](formal/scripts/Create/JointOrderedEquivalence.lean#L56)
 fixes both public roots and the ordered list of memory ports for one step.
 A field assignment with column zero equal to one satisfies the sparse
 equations of the interpreted generated Rust with those roots and ports
@@ -602,14 +603,14 @@ if and only if the [logical ordered block](formal/ProtogaLattice/Implementation/
 has a valid witness with the same roots and ports.
 
 This requires successful [registerOrdered](formal/scripts/Create/JointOrdered.lean#L63),
-matching ROM words, [Implements](formal/scripts/Create/JointRefinement.lean#L561)
-and [CompleteApp](formal/scripts/Create/JointSeed.lean#L171) for the callback.
-[checkOrderedLayout](formal/scripts/Create/JointOrderedEquivalence.lean#L19)
+matching ROM words, [Implements](formal/scripts/Create/JointRefinement.lean#L347)
+and [CompleteApp](formal/scripts/Create/JointSeed.lean#L162) for the callback.
+[checkOrderedLayout](formal/scripts/Create/JointOrderedEquivalence.lean#L21)
 checks routing, topology and the order of auxiliary definitions.
 The [solver](formal/scripts/Create/JointSolve.lean) preserves the input
 columns, including two four-word roots and all six index bits.
 
-The [source interpretation](formal/scripts/Create/JointRust.lean#L278)
+The [source interpretation](formal/scripts/Create/JointRust.lean#L277)
 still assumes the host primitives described above. Field assignment
 existence leaves witness encoding, span bounds and extraction from
 a submitted proof as separate obligations. Each application must
@@ -621,8 +622,8 @@ circuits. They use two Small WASM lanes and one interleaving lane. One
 create uses the W23 direct schedule. Three creates use two folds per lane.
 The [W23 emitter](formal/scripts/Create/W23Prove.lean) uses the schedule
 parameters and descriptor digests from the pinned Akita catalog. Rust
-verifies both compressed proofs. The W22 submitted-file theorems above
-apply to the historical Automatic profile only. Agreement on these inputs
+verifies both compressed proofs. The [submitted-file checks](#submitted-proofs)
+use the same native circuits. Agreement on these inputs
 does not establish a general theorem about Rust or authenticate the
 application rows, witnesses and starting images supplied to Lean.
 

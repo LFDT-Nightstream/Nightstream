@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "vectors/starstream/create_history"
+FIXTURE = ROOT / "vectors/starstream/ordered_create"
 
 
 def copy_sources(source, tree, *paths):
@@ -75,7 +75,7 @@ def check_outputs(directory):
 
 def lean(output):
     output.mkdir()
-    shutil.copyfile(FIXTURE / "create.cbor", output / "create.cbor")
+    shutil.copyfile(FIXTURE / "authorized-amount.wasm", output / "authorized-amount.wasm")
     for name in ("input.json", "rows.json"):
         with lzma.open(FIXTURE / (name + ".xz")) as src, (output / name).open("wb") as dst:
             shutil.copyfileobj(src, dst)

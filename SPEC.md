@@ -710,9 +710,11 @@ In either case each lane executes the same joint step relation. Under
 DR-041 the count is the sum of each lane's steps over all executions.
 A lane with `n` steps has `n − 1` recursive folds and one fresh assignment.
 
-For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
-checks canonical encoding, the W22 commitment and transcript replay with a
-supplied terminal verifier. `V1JointDirectExecution` (`2ec8845d28e271ab`) gives
+For the native Small three-lane create, `V1JointDirectFile` (`e9f42d23863b663a`)
+checks canonical encoding, the W23 commitment and transcript replay with a
+supplied terminal verifier. [DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L814)
+uses the W23 verifier for both sides of the equivalence under
+[registration and layout agreement](TRUST.md#submitted-proofs). `V1JointDirectExecution` (`2ec8845d28e271ab`) gives
 execution or collision evidence from cleared registered rows under the direct
 layout, header and support bounds. `V1JointDirectCheckpoint` (`e11070a755fd6398`)
 bounds false execution under the Akita checkpoint coupling. The combined

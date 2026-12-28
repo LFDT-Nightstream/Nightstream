@@ -37,12 +37,12 @@ private def orderedBuild (l : Layout) (app : Fragment) (route : Routing) (image 
     Emit Unit := do
   let state := (Array.range l.width).map fun i => Lin.var (l.stateCol + i)
   let ram ← (Array.range l.ram).mapM fun _ => takeBits 32
-  let initial ← boundary .committedBoundary image.header ram state
+  let initial ← boundary image.header ram state
   let (sources, targets, last) ← operations l image.sources ram
   unless Builder.bit (← get) == l.stateCol do throw "incorrect memory bit count"
   routeRows route l.switchCol sources targets
   for row in app.gates do emit row
-  let terminal ← boundary .committedBoundary image.header last app.output
+  let terminal ← boundary image.header last app.output
   let output ← orderedOutput (l.switchCol + route.switches.size) initial terminal
   for f in output, i in [:4] do emit (.output (.var (5+i)) f) (some (5+i))
 
@@ -63,7 +63,6 @@ private def orderedRegistration (l : Layout) (app : Fragment) (rom : Vector ℕ 
 def registerOrdered (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) :
     Except String Registration := do
   checkGeometry l rom
-  unless l.mode == .committedBoundary do throw "ordered circuits need committed boundaries"
   unless app.output.size == l.width && l.bits ≤ l.inputs do throw "invalid application widths"
   let valid (f : Linear) := f.terms.all fun (j, _) => inputColumn l j
   unless app.output.all valid && app.gates.all (fun g =>

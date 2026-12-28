@@ -492,7 +492,6 @@ carries `U_n` and the last fresh instance `u_n`, and it has one argument for all
 `CompressSetup.game`). The direct proofs of one-step runs omit `u_n`'s commitment.
 
 - **`compress_lane_ivc(prover_key, runs)`** takes each run before its last fold and leaves it as it was.
-  `compress_finished_runs` does the same and consumes the runs.
 - **`verify_lane_ivc_compressed(verification_key, runs, bytes)`** takes each run's `RunStatement`: its
   key, steps, `z0` and `zn`. It checks each run's widths and steps, decodes, recomputes the state
   hashes and then checks the argument (`CompressedReject::{Run, Encoding, Argument}`). The run count,

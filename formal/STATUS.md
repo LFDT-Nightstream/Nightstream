@@ -213,7 +213,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointDirectFile` | `v1JointDirectFile` | choice, Quot.sound, propext |  | `5d223407aa77fa3c` | DR-038. |
+| `V1JointDirectFile` | `v1JointDirectFile` | choice, Quot.sound, propext |  | `e9f42d23863b663a` | DR-041. |
 
 ## `tests.Exec.ExecDirectFresh`
 
@@ -331,8 +331,8 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0dafe51cdc62bc26` | DR-038. |
-| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `e00aeace444b7599` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
-| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `20832b4ff9843165` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
+| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `3db49a2d8b50be2d` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
+| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `534850b83332dde1` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
 
 ## `tests.Exec.ExecJointMemory`
 

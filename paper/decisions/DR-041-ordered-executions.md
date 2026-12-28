@@ -148,6 +148,10 @@ whole input after completion deliberately starts another execution, even
 if its bytes equal the previous input. To continue one stateful computation
 across pauses, use segments of the same execution.
 
+The joint run has one proof operation, `compress()`. Low-level callers
+can use `compress_lane_ivc(&key, &runs)` for borrowed lanes or `LaneIvc::finish()`
+for an uncompressed lane proof.
+
 ## Checkpoint and resume
 
 The opaque checkpoint holds the lane order, completed claims, boundary
@@ -336,7 +340,7 @@ has three results for this proposal.
   layout and spans, and valid executions from those starts totaling at
   most 64 steps. It constructs an accepted lane proof in the given order.
 
-The [sparse equivalence theorem](../../formal/scripts/Create/JointOrderedEquivalence.lean#L54)
+The [sparse equivalence theorem](../../formal/scripts/Create/JointOrderedEquivalence.lean#L56)
 connects one step of this logical block to the interpreted generated Rust.
 For any input root, output root and ordered list of memory ports, the
 block admits a witness exactly when the sparse equations admit a field
@@ -353,6 +357,15 @@ creates in kind 15 with two folds per lane. The comparison includes both
 Akita openings. This is evidence for the recorded workload. The theorem
 above concerns one step and its field assignments. The [counter vectors](../../vectors/joint_ordered.json)
 also exercise links for executions of different lengths.
+
+For a one-step native Small batch, [DirectCheck.direct_iff](../../formal/scripts/Create/DirectProof.lean#L814)
+equates the kind-17 checker with registered acceptance for every byte
+string. [DirectCheck.submitted](../../formal/scripts/Create/DirectProof.lean#L818)
+recovers the canonical bytes and replay and shows that the W23 verifier
+consumed the entire opening. These results assume a [linked registration](../../TRUST.md#submitted-proofs).
+The folded case uses [Folded.verify_iff](../../formal/scripts/Create/FoldedProof.lean#L581)
+under its own registration hypotheses. Starstream authenticates the inputs
+to both checkers.
 
 ## Estimated cost per step
 

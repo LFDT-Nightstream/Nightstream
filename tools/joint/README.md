@@ -47,7 +47,7 @@ The script checks the [DR-041](../../paper/decisions/DR-041-ordered-executions.m
 circuit without a Starstream checkout. Lean checks the generated
 source against [the ordered registration](../../formal/scripts/Create/JointOrdered.lean)
 and rejects changes to the link inputs, count and selection rules.
-[The equivalence proof](../../formal/scripts/Create/JointOrderedEquivalence.lean#L54)
+[The equivalence proof](../../formal/scripts/Create/JointOrderedEquivalence.lean#L56)
 preserves both roots and the port list in both directions under the
 [ordered layout and callback assumptions](../../TRUST.md#ordered-executions-dr-041).
 The checks run the layout predicate on the empty callback and on the
@@ -61,7 +61,7 @@ a private input to its state. The probe covers the step circuit only.
 
 ## Comparing the three create lanes
 
-`compare.py` loads the public Automatic create and checks the coordinator,
+`compare.py` loads the native Small create and checks the coordinator,
 UTXO and interleaving registrations against the Lean DR-041 emitter.
 It compares both links, matrix entries, spans and row counts. Rust checks
 the input count, column definitions, assignments and zero padding. Lean
@@ -82,24 +82,30 @@ cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint
 ## Checking submitted files
 
 The [DR-041 vector check](../../vectors/README.md#dr-041-ordered-create-proofs)
-compares complete proof bytes for one and three creates. The commands
-below replay the archived full-RAM proofs with the historical Lean definitions.
+compares complete proof bytes for one and three creates. The command above
+runs the Lean file verifiers on those same native proofs.
 
-`verify.py` first builds trusted registrations from the public fixture. It
-checks the folded three-create file and the 64-step reference through the
-registered Lean Akita verifier. The direct check covers the automatic W22
-profile. Lean recomputes the lane parameter digests, reconstructs the session,
-checks the fresh and main equations and verifies the single-group Akita
-opening, including the terminal norm, digests and trace. The direct test
-rejects 16 framing and terminal changes and nine changes to the opening or
-its inputs. The replay driver needs no Rust opening verifier.
+With `--capture`, `verify.py` registers the ordered circuits from the public
+native capture. It takes the parameters and ordered endpoints from the
+[reference vectors](../../vectors/starstream/ordered_create). Both verifiers
+recompute parameter digests at the shared batch width. The direct verifier
+checks the two fresh batches, the main equation and the full W23 opening.
+It also checks malformed files, changed statements and altered opening
+inputs. The folded verifier checks the three-create proof with two folds
+per lane. The script also checks the 64-step reference.
 
-Repeat verification without the capture or a prover by omitting `--capture`.
-To check a different submission against those same trusted inputs, invoke
-the corresponding Lean executable with its file argument. Keep the public
-registration separate from the submitted bytes. The optional final `request.json` argument to
-`pgl-check-direct-terminal` exports the opening inputs after acceptance. See [TRUST.md](../../TRUST.md) for assumptions,
-proof scope and remaining implementation checks.
+Retain the registration directory separately from the submitted proof.
+To verify other files against these trusted inputs, run the following from
+the repository root.
+
+```sh
+(cd formal && lake exe pgl-check-direct-terminal "$scratch/public" "$scratch/public/registration.json" /path/to/direct.bin)
+(cd formal && lake exe pgl-verify-create-file "$scratch/public" /path/to/joint.bin)
+```
+
+An optional final `request.json` argument to `pgl-check-direct-terminal`
+exports the opening inputs after acceptance. See [TRUST.md](../../TRUST.md#submitted-proofs)
+for the theorem hypotheses and the caller's obligations.
 
 ## Three linked Coin spends
 

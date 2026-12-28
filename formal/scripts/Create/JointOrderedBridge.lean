@@ -20,18 +20,18 @@ open private orderedEnd steps_orderedEnd orderedEnd_sound orderedEnd_complete
 private def orderedStages (l : Layout) (app : Fragment) (route : Routing) (img : Image Linear) :
     Emit Unit := do
   let ram ← (Array.range l.ram).mapM fun _ => takeBits 32
-  let initial ← boundary l.mode img.header ram (Endpoint.columns l.stateCol l.width)
+  let initial ← boundary img.header ram (Endpoint.columns l.stateCol l.width)
   let (sources,targets,last) ← operations l img.sources ram
   checkCount l
   routeRows route l.switchCol sources targets
   emitRows app.gates.toList
-  let terminal ← boundary l.mode img.header last app.output
+  let terminal ← boundary img.header last app.output
   orderedEnd (l.switchCol + route.switches.size) initial terminal
 
-private theorem ordered_build_eq {l : Layout} (mode : l.mode = .committedBoundary)
+private theorem ordered_build_eq {l : Layout}
     (app : Fragment) (route : Routing) (img : Image Linear) :
     orderedBuild l app route img = orderedStages l app route img := by
-  simp only [orderedBuild,orderedStages,checkCount,mode,orderedEnd,publish,emitRows,
+  simp only [orderedBuild,orderedStages,checkCount,orderedEnd,publish,emitRows,
     Endpoint.columns,var,Array.forIn_toList,bind_assoc,pure_bind,sequence_if]
   rfl
 
@@ -41,8 +41,9 @@ private def orderedBuilder (l : Layout) : Builder :=
 variable {l : Layout} {app : Fragment} {data : Vector ℕ l.rom} {r : Registration}
 
 private theorem ordered_extract (ok : registerOrdered l app data = .ok r) :
-    l.mode = .committedBoundary ∧ app.output.size = l.width ∧
+    app.output.size = l.width ∧
     l.ram = l.geometry.ramSize ∧ l.geometry.FitsWord fieldModulus ∧
+    (∃ rom : Joint.Rom l.geometry, data.toArray.toList = List.ofFn fun i => (rom i).val) ∧
     ∃ b, (orderedStages l app (routingPlan l.slots l.rom l.ram) (concrete l data)).run
       (orderedBuilder l) = .ok ((),b) ∧ r.cells = #[Builder.a b,Builder.b b,Builder.c b,Builder.s b] ∧
       r.defines = Builder.defines b := by
@@ -53,23 +54,29 @@ private theorem ordered_extract (ok : registerOrdered l app data = .ok r) :
     rw [hg] at ok
     simp only [Bind.bind,Except.bind] at ok
     split at ok <;> try contradiction
-    rename_i mode
-    have committed := beq_iff_eq.mp mode
-    split at ok <;> try contradiction
     rename_i widths
     split at ok <;> try contradiction
     rw [checkGeometry] at hg
     split at hg <;> try contradiction
     rename_i facts
     simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at widths facts
-    obtain ⟨⟨⟨⟨⟨size,width⟩,_⟩,fits⟩,_⟩,_⟩ := facts
-    refine ⟨committed,widths.1,width,?_,?_⟩
+    obtain ⟨⟨⟨⟨⟨size,width⟩,_⟩,fits⟩,_⟩,words⟩ := facts
+    refine ⟨widths.1,width,?_,?_,?_⟩
     · have lengths : l.geometry.cells = l.rom + l.ram := congrArg₂ Nat.add size.symm width.symm
       rw [Geometry.FitsWord,lengths]
       exact fits
+    · have romSize : l.rom = l.geometry.romSize := size
+      simp only [Array.all_eq_true,decide_eq_true_eq] at words
+      let rom : Joint.Rom l.geometry := fun i =>
+        ⟨data[i.val]'(by rw [romSize];exact i.isLt),by apply words⟩
+      refine ⟨rom,?_⟩
+      apply List.ext_getElem (by simp [romSize])
+      intro i _ _
+      rw [List.getElem_ofFn,Array.getElem_toList]
+      rfl
     unfold orderedRegistration at ok
     dsimp only at ok
-    rw [ordered_build_eq committed] at ok
+    rw [ordered_build_eq] at ok
     cases hb : (orderedStages l app (routingPlan l.slots l.rom l.ram) (concrete l data)).run
         (orderedBuilder l) with
     | error e =>
@@ -86,13 +93,12 @@ private theorem ordered_extract (ok : registerOrdered l app data = .ok r) :
       cases ok
       exact ⟨rfl,rfl⟩
 
-private theorem ordered_bridge {z : Memory.Env}
-    (ok : registerOrdered l app data = .ok r) (routed : Native.checkRouting l = true)
+private theorem ordered_rows {z : Memory.Env} {b : Builder}
+    (run : (orderedStages l app (routingPlan l.slots l.rom l.ram) (concrete l data)).run
+      (orderedBuilder l) = .ok ((),b))
     (one : z 0 = 1) :
-    (Satisfies z r → OrderedRelates z l app data) ∧
-    (OrderedReady z l app data → Solved z r → Satisfies z r) := by
-  obtain ⟨_,_,_,_,b,run,cells,defs⟩ := ordered_extract ok
-  rw [matrices_iff cells defs]
+    fresh z b ∧ (valid z b → OrderedRelates z l app data) ∧
+    (Native.checkRouting l = true → OrderedReady z l app data → AuxRowsHold z b → valid z b) := by
   have h : fresh z (orderedBuilder l) := by
     simp [fresh,emptyTail,valid,orderedBuilder,height,dot,rowsHold_nil]
   rw [orderedStages] at run
@@ -118,9 +124,10 @@ private theorem ordered_bridge {z : Memory.Env}
     rw [← mem₂,Array.toArray_toList]
   dsimp only [OrderedRelates,OrderedReady,orderedRows]
   rw [init,term]
-  constructor
+  obtain ⟨hb,output⟩ := orderedEnd_sound one h₆ r₇
+  refine ⟨hb,?_,?_⟩
   · intro sat
-    obtain ⟨v₆,state⟩ := orderedEnd_sound one h₆ r₇ sat
+    obtain ⟨v₆,state⟩ := output sat
     obtain ⟨v₅,final⟩ := s₆ v₆
     obtain ⟨v₄,rows⟩ := s₅.mp v₅
     obtain ⟨v₃,perm⟩ := s₄ v₄
@@ -131,17 +138,16 @@ private theorem ordered_bridge {z : Memory.Env}
     refine ⟨rows,(s₁.mp v₁).2,ops,fin,stamps,?_,first ▸ final ▸ state len₁ len₂⟩
     rw [← src,← dst,Array.length_toList,Array.length_toList]
     exact perm
-  · rintro ⟨rows,bits,ops,fin,stamps,⟨wire,wired,sel⟩,state⟩ aux
-    have db : AuxRowsHold z b := by simpa [Solved,AuxRowsHold,cells,defs] using aux
+  · rintro routed ⟨rows,bits,ops,fin,stamps,⟨wire,wired,sel⟩,state⟩ db
     have base : 9 ≤ Builder.next (orderedBuilder l) := by
       simp [orderedBuilder,orderedLimit,Layout.switchCol,Layout.auxCol,Layout.stateCol,Nat.add_assoc]
     have v : valid z (orderedBuilder l) := by simp [orderedBuilder,valid,height]
     have p₁ := steps_ram one _ r₁
-    have p₂ := steps_boundary (onlyDefs := true) one _ _ _ _ r₂
+    have p₂ := steps_boundary (onlyDefs := true) one _ _ _ r₂
     have p₃ := steps_ops one _ _ _ r₃
     have p₄ := steps_route one _ _ _ _ r₄
     have p₅ := steps_rows one _ r₅
-    have p₆ := steps_boundary (onlyDefs := true) one _ _ _ _ r₆
+    have p₆ := steps_boundary (onlyDefs := true) one _ _ _ r₆
     have p₇ := steps_orderedEnd one _ _ _ r₇
     have d₆ := Chain.prev p₇ db
     have d₄ := Chain.prev p₅ (Chain.prev p₆ d₆)
@@ -167,6 +173,37 @@ private theorem ordered_bridge {z : Memory.Env}
     rw [← first,← final] at state
     exact orderedEnd_complete one h₆ r₇ (n₅.trans (Chain.next p₆)) v₆ db state
 
+private def Emits (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) (rows : List Gate) : Prop :=
+  let route := routingPlan l.slots l.rom l.ram
+  ∃ b, (orderedBuild l app route (concrete l rom)).run (orderedBuilder l) = .ok ((),b) ∧
+    (Builder.gates b).out = rows
+
+private theorem register_iff (ok : registerOrdered l app data = .ok r) :
+    ∃ rows, Emits l app data rows ∧
+      ∀ z : Memory.Env, z 0 = 1 → (Satisfies z r ↔ RowsHold z rows) := by
+  obtain ⟨_,_,_,_,b,run,cells,defs⟩ := ordered_extract ok
+  refine ⟨_,⟨b,by rw [ordered_build_eq]; exact run,rfl⟩,fun env one => ?_⟩
+  exact (matrices_iff cells defs).trans (ordered_rows run one).1.2
+
+private theorem validated_iff {prior inputs assignment : Array ℕ} {bytes trace : ByteArray}
+    (ok : Native.validate l app data prior inputs bytes trace = some (r,assignment)) :
+    ∃ rows, Emits l app data rows ∧
+      ∀ z : Memory.Env, z 0 = 1 → (Satisfies z r ↔ RowsHold z rows) :=
+  register_iff ((Native.validate_iff ..).mp ok).2.2.1
+
+private theorem ordered_bridge {z : Memory.Env}
+    (ok : registerOrdered l app data = .ok r) (routed : Native.checkRouting l = true)
+    (one : z 0 = 1) :
+    (Satisfies z r → OrderedRelates z l app data) ∧
+    (OrderedReady z l app data → Solved z r → Satisfies z r) := by
+  obtain ⟨_,_,_,_,b,run,cells,defs⟩ := ordered_extract ok
+  rw [matrices_iff cells defs]
+  obtain ⟨_,sound,complete⟩ := ordered_rows run one
+  exact ⟨sound,fun ready aux => complete routed ready (by
+    simpa [Solved,AuxRowsHold,cells,defs] using aux)⟩
+
+#audit_axioms CreateHistory.JointCircuit.Lowering.register_iff private_in scripts.Create.JointOrderedBridge
+#audit_axioms CreateHistory.JointCircuit.Lowering.validated_iff private_in scripts.Create.JointOrderedBridge
 #audit_axioms CreateHistory.JointCircuit.Lowering.ordered_bridge private_in scripts.Create.JointOrderedBridge
 
 end CreateHistory.JointCircuit.Lowering

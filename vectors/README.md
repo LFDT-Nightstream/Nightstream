@@ -106,8 +106,8 @@ lake exe pgl-lane-golden
 ```
 
 ```bash
-lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2
-python3 -B ../vectors/starstream_check.py --emit
+lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
+python3 -B ../vectors/starstream_check.py
 ```
 
 ```bash
@@ -1510,34 +1510,15 @@ The [archive checker](starstream_check.py) pins the original byte counts
 and SHA-256 digests separately from the live DR-041 benchmark. It extracts the 75,392-byte kind-17
 joint proof from the ledger envelope.
 
-[`registration.json`](starstream/registration.json) supplies the registered
-public parameter words and initial and final state digests for each lane from
-the Rust verifier. For `--emit`, Python passes the decoded schedule fields
-from the pinned transaction to Lean. Lean derives the zero-argument `create`
-identity from the contract digest, hashes `amount` and `spend`, and checks the
-three method hashes, profiles, shape, counts and file prefix with
-[ExecJointLive.admits](../formal/tests/Exec/ExecJointLive.lean).
-This exercises the decoded fixture, leaving general CBOR decoding and the
-Rust mapping outside the proof. Lean reads the joint proof, checks that its canonical
-encoding reproduces every byte, reconstructs the three public statements and
-replays 41 fresh and 22 main rounds. It also exercises 13 changes to the proof
-or statements. [`golden.json`](starstream/golden.json) records the counts,
-statements, verifier key, witness dimension and opening session computed by
-Lean. Python recomputes the lane boundary hashes and checks the transcript
-against the Rust capture's SHA-256 over sorted, compact JSON.
-
-The original Rust adapter verified this export in a fresh ledger process. The `--emit` path below runs Lean's framing and transcript
-checks. Separately, the [local Lean verifier](../tools/joint/README.md#checking-submitted-files)
-checks the same kind-17 proof against the trusted public registration,
-including the fresh and main terminal equations and the W22 Akita opening.
-See the [registration and opening assumptions](../TRUST.md#submitted-proofs).
-The three-step Poseidon2 golden run still exercises folds beyond the first step.
-
-Run from the repository root after building Lean. Omit `--emit` to check only
-the committed files.
+[`registration.json`](starstream/registration.json) and
+[`golden.json`](starstream/golden.json) preserve the historical public
+parameters, endpoints and transcript. The archive checker verifies their
+consistency with the pinned SHA-256 and recomputes the state hashes.
+The current [submitted-file verifier](../tools/joint/README.md#checking-submitted-files)
+uses the [native DR-041 capture](#dr-041-ordered-create-proofs).
 
 ```sh
-python3 -B vectors/starstream_check.py --emit
+python3 -B vectors/starstream_check.py
 python3 vectors/manifest.py
 ```
 
@@ -1606,9 +1587,12 @@ create the [direct prover](../formal/scripts/Create/DirectProve.lean)
 packs the private columns into a 23-variable table, proves the two fresh
 batches (22 and 21 rounds) and main sum-check, and generates the
 [W23 Akita opening](../formal/scripts/Create/W23Prove.lean).
-The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays
-the transcript up to the opening request. The submitted-proof theorem
-for the historical W22 profile does not cover W23.
+The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays the
+transcript, checks the fresh and main terminal equations, and verifies the
+[W23 opening](../formal/scripts/Create/W23.lean) through the end of the file.
+[DirectCheck.submitted](../formal/scripts/Create/DirectProof.lean#L818)
+relates the accepted bytes to the registered checker and its replay under
+[the registration hypotheses](../TRUST.md#submitted-proofs).
 
 For three creates Lean replays the same capture three times, carrying
 each lane's ordered root forward and resetting memory on every call.

@@ -31,7 +31,6 @@ abbrev Method := Fin 8 → UInt32
 
 structure LiveSchedule where
   profiles : List (UInt32 × UInt8)
-  automatic : Option ((Fin 11 → UInt8) × UInt16 × UInt8)
   counts : List ℕ
   methods : List Method
 
@@ -39,7 +38,6 @@ def LiveSchedule.header (s : LiveSchedule) : List UInt8 :=
   [80, 71, 76, kind s.counts.get, 1]
 
 def admits (registered supplied : LiveSchedule) (file : List UInt8) : Bool :=
-  decide (supplied.automatic = registered.automatic) &&
   decide (supplied.profiles = registered.profiles) &&
   decide (supplied.counts = registered.counts) &&
   decide (supplied.methods = registered.methods) &&

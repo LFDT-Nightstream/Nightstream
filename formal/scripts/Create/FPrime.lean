@@ -45,13 +45,13 @@ structure Assembly where
   cells : Matrices
   spans : Array Nat
 
-def assembleBlock (c : CircuitData) (b : Block) : IO Assembly := do
-  unless b.cells.size == 4 && c.rows + b.rows ≤ 2^25 && b.spans.size == b.values.size do
+def assembleMatrices (c : CircuitData) (bodyCells : Matrices) (bodySpans : Array Nat) (rows : Nat) : IO Assembly := do
+  unless bodyCells.size == 4 && c.rows + rows ≤ 2^25 do
     throw (IO.userError "invalid application dimensions")
-  let spans := (#[0] ++ Array.replicate (c.firstColumn - 1) 41) ++ b.spans
+  let spans := (#[0] ++ Array.replicate (c.firstColumn - 1) 41) ++ bodySpans
   unless spans.foldl (· + ·) 0 ≤ 2^25 do throw (IO.userError "application exceeds the lane cube")
   let mut matrices := #[]
-  for head in c.cells, body in b.cells do
+  for head in c.cells, body in bodyCells do
     let mut cells := head
     for cell in body do
       let col := if cell.col == 0 then 0 else if cell.col ≤ 8 then
@@ -60,6 +60,10 @@ def assembleBlock (c : CircuitData) (b : Block) : IO Assembly := do
       cells := cells.push ⟨c.rows + cell.row, col, cell.value⟩
     matrices := matrices.push cells
   return ⟨matrices, spans⟩
+
+def assembleBlock (c : CircuitData) (b : Block) : IO Assembly := do
+  unless b.spans.size == b.values.size do throw (IO.userError "invalid application dimensions")
+  assembleMatrices c b.cells b.spans b.rows
 
 @[noinline] def columns (c : CircuitData) (s : Step) (pp next input output : State) :
     Array (Fin Q) :=

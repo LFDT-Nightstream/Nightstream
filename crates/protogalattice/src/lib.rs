@@ -113,7 +113,7 @@ pub use folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneGenerators, 
 pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed};
 pub use lifecycle::{IvcReject, LaneFinalProof, LaneIvcKey, verify_lane_ivc};
 #[cfg(all(feature = "compress", feature = "prover"))]
-pub use lifecycle::{compress_finished_runs, compress_lane_ivc};
+pub use lifecycle::compress_lane_ivc;
 pub use circuit::memory::joint::{JointMemoryError, JointMemoryShape, MemoryPort};
 #[cfg(feature = "prover")]
 pub use circuit::memory::joint::{MemoryOperation, MemoryWitness};

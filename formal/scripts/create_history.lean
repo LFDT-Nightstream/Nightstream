@@ -136,8 +136,8 @@ private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings :
 private def laneBlock (c : Capture) (rows : Rows) (start : Root) :
     IO (Nat × (State → State → IO Block)) := do
   let app ← JointCircuit.application c rows
-  let plan := JointCircuit.captureFragment .committedBoundary c app
-  let inputs ← JointCircuit.captureInputs plan.1 c app #[]
+  let plan := JointCircuit.captureFragment c app
+  let inputs ← JointCircuit.captureInputs plan.1 c app
   let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
   return (circuit.spans.size, fun prior next => do
     let before := (words prior).toArray

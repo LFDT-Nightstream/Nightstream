@@ -1,7 +1,7 @@
 import Batteries.Tactic.OpenPrivate
 import scripts.Create.AkitaStageTwo
 import scripts.Create.AkitaTerminalRelation
-import ProtogaLattice.Implementation.Compression.Files.Direct
+import scripts.Create.W23
 
 namespace CreateHistory.Akita
 
@@ -13,22 +13,7 @@ open private stageOneFor productRange from scripts.Create.AkitaRange
 open private foldProjectedFor from scripts.Create.AkitaTerminalResponse
 open private tailFor reducedOpening from scripts.Create.AkitaTerminalRelation
 
--- key30_fresh.aks, single Lagrange claim with 23 variables, Akita d50f700.
-private def profile : CompressedProfile.Profile :=
-  ⟨23,⟨4096,64,64,8⟩,16,4,⟨2048,1,256,16642998148⟩,⟨128,1,2816,7⟩⟩
-
-def valid23 (bytes : List UInt8) := (CompressedProfile.read profile bytes).isSome
-
-private def descriptor : List UInt8 :=
-  let words := fun (xs : List Nat) => xs.flatMap (wordBytes 8)
-  let hash := AkitaCommitmentDigest.sha3_256
-  let seed := [1] ++ wordBytes 8 0xDEADBEEFCAFEBABE ++ List.replicate 24 0
-  let digests := [0xa11b611f4c7aca033467f94d898a64ec3813c90c971558a13187d8f0533577f5,
-    0xbe418aefebb1fcaecfa2304d604a1381c4234bba60f18788c707ef3119c4b24f,
-    0xaaab0ec82d155031d030bc3917c1cb1d677580244207d0e68ddf67dc7f25647b]
-  words [6] ++ (wordBytes 32 Params.v1Modulus).reverse ++ words [1,2,3,64,0,1,4] ++
-    hash seed ++ words [0] ++ digests.flatMap (fun n => (wordBytes 32 n).reverse) ++
-    words [1,1,23,1,1,0] ++ hash (words [1,23,1])
+open private W23.descriptor from scripts.Create.W23
 
 private def first : Layout := ⟨⟨2048,256,1,64,128,1,8,3⟩,128,16,4,9,128⟩
 private def second : Layout := ⟨⟨1024,256,1,31,128,1,2,4⟩,128,3,1,3,128⟩
@@ -86,7 +71,7 @@ private def prove23 (cm : Committed) (point : Table) (value : E) : Write ByteArr
 private def open23 (cm : Committed) (session : List UInt8) (point : Table) (value : E) :
     IO (List UInt8) := do
   unless session.length == 64 && point.size == 23 do throw (IO.userError "invalid W23 request")
-  let header := AkitaRootSponge.preamble session descriptor ++ AkitaCommitmentDigest.digest cm.bytes
+  let header := AkitaRootSponge.preamble session W23.descriptor ++ AkitaCommitmentDigest.digest cm.bytes
   let (_,start) ← (absorb ⟨header.toArray⟩).run ⟨⟨Array.replicate 25 0,0⟩,runs23,{}⟩
   let (proof,_) ← (prove23 cm point value).run start
   return proof.toList
@@ -102,7 +87,7 @@ def commitW23 (values : Array UInt64) :
   let matrix := packedMatrix s.d s.cols
   let tasks := arrayOf s.blocks fun b => Task.spawn fun _ => innerBlock source matrix b
   let cm := makeCommitted 0 source s (tasks.map (·.get))
-  let bytes := CompressedProfile.encode profile fun i =>
+  let bytes := CompressedProfile.encode DirectFile.w23 fun i =>
     Fin.ofNat Params.v1Modulus cm.last.image[i.val]!.toNat
   return (bytes,open23 {cm with bytes})
 

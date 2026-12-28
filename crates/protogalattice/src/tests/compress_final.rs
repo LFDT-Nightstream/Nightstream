@@ -34,7 +34,7 @@ use crate::compress::key::{SEED, V1_BLOCKS};
 use crate::compress::layout::CAPACITY;
 use crate::compress::{CompressError, ProverKey, VerificationKey};
 use crate::folding::{LaneAccumulator, LaneFresh, LaneSetup};
-use crate::lifecycle::{CompressedFinalProof, CompressedReject, IvcReject, LaneIvc, LaneIvcKey, RunPart, RunStatement, compress_finished_runs, compress_lane_ivc, verify_lane_ivc_compressed};
+use crate::lifecycle::{CompressedFinalProof, CompressedReject, IvcReject, LaneIvc, LaneIvcKey, RunPart, RunStatement, compress_lane_ivc, verify_lane_ivc_compressed};
 use crate::support::wire::FormatError;
 
 /// One run's statement and its part of a compressed final proof.
@@ -416,6 +416,7 @@ fn compression_refuses_a_run_of_no_steps_another_key_and_runs_of_another_kappa()
         ivc.step(&[]).expect("an honest step");
         ivc
     };
+    assert!(compress_lane_ivc(small_key(), &[]).is_err());
     assert_eq!(compress_lane_ivc(small_key(), &[(&key, &start())]), Err(CompressError::Statement("a run of no steps has no final proof")));
     let other = LaneIvcKey::new(assembly.clone(), [2; 32]);
     let run = stepped();
@@ -552,8 +553,6 @@ fn factored_fresh_wire_binds_the_statement_and_coefficient_messages() {
     let proof = compress_lane_ivc(&prover, &[(&key, &ivc)]).unwrap();
     let bytes = proof.to_bytes();
     let zn = ivc.state().to_vec();
-    let consumed = compress_finished_runs(&prover, vec![(&key, ivc)]).unwrap();
-    assert_eq!(consumed.to_bytes(), bytes, "compress_finished_runs matches compress_lane_ivc on one-step CompactV2");
     let statements = [RunStatement { key: &key, steps: 1, z0: &z0, zn: &zn }];
     let verify = |statements: &[RunStatement<'_>], bytes: &[u8]| verify_lane_ivc_compressed(prover.verification_key(), statements, bytes);
     assert_eq!(&bytes[..5], b"PGL\x11\x02");
@@ -598,66 +597,6 @@ fn compact_ivc_compression_checks_public_statement() {
 
 fn inverse_inputs(a: u64) -> Vec<Secret<Fq>> {
     vec![Secret::new(Fq::reduce(a)), Secret::new(Fq::reduce(a).inv())]
-}
-
-#[test]
-fn compress_finished_runs_rejects_empty_and_zero_step_runs() {
-    let key = small_key();
-    assert!(compress_finished_runs(key, Vec::new()).is_err());
-    let (assembly, setup) = tiny(counter::circuit());
-    let cpu = Cpu::default();
-    let z0 = vec![Fq::ZERO; 4];
-    let ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).unwrap();
-    let ivc_key = LaneIvcKey::new(assembly.clone(), [1; 32]);
-    assert!(compress_finished_runs(key, vec![(&ivc_key, ivc)]).is_err());
-}
-
-/// Three runs of 1, 2, and 3 steps prove identically under `compress_lane_ivc` and
-/// `compress_finished_runs`.
-#[test]
-#[ignore = "proves and compresses mixed 1/2/3-step runs at v1's 2^19: run in release"]
-fn compress_finished_runs_matches_compress_lane_ivc_on_mixed_steps() {
-    let apps = [chain::circuit(), inverse::circuit(), counter::circuit()];
-    let setups: Vec<_> = apps
-        .into_iter()
-        .map(|app| {
-            let assembly = super::on_fields(lane_v1().clone(), app).unwrap();
-            let key = LaneIvcKey::new(assembly.clone(), SEED);
-            let setup = key.prover_setup();
-            (assembly, key, setup)
-        })
-        .collect();
-    let cpu = Cpu::default();
-    let z0 = vec![Fq::ZERO; 4];
-    let step_inputs = [vec![vec![]], vec![inverse_inputs(5), inverse_inputs(7)], vec![vec![]; 3]];
-    let mut runs = Vec::with_capacity(setups.len());
-    for ((assembly, _, setup), inputs) in setups.iter().zip(&step_inputs) {
-        let mut ivc = LaneIvc::start(assembly, setup, &cpu, &z0).unwrap();
-        for inp in inputs {
-            ivc.step(inp).unwrap();
-        }
-        runs.push(ivc);
-    }
-    let zns: Vec<Vec<Fq>> = runs.iter().map(|r| r.state().to_vec()).collect();
-    let steps: Vec<u32> = runs.iter().map(LaneIvc::steps).collect();
-    let prover = ProverKey::new(&SEED, V1_BLOCKS).unwrap();
-    let borrowed = {
-        let pairs: Vec<_> = setups.iter().zip(&runs).map(|((_, key, _), run)| (key, run)).collect();
-        compress_lane_ivc(&prover, &pairs).unwrap()
-    };
-    let consumed = {
-        let pairs: Vec<_> = setups.iter().zip(runs).map(|((_, key, _), run)| (key, run)).collect();
-        compress_finished_runs(&prover, pairs).unwrap()
-    };
-    let bytes = consumed.to_bytes();
-    assert_eq!(bytes, borrowed.to_bytes(), "compress_finished_runs matches compress_lane_ivc on mixed 1/2/3-step runs");
-    let statements: Vec<_> = setups
-        .iter()
-        .zip(&steps)
-        .zip(&zns)
-        .map(|(((_, key, _), &steps), zn)| RunStatement { key, steps, z0: &z0, zn })
-        .collect();
-    verify_lane_ivc_compressed(prover.verification_key(), &statements, &bytes).unwrap();
 }
 
 /// Three runs of three applications at v1, one compressed final proof: the reference application
@@ -846,7 +785,7 @@ fn lane_checkpoint_compresses_before_the_final_fold() {
     drop(run);
     let resumed = LaneIvc::resume(&assembly, &setup, &cpu, &bytes).unwrap();
     let prover = ProverKey::new(&SEED, V1_BLOCKS).unwrap();
-    let proof = compress_finished_runs(&prover, vec![(&key, resumed)]).unwrap();
+    let proof = compress_lane_ivc(&prover, &[(&key, &resumed)]).unwrap();
     let statement = RunStatement { key: &key, steps: 2, z0: &z0, zn: &zn };
     verify_lane_ivc_compressed(prover.verification_key(), &[statement], &proof.to_bytes()).unwrap();
 }

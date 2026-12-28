@@ -8,7 +8,8 @@ use crate::TransactionReject;
 use create::{RecordedCreate, capture, vector};
 use protogalattice::compress::VerificationKey;
 use protogalattice::{
-    LaneAccumulator, RunStatement, joint, verify_lane, verify_lane_ivc_compressed,
+    Cpu, LaneAccumulator, LaneAssembly, LaneIvc, RunStatement, Secret, joint, verify_lane,
+    verify_lane_ivc_compressed,
 };
 use serde_json::{Value, from_slice, json};
 use sha2::{Digest, Sha256};
@@ -55,7 +56,7 @@ fn check_folds(
     assert_eq!(active.order().len(), histories.len());
     assert_eq!(proof.runs.len(), 3 * histories.len());
     let [first, second] = prefixes;
-    let prefixes = [(1, first), (2, second)].map(|(len, checkpoint)| {
+    for (len, checkpoint) in [(1, first), (2, second)] {
         let resumed = prover.resume(&checkpoint).unwrap();
         drop(checkpoint);
         assert_eq!(resumed.order(), active.order());
@@ -64,10 +65,30 @@ fn check_folds(
         for (prefix, frames) in restored.iter().zip(histories) {
             assert_eq!(prefix, &frames[..len]);
         }
-        let proofs = resumed.finish().unwrap();
-        assert_eq!(proofs.len(), histories.len());
-        proofs
+        let compressed = resumed.compress().unwrap();
+        if len == 1 {
+            check_bytes("direct.bin", &compressed.compressed);
+        }
+        let starts = tx
+            .lanes()
+            .map(|(_, run)| joint::Start {
+                ram: run.start.ram.clone(),
+                initial: run.start.initial.clone(),
+            })
+            .collect::<Vec<_>>();
+        verifier
+            .verify(active.order(), &vec![&starts[..]; len], &compressed)
+            .unwrap();
+    }
+    let blocks = [&tx.templates[0], &tx.templates[2]].map(|template| {
+        let circuit = super::JointBlock::new(template).unwrap().circuit;
+        (circuit.step().clone(), circuit.spans().to_vec())
     });
+    let package =
+        super::packages::fprime(&std::path::Path::new(create::VECTORS).join("lane_package"))
+            .unwrap();
+    let assemblies = LaneAssembly::batch(package, blocks.into()).unwrap();
+    let cpu = Cpu::default();
     let mut pp = Vec::new();
     let mut aux = Vec::new();
     let mut history = Vec::new();
@@ -99,11 +120,38 @@ fn check_folds(
             "ops": ops,
         }));
 
+        let trace = session.prover.layouts[program].translate(run).unwrap();
+        let [step] = trace.steps.as_slice() else {
+            panic!("expected one step")
+        };
+        let mut inputs = shape
+            .public_witness(
+                &trace.start.ram,
+                &trace.start.initial,
+                &step.inputs,
+                &step.operations,
+            )
+            .unwrap()
+            .private_inputs;
+        let prior = inputs.len();
+        inputs.extend(ZERO.map(Secret::new));
+        inputs.extend(frames[0][0].map(Secret::new));
+        inputs.extend((0..6).map(|_| Secret::new(Fq::ZERO)));
+        let setup = key.prover_setup();
+        let mut lane = LaneIvc::start(&assemblies[program], &setup, &cpu, &ZERO).unwrap();
         let mut fold_messages = Vec::new();
         let mut acc = LaneAccumulator::initial(key.lane_key());
         let mut state = key.state_hash(0, &ZERO, &ZERO, &acc);
         folds.push([1, 2].map(|len| {
-            let proof = &prefixes[len - 1][index];
+            lane.step(&inputs).unwrap();
+            assert_eq!(lane.state(), frames[len - 1][2]);
+            let checkpoint = lane.checkpoint().unwrap();
+            let restored =
+                LaneIvc::resume(&assemblies[program], &setup, &cpu, &checkpoint).unwrap();
+            let proof = restored.finish().unwrap().unwrap();
+            for (word, value) in inputs[prior..].iter_mut().zip(frames[len - 1][2]) {
+                *word = Secret::new(value);
+            }
             assert!(
                 proof.running() == &acc,
                 "{} prefix {len} accumulator",
@@ -144,7 +192,6 @@ fn check_folds(
         fresh.push(words(&key.state_hash(STEPS, &ZERO, &end, &acc)));
         endpoints.push((key, end, acc, state, fold_messages));
     }
-    drop(prefixes);
     let mut parts = proof.joint.strip_prefix(b"PGL\x0f\x01").unwrap();
     let mut statements = Vec::new();
     let mut messages = Vec::new();

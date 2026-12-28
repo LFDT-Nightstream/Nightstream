@@ -2,7 +2,7 @@ import scripts.Create.JointReady
 
 namespace CreateHistory.JointCircuit.Lowering
 
-open private Solved limit from scripts.Create.JointReady
+open private Solved from scripts.Create.JointReady
 open ProtogaLattice.Exec Circuit Memory
 open private dot equation from scripts.Create.JointLoweringProof
 
@@ -71,9 +71,6 @@ private def triangularFrom (bound : ℕ) (r : Registration) : Bool :=
   | [a,b,c,s] => triangularRows bound r a b c s
   | _ => false
 
-private def triangular (l : Layout) (r : Registration) : Bool :=
-  triangularFrom (limit l) r
-
 private noncomputable def assign (bound : ℕ) (r : Registration) (a b s : Array Cell)
     (seed : Memory.Env) (j : ℕ) : F :=
   if j < bound then seed j else
@@ -112,11 +109,6 @@ private theorem solve_aux_from {start : ℕ} {r : Registration} (seed : Memory.E
     rfl
   · contradiction
 
-private theorem solve_aux {l : Layout} {r : Registration} (seed : Memory.Env)
-    (checked : triangular l r = true) :
-    ∃ z : Memory.Env, (∀ j < limit l, z j = seed j) ∧ Solved z r :=
-  solve_aux_from (start := limit l) seed checked
-
-#audit_axioms CreateHistory.JointCircuit.Lowering.solve_aux private_in scripts.Create.JointSolve
+#audit_axioms CreateHistory.JointCircuit.Lowering.solve_aux_from private_in scripts.Create.JointSolve
 
 end CreateHistory.JointCircuit.Lowering

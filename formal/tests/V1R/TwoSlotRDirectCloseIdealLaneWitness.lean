@@ -23,10 +23,13 @@ and then plays the honest prover of a permutation with those values.
   `n + 1` steps is computed within `(n + 2) · 96,295,591,973 + 2^27 · 64,570,081` calls.**
 * `rWitnessClaimOf`, `RunClaimed`: the ideal claim of the prover's output, and that a claim is
   of the run.
+* `rAccSetupIdeal_honest_family`: **a family of provers indexed by the data, each accepted
+  on every permutation with its data.** The honest prover of `τ` is accepted on every `σ` with
+  the data of `τ` (`rAccSetupIdeal_honest_prover_on`, `Restorer.exists_family_of_each`).
+* `rAccSetupIdeal_honest_computed`: the family with the data's count of calls, for a run of at
+  most `2^27` steps.
 * `rAccSetupIdeal_honest_one`: **one prover, accepted with probability 1 over the uniform
-  permutation.** The honest prover of `τ` is accepted on every `σ` with the data of `τ`
-  (`rAccSetupIdeal_honest_prover_on`), and `Restorer.exists_prover_of_each` makes one prover
-  of them.
+  permutation** (`Restorer.exists_prover_of_computes`).
 * `RDirectCloseIdealLaneWitnessFor`, `rDirectCloseIdealLaneWitness_of`: that prover is within
   the hypotheses of the knowledge bound, and the extractor succeeds on its lift with
   probability above `1 − 2^−53`.
@@ -230,22 +233,24 @@ local notation "𝐑" => rScheme children hK params seed circuits B T 𝐈 𝐋 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 1600000 in
-/-- **One honest prover of the ideal lane's game past the first refresh, over a uniform
-permutation, at the ideal side gadgets.** At any number of children whose honest bound fits
-its digits, on the span layouts after the ideal refresh circuit's `rows` rows and `fin`
-columns, when that circuit holds the rest block, for every block that fits the light circuit
-with its spans, every run on the schedule of `n + 1 < q` steps, every shape that hosts the
-run's accumulators and every bound that is at least each kind's number of refresh folds: one
-prover of `(rAccSetupIdeal …).game` asks at most
-`(n + 2) · 96,295,591,973 + 2^27 · 64,570,081` queries, has at most 72 restorations, and over a
-uniform permutation `σ` and the coins, with probability 1, the game accepts it on a transcript
-whose paths hash on `σ`, with valid certificates on `σ` (`IdealLaneCertified`), for an ideal
-claim of the run (`RunClaimed`) whose certificates are the honest prover's `rDirectExportsAt`
-on `σ`.
+/-- **The honest provers of the ideal lane's game past the first refresh as a family indexed
+by what they read of the permutation, at the ideal side gadgets.** At any number of children
+whose honest bound fits its digits, on the span layouts after the ideal refresh circuit's
+`rows` rows and `fin` columns, when that circuit holds the rest block, for every block that
+fits the light circuit with its spans, every run on the schedule of `n + 1 < q` steps, every
+shape that hosts the run's accumulators and every bound that is at least each kind's number of
+refresh folds: a family of provers of `(rAccSetupIdeal …).game` indexed by the values of
+`rHonestData`, each with no query and at most 72 restorations, such that on every permutation
+`σ`, queried forwards and backwards, with probability 1 the game accepts the prover of
+`rHonestData σ` on a transcript whose paths hash on `σ`, with valid certificates on `σ`
+(`IdealLaneCertified`), for an ideal claim of the run (`RunClaimed`) whose certificates are
+the honest prover's `rDirectExportsAt` on `σ`.
 
-The prover is the same tree for every permutation. It computes `rHonestData` by forward
-queries and then plays the honest prover of a permutation with that data. -/
-theorem rAccSetupIdeal_honest_one
+The prover of a value is the honest prover of some permutation with that value. It is
+accepted on `σ` because the honest paths on that permutation are in the value, so they open on
+`σ` (`AccOpensOn`), and the certificates are in the value, so they are those that verify on
+`σ`. -/
+theorem rAccSetupIdeal_honest_family
     (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
       (rTags children params seed circuits B T) (𝐈 .refresh)).length = rows)
@@ -257,39 +262,29 @@ theorem rAccSetupIdeal_honest_one
     (short : (ω :: ωs).length < Q) (s : AccShape) (hosted : 1 ≤ s.hosted)
     (early : s.hosted = 1 → (ω :: ωs).length ≤ 4290) (bound : CircuitKind → ℕ)
     (hbound : ∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind) :
-    ∃ X : Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+    ∃ P : _ → Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
         (rAccSetupIdeal children hK params seed circuits B T 𝐈 𝐋 words params s).game
         (((𝐑).DirectCloseClaim (rSpot params) × (∀ kind, List ((𝐑).Cert kind))) ×
           Option ((𝐑).CoinTranscript (rSpot params) (Fq2 Q 2))),
-      X.Asks ((ωs.length + 2) * 96295591973 + 2 ^ 27 * 64570081) ∧ X.AtMost 72 ∧
-        share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ) (X.erase [])
-          (fun σ _ y => ((𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
+      (∀ x, (P x).Asks 0 ∧ (P x).AtMost 72) ∧ ∀ σ : Perm (RoK.Block (ZMod Q) 12 4),
+        prob (PermQuery.answer σ)
+          ((P (rHonestData children hK params seed circuits B T 𝐋 words σ lat z0 ω ωs)).erase [])
+          (fun _ y => ((𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
               (rWitnessClaimOf children hK params seed circuits B T 𝐋 words ∘ Prod.fst) σ y ∧
             RunClaimed children hK params seed circuits B T 𝐋 words z0 (ω :: ωs)
               (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1)) ∧
             (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1).2 =
               rDirectExportsAt children hK params seed circuits B T 𝐋 words σ lat z0
                 (ω :: ωs)) = 1 := by
-  suffices each : ∀ τ : Perm (RoK.Block (ZMod Q) 12 4),
-      ∃ X : Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
-          (rAccSetupIdeal children hK params seed circuits B T 𝐈 𝐋 words params s).game
-          (((𝐑).DirectCloseClaim (rSpot params) × (∀ kind, List ((𝐑).Cert kind))) ×
-            Option ((𝐑).CoinTranscript (rSpot params) (Fq2 Q 2))),
-        X.Asks 0 ∧ X.AtMost 72 ∧ ∀ σ : Perm (RoK.Block (ZMod Q) 12 4),
-          rHonestData children hK params seed circuits B T 𝐋 words σ lat z0 ω ωs =
-            rHonestData children hK params seed circuits B T 𝐋 words τ lat z0 ω ωs →
-          prob (PermQuery.answer σ) (X.erase [])
-            (fun _ y => ((𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
-                (rWitnessClaimOf children hK params seed circuits B T 𝐋 words ∘ Prod.fst) σ y ∧
-              RunClaimed children hK params seed circuits B T 𝐋 words z0 (ω :: ωs)
-                (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1)) ∧
-              (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1).2 =
-                rDirectExportsAt children hK params seed circuits B T 𝐋 words σ lat z0
-                  (ω :: ωs)) = 1 by
-    obtain ⟨X, asks, atMost, wins⟩ := Restorer.exists_prover_of_each
-      (rComputes_honestData children hK params seed circuits B T 𝐋 words lat z0 ω ωs) _ each
-    exact ⟨X, asks.mono (le_of_eq (Nat.add_zero _)), atMost, wins⟩
-  intro τ
+  refine Restorer.exists_family_of_each
+    (fun O => rHonestData children hK params seed circuits B T 𝐋 words O lat z0 ω ωs)
+    (fun σ y => ((𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
+        (rWitnessClaimOf children hK params seed circuits B T 𝐋 words ∘ Prod.fst) σ y ∧
+      RunClaimed children hK params seed circuits B T 𝐋 words z0 (ω :: ωs)
+        (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1)) ∧
+      (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1).2 =
+        rDirectExportsAt children hK params seed circuits B T 𝐋 words σ lat z0 (ω :: ωs))
+    fun τ => ?_
   obtain ⟨p, held, accepts, fitsClaim, within, -, opens, light, refresh⟩ :=
     rDirectIdeal_honest_claim children hK params seed circuits B T words fitsK hrows hend rest
       spans fits lat z0 ω ωs valid short s hosted early bound hbound τ
@@ -376,6 +371,94 @@ theorem rAccSetupIdeal_honest_one
   exact ⟨⟨certified, congrArg (·.steps) named, congrArg (·.z0) named, congrArg (·.zn) named, p',
     (congrArg (·.proof) named).trans samep, fun long => present _ (light long),
     fun long => present _ (refresh long)⟩, exportsEq.symm⟩
+
+
+set_option maxRecDepth 100000 in
+/-- **One honest prover of the ideal lane's game past the first refresh, over a uniform
+permutation, at the ideal side gadgets.** Under the hypotheses of
+`rAccSetupIdeal_honest_family`, for a run of `n + 1` steps: one prover of
+`(rAccSetupIdeal …).game` asks at most `(n + 2) · 96,295,591,973 + 2^27 · 64,570,081` queries,
+has at most 72 restorations, and over a uniform permutation `σ` and the coins, with
+probability 1, the game accepts it on a transcript whose paths hash on `σ`, with valid
+certificates on `σ` (`IdealLaneCertified`), for an ideal claim of the run (`RunClaimed`) whose
+certificates are the honest prover's `rDirectExportsAt` on `σ`.
+
+The prover is the same tree for every permutation. It computes `rHonestData` by forward
+queries (`rComputes_honestData`) and then plays the family's prover of that value. -/
+theorem rAccSetupIdeal_honest_one
+    (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
+    (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T) (𝐈 .refresh)).length = rows)
+    (hend : rEnd (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T) (𝐈 .refresh) = fin)
+    (rest : RRestFits rows fin) (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
+    (lat : ∀ kind, (𝐒).Layout kind) (z0 : (𝐒).shape.State) (ω : (𝐒).shape.Witness)
+    (ωs : List (𝐒).shape.Witness) (valid : (𝐑).ScheduledRun base z0 (ω :: ωs))
+    (short : (ω :: ωs).length < Q) (s : AccShape) (hosted : 1 ≤ s.hosted)
+    (early : s.hosted = 1 → (ω :: ωs).length ≤ 4290) (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind) :
+    ∃ X : Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+        (rAccSetupIdeal children hK params seed circuits B T 𝐈 𝐋 words params s).game
+        (((𝐑).DirectCloseClaim (rSpot params) × (∀ kind, List ((𝐑).Cert kind))) ×
+          Option ((𝐑).CoinTranscript (rSpot params) (Fq2 Q 2))),
+      X.Asks ((ωs.length + 2) * 96295591973 + 2 ^ 27 * 64570081) ∧ X.AtMost 72 ∧
+        share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ) (X.erase [])
+          (fun σ _ y => ((𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
+              (rWitnessClaimOf children hK params seed circuits B T 𝐋 words ∘ Prod.fst) σ y ∧
+            RunClaimed children hK params seed circuits B T 𝐋 words z0 (ω :: ωs)
+              (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1)) ∧
+            (rWitnessClaimOf children hK params seed circuits B T 𝐋 words y.1).2 =
+              rDirectExportsAt children hK params seed circuits B T 𝐋 words σ lat z0
+                (ω :: ωs)) = 1 := by
+  obtain ⟨P, bounds, wins⟩ := rAccSetupIdeal_honest_family children hK params seed circuits B T
+    words spans fitsK hrows hend rest fits lat z0 ω ωs valid short s hosted early bound hbound
+  obtain ⟨X, asks, atMost, sure⟩ := Restorer.exists_prover_of_computes
+    (rComputes_honestData children hK params seed circuits B T 𝐋 words lat z0 ω ωs) P
+    (fun x => (bounds x).1) (fun x => (bounds x).2) _ wins
+  exact ⟨X, asks.mono (le_of_eq (Nat.add_zero _)), atMost, sure⟩
+
+set_option maxRecDepth 100000 in
+/-- **A value that counted calls compute and a family of accepted provers indexed by it, for
+the ideal lane's game past the first refresh**, under the hypotheses of
+`rAccSetupIdeal_honest_family` for a run of at most `2^27` steps. There are a value `d` of the
+permutation that is computed within `m` calls, `m + 2 · 73 ≤ 2^64`, and a family of provers
+indexed by the value, each with no query and at most 72 restorations, such that on every
+permutation `σ` the ideal final verifier accepts the prover of `d σ` with valid certificates
+with probability 1. The value is `rHonestData` and
+`m = (n + 2) · 96,295,591,973 + 2^27 · 64,570,081` for a run of `n + 1` steps. -/
+theorem rAccSetupIdeal_honest_computed
+    (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
+    (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T) (𝐈 .refresh)).length = rows)
+    (hend : rEnd (rFolds children hK params seed circuits B .refresh)
+      (rTags children params seed circuits B T) (𝐈 .refresh) = fin)
+    (rest : RRestFits rows fin) (fits : RStepFits (4 + 4 + 120270) 126071 B spans)
+    (lat : ∀ kind, (𝐒).Layout kind) (z0 : (𝐒).shape.State) (ω : (𝐒).shape.Witness)
+    (ωs : List (𝐒).shape.Witness) (valid : (𝐑).ScheduledRun base z0 (ω :: ωs))
+    (short : (ω :: ωs).length ≤ 2 ^ 27) (s : AccShape) (hosted : 1 ≤ s.hosted)
+    (early : s.hosted = 1 → (ω :: ωs).length ≤ 4290) (bound : CircuitKind → ℕ)
+    (hbound : ∀ kind, refreshCount 64 kind ((ω :: ωs).length - 1) ≤ bound kind) :
+    ∃ (δ : Type) (d : (RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4) → δ) (m : ℕ)
+      (α : Type) (claimOf : α → (𝐑).DirectCloseIdealClaim (rSpot params))
+      (P : δ → Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+        (rAccSetupIdeal children hK params seed circuits B T 𝐈 𝐋 words params s).game α),
+      Computes m d ∧ m + 2 * 73 ≤ 2 ^ 64 ∧ (∀ x, (P x).Asks 0 ∧ (P x).AtMost 72) ∧
+        ∀ σ : Perm (RoK.Block (ZMod Q) 12 4),
+          prob (PermQuery.answer σ) ((P (d σ)).erase [])
+            (fun _ y => (𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
+              (claimOf ∘ Prod.fst) σ y) = 1 := by
+  have below : (ω :: ωs).length < Q := by
+    have : (2 : ℕ) ^ 27 < Q := by norm_num [Params.v1Modulus]
+    omega
+  obtain ⟨P, bounds, wins⟩ := rAccSetupIdeal_honest_family children hK params seed circuits B T
+    words spans fitsK hrows hend rest fits lat z0 ω ωs valid below s hosted early bound hbound
+  refine ⟨_, _, _, _, rWitnessClaimOf children hK params seed circuits B T 𝐋 words, P,
+    rComputes_honestData children hK params seed circuits B T 𝐋 words lat z0 ω ωs, ?_, bounds,
+    fun σ => le_antisymm (Interaction.prob_le_one _ _ _) ?_⟩
+  · rw [List.length_cons] at short
+    omega
+  · rw [← wins σ]
+    exact Interaction.prob_mono _ _ fun _ _ both => both.1.1
 
 end Honest
 
@@ -611,7 +694,9 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rComputes_runAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rComputes_openTable
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rComputes_honestData
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rAccSetupIdeal_honest_family
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rAccSetupIdeal_honest_one
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rAccSetupIdeal_honest_computed
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.rDirectCloseIdealLaneWitness_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.v1RDirectCloseIdealLaneWitnessAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLaneWitness.v1RDirectCloseIdealLaneWitness

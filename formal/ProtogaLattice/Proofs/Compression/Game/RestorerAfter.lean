@@ -18,6 +18,8 @@ result is one prover, and on each oracle it has the experiment of that oracle's 
   event that reads no query, the one prover wins it with probability 1 over the oracle.
 * `exists_prover_of_computes`: **one prover of a game over a sampled permutation**, from a
   value that is computed within `m` calls and a family of provers indexed by it.
+* `exists_family_of_each`: a family of provers indexed by a value of the permutation, from a
+  prover for each permutation that wins on every permutation with the same value.
 * `exists_prover_of_each`: **one prover from a prover for each permutation**, when the prover
   of a permutation wins on every permutation with the same computed value.
 -/
@@ -92,6 +94,29 @@ theorem exists_prover_of_computes {S : Type} [Fintype S] [DecidableEq S]
   exact ⟨after A P, asks_after bound asks, atMost_after A atMost,
     share_after_eq_one _ A P E fun σ => by rw [runs σ]; exact wins σ⟩
 
+/-- **A family of provers indexed by a value of the permutation, from a prover for each
+permutation.** For each permutation `τ` take a prover with at most `m'` queries and `n`
+restorations that wins the event `E σ` with probability 1 on every permutation `σ` whose value
+`d σ` is that of `τ`. Then a family of provers indexed by the value has those bounds, and for
+every permutation `σ` the prover of `d σ` wins `E σ` on `σ` with probability 1. The prover of
+a value is that of some permutation with the value. -/
+theorem exists_family_of_each {S : Type} {m' n : ℕ} (d : (S → S) → δ)
+    (E : Equiv.Perm S → α × Option β → Prop)
+    (each : ∀ τ : Equiv.Perm S, ∃ X : Restorer (PermQuery S) S g α, X.Asks m' ∧ X.AtMost n ∧
+      ∀ σ : Equiv.Perm S, d σ = d τ →
+        Interaction.prob (PermQuery.answer σ) (X.erase []) (fun _ y => E σ y) = 1) :
+    ∃ P : δ → Restorer (PermQuery S) S g α, (∀ x, (P x).Asks m' ∧ (P x).AtMost n) ∧
+      ∀ σ : Equiv.Perm S,
+        Interaction.prob (PermQuery.answer σ) ((P (d σ)).erase []) (fun _ y => E σ y) = 1 := by
+  classical
+  choose X asks atMost wins using each
+  refine ⟨fun x => if h : ∃ τ : Equiv.Perm S, d τ = x then X h.choose else X 1,
+    fun x => by beta_reduce; split_ifs <;> exact ⟨asks _, atMost _⟩, fun σ => ?_⟩
+  have h : ∃ τ : Equiv.Perm S, d τ = d σ := ⟨σ, rfl⟩
+  beta_reduce
+  rw [dite_eq_left h]
+  exact wins _ σ h.choose_spec.symm
+
 /-- **One prover of a game over a sampled permutation, from a prover for each permutation.**
 Take a value `d σ` of the permutation that is computed within `m` calls. For each permutation
 `τ` take a prover with at most `m'` queries and `n` restorations that wins the event `E σ` with
@@ -108,14 +133,8 @@ theorem exists_prover_of_each {S : Type} [Fintype S] [DecidableEq S]
     ∃ X : Restorer (PermQuery S) S g α, X.Asks (m + m') ∧ X.AtMost n ∧
       Interaction.share (fun σ : Equiv.Perm S => PermQuery.answer σ) (X.erase [])
         (fun σ _ y => E σ y) = 1 := by
-  classical
-  choose X asks atMost wins using each
-  refine exists_prover_of_computes computed
-    (fun x => if h : ∃ τ : Equiv.Perm S, d τ = x then X h.choose else X 1)
-    (fun x => by split_ifs <;> exact asks _) (fun x => by split_ifs <;> exact atMost _) E
-    fun σ => ?_
-  have h : ∃ τ : Equiv.Perm S, d τ = d σ := ⟨σ, rfl⟩
-  rw [dite_eq_left h]
-  exact wins _ σ h.choose_spec.symm
+  obtain ⟨P, bounds, wins⟩ := exists_family_of_each d E each
+  exact exists_prover_of_computes computed P (fun x => (bounds x).1) (fun x => (bounds x).2) E
+    wins
 
 end ProtogaLattice.Compression.Game.Restorer

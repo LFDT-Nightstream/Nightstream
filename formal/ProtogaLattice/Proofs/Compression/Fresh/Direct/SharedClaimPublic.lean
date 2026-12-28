@@ -118,11 +118,11 @@ variable {k eqs : ℕ} (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ 
   (W : Ts → ℕ → E) (w : ℕ)
 
 /-- **The shared sum-check up to its last test.** The table and the side claim's true sums
-are functions of the tables. The side claim's number of rounds `sideRounds` and claimed sum
-`sideClaim` are public. The result is nothing if the middle check fails, and otherwise the
+`truth` and true rounds `round` are functions of the tables. The side claim's number of
+rounds `sideRounds` and claimed sum `sideClaim` are public. The result is nothing if the middle check fails, and otherwise the
 point, the named message and the result of the main sum-check. -/
 noncomputable def publicSharedGame {D : ℕ} (codec : (Fin B.n → E) → RoundCodec E D)
-    (side : Ts → SideClaim E) (sideRounds : ℕ) (sideClaim : E)
+    (sideRounds : ℕ) (sideClaim : E) (truth : Ts → List E → E) (round : Ts → List E → E[X])
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
     (Named : Type) [Nonempty Named] (named : Named → Fin k → Fin eqs → E) :
     TGame Ts (Option (List E × Named × E × E × List E × E)) :=
@@ -133,11 +133,11 @@ noncomputable def publicSharedGame {D : ℕ} (codec : (Fin B.n → E) → RoundC
         (fun j => B.residual (B.ccs j) (B.columns w (W ts) A)) α) fun γ =>
       .draw E (fun ts => batchBetaBad (fun j => B.residual (B.lane j) (B.columns w (W ts) A))
           (fun j => B.residual (B.ccs j) (B.columns w (W ts) A)) α γ) fun β =>
-        .draw E (fun ts => sideBad (B.truth (B.columns w (W ts) A) α γ β []) (side ts)
-            (B.n - sideRounds)) fun mix =>
+        .draw E (fun ts => sideBad (B.truth (B.columns w (W ts) A) α γ β [])
+            ⟨sideRounds, sideClaim, truth ts, round ts⟩ (B.n - sideRounds)) fun mix =>
           (publicSumcheck (codec α)
             (fun ts point => B.rounds (B.columns w (W ts) A) α γ β point +
-              C mix * padRound sideRounds B.n (side ts).truth (side ts).round point) B.n []
+              C mix * padRound sideRounds B.n (truth ts) (round ts) point) B.n []
             (mix * (2 ^ (B.n - sideRounds) * sideClaim))).bind fun res =>
               .recv Named fun m =>
                 if res.2 = terminal B (α, γ, β, res.1, res.2) (named m) +
@@ -152,17 +152,15 @@ noncomputable def sharedTest {Named : Type} (W : ℕ → E) (G : List E → Fin 
   | none => false
   | some p => mainTest W (G p.1) p.2.2
 
-/-- **The shared sum-check is its public game followed by the last test**, when the side
-claim's number of rounds and claimed sum are the public ones. -/
+/-- **The shared sum-check is its public game followed by the last test.** -/
 theorem sharedGame_eq_public {D : ℕ} (codec : (Fin B.n → E) → RoundCodec E D)
-    (side : Ts → SideClaim E) (sideRounds : ℕ) (sideClaim : E)
+    (sideRounds : ℕ) (sideClaim : E) (truth : Ts → List E → E) (round : Ts → List E → E[X])
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
-    (Named : Type) [Nonempty Named] (named : Named → Fin k → Fin eqs → E) (ts : Ts)
-    (rounds : (side ts).rounds = sideRounds) (claim : (side ts).claim = sideClaim) :
-    sharedGame B A (W ts) w codec (side ts) G finish Named named =
-      ((publicSharedGame B A W w codec side sideRounds sideClaim G finish Named named).run
-        ts).bind fun o => .pure (sharedTest (W ts) G o) := by
-  subst rounds claim
+    (Named : Type) [Nonempty Named] (named : Named → Fin k → Fin eqs → E) (ts : Ts) :
+    sharedGame B A (W ts) w codec ⟨sideRounds, sideClaim, truth ts, round ts⟩ G finish Named
+        named =
+      ((publicSharedGame B A W w codec sideRounds sideClaim truth round G finish Named
+        named).run ts).bind fun o => .pure (sharedTest (W ts) G o) := by
   simp only [sharedGame, publicSharedGame, TGame.run, TGame.run_bind, publicSumcheck_run,
     Game.bind, Game.bind_assoc]
   refine congrArg (Game.draw _ _) (funext fun α => congrArg (Game.draw E _) (funext fun γ =>

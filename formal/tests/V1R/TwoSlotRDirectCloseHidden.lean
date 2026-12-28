@@ -15,6 +15,7 @@ alone of an accumulator's instance.
 
 * `rHiddenSizes`, `rTreeSizes`: the layout's sizes: the 408 point cells after the lane's 57,768
   input columns, and the eight trees of depth 13 from cell `148 · 2^21`, `2^19` cells.
+* `rHidden_cells`: the cells that the register adds, 524,696, end at cell 310,902,784.
 * `rPointSetup`, `rHidden`: **the setup and the register at variant R's sizes.**
 * `rHidden_sizes`, `rHidden_shape`: its sizes and its messages, `441 + 52 a` elements.
 * `rHidden_blind`: the verifier's parts of the register are the same at two views that differ
@@ -61,6 +62,19 @@ open Finset Equiv ProtogaLattice ProtogaLattice.Math ProtogaLattice.Protocols
 attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
 attribute [local instance high] neZero_64
 local notation "Q" => Params.v1Modulus
+
+/-- **The cells that the register adds to the main table at variant R's sizes.** The 408
+cells of the two kinds' points are cells 57,768 to 58,175. The first table ends below cell
+`148 · 2^21`, where the eight trees' `2^19` cells start, and the trees end at cell 310,902,784,
+below `2^29`. The register adds 524,696 cells, 262,348 for each kind. -/
+theorem rHidden_cells :
+    57768 + 2 * pointBlock (6 + 20) 25 = 58176 ∧
+      131 * 2 ^ 21 + firstWidth 21 2 ≤ 148 * 2 ^ 21 ∧
+      148 * 2 ^ 21 + 4 * (8 * 2 ^ (max 13 13 + 1)) = 310902784 ∧ 310902784 ≤ 2 ^ 29 ∧
+      2 * pointBlock (6 + 20) 25 + 4 * (8 * 2 ^ (max 13 13 + 1)) = 524696 ∧
+      524696 = 2 * 262348 := by
+  refine ⟨by norm_num [pointBlock], by norm_num [firstWidth], by norm_num, by norm_num,
+    by norm_num [pointBlock], by norm_num⟩
 
 section Scheme
 
@@ -346,6 +360,7 @@ theorem v1RDirectCloseHiddenTen : V1RDirectCloseHiddenTen := fun _ _ =>
 
 end ProtogaLattice.Tests.TwoSlotRDirectCloseHidden
 
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHidden.rHidden_cells
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHidden.rHiddenSizes
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHidden.rTreeSizes
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseHidden.rHidden_sizes

@@ -632,7 +632,7 @@ def acc_cubed_register(a):
 
 
 def hidden_points(a):
-    return compact_elements(4, 2, a, 4, 33, 4, 17 + 12 * a + 2 * 4 + (4 + 1 + 1) * 2 * a, 29)
+    return compact_elements(4, 2, a, 4, 33, 4, 17 + 12 * a + 2 * 4 + 3 * 4 * a, 29)
 
 
 def direct_close_output():
@@ -696,6 +696,18 @@ def direct_close_output():
     assert all(c + akita > OUTPUT_LIMIT_BYTES for c in constructed)
     assert all(h + akita <= OUTPUT_LIMIT_BYTES for h in hidden)
     assert all(8 * hidden_points(a) + 75_640 <= OUTPUT_LIMIT_BYTES for a in (0, 1, 2))
+    assert all(hidden_points(a) == acc_cubed_register(a) - 204 * a + 2 * (8 + 12 * a)
+               for a in (0, 1, 2))
+    mix_draw, shared_draw, main_draw = 4 * 2, 26 + 7 + 4 + 17, 21 + 4 + 2
+    assert max(2 * 21, 134 + 134 + 2, mix_draw, shared_draw, main_draw) == 270 <= 300
+    point_cells = 2 * 4 * (25 + 26)
+    tree_cells = 4 * 8 * 2 ** 14
+    first_end = 131 * 2**21 + 2 * 2 * (4 * 2**21) + 2 * 2 * 64
+    trees_end = 148 * 2**21 + tree_cells
+    assert (point_cells, tree_cells) == (408, 2**19)
+    assert 57_768 + point_cells == 58_176 <= 131 * 2**21
+    assert first_end <= 148 * 2**21 and trees_end == 310_902_784 <= 2**29
+    assert point_cells + tree_cells == 524_696 == 2 * 262_348
     assert (72, 16, 64, 2112, 2 * (17 + 24 + 8 + 24) * 8, 928) == (72, 16, 64, 2112, 1168, 928)
     assert 72 + 16 + 64 + 2112 + 1168 + 928 == hidden[1]
     assert 1 + 2 * 4 + 2 + 2 * 204 + 2 * (29 * 2) == 535 and room - 535 < 2 * 33
@@ -704,11 +716,14 @@ def direct_close_output():
           f"{constructed[0]:,} and {constructed[1]:,} outside the opening, "
           f"{constructed[0] + akita:,} and {constructed[1] + akita:,} with Akita's part, over "
           f"{OUTPUT_LIMIT_BYTES:,} [accCubedRegisterShape_elements, pastRefresh_against_limit]")
-    print(f"  past the first refresh, the design with hidden points (no register is constructed): "
+    print(f"  past the first refresh, the constructed register with the points committed: "
           f"{hidden[0]:,} and {hidden[1]:,} outside the opening, {hidden[0] + akita:,} and "
-          f"{hidden[1] + akita:,} with Akita's part "
-          f"[hiddenPointsShape_elements, hiddenPointsShape_breakdown, pastRefresh_against_limit, "
-          f"pastRefresh_room]")
+          f"{hidden[1] + akita:,} with Akita's part, at most {OUTPUT_LIMIT_BYTES:,} "
+          f"[rHidden_shape, hiddenPointsShape_elements, hiddenPointsShape_breakdown, "
+          f"pastRefresh_against_limit, pastRefresh_room]")
+    print(f"  its largest draw has size 270 against the bound 300 [rHidden_fits]; it adds "
+          f"{point_cells + tree_cells:,} cells to the main table, the last at cell "
+          f"{trees_end:,} of 2^29 = {2**29:,} [rHidden_cells]")
 
 
 def main():

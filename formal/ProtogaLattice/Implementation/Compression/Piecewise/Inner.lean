@@ -5,7 +5,7 @@ import ProtogaLattice.Implementation.Compression.Piecewise.RunWire
 
 The linked create decodes two headers, three whole-run claims, method hashes, the joint byte
 string, and an empty standalone array. It validates the field words of each claim's endpoints,
-final state, timestamp and root (`EncodedRun` in `crates/pgl-starstream/live/starstream-live.patch`).
+final state, timestamp and root ([archived `EncodedRun`](https://github.com/LFDT-Nightstream/Nightstream/blob/af26032e918a824850c716736cb7b416a3b6a1cb2c0537a0b556bb0164fccc0b/crates/pgl-starstream/live/starstream-live.patch#L3133-L3146)).
 The ledger decoder, unknown CBOR value skipping, trusted-program resolution and proof verification
 remain external interfaces. This parser models acceptance, not minicbor's allocation or errors.
 -/

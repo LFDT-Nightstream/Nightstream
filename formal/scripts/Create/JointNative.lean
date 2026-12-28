@@ -1,5 +1,5 @@
 import tests.Meta.AxiomAudit
-import scripts.Create.Joint
+import scripts.Create.JointOrdered
 import scripts.Create.JointRoutingProof
 
 namespace CreateHistory.JointCircuit.Native
@@ -45,7 +45,7 @@ def validate (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) (prior input
     (data trace : ByteArray) : Option (Registration × Array ℕ) := do
   guard (checkRouting l)
   let (native,z) ← decode data trace
-  let reference ← (registerTemplate l app rom).toOption
+  let reference ← (registerOrdered l app rom).toOption
   guard (native = reference)
   let expected ← (reference.execute prior inputs).toOption
   guard (z = expected)
@@ -57,9 +57,9 @@ private theorem success {α : Type} (x : Except String α) (y : α) :
 theorem validate_iff (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom)
     (prior inputs : Array ℕ) (data trace : ByteArray) (r : Registration) (z : Array ℕ) :
     validate l app rom prior inputs data trace = some (r,z) ↔
-      checkRouting l = true ∧ decode data trace = some (r,z) ∧ register l app rom = .ok r ∧
+      checkRouting l = true ∧ decode data trace = some (r,z) ∧ registerOrdered l app rom = .ok r ∧
       r.execute prior inputs = .ok z := by
-  simp [validate, registerTemplate_eq, Option.bind_eq_some_iff, guard, success]
+  simp [validate, Option.bind_eq_some_iff, guard, success]
 
 end CreateHistory.JointCircuit.Native
 

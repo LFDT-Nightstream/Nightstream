@@ -1052,20 +1052,21 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Framing.lean](ProtogaLattice/Implementation/Nebula/Circuit/Framing.lean): The memory phase's Poseidon2 framing
 * [FreeApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/FreeApp.lean): The application with no rows
 * [HashChecks.lean](ProtogaLattice/Implementation/Nebula/Circuit/HashChecks.lean): The memory circuit's hash checks
-* [Joint.lean](ProtogaLattice/Implementation/Nebula/Circuit/Joint.lean): Joint application and memory state digest
-* [JointBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBlock.lean): Compiled joint memory block
+* [Joint.lean](ProtogaLattice/Implementation/Nebula/Circuit/Joint.lean): DR-041. Domain-separated digests for joint memory
+* [JointBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBlock.lean): DR-041. Application states and memory words at each step boundary
 * [JointBundle.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBundle.lean): A block of joint memory equations and authenticated openings
 * [JointColumns.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointColumns.lean): Encoding the joint witness prefix
 * [JointCommitted.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointCommitted.lean): DR-040. Joint memory with committed RAM at both boundaries
 * [JointDigest.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointDigest.lean): Domain-separated opening checks for the joint state
 * [JointEncoding.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointEncoding.lean): From a joint memory step to circuit inputs
 * [JointEndpoints.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointEndpoints.lean): DR-038. Extending the joint memory witness with digest words
-* [JointHistory.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointHistory.lean): DR-039. One invocation in an ordered joint memory history
 * [JointImage.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointImage.lean): Joint memory rows and exact routing
 * [JointInputs.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointInputs.lean): Application inputs and memory columns
 * [JointLayout.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointLayout.lean): Witness layout of the DR-038 routing network
 * [JointMask.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointMask.lean): Live outputs of a Waksman merge
 * [JointOperations.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointOperations.lean): Ordered ports and packed records
+* [JointOrdered.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointOrdered.lean): DR-041. Ordered execution links over committed memory
+* [JointOrderedLink.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointOrderedLink.lean): DR-041. Six-bit step offsets and the two ordered links
 * [JointPrune.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointPrune.lean): Joint routing with discarded terminal ROM outputs
 * [JointRom.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointRom.lean): Compiling a fixed ROM into the joint witness layout
 * [JointRouting.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointRouting.lean): Circuit equations for recursive Waksman routing
@@ -1498,9 +1499,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/Compression/History/`
 
 * [Joint.lean](ProtogaLattice/Proofs/Compression/History/Joint.lean): Registered joint statements for kind-15 proof files
-* [JointBinding.lean](ProtogaLattice/Proofs/Compression/History/JointBinding.lean): DR-038. Comparing certified extractions at a fixed registered lane prefix
+* [JointBinding.lean](ProtogaLattice/Proofs/Compression/History/JointBinding.lean): DR-041. Comparing certified extractions at a fixed registered lane prefix
 * [JointKnowledge.lean](ProtogaLattice/Proofs/Compression/History/JointKnowledge.lean): Joint extraction and soundness across the registered lanes
-* [JointRegistration.lean](ProtogaLattice/Proofs/Compression/History/JointRegistration.lean): Registration of the DR-038 circuit at the compressed verifier
+* [JointRegistration.lean](ProtogaLattice/Proofs/Compression/History/JointRegistration.lean): Registration of the DR-041 circuit at the compressed verifier
 * [Loss.lean](ProtogaLattice/Proofs/Compression/History/Loss.lean): Certified evidence for a false registered history
 * [Search.lean](ProtogaLattice/Proofs/Compression/History/Search.lean): Computing the real false-history event for a registered compressed verifier
 * [Transfer.lean](ProtogaLattice/Proofs/Compression/History/Transfer.lean): Transferring multistep compressed history bounds to a reference verifier
@@ -2677,8 +2678,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/Nebula/Circuit/`
 
 * [Encodings.lean](ProtogaLattice/Proofs/Nebula/Circuit/Encodings.lean): Field encodings of typed slots
-* [JointCommittedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointCommittedLane.lean): DR-040. A committed RAM run with an authenticated terminal opening
-* [JointLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointLane.lean): A joint application and memory block on one v1 lane
+* [JointCommittedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointCommittedLane.lean): DR-041. Recovering one execution from committed memory steps
+* [JointLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointLane.lean): DR-041. ROM preservation and port counts in a joint lane
+* [JointOrderedHistory.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedHistory.lean): DR-041. Recovering independent executions from a lane's ordered links
+* [JointOrderedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedLane.lean): DR-041. Ordered executions of one registered joint memory lane
 
 `ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/`
 
@@ -2704,7 +2707,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [EventBinding.lean](ProtogaLattice/Proofs/Nebula/Memory/EventBinding.lean): The binding of catalog memory events to memory accesses
 * [Hash.lean](ProtogaLattice/Proofs/Nebula/Memory/Hash.lean): The record chains over an abstract hash and their binding
 * [JointRows.lean](ProtogaLattice/Proofs/Nebula/Memory/JointRows.lean): Decoded slot constraints for exact memory
-* [JointStatement.lean](ProtogaLattice/Proofs/Nebula/Memory/JointStatement.lean): Joint histories with bounded initial and terminal openings
+* [JointStatement.lean](ProtogaLattice/Proofs/Nebula/Memory/JointStatement.lean): Bounded memory along a joint execution
 * [Partial.lean](ProtogaLattice/Proofs/Nebula/Memory/Partial.lean): Replay with a partial terminal snapshot
 * [Routing.lean](ProtogaLattice/Proofs/Nebula/Memory/Routing.lean): Waksman routing for exact memory
 * [Scans.lean](ProtogaLattice/Proofs/Nebula/Memory/Scans.lean): Sequential consistency of the scans
@@ -3067,9 +3070,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecBoot.lean](tests/Exec/ExecBoot.lean): PGL-Boot and DR-004's repaired boot as an executable reference
 * [ExecCCS.lean](tests/Exec/ExecCCS.lean): A CCS over `ℤ_q` as an executable reference: satisfaction, θ, the encoding and the public state
 * [ExecChallenge.lean](tests/Exec/ExecChallenge.lean): DR-023's challenge decoder: known answers and its law
-* [ExecChange.lean](tests/Exec/ExecChange.lean): DR-039. Three Starstream spends under the v1 lane protocol
 * [ExecCircuit.lean](tests/Exec/ExecCircuit.lean): The circuit framework: rows `a · b + s⁷ = c`, the bridge to v1's CCS, and Poseidon2 re-proved in it
-* [ExecDirectFile.lean](tests/Exec/ExecDirectFile.lean): DR-038 direct file framing and replay on registered v1 one-step lanes
+* [ExecDirectFile.lean](tests/Exec/ExecDirectFile.lean): DR-041 direct file framing and replay on registered v1 one-step lanes
 * [ExecDirectFresh.lean](tests/Exec/ExecDirectFresh.lean): Direct-assignment fresh-only compression targets and axiom audit
 * [ExecDuplex.lean](tests/Exec/ExecDuplex.lean): DR-008's duplex against the Python reference
 * [ExecFiatShamir.lean](tests/Exec/ExecFiatShamir.lean): v1's Fiat–Shamir transcript
@@ -3078,9 +3080,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecGolden.lean](tests/Exec/ExecGolden.lean): The Poseidon2 circuit, the setup and the golden vector
 * [ExecHash.lean](tests/Exec/ExecHash.lean): SHAKE128 and SHAKE256 known-answer tests
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
-* [ExecJointBlock.lean](tests/Exec/ExecJointBlock.lean): Audit of the compiled joint memory block
+* [ExecJointBlock.lean](tests/Exec/ExecJointBlock.lean): Geometry, packing and routing for joint memory steps
 * [ExecJointDirect.lean](tests/Exec/ExecJointDirect.lean): Joint execution from the direct opening
-* [ExecJointEndpoints.lean](tests/Exec/ExecJointEndpoints.lean): DR-039 and DR-040. Audit of joint memory histories and committed RAM
+* [ExecJointEndpoints.lean](tests/Exec/ExecJointEndpoints.lean): DR-041. Ordered joint executions over committed memory
 * [ExecJointLive.lean](tests/Exec/ExecJointLive.lean): One registered compression format per vector of joint step counts
 * [ExecJointMemory.lean](tests/Exec/ExecJointMemory.lean): Exact memory in one bounded application run
 * [ExecJointRegistration.lean](tests/Exec/ExecJointRegistration.lean): Security of compressed joint application blocks

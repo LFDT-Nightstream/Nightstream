@@ -1,6 +1,8 @@
 # DR-040. Open a DR-038 boundary without sending RAM
 
-**Status.** Implemented in Rust on 2026-12-14. Only native Starstream executions use this variant of DR-038's boundary digest. See the [boundary computation](../../crates/pgl-starstream/src/live/mod.rs) and [verifier](../../crates/pgl-starstream/src/live/verify.rs). The record states no acceptance by the owner.
+**Implemented on 2026-12-14.** [DR-041](DR-041-ordered-executions.md)
+uses this boundary inside every ordered step. The standalone transition
+has been retired.
 
 Starstream checks a coroutine's final application state against its trace
 root. Its verifier does not need a dump of the machine's scratch memory.
@@ -31,6 +33,7 @@ no memory scan or close step.
 
 The digest is deterministic. Anyone can test guesses for RAM. The proof
 system is not zero-knowledge. This change removes the explicit RAM opening
-and makes no confidentiality claim. The Lean counter emitter and Python
-checker exercise both encodings. The existing joint block theorems cover
-the original boundary only.
+and makes no confidentiality claim. The [counter vectors](../../vectors/joint_committed.json)
+exercise committed RAM at every boundary. [Committed.sound](../../formal/ProtogaLattice/Proofs/Nebula/Circuit/JointCommittedLane.lean)
+supplies the per-execution guarantee under the
+[bounded starting memory, ROM, geometry and packing hypotheses](../../TRUST.md#committed-memory-in-ordered-lanes).

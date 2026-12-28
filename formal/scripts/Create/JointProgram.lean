@@ -44,32 +44,26 @@ structure Record where
 def source : Record := ⟨wire .stamp + wire .gap + wire .active, wire .write⟩
 def target : Record := ⟨wire .stamp, wire .read⟩
 
-inductive Mode where
-  | boundary | committedBoundary | history
-  deriving DecidableEq
-
 inductive Domain where
-  | rom | boundary | history | ram | committed
+  | rom | ram | committed | link
 
 def Domain.tag : Domain → Nat
   | .rom => 0x50474c52414d02
-  | .boundary => 0x50474c52414d03
-  | .history => 0x50474c52414d04
   | .ram => 0x50474c52414d05
   | .committed => 0x50474c52414d06
-
-def Mode.boundaryDomain : Mode → Domain
-  | .committedBoundary => .committed
-  | .boundary | .history => .boundary
-
-def Mode.txWords : Mode → Nat
-  | .history => 8
-  | .boundary | .committedBoundary => 0
+  | .link => 0x50474c52414d07
 
 def boundaryWords {α : Type} (header image state : Array α) : Array α :=
   header ++ image ++ state
 
-def historyWords {α : Type} (previous tx initial terminal : Array α) : Array α :=
-  previous ++ tx ++ initial ++ terminal
+def indexBits : Nat := 6
+
+def orderedWords : Nat := 4 + 4 + indexBits
+
+def linkWords {α : Type} (prior initial : Array α) (steps : α) (terminal : Array α) : Array α :=
+  prior ++ initial ++ #[steps] ++ terminal
+
+def selection {α : Type} [Sub α] (prior continuation input : α) : α × α :=
+  (prior - continuation, input - continuation)
 
 end CreateHistory.JointProgram

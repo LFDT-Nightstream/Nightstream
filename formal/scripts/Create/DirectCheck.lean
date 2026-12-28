@@ -1,4 +1,4 @@
-import scripts.Create.W22
+import scripts.Create.W23
 import scripts.Create.PublicRegistration
 import Lean.Data.Json
 import scripts.Create.FPrime
@@ -14,7 +14,7 @@ open CreateHistory (Assembly Cell)
 open CreateHistory.Prover (endRow)
 attribute [local instance] Circuit.fact_nonSquare_v1
 
-private abbrev Proof := DirectFile.File 3 live valid22
+private abbrev Proof := DirectFile.File 3 live valid23
 
 private structure RegisteredLane where
   pp : State
@@ -53,14 +53,14 @@ private def registration (dir path : System.FilePath) : IO (Fin 3 → Registered
   let pp ← IO.ofExcept (fields.getObjValAs? (Array (Array Nat)) "pp")
   let ends ← IO.ofExcept (fields.getObjValAs? (Array (Array (Array Nat))) "endpoints")
   unless pp.size == 3 && ends.size == 3 do throw (IO.userError "expected the three create lanes")
+  let (assemblies, batchWidth) ← readBatch dir
   let mut tasks := #[]
-  for words in pp, endpoints in ends, i in [:3] do
+  for words in pp, endpoints in ends, assembly in assemblies, i in [:3] do
     let #[prior, next] := endpoints | throw (IO.userError "expected a pair of endpoints")
     let statement : Statement := ⟨1, ← state prior, ← state next⟩
     let params ← state words
     let task ← IO.asTask do
-      let assembly ← IO.ofExcept (decode (← IO.FS.readBinFile (dir / s!"lane-{i}.bin")))
-      unless (← CreateHistory.parameterDigest assembly.cells assembly.spans) == words do
+      unless (← CreateHistory.parameterDigest assembly.cells assembly.spans batchWidth) == words do
         throw (IO.userError s!"lane {i} registration digest mismatch")
       let uncovered := uncoveredLanes assembly
       unless !uncovered.isEmpty && assembly.spans.size ≥ 2^15 do
@@ -127,14 +127,16 @@ private def evaluateLane (lane : RegisteredLane) (input : State) (named : Chunk 
   (freshResidual b.gamma (select lane rows) (fun j => (v j).1 + named j),
    ∑ j : Fin 5, (v j).2 * omega ^ j.val)
 
-private def terminal (lanes : Fin 3 → RegisteredLane) (f : Proof) (d : Replay) : Except String Unit := do
+private def terminal (lanes : Fin 3 → RegisteredLane)
+    (f : Proof) (d : Replay) : Except String Unit := do
   let [wasm, interleaving] := d.fresh | throw "expected the two create batches"
   let size := offset lanes 2 + width (lanes 2)
   unless Nat.clog 2 size == live.witnessVars && d.rho.length == live.witnessVars do
     throw "unexpected direct witness layout"
-  unless rounds (lanes 0) == 21 && rounds (lanes 1) == 21 && rounds (lanes 2) == 20 &&
-      wasm.rho.length == 21 && wasm.alpha.length == 21 && interleaving.rho.length == 20 &&
-      interleaving.alpha.length == 20 do throw "unexpected direct sum-check shape"
+  let [n,m] := live.rounds | throw "expected two create batches"
+  unless rounds (lanes 0) == n && rounds (lanes 1) == n && rounds (lanes 2) == m &&
+      wasm.rho.length == n && wasm.alpha.length == n && interleaving.rho.length == m &&
+      interleaving.alpha.length == m do throw "unexpected direct sum-check shape"
   let columns := eqTable d.rho
   let atLane := fun i b => evaluateLane (lanes i) (f.input i) (f.named i)
     (offset lanes i) b d.omega columns
@@ -148,16 +150,18 @@ private def terminal (lanes : Fin 3 → RegisteredLane) (f : Proof) (d : Replay)
   unless d.mainValue == f.witnessValue * (a.2 + d.mu * b.2 + d.mu^2 * c.2) do
     throw "main terminal rejected"
 
-private def checkInitial (lanes : Fin 3 → RegisteredLane) (f : Proof) (i : Fin 3) :
+private def checkInitial (lanes : Fin 3 → RegisteredLane)
+    (f : Proof) (i : Fin 3) :
     Except String Unit := do
   unless Array.ofFn (f.input i) == Array.ofFn (initialHash (lanes i)) do
     throw s!"lane {i} initial hash mismatch"
 
-private def check (lanes : Fin 3 → RegisteredLane) (bytes : Bytes) : Except String (Proof × Replay) := do
+private def check (lanes : Fin 3 → RegisteredLane) (bytes : Bytes) :
+    Except String (Proof × Replay) := do
   let some key := Key.read key30Bytes | throw "malformed registered key"
   let st := fun i => (lanes i).statement
   let pp := fun i => (lanes i).pp
-  let some f := DirectFile.read live valid22 st bytes | throw "rejected direct file"
+  let some f := DirectFile.read live valid23 st bytes | throw "rejected direct file"
   checkInitial lanes f 0
   checkInitial lanes f 1
   checkInitial lanes f 2
@@ -173,24 +177,24 @@ private def checkWithOpening (lanes : Fin 3 → RegisteredLane) (bytes : Bytes)
 
 private def verifyOpening (session commitment : Bytes) (point : List E) (v : E)
     (proof : Bytes) : Bool :=
-  (W22.verify session commitment point v proof).isSome
+  (W23.verify session commitment point v proof).isSome
 
 private def testOpening (f : Proof) (d : Replay) : IO Unit := do
   let cm := f.witnessCommitment.val.2.val
   let proof := f.opening.2.val
   let alter := fun (bs : Bytes) i => bs.modify i (· ^^^ 1)
   let reject := fun (name : String) (result : Bool) => do
-    if result then throw (IO.userError s!"accepted altered W22 {name}")
+    if result then throw (IO.userError s!"accepted altered W23 {name}")
   let check := verifyOpening
   reject "session" (check (alter d.session 0) cm d.rho f.witnessValue proof)
   reject "commitment" (check d.session (alter cm (cm.length-1)) d.rho f.witnessValue proof)
-  reject "point" (check d.session cm (d.rho.modify 21 (· + 1)) f.witnessValue proof)
+  reject "point" (check d.session cm (d.rho.modify 22 (· + 1)) f.witnessValue proof)
   reject "value" (check d.session cm d.rho (f.witnessValue + 1) proof)
   for index in [0, proof.length/2, proof.length-1] do
     reject s!"opening byte {index}" (check d.session cm d.rho f.witnessValue (alter proof index))
   reject "truncated opening" (check d.session cm d.rho f.witnessValue proof.dropLast)
   reject "trailing data" (check d.session cm d.rho f.witnessValue (proof ++ [0]))
-  IO.println "Rejected nine changes to the W22 opening and its public inputs."
+  IO.println "Rejected nine changes to the W23 opening and its public inputs."
 
 private def request (f : Proof) (d : Replay) : Lean.Json :=
   let pair := fun x : E => [x.re.val,x.im.val]
@@ -213,7 +217,7 @@ def CreateHistory.checkDirectTerminal (args : List String) : IO Unit := do
     IO.println s!"Lane {i} registered {lane.circuit.spans.size} columns and {lane.uncovered.size} uncovered lanes"
   let bytes := (← IO.FS.readBinFile proof).data.toList
   IO.ofExcept (checkWithOpening lanes bytes verifyOpening)
-  IO.println "Accepted both fresh terminals, the main matrix equation and the W22 opening."
+  IO.println "Accepted both fresh terminals, the main matrix equation and the W23 opening."
   if test || output.isSome then
     let (f,d) ← IO.ofExcept (check lanes bytes)
     if let some file := output then IO.FS.writeFile file ((request f d).compress ++ "\n")

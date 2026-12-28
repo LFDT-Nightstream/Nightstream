@@ -66,8 +66,8 @@ private def weights (s : Sponge) (v : Blob) (taus : Array UInt64) :
 
 def compress (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) :
     IO (Proof × List Nat) := do
-  let runs := fun i => CompressedTranscriptStatement.registeredParts (lanes i).pp
-    ⟨3, 0, history i⟩ (lanes i).part
+  let runs := withTab (fun i => CompressedTranscriptStatement.registeredParts (lanes i).pp
+    ⟨3, 0, history i⟩ (lanes i).part) id
   let original ← Akita.commit 0 Akita.keySource
   let key ← Akita.setup original
   let ws ← witnesses (Array.ofFn (fun i => (lanes i).running)) (Array.ofFn (fun i => (lanes i).fresh))
@@ -96,8 +96,8 @@ def compress (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) :
   let v ← Akita.commit 2 (inverseSource ws inv)
   let vc ← blobOf v.bytes
   let (ch, u) ← weights t vc taus
-  let prep ← prepare (claims ++ last) ch
-  let (main, m) ← proveMain ws inv prep.weights taus ch.psi ch.xi ch.lambda ch.beta
+  let (tables, prep) ← prepare (claims ++ last) ch
+  let (main, m) ← proveMain ws inv tables taus ch.psi ch.xi ch.lambda ch.beta
     (draw "compress/round" "compress/rho") u
   let k ← keyFactors ch main.point prep.folded
   let ([_], a) := runFrom m [

@@ -1,6 +1,6 @@
 use protogalattice::{
-    Affine, Fq, JointMemoryError, JointMemoryShape, JointTransition, MemoryOperation, MemoryPort,
-    Row, Secret, StepBuilder, Var,
+    Affine, Fq, JointMemoryError, JointMemoryShape, MemoryOperation, MemoryPort, Row, Secret,
+    StepBuilder, Var,
 };
 
 #[test]
@@ -31,49 +31,38 @@ fn downstream_application() {
             vec![state[0].clone() + product]
         };
     let plain = shape.circuit(build).unwrap();
-    for mode in [
-        JointTransition::Boundary,
-        JointTransition::CommittedBoundary,
-        JointTransition::History,
-    ] {
-        let mut calls = 0;
-        let token = String::from("consume once");
-        let circuit = shape
-            .circuit_with_transition(mode, |b, s, i, ports| {
-                drop(token);
-                calls += 1;
-                build(b, s, i, ports)
-            })
-            .unwrap();
-        assert_eq!(calls, 1);
-        if mode == JointTransition::Boundary {
-            assert_eq!(plain.ccs(), circuit.ccs());
-        }
-        let mut w = shape
-            .public_witness(&ram, &state, &state, &operations)
-            .unwrap();
-        assert_eq!(w.ram, [18, 0]);
-        assert_eq!(shape.private_inputs(), w.private_inputs.len());
-        let start = if mode == JointTransition::History {
-            w.private_inputs.extend([Secret::new(Fq::ONE); 8]);
-            [Fq::ZERO; 4]
-        } else if mode == JointTransition::CommittedBoundary {
-            shape.committed_root(&ram, &state).unwrap()
-        } else {
-            shape.root(&ram, &state).unwrap()
-        };
-        let z = circuit.execute(&start, &w.private_inputs).unwrap();
-        assert!(matches!(
-            shape.circuit_with_transition(mode, |_, _, _, _| vec![]),
-            Err(JointMemoryError::AppOutputLength {
-                expected: 1,
-                found: 0
-            })
-        ));
-        println!(
-            "{mode:?}: {} inputs, {} padded columns",
-            w.private_inputs.len(),
-            z.len()
-        );
-    }
+    let mut calls = 0;
+    let token = String::from("consume once");
+    let circuit = shape
+        .circuit(|b, s, i, ports| {
+            drop(token);
+            calls += 1;
+            build(b, s, i, ports)
+        })
+        .unwrap();
+    assert_eq!(calls, 1);
+    assert_eq!(plain.ccs(), circuit.ccs());
+    let mut w = shape
+        .public_witness(&ram, &state, &state, &operations)
+        .unwrap();
+    assert_eq!(w.ram, [18, 0]);
+    assert_eq!(shape.private_inputs(), w.private_inputs.len());
+    let prior = [Fq::ZERO; 4];
+    let initial = shape.committed_root(&ram, &state).unwrap();
+    w.private_inputs
+        .extend(prior.into_iter().chain(initial).map(Secret::new));
+    w.private_inputs.extend([Secret::new(Fq::ZERO); 6]);
+    let z = circuit.execute(&prior, &w.private_inputs).unwrap();
+    assert!(matches!(
+        shape.circuit(|_, _, _, _| vec![]),
+        Err(JointMemoryError::AppOutputLength {
+            expected: 1,
+            found: 0
+        })
+    ));
+    println!(
+        "Ordered: {} inputs, {} padded columns",
+        w.private_inputs.len(),
+        z.len()
+    );
 }

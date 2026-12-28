@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 502 targets in 65 test modules.
-- 482 depend on: choice, Quot.sound, propext.
-- 10 depend on: Quot.sound, propext.
+- 480 targets in 64 test modules.
+- 462 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
+- 8 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -56,11 +56,6 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
-- `ExecChange.CollisionAt` (tests.Exec.ExecChange)
-- `ExecChange.EndpointCollision` (tests.Exec.ExecChange)
-- `ExecChange.Mismatch` (tests.Exec.ExecChange)
-- `ExecChange.PublicAccepts` (tests.Exec.ExecChange)
-- `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
@@ -188,20 +183,6 @@ These theorems state the indicated proposition under the listed binders or recor
 | `DrawInC` | `drawInC` | choice, Quot.sound, propext |  | `8bdd1e6edee38bad` | The challenge of five canonical elements lies in `C = [−2, 2]^N`, and its coefficient `h` is digit `h` of `(Σ_k x_k q^k) mod 5^N` in base 5, minus 2. |
 | `V1DrawLaw` | `v1DrawLaw` | choice, Quot.sound, propext |  | `cfd66e1ced39b320` | At v1, the challenge of the digit vector `d` has `⌊q^5/5^64⌋` draws, one more when `d`'s index `Σ_h d_h 5^h` is below `q^5 mod 5^64`, and the challenge of index `0`, whose coefficients are all `−2`, has the one more. |
 
-## `tests.Exec.ExecChange`
-
-| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
-|---|---|---|---|---|---|
-| `V1ChangeComplete` | `v1ChangeComplete` | choice, Quot.sound, propext |  | `6789d0f7e5d1b07b` | For a fitting v1 block whose transition realizes the history update, three valid transaction witnesses give an accepted lane proof at the registered digest. |
-| `V1ChangeGeometry` | `v1ChangeGeometry` | Quot.sound, propext |  | `2f181f53b83fce72` | The joint lane count test admits a single invocation precisely for a one-step batch with positive capacity. |
-| `V1ChangeReplay` | `v1ChangeReplay` | choice, Quot.sound, propext |  | `c0a4b22eb08af784` | Sequential replay succeeds exactly for three positive, conserving spends of the entire preceding output, including its outpoint and snapshot. |
-| `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `5db4f08a34f561f2` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
-| `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `af72ba700038d74d` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
-| `V1CoinPayments` | `v1CoinPayments` | choice, Quot.sound, propext |  | `13370a03f362cafc` | For the registered issuance and payments, replay forces each change amount. |
-| `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `9a69f672bac2e809` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
-| `V1PublicChangeComplete` | `v1PublicChangeComplete` | choice, Quot.sound, propext |  | `6f0ef4569499471b` | With valid DR-039 handoffs, distinct transaction IDs, registered starts, successful statement checks and an accepted proof of the honest lane ends, the final endpoints alone suffice to reconstruct the accepted statement. |
-| `V1PublicChangeSound` | `v1PublicChangeSound` | choice, Quot.sound, propext |  | `05d8246a8b286e66` | Given extraction for the accepted DR-039 digest vector, the recovered invocations use the registered starts, transaction IDs and opened final states and pass the public transaction checks, or collide on the compared histories or endpoints. |
-
 ## `tests.Exec.ExecCircuit`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -213,7 +194,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointDirectFile` | `v1JointDirectFile` | choice, Quot.sound, propext |  | `5d223407aa77fa3c` | DR-038. |
+| `V1JointDirectFile` | `v1JointDirectFile` | choice, Quot.sound, propext |  | `e9f42d23863b663a` | DR-041. |
 
 ## `tests.Exec.ExecDirectFresh`
 
@@ -292,13 +273,6 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1EightUtxoSchedule` | `v1EightUtxoSchedule` | Quot.sound, propext |  | `3af93d05c65304ab` | The named Medium circuit preserves 24 × 664 positions with the same 498-row schedule as Large. |
-| `V1InterleavingSchedule` | `v1InterleavingSchedule` | choice, Quot.sound, propext |  | `9dfeb0db06c6405b` | For at most eight running WASM claims and one to 64 occupied interleaving rows, the chosen width keeps the running count within eight. |
-| `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `c2387215fbfca14b` | For bounded geometry and injective packing, a sequential execution of up to 64 steps from 32-bit memory matching the compiled ROM has an accepted proof when the block and spans fit. |
-| `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `d3abd0764b744967` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
-| `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `4fae549cfe246e77` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
-| `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `61079e8f80cc6197` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
-| `V1LargeWasmKeyFit` | `v1LargeWasmKeyFit` | choice, Quot.sound, propext |  | `6ef21dc3bb3bb851` | Given the measured rows, columns and spans of the Large create, the block fits v1 with 22 column bits and needs 473,593 key elements (DR-038). |
 | `V1LargeWasmSchedule` | `v1LargeWasmSchedule` | choice, Quot.sound, propext |  | `4b741cef54f91bf8` | Large preserves all 24 × 664 trace positions in 32 steps of 498 rows (DR-038). |
 | `V1RunningWasmCount` | `v1RunningWasmCount` | choice, Quot.sound, propext |  | `a3bf40a11c6c1c77` | Counting traces that exceed a step width gives exactly the number of multi-step runs, assuming the prover uses minimal final padding. |
 
@@ -306,55 +280,49 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `e11070a755fd6398` | DR-034 and DR-038. |
-| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `2ec8845d28e271ab` | DR-038. |
+| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `a5b1dcbd4a5591a7` | DR-034 and DR-041. |
+| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `bac392b8223110bc` | DR-041. |
 
 ## `tests.Exec.ExecJointEndpoints`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1CommittedComplete` | `v1CommittedComplete` | choice, Quot.sound, propext |  | `faaf2b1dc198f832` | Given bounded geometry, injective packing and fitting spans and layout, each run of at most 64 steps from bounded memory matching the ROM has an accepted DR-040 proof. |
-| `V1CommittedSound` | `v1CommittedSound` | choice, Quot.sound, propext |  | `b8ef4dd7d3d727db` | For bounded geometry and injective packing, a valid DR-040 witness run from trusted 32-bit memory matching the ROM reaches the opened application state and RAM commitment or exhibits an inner or outer digest collision. |
-| `V1CommittedSteps` | `v1CommittedSteps` | choice, Quot.sound, propext |  | `d576d444f1311937` | With bounded geometry and injective record packing, the DR-040 block checks and realizes the joint relation using the fixed ROM and both nested boundary digests. |
-| `V1HistoryComplete` | `v1HistoryComplete` | choice, Quot.sound, propext |  | `5a982f5327ff9dd3` | With bounded geometry, injective packing and fitting layout and spans, up to 64 independent legal invocations yield an accepted DR-039 proof from zero in the given order. |
-| `V1HistoryStep` | `v1HistoryStep` | choice, Quot.sound, propext |  | `6411b4263ef6ca02` | For bounded geometry and injective packing, each valid DR-039 witness executes one invocation and advances the prior digest by its transaction words and two full roots. |
-| `V1HistoryStepComplete` | `v1HistoryStepComplete` | choice, Quot.sound, propext |  | `bb6ed300a2ad4717` | For bounded geometry and injective packing, each legal invocation from bounded memory matching the ROM has a DR-039 witness with the same ports and frame at any prior digest. |
-| `V1OrderedHistory` | `v1OrderedHistory` | choice, Quot.sound, propext |  | `e6e491e42cabcd43` | For bounded geometry and injective packing, a valid run matching a trusted count, start and final history agrees on the ordered frames or exhibits a history collision. |
-| `V1ThreeInvocations` | `v1ThreeInvocations` | choice, Quot.sound, propext |  | `e249c1c0bfaa447b` | With bounded geometry, injective packing and fitting endpoint widths, a valid three-invocation run from zero at the expected digest matches all three DR-039 openings or exhibits an endpoint or history collision. |
-| `V1TransactionWords` | `transactionWords_injective` | choice, Quot.sound, propext |  | `eb8f4d2088629793` | The eight little-endian DR-039 transaction words uniquely determine all 32 bytes. |
+| `V1OrderedComplete` | `v1OrderedComplete` | choice, Quot.sound, propext |  | `c3f2ad92ec673958` | For bounded geometry, injective packing and fitting layout, key and spans, positive executions from bounded starts matching the ROM with at most 64 steps in total have an accepted DR-041 lane proof in the given order. |
+| `V1OrderedSound` | `v1OrderedSound` | choice, Quot.sound, propext |  | `796df4df93606c6e` | For bounded geometry and injective packing, a valid lane from zero with matching total steps and final history decomposes in order at the positive claimed counts, or two different link messages in the witness run or the claims have the same digest. |
+| `V1OrderedStep` | `v1OrderedStep` | choice, Quot.sound, propext |  | `66d0ca5b9b9d2bd6` | Under bounded geometry a DR-041 witness checks a committed memory step and links its actual boundaries at an index between one and 64. |
 
 ## `tests.Exec.ExecJointLive`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0dafe51cdc62bc26` | DR-038. |
-| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `e00aeace444b7599` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
-| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `20832b4ff9843165` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
+| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `bbb039fa9ed9706b` | DR-041. |
+| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `3db49a2d8b50be2d` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
+| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `534850b83332dde1` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
 
 ## `tests.Exec.ExecJointMemory`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointMemoryComplete` | `v1JointMemoryComplete` | choice, Quot.sound, propext |  | `2813b85656eb9329` | A valid trace of up to 64 steps has an accepted v1 proof if the block realizes the joint relation, fits its layout and spans, and the initial image, timestamps and port counts fit. |
+| `V1JointMemoryComplete` | `v1JointMemoryComplete` | choice, Quot.sound, propext |  | `6eeee6d2b115d9d0` | A valid trace of up to 64 steps has an accepted v1 proof if the block realizes the joint relation, fits its layout and spans, and the initial image, timestamps and port counts fit. |
 | `V1JointMemoryDeterministic` | `v1JointMemoryDeterministic` | choice, Quot.sound, propext |  | `72852300012ed1fc` | From one initial machine the same ordered requests in each step fix all active reads and the final machine, even if padding positions or application states differ. |
-| `V1JointMemorySound` | `v1JointMemorySound` | choice, Quot.sound, propext |  | `56ef8bc1cbeff3d0` | A valid witness run from a trusted root gives a sequential execution or a boundary collision when packing fits the field and the v1 block refines the joint relation. |
+| `V1JointMemorySound` | `v1JointMemorySound` | choice, Quot.sound, propext |  | `506aa77751f6fffb` | A valid witness run from a trusted root gives a sequential execution or a boundary collision when packing fits the field and the v1 block refines the joint relation. |
 
 ## `tests.Exec.ExecJointRegistration`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `035f11c29e47d3e7` | DR-038. |
-| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `962abb44f2695acf` | DR-038. |
-| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `4974b75afd65766e` | DR-038. |
+| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `cd214d064f95e7bb` | DR-041. |
+| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `3fc69d8aad6d5ead` | DR-041. |
+| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `7ae4e859787a60d4` | DR-041. |
 
 ## `tests.Exec.ExecJointSecurity`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointFileKnowledge` | `v1JointFileKnowledge` | choice, Quot.sound, propext | A1 | `128d42b7fcc06f5d` | DR-038 and DR-018. |
-| `V1JointFileSound` | `v1JointFileSound` | choice, Quot.sound, propext | A1 | `3fdf3004172e41ea` | DR-038. |
-| `V1JointFileSteps` | `v1JointFileSteps` | choice, Quot.sound, propext |  | `6d6a0d057b37dc9a` | DR-038. |
-| `V1JointPrefixBinding` | `v1JointPrefixBinding` | choice, Quot.sound, propext |  | `5b07ba26bde785d8` | Two clean kind-15 submissions with the same registered lane prefix have identical certified witness paths and results, or their comparison gives a Module-SIS solution. |
+| `V1JointFileKnowledge` | `v1JointFileKnowledge` | choice, Quot.sound, propext | A1 | `68f28689b9a4ba85` | DR-041 and DR-018. |
+| `V1JointFileSound` | `v1JointFileSound` | choice, Quot.sound, propext | A1 | `4eb21d986aa701e7` | DR-041. |
+| `V1JointFileSteps` | `v1JointFileSteps` | choice, Quot.sound, propext |  | `3df6f605630d51d5` | DR-041. |
+| `V1JointPrefixBinding` | `v1JointPrefixBinding` | choice, Quot.sound, propext |  | `2599204c08451f8a` | Two clean kind-15 submissions with the same registered lane prefix have identical certified witness paths and results, or their comparison gives a Module-SIS solution. |
 
 ## `tests.Exec.ExecLane`
 

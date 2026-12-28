@@ -544,7 +544,7 @@ pub enum WasmSize {
 impl WasmSize {
     pub const ALL: [Self; 4] = [Self::Micro, Self::Small, Self::Medium, Self::Large];
 
-    /// DR-038, `v1LargeWasmSchedule` and `v1EightUtxoSchedule`.
+    /// DR-038, `v1LargeWasmSchedule`.
     fn shape(self) -> (usize, usize, usize, usize, usize) {
         match self {
             Self::Micro => (11, 8, 800, 1, 30),

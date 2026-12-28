@@ -5,7 +5,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Security of compressed joint application blocks
 
-DR-038. Registration instantiates the kind-15 extraction theorem with the compiled
+DR-041. Registration instantiates the kind-15 extraction theorem with the compiled
 joint block, including the witness decoder and authenticated endpoints.
 -/
 
@@ -14,7 +14,7 @@ namespace ProtogaLattice.Tests.ExecJointRegistration
 open ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Compression.Game
   CompressedArgument CompressedVerifiedFile JointHistory
 
-/-- DR-038. For every fitting batch, compiling each program with its initial ROM and computing
+/-- DR-041. For every fitting batch, compiling each program with its fixed ROM and computing
 the public endpoints establishes all registration obligations of the compressed verifier. -/
 def V1JointRegistration : Prop :=
   ∀ (e k : ℕ) (b : Batch e k), b.Fits → b.frame.Registered
@@ -22,7 +22,7 @@ def V1JointRegistration : Prop :=
 theorem v1JointRegistration : V1JointRegistration :=
   fun _ _ b h => b.registered h
 
-/-- DR-038. On a fitting batch under folding Assumption 1, closure and admission, the probability
+/-- DR-041. On a fitting batch under folding Assumption 1, closure and admission, the probability
 of accepting a false execution is bounded by opening disagreement and bad replay draws once per
 file, plus reverse fold loss and certified collision or Module-SIS evidence on each lane. -/
 def V1JointCompiledSound : Prop :=
@@ -32,7 +32,7 @@ def V1JointCompiledSound : Prop :=
     ∃ chains : ∀ i, b.frame.Extractor submit tables i,
       (∀ i, (chains i).Efficient (A i).efficient) ∧
       chance (fun t => (verify b.registry (submit t)).isSome ∧
-        ∃ i, ¬ ∃ trace, (b.jobs i).statement.Executes trace) ≤
+        ∃ i, ¬ ∃ trace, (b.jobs i).Executes trace) ≤
         b.frame.risk submit tables (fun f W V => ¬ b.registry.OpeningsAgree f W V) +
         b.frame.risk submit tables (fun f W V => ¬ b.registry.ReplayOutside f W V) +
         ∑ i, ((((b.jobs i).steps - 1 : ℕ) : ℝ) * (A i).ε +
@@ -43,7 +43,7 @@ theorem v1JointCompiledSound : V1JointCompiledSound := by
   exact b.frame.sound submit tables (b.registered fits) A
 
 
-/-- DR-038. A submitter may choose a registered profile, ROM and statement on the same tape
+/-- DR-041. A submitter may choose a registered profile, ROM and statement on the same tape
 as the proof. The finite-family bound pays the extraction loss for each possible registration.
 It assumes folding and admission for each submission restricted to that registration. -/
 def V1JointSelectedSound : Prop :=
@@ -56,7 +56,7 @@ def V1JointSelectedSound : Prop :=
     ∃ chains : ∀ j i, (b j).frame.Extractor (selected j) (tables j) i,
       (∀ j i, (chains j i).Efficient (A j i).efficient) ∧
       chance (fun t => ∃ j, choose t = some j ∧ (verify (b j).registry (submit t)).isSome ∧
-        ∃ i, ¬ ∃ trace, ((b j).jobs i).statement.Executes trace) ≤
+        ∃ i, ¬ ∃ trace, ((b j).jobs i).Executes trace) ≤
         ∑ j, ((b j).frame.risk (selected j) (tables j)
           (fun f W V => ¬ (b j).registry.OpeningsAgree f W V) +
           (b j).frame.risk (selected j) (tables j)

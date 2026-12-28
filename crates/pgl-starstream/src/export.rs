@@ -1,9 +1,8 @@
-//! # A Starstream run as the live adapter gives it: its application's rows, layout and memory, and
-//! each step's witness and memory operations
+//! Trusted application rows, witness layout and program ROM for circuit registration.
 
 use std::ops::Range;
 
-use protogalattice::{Fq, MemoryGeometry, OpSlot};
+use protogalattice::{Fq, MemoryGeometry};
 
 /// An affine form over a run's variables, `constant + Σ coeff · z[var]`: its terms sorted by
 /// variable, each variable once, no coefficient zero.
@@ -74,12 +73,11 @@ pub struct R1csRow {
     pub c: Form,
 }
 
-/// One Starstream run: SuperNeo's step circuit cut to its `Application rows` phase, and the
-/// witness and memory operations of each of its steps.
+/// A trusted program template. Each native execution supplies its own
+/// initial state, RAM and witness rows through [`crate::live::application::Execution`].
 #[derive(Clone, Debug)]
 pub struct Run {
     pub name: String,
-    /// SuperNeo's step circuit: its rows, variables and private inputs, all phases.
     pub circuit_rows: usize,
     pub variables: usize,
     /// The `Application rows` phase, in order.
@@ -97,28 +95,11 @@ pub struct Run {
     /// For each variable, whether it is an application private word whose column family the
     /// application declares `Boolean`.
     pub declared_boolean: Vec<bool>,
-    /// Each step's witness `z`, one word a variable.
-    pub steps: Vec<Vec<Fq>>,
     /// The memory's geometry, and an operation slot's words and its fields' first words: `pad`,
     /// `is_write`, `is_ram`, the address, the read value, the written value, the read stamp and the
     /// difference.
     pub geometry: MemoryGeometry,
     pub op_words: usize,
     pub op_fields: [usize; 8],
-    /// Each step's `b_ops` operation slots.
-    pub ops: Vec<Vec<OpSlot>>,
-    /// The program's images, the memory before the run.
     pub rom: Vec<u32>,
-    pub ram: Vec<u32>,
-    pub statement: Statement,
-}
-
-/// What the run claims beside its states: its steps, the final timestamp and
-/// SuperNeo's memory root. The root is under SuperNeo's tags, so ours differs; the timestamp,
-/// one an active port, is the same.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Statement {
-    pub steps: u64,
-    pub final_ts: u64,
-    pub final_root: [Fq; 4],
 }

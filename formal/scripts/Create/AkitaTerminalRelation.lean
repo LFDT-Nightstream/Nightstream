@@ -1,3 +1,4 @@
+import Batteries.Tactic.OpenPrivate
 import scripts.Create.AkitaTerminal
 import scripts.Create.AkitaCubic
 
@@ -31,15 +32,15 @@ private structure Relation where
   opening : Payload
   witness : ByteArray
 
-private def relation (level : Nat) (witness : ByteArray) (input : Committed)
+private def relation (level : Nat) (s : Shape) (fold : ByteArray → Write Folded)
+    (witness : ByteArray) (input : Committed)
     (point : Table) (claim : E) : Write Relation := do
-  let s := witnessShape level
   let eval ← evaluation s witness point claim
   let commitment := commitmentPayload input
   let e := digitRows s.d s.width ((63+s.width)/s.width) eval.e
   let opening := openingPayload s e
   emitWords opening.sent
-  let folded ← foldProjected level witness
+  let folded ← fold witness
   let z := digitRows s.d s.width folded.depth folded.z
   let t := outerDigits s input.inner
   let mut digits := z ++ e ++ t
@@ -187,24 +188,46 @@ private def stageTwo (r : Relation) (alpha : E) (tau point : Table) (image virtu
   cubic r.witness (linear ++ Array.replicate (n-linear.size) 0) quadratic
     (claim + beta*image + eta*virtual)
 
-def tail (witness : ByteArray) (input : Committed) (point : Table) (claim : E) : Write Unit := do
+open private physicalFor from scripts.Create.AkitaRange
+
+open private productRange from scripts.Create.AkitaRange
+
+private def reducedOpening (s : Shape) (fold : ByteArray → Write Folded)
+    (w : ByteArray) (cm : Committed) (p : Table) (v : E) :
+    Write (ByteArray × Committed × Table × E) := do
+  let r ← relation 4 s fold w cm p v
+  let current ← commitProjected 5 r.witness
+  emitWords (commitmentPayload current).sent
+  let alpha ← drawOne .alpha
+  let tau0 ← draw .tau0 18
+  let tau1 ← draw .tau1 4
+  let (x,image) ← productRange s.d.log2 s.width r.witness tau0
+  let (next,eval) ← stageTwo r alpha tau1 x image 0 0
+  return (r.witness,current,next,eval)
+
+private def tailFor (start : Nat) (shape : Nat → Shape) (cap : Nat → Nat)
+    (fold : Nat → ByteArray → Write Folded)
+    (witness : ByteArray) (input : Committed) (point : Table) (claim : E) : Write Unit := do
   let mut w := witness
   let mut current := input
   let mut p := point
   let mut value := claim
   let mut t := #[]
-  for level in [3:7] do
-    let r ← relation level w current p value
+  for level in [start:7] do
+    let r ← relation level (shape level) (fold level) w current p value
     w := r.witness
     if level == 6 then t ← commitTerminal w
     else
       current ← commitProjected (level+1) w
       emitWords (commitmentPayload current).sent
     let (alpha,tau0,tau1) ← switch level
-    let (x,image,virtual,eta) ← physical level w tau0 r.folded.z
+    let (x,image,virtual,eta) ← physicalFor level (cap level) w tau0 r.folded.z
     let (next,eval) ← stageTwo r alpha tau1 x image virtual eta
     p := next
     value := eval
   terminal w t p value
+
+def tail (witness : ByteArray) (input : Committed) (point : Table) (claim : E) : Write Unit :=
+  tailFor 3 witnessShape physicalCap foldProjected witness input point claim
 
 end CreateHistory.Akita

@@ -20,8 +20,7 @@ structure Challenges where
   lambda : Table
   beta : Table
 
-structure Prepared where
-  weights : Array Table
+structure PreparedKey where
   folded : Table
   rowPoint : Table
   scale : E
@@ -132,7 +131,7 @@ private def claimWeights (claim : Claim) (omega folded : Table) (mu delta : E) :
 
 /-- The three running claims precede the three fresh claims. Each occupies one 25-variable cube.
 The returned weights cover the commitment, witness evaluation and private matrix terms. -/
-def prepare (claims : Array Claim) (ch : Challenges) : IO Prepared := do
+def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × PreparedKey) := do
   unless claims.size == 6 && claims.all (fun claim => claim.point.size == 25 &&
       claim.assembly.cells.size == 4 && claim.assembly.spans[0]? == some 0) do
     throw (IO.userError "expected six v1 create claims")
@@ -141,7 +140,7 @@ def prepare (claims : Array Claim) (ch : Challenges) : IO Prepared := do
   let folded := foldedKey omega
   let jobs := claims.zipWith (fun claim mu =>
     Task.spawn fun _ => claimWeights claim omega folded mu ch.delta) (powersOf ch.mu 6)
-  return ⟨jobs.map (·.get), folded, rowPoint, scale⟩
+  return (jobs.map (·.get), ⟨folded, rowPoint, scale⟩)
 
 structure KeyFactors where
   form : Table
@@ -187,7 +186,7 @@ private def productRound (a b : Table) : Table := Id.run do
   return #[c0, c1, c2]
 
 def keyProduct {σ : Type} (draw : σ → Table → E × σ) (state : σ)
-    (prepared : Prepared) (factors : KeyFactors) : IO (KeyProof × σ) := do
+    (prepared : PreparedKey) (factors : KeyFactors) : IO (KeyProof × σ) := do
   let mut transcript := state
   let mut rounds := #[]
   let mut point := #[]

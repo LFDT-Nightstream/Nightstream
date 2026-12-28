@@ -2,14 +2,14 @@ import scripts.Create.JointReady
 
 namespace CreateHistory.JointCircuit.Lowering
 
-open private Ready Wired Routable limit from scripts.Create.JointReady
+open private Wired Routable from scripts.Create.JointReady
 open ProtogaLattice.Exec Circuit Memory
 open ProtogaLattice.Protocols.Memory Unified
 open Fin.CommRing
-open private Bits accesses ramForms StateRelation rootWords boundaryHash srcForms dstForms records
+open private Bits accesses ramForms srcForms dstForms
   evalAll from scripts.Create.JointLoweringProof
-open private readBits value opStart finStart machine StateStep same_state rom_size init_words
-  final_words slot_records memoryWords endpoint_eq from scripts.Create.JointRefinement
+open private readBits value opStart finStart machine rom_size init_words
+  final_words slot_records memoryWords from scripts.Create.JointRefinement
 
 local notation "K" => ZMod fieldModulus
 
@@ -107,15 +107,6 @@ private theorem fill_header (prior next : Joint.Endpoints.Root) :
     ⟨by decide,fun _ => 1,fun _ read => read 0 (by decide) (by decide)⟩
   exact one.join ((fill_vector 1 prior).join (fill_vector 5 next))
 
-private theorem fill_tx (l : Layout) (tx : Joint.History.Id) :
-    Fill (l.switchCol+(routingPlan l.slots l.rom l.ram).switches.size)
-      (limit l) (fun z => l.mode = .history → transaction z l = tx) := by
-  unfold limit
-  by_cases h : l.mode = .history
-  · rw [h]
-    exact (fill_vector _ tx).implies fun _ eq _ => eq
-  · exact ⟨Nat.le_add_right _ _,fun _ => 0,fun _ _ he => (h he).elim⟩
-
 private def Bank (z : Memory.Env) (l : Layout) (start : ℕ) (m : Machine) : Prop :=
   Bits z start (l.ram*32) ∧
   ∀ i < l.ram, value z (start+i*32) 32 = (m.memory (l.geometry.romSize+i)).value
@@ -184,8 +175,6 @@ private structure Packed {σ : Type} (z : Memory.Env) (l : Layout) (w : Step σ)
   slots : Joint.slots (accesses z l (opStart l) 0 l.slots) = w.slots
   last : Bank z l (finStart l) w.after
   stamps : Stamps z l w.after
-
-section
 
 variable {l : Layout} {prog : Joint.Program} {w : Step (Fin prog.width → F)}
   {rom : Joint.Rom l.geometry} {data : Vector ℕ l.rom} {app : Fragment}
@@ -297,99 +286,5 @@ private theorem fill_switches (contents : data.toArray.toList = List.ofFn fun i 
   obtain ⟨left,right⟩ := mem.records_eq contents width bounds same
   rw [left,right]
   exact ⟨wire,wired,fun i hi => congrFun columns ⟨i,hi⟩⟩
-
-variable {prior next : Joint.Endpoints.Root} {tx : Joint.History.Id}
-
-private theorem publish_step {z : Memory.Env}
-    (input : (fun i : Fin 4 => z (1+i.val)) = prior)
-    (output : (fun i : Fin 4 => z (5+i.val)) = next)
-    (idEq : l.mode = .history → transaction z l = tx)
-    (step : StateStep l.mode prog rom prior next tx w.input w.output w.before w.after) :
-    StateRelation z l (routingPlan l.slots l.rom l.ram).switches.size
-      (List.ofFn (Endpoint.root prog rom l.mode w.input w.before))
-      (List.ofFn (Endpoint.root prog rom l.mode w.output w.after)) := by
-  simp only [StateRelation,rootWords,Endpoint.words_columns,input,output,beq_iff_eq]
-  simp only [StateStep] at step
-  split
-  · rename_i hist
-    rw [ite_eq_left hist] at step
-    rw [step,Joint.History.advance,Endpoint.digest_words,← idEq hist,hist]
-    rfl
-  · rename_i non
-    rw [ite_eq_right non] at step
-    exact ⟨congrArg List.ofFn step.1,congrArg List.ofFn step.2⟩
-
-private theorem Packed.roots {z : Memory.Env} (mem : Packed z l w)
-    (contents : data.toArray.toList = List.ofFn fun i => (rom i).val)
-    (width : l.ram = l.geometry.ramSize) (appOk : CompleteApp l app prog)
-    (initial : Joint.Matches rom w.before) (final : Joint.Matches rom w.after)
-    (input : (fun i : Fin 4 => z (1+i.val)) = prior)
-    (output : (fun i : Fin 4 => z (5+i.val)) = next)
-    (idEq : l.mode = .history → transaction z l = tx)
-    (inState : Endpoint.words z (Endpoint.columns l.stateCol l.width) = List.ofFn w.input)
-    (outState : Endpoint.words z app.output = List.ofFn w.output)
-    (step : StateStep l.mode prog rom prior next tx w.input w.output w.before w.after) :
-    StateRelation z l (routingPlan l.slots l.rom l.ram).switches.size
-      (boundaryHash l.mode (Endpoint.words z (concrete l data).header)
-        (Endpoint.words z (ramForms 9 l.ram).toArray)
-        (Endpoint.words z (Endpoint.columns l.stateCol l.width)))
-      (boundaryHash l.mode (Endpoint.words z (concrete l data).header)
-        (Endpoint.words z (ramForms (finStart l) l.ram).toArray)
-        (Endpoint.words z app.output)) := by
-  rw [inState,outState,
-    endpoint_eq w.input 9 false contents width appOk.1 appOk.2.1 mem.first.1,
-    endpoint_eq w.output (finStart l) true contents width appOk.1 appOk.2.1 mem.last.1]
-  have h := publish_step (w := w) input output idEq step
-  simp only [Endpoint.root,mem.first.image_eq width initial false,
-    mem.last.image_eq width final true] at h ⊢
-  exact h
-
-private theorem fill_step (contents : data.toArray.toList = List.ofFn fun i => (rom i).val)
-    (width : l.ram = l.geometry.ramSize) (bounds : GeometryBounds l.geometry)
-    (route : Routable l) (appOk : CompleteApp l app prog)
-    (h : Holds K l.geometry (prog.step l.geometry) w)
-    (initial : Joint.Matches rom w.before) (final : Joint.Matches rom w.after)
-    (step : StateStep l.mode prog rom prior next tx w.input w.output w.before w.after) :
-    Fill 0 (limit l) (fun z => z 0 = 1 ∧ Ready z l app data ∧
-      (fun i : Fin 4 => z (1+i.val)) = prior ∧ (fun i : Fin 4 => z (5+i.val)) = next ∧
-      (l.mode = .history → transaction z l = tx) ∧
-      (decode z l app rom prog).ports = w.ports) := by
-  have mem := fill_memory width bounds h
-  have application := fill_app (w := w) appOk h.application
-  have switches := fill_switches contents width bounds route h initial
-  apply ((fill_header prior next).join
-    (mem.join (application.join (switches.join (fill_tx l tx))))).implies
-  rintro z ⟨⟨one,input,output⟩,packed,realize,wired,idEq⟩
-  obtain ⟨gates,inState,outState⟩ := realize one packed
-  have roots := packed.roots contents width appOk initial final input output idEq
-    inState outState step
-  refine ⟨one,⟨gates,packed.first.1,packed.checked,packed.last.1,packed.stamps.1,?_,roots⟩,
-    input,output,idEq,?_⟩
-  · simpa only [supply,evalAll,List.length_map,opStart,finStart,demand] using wired packed
-  · simp only [decode,Step.ports,packed.slots]
-
-private theorem seed_exists {ports : List (Option PortAccess)}
-    (contents : data.toArray.toList = List.ofFn fun i => (rom i).val)
-    (width : l.ram = l.geometry.ramSize) (bounds : GeometryBounds l.geometry)
-    (route : Routable l) (appOk : CompleteApp l app prog)
-    (run : Executes l.mode prog rom prior next tx ports) :
-    ∃ seed : Memory.Env, seed 0 = 1 ∧ ∀ z : Memory.Env, (∀ i < limit l, z i = seed i) →
-      Ready z l app data ∧ (fun i : Fin 4 => z (1+i.val)) = prior ∧
-      (fun i : Fin 4 => z (5+i.val)) = next ∧ (l.mode = .history → transaction z l = tx) ∧
-      (decode z l app rom prog).ports = ports := by
-  obtain ⟨m,n,s,t,same,initial,step,exec,roots⟩ := run
-  obtain ⟨final,agree,hold⟩ := step_complete K bounds.room initial step.1 step exec
-  have last : Joint.Matches rom final := by
-    intro i
-    have hi : i.val < l.geometry.cells := i.isLt.trans_le (Nat.le_add_right _ _)
-    exact (congrFun agree ⟨i,hi⟩).trans ((rom_unchanged exec i.isLt).trans (same i))
-  obtain ⟨_,seed,filled⟩ := fill_step contents width bounds route appOk hold same last
-    (same_state agree roots)
-  refine ⟨seed,(filled seed (fun _ _ _ => rfl)).1,fun z assigned => ?_⟩
-  simpa only [Step.ports,honestSlots_ports] using (filled z (fun i _ => assigned i)).2
-
-end
-
-#audit_axioms CreateHistory.JointCircuit.Lowering.seed_exists private_in scripts.Create.JointSeed
 
 end CreateHistory.JointCircuit.Lowering

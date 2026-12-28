@@ -173,12 +173,12 @@ non-obvious:
 | `pgl-hash` | SHAKE (our sponge on `keccak`'s permutation), Poseidon2 (generic over `Lane`, its constants once), `Duplex`, frames and tags, `Sample`, and the roles `Record`, `Hash` and `Check` | `pgl-arith`, `keccak` |
 | `protogalattice` | the public API, the schedules, the protocol modules, the compression and the backend interface with `Secret` | `pgl-hash`, and by feature the crates under [Dependencies](#dependencies) |
 | `pgl-metal` | Metal kernels for masked commitment batches, and for a product sum-check that only tests run, on Apple Silicon macOS only | `pgl-arith`, `wgpu`, `bytemuck`, `pollster`, `zeroize` |
-| `pgl-starstream` | the live Starstream adapter, the converter of its application rows, and Starstream's checks across a transaction's runs | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
+| `pgl-starstream` | converts native Starstream templates, executions and claims for `protogalattice::joint` | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
 | `pgl-testvec` (test-only) | the vector files as raw words, checked against `MANIFEST.sha256` on every load, and the lane package's files | `serde_json`, `sha2`, `lzma-rs` |
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases, for any `&dyn Backend`, through the public API only | `protogalattice`, `pgl-testvec` |
 
 `protogalattice` has four private module trees, `circuit`, `folding`, `lifecycle` and `support`, and
-the public `compress`. The crate root exports the entry points, `circuits` and `backend`.
+the public modules `compress` and `joint`. The crate root exports the entry points, `circuits` and `backend`.
 
 Three folders are outside this workspace. `frontend/` is a second workspace with the crates that build
 Starstream's circuits ([below](#the-starstream-front-end-without-the-old-nightstream-crates)).
@@ -492,7 +492,6 @@ carries `U_n` and the last fresh instance `u_n`, and it has one argument for all
 `CompressSetup.game`). The direct proofs of one-step runs omit `u_n`'s commitment.
 
 - **`compress_lane_ivc(prover_key, runs)`** takes each run before its last fold and leaves it as it was.
-  `compress_finished_runs` does the same and consumes the runs.
 - **`verify_lane_ivc_compressed(verification_key, runs, bytes)`** takes each run's `RunStatement`: its
   key, steps, `z0` and `zn`. It checks each run's widths and steps, decodes, recomputes the state
   hashes and then checks the argument (`CompressedReject::{Run, Encoding, Argument}`). The run count,
@@ -560,7 +559,7 @@ The sum-checks run on the CPU. `pgl_metal::ProductSumcheck` gives the same messa
 
 `JointMemoryShape` owns the padded ROM and derives its digest at construction.
 The constructor accepts 32-bit words. The circuit uses these constants in the
-record expressions and both state hashes. Neither `root` nor `public_witness`
+record expressions and both state hashes. Neither `committed_root` nor `public_witness`
 takes a second ROM. A changed image requires a newly assembled circuit.
 
 `JointMemoryShape::circuit` compiles the application callback and the memory constraints
@@ -570,16 +569,42 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
+### Ordered executions (DR-041)
+
+The [joint memory shape](protogalattice/src/circuit/memory/joint.rs)
+builds the ordered step with `circuit`. Its witness ends with the prior
+history, the initial committed boundary and six little-endian index bits.
+The verifier uses `ordered_link` to compute the expected history.
+
+The [public lifecycle](protogalattice/src/joint.rs) registers circuits
+once. A run selects a fixed sequence of circuit indices. Repeated indices
+share keys and retain independent lane state. Every execution supplies a
+fresh start for each position. A segment advances each unfinished lane by
+one step. The [prover](protogalattice/src/joint/prove.rs) checks the full
+layout before advancing, distributes workers across lanes and compresses
+only complete prefixes. The verifier reconstructs the histories from
+trusted order, independent starts and the ordered claims.
+
+[Recovery](protogalattice/src/joint/prove/checkpoint.rs) uses the lane
+checkpoint codec. The enclosing value stays in memory. It holds the lane
+order, boundary roots, claims and any unfinished execution. Completed
+executions need no retained RAM images.
+
+The [Starstream adapter](pgl-starstream/src/live/mod.rs) converts templates
+and native captures, resolves program and role order and checks witness
+layout. Starstream authenticates application boundaries and ledger state.
+Only public traces, inputs and images are supported. Starstream measures
+setup, proving and compression in its own runtime. The frontend delegates
+key management to the generic prover.
+[DR-041](../paper/decisions/DR-041-ordered-executions.md) records the
+statement, capacity limits and caller obligations.
+
 ### Generating the joint step
 
-The [Lean reference](../formal/scripts/Create/Joint.lean) builds a concrete
-registration from the geometry, transition, application fragment and padded
-ROM. It separates circuit construction from execution. Routing topology comes
-from the dimensions. Only the assignments depend on the captured accesses.
-`registerTemplate_eq` proves that substituting the ROM and its recomputed
-digest before lowering gives the same Lean result as direct registration,
-including errors, spans, row order and assignment instructions. Substitution
-precedes sparse normalization because a zero constant can remove a cell.
+The [Lean reference](../formal/scripts/Create/JointOrdered.lean) registers
+a circuit from geometry, an application fragment and padded ROM. Routing
+depends on dimensions. The captured accesses supply witnesses after
+registration. A zero ROM constant can remove a sparse cell.
 
 [JointProgram](../formal/scripts/Create/JointProgram.lean) supplies the slot
 equations, record expressions, switch equations, digest tags and history order.
@@ -593,20 +618,19 @@ installation, new artifact or runtime dispatch. Geometry selection, setup
 reuse, F′ and the verifier's registration rules are unchanged.
 
 The [source proof](../formal/scripts/Create/JointRust.lean) checks the
-formatted Rust file against the reference for each geometry and transition.
+formatted Rust file against the ordered reference for each admitted geometry.
 It interprets the generated subset using builder and hash operations as
 primitives. The callback receives the same state, auxiliary variables and port
 fields on both paths. The registration theorem specializes this comparison to
 application fragments with assertion rows and affine outputs. See the
 [host contracts](../TRUST.md#generated-rust-and-native-registrations).
 
-[Local comparisons](../tools/joint/README.md) export both native registrations.
-Rust checks the number of private inputs, the column defined by each row,
-the assignment and zero padding. Lean decodes the generated matrices, checks
-the wiring and compares the registration with the specialized Lean template.
-[Native.certify_iff](../formal/scripts/Create/JointAssignment.lean) includes a
-separate pass over the sparse equations. See [TRUST.md](../TRUST.md) for the
-application and registration assumptions behind the refinement theorem.
+[Local comparisons](../tools/joint/README.md) export each native
+registration. Rust checks private input counts, the column defined by each
+row, assignments and zero padding. Lean compares the matrices and traces
+with its own registration and checks every sparse equation with
+[Native.checkAssignment](../formal/scripts/Create/JointAssignment.lean).
+See [TRUST.md](../TRUST.md) for the application and registration assumptions.
 
 ### Routing
 
@@ -623,9 +647,10 @@ Use `bit_inputs()` for the leading bit columns eligible for `Span::Lane`. The fi
 output of each Waksman switch needs a field span. Application inputs use the spans
 justified by the application's own constraints.
 `public_witness` routes public traces using data-dependent indexing and sorting. It
-returns one step's inputs and updated RAM. Keep the same `LaneIvc` after compression.
-The verifier builds the statement from trusted values with `root` and checks the
-expected step count. The counter example and negative cases are in
+returns the memory and application inputs and updated RAM. Append the two
+roots and index bits before stepping. Keep the same `LaneIvc` after compression.
+The verifier uses `committed_root`, `root_from_commitment` and `ordered_link`
+to reconstruct the statement and checks the expected step count. The counter example and negative cases are in
 `crates/protogalattice/src/tests/lane_ivc/ivc_joint_memory.rs`.
 
 **Runs are linked only through one value.** Each WASM run's final `comm_chain` enters the ledger's
@@ -634,94 +659,19 @@ timestamp passes between runs. These checks are the application's and stay in Ru
 
 ### Live Starstream adapter
 
-This section describes the adapter in
-[`starstream-live.patch`](pgl-starstream/live/starstream-live.patch), which the live benchmark builds.
-[Joint transactions](#joint-transactions) describes the API that Starstream uses without the patch.
+Starstream supplies the application relation, memory geometry and padded
+ROM through [trusted templates](pgl-starstream/src/live/application.rs).
+A template contains no trace. Native executions carry the initial state,
+starting RAM and steps separately. The [adapter](pgl-starstream/src/live/prove.rs)
+converts those steps into generic traces, checks the registered program and
+maps each distinct coroutine to one lane position. Interleaving comes last.
+Instances can share a circuit and still have independent starts and claims.
 
-`TransactionRun::push` builds one joint lane per WASM instance and one for
-the interleaving. Each step uses the application rows of its trusted template.
-`JointBlock` substitutes the input state and the ordered port variables directly
-into these rows. It maps the captured pad bit to `1 - active` and rejects references
-to the capture's global timestamps. Every step computes local stamps from zero.
-Application output words enter both the rows and the outgoing digest.
-
-For creates, one interleaving batch occupies one joint step. At eight multi-step WASM
-lanes, the adapter selects 64 interleaving rows per step. Below that limit
-it uses 16. The prover counts traces longer than one step and the verifier
-counts registered multi-step WASM lanes, excluding interleaving itself. The cache key
-includes the selected width because the same ROM can occur at both widths.
-[ExecJointBlock.v1RunningWasmCount](../formal/tests/Exec/ExecJointBlock.lean)
-proves these counts agree for positive widths and minimal final padding.
-The capture geometry allows 64 steps, the lane limit from DR-002.
-
-For the one-step base case every running accumulator is the public initial
-accumulator. The existing DR-034 prover opens the packed assignments directly.
-A longer lane requires the general opening for the entire transaction.
-The live verifier enforces kind 17 for all-one counts and kind 15 otherwise.
-It rejects kind 16 and mismatched encodings. The generic library decoder still reads historical proofs.
-
-`LaneAssembly::batch` takes the maximum column exponent required by the trusted
-templates. Each lane uses that exponent. Padding leaves the cells and occupied
-lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match
-on the set of templates because a larger template can change this exponent.
-Register each distinct pair of WASM geometry and padded ROM once. The live
-adapter also compares the complete interleaving ROM. A change to either set
-rebuilds the batch, including prover key preparation. The ledger installs a
-replacement verifier only after the new submission verifies.
-
-The ledger resolves each WASM image and entry state from `PreparedVerification`.
-For interleaving, the ledger registers a strictly increasing list of method
-hashes. The table can include internal calls and effects absent from the public
-transaction (Starstream's `step.rs::method_table`). Both verification entry points
-compare the submitted table to the registration. Only registered words feed
-Starstream's `memory.rs::preload_tables`.
-[ExecJointLive.v1LiveMethodROM](../formal/tests/Exec/ExecJointLive.lean)
-proves that after schedule admission, the modeled preload contains exactly
-eight words per method and address `8 * i + j` holds registered limb `j` of
-method `i` for all valid indices.
-
-A claim carries the step count, final RAM and final application state.
-`TransactionVerifier` recomputes the initial and terminal digests with the same trusted
-ROM and checks the transaction commitment and terminal conditions before verifying
-the compressed argument. The trusted lane package is `vectors/lane_package`.
-The verifier reads no caller-provided endpoint digest. This adapter requires public
-traces and images. It publishes the entire final RAM, including unchanged cells.
-
-**Live create registration.** The ledger supplies one trusted schedule per
-transaction. The adapter checks the ordered coroutine and source profiles,
-automatic shape, lane counts, method dictionary and joint header before
-preparing the programs.
-[ExecJointLive.v1LiveRegistration](../formal/tests/Exec/ExecJointLive.lean)
-gives one admissible schedule and kind for fixed registered descriptors and
-counts. Selecting the registration and mapping the Rust fields to those
-descriptors remain ledger and adapter obligations. The theorem leaves the
-bytes of a valid proof unconstrained beyond its kind.
-
-**Automatic WASM sizing.** The live adapter builds one joint WASM circuit for
-all coroutines in the transaction. It sizes the circuit from their preloads and
-active accesses. The verifier checks the dimensions against the trusted limits
-and requires the automatic step limit to equal the longest submitted WASM run.
-Only preload widths determine the source profile used to authenticate a WASM
-program. The automatic trace uses its own row and fold counts, up to 512
-normalized rows in each of 64 folds. The fixed Medium and Large profiles
-authenticate the original source and use 498 rows per joint step. Their 32
-steps cover the same 15,936 rows as the source's 24 batches of 664. Both
-sides derive that schedule from the source tag and keep each named
-application separate from the active automatic application. No proof selects a second layout
-after a failed attempt.
-
-The capture geometry describes the source columns, including run-wide stamps.
-The joint circuit reads the operations and computes its own step-local stamps.
-`Unified.automaticWasmBounds` proves the local geometry and field packing bounds
-for positive slot counts through 4,096, ROM address widths through 14 and RAM
-address widths through 12, independently of the run length. Key fit and lane
-length are separate checks. The verifier supplies the capture geometry, ROM,
-RAM and initial application state in `RunStart`. Registration checks the
-geometry and ROM against the compiled circuit and hashes the initial RAM and
-application state with the registered ROM digest.
-
-Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
-uses the same memory constraints for automatic and fixed profiles.
+The [native benchmark](pgl-starstream/live/README.md) exercises the ledger's
+normal capture, submission and verification path. The ledger resolves
+contract images and previous outputs, checks the method dictionary and
+terminal words, and authenticates the transaction commitment. The adapter
+has no transaction digest input or separate ledger implementation.
 
 ### Joint transactions
 
@@ -731,11 +681,11 @@ interleaving. Every append checks all lane capacities, layouts and memory
 operations before advancing any lane. Rejected input leaves the prefix usable.
 An error during folding invalidates the run because some lanes may have advanced.
 `compress` borrows a complete prefix. The run keeps its witnesses in memory
-during compression so the caller can push more steps afterward.
+during compression so the caller can push more executions afterward.
 
-The [scheduler](pgl-starstream/src/live/prove.rs) counts the folds due on
+The [scheduler](protogalattice/src/joint/prove.rs) counts the folds due on
 each push. The first step of an empty lane leaves a pending assignment.
-Every later step folds the previous assignment, including after a resume.
+Every later step folds the previous assignment, including across execution boundaries.
 The prover runs lanes with no folds first, in concurrent batches bounded
 by the available CPU threads. These lanes do not use the folding backend.
 
@@ -744,88 +694,35 @@ threads in proportion to their fold counts. Each batch fits the host's CPU
 budget. A lone lane and compression can use the whole CPU. Scheduling
 changes execution order only. The proof keeps the original lane order.
 
-The verifier chooses the transition when registering trusted templates.
-Native executions carry memory and application state between segments. Each
-segment supplies its starting images and must continue the previous boundary.
-The proof opens the terminal application words and a RAM commitment (DR-040).
-Starstream checks its own ledger, token and transaction rules. Public exports
-open the entire RAM (DR-038). Histories (DR-039) start fresh memory for each
-transaction and bind both boundaries and its digest. For both public formats,
-[`TransactionVerifier::verify`](pgl-starstream/src/live/verify.rs) checks the
-[transaction rules](pgl-starstream/src/transaction.rs) against the supplied
-statements before verifying one joint proof.
-
-When migrating from `load_sizes`, choose the loader by RAM disclosure.
-`TransactionProver::load` and `TransactionVerifier::load` commit to RAM.
-To preserve the old full-RAM opening, use
-`TransactionCircuits::load_public(...).into_prover()` and
-`TransactionVerifier::load_public`. For histories use `load_history` on
-both the circuits and verifier.
+Construct `Transaction::new` from native executions. For [verification](pgl-starstream/src/live/verify.rs),
+construct `Statement::new` from the trusted starts, in the same order.
+The caller must authenticate each execution and its ledger context.
 
 The batch pads every circuit to the widest one, so both sides must load the same
 set of circuits. The prover holds the witnesses of all runs in memory. One
 argument admits at most eight lanes with more than one step, including interleaving.
 
-### Explicit checkpoints
+The frontend has no transaction checkpoint API. The low-level
+[lane checkpoint](protogalattice/src/lifecycle/run/checkpoint.rs)
+contains private witness data. Callers must authenticate storage and
+protect confidentiality. A checkpoint cannot replace proof verification.
 
-Only [`TransactionRun::checkpoint`](pgl-starstream/src/live/checkpoint.rs) exports
-the run. The caller decides whether and where to save the returned bytes.
-Each [lane](protogalattice/src/lifecycle/run/checkpoint.rs) stores its running
-accumulator, live witness columns and pending fresh assignment. The transaction
-also stores the lane order, claims and history inputs. Neither the setup nor
-worker scheduling is serialized. `TransactionProver::resume` restores the prefix
-with the same registered circuits and setup without replaying prior transactions.
-Lane timings measure only work since the latest resume. Native callers still
-supply the next segment's initial state and RAM.
+### Live change spends and create vectors
 
-The bytes contain private witnesses. The caller must protect confidentiality
-and authenticate storage. The version and checksum catch incompatible formats
-and accidental corruption. A checkpoint cannot replace proof verification.
+The [live change workload](pgl-starstream/live/README.md#prove-three-spends-of-change)
+uses three separate ledger submissions. Starstream verifies the proof for
+each spend against its predecessor. The ledger checks the outpoints and
+authorization for each submission.
 
-## Fold three Starstream change spends (DR-039)
-
-`JointTransition::Boundary` carries the state of an unfinished application
-into its next step. `JointTransition::History` commits to the transaction ID
-and both application and memory boundaries when the whole invocation fits
-one step. Selection happens when compiling the joint block. Both use the
-same application constraints, permutation, lane prover and compression key.
-
-[ExecChange.v1ChangeGeometry](../formal/tests/Exec/ExecChange.lean) specializes
-the batch capacity and divisibility checks to one invocation. The adapter
-requires a batch of one and positive capacity before setup, on both WASM
-and interleaving runs.
-
-The [history verifier](pgl-starstream/src/live/verify.rs) separates prover
-captures from verification. The prover emits one step count, terminal state
-and RAM per invocation. The verifier registers one static WASM template
-and one interleaving template and rejects templates containing trace rows
-or operation logs. It uses the same boundary and transaction checks as
-the live create verifier. Each of four histories receives the same three
-transaction IDs, in order.
-
-The Starstream adapter resolves the coordinator and payment constructor
-from the original program. It applies the consumed Coin snapshot before
-resolving the storage setter. Each WASM role uses the registered 181-row
-geometry. The 20 active interleaving rows fit one 32-row batch. The original
-create benchmark keeps its 16-row batch.
-
-The [create history test](pgl-starstream/tests/unit/create_history.rs) uses
-the same history transition for three independent calls to the benchmark.
-Each call resets application memory. The test finishes the one- and two-step
-prefixes to obtain the fold messages, then checks the three-step run against
-[Lean’s trace and joint proof](../vectors/README.md#three-starstream-creates-with-two-folds).
-Lean generates the parameters, commitments, fold proofs, running witnesses
-and complete compressed proof from Starstream's proofless transaction,
-witness and application rows. The Rust test hashes each running witness
-and compares the proof bytes. The [checkpoint example](pgl-starstream/examples/create_checkpoint.rs)
-resumes the two-create prefix in a fresh process and compares the complete
-three-create proof with the same Lean output.
+The [create test](pgl-starstream/tests/unit/create_history.rs) compares
+the [Lean vectors](../vectors/README.md#dr-041-ordered-create-proofs) with
+the complete direct proof after one push and folded proof after three.
+It uses lane checkpoints to inspect all six folds.
 
 Joint memory routes equal words in original index order on both sides of
 the permutation. Padding and a real zero record can have the same value.
 A stable order gives both provers the same routing bits and commitments.
-Earlier proofs still verify because the circuit checks the permutation
-without prescribing the tie order.
+The circuit checks the permutation without prescribing the tie order.
 
 ## Compact lane packages (DR-035)
 
@@ -1029,8 +926,7 @@ commitment batches, behind the `metal` feature.
   `one_rayon_worker_finishes_two_metal_commitments` check these rules.
 - **State across calls.** No result depends on state kept between calls. The setup, the package and the
   compression key cache derived public data in `OnceLock`s. The pinned Akita fork reads environment
-  variables in the caller's process. The live runner starts each worker and fresh verifier with
-  only `LC_ALL=C` and sends benchmark inputs and sample order over standard input.
+  variables in the caller's process. The native benchmark uses the same defaults as the ledger.
 
 ## What callers see
 
@@ -1059,7 +955,7 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
 ### Stability
 
 - Most public enums and errors are `#[non_exhaustive]`. `LaneProtocol`, `Span`, `CellRule`,
-  `MemoryOperation`, `JointTransition`, and `pgl-starstream`'s `LiveError` and `Coroutine`
+  `MemoryOperation`, and `pgl-starstream`'s `LiveError` and `Coroutine`
   are not. `Profile` is, and is built with `Profile::V1.with_*`.
 - A kind byte and a version byte name each wire format (`support/wire.rs`). Version 1 is the default
   lane protocol, and version 2 the [compact one](#compact-lane-packages-dr-035).

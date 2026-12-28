@@ -1,8 +1,11 @@
 # DR-039. Spend Starstream change in three consecutive IVC steps
 
-**Status.** Implemented in Rust and Lean on 2026-12-13 over DR-038's joint memory step. See the [history prover](../../crates/pgl-starstream/src/live/prove.rs), [verifier](../../crates/pgl-starstream/src/live/verify.rs) and [vectors](../../vectors/starstream/change/). The record states no acceptance by the owner.
+**Retired by [DR-041](DR-041-ordered-executions.md).** This record describes
+the transaction-specific history implemented on 2026-12-13. The current
+[Coin regression](../../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
+uses a separate ordered proof for each ledger submission.
 
-The [public fixture](../../vectors/starstream/change/) starts with an issued
+The [original fixture](https://github.com/LFDT-Nightstream/Nightstream/tree/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/vectors/starstream/change/) starts with an issued
 Coin holding 100. The issuance supplies the trusted starting output. Each
 subsequent call to the same coordination script debits 10 from the loaded Coin
 and creates a separate Coin holding 10. The loaded instance yields again with
@@ -76,30 +79,14 @@ and rejects a different kind. This uses the v1 key, sampler and fold limit.
 
 ## Claims and limits
 
-[ExecChange.lean](../../formal/tests/Exec/ExecChange.lean) defines the checks.
+The [historical Lean model](https://github.com/LFDT-Nightstream/Nightstream/blob/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/formal/tests/Exec/ExecChange.lean)
+covered replay, conservation of value, outpoint linkage and the binding of
+the three spends to their registered openings. Its public soundness result
+assumed successful extraction and checks by the ledger. Its completeness
+result assumed correct initialization and an accepted proof of the honest
+endpoints. The [original statements](https://github.com/LFDT-Nightstream/Nightstream/blob/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/paper/decisions/DR-039-starstream-change.md#claims-and-limits)
+record the assumptions for that fixture.
 
-- `v1ChangeReplay` characterizes successful replay by three positive,
-  value-conserving spends of each entire preceding coin.
-- `v1ChangeSound` requires successful replay, distinct parent transaction
-  IDs, three frames per recovered lane and matching final history digests.
-  The chain consumes different outpoints and conserves value. For each lane,
-  `v1HistoryBinding` gives the registered frames or two different updates
-  at a common position of the compared histories with equal output.
-- `v1ChangeRun` links valid v1 runs to the history update when the block
-  implements that update on valid witnesses. Under that hypothesis,
-  `v1ChangeComplete` also needs a fitting block and spans and three valid
-  witnesses. It yields acceptance by the v1 lane verifier.
-- `v1PublicChangeSound` assumes extraction of executions for the accepted
-  history vector, successful ledger checks, distinct IDs and the public
-  transaction checks. It binds the recovered invocations to the ledger
-  starts, transaction IDs and terminal openings, or identifies a collision
-  on the compared histories or endpoints. RAM words are 32 bits and
-  endpoint lengths fit the field.
-- `v1PublicChangeComplete` reconstructs the accepted public statement from
-  honest terminal openings, given correct starts, IDs, valid handoffs,
-  passing transaction checks and an accepted proof of those lane ends.
-
-The [trust boundary](../../TRUST.md#starstream-change-dr-039) includes the
-ledger decoder, static program mapping and Rust compiler. The
-fixture does not maintain a global UTXO set or rule out a conflicting spend
-in a different batch.
+Under [DR-041](../../TRUST.md#ordered-executions-dr-041), the ledger
+authenticates transaction identities and links outputs to inputs.
+The generic ordered proof binds execution boundaries and counts.

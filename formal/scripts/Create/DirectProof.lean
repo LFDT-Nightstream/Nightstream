@@ -1,6 +1,9 @@
+import tests.Exec.ExecJointLive
 import scripts.Create.DirectReplayProof
 import scripts.Create.DirectCheck
-import tests.Exec.ExecJointLive
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
+import ProtogaLattice.Implementation.Compression.Files.ScheduledFile
+import ProtogaLattice.Implementation.Nebula.Circuit.JointOrderedLink
 import Batteries.Tactic.OpenPrivate
 
 namespace CreateHistory.DirectCheck
@@ -13,7 +16,7 @@ open private RegisteredLane RegisteredLane.uncovered RegisteredLane.pp Registere
   laneEntries coefficient project select freshResidual evaluateLane terminal checkInitial check checkWithOpening verifyOpening
   from scripts.Create.DirectCheck
 
-private abbrev Submission := DirectFile.File 3 live valid22
+private abbrev Submission := DirectFile.File 3 live valid23
 
 private def spike (row i : ℕ) : E := if row = i then 1 else 0
 
@@ -118,7 +121,7 @@ private def index : ∀ i, Fin (groupSize (groupOf i)) :=
     (fun i => Fin.cases ⟨0,by decide⟩ (fun j => Fin.elim0 j) i) g)
 
 private def grouping : DirectFresh.RegisteredLanes.Grouping 3 2 where
-  n := ![21,20]
+  n := ![22,21]
   d := fun _ => 8
   m := groupSize
   run := route
@@ -468,11 +471,11 @@ private theorem main_eq (bound : Bound ls c p h) (f : Submission) (input : Input
   rfl
 
 private def Geometry : Prop :=
-  Nat.clog 2 (offset ls 2 + width (ls 2)) = 22 ∧
-    rounds (ls 0) = 21 ∧ rounds (ls 1) = 21 ∧ rounds (ls 2) = 20
+  Nat.clog 2 (offset ls 2 + width (ls 2)) = 23 ∧
+    rounds (ls 0) = 22 ∧ rounds (ls 1) = 22 ∧ rounds (ls 2) = 21
 
 private def Sizes (d : Replay) : Prop :=
-  (d.fresh.map fun b => (b.alpha.length,b.rho.length)) = [(21,21),(20,20)] ∧ d.rho.length = 22
+  (d.fresh.map fun b => (b.alpha.length,b.rho.length)) = [(22,22),(21,21)] ∧ d.rho.length = 23
 
 private def Algebra (f : Submission) (d : Replay) : Prop :=
   ∃ o : Outcomes c p h,
@@ -497,8 +500,8 @@ private theorem outputs (d : Replay) (sizes : Sizes d) :
           ∃ o : DirectFresh.BatchedFreshOut E n, encodeBatch o = b := by
         subst n
         exact ⟨⟨b.alpha.get,b.gamma,b.beta,b.rho,b.value⟩, by simp [encodeBatch]⟩
-      obtain ⟨a,ha⟩ := recover w 21 hw
-      obtain ⟨b,hb⟩ := recover i 20 hi
+      obtain ⟨a,ha⟩ := recover w 22 hw
+      obtain ⟨b,hb⟩ := recover i 21 hi
       refine ⟨Fin.cases a (fun g => Fin.cases b (fun j => Fin.elim0 j) g),?_⟩
       change [w,i] = [encodeBatch a,encodeBatch b]
       rw [ha,hb]
@@ -596,13 +599,13 @@ attribute [local irreducible] Key.read key30Bytes DirectFile.read DirectFile.rep
 private theorem check_iff (key : Key) (hk : Key.read key30Bytes = some key) (bytes : Bytes)
     (f : Submission) (d : Replay) :
     check ls bytes = .ok (f,d) ↔
-      DirectFile.read live valid22 (fun i => RegisteredLane.statement (ls i)) bytes = some f ∧
+      DirectFile.read live valid23 (fun i => RegisteredLane.statement (ls i)) bytes = some f ∧
       DirectFile.replay key (fun i => RegisteredLane.pp (ls i)) (fun i => RegisteredLane.statement (ls i)) f = some d ∧
       Inputs ls f ∧ terminal ls f d = .ok () := by
   unfold check
   rw [hk]
   dsimp only
-  cases hfile : DirectFile.read live valid22 (fun i => RegisteredLane.statement (ls i)) bytes with
+  cases hfile : DirectFile.read live valid23 (fun i => RegisteredLane.statement (ls i)) bytes with
   | none => exact ⟨fun e => (by cases e), fun e => (by cases e.1)⟩
   | some a =>
     simp only [except_unit, input_iff]
@@ -638,99 +641,112 @@ private theorem opening_iff (opening : Opening) (bytes : Bytes) :
     · exact ⟨fun _ => ⟨f,d,⟨rfl,rfl⟩,ok⟩,fun _ => rfl⟩
     · exact ⟨fun e => (by cases e),fun ⟨_,_,⟨rfl,rfl⟩,ho⟩ => False.elim (ok ho)⟩
 
-open DirectFresh.Joint
+private structure OrderedLane where
+  geometry : Protocols.Memory.Geometry
+  program : Memory.Joint.Program
+  rom : Memory.Joint.Rom geometry
+  history : State
 
-private def w22 (c : Core) (p : Profile c) : Profile c := {p with wVars := 22}
+private def OrderedLane.statement (l : OrderedLane) : Statement := ⟨1,fun _ => 0,l.history⟩
+
+private def OrderedLane.circuit (l : OrderedLane) :=
+  Memory.Joint.Ordered.block l.program l.rom
+
+private structure BatchRegistration where
+  jobs : Fin 3 → OrderedLane
+  cols : ℕ
+  h8 : 4 + 4 < 2 ^ cols
+  seed : List UInt8
+  spans : Fin 3 → List Span
+  fits : ∀ i, Circuit.V1LaneFits h8 (jobs i).circuit (spans i)
+  key : Key
+
+private def BatchRegistration.frame (b : BatchRegistration) : HeterogeneousFresh.LaneFrame 3 :=
+  ⟨b.seed, fun _ => b.cols, fun _ => b.h8, fun i => (b.jobs i).circuit, b.spans, b.fits⟩
+
+private def BatchRegistration.statements (b : BatchRegistration) (i : Fin 3) :=
+  (b.jobs i).statement
+
+private abbrev BatchRegistration.circuits (b : BatchRegistration) := b.frame.toRegistered
 
 private structure Registration where
-  e : ℕ
-  batch : JointHistory.Batch e 3
-  fits : batch.Fits
-  one : ∀ i, batch.counts i = 1
-  profile : Profile (lanes batch fits)
-  packed : ∀ i, profile.chunkOffset i * 2 ^ profile.chunkVars + profile.directCols i ≤ 2 ^ 22
-  support : DirectFresh.RegisteredLanes.Supports (lanes batch fits)
-    (w22 (lanes batch fits) profile) grouping
+  batch : BatchRegistration
+  profile : Profile batch.circuits
+  width : profile.wVars = 23
+  packed : ∀ i, profile.chunkOffset i * 2 ^ profile.chunkVars + profile.directCols i ≤ 2 ^ profile.wVars
+  support : DirectFresh.RegisteredLanes.Supports batch.circuits profile grouping
 
 private noncomputable def Registration.hash (r : Registration) (i : Fin 3) (n : ℕ) (z : State) : State :=
-  let L := (lanes r.batch r.fits).lane i
-  L.scheme.hash ⟨L.scheme.key,n,(r.batch.jobs i).statement.start,z,L.scheme.default⟩
+  let L := r.batch.circuits.lane i
+  L.scheme.hash ⟨L.scheme.key,n,(r.batch.statements i).z0,z,L.scheme.default⟩
 
-private noncomputable def Registration.header (r : Registration) : Headers (lanes r.batch r.fits) :=
+private noncomputable def Registration.header (r : Registration) : Headers r.batch.circuits :=
   fun i =>
-    let s := (r.batch.jobs i).statement
-    let input := r.hash i 0 s.start
-    let output := r.hash i 1 s.finish
-    { z0 := s.start
-      zn := s.finish
+    let s := r.batch.statements i
+    let input := r.hash i 0 s.z0
+    let output := r.hash i 1 s.zn
+    { z0 := s.z0
+      zn := s.zn
       state := Fin.append input output
       binds := by funext j; exact Fin.append_right input output j }
 
-private noncomputable def Registration.register (r : Registration) : Registered 32 where
-  e := r.e
-  k := 3
-  batch := r.batch
-  fits := r.fits
-  one := r.one
-  profile := w22 _ r.profile
-  header := r.header
-  aligned _ := ⟨rfl,rfl⟩
-  groups := 2
-  split := grouping
-  degree := fun _ => rfl
-  size := by decide
-  width := by decide
-  packed := r.packed
-  support := r.support
+private def Registration.Passing (r : Registration) (opening : Opening) (f : Submission)
+    (d : Replay) : Prop :=
+  r.batch.seed = ScheduledFile.pinnedSeed ∧
+  (∀ i (j : Fin 4), (r.header i).state (Fin.castAdd 4 j) = f.input i j) ∧
+  Algebra r.batch.circuits r.profile r.header f d ∧ Opens opening f d
 
-private noncomputable def Registration.base (r : Registration) (opening : Opening) :
-    Tests.ExecJointLive.Base 32 :=
-  ⟨r.register,471,valid22,fun _ _ cm point value proof session => opening session cm point value proof⟩
+open Classical in
+private noncomputable def Registration.accepts (r : Registration) (opening : Opening)
+    (bytes : Bytes) : Prop :=
+  (DirectFile.verify live valid23 r.batch.statements r.batch.key
+    (fun i => (r.batch.circuits.lane i).ppElems)
+    (fun f d => decide (r.Passing opening f d)) bytes).isSome
 
 variable (r : Registration)
 
 private structure Linked : Prop where
   seed : r.batch.seed = ScheduledFile.pinnedSeed
   key : Key.read key30Bytes = some r.batch.key
-  st : (fun i => RegisteredLane.statement (ls i)) = r.batch.registry.statements
-  pp : (fun i => RegisteredLane.pp (ls i)) = fun i => (r.register.circuits.lane i).ppElems
+  st : (fun i => RegisteredLane.statement (ls i)) = r.batch.statements
+  pp : (fun i => RegisteredLane.pp (ls i)) = fun i => (r.batch.circuits.lane i).ppElems
   geometry : Geometry ls
-  physical : Physical ls r.register.circuits r.register.profile
+  physical : Physical ls r.batch.circuits r.profile
 
 attribute [local irreducible] Duplex.hash LaneIVC.pp in
 private theorem hash_eq (link : Linked ls r) (i : Fin 3) (n : ℕ) (z : State) :
     r.hash i n z =
     LaneCost.UpdateInput.Fresh.hash (RegisteredLane.pp (ls i)) n
       (RegisteredLane.statement (ls i)).z0 z laneInitAcc := by
-  have stmt : RegisteredLane.statement (ls i) = (r.batch.jobs i).publicInputs := congrFun link.st i
-  have pp : RegisteredLane.pp (ls i) = (r.register.circuits.lane i).ppElems := congrFun link.pp i
+  have stmt : RegisteredLane.statement (ls i) = r.batch.statements i := congrFun link.st i
+  have pp : RegisteredLane.pp (ls i) = (r.batch.circuits.lane i).ppElems := congrFun link.pp i
   rw [stmt,pp]
-  let L := r.register.circuits.lane i
-  change L.stateHash ⟨L.ppElems,n,(r.batch.jobs i).statement.start,z,laneInitAcc⟩ =
-    LaneCost.UpdateInput.Fresh.hash L.ppElems n (r.batch.jobs i).statement.start z laneInitAcc
+  let L := r.batch.circuits.lane i
+  change L.stateHash ⟨L.ppElems,n,(r.batch.statements i).z0,z,laneInitAcc⟩ =
+    LaneCost.UpdateInput.Fresh.hash L.ppElems n (r.batch.statements i).z0 z laneInitAcc
   unfold LaneIVC.stateHash LaneIVC.stateTag LaneIVC.stateElems LaneCost.UpdateInput.Fresh.hash
   rfl
 
 attribute [local irreducible] Duplex.hash LaneIVC.pp LaneIVC.stateHash LaneCost.UpdateInput.Fresh.hash in
 private theorem initial_eq (link : Linked ls r) (i : Fin 3) (j : Fin 4) :
     (r.header i).state (Fin.castAdd 4 j) = initialHash (ls i) j := by
-  have stmt : (RegisteredLane.statement (ls i)).z0 = (r.batch.jobs i).statement.start :=
+  have stmt : (RegisteredLane.statement (ls i)).z0 = (r.batch.statements i).z0 :=
     congrArg Statement.z0 (congrFun link.st i)
-  let t := (r.batch.jobs i).statement
-  have step := Fin.append_left (r.hash i 0 t.start) (r.hash i 1 t.finish) j
+  let t := r.batch.statements i
+  have step := Fin.append_left (r.hash i 0 t.z0) (r.hash i 1 t.zn) j
   have eq := (congrArg (r.hash i 0) stmt.symm).trans
     (hash_eq ls r link i 0 (RegisteredLane.statement (ls i)).z0)
   exact step.trans (congrFun eq j)
 
 private theorem output_eq (link : Linked ls r) (i : Fin 3) :
     (fun j : Fin 4 => (r.header i).state (Fin.natAdd 4 j)) = outputHash (ls i) := by
-  have stmt : (RegisteredLane.statement (ls i)).zn = (r.batch.jobs i).statement.finish :=
+  have stmt : (RegisteredLane.statement (ls i)).zn = (r.batch.statements i).zn :=
     congrArg Statement.zn (congrFun link.st i)
   exact (r.header i).binds.trans ((congrArg (r.hash i 1) stmt.symm).trans
     (hash_eq ls r link i 1 (RegisteredLane.statement (ls i)).zn))
 
 private theorem wired (link : Linked ls r) :
-    Wired ls r.register.circuits r.header where
+    Wired ls r.batch.circuits r.header where
   width _ := rfl
   state := by
     intro i j
@@ -740,15 +756,15 @@ private theorem wired (link : Linked ls r) :
     | right j => exact (congrFun (output_eq ls r link i) j).trans (Fin.append_right _ _ _).symm
 
 private theorem rows (link : Linked ls r) :
-    Bound ls r.register.circuits r.register.profile r.header :=
+    Bound ls r.batch.circuits r.profile r.header :=
   physical_bound _ _ _ _ link.physical (wired ls r link) (fun _ => rfl)
 
 private theorem passing_iff (link : Linked ls r) (opening : Opening) (f : Submission) (d : Replay)
     (sizes : Sizes d) :
-    (r.base opening).Passing f d ↔ Inputs ls f ∧ terminal ls f d = .ok () ∧ Opens opening f d := by
+    r.Passing opening f d ↔ Inputs ls f ∧ terminal ls f d = .ok () ∧ Opens opening f d := by
   change r.batch.seed = ScheduledFile.pinnedSeed ∧
     (∀ i j, (r.header i).state (Fin.castAdd 4 j) = f.input i j) ∧
-    Algebra r.register.circuits r.register.profile r.header f d ∧ Opens opening f d ↔ _
+    Algebra r.batch.circuits r.profile r.header f d ∧ Opens opening f d ↔ _
   have input : (∀ i j, (r.header i).state (Fin.castAdd 4 j) = f.input i j) ↔ Inputs ls f := by
     exact ⟨fun hin i => funext fun j => (hin i j).symm.trans (initial_eq ls r link i j),
       fun hin i j => (initial_eq ls r link i j).trans (congrFun (hin i).symm j)⟩
@@ -760,48 +776,34 @@ private theorem passing_iff (link : Linked ls r) (opening : Opening) (f : Submis
     exact ⟨hin,(terminal_iff _ _ _ _ (rows ls r link) link.geometry f hin d sizes).mp ht,op⟩
 
 private theorem read_sizes (bytes : Bytes) (f : Submission) (d : Replay)
-    (decoded : DirectFile.read live valid22 r.batch.registry.statements bytes = some f)
-    (replayed : DirectFile.replay r.batch.key (fun i => (r.register.circuits.lane i).ppElems)
-      r.batch.registry.statements f = some d) : Sizes d := by
+    (decoded : DirectFile.read live valid23 r.batch.statements bytes = some f)
+    (replayed : DirectFile.replay r.batch.key (fun i => (r.batch.circuits.lane i).ppElems)
+      r.batch.statements f = some d) : Sizes d := by
   have len := replay_lengths replayed
   exact ⟨len.1,len.2.trans ((DirectFile.canonical _ _ _ _ _).mp decoded).2.2.1⟩
 
-private theorem accepts_iff (b : Tests.ExecJointLive.Base 32) (bytes : Bytes) :
-    b.accepts bytes ↔ ∃ f d,
-      DirectFile.read b.layout b.valid b.reg.batch.registry.statements bytes = some f ∧
-      DirectFile.replay b.reg.batch.key (fun i => (b.reg.circuits.lane i).ppElems)
-        b.reg.batch.registry.statements f = some d ∧ b.Passing f d := by
-  classical
+open Classical in
+private theorem accepted_iff (st : Fin 3 → Statement) (key : Key) (pp : Fin 3 → State)
+    (passes : Submission → Replay → Prop) (bytes : Bytes) :
+    (DirectFile.verify live valid23 st key pp (fun f d => decide (passes f d)) bytes).isSome ↔
+      ∃ f : Submission, ∃ d : Replay, DirectFile.read live valid23 st bytes = some f ∧
+        DirectFile.replay key pp st f = some d ∧ passes f d := by
   constructor
-  · rintro ⟨_,pass⟩
+  · intro pass
     obtain ⟨⟨f,d⟩,ok⟩ := Option.isSome_iff_exists.mp pass
     obtain ⟨read,replay,terminal⟩ := DirectFile.verified _ _ _ _ _ _ _ _ _ ok
     exact ⟨f,d,read,replay,of_decide_eq_true terminal⟩
   · rintro ⟨f,d,read,replay,pass⟩
-    constructor
-    · rw [((DirectFile.canonical _ _ _ _ _).mp read).1]
-      have tag : Tests.ExecJointLive.kind b.reg.batch.counts = 17 :=
-        (Tests.ExecJointLive.kind_iff _ _).mpr (.inl ⟨rfl,b.reg.one⟩)
-      rw [tag]
-      rfl
-    · refine Option.isSome_iff_exists.mpr ⟨(f,d),?_⟩
-      unfold DirectFile.verify
-      rw [read]
-      simp only [Option.bind_eq_bind, Option.bind_some, replay, Tests.ExecJointLive.Base.terminal, pass,
-        decide_true]
-      rfl
-
-private theorem accepted_iff (opening : Opening) (bytes : Bytes) :
-    (r.base opening).accepts bytes ↔
-      ∃ f : Submission, ∃ d : Replay,
-        DirectFile.read live valid22 r.batch.registry.statements bytes = some f ∧
-        DirectFile.replay r.batch.key (fun i => (r.register.circuits.lane i).ppElems)
-          r.batch.registry.statements f = some d ∧ (r.base opening).Passing f d :=
-  accepts_iff (r.base opening) bytes
+    refine Option.isSome_iff_exists.mpr ⟨(f,d),?_⟩
+    unfold DirectFile.verify
+    refine Option.bind_eq_some_iff.mpr ⟨f,read,?_⟩
+    refine Option.bind_eq_some_iff.mpr ⟨d,replay,?_⟩
+    refine Option.bind_eq_some_iff.mpr ⟨(),?_,rfl⟩
+    simp [guard,pass]
 
 theorem checkWithOpening_iff (link : Linked ls r) (opening : Opening) (bytes : Bytes) :
-    checkWithOpening ls bytes opening = .ok () ↔ (r.base opening).accepts bytes := by
-  rw [opening_iff,accepted_iff]
+    checkWithOpening ls bytes opening = .ok () ↔ r.accepts opening bytes := by
+  rw [opening_iff,Registration.accepts,accepted_iff]
   refine exists_congr fun f => exists_congr fun d => ?_
   rw [check_iff ls r.batch.key link.key,link.st,link.pp]
   constructor
@@ -812,10 +814,116 @@ theorem checkWithOpening_iff (link : Linked ls r) (opening : Opening) (bytes : B
     exact ⟨⟨hd,hr,hin,ht⟩,op⟩
 
 theorem direct_iff (link : Linked ls r) (bytes : Bytes) :
-    checkWithOpening ls bytes verifyOpening = .ok () ↔ (r.base verifyOpening).accepts bytes :=
+    checkWithOpening ls bytes verifyOpening = .ok () ↔ r.accepts verifyOpening bytes :=
   checkWithOpening_iff ls r link verifyOpening bytes
+
+private def Registration.BindsRows (r : Registration) : Prop :=
+  r.batch.circuits.RowBinding r.profile r.header (batches r.batch.circuits r.profile r.header) grouping.group
+    (weights r.batch.circuits r.profile)
+
+theorem submitted (bytes : Bytes) (ok : checkWithOpening ls bytes verifyOpening = .ok ()) :
+    (∀ reg : Registration, Linked ls reg → reg.accepts verifyOpening bytes ∧ reg.BindsRows) ∧
+    ∃ (key : Key) (f : Submission) (d : Replay) (response : AkitaTerminalCheck.Response),
+      Key.read key30Bytes = some key ∧
+      bytes = DirectFile.header ++ (DirectFile.codec 3 live valid23).encode f ∧
+      (∀ i, (RegisteredLane.statement (ls i)).steps = 1) ∧
+      DirectFile.replay key (fun i => RegisteredLane.pp (ls i))
+        (fun i => RegisteredLane.statement (ls i)) f = some d ∧
+      W23.verify d.session f.witnessCommitment.val.2.val d.rho f.witnessValue
+        f.opening.2.val = some response ∧ response.remaining = [] := by
+  constructor
+  · intro reg linked
+    exact ⟨(direct_iff ls reg linked bytes).mp ok,DirectFresh.RegisteredLanes.rowBinding _ _ _ _
+      (DirectFresh.RegisteredLanes.packed_of_bounds _ _ reg.packed) reg.support⟩
+  obtain ⟨f,d,passed,opens⟩ := (opening_iff ls verifyOpening bytes).mp ok
+  cases hk : Key.read key30Bytes with
+  | none => unfold check at passed; rw [hk] at passed; cases passed
+  | some key =>
+    obtain ⟨decoded,replayed,_⟩ := (check_iff ls key hk bytes f d).mp passed
+    unfold Opens verifyOpening at opens
+    obtain ⟨response,verified⟩ := Option.isSome_iff_exists.mp opens
+    obtain ⟨encoded,⟨_,one⟩,_⟩ := (DirectFile.canonical ..).mp decoded
+    exact ⟨key,f,d,response,rfl,encoded,one,replayed,verified,(W23.verified verified).2.2.2.1⟩
+
+
+open ProtogaLattice.Tests.ExecJointLive
+
+section
+variable {e : ℕ} (b : JointHistory.Batch e 3) (fit : b.Fits)
+
+private def orderedBatch : BatchRegistration where
+  jobs i := ⟨(b.jobs i).geometry, (b.jobs i).program, (b.jobs i).rom, (b.jobs i).finish⟩
+  cols := e
+  h8 := b.h8
+  seed := b.seed
+  spans := b.spans
+  fits := fit.layout
+  key := b.key
+
+variable (one : ∀ i, b.counts i = 1) (profile : Profile (orderedBatch b fit).circuits)
+  (width23 : profile.wVars = 23)
+  (packed : ∀ i, profile.chunkOffset i * 2 ^ profile.chunkVars + profile.directCols i ≤ 2 ^ profile.wVars)
+  (support : DirectFresh.RegisteredLanes.Supports (orderedBatch b fit).circuits profile grouping)
+
+private def orderedRegistration : Registration := ⟨orderedBatch b fit, profile, width23, packed, support⟩
+
+private noncomputable def checkpointBase : Base 32 where
+  reg := {
+    e := e
+    k := 3
+    batch := b
+    fits := fit
+    one := one
+    profile := profile
+    header := (orderedRegistration b fit profile width23 packed support).header
+    aligned := fun _ => ⟨rfl, rfl⟩
+    groups := 2
+    split := grouping
+    degree := fun _ => rfl
+    size := by decide
+    width := by decide
+    packed := packed
+    support := support }
+  commitmentBytes := 471
+  valid := valid23
+  opening := fun _ _ cm point value data session => verifyOpening session cm point value data
+
+theorem ordered_iff
+    (linked : Linked ls (orderedRegistration b fit profile width23 packed support)) (bytes : Bytes) :
+    checkWithOpening ls bytes verifyOpening = .ok () ↔
+      (checkpointBase b fit one profile width23 packed support).accepts bytes := by
+  have tag : kind b.counts = 17 := (kind_iff _ _).mpr (.inl ⟨rfl,one⟩)
+  have st : b.registry.statements = (orderedBatch b fit).statements := by
+    funext i
+    exact congrArg (fun n => Statement.mk n 0 (b.jobs i).finish) (one i)
+  constructor
+  · intro ok
+    have accepted := (direct_iff ls _ linked bytes).mp ok
+    obtain ⟨_, f, _, _, _, encoded, _⟩ := (submitted ls bytes ok).2
+    refine ⟨?_,?_⟩
+    · change bytes[3]? = some (kind b.counts)
+      rw [tag, encoded]
+      rfl
+    · cases profile
+      simp only at width23
+      subst_vars
+      unfold Registration.accepts orderedRegistration at accepted
+      erw [← st] at accepted
+      exact accepted
+  · intro ok
+    apply (direct_iff ls _ linked bytes).mpr
+    cases profile
+    simp only at width23
+    subst_vars
+    unfold Registration.accepts orderedRegistration
+    erw [← st]
+    exact ok.2
+
+end
 
 end CreateHistory.DirectCheck
 
 #audit_axioms CreateHistory.DirectCheck.checkWithOpening_iff
 #audit_axioms CreateHistory.DirectCheck.direct_iff
+#audit_axioms CreateHistory.DirectCheck.submitted
+#audit_axioms CreateHistory.DirectCheck.ordered_iff

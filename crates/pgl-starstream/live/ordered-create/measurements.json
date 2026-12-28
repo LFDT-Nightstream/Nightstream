@@ -1,0 +1,321 @@
+{
+  "meta": {
+    "host": "Mac.lan",
+    "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+    "cpu": "Apple M5 Ultra",
+    "cores": 30,
+    "memory_bytes": 103079215104,
+    "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "starstream": "b5f45b2b7785e2678a1e24a16a63a44c97932eac",
+    "nightstream": "6bd94679b8e6b4c5217debe64ca6a45a74bed9f5f93fd75aa8613127c9181bb9",
+    "profile": "native CPU optimized, thin-LTO release, signed-off source revision plus scratch-only instrumentation",
+    "key_budget_bytes": 939524096,
+    "workload": "one live authorized_amount.create(), constructor StoredAmount(100,42), two Wasm runs and interleaving",
+    "timer": "before call_coordination_script through verification of decoded ledger transaction",
+    "started": "Sun Dec 27 21:43:17 UTC 2026",
+    "uptime": "15:43  up 24 days,  4:37, 1 user, load averages: 15.44 18.77 28.60",
+    "executables": {
+      "dr040": "d388d2dfc8037a663fe2a14da6d3d7e1d60b28864070c4b2a20ceaac261f9d30",
+      "dr041": "4d10e205baaa4676d198e7beda41953be04c73afed9cf4b2b7da2a23569d8c42"
+    },
+    "patches": {
+      "dr040": "76c358cd3c7a846f57290aa1740d2f1af7ebfdf398f4c417c14dbff30370f808",
+      "dr041": "6daef7272832a82e81450fbbf4851d960ee5db80cd52f2aa582f66fbbea52d5e"
+    },
+    "measurements_completed": "Sun Dec 27 21:43:48 UTC 2026",
+    "uptime_after": "15:43  up 24 days,  4:38, 1 user, load averages: 13.88 18.06 28.00"
+  },
+  "summary": {
+    "dr040": {
+      "warm_count": 2,
+      "median_seconds": 0.345690896,
+      "range_seconds": [
+        0.337596125,
+        0.353785667
+      ],
+      "warm_medians": {
+        "through_first_verify_ns": 345690896.0,
+        "capture_prove_ns": 322156604.5,
+        "first_verify_ns": 23517458.0,
+        "setup_ns": 11000.0,
+        "proving_ns": 44266333.0,
+        "compression_ns": 240064854.0,
+        "prepared_bytes": 939515472.0,
+        "joint_bytes": 76620.0,
+        "submitted_bytes": 77401.0,
+        "transaction_bytes": 77669.0,
+        "push_plus_compression_ns": 284331187.0
+      },
+      "peak": {
+        "maximum_resident_set_size_bytes": 11022483456,
+        "peak_memory_footprint_bytes": 9897894960
+      },
+      "fresh_ledger_distinct_replays": 1,
+      "errors": 0,
+      "compression_kind": 17,
+      "per_phase_ms": {
+        "through_first_verify": {
+          "min": 337.596125,
+          "max": 353.785667,
+          "median": 345.69089599999995,
+          "all": [
+            353.785667,
+            337.596125
+          ]
+        },
+        "proving": {
+          "min": 41.820208,
+          "max": 46.712458,
+          "median": 44.266333,
+          "all": [
+            46.712458,
+            41.820208
+          ]
+        },
+        "compression": {
+          "min": 237.518458,
+          "max": 242.61125,
+          "median": 240.06485400000003,
+          "all": [
+            242.61125,
+            237.518458
+          ]
+        },
+        "push_plus_compression": {
+          "min": 279.338666,
+          "max": 289.323708,
+          "median": 284.331187,
+          "all": [
+            289.323708,
+            279.338666
+          ]
+        },
+        "first_verify": {
+          "min": 23.492791,
+          "max": 23.542125,
+          "median": 23.517457999999998,
+          "all": [
+            23.542125,
+            23.492791
+          ]
+        }
+      }
+    },
+    "dr041": {
+      "warm_count": 2,
+      "median_seconds": 0.351958354,
+      "range_seconds": [
+        0.347004875,
+        0.356911833
+      ],
+      "warm_medians": {
+        "through_first_verify_ns": 351958354.0,
+        "capture_prove_ns": 328431375.0,
+        "first_verify_ns": 23510416.5,
+        "setup_ns": 10812.5,
+        "proving_ns": 45757333.5,
+        "compression_ns": 244537271.5,
+        "prepared_bytes": 939515472.0,
+        "joint_bytes": 76624.0,
+        "submitted_bytes": 77405.0,
+        "transaction_bytes": 77673.0,
+        "push_plus_compression_ns": 290294605.0
+      },
+      "peak": {
+        "maximum_resident_set_size_bytes": 11120197632,
+        "peak_memory_footprint_bytes": 10020742312
+      },
+      "fresh_ledger_distinct_replays": 1,
+      "errors": 0,
+      "compression_kind": 17,
+      "per_phase_ms": {
+        "through_first_verify": {
+          "min": 347.004875,
+          "max": 356.911833,
+          "median": 351.958354,
+          "all": [
+            356.911833,
+            347.004875
+          ]
+        },
+        "proving": {
+          "min": 44.344583,
+          "max": 47.170084,
+          "median": 45.7573335,
+          "all": [
+            44.344583,
+            47.170084
+          ]
+        },
+        "compression": {
+          "min": 239.949959,
+          "max": 249.124584,
+          "median": 244.5372715,
+          "all": [
+            249.124584,
+            239.949959
+          ]
+        },
+        "push_plus_compression": {
+          "min": 287.120043,
+          "max": 293.469167,
+          "median": 290.29460500000005,
+          "all": [
+            293.469167,
+            287.120043
+          ]
+        },
+        "first_verify": {
+          "min": 23.315333,
+          "max": 23.7055,
+          "median": 23.510416499999998,
+          "all": [
+            23.315333,
+            23.7055
+          ]
+        }
+      }
+    }
+  },
+  "trials": [
+    {
+      "name": "initial",
+      "order": [
+        "dr040",
+        "dr041",
+        "dr041",
+        "dr040"
+      ],
+      "rows": {
+        "dr040": [
+          {
+            "pass": 0,
+            "through_first_verify_ns": 14673920709,
+            "capture_prove_ns": 14646795959,
+            "first_verify_ns": 27102791,
+            "setup_ns": 14040310167,
+            "proving_ns": 72531000,
+            "compression_ns": 329672292,
+            "prepared_bytes": 939515472,
+            "joint_bytes": 76620,
+            "submitted_bytes": 77401,
+            "transaction_bytes": 77669,
+            "tx_sha256": "394200e4c127906c10b593dd0ef09b2c07df215152f0092c38e9ff575c2703ca",
+            "identity_sha256": "8dfef0f191512e4f4d18f5057e4e1174f23df5922421c9eb59c1578d5f915e02",
+            "steps": "1,1,1",
+            "joint_sha256": "c6312280748dd62617c0dfc0523bc0eeb08e9c3f6741c4cffe6dc35c82a1363e",
+            "kind": 17,
+            "push_plus_compression_ns": 402203292
+          },
+          {
+            "pass": 1,
+            "through_first_verify_ns": 353785667,
+            "capture_prove_ns": 330225959,
+            "first_verify_ns": 23542125,
+            "setup_ns": 11958,
+            "proving_ns": 46712458,
+            "compression_ns": 242611250,
+            "prepared_bytes": 939515472,
+            "joint_bytes": 76620,
+            "submitted_bytes": 77401,
+            "transaction_bytes": 77669,
+            "tx_sha256": "394200e4c127906c10b593dd0ef09b2c07df215152f0092c38e9ff575c2703ca",
+            "identity_sha256": "8dfef0f191512e4f4d18f5057e4e1174f23df5922421c9eb59c1578d5f915e02",
+            "steps": "1,1,1",
+            "joint_sha256": "c6312280748dd62617c0dfc0523bc0eeb08e9c3f6741c4cffe6dc35c82a1363e",
+            "kind": 17,
+            "push_plus_compression_ns": 289323708
+          },
+          {
+            "pass": 2,
+            "through_first_verify_ns": 337596125,
+            "capture_prove_ns": 314087250,
+            "first_verify_ns": 23492791,
+            "setup_ns": 10042,
+            "proving_ns": 41820208,
+            "compression_ns": 237518458,
+            "prepared_bytes": 939515472,
+            "joint_bytes": 76620,
+            "submitted_bytes": 77401,
+            "transaction_bytes": 77669,
+            "tx_sha256": "394200e4c127906c10b593dd0ef09b2c07df215152f0092c38e9ff575c2703ca",
+            "identity_sha256": "8dfef0f191512e4f4d18f5057e4e1174f23df5922421c9eb59c1578d5f915e02",
+            "steps": "1,1,1",
+            "joint_sha256": "c6312280748dd62617c0dfc0523bc0eeb08e9c3f6741c4cffe6dc35c82a1363e",
+            "kind": 17,
+            "push_plus_compression_ns": 279338666
+          }
+        ],
+        "dr041": [
+          {
+            "pass": 0,
+            "through_first_verify_ns": 14814895542,
+            "capture_prove_ns": 14786032834,
+            "first_verify_ns": 28800542,
+            "setup_ns": 14148603125,
+            "proving_ns": 79417667,
+            "compression_ns": 348199833,
+            "prepared_bytes": 939515472,
+            "joint_bytes": 76624,
+            "submitted_bytes": 77405,
+            "transaction_bytes": 77673,
+            "tx_sha256": "aeb5ad40ba74e2d08c19e62e70d29e330d154cafb240e16948ddd10b864657ac",
+            "identity_sha256": "8dfef0f191512e4f4d18f5057e4e1174f23df5922421c9eb59c1578d5f915e02",
+            "steps": "1,1,1",
+            "joint_sha256": "1ec35ba36e520f4212a126cb6e70bcbc3ff02db83fccf99a09e1d19238b86d00",
+            "kind": 17,
+            "push_plus_compression_ns": 427617500
+          },
+          {
+            "pass": 1,
+            "through_first_verify_ns": 356911833,
+            "capture_prove_ns": 333578417,
+            "first_verify_ns": 23315333,
+            "setup_ns": 9250,
+            "proving_ns": 44344583,
+            "compression_ns": 249124584,
+            "prepared_bytes": 939515472,
+            "joint_bytes": 76624,
+            "submitted_bytes": 77405,
+            "transaction_bytes": 77673,
+            "tx_sha256": "aeb5ad40ba74e2d08c19e62e70d29e330d154cafb240e16948ddd10b864657ac",
+            "identity_sha256": "8dfef0f191512e4f4d18f5057e4e1174f23df5922421c9eb59c1578d5f915e02",
+            "steps": "1,1,1",
+            "joint_sha256": "1ec35ba36e520f4212a126cb6e70bcbc3ff02db83fccf99a09e1d19238b86d00",
+            "kind": 17,
+            "push_plus_compression_ns": 293469167
+          },
+          {
+            "pass": 2,
+            "through_first_verify_ns": 347004875,
+            "capture_prove_ns": 323284333,
+            "first_verify_ns": 23705500,
+            "setup_ns": 12375,
+            "proving_ns": 47170084,
+            "compression_ns": 239949959,
+            "prepared_bytes": 939515472,
+            "joint_bytes": 76624,
+            "submitted_bytes": 77405,
+            "transaction_bytes": 77673,
+            "tx_sha256": "aeb5ad40ba74e2d08c19e62e70d29e330d154cafb240e16948ddd10b864657ac",
+            "identity_sha256": "8dfef0f191512e4f4d18f5057e4e1174f23df5922421c9eb59c1578d5f915e02",
+            "steps": "1,1,1",
+            "joint_sha256": "1ec35ba36e520f4212a126cb6e70bcbc3ff02db83fccf99a09e1d19238b86d00",
+            "kind": 17,
+            "push_plus_compression_ns": 287120043
+          }
+        ]
+      },
+      "lifetime": {
+        "dr040": {
+          "maximum_resident_set_size_bytes": 11022483456,
+          "peak_memory_footprint_bytes": 9897894960
+        },
+        "dr041": {
+          "maximum_resident_set_size_bytes": 11120197632,
+          "peak_memory_footprint_bytes": 10020742312
+        }
+      }
+    }
+  ]
+}

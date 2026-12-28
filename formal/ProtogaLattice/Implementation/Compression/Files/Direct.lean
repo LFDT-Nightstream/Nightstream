@@ -18,18 +18,18 @@ structure Profile where
   witnessVars : ℕ
   commitmentBytes : ℕ
 
-/-- The automatic create groups the two WASM runs together and the interleaving separately.
-The row is the direct W22 selection of `compress/akita/schedule.rs::fresh_profile`. -/
-def live : Profile := ⟨[21,20],22,471⟩
+/-- The native Small create groups the two WASM runs together and the interleaving separately.
+The row is the direct W23 selection of `compress/akita/schedule.rs::fresh_profile`. -/
+def live : Profile := ⟨[22,21],23,471⟩
 
-def w22 : CompressedProfile.Profile :=
-  ⟨22,⟨4096,32,128,8⟩,8,8,⟨1024,1,256,53477172⟩,⟨128,1,2816,7⟩⟩
+def w23 : CompressedProfile.Profile :=
+  ⟨23,⟨4096,64,64,8⟩,16,4,⟨2048,1,256,16642998148⟩,⟨128,1,2816,7⟩⟩
 
-def valid22 (bs : Bytes) : Bool := (CompressedProfile.read w22 bs).isSome
+def valid23 (bs : Bytes) : Bool := (CompressedProfile.read w23 bs).isSome
 
-theorem valid22_iff (bs : Bytes) :
-    valid22 bs = true ↔ ∃ xs, bs = CompressedProfile.encode w22 xs := by
-  simp only [valid22,Option.isSome_iff_exists,CompressedProfile.read_iff]
+theorem valid23_iff (bs : Bytes) :
+    valid23 bs = true ↔ ∃ xs, bs = CompressedProfile.encode w23 xs := by
+  simp only [valid23,Option.isSome_iff_exists,CompressedProfile.read_iff]
 
 def header : Bytes := [80, 71, 76, 17, 1]
 

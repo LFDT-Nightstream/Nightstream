@@ -93,8 +93,7 @@ def makeCommitted (level : Nat) (source : Source) (s : Shape) (inner : Array Pro
   let last := if level < 5 then compressionMap 32 first.image else empty
   ⟨[],source,inner,outer,first,last⟩
 
-def commitWitness (level : Nat) (witness : ByteArray) : IO Committed := do
-  let s := witnessShape level
+private def commitWitnessFor (s : Shape) (level : Nat) (witness : ByteArray) : IO Committed := do
   let size := s.d*s.cols
   unless 1 ≤ level ∧ level ≤ 7 ∧ (witness.size+size-1)/size == s.blocks ∧ witness.size%s.d == 0 do
     throw <| IO.userError s!"wrong Akita level {level} witness length {witness.size}"
@@ -103,5 +102,8 @@ def commitWitness (level : Nat) (witness : ByteArray) : IO Committed := do
     let offset := i/s.rank*size
     matrixRow s.d s.cols matrix witness offset (min size (witness.size-offset)) (i%s.rank)
   return makeCommitted level (byteSource witness) s (jobs.map (·.get))
+
+def commitWitness (level : Nat) (witness : ByteArray) : IO Committed :=
+  commitWitnessFor (witnessShape level) level witness
 
 end CreateHistory.Akita

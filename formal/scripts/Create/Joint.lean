@@ -176,30 +176,10 @@ private def applicationGates (c : Capture) (app : Application) (l : Layout) : Fr
     (⟨lower row.a, lower row.b, lower row.c, lower row.s⟩ : Gate)
   return ⟨gates, columns.extract c.app_out.1 c.app_out.2⟩
 
-private def boundary (mode : Transition) (header ram state : Array Linear) :
+private def boundary (header ram state : Array Linear) :
     Emit (Array Linear) := do
-  let image ← if mode == .committedBoundary then digest JointProgram.Domain.ram.tag ram else pure ram
-  digest mode.boundaryDomain.tag (JointProgram.boundaryWords header image state)
-
-private def build (l : Layout) (app : Fragment) (route : Routing) (image : Image Linear) :
-    Emit Unit := do
-  let state := (Array.range l.width).map fun i => var (l.stateCol + i)
-  let ram ← (Array.range l.ram).mapM fun _ => takeBits 32
-  let initial ← boundary l.mode image.header ram state
-  let previous := (Array.range 4).map fun i => var (1 + i)
-  if l.mode != .history then
-    for publicWord in previous, computed in initial do emit (.output publicWord computed)
-  let (sources, targets, last) ← operations l image.sources ram
-  unless (← get).bit == l.stateCol do throw "incorrect memory bit count"
-  routeRows route l.switchCol sources targets
-  for row in app.gates do emit row
-  let terminal ← boundary l.mode image.header last app.output
-  let output ← if l.mode == .history then do
-    let txCol := l.switchCol + route.switches.size
-    let tx := (Array.range l.mode.txWords).map fun i => var (txCol + i)
-    digest JointProgram.Domain.history.tag (JointProgram.historyWords previous tx initial terminal)
-  else pure terminal
-  for f in output, i in [:4] do emit (.output (var (5+i)) f) (some (5+i))
+  let image ← digest JointProgram.Domain.ram.tag ram
+  digest JointProgram.Domain.committed.tag (JointProgram.boundaryWords header image state)
 
 structure Registration where
   cells : Matrices
@@ -219,36 +199,10 @@ private def inputColumn (l : Layout) (j : ℕ) : Bool := Id.run do
   return start ≤ j && j < start + l.slots * l.slotWidth &&
     (j - start) % l.slotWidth < 3 + l.addressWidth + 64
 
-private def lower (l : Layout) (app : Fragment) (image : Image Linear) :
-    Except String Registration := do
-  unless app.output.size == l.width && l.bits ≤ l.inputs do throw "invalid application widths"
-  let valid (f : Linear) := f.terms.all fun (j, _) => inputColumn l j
-  unless app.output.all valid && app.gates.all (fun g =>
-      valid g.a && valid g.b && valid g.c && valid g.s) do throw "invalid application port"
-  let route := routingPlan l.slots l.rom l.ram
-  let next := l.switchCol + route.switches.size + l.mode.txWords
-  let (_, b) ← (build l app route image).run { next }
-  unless b.next ≤ 2^30 && b.defines.size ≤ 2^30 do throw "joint circuit too large"
-  let fields := b.next - l.auxCol - l.bits
-  let spans := Array.replicate l.bitInputs 1 ++ Array.replicate l.width 41 ++
-    Array.replicate l.bits 1 ++ Array.replicate fields 41
-  return ⟨#[b.a,b.b,b.c,b.s], spans, b.defines, next - 9⟩
-
 private def checkGeometry (l : Layout) (rom : Vector ℕ l.rom) : Except String Unit := do
   unless l.rom == 2^l.rom.log2 && l.ram == 2^l.ram.log2 && 0 < l.slots &&
       (l.rom + l.ram) * 2^(32 + l.stampWidth) ≤ fieldModulus &&
       l.switchCol ≤ 2^30 && rom.toArray.all (· < 2^32) do throw "invalid joint geometry or ROM"
-
-def register (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) : Except String Registration :=
-  checkGeometry l rom *> lower l app (concrete l rom)
-
-def registerTemplate (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) :
-    Except String Registration :=
-  checkGeometry l rom *> lower l app (specialize (prepare l) rom)
-
-theorem registerTemplate_eq (l : Layout) (app : Fragment) (rom : Vector ℕ l.rom) :
-    registerTemplate l app rom = register l app rom := by
-  rw [registerTemplate, specialize_eq, register]
 
 private def rowValue (cells : Array Cell) (start row : ℕ) (z : Array ℕ) : F × ℕ := Id.run do
   let mut i := start
@@ -280,35 +234,20 @@ def Registration.execute (r : Registration) (prior inputs : Array ℕ) : Except 
     pos := (na,nb,nc,ns)
   return z
 
-def captureFragment (mode : Transition) (c : Capture) (app : Application) : Layout × Fragment :=
-  let l : Layout := ⟨mode, c.rom.size, c.ram.size, c.ops.size, c.app_in.2 - c.app_in.1,
+def captureFragment (c : Capture) (app : Application) : Layout × Fragment :=
+  let l : Layout := ⟨c.rom.size, c.ram.size, c.ops.size, c.app_in.2 - c.app_in.1,
     app.inputs.size, app.bits⟩
   (l, applicationGates c app l)
 
-def captureInputs (l : Layout) (c : Capture) (app : Application) (tx : Array ℕ) : IO (Array ℕ) := do
+def captureInputs (l : Layout) (c : Capture) (app : Application) : IO (Array ℕ) := do
   unless l.rom == c.rom.size && l.ram == c.ram.size && l.slots == c.ops.size &&
       l.width == c.app_in.2 - c.app_in.1 && l.inputs == app.inputs.size &&
-      l.bits == app.bits && tx.size == l.mode.txWords do
+      l.bits == app.bits do
     throw (IO.userError "capture does not match registration")
   let (bits, switches) ← memory c l
   let state := c.values.extract c.app_in.1 c.app_in.2
-  return bits ++ state ++ app.inputs.map (fun j => c.values[j]!) ++ switches ++ tx
+  return bits ++ state ++ app.inputs.map (fun j => c.values[j]!) ++ switches
 
 end JointCircuit
-
-open JointCircuit
-
-def jointBlockFor (mode : Transition) (c : Capture) (rows : Rows) (tx prior next : Array ℕ) :
-    IO Block := do
-  let app ← application c rows
-  let plan := captureFragment mode c app
-  let inputs ← captureInputs plan.1 c app tx
-  let r ← IO.ofExcept (register plan.1 plan.2 ⟨c.rom, rfl⟩)
-  let z ← IO.ofExcept (r.execute prior inputs)
-  unless z.extract 5 9 == next do throw (IO.userError s!"{c.name} incorrect joint output")
-  return ⟨r.cells, r.spans, r.defines.size, z.extract 9 z.size⟩
-
-def jointBlock (c : Capture) (rows : Rows) (tx prior next : Array ℕ) : IO Block :=
-  jointBlockFor .history c rows tx prior next
 
 end CreateHistory

@@ -12,7 +12,7 @@ use pgl_application::application::Affine;
 use pgl_application::nebula::{Application, Geometry, Program, R1csApplication, live};
 
 use super::{Fq, LiveError, MemoryGeometry, OpSlot, RunStart};
-use crate::{Form, R1csRow, Run, Statement};
+use crate::{Form, R1csRow, Run};
 
 /// The relation, witness layout, memory geometry and ROM of `application` on `program`, without
 /// steps. Supply the R1CS and the column registry of `application`. A verifier must build all
@@ -49,18 +49,10 @@ pub fn template<A: Application, Id: Clone + Eq>(
         op_slots: column_range(circuit.op_slots)?,
         state: circuit.state,
         declared_boolean: circuit.declared_boolean,
-        steps: Vec::new(),
         geometry: geometry(program.geometry()),
         op_words: circuit.op_words,
         op_fields: circuit.op_fields,
-        ops: Vec::new(),
         rom: rom.to_vec(),
-        ram: Vec::new(),
-        statement: Statement {
-            steps: 0,
-            final_ts: 0,
-            final_root: [Fq::ZERO; 4],
-        },
     })
 }
 

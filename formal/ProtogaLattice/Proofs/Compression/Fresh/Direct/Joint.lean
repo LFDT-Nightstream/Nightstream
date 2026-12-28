@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.Compression.History.JointRegistration
 /-!
 # Joint application and memory at the direct one-step checkpoint
 
-DR-034 and DR-038. Each compiled lane has one step. The direct assignment
+DR-034 and DR-041. Each compiled lane has one step. The direct assignment
 opens the same endpoints as the registered joint statement.
 -/
 
@@ -30,15 +30,14 @@ def frame : LaneFrame k :=
 abbrev lanes := (frame b h).toRegistered
 
 def Good (ws : ∀ i, ((lanes b h).lane i).types.Witness) : Prop :=
-  ∀ i, (b.jobs i).statement.Executes [(b.frame.project i (ws i)).ports] ∨
-    (b.jobs i).statement.Collision (b.frame.project i) [ws i]
+  ∀ i, (b.jobs i).Recovered [ws i] ∨ (b.jobs i).Collision [ws i]
 
 theorem pieces (one : ∀ i, b.counts i = 1)
     (ws : ∀ i, ((lanes b h).lane i).types.Witness)
-    (valid : ∀ i, evidenceValid ((lanes b h).lane i).scheme (b.jobs i).statement.start
-      (b.jobs i).statement.finish (.inl (ws i))) : Good b h ws := by
+    (valid : ∀ i, evidenceValid ((lanes b h).lane i).scheme 0
+      (b.jobs i).finish (.inl (ws i))) : Good b h ws := by
   intro i
-  exact history (b.registered h i) (ws := [ws i])
+  exact history (b.frame.compiled i) (b.registered h i) (ws := [ws i])
     ⟨(one i).symm, ⟨(valid i).1, trivial⟩, (valid i).2⟩
 
 theorem arity (i : Fin k) (t) (ht : t ∈ ((lanes b h).lane i).dk.cs.terms) :
@@ -57,8 +56,8 @@ structure Registered (draws : ℕ) where
   one : ∀ i, batch.counts i = 1
   profile : DirectProfile (lanes batch fits).lane
   header : ∀ i, DirectProfile.DirectHeader ((lanes batch fits).lane i)
-  aligned : ∀ i, (header i).z0 = (batch.jobs i).statement.start ∧
-    (header i).zn = (batch.jobs i).statement.finish
+  aligned : ∀ i, (header i).z0 = 0 ∧
+    (header i).zn = (batch.jobs i).finish
   groups : ℕ
   split : RegisteredLanes.Grouping k groups
   degree : ∀ g, split.d g = 8
@@ -121,11 +120,11 @@ theorem density : r.game.DensityLe (draws / (Fintype.card E : ℝ)) := by
     exact_mod_cast r.size g
   · exact div_le_div_of_nonneg_right (by exact_mod_cast r.width) pos.le
 
-def FalseClaim : Prop := ∃ i, ¬ ∃ trace, (r.batch.jobs i).statement.Executes trace
+def FalseClaim : Prop := ∃ i, ¬ ∃ trace, (r.batch.jobs i).Executes trace
 
 def Collision (W : ℕ → ZMod Q) : Prop :=
   let ev := r.profile.evidence r.read r.header W
-  (∃ i w, ev i = .inl w ∧ (r.batch.jobs i).statement.Collision (r.batch.frame.project i) [w]) ∨
+  (∃ i w, ev i = .inl w ∧ (r.batch.jobs i).Collision [w]) ∨
   ∃ i x y, ev i = .inr (x, y) ∧ x ≠ y ∧ (r.circuits.lane i).scheme.hash x =
     (r.circuits.lane i).scheme.hash y
 
@@ -133,7 +132,7 @@ theorem collision {W : ℕ → ZMod Q} (bad : r.FalseClaim) (found : r.Extracted
     r.Collision W := by
   obtain ⟨i, absent⟩ := bad
   rcases found with ⟨ws, same, good⟩ | forged
-  · exact Or.inl ⟨i, ws i, same i, (good i).resolve_left fun h => absent ⟨_, h⟩⟩
+  · exact Or.inl ⟨i, ws i, same i, (good i).resolve_left fun h => absent ⟨_, h.choose_spec.2⟩⟩
   · exact Or.inr forged
 
 end Registered
@@ -185,7 +184,7 @@ theorem cover (o : Option (Result draws)) (bad : FalseClaim o) : Failure o ∨ C
   · exact Or.inr (r.collision bad found)
   · exact Or.inl (Or.inr ⟨W, rfl, found⟩)
 
-/-- DR-034 checkpoint transfer for the one-step DR-038 relation. The checkpoint
+/-- DR-034 checkpoint transfer for the one-step DR-041 relation. The checkpoint
 break term is abstract. The last term is evidence from the extracted table. -/
 theorem checkpoint {queries : ℕ} {Certificate Break : Type}
     (c : CheckpointOpening (game draws) queries Certificate Break) :

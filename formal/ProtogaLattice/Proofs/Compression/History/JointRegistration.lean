@@ -1,11 +1,10 @@
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
-import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
 
 /-!
-# Registration of the DR-038 circuit at the compressed verifier
+# Registration of the DR-041 circuit at the compressed verifier
 
 The verifier derives the circuit and witness decoder from the program and
-the ROM in the initial memory. Batch.Fits supplies geometry, packing, span
+the ROM shared by the trusted execution starts. Batch.Fits supplies geometry, packing, span
 and compression layout bounds.
 -/
 
@@ -17,35 +16,6 @@ open Circuit Protocols.IVC Protocols.Memory CompressedArgument CompressedVerifie
 attribute [local instance] fact_nonSquare_v1
 
 local notation "Q" => Params.v1Modulus
-
-structure Instance where
-  geometry : Geometry
-  program : Memory.Joint.Program
-  steps : ℕ
-  initial : Fin program.width → Fin Q
-  memory : Machine
-  final : Fin program.width → Fin Q
-  values : Unified.Image geometry
-  initialBound : Unified.Bounded geometry memory
-  finalBound : ∀ i, values i < 2^32
-
-namespace Instance
-
-variable (j : Instance)
-
-def statement : Unified.Statement j.program.width :=
-  ⟨j.geometry, j.program.inputWidth, j.program.step j.geometry, j.steps,
-    j.initial, j.memory, j.initialBound, j.final, j.values, j.finalBound⟩
-
-def publicInputs : CompressedPrefix.Statement :=
-  ⟨j.steps, j.statement.start, j.statement.finish⟩
-
-def rom : Rom j.geometry := fun i =>
-  ⟨(j.memory.memory i.val).value, j.initialBound i.val (Nat.lt_add_right _ i.isLt)⟩
-
-def circuit := Memory.Joint.block j.geometry j.program j.rom
-
-end Instance
 
 structure Batch (e k : ℕ) where
   h8 : 4 + 4 < 2 ^ e
@@ -70,13 +40,12 @@ def registry : Registry e k :=
 
 def frame : Frame e k where
   registry := b.registry
-  width i := (b.jobs i).program.width
-  statement i := (b.jobs i).statement
-  project i := Memory.Joint.read (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom
+  statement := b.jobs
+  compiled _ := rfl
 
-theorem project_rom (i : Fin k) (ω) (r : Fin (b.jobs i).geometry.romSize) :
-    ((b.frame.project i ω).before.memory r.val).value = ((b.jobs i).memory.memory r.val).value :=
-  block_matches (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom ω r
+theorem project_rom (i : Fin k) (ω : (b.jobs i).Witness) :
+    Matches (b.jobs i).rom (Ordered.read (b.jobs i).program (b.jobs i).rom ω).before :=
+  Committed.matches_rom (Ordered.unpack (b.jobs i).program (b.jobs i).rom ω)
 
 def counts (i : Fin k) := (b.jobs i).steps
 
@@ -91,10 +60,7 @@ structure Fits : Prop where
 
 theorem registered (h : b.Fits) : b.frame.Registered := by
   intro i
-  exact ⟨h.layout i, h.spans i, h.packing i,
-    Memory.Joint.refines b.h8 b.seed (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom
-      (b.spans i) (h.bounds i),
-    rfl, rfl, rfl, h.wf, h.small, h.size⟩
+  exact ⟨h.layout i, h.spans i, h.bounds i, h.packing i, rfl, rfl, rfl, h.wf, h.small, h.size⟩
 
 end Batch
 

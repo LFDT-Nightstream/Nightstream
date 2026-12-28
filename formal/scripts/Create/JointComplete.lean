@@ -2,18 +2,15 @@ import scripts.Create.JointReady
 
 namespace CreateHistory.JointCircuit.Lowering
 
-open private Ready Wired Solved from scripts.Create.JointReady
+open private Wired from scripts.Create.JointReady
 open ProtogaLattice.Exec Circuit Memory
 open private Builder Emit emit digest bindValue takeBits operations
   routeRows boundary pack var const from scripts.Create.Joint
 open private height equation append_dot fresh valid split_run emit_iff bind_iff bump
-  digest_sound boundary_sound run_get emitRows emitRows_iff
-  Bits takeBits_iff ramForms ram_iff publish startRows publish_iff startRows_iff beginStep
-  endStep stages build_eq StateRelation count_eq words_len boundary_len
+  run_get emitRows emitRows_iff Bits takeBits_iff ramForms ram_iff publish words_len
   Batch readSlot readSlot_sound accesses slots_sound next_range ramTarget Indexed stampStep
-  ops_sound Wires wireValue attach attach_sound switchStep Reads
-  Bounded Permutes route_sound targetStep next_value stream_values evalAll initialBuilder initial_fresh
-  matrices_iff extract_build route_sizes ram_length
+  Wires wireValue attach attach_sound switchStep Reads
+  Bounded Permutes targetStep next_value stream_values evalAll ram_length
   from scripts.Create.JointLoweringProof
 
 variable {z : Memory.Env} {a b c : Builder} {onlyDefs : Bool}
@@ -119,12 +116,9 @@ private theorem steps_digest (one : z 0 = 1) (tag : ℕ) (xs : Array Linear) :
   simp only [discard, LawfulFunctor.map_const, Function.comp_apply, bind_map_left]
   exact steps_bind (steps_value one _ _) (fun _ => steps_pure _)
 
-private theorem steps_boundary (one : z 0 = 1) (m : Transition) (header ram state : Array Linear) :
-    Steps z onlyDefs (boundary m header ram state) := by
-  rw [boundary]
-  split
-  · exact steps_bind (steps_digest one _ _) (fun _ => steps_digest one _ _)
-  · rw [pure_bind]; exact steps_digest one _ _
+private theorem steps_boundary (one : z 0 = 1) (header ram state : Array Linear) :
+    Steps z onlyDefs (boundary header ram state) := by
+  exact steps_bind (steps_digest one _ _) (fun _ => steps_digest one _ _)
 
 private theorem steps_rows (one : z 0 = 1) (rows : List Gate) :
     Steps z false (emitRows rows) := by
@@ -147,18 +141,6 @@ private theorem steps_ram (one : z 0 = 1) (n : ℕ) :
   rw [Array.mapM_eq_mapM_toList,← bind_pure_comp]
   exact steps_bind (steps_map _ (fun _ => steps_bits one _)) (fun _ => steps_pure _)
 
-private theorem steps_begin (one : z 0 = 1) (m : Transition) (out : Array Linear) :
-    Steps z false (beginStep m out) := by
-  rw [beginStep]
-  split
-  · simp only [startRows,← Array.forIn_toList]
-    refine steps_bind (steps_list _ _ ?_) (fun _ => steps_pure _)
-    intro i s
-    split
-    · exact steps_pure _
-    · exact steps_bind (steps_assert one _ _) (fun _ => steps_pure _)
-  · exact steps_pure _
-
 private theorem steps_publish (one : z 0 = 1) (out : Array Linear) :
     Steps z false (publish out) := by
   simp only [publish,← Array.forIn_toList]
@@ -167,13 +149,6 @@ private theorem steps_publish (one : z 0 = 1) (out : Array Linear) :
   split
   · exact steps_pure _
   · exact steps_bind (steps_assert one _ _) (fun _ => steps_pure _)
-
-private theorem steps_end (one : z 0 = 1) (l : Layout) (sw : ℕ) (initial terminal : Array Linear) :
-    Steps z false (endStep l sw initial terminal) := by
-  rw [endStep]
-  split
-  · exact steps_bind (steps_digest one _ _) (fun _ => steps_publish one _)
-  · exact steps_publish one _
 
 private theorem steps_readSlot (one : z 0 = 1) (l : Layout) (i : ℕ) (s : Batch) :
     Steps z false (readSlot l i s) := by
@@ -557,120 +532,5 @@ private theorem route_complete (one : z 0 = 1) (h : fresh z a)
   · rw [stream_values]
     refine Eq.trans ?_ outputs
     exact List.map_congr_left fun i hi => (rt i (by rw [sz]; exact indices i hi)).symm
-
-private theorem begin_complete (one : z 0 = 1) (h : fresh z a)
-    {l : Layout} {initial : Array Linear} {sw : ℕ} {terminal : List F}
-    (run : (beginStep l.mode initial).run a = .ok ((),b)) (v : valid z a)
-    (len : initial.size = 4)
-    (state : StateRelation z l sw (Endpoint.words z initial) terminal) :
-    fresh z b ∧ Builder.bit b = Builder.bit a ∧ valid z b := by
-  rw [beginStep] at run
-  split at run
-  · rename_i yes
-    have no : ¬(l.mode == .history) = true := by simpa using yes
-    rw [StateRelation,ite_eq_right no] at state
-    obtain ⟨hb,pos,eq⟩ := startRows_iff one h len run
-    exact ⟨hb,pos,eq.mpr ⟨v,state.1⟩⟩
-  · obtain ⟨_,rfl⟩ := Prod.mk.inj (Except.ok.inj run)
-    exact ⟨h,rfl,v⟩
-
-private theorem end_complete (one : z 0 = 1) (h : fresh z a)
-    {l : Layout} {initial terminal : Array Linear} {sw : ℕ}
-    (run : (endStep l sw initial terminal).run a = .ok ((),b))
-    (base : 9 ≤ Builder.next a) (v : valid z a) (d : AuxRowsHold z b) (len : terminal.size = 4)
-    (state : StateRelation z l sw (Endpoint.words z initial) (Endpoint.words z terminal)) :
-    valid z b := by
-  rw [endStep] at run
-  split at run
-  · rename_i yes
-    obtain ⟨out,c,hash,write⟩ := split_run run
-    have dc := (steps_publish one _ write).prev d
-    have vc := (steps_digest (onlyDefs := true) one _ _ hash).force rfl base v dc
-    obtain ⟨hc,_,step⟩ := digest_sound one h hash
-    obtain ⟨_,value⟩ := step vc
-    have width : out.size = 4 := by rw [← words_len z,value,Joint.digest_length]
-    apply (publish_iff one hc width write).2.2.mpr
-    rw [StateRelation,ite_eq_left yes] at state
-    rw [value,JointProgram.historyWords,Endpoint.words_append,Endpoint.words_append,
-      Endpoint.words_append]
-    exact ⟨vc,state⟩
-  · rename_i no
-    rw [StateRelation,ite_eq_right no] at state
-    exact (publish_iff one h len run).2.2.mpr ⟨v,state.2⟩
-
-private theorem complete {l : Layout} {app : Fragment} {data : Vector ℕ l.rom}
-    {r : Registration} {z : Memory.Env} (ok : register l app data = .ok r)
-    (routed : Native.checkRouting l = true) (one : z 0 = 1)
-    (ready : Ready z l app data) (aux : Solved z r) : Satisfies z r := by
-  obtain ⟨b,run,cells,defs⟩ := extract_build ok
-  apply (matrices_iff cells defs).mpr
-  have db : AuxRowsHold z b := by simpa [Solved,AuxRowsHold,cells,defs] using aux
-  let route := routingPlan l.slots l.rom l.ram
-  let a := initialBuilder l route
-  have h : fresh z a := initial_fresh ..
-  have base : 9 ≤ Builder.next a := by
-    simp [a,initialBuilder,Layout.switchCol,Layout.auxCol,Layout.stateCol,Nat.add_assoc]
-  have v : valid z a := by simp [a,initialBuilder,valid,height]
-  rw [build_eq,stages] at run
-  obtain ⟨ram,b₁,r₁,run⟩ := split_run run
-  obtain ⟨initial,b₂,r₂,run⟩ := split_run run
-  obtain ⟨_,b₃,r₃,run⟩ := split_run run
-  obtain ⟨⟨sources,targets,last⟩,b₄,r₄,run⟩ := split_run run
-  obtain ⟨_,_,count,run⟩ := split_run run
-  obtain rfl := count_eq count
-  obtain ⟨_,b₅,r₅,run⟩ := split_run run
-  obtain ⟨_,b₆,r₆,run⟩ := split_run run
-  obtain ⟨terminal,b₇,r₇,r₈⟩ := split_run run
-  have p₁ := steps_ram one _ r₁
-  have p₂ := steps_boundary (onlyDefs := true) one _ _ _ _ r₂
-  have p₃ := steps_begin one _ _ r₃
-  have p₄ := steps_ops one _ _ _ r₄
-  have p₅ := steps_route one _ _ _ _ r₅
-  have p₆ := steps_rows one _ r₆
-  have p₇ := steps_boundary (onlyDefs := true) one _ _ _ _ r₇
-  have p₈ := steps_end one _ _ _ _ r₈
-  have d₇ := p₈.prev db
-  have d₅ := p₆.prev (p₇.prev d₇)
-  have d₄ := p₅.prev d₅
-  have d₂ := p₃.prev (p₄.prev d₄)
-  have n₁ := base.trans p₁.next
-  have n₃ := (n₁.trans p₂.next).trans p₃.next
-  have n₄ := n₃.trans p₄.next
-  have n₆ := (n₄.trans p₅.next).trans p₆.next
-  obtain ⟨h₁,pos₁,mem₁,s₁⟩ := ram_iff one h r₁
-  obtain ⟨h₂,pos₂,s₂⟩ := boundary_sound one h₁ r₂
-  have init : (ramForms 9 l.ram).toArray = ram := by
-    rw [show ramForms 9 l.ram = ram.toList from mem₁.symm,Array.toArray_toList]
-  have checked := route_sizes l data routed
-  dsimp only [Ready] at ready
-  dsimp only at checked
-  rw [init] at ready checked
-  obtain ⟨rows,bits,ops,fin,stamps,⟨wire,wired,sel⟩,state⟩ := ready
-  have v₁ := s₁.mpr ⟨v,bits⟩
-  have v₂ := p₂.force rfl n₁ v₁ d₂
-  have first := (s₂ v₂).2
-  have len₁ : initial.size = 4 := by rw [← words_len z,first,boundary_len]
-  rw [← first] at state
-  obtain ⟨h₃,pos₃,v₃⟩ := begin_complete one h₂ r₃ v₂ len₁ state
-  have pos : Builder.bit b₃ = 9+l.ram*32 := pos₃.trans (pos₂.trans pos₁)
-  obtain ⟨h₄,mem₂,src,dst,_⟩ := ops_sound one h₃ r₄
-  have v₄ := ops_complete one h₃ r₄ n₃ v₃ d₄ (by rwa [pos]) (by rwa [pos]) (by rwa [pos])
-  rw [pos] at mem₂ src dst
-  have term : (ramForms (9+l.ram*32+l.slots*l.slotWidth) l.ram).toArray = last := by
-    rw [← mem₂,Array.toArray_toList]
-  rw [term] at checked wired state
-  rw [← src,← dst,Array.length_toList,Array.length_toList] at checked
-  rw [← src,← dst] at wired
-  rw [← src,Array.length_toList] at sel
-  have v₅ := route_complete one h₄ r₅ n₄ v₄ d₅ checked wired sel
-  have h₅ := (route_sound one h₄ r₅).1
-  obtain ⟨h₆,_,_,s₆⟩ := emitRows_iff one h₅ r₆
-  have v₆ := s₆.mpr ⟨v₅,rows⟩
-  have v₇ := p₇.force rfl n₆ v₆ d₇
-  obtain ⟨h₇,_,s₇⟩ := boundary_sound one h₆ r₇
-  have final := (s₇ v₇).2
-  have len₂ : terminal.size = 4 := by rw [← words_len z,final,boundary_len]
-  rw [← final] at state
-  exact end_complete one h₇ r₈ (n₆.trans p₇.next) v₇ db len₂ state
 
 end CreateHistory.JointCircuit.Lowering

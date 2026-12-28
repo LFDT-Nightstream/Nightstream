@@ -55,6 +55,12 @@ def decode (bytes : ByteArray) : Except String Assembly := do
   unless pos == bytes.size do throw "trailing registration data"
   return ⟨matrices, spans⟩
 
+def readBatch (dir : System.FilePath) : IO (Array Assembly × Nat) := do
+  let assemblies ← (Array.range 3).mapM fun i => do
+    IO.ofExcept (decode (← IO.FS.readBinFile (dir / s!"lane-{i}.bin")))
+  let batchWidth := assemblies.foldl (fun n a => max n a.spans.size) 0
+  return (assemblies, batchWidth)
+
 def state (xs : Array ℕ) : IO State := do
   unless xs.size == 4 && xs.all (· < Params.v1Modulus) do
     throw (IO.userError "expected four canonical field words")

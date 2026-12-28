@@ -126,18 +126,17 @@ jobs:
           MALLOC_ARENA_MAX: "2"
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored --test-threads=1
 
+      - name: Verify direct, folded and resumed ordered executions
+        run: cargo test --locked --offline --release -p protogalattice --lib joint::tests::ordered_ -- --ignored --test-threads=1
+
       - name: Check the direct proof encoding and statement binding in release
         run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored
 
-      - name: Check the Lean create history and prove Starstream runs in release
+      - name: Compare direct and folded DR-041 proofs with Lean and prove Starstream runs in release
         run: cargo test --offline --release -p pgl-starstream -- --ignored --test-threads=1
 
-      - name: Resume the three-create history in a new process and compare the proof with Lean
-        run: |
-          cargo test --offline --release -p protogalattice --lib lane_checkpoint -- --ignored --test-threads=1
-          checkpoint=$(mktemp -d)/two-creates
-          cargo run --offline --release -p pgl-starstream --example create_checkpoint -- save "$checkpoint"
-          cargo run --offline --release -p pgl-starstream --example create_checkpoint -- resume "$checkpoint"
+      - name: Check lane checkpoints in release
+        run: cargo test --offline --release -p protogalattice --lib lane_checkpoint -- --ignored --test-threads=1
 
       - name: The IVC vectors on the lane cube regenerate unchanged, and the Python IVC verifier gives every case its reason
         run: |

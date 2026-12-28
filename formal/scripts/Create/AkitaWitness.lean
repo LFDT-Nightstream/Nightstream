@@ -20,20 +20,23 @@ def Relation.compression (r : Relation) : Array Payload :=
     let product := (⟨c.outer.flatMap (·.image), #[]⟩ : Product)
     (⟨product,c.first,c.last⟩ : Payload)).push r.payload
 
-def Relation.witness (r : Relation) : ByteArray := Id.run do
-  let mut out := ByteArray.emptyWithCapacity (#[235169792,19263488,2561408][r.level]!)
+private def Relation.witnessFor (r : Relation) (capacity align : Nat) : ByteArray := Id.run do
+  let mut out := ByteArray.emptyWithCapacity capacity
   for f in r.groups do out := out ++ f.z ++ f.input.e ++ f.input.t
   for f in r.groups do out := out ++ f.quotient
+  let g := r.groups[0]!.input.layout
   let ordinary := r.payload.ordinary
-  out := out ++ digitRows ordinary.image.size 3 22 ordinary.quotient
+  out := out ++ digitRows ordinary.image.size g.shape.width g.digits ordinary.quotient
   let rows := r.compression
   for y in rows do out := out ++ binaryRows y.ordinary.image
-  for y in rows do out := out ++ digitRows 64 3 22 y.first.quotient
+  for y in rows do out := out ++ digitRows 64 g.shape.width g.digits y.first.quotient
   for y in rows do out := out ++ binaryRows y.first.image
-  for y in rows do out := out ++ digitRows 32 3 22 y.last.quotient
-  let align := #[2048,1024,64][r.level]!
+  for y in rows do out := out ++ digitRows 32 g.shape.width g.digits y.last.quotient
   while out.size % align != 0 do out := out.push 0
   return out
+
+def Relation.witness (r : Relation) : ByteArray :=
+  r.witnessFor #[235169792,19263488,2561408][r.level]! #[2048,1024,64][r.level]!
 
 def packedRelation (level : Nat) (cms : Array Committed) (points : Array Table) (claims : Table) :
     Write Relation := do

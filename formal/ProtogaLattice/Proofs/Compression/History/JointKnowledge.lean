@@ -35,13 +35,14 @@ noncomputable def split : Stage T (Result X) :=
   (F.attack submit tables c).stageSplit schemeOf R (F.registry.setup.extractOf c)
 
 local notation "initial" => F.split submit tables c
-local notation "depth" => (Unified.Statement.steps (F.statement c) - 1)
+local notation "depth" => (Instance.steps (F.statement c) - 1)
 local notation "Extractors" => Chain schemeOf R initial depth
 
 def Outcome (f : File F.registry.statements) (W : Table) (pending : Pending T) : Prop :=
   ∃ result, pending = .done result ∧ Path K c f W result ∧
     match result with
-    | .history ws => (J).Executes (ws.map fun w => (F.project c w).ports) ∨ (J).Collision (F.project c) ws
+    | .history ws => (J).Recovered (ws.map ((J).project (F.compiled c))) ∨
+        (J).Collision (ws.map ((J).project (F.compiled c)))
     | .collision x y => x ≠ y ∧ (schemeOf).hash x = (schemeOf).hash y ∧
         x.iteration < Params.v1Modulus ∧ y.iteration < Params.v1Modulus
     | .broken b => (R).breaks b
@@ -90,7 +91,7 @@ theorem recovered (reg : F.Registered) (ch : Extractors) (d : ch.last.Tape)
     ⟨responses, by omega, by change responses.length ≤ cl.steps - 1; omega, valid, replay, resultOk, safe⟩
   refine ⟨result, terminal, path, ?_⟩
   cases result with
-  | history ws => exact JointHistory.history (reg c) (ws := ws) resultOk
+  | history ws => exact JointHistory.history (F.compiled c) (reg c) (ws := ws) resultOk
   | collision x y => exact ⟨resultOk.1, resultOk.2, safe⟩
   | broken b => exact resultOk
 
@@ -123,12 +124,12 @@ def Clean (t : Ω) (f : File F.registry.statements) : Prop :=
     F.registry.ReplayOutside f (tables t f).1 (tables t f).2
 
 /-- Evidence is tied to the actual extracted output and the checked claim.
-    A history with a wrong opening must supply two different bounded digest inputs. -/
+    Collisions use the ordered links or the committed boundaries of the extracted parts. -/
 def Evidence (ch : Extractors) (d : ch.last.Tape) : Prop :=
   ∃ f, F.Clean submit tables (ch.root d) f ∧
     F.Outcome c f (tables (ch.root d) f).1 (ch.last.pending d) ∧
     match ch.last.pending d with
-    | .done (.history ws) => (J).Collision (F.project c) ws
+    | .done (.history ws) => (J).Collision (ws.map ((J).project (F.compiled c)))
     | .done (.collision ..) | .done (.broken _) => True
     | .fold .. => False
 
@@ -149,7 +150,7 @@ theorem missing_bound (reg : F.Registered) (ch : Extractors) :
     cases result with
     | history ws =>
       rcases h with execution | collision
-      · exact False.elim (absent ⟨_, execution⟩)
+      · exact False.elim (absent ⟨_, execution.choose_spec.2⟩)
       · exact collision
     | collision x y | broken b => trivial
   · exact .inl replays
@@ -173,7 +174,7 @@ theorem chance_any (p : Fin k → Ω → Prop) :
 def FalseClaim (t : Ω) : Prop :=
   (verify K (submit t)).isSome ∧ ∃ i, ¬ ∃ trace, (F.statement i).Executes trace
 
-/-- DR-038 and DR-018. One opening and one replay term for the entire frame,
+/-- DR-041 and DR-018. One opening and one replay term for the entire frame,
     plus the loss of each reverse fold and the actual extractors' evidence events. -/
 theorem sound (reg : F.Registered) (A : ∀ i, F.Assumptions submit tables i) :
     ∃ chains : ∀ i, F.Extractor submit tables i,

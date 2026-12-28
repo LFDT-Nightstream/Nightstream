@@ -1,26 +1,18 @@
 use protogalattice::{
-    Affine, JointMemoryError, JointMemoryShape, JointTransition, MemoryPort, Span, StepCircuit,
+    Affine, JointMemoryError, JointMemoryShape, MemoryPort, Row, Span, StepBuilder, Var,
+    joint::Circuit,
 };
 
 use super::{Planned, op_fields, plan, span};
 use crate::{ConvertError, Form, Fq, Run, live::LiveError};
 
 pub(crate) struct JointBlock {
-    pub shape: JointMemoryShape,
-    pub application: StepCircuit,
-    pub spans: Vec<Span>,
+    pub circuit: Circuit,
     pub inputs: Vec<u32>,
 }
 
-pub(crate) struct JointLayout<'a> {
-    pub shape: JointMemoryShape,
-    plans: Vec<super::Plan<'a>>,
-    inputs: Vec<u32>,
-    lane_count: usize,
-}
-
-impl<'a> JointLayout<'a> {
-    pub(crate) fn new(run: &'a Run) -> Result<Self, LiveError> {
+impl JointBlock {
+    pub(crate) fn new(run: &Run) -> Result<Self, LiveError> {
         let g = run.geometry;
         if g.r > 30 || g.mu > 30 || g.w_ts > 31 {
             return Err(LiveError::Input("memory geometry exceeds the field"));
@@ -81,25 +73,8 @@ impl<'a> JointLayout<'a> {
         inputs.extend(run.app_out.clone());
         let shape = JointMemoryShape::new(&run.rom, 1 << g.mu, g.b_ops, width, inputs.len())
             .map_err(LiveError::Joint)?;
-        Ok(Self {
-            shape,
-            plans,
-            inputs,
-            lane_count,
-        })
-    }
-}
-
-impl JointBlock {
-    pub(crate) fn new(run: &Run, transition: JointTransition) -> Result<Self, LiveError> {
-        let JointLayout {
-            shape,
-            plans,
-            inputs,
-            lane_count,
-        } = JointLayout::new(run)?;
-        let application = shape
-            .circuit_with_transition(transition, |b, state, aux, ports| {
+        let constrain =
+            |b: &mut StepBuilder<Row>, state: &[Affine], aux: &[Var], ports: &[MemoryPort]| {
                 let mut columns = vec![Affine::default(); run.variables];
                 for (v, value) in run.app_in.clone().zip(state) {
                     columns[v as usize] = value.clone();
@@ -123,18 +98,9 @@ impl JointBlock {
                     row.constrain(b, var, affine);
                 }
                 run.app_out.clone().map(var).collect()
-            })
-            .map_err(LiveError::Joint)?;
-        let mut spans = application.fields();
-        spans[..shape.bit_inputs()].fill(Span::Lane);
-        let start = shape.bit_inputs() + run.state.len();
-        spans[start..start + lane_count].fill(Span::Lane);
-        Ok(Self {
-            shape,
-            application,
-            spans,
-            inputs,
-        })
+            };
+        let circuit = Circuit::new(shape, g, lane_count, constrain).map_err(LiveError::joint)?;
+        Ok(Self { circuit, inputs })
     }
 }
 

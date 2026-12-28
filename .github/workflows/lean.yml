@@ -97,6 +97,12 @@ jobs:
       - name: Build the library, the tests and the axiom audit
         run: lake build --wfail
 
+      - name: Check ordered joint steps and the registered proof readers
+        run: |
+          lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
+          lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
+          lake env lean -DwarningAsError=true --run scripts/joint_checks.lean
+
       - name: Build the frontend application circuit package and its exported fixture
         working-directory: frontend/lean
         env:
@@ -162,12 +168,7 @@ jobs:
           run_script scripts/params_vectors.lean
           run_script scripts/joint_memory_vectors.lean
           python3 ../vectors/joint_memory_check.py
-          lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2
-          python3 ../vectors/starstream_check.py --emit
           python3 ../vectors/create_history_check.py --emit
-          lake build --wfail +tests.Exec.ExecChange +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes
-          python3 ../vectors/change_check.py --emit
-          python3 -B ../vectors/test_change_check.py
           lake exe pgl-kind15-profiles
           run_script scripts/kind15_root_descriptors.lean
           lake exe pgl-kind15-vector

@@ -1,8 +1,9 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointCommitted
+import ProtogaLattice.Proofs.IVC.Scheme.Complete
 import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
 import ProtogaLattice.Proofs.Nebula.Memory.JointStatement
 
-/-! # DR-040. A committed RAM run with an authenticated terminal opening -/
+/-! # DR-041. Recovering one execution from committed memory steps -/
 
 namespace ProtogaLattice.Exec.Memory.Joint.Committed
 
@@ -22,22 +23,6 @@ theorem refines (bounds : GeometryBounds p) :
   holds _ _ valid := (block_sound (prog := prog) (rom := rom) bounds valid).1
   opens _ _ valid := (block_sound (prog := prog) (rom := rom) bounds valid).2.1
   closes _ _ valid := (block_sound (prog := prog) (rom := rom) bounds valid).2.2
-
-theorem complete (bounds : GeometryBounds p) (fits : p.FitsWord Q)
-    (layout : V1LaneFits h8 (block prog rom) spans) (sized : (block prog rom).FitsSpans spans)
-    {s t : Fin prog.width → F} {m n : Machine} {trace : List (List (Option PortAccess))}
-    (initial : Bounded p m) (same : Matches rom m)
-    (run : Run p (prog.step p) s m trace t n) (cap : trace.length ≤ 64) :
-    let X := v1LaneIVC h8 seed (block prog rom) spans
-    let start := commit prog rom (s,image p m)
-    ∃ ws : List X.types.Witness, ws.map (fun a => (read prog rom a).ports) = trace ∧
-      X.scheme.Accepts X.finalCheck ⟨trace.length,start,opening prog rom (commitment p (image p n)) t,
-        X.prove (v1LaneLayout h8 seed (block prog rom) spans) start ws⟩ := by
-  have realizes : RealizesStep (v1LaneIVC h8 seed (block prog rom) spans).scheme
-      (commit prog rom) (read prog rom) (ZMod Q) (prog.step p) (Matches rom) :=
-    fun _ valid fixed => block_complete bounds fits valid fixed
-  exact accepted_prefix _ _ _ (v1Lane_complete h8 seed (block prog rom) spans layout sized).1
-    bounds.room realizes (matches_preserved p rom) initial same (trace_width p prog run) run cap
 
 def InnerCollision (p : Geometry) (a b : Image p) : Prop :=
   ramWords p a ≠ ramWords p b ∧ commitment p a = commitment p b

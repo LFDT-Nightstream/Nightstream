@@ -1,4 +1,4 @@
-"""Compare the original Rust builder, generated Rust, and the direct Lean emitter locally."""
+"""Compare the generated DR-041 Rust builder and the Lean emitter locally."""
 
 import argparse
 import lzma
@@ -9,8 +9,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "vectors/starstream/create_history"
-MODES = ("Boundary", "CommittedBoundary", "History")
+FIXTURE = ROOT / "vectors/starstream/ordered_create"
 
 
 def copy_sources(source, tree, *paths):
@@ -45,9 +44,8 @@ def check_caller(tree):
     )
     print(result.stdout, end="")
     sizes = [line for line in result.stdout.splitlines() if line.endswith("padded columns")]
-    if len(sizes) != 3:
+    if len(sizes) != 1:
         raise RuntimeError("incomplete public callback results")
-    return sizes
 
 
 def rust(source, output, reference):
@@ -55,7 +53,7 @@ def rust(source, output, reference):
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp)
         sandbox(source, tree)
-        sizes = check_caller(tree)
+        check_caller(tree)
         append_probe(tree / "crates/pgl-starstream/tests/unit/create_history.rs", "registration.rs")
         append_probe(tree / "crates/protogalattice/src/circuit/ccs/builder.rs", "assignment.rs")
         subprocess.run(
@@ -66,20 +64,18 @@ def rust(source, output, reference):
                      CARGO_TARGET_DIR=str(tree / "target")),
         )
     check_outputs(output)
-    return sizes
 
 
 def check_outputs(directory):
     for lane in range(3):
-        for mode in MODES:
-            path = directory / f"{lane}-{mode}"
-            if path.stat().st_size <= 80 or path.stat().st_size % 8:
-                raise ValueError(f"Incomplete registration {path}")
+        path = directory / f"{lane}-Ordered"
+        if path.stat().st_size <= 80 or path.stat().st_size % 8:
+            raise ValueError(f"Incomplete registration {path}")
 
 
 def lean(output):
     output.mkdir()
-    shutil.copyfile(FIXTURE / "create.cbor", output / "create.cbor")
+    shutil.copyfile(FIXTURE / "authorized-amount.wasm", output / "authorized-amount.wasm")
     for name in ("input.json", "rows.json"):
         with lzma.open(FIXTURE / (name + ".xz")) as src, (output / name).open("wb") as dst:
             shutil.copyfileobj(src, dst)
@@ -90,44 +86,32 @@ def lean(output):
 
 def compare(left, right):
     for lane in range(3):
-        for mode in MODES:
-            name = f"{lane}-{mode}"
-            with (left / name).open("rb") as a, (right / name).open("rb") as b:
-                offset = 0
-                while True:
-                    x, y = a.read(1 << 20), b.read(1 << 20)
-                    if x != y:
-                        i = next(i for i in range(0, max(len(x), len(y)), 8)
-                                 if x[i:i+8] != y[i:i+8])
-                        raise ValueError(
-                            f"{name} word {offset + i//8} differs in {left} and {right}: "
-                            f"{x[i:i+8].hex()} vs {y[i:i+8].hex()}"
-                        )
-                    if not x:
-                        break
-                    offset += len(x) // 8
-    print(f"All nine registrations agree between {left.name} and {right.name}")
+        name = f"{lane}-Ordered"
+        with (left / name).open("rb") as a, (right / name).open("rb") as b:
+            offset = 0
+            while True:
+                x, y = a.read(1 << 20), b.read(1 << 20)
+                if x != y:
+                    i = next(i for i in range(0, max(len(x), len(y)), 8)
+                             if x[i:i+8] != y[i:i+8])
+                    raise ValueError(
+                        f"{name} word {offset + i//8} differs in {left} and {right}: "
+                        f"{x[i:i+8].hex()} vs {y[i:i+8].hex()}"
+                    )
+                if not x:
+                    break
+                offset += len(x) // 8
+    print(f"All three registrations agree between {left.name} and {right.name}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("baseline", type=Path, help="clean original checkout")
     parser.add_argument("output", type=Path, help="new local directory")
     args = parser.parse_args()
-    base = args.baseline.resolve()
-    if base == ROOT or subprocess.check_output(["git", "status", "--porcelain"], cwd=base):
-        parser.error("supply a clean separate checkout for the original Rust implementation")
     out = args.output.resolve()
     out.mkdir()
     lean(out / "lean")
-    sizes = {}
-    for name, src in (("original", base), ("generated", ROOT)):
-        print(name, subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=src, text=True).strip(),
-              flush=True)
-        sizes[name] = rust(src, out / name, out / "lean")
-    if sizes["original"] != sizes["generated"]:
-        raise ValueError(f"public input dimensions changed: {sizes}")
-    compare(out / "original", out / "generated")
+    rust(ROOT, out / "generated", out / "lean")
     compare(out / "lean", out / "generated")
     subprocess.run(["lake", "exe", "pgl-joint-registration", out / "lean",
                     "--check", out / "generated"], cwd=ROOT / "formal", check=True)

@@ -28,7 +28,7 @@ use crate::folding::LaneAccumulator;
 use crate::support::wire::FormatError;
 
 #[cfg(feature = "prover")]
-pub use prove::{compress_finished_runs, compress_lane_ivc};
+pub use prove::compress_lane_ivc;
 pub use verify::verify_lane_ivc_compressed;
 
 /// One run's statement, as a node holds it: the run's key, its steps `n`, and its start and final

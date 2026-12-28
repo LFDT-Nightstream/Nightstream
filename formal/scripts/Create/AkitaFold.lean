@@ -32,7 +32,11 @@ private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
   else if g.depth == 6 then
     let digits := x.map setupDigits
     arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0
-  else #[narrow (fun k => (addmod x[k]! 4).toNat) g.shape.d.log2 0]
+  else if g.depth == 8 then
+    let digits := digitRows g.shape.d g.sourceBits g.depth x
+    arrayOf g.depth fun i =>
+      narrow (fun k => (digits[i*g.shape.d+k]! + 128).toNat) g.shape.d.log2 0
+  else #[narrow (fun k => (addmod x[k]! (1 <<< (g.sourceBits-1).toUInt64)).toNat) g.shape.d.log2 0]
 
 private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
     (j : Nat) : Array (Array UInt64) := Id.run do
@@ -56,8 +60,9 @@ private def folded (g : Layout) (p : Source) (supports : Array Support) : Option
     s.foldl (fun acc v => acc + v.2 * Int.ofNat (2^(32*g.stride*v.1))) (0:Int)
   let jobs := arrayOf g.positions fun j => Task.spawn fun _ => foldPosition g p encoded j
   let z := jobs.flatMap (·.get)
-  let limit := 8^g.foldDepth
-  let bias := (4*(limit-1)/7).toUInt64
+  let radix := 2^g.shape.width
+  let limit := radix^g.foldDepth
+  let bias := (radix/2*(limit-1)/(radix-1)).toUInt64
   guard (z.all fun xs => xs.all fun w => addmod w bias < limit.toUInt64)
   return z
 
@@ -104,16 +109,16 @@ private def finishFold (p : Packed) (supports : Array Support) (z : Array (Array
     shiftHigh g.subring 1 supports fun block =>
       let i := (2*block+plane)*g.subring
       p.words.extract i (i+g.subring)
-  let consistency := (arrayOf 22 fun digit =>
+  let consistency := (arrayOf g.digits fun digit =>
     high.foldl (fun out x =>
-      let digits := digitRows g.subring 3 22 x
+      let digits := digitRows g.subring s.width g.digits x
       out ++ digits.extract (digit*g.subring) ((digit+1)*g.subring)) ByteArray.empty).foldl (· ++ ·) ByteArray.empty
   let a := aQuotients g z
   let inner := arrayOf s.rank fun r =>
     let w := shiftHigh s.d g.stride supports fun block => p.cm.inner[block*s.rank+r]!.image
-    digitRows s.d 3 22 (arrayOf s.d fun k => submod w[k]! (a[r]!)[k]!)
-  let outer := digitRows s.outerD 3 22 (p.cm.outer.flatMap (·.quotient))
-  let digits := digitRows s.d 3 g.foldDepth (z.flatMap id)
+    digitRows s.d s.width g.digits (arrayOf s.d fun k => submod w[k]! (a[r]!)[k]!)
+  let outer := digitRows s.outerD s.width g.digits (p.cm.outer.flatMap (·.quotient))
+  let digits := digitRows s.d s.width g.foldDepth (z.flatMap id)
   ⟨p,supports,digits,consistency ++ inner.foldl (· ++ ·) ByteArray.empty ++ outer⟩
 
 def foldPacked (groups : Array Packed) : Write (Array PackedFold) := do

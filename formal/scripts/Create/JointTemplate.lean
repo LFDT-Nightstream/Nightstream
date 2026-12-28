@@ -5,10 +5,7 @@ import ProtogaLattice.Implementation.Nebula.Circuit.JointDigest
 namespace CreateHistory.JointCircuit
 open ProtogaLattice.Exec Circuit Memory
 
-abbrev Transition := JointProgram.Mode
-
 structure Layout where
-  mode : Transition
   rom : ℕ
   ram : ℕ
   slots : ℕ

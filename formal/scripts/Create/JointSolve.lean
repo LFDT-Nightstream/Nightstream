@@ -2,7 +2,7 @@ import scripts.Create.JointReady
 
 namespace CreateHistory.JointCircuit.Lowering
 
-open private Solved limit from scripts.Create.JointReady
+open private Solved from scripts.Create.JointReady
 open ProtogaLattice.Exec Circuit Memory
 open private dot equation from scripts.Create.JointLoweringProof
 
@@ -66,9 +66,9 @@ private def triangularRows (bound : ℕ) (r : Registration) (a b c s : Array Cel
           outputs[i]? == some [⟨i,j,1⟩])
       | _ => true
 
-private def triangular (l : Layout) (r : Registration) : Bool :=
+private def triangularFrom (bound : ℕ) (r : Registration) : Bool :=
   match r.cells.toList with
-  | [a,b,c,s] => triangularRows (limit l) r a b c s
+  | [a,b,c,s] => triangularRows bound r a b c s
   | _ => false
 
 private noncomputable def assign (bound : ℕ) (r : Registration) (a b s : Array Cell)
@@ -79,13 +79,13 @@ private noncomputable def assign (bound : ℕ) (r : Registration) (a b s : Array
     dot z a i * dot z b i + dot z s i ^ 7
 termination_by j
 
-private theorem solve_aux {l : Layout} {r : Registration} (seed : Memory.Env)
-    (checked : triangular l r = true) :
-    ∃ z : Memory.Env, (∀ j < limit l, z j = seed j) ∧ Solved z r := by
-  unfold triangular at checked
+private theorem solve_aux_from {start : ℕ} {r : Registration} (seed : Memory.Env)
+    (checked : triangularFrom start r = true) :
+    ∃ z : Memory.Env, (∀ j < start, z j = seed j) ∧ Solved z r := by
+  unfold triangularFrom at checked
   split at checked
   case _ a b c s cells =>
-    let z := assign (limit l) r a b s seed
+    let z := assign start r a b s seed
     refine ⟨z, fun j lt => ?_, a, b, c, s, Array.toList_inj.mp cells, ?_⟩
     · unfold z
       rw [assign, ite_eq_left lt]
@@ -104,11 +104,11 @@ private theorem solve_aux {l : Layout} {r : Registration} (seed : Memory.Env)
     let prior := fun k => if k < j then z k else 0
     have agree : ∀ k < j, z k = prior k := fun k lt => (ite_eq_left lt).symm
     rw [dot_congr ha col aux agree, dot_congr hb col aux agree, dot_congr hs col aux agree]
-    change _ = assign (limit l) r a b s seed j
+    change _ = assign start r a b s seed j
     conv => rhs; rw [assign, ite_eq_right (not_lt.mpr bound),row]
     rfl
   · contradiction
 
-#audit_axioms CreateHistory.JointCircuit.Lowering.solve_aux private_in scripts.Create.JointSolve
+#audit_axioms CreateHistory.JointCircuit.Lowering.solve_aux_from private_in scripts.Create.JointSolve
 
 end CreateHistory.JointCircuit.Lowering

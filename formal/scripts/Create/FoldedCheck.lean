@@ -1,4 +1,3 @@
-import scripts.Create.Counter
 import scripts.Create.PublicRegistration
 import scripts.Create.FPrime
 import scripts.Create.Key
@@ -24,40 +23,13 @@ private def registration (dir : System.FilePath) : IO (Fin 3 → LaneData) := do
   let json ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (dir / "endpoints.json")))
   let endpoints ← IO.ofExcept (Lean.fromJson? (α := Array (Array Nat)) json)
   unless endpoints.size == 3 do throw (IO.userError "expected three create endpoints")
+  let (assemblies, batchWidth) ← readBatch dir
   let mut lanes := #[]
-  for endpoint in endpoints, i in [:3] do
-    let a ← IO.ofExcept (decode (← IO.FS.readBinFile (dir / s!"lane-{i}.bin")))
-    let pp ← state (← CreateHistory.parameterDigest a.cells a.spans)
+  for endpoint in endpoints, a in assemblies do
+    let pp ← state (← CreateHistory.parameterDigest a.cells a.spans batchWidth)
     lanes := lanes.push (⟨a, pp, ⟨3, 0, ← state endpoint⟩⟩ : LaneData)
   let #[a,b,c] := lanes | throw (IO.userError "incomplete registration")
   return ![a,b,c]
-
-private def change (dir : System.FilePath) : IO (Fin 4 → LaneData) := do
-  let fixture : System.FilePath := "../vectors/starstream/change"
-  let read := fun name => do
-    IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (fixture / (name : String))))
-  let digests ← IO.ofExcept (Lean.fromJson? (α := Array (Array Nat)) (← read "pp.json"))
-  let histories ← IO.ofExcept ((← read "histories.json").getObjValAs?
-    (Array (Array (Array Nat))) "histories")
-  let #[wasm,b,c,interleaving] := digests | throw (IO.userError "expected four registered digests")
-  unless b == wasm && c == wasm && histories.size == 4 do
-    throw (IO.userError "expected three Coin lanes and one interleaving lane")
-  let load := fun (digest : Array Nat) => do
-    let pp ← state digest
-    let path := dir / s!"{digest[0]!}.bin"
-    let a ← IO.ofExcept (decode (← IO.FS.readBinFile path))
-    unless (← CreateHistory.parameterDigest a.cells a.spans) == digest do
-      throw (IO.userError "change circuit differs from the registered parameters")
-    return (a,pp)
-  let coin ← load wasm
-  let joint ← load interleaving
-  let mut lanes := #[]
-  for history in histories, i in [:4] do
-    let #[_,_,last] := history | throw (IO.userError "expected three spends")
-    let (a,pp) := if i == 3 then joint else coin
-    lanes := lanes.push (⟨a,pp,⟨3,0,← state last⟩⟩ : LaneData)
-  let #[a,b,c,d] := lanes | throw (IO.userError "incomplete change registration")
-  return ![a,b,c,d]
 
 private abbrev Named := Fin 5 → Chunk 64
 
@@ -321,63 +293,10 @@ private def checkFile {k : Nat} (lanes : Fin k → LaneData) (path : String) (te
       let .error reason := result | throw (IO.userError s!"accepted {name}")
       IO.println s!"Rejected {name} ({reason})."
 
-open CreateHistory in
-private def counterLane (mode : JointProgram.Mode) : IO (Assembly × State) := do
-  let r ← Counter.registration mode 2
-  let a ← assembleBlock (circuitData ()) ⟨r.cells,r.spans,r.defines.size,Array.replicate r.spans.size 0⟩
-  return (a, ← state (← parameterDigest a.cells a.spans))
-
-open ProtogaLattice.Exec.Memory CreateHistory in
-private def committed (path : String) (test : Bool) : IO Unit := do
-  let (a, pp) ← counterLane .committedBoundary
-  let roots ← Counter.roots "joint_committed"
-  let start ← state roots[0]!
-  let lane := fun (endState : State) => (⟨a, pp, ⟨2, start, endState⟩⟩ : LaneData)
-  checkFile ![lane (← state roots[2]!)] path false
-  if test then
-    let bytes := (← IO.FS.readBinFile path).data.toList
-    let rom := Joint.digest JointProgram.Domain.rom.tag [1,0]
-    let ram := Joint.digest JointProgram.Domain.ram.tag [12,21]
-    let words := [2,2,5,2,0] ++ rom ++ ram ++ [0,63]
-    let altered ← state ((Joint.digest JointProgram.Domain.committed.tag words).toArray.map Fin.val)
-    let .error reason := verify ![lane altered] bytes
-      | throw (IO.userError "accepted changed committed RAM")
-    IO.println s!"Rejected changed committed RAM ({reason})."
-
-open ProtogaLattice.Exec.Memory CreateHistory in
-private def mixed (path : String) (test : Bool) : IO Unit := do
-  let (a, pp) ← counterLane .history
-  let roots ← Counter.roots "joint_memory"
-  let advance := fun (prior : Array Nat) (i j : Nat) (last : Array Nat) =>
-    let tx := (Array.range 8).map fun k => 100*j + k + 1
-    let words := JointProgram.historyWords prior tx roots[i]! last
-    (Joint.digest JointProgram.Domain.history.tag (words.toList.map natWord)).toArray.map Fin.val
-  let start := #[0,0,0,0]
-  let first := advance start 0 0 roots[1]!
-  let second := advance first 1 1 roots[2]!
-  let third := advance second 2 2 roots[3]!
-  let lane := fun n xs => do
-    return (⟨a, pp, ⟨n, 0, ← state xs⟩⟩ : LaneData)
-  let lanes := ![← lane 1 first, ← lane 2 second, ← lane 3 third]
-  checkFile lanes path false
-  if test then
-    let bytes := (← IO.FS.readBinFile path).data.toList
-    let swapped := advance (advance start 0 1 roots[1]!) 1 0 roots[2]!
-    let altered := (Joint.root 5 0 [1,0] [12,22] [1,96]).toArray.map Fin.val
-    for (name,n,xs) in [("transaction order",3,advance swapped 2 2 roots[3]!),
-        ("step count",2,third), ("RAM",3,advance second 2 2 altered)] do
-      let .error reason := verify ![lanes 0, lanes 1, ← lane n xs] bytes
-        | throw (IO.userError s!"accepted altered {name}")
-      IO.println s!"Rejected altered {name} ({reason})."
-
 def CreateHistory.verifyCreateFile (args : List String) : IO Unit := do
   let test := args.head? == some "--test"
   let args := if test then args.drop 1 else args
-  if let ["--change",dir,path] := args then
-    return ← checkFile (← change dir) path test
   let [dir,path] := args
-    | throw (IO.userError "expected [--test] (public directory, --reference, --mixed or --committed) proof.bin")
-  if dir == "--mixed" then mixed path test
-  else if dir == "--committed" then committed path test
-  else if dir == "--reference" then checkFile (← reference ()) path test
+    | throw (IO.userError "expected [--test] (public directory or --reference) proof.bin")
+  if dir == "--reference" then checkFile (← reference ()) path test
   else checkFile (← registration dir) path test

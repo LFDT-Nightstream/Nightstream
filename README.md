@@ -11,7 +11,9 @@ Nightstream is a project of [LF Decentralized Trust](https://www.lfdecentralized
 
 ## Architecture
 
-The live Starstream adapter uses [DR-038](paper/decisions/DR-038-incremental-memory.md).
+[DR-041](paper/decisions/DR-041-ordered-executions.md) links executions in order.
+Each step uses the [DR-038 memory checks](paper/decisions/DR-038-incremental-memory.md)
+and commits to the application state and RAM at both boundaries.
 The [earlier architecture sketch](paper/figures/architecture.png) shows a proposed
 multiset hash. The live circuit checks an exact permutation at every step.
 
@@ -35,9 +37,11 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 ## Applications
 
-Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. Each fold checks computation and memory together. The create compresses three lanes into one ledger proof. The benchmark adapter requires public traces and discloses final RAM.
+[DR-041](paper/decisions/DR-041-ordered-executions.md) proves an ordered sequence of executions over a fixed list of circuits. Each execution supplies fresh starting images. The proof binds the final application state and RAM commitment for each lane.
 
-Native Starstream uses [one incremental prover](crates/pgl-starstream/src/live/prove.rs) for the whole transaction. Each lane opens its final application state and [a commitment to final RAM](paper/decisions/DR-040-committed-boundary.md). Starstream checks the links between runs. The [checkpoint example](crates/pgl-starstream/examples/create_checkpoint.rs) saves a two-transaction history explicitly, resumes in a new process and checks the three-transaction proof against Lean.
+Language frontends use [`protogalattice::joint`](crates/protogalattice/src/joint.rs) to register circuits, select a lane order and prove whole executions or segments. [The Rust examples](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) show verification and in-memory recovery.
+
+[Starstream](https://github.com/LFDT-Nightstream/Starstream) is a programming language for UTXO smart contracts. Its [frontend](crates/pgl-starstream/src/live/prove.rs) assigns one lane to each WebAssembly coroutine and another to interleaving. Starstream checks the ledger rules and links between runs. The [live benchmark](crates/pgl-starstream/live/README.md) uses a create call with three lanes.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 
@@ -48,7 +52,7 @@ You can also write your own application in Rust, as a block of constraint rows t
 - Lean proves the compressed final proof knowledge sound under Assumption 1 and a knowledge assumption for Akita.
 - No proof covers the Rust code. It must reproduce every test vector, and a Python checker reimplements each vector family independently of Lean.
 - A run has at most 64 steps. Each fold raises the norm bound on the accumulator, and v1 has no protocol that lowers it.
-- Proofs are not zero-knowledge.
+- Proofs are not zero-knowledge. Use only public traces, inputs and memory images with the ordered prover, including through Starstream. Witness construction uses data-dependent access and sorting. A RAM commitment does not provide confidentiality.
 
 [TRUST.md](TRUST.md) states every assumption. [formal/STATUS.md](formal/STATUS.md) lists each proved target with the axioms it uses.
 
@@ -96,23 +100,14 @@ lake build --wfail
 
 ### Prove a Starstream transaction
 
-This benchmark captures a create transaction from a live Starstream ledger, proves its three executions with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the parent of the Nightstream checkout.
-
-Clone Starstream at the pinned revision and apply the adapter:
+Run the [native benchmark](crates/pgl-starstream/live/README.md) from a [Starstream checkout with DR-041](https://github.com/LFDT-Nightstream/Starstream/pull/446). It fetches the Nightstream revision pinned by Starstream, captures a live create and verifies the saved transaction in a fresh ledger process.
 
 ```sh
-git clone https://github.com/LFDT-Nightstream/Starstream
-git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
-git -C Starstream apply ../Nightstream/crates/pgl-starstream/live/starstream-live.patch
+cd Starstream
+scripts/benchmark-create /tmp/create
 ```
 
-Use the full v1 lane package shipped in this checkout.
-
-```sh
-python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
-```
-
-The runner writes the proof size, the timings and the peak memory to `measurements.json` in the output folder. The [live integration guide](crates/pgl-starstream/live/README.md) explains each step and the runner's options.
+The new directory contains the contract, the submitted transaction and `measurements.json` with timings, sizes and peak resident memory.
 
 ## Documentation
 
@@ -128,7 +123,7 @@ Read the documents in this order:
 
 ## SuperNeo
 
-This repository used to hold a different proving system. That code base is now called SuperNeo and lives in `LFDT-Nightstream/SuperNeo-deprecated`. In this repository's documents, SuperNeo means that code base. Nightstream uses some of SuperNeo's parameters and adapts some of its code. [NOTICE](NOTICE) credits each adapted file. The Starstream integration and some checks fetch SuperNeo from that repository at pinned commits.
+This repository used to hold a different proving system. That code base is now called SuperNeo and lives in `LFDT-Nightstream/SuperNeo-deprecated`. In this repository's documents, SuperNeo means that code base. Nightstream uses some of SuperNeo's parameters and adapts some of its code. [NOTICE](NOTICE) credits each adapted file. The [W24 Akita check](formal/scripts/check_fresh_akita.sh) fetches a pinned SuperNeo commit.
 
 ## Contributing
 

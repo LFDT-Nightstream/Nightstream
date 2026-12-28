@@ -96,7 +96,7 @@ structure Folded where
   z : Array UInt64
   depth : Nat
 
-private def within (s : Shape) (level depth cap : Nat) (z : Array UInt64) : Bool := Id.run do
+private def within (s : Shape) (level depth : Nat) (cap : Option Nat) (z : Array UInt64) : Bool := Id.run do
   let radix := 2^s.width
   let sum := (radix^depth-1)/(radix-1)
   let lo := radix/2 * sum
@@ -106,7 +106,15 @@ private def within (s : Shape) (level depth cap : Nat) (z : Array UInt64) : Bool
     let x := word.toNat
     if level != 7 && x > hi && P - x > lo then return false
     norm := norm + (min x (P-x))^2
-  return norm ≤ cap
+  return cap.all (norm ≤ ·)
+
+private def foldProjectedFor (s : Shape) (groups : List Group) (level depth : Nat) (cap : Option Nat)
+    (witness : ByteArray) : Write Folded := do
+  let projected := project s.d witness
+  let (draws,z) ← selectResponse groups fun groups => do
+    let z := foldedWords s projected groups[0]!
+    return if within s level depth cap z then some z else none
+  return ⟨draws[0]!,z,depth⟩
 
 def foldProjected (level : Nat) (witness : ByteArray) : Write Folded := do
   let s := witnessShape level
@@ -115,10 +123,6 @@ def foldProjected (level : Nat) (witness : ByteArray) : Write Folded := do
   let cap := if level == 7 then AkitaTerminalCheck.normLimit else physicalCap level
   -- key30_v29.aks, row (28,29), num_digits_fold.
   let depth := if level == 4 then 3 else 2
-  let projected := project s.d witness
-  let (draws,z) ← selectResponse plan.groups fun groups => do
-    let z := foldedWords s projected groups[0]!
-    return if within s level depth cap z then some z else none
-  return ⟨draws[0]!,z,depth⟩
+  foldProjectedFor s plan.groups level depth cap witness
 
 end CreateHistory.Akita

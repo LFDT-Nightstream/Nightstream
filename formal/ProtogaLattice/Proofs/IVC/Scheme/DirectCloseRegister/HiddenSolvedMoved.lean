@@ -137,8 +137,8 @@ theorem hiddenSolved_moved_complete_on [CloseMode Z.acc]
       (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
     (accepts : (𝐑).DirectCloseAccepts Ds (O) claim)
     (fits : AccClaimFitsOn G Ms lays words Z S hold cap a O claim) :
-    CanEnsure ((hiddenSolved G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν
-      hQ hleaves hS long g evaluates two cubed
+    CanEnsure ((hiddenSolved G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX
+      hc hν hQ hleaves hS long g evaluates two cubed
       (cubeAt (Register.cubeCell (fun kind => (𝐗).cs kind) (fun _ => cap + 1) rows cubeBase))
       (hiddenCube G Ms lays words Z cap rows cubeBase) few).moved σ within).game fun res =>
         ∃ T, res = some T ∧

@@ -16,8 +16,9 @@ there is its three conclusions and no more. It does not prove the proposition.
 
 * `V1RDirectCloseCompressedTransferPremises`: **the seven hypotheses hold at the deployed
   instance.**
-* `v1Setup_no_wire`: no `Restorer.Wire` exists at the deployed table game, so a statement over
-  every wire there says nothing. The proposition takes `Restorer.Codes`.
+* `v1Setup_no_move_code`, `v1Setup_unread`: the moves of the deployed table game have no
+  injective code, so the proposition takes `Restorer.Codes`, whose moves are read by a
+  decoder, and at every codes some family of provers is printed within no profile.
 * `V1RDirectCloseCompressedTransfer`: **the open proposition at the deployed instance.**
 * `V1RDirectCloseCompressedTransferGives`: at the deployed instance the setup's draws fit
   `2^−119`, the proposition holds exactly when its three conclusions do, it holds at the error
@@ -115,26 +116,44 @@ theorem v1Setup_fits (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6
     (rSideGadgets 9 (rWords base seed) seed circuits B (rCertTags (rWords base seed))) lays words
     s
 
-/-- **No `Restorer.Wire` exists at the deployed table game.** The game's main message holds a
-table, a function on `ℕ`, and a position holds that message, so the game's moves have no
-injective code (`Restorer.not_injective_of_tables`). A statement over every wire of this game
-is over no wire. The open proposition takes `Restorer.Codes`, whose moves are read by a
+/-- **The moves of the deployed table game have no injective code.** The game's main message
+holds a table, a function on `ℕ`, and a position holds that message
+(`Restorer.not_injective_of_tables`). So a class of provers over injective codes of the moves
+is empty at this game. The open proposition takes `Restorer.Codes`, whose moves are read by a
 decoder. -/
-theorem v1Setup_no_wire (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+theorem v1Setup_no_move_code (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
     (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
-    (s : AccShape) (seed : List UInt8) (α : Type) :
-    IsEmpty (Restorer.Wire (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
-      (v1Setup base circuits B lays words s seed).game α) := by
-  refine ⟨fun wire => ?_⟩
+    (s : AccShape) (seed : List UInt8) (α : Type)
+    (code : Restorer.Move (PermQuery (RoK.Block (ZMod Q) 12 4))
+      (v1Setup base circuits B lays words s seed).game α → List Bool) :
+    ¬ Function.Injective code := by
+  intro injective
   let S := v1Setup base circuits B lays words s seed
   have f : S.First := (0, fun _ => 0, fun _ => 0, fun _ => none, fun _ _ => 0)
   have x : VariantR.SpotCoins (v1Deciders base seed) := Classical.arbitrary _
-  refine Restorer.not_injective_of_tables (A := ZMod Q) (fun W => wire.move.encode
+  refine Restorer.not_injective_of_tables (A := ZMod Q) (fun W => code
     (.restore (some ⟨some f, some ⟨x, some ⟨fun _ => 0, some ⟨some (⟨0, 0⟩, W), none⟩⟩⟩⟩)))
     fun W W' same => ?_
-  have positions := Restorer.Move.restore.inj (wire.move.encode_injective same)
+  have positions := Restorer.Move.restore.inj (injective same)
   cases positions
   rfl
+
+/-- **At every codes of the deployed table game, some family of provers is printed within no
+profile.** It has no tape and at most one restoration, and at each seed plays a move that the
+seed's decoder leaves unread. So the open proposition at the codes `codes` bounds the families
+whose moves `codes` reads, and no codes read every move. -/
+theorem v1Setup_unread (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+    (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+    (s : AccShape) {α : Type}
+    (codes : ∀ seed, Restorer.Codes (PermQuery (RoK.Block (ZMod Q) 12 4))
+      (RoK.Block (ZMod Q) 12 4) (v1Setup base circuits B lays words s seed).game α) (a : α) :
+    ∃ prover : ∀ seed, (Fin 0 → Bool) →
+        Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+          (v1Setup base circuits B lays words s seed).game α,
+      (∀ seed r, (prover seed r).AtMost 1) ∧
+        ∀ profile : MachineProfile, ¬ Restorer.Prints profile 0 codes prover :=
+  Restorer.exists_not_prints
+    (fun seed => v1Setup_no_move_code base circuits B lays words s seed α) codes a
 
 /-- **The open proposition of the table game at the deployed v1 instance of variant R**, with
 nine children: `OpenSecurity.two_slot_direct_close_compressed_transfer` at the instances
@@ -221,7 +240,8 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1RDirectCloseCompressedTransferPremises
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1Setup_fits
-#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1Setup_no_wire
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1Setup_no_move_code
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1Setup_unread
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer.v1RDirectCloseCompressedTransferGives
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound.mono
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.directCloseCompressedSound_one

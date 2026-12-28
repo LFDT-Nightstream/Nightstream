@@ -39,7 +39,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Committed.doomed_recv
 #audit_axioms ProtogaLattice.Compression.Committed.not_doomed_end
 #audit_axioms ProtogaLattice.Compression.Committed.SegmentSound.of_avoids
-#audit_axioms ProtogaLattice.Compression.Game.Restorer.wire_nonempty_iff
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.not_injective_move_of_recv
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.exists_injective_codes
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.not_prints_of_unread
@@ -115,9 +114,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_not_assumption_at_codes
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.machineClass_unread_empty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.tabled_class_none
-#audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_wire_nonempty
-#audit_axioms ProtogaLattice.Tests.OpeningAssumption.wire_isEmpty_of_tables
-#audit_axioms ProtogaLattice.Tests.OpeningAssumption.tabled_wire_isEmpty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_rowSound_empty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_not_rowSound_full
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.accepting_assumption_of_full_row
@@ -126,7 +122,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_rowSound
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_cost
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_positions
-#audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_wire_nonempty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.revealing_class_nonempty
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_spec private_in tests.Compression.OpeningAssumption
 #audit_axioms ProtogaLattice.Tests.OpeningAssumption.reader_pair

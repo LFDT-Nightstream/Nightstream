@@ -29,7 +29,7 @@ Scope. `Class` and `W` are parameters. With the class of all families the propos
 for an event that some prover has on every seed, and with an event that no output has it holds
 at the error 0 and says nothing, so a statement names both. No class is defined here from a
 machine model: the tree's machines read a tape of bits and have no oracle
-(`Restorer.Computes`), and the simulator's coins are not bits. The event of a collision of the
+(`Restorer.Prints`), and the simulator's coins are not bits. The event of a collision of the
 instance's sponge for the lift of a prover is not instantiated here.
 -/
 

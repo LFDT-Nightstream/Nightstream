@@ -22,9 +22,9 @@ statement.
   assumption is false for the argument that accepts everything
   (`accepting_not_assumption_zero`), at the kernel term 0, at codes whose decoder reads the
   one move of the refuting family.
-* **Codes with no element.** The class was stated over `Restorer.Wire`, a pair of injective
-  codes, which has no element where a message is a table. It is now over `Restorer.Codes`,
-  whose moves are read by a decoder. `accepting_class_nonempty`, `revealing_class_nonempty`:
+* **Codes with no element.** The class was stated over a pair of injective codes of the views
+  and the moves, which has no element where a message is a table. It is now over
+  `Restorer.Codes`, whose moves are read by a decoder. `accepting_class_nonempty`, `revealing_class_nonempty`:
   at the two protocols of this file codes exist at which every family is in the class at some
   profile, and there the assumption is false for the argument that accepts everything with no
   hypothesis on the codes (`accepting_not_assumption_at_codes`).
@@ -209,23 +209,6 @@ theorem tabled_class_none (key : List UInt8 → Key)
   machineClass_none_of_tables (tabled Key) (B := Bool) (emb := fun W => ((), W))
     (fun _ _ same => congrArg Prod.snd same) key codes a
 
-omit [Fintype Ω] [Nonempty Ω] in
-theorem accepting_wire_nonempty [Countable T] [Countable F] [Countable α] (k : Key) :
-    Nonempty (Restorer.Wire T F ((accepting Key).real k) α) :=
-  haveI := accepting_positions k
-  Restorer.wire_nonempty_iff.mpr Restorer.exists_injective_codes
-
-omit [Fintype Ω] [Nonempty Ω] in
-theorem wire_isEmpty_of_tables (S : Committed Key V A) {B : Type} [Nontrivial B]
-    {emb : (ℕ → B) → S.X × S.Com} (tables : Function.Injective emb) (k : Key) :
-    IsEmpty (Restorer.Wire T F (S.real k) α) :=
-  ⟨fun wire => S.not_injective_move_of_tables tables k _ wire.move.encode_injective⟩
-
-omit [Fintype Ω] [Nonempty Ω] in
-theorem tabled_wire_isEmpty (k : Key) : IsEmpty (Restorer.Wire T F ((tabled Key).real k) α) :=
-  wire_isEmpty_of_tables (tabled Key) (B := Bool) (emb := fun W => ((), W))
-    (fun _ _ same => congrArg Prod.snd same) k
-
 /-! ## Condition (c) -/
 
 omit [Fintype Ω] [Nonempty Ω] in
@@ -297,12 +280,6 @@ theorem revealing_cost (x : (revealing Key).X) (m : (revealing Key).M) :
 omit [Fintype Ω] [Nonempty Ω] in
 theorem revealing_positions (k : Key) : Countable (Pos ((revealing Key).real k)) :=
   (inferInstance : Countable (Option (Σ _ : Unit × Bool, Unit)))
-
-omit [Fintype Ω] [Nonempty Ω] in
-theorem revealing_wire_nonempty [Countable T] [Countable F] [Countable α] (k : Key) :
-    Nonempty (Restorer.Wire T F ((revealing Key).real k) α) :=
-  haveI := revealing_positions k
-  Restorer.wire_nonempty_iff.mpr Restorer.exists_injective_codes
 
 omit [Fintype Ω] [Nonempty Ω] in
 /-- **The class is not empty at the protocol whose argument is sound**: codes exist at which

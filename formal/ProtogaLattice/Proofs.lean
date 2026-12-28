@@ -213,7 +213,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalk
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRWalkExplicit
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduled
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotScheduledExact
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTerms
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupIdeal
 import ProtogaLattice.Proofs.Compression.Game.RestorerMachine

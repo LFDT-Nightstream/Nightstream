@@ -11,7 +11,6 @@ import ProtogaLattice.Spec.IVC.Scheme.TwoSlotR
 import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
 import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer
 import ProtogaLattice.Proofs.Compression.Commit.Extraction
 
@@ -99,19 +98,13 @@ in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same seven hypothes
 that each spot-check decider opens at least 134 positions, and the same experiment, and is
 unproved for every error below one.
 
-`two_slot_direct_close_poseidon_terms_seeded` is the obligation of DR-045's game with drawn
-positions past the first refresh, on the setup's own permutation. It is stated in
-`Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded`. A 32-byte seed keys a family of
-instances and is in the parameter words of every tag, a machine within the profile `attackCost`
-computes the prover's tree from the seed and a tape (`Restorer.Computes`), every tree has at
-most `n` restorations and `m` queries, and the mean over a uniform seed and tape of the lift's
-probabilities of `AnchoredExtractionFails` and of `CoinCollisionExtracted` on that permutation
-is at most `ε n m`. It is an assumption of the kind of collision resistance of the seeded
-Poseidon2 sponge with the heuristic step of recursive composition, and no proof of it is
-possible while the closing lane arithmetises Poseidon2. It holds at `ε = 2` and is unproved
-below. `TwoAccumulator.direct_close_coin_seeded_prover_open` is conditional on it. The form with
-no seed and no machine, `two_slot_direct_close_poseidon_terms`, is not exported: one tree that
-holds a collision of a fixed sponge refutes it (`DirectCloseCoin.terms_false_of_one_tree`).
+No proposition on the two terms of DR-045's game with drawn positions is exported. The form
+at one instance, `two_slot_direct_close_poseidon_terms`, is refuted by one tree that holds a
+collision of a fixed sponge (`DirectCloseCoin.terms_false_of_one_tree`). The form over a
+sampled seed and a machine-bounded prover was exported and is deleted
+(`paper/decisions/DR-048-ideal-closing-lane.md`): its class of provers was over injective
+codes of the game's moves, which do not exist at the table game of v1, so it held there of no
+prover, and with a class that is not empty it is expected false.
 
 `two_slot_direct_close_compressed_transfer` is the obligation of the deployed step circuits
 with the interactive table game of the deployed register past the first refresh, recorded in
@@ -129,9 +122,8 @@ bound over a uniform permutation for the ideal step circuits and the ideal closi
 for it and not a premise. It is not the soundness of the final output: the game's messages are
 the two tables, and no theorem composes it with the opening argument of `opening_assumption`,
 with the step to a proof that is not interactive, or with collision resistance of the fixed
-sponges. Its event names no extractor, so it is not open to the objection against
-`two_slot_direct_close_poseidon_terms_seeded`, which is expected false and is kept until its
-targets are removed. It holds at `ε = 1` at a profile that prints an accepted family. No
+sponges. Its event names no extractor: an honest prover of a valid run does not cause it. It
+holds at `ε = 1` at a profile that prints an accepted family. No
 theorem proves it at a smaller `ε` with a profile that prints an honest family.
 
 `Compression.opening_assumption` is not exported here: it is not connected to the final
@@ -147,8 +139,10 @@ strategy reruns every family of state-restoration provers with at most `n` resto
 most `2 (n + 2) tree` times in expectation and fails, with probability at most
 `(n + 1) (εopen + ∑ es) + δsetup`, to return a relaxed opening of the first commitment whose
 table has the relation, or a solution for the seed's key. Against a family that one machine
-within a profile `attack` computes from a 32-byte seed and a tape, it returns a solution
-with probability at most `δ attack n`. It is unproved, and `δ` is assumed and not derived
+within a profile `attack` prints from a 32-byte seed and a tape, at codes that the statement
+names (`Restorer.Codes`), it returns a solution with probability at most `δ attack n`. The
+codes are free: the third bound is on the families whose moves the named decoder reads, and at
+a decoder that reads nothing it asks nothing (`solver_pair_of_unread`). It is unproved, and `δ` is assumed and not derived
 from Module-SIS. The strategy is a free object: the cited extractor is not a Lean definition,
 and for the strategy that picks a witness by choice the proposition is soundness and no more
 (`chooser_pair_iff_sound`). It holds when `δsetup` is at least one (`opening_assumption_one`),
@@ -173,7 +167,6 @@ export Exec.IVC.AdaptiveFoldGame.PhysicalRecursiveStage (recursive_closure)
 export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_fold_tree_coverage two_slot_additive_fold_knowledge)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_transfer)
-export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_poseidon_terms_seeded)
 export Exec.IVC.LaneTwoSlotIVC (two_slot_direct_close_compressed_transfer)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to

@@ -20,11 +20,10 @@ final verifier checks the opened paths' hashes on the permutation in the clear
 here states the soundness of the deployed table game outright with a free error. It transfers
 nothing by its statement: the ideal theorem is evidence for it and not a premise.
 
-* `Restorer.not_injective_of_tables`, `Restorer.Codes`, `Restorer.Prints`,
-  `Restorer.exists_prints`, `Restorer.not_prints_of_no_control`: **the class of provers.** A
-  position of the table game holds a table, a function on `ℕ`, so no injective code of the
-  game's moves exists and `Restorer.Wire` has no element at such a game. `Codes` reads a
-  machine's output by a decoder.
+* `Restorer.Codes`, `Restorer.Prints` (`Proofs.Compression.Game.RestorerMachine`): **the class
+  of provers.** A position of the table game holds a table, a function on `ℕ`, so the game's
+  moves have no injective code (`Restorer.not_injective_of_tables`). `Codes` reads a machine's
+  output by a decoder.
 * `DirectCloseCompressedSound`: the bound for every family of the class.
 * `DirectCloseCompressedHonest`: the class holds a family that the game accepts with
   probability 1 on claims with a valid run.

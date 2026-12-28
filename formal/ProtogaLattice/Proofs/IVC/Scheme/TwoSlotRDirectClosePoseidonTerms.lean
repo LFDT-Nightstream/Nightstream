@@ -16,10 +16,10 @@ instance. It is not an open proposition of the tree and nothing assumes it: one 
 game accepts with valid certificates for a claim with no valid run refutes it at every `ε`
 below that tree's probability (`terms_false_of_one_tree`), and a tree may hold a collision of
 the instance's fixed sponge or tree hash, with the permutation's answers written in and no
-query asked. The form that `Claims.OpenSecurity` exports is
-`two_slot_direct_close_poseidon_terms_seeded`
-(`Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTermsSeeded`), over a sampled seed and a prover
-that a machine within a profile computes.
+query asked. A form over a sampled seed and a prover that a machine within a profile computes
+was stated and is deleted (`paper/decisions/DR-048-ideal-closing-lane.md`): its class of
+provers was empty at the table game of v1, and with a class that is not empty it is expected
+false.
 
 * `two_slot_direct_close_poseidon_terms`: the form at one instance, kept as the reason it was
   dropped.
@@ -63,9 +63,7 @@ may hold in its messages a collision of a fixed sponge or tree hash of this one 
 together with the answers of `σ`, and ask no query. Where the game accepts such a tree for a
 claim with no valid run, no `ε` below the tree's probability less `n · ε₀` makes the statement
 true. Such a collision exists by counting, and no machine of a stated size is known to find
-one: the statement asks the bound of the tree all the same.
-`two_slot_direct_close_poseidon_terms_seeded` asks it of a machine within a profile, on the
-mean over a sampled seed. -/
+one: the statement asks the bound of the tree all the same. -/
 def two_slot_direct_close_poseidon_terms {σ : Perm (Block (ZMod q) rt cp)}
     (S : R.DirectCloseCoin Ds Shown σ E) (lay : ∀ kind, R.Layout kind)
     (C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν))

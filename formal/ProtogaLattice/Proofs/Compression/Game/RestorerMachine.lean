@@ -2,24 +2,38 @@ import ProtogaLattice.Proofs.Compression.Game.NamedRestoration
 import ProtogaLattice.Proofs.History.Extraction.Stage.Finite.Advance
 
 /-!
-# A state-restoration prover that a machine within a profile computes
+# A state-restoration prover that a machine within a profile prints
 
-Decision record: `paper/decisions/DR-045-direct-close-compression.md`, section 12.
+Decision record: `paper/decisions/DR-048-ideal-closing-lane.md`, section 4.
 
 A `Restorer` is a tree, and a tree may hold in its nodes what no machine of a stated size
-computes. `Restorer.Computes` bounds a family of provers, one for each seed and tape, by a
-`MachineProfile`: one machine within the profile, on the seed, the tape and the answers and
-coins read so far, prints the next move at every node. It is the bound of
-`InteractiveGame.Prover.admitted` for a prover with an oracle and restorations.
+computes. `Restorer.Prints` bounds a family of provers, one for each seed and tape, by a
+`MachineProfile`: one machine within the profile, on the seed, the tape and the bits of the
+answers and coins read so far, prints at every node a string that a decoder reads as the
+node's move. It is the bound of `InteractiveGame.Prover.admitted` for a prover with an oracle
+and restorations.
 
-* `Restorer.Event`, `Restorer.Move`, `Restorer.Wire`: what a prover reads, what it plays, and
-  the codes of both.
+An earlier class asked for injective codes of the views and of the moves. A position of a
+game holds the messages on its path, and a message can be a table, a function on `ℕ`, so the
+moves of such a game have no injective code and that class was empty there. It is deleted.
+
+* `Restorer.Event`, `Restorer.Move`: what a prover reads and what it plays.
 * `Restorer.Plays`, `Plays.unique`: the move at the node that a list of answers and coins
   reaches.
-* `Restorer.Computes`: **the family is computed by one machine within the profile.**
-* `Restorer.exists_computes`: **every family is computed within some profile**, by a table of
-  its moves. So the class is not empty at any wire, and a bound over it has content only at a
-  profile below such a table.
+* `Restorer.not_injective_of_tables`, `Restorer.not_injective_move_of_recv`,
+  `Restorer.exists_injective_codes`: **where the moves have an injective code**: at no game
+  whose first message is a table, and at every game with countably many positions.
+* `Restorer.Codes`, `Restorer.Prints`: **the codes, and the family that one machine within the
+  profile prints.** The codes are a parameter and nothing is asked of them.
+* `Restorer.exists_prints`, `Restorer.Codes.ofInjective`, `Restorer.exists_prints_of_injective`:
+  **a family is printed within some profile** at codes that tell its nodes apart and read its
+  moves, by a table of its moves. A bound over the class has content only at a profile below
+  such a table.
+* `Restorer.not_prints_of_no_control`, `Restorer.not_prints_of_unread`,
+  `Restorer.Codes.exists_unread`, `Restorer.ofMove`, `Restorer.exists_not_prints`: **where the
+  class is empty or leaves a family out**: at a profile with no control, for a family with a
+  move that the decoder does not read, and, where the moves have no injective code, for some
+  family at every codes.
 * `Restorer.mapOut`, `prob_erase_mapOut`, `atMost_mapOut`, `asks_mapOut`: a prover with its
   outputs relabelled.
 * `seedMean`, `seedMean_mono`, `seedMean_const`, `seedMean_add`, `seedMean_le_of_all_but`:
@@ -94,11 +108,6 @@ inductive Move (T : Type) (g : Game β) (α : Type) : Type
   | restore (p : Pos g)
   | name (p : Pos g) (a : α)
 
-/-- **The codes that a machine reads a prover's view by and writes its moves by.** -/
-structure Wire (T F : Type) (g : Game β) (α : Type) where
-  view : Encoding (List (Event F g))
-  move : Encoding (Move T g α)
-
 variable {g : Game β}
 
 /-- **The move at a node.** `Plays X es m`: the answers and coins `es`, oldest first, lead from
@@ -144,92 +153,11 @@ theorem Plays.exists_bound [Fintype F] : ∀ (X : Restorer T F g α) (f : List (
       exact (hn _ _ _ h).trans ((Finset.le_sup (Finset.mem_univ _)).trans (le_max_right _ _))
   | .name p a, f => ⟨f [], fun es m h => by cases h; exact le_rfl⟩
 
-/-- **A family of provers that one machine within a profile computes.** The family has a
-prover for each seed and each tape of `tape` bits, and the game may depend on the seed.
-
-`Computes profile tape wire prover` holds when the profile's tape bound at the 256 bits of a
-seed is at least `tape`, and one machine that `profile` admits (`MachineProfile.Admits`, with
-no coins of its own) prints every move: for every 32-byte seed `z`, every tape `r` and every
-node of the prover of `z` and `r`, reached by the answers and coins `es` and with the move
-`m` (`Plays`), the machine on the seed's bits, the tape and the code of `es`, framed by
-`extractorInput` as `InteractiveGame.Prover.admitted` frames a path, prints the code of `m`.
-
-The codes `wire` are a parameter and nothing is asked of them. A decoder chosen with the seed
-can read one string as a move that no machine within the profile finds, so a bound over this
-class has meaning only for codes that one machine computes from the seed. The profile bounds
-the control, so a table of moves is paid for (`exists_computes`). -/
-def Computes {β : List UInt8 → Type} {g : ∀ seed, Game (β seed)} (profile : MachineProfile)
-    (tape : ℕ) (wire : ∀ seed, Wire T F (g seed) α)
-    (prover : ∀ seed, (Fin tape → Bool) → Restorer T F (g seed) α) : Prop :=
-  tape ≤ profile.tape.eval 256 ∧
-    ∃ play : Run (fun _ => 0), profile.Admits (fun _ => 0) play ∧
-      ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool) (es : List (Event F (g (List.ofFn z))))
-        (m : Move T (g (List.ofFn z)) α), Plays (prover (List.ofFn z) r) es m →
-        play (extractorInput (extractorInput (seedBits (List.ofFn z)) (List.ofFn r))
-            ((wire (List.ofFn z)).view.encode es)) Fin.elim0 =
-          (wire (List.ofFn z)).move.encode m
-
-theorem _root_.ProtogaLattice.Exec.IVC.AdaptiveFoldGame.Encoding.encode_injective {τ : Type}
-    (E : Encoding τ) : Function.Injective E.encode := fun x y same =>
-  Option.some.inj (((E.canonical (E.encode x) x).mpr rfl).symm.trans
-    ((E.canonical (E.encode x) y).mpr same.symm))
-
 theorem seedBits_ofFn_injective :
     Function.Injective fun z : Fin 32 → UInt8 => seedBits (List.ofFn z) := fun u v same => by
   have h := congrArg readOctets same
   rw [readOctets_seedBits, readOctets_seedBits] at h
   exact List.ofFn_injective (Option.some.inj h)
-
-/-- **Every family of provers is computed within some profile**, at every wire, when the
-answers are finitely many: the family has finitely many nodes over the 32-byte seeds and the
-tapes, and the machine is a table of their moves (`FiniteStageAdvance.table_admitted`). The
-table's control grows with the nodes, so it is paid for by the profile: a statement over
-`Computes` at a profile that holds such a table is a statement over every tree. -/
-theorem exists_computes [Fintype F] {β : List UInt8 → Type} {g : ∀ seed, Game (β seed)}
-    (tape : ℕ) (wire : ∀ seed, Wire T F (g seed) α)
-    (prover : ∀ seed, (Fin tape → Bool) → Restorer T F (g seed) α) :
-    ∃ profile : MachineProfile, Computes profile tape wire prover := by
-  classical
-  let input := fun (z : Fin 32 → UInt8) (r : Fin tape → Bool)
-      (es : List (Event F (g (List.ofFn z)))) =>
-    extractorInput (extractorInput (seedBits (List.ofFn z)) (List.ofFn r))
-      ((wire (List.ofFn z)).view.encode es)
-  choose n hn using fun (z : Fin 32 → UInt8) (r : Fin tape → Bool) =>
-    Plays.exists_bound (prover (List.ofFn z) r) fun es => (input z r es).length
-  obtain ⟨N, hN⟩ := exists_le_of_fintype n
-  let table : Prefix N → List Bool := fun x =>
-    if h : ∃ out, ∃ z r es m, Plays (prover (List.ofFn z) r) es m ∧ input z r es = x.val ∧
-        out = (wire (List.ofFn z)).move.encode m then h.choose else []
-  obtain ⟨-, cert, cost⟩ := table_admitted table
-  refine ⟨⟨(FiniteStageAdvance.profile table).control, Polynomial.C tape,
-    (FiniteStageAdvance.profile table).time⟩, Polynomial.eval_C.ge, fun xs _ => table (take N xs),
-    ⟨fun _ => Nat.zero_le _, cert, cost⟩, fun z r es m plays => ?_⟩
-  have le : (input z r es).length ≤ N := (hn z r es m plays).trans (hN z r)
-  have whole : (take N (input z r es)).val = input z r es := List.take_of_length_le le
-  have hit : ∃ out, ∃ z' r' es' m', Plays (prover (List.ofFn z') r') es' m' ∧
-      input z' r' es' = (take N (input z r es)).val ∧
-      out = (wire (List.ofFn z')).move.encode m' := ⟨_, z, r, es, m, plays, whole.symm, rfl⟩
-  show table (take N (input z r es)) = _
-  simp only [table]
-  rw [dite_eq_left hit]
-  obtain ⟨z', r', es', m', plays', same, out⟩ := hit.choose_spec
-  rw [out]
-  obtain ⟨outer, views⟩ := extractorInput_injective (same.trans whole)
-  obtain ⟨seeds, tapes⟩ := extractorInput_injective outer
-  obtain rfl : z' = z := seedBits_ofFn_injective seeds
-  obtain rfl : r' = r := List.ofFn_injective tapes
-  obtain rfl : es' = es := (wire (List.ofFn z')).view.encode_injective views
-  rw [plays'.unique plays]
-
-/-- **A wire exists exactly where the views and the moves have injective codes.** -/
-theorem wire_nonempty_iff :
-    Nonempty (Wire T F g α) ↔
-      (∃ view : List (Event F g) → List Bool, Function.Injective view) ∧
-        ∃ code : Move T g α → List Bool, Function.Injective code :=
-  ⟨fun ⟨wire⟩ => ⟨⟨_, wire.view.encode_injective⟩, ⟨_, wire.move.encode_injective⟩⟩,
-    fun ⟨⟨view, hv⟩, ⟨code, hc⟩⟩ =>
-      ⟨⟨⟨view, Function.partialInv view, fun bs x => hv.isPartialInv x bs⟩,
-        ⟨code, Function.partialInv code, fun bs x => hc.isPartialInv x bs⟩⟩⟩⟩
 
 /-- **A game whose first message has no injective code has moves with none**: the positions
 after two first messages differ. -/
@@ -275,7 +203,7 @@ theorem exists_injective_codes [Countable T] [Countable F] [Countable α] [Count
 
 /-- **Tables have no injective code.** No function from the tables `ℕ → A` of a type with two
 elements to bit strings is injective. A position of a game whose message is such a table
-holds one, so the game's moves have no `Encoding` and `Restorer.Wire` has no element there. -/
+holds one, so the game's moves have no injective code. -/
 theorem not_injective_of_tables {A : Type} [Nontrivial A] (code : (ℕ → A) → List Bool) :
     ¬ Function.Injective code := by
   classical
@@ -304,10 +232,20 @@ structure Codes (T F : Type) (g : Game β) (α : Type) where
   view : List (Event F g) → List Bool
   move : List Bool → Option (Move T g α)
 
-/-- **A family of provers that one machine within a profile prints.** `Computes` with the
-codes `Codes`: the profile's tape bound at the 256 bits of a seed is at least `tape`, and one
-machine that `profile` admits prints at every node of every prover of the family, on the
-seed's bits, the tape and the view's bits, a string that `move` reads as the node's move. -/
+/-- **A family of provers that one machine within a profile prints.** The family has a prover
+for each seed and each tape of `tape` bits, and the game may depend on the seed.
+
+`Prints profile tape codes prover` holds when the profile's tape bound at the 256 bits of a
+seed is at least `tape`, and one machine that `profile` admits (`MachineProfile.Admits`, with
+no coins of its own) prints every move: for every 32-byte seed `z`, every tape `r` and every
+node of the prover of `z` and `r`, reached by the answers and coins `es` and with the move
+`m` (`Plays`), the machine on the seed's bits, the tape and the view's bits of `es`, framed by
+`extractorInput` as `InteractiveGame.Prover.admitted` frames a path, prints a string that
+`move` reads as `m`.
+
+The class depends on the codes. A family with a move that `move` does not read is printed
+within no profile (`not_prints_of_unread`). The profile bounds the control, so a table of
+moves is paid for (`exists_prints`). -/
 def Prints {β : List UInt8 → Type} {g : ∀ seed, Game (β seed)} (profile : MachineProfile)
     (tape : ℕ) (codes : ∀ seed, Codes T F (g seed) α)
     (prover : ∀ seed, (Fin tape → Bool) → Restorer T F (g seed) α) : Prop :=

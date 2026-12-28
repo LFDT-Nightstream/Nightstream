@@ -43,7 +43,7 @@ The second revision stated extraction by rewinding with a kernel term. A second 
 | Finding | Fix | Lean |
 |---|---|---|
 | The extractor was chosen after the prover, as any function. It could return a witness by choice. With solutions for the keys, the proposition at no rerun and no error was equivalent to soundness, so the tree size, the rerun bound and the errors constrained nothing | The strategy is a parameter, named before the prover. The equivalence is kept as a theorem about the strategy by choice, so a reader sees why the strategy has to be a definition | `chooser_pair_iff_sound`, `opening_assumption_chooser_of_sound`; `reader_assumption`, `silent_not_assumption_revealing` |
-| At a machine profile that admits no machine the class was empty and the kernel bound was discharged. The proposition was then a theorem | The kernel bound is asked at every profile, by a kernel term that is a function of the profile. Every family is in the class at some profile | `machineClass_zero_empty`, `machineClass_zero_time_empty`; `solver_not_pair_of_small`, `solver_not_pair_zero`, `accepting_not_assumption_of_small`, `accepting_not_assumption_zero` |
+| At a machine profile that admits no machine the class was empty and the kernel bound was discharged. The proposition was then a theorem | The kernel bound is asked at every profile, by a kernel term that is a function of the profile. A family is in the class at some profile at codes that tell its nodes apart and read its moves | `machineClass_zero_empty`, `machineClass_zero_time_empty`; `solver_not_pair_of_small`, `solver_not_pair_zero`, `accepting_not_assumption_of_small`, `accepting_not_assumption_zero` |
 | Over an empty oracle space every probability is `0 / 0 = 0` | The propositions ask for an inhabited space | `share_of_isEmpty`; `failure_silent_revealing` |
 | It was vacuous for the direct close and no theorem took it, yet the list of open claims exported it | The export is removed. The vacuity is a named theorem | `DirectCloseCoin.committedFirst_assumption_vacuous`; a check in the test file that the export is absent |
 | Condition (c) of Theorem 10.45 was missing: nothing related the ideal check to the row that the opening argument proves | The statement names the row, and takes condition (c) as a hypothesis | `Committed.RowSound`, `Committed.accepting_rowSound_iff`; `accepting_not_rowSound_full`, `accepting_assumption_of_full_row` |
@@ -95,7 +95,7 @@ What Lean does show is that the strategy matters. For a toy protocol whose commi
 - the application relation `Rapp` on the first clear part and the table;
 - the row `Row` that the opening argument is declared to prove of the table, given the first clear part and the verifier's view;
 - the numbers of the opening argument: `tree`, `εopen` and `δsetup`;
-- the codes `wire` of the prover's moves, and the kernel term `δ attack n` at each machine profile `attack`;
+- the codes `codes` by which a machine reads a prover's view and its output is read as a move, and the kernel term `δ attack n` at each machine profile `attack`;
 - the rewinding strategy `E`.
 
 It has four hypotheses about the protocol.
@@ -138,17 +138,28 @@ Two points go beyond a renaming (Argued).
 
 Without the third bound, the proposition is true for a useless reason. If every key has a solution, the strategy that returns the solution never fails and never reruns (Lean, `Committed.failure_solver`, `Committed.reruns_solver`). An Ajtai key always has unbounded kernel vectors, and a solution predicate that forgets the norm bound makes this strategy available.
 
-With the third bound, that strategy is rejected: it returns a solution with probability 1 (Lean, `Committed.kernel_solver`), so it fails the pair wherever a family is in the class at a profile whose kernel term is below 1 (Lean, `solver_not_pair`). No profile shelters it, because every family is in the class at some profile (Lean, `solver_not_pair_of_small`).
+With the third bound, that strategy is rejected: it returns a solution with probability 1 (Lean, `Committed.kernel_solver`), so it fails the pair wherever a family is in the class at a profile whose kernel term is below 1 (Lean, `solver_not_pair`). No profile shelters it at codes that tell a family's nodes apart and read its moves, because such a family is in the class at some profile (Lean, `solver_not_pair_of_small`). At codes that read nothing the class is empty at every profile and this strategy satisfies the pair (Lean, `solver_pair_of_unread`): section 7.
 
 ### 7. The class of provers
 
-The class is a definition, `Committed.machineClass`: the families that one machine within the profile `attack` computes from the seed and the tape (`Restorer.Computes`).
+The class is a definition, `Committed.machineClass`: the families that one machine within the profile `attack` prints from the seed and the tape (`Restorer.Prints`).
 
-One part is still a parameter: the codes by which the machine reads its view and writes its moves. The tree has no encoding of the positions of a game that is a definition, for this game or any other. Until the codes of a protocol's messages are defined, a statement over the class names its codes.
+One part is still a parameter: the codes (`Restorer.Codes`). A view is written as bits by a function, and the machine's output is read as a move by a decoder. Nothing is asked of either. Until the codes of a protocol's messages are defined, a statement over the class names its codes.
 
-A class can be empty. It is empty at a profile with no control (Lean, `machineClass_zero_empty`), and at a profile with no time, whatever its control and its codes (Lean, `machineClass_zero_time_empty`). Every family is in the class at some profile, at every codes (Lean, `Committed.machineClass_exists`). This is why the kernel bound is asked at every profile and not at one.
+**The class was over codes that may not exist (fourth revision, 2026-12-27).** The class was first stated over a pair of injective codes of the views and of the moves. A position of a game holds the messages on its path. Where a message is a table on `ℕ`, the moves have no injective code (Lean, `Restorer.not_injective_of_tables`, `Committed.not_injective_move_of_tables`), so such a pair does not exist, and a proposition stated for every pair is stated for none. Decided by proof for the two cases: a pair exists at the two toy protocols of the test file, and none exists at a protocol whose first message holds a table (Lean at commit `15331de2`, `accepting_wire_nonempty`, `revealing_wire_nonempty`, `wire_isEmpty_of_tables`, `tabled_wire_isEmpty`; the pair and these four theorems are deleted since). The class is now over decoded moves, which exist at every game.
 
-The second review inferred that the codes alone can empty the class at a profile that is otherwise inhabited. This is neither proved nor refuted in Lean. It is plausible (Argued): a machine's output is no longer than its transitions times the size of its largest statement, so codes that make every move longer than that bound leave no family in the class. Proving it needs a bound on the output length of a `Turing.FinTM2` run, which the tree does not have. It no longer affects the assumption, since the kernel bound holds at every profile.
+What the codes decide (Lean, in `formal/ProtogaLattice/Proofs/Compression/Commit/Extraction.lean` and the test file):
+
+- A family is in the class at some profile at codes that tell its nodes apart and read its moves (`Committed.machineClass_exists`).
+- Where the positions of the committed game are countably many, codes exist at which every family is in the class at some profile (`Committed.machineClass_exists_of_countable`). The two toy protocols are such (`accepting_class_nonempty`, `revealing_class_nonempty`), and at those codes the assumption is false for the argument that accepts everything with no hypothesis on the codes (`accepting_not_assumption_at_codes`).
+- A family with a move that the decoder does not read is in the class at no profile (`Committed.machineClass_not_of_unread`). At codes that read nothing the class is empty at every profile (`machineClass_unread_empty`), the third bound asks nothing, and the strategy that holds a solution satisfies the pair (`solver_pair_of_unread`).
+- At a protocol whose first message holds a table, every codes leaves a family with at most one restoration outside the class at every profile (`Committed.machineClass_none_of_tables`, `tabled_class_none`). Nothing more is known there: no codes make the class hold every family, and which families a given decoder reads is a property of that decoder.
+
+So the proposition at the codes `codes` bounds the families whose moves `codes` reads, and no other. It is still quantified over free codes. It reads as a claim about every bounded prover only where the named codes read every move, which needs countably many positions.
+
+A class can be empty. It is empty at a profile with no control (Lean, `machineClass_zero_empty`), and at a profile with no time, whatever its control and its codes (Lean, `machineClass_zero_time_empty`). A family that the codes tell apart and read is in the class at some profile (Lean, `Committed.machineClass_exists`). This is why the kernel bound is asked at every profile and not at one.
+
+The second review inferred that the codes alone can empty the class at a profile that is otherwise inhabited. With decoded moves this is a theorem: a decoder that reads nothing empties the class at every profile (Lean, `machineClass_unread_empty`). It does affect the assumption: the kernel bound is asked at every profile, and at such codes it asks nothing at any (Lean, `solver_pair_of_unread`). The assumption has content only at codes that read the provers it is to bound.
 
 ### 8. What the strategy returns
 
@@ -183,13 +194,14 @@ Every name is a declaration in `formal/`. All theorems are audited in `tests/Met
 | `opening_extraction_pair.sound` | The pair gives soundness at every profile, at the sum of the error and the kernel term (`opening_sound`): a bounded prover gets accepted a first message that no relaxed opening explains with at most that probability |
 | `opening_sound.bad_claim`, `opening_assumption.no_bad_claim` | The composition that soundness consumes. If the ideal game avoids "accepted with a bad first message" and has condition (c), a bounded prover gets a bad first message accepted with probability at most `(n + 1) (εopen + ∑ es) + δsetup + δ attack n` |
 | `chooser_pair_of_sound`, `chooser_pair_iff_sound`, `opening_assumption_chooser_of_sound` | Section 3: for the strategy by choice the proposition is soundness |
-| `Committed.reruns_solver`, `Committed.failure_solver`, `Committed.kernel_solver`, `solver_not_pair`, `solver_not_pair_of_small` | Section 6: a strategy that holds a solution meets the first two bounds, and the kernel term rejects it at every profile |
+| `Committed.reruns_solver`, `Committed.failure_solver`, `Committed.kernel_solver`, `solver_not_pair`, `solver_not_pair_of_small` | Section 6: a strategy that holds a solution meets the first two bounds, and the kernel term rejects it at every profile, at codes that read the refuting family |
 | `Committed.accepting_rowSound_iff` | Section 9: condition (c) for the protocol whose check rejects |
 | `accepting_not_sound`, `accepting_not_pair`, `accepting_not_assumption`, `accepting_not_assumption_of_small` | Each proposition is false for an opening argument that accepts everything, for every strategy, every relaxed relation and every solution predicate, when the numbers sum to less than 1 |
 | `opening_extraction_pair_one`, `opening_assumption_one` | The pair holds at the error 1 for the strategy that returns nothing, and the assumption holds when `δsetup` is at least 1. So the content is in the numbers |
 | `opening_extraction_pair.mono` | The pair passes to larger numbers |
 | `opening_extraction_pair_of_all_but` | If the strategy meets the rerun bound at every seed and the other two bounds at every seed outside a set, the pair holds with that set's share of the `2^256` seeds added to the error and to the kernel term. A break hardwired for one seed costs `2^-256` |
-| `Committed.machineClass_exists` | Every family of provers is in the class at some profile |
+| `Committed.machineClass_exists`, `Committed.machineClass_exists_name`, `Committed.machineClass_exists_of_injective`, `Committed.machineClass_exists_of_countable` | A family of provers is in the class at some profile at codes that tell its nodes apart and read its moves, and such codes exist for every family where the positions are countably many |
+| `Committed.machineClass_not_of_unread`, `Committed.not_injective_move_of_tables`, `Committed.machineClass_none_of_tables`, `solver_pair_of_unread` | Section 7: what the codes decide |
 | `Restorer.replay_memo`, `Restorer.prob_replay`, `Restorer.prob_replay_of_fresh`, `Restorer.fresh_memo`, `Restorer.atMost_memo` | Section 2: the run on a table is the older experiment of the prover that skips its repeated restorations |
 | `Game.follow_walk`, `Committed.prob_accepted_view_le` | Section 2: the older reading of the final path accepts at least as often |
 | `DirectCloseCoin.game_eq_ideal` | `DirectCloseCoin.game` is the ideal game of `DirectCloseCoin.committed`, with the view dropped |

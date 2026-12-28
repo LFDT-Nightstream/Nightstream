@@ -8,6 +8,9 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFine
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFineSound
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalComposition
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalClear
+import ProtogaLattice.Proofs.Compression.Commit.Rejecting
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalRejecting
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalMilestone
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the final verifier and the conditional end-to-end bound -/
@@ -132,3 +135,26 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.sizedPart_pos
 #audit_axioms ProtogaLattice.Compression.Game.Codable.finiteRecv
 #audit_axioms ProtogaLattice.Compression.Game.Codable.powerDraws
+
+#audit_axioms ProtogaLattice.Compression.Game.compiledRun_ends
+#audit_axioms ProtogaLattice.Compression.Game.follow_ends
+#audit_axioms ProtogaLattice.Compression.Rejecting.finalResult
+#audit_axioms ProtogaLattice.Compression.Rejecting.not_accepted
+#audit_axioms ProtogaLattice.Compression.Rejecting.not_forged
+#audit_axioms ProtogaLattice.Compression.evidenceChance_zero
+#audit_axioms ProtogaLattice.Compression.Rejecting.fs_zero
+#audit_axioms ProtogaLattice.Compression.Rejecting.opening_zero
+#audit_axioms ProtogaLattice.Compression.Restorer.eq_name_of_prints
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.protocol_real_rejecting
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_rejectAll_rejecting
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_rejecting_of_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_verify_false_of_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_table_zero_of_onlyName
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_rejectAll_statements
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_rejectAll_statements_closed
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseFinalMilestone.sound
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_milestone_of_rejecting
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_milestone_rejectAll
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_milestone_of_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_honest_of_onlyName
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_milestone_of_onlyName

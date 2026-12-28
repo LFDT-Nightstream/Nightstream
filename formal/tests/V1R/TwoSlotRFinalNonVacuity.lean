@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalClear
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalMilestone
 import tests.V1R.TwoSlotRFinalComposition
 import tests.V1R.TwoSlotRDirectCloseCompressedHonest
 import tests.Meta.AxiomAudit
@@ -16,9 +17,12 @@ theorem states the opposite of one of the facts that held of the earlier form.
 
 * `v1_final_codec_exists`: **a codec of the committed game exists** at the v1 sizes, for
   every finite commitments and every codable opening argument.
-* `v1_final_verify_accepts`: **the final verifier accepts a proof string** for a statement
-  with a valid run, at the reference block, with the opening argument that accepts
+* `v1_final_verify_accepts_every`, `v1_acceptAll_verify_accepts_every`: **the final verifier
+  accepts a proof string** for the statement of a run of every length `1 ≤ n < q`, at the
+  reference block, with every complete opening argument, and so with the one that accepts
   everything.
+* `v1_rejectAll_bound`: **a bound below 1 with all four statements proved is reached by the
+  opening argument that rejects everything**, so such a bound alone is no milestone.
 * `v1_final_break_occurs`: **the event of the bound happens** for that opening argument.
 * `v1_final_parameters_inhabited`: **the parameters of `v1_final_composition` are inhabited
   together with its four statements**, at errors 1, and a machine that the profile admits
@@ -200,6 +204,57 @@ theorem v1_acceptAll_bound (hR : 120278 + B.rows.length ≤ 2 ^ 26) :
 
 end AcceptAll
 
+section RejectAll
+
+/-- The protocol at the v1 setup with commitments of one value and the argument that
+rejects everything. -/
+noncomputable abbrev v1Reject (seed : List UInt8) :=
+  finalProtocol (σ := fieldPermutation) (v1Setup base circuits B lays words s) v1Sized
+    (Key := Unit) (Com₁ := Unit) (Com₂ := Unit) (fun _ _ _ => ()) (fun _ _ _ => ())
+    (rejectAll (σ := fieldPermutation) (Key := Unit) (Com₁ := Unit) (Com₂ := Unit)
+      (v1Setup base circuits B lays words s)) seed
+
+/-- **At the v1 setup the bound of `direct_close_final_composition` is `72 · 2^−119` with all
+four statements proved**, for every machine, where the opening argument rejects everything
+and the codes of the table game read one move. The final verifier accepts nothing there
+(`not_milestone_rejectAll`), and the codes are not the canonical `v1Codes` that
+`v1_final_composition` fixes. So a bound below 1 is no milestone by itself. -/
+theorem v1_rejectAll_bound (tag : List UInt8 → Fin 4 → ZMod Q) (attack : MachineProfile)
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
+    ∃ cod : ∀ seed, Codec (ZMod Q) ((v1Reject base circuits B lays words s seed).real ()),
+      ((evidenceChance 32 Adv (FinalBreak (σ := fieldPermutation)
+        (v1Setup base circuits B lays words s) v1Sized (Key := Unit) (Com₁ := Unit)
+        (Com₂ := Unit) (fun _ _ _ => ()) (fun _ _ _ => ())
+        (rejectAll (σ := fieldPermutation) (Key := Unit) (Com₁ := Unit) (Com₂ := Unit)
+          (v1Setup base circuits B lays words s)) (fun _ => ()) tag cod) : ℚ) : ℝ) ≤
+          72 * (1 / 2 ^ 119) ∧ (72 * (1 / 2 ^ 119) : ℝ) < 1 := by
+  choose cod _ using fun seed => v1_final_codec_exists base circuits B lays words s
+    (Key := Unit) (Com₁ := Unit) (Com₂ := Unit) (fun _ _ _ => ()) (fun _ _ _ => ())
+    (rejectAll (σ := fieldPermutation) (Key := Unit) (Com₁ := Unit) (Com₂ := Unit)
+      (v1Setup base circuits B lays words s)) (fun _ => ())
+    (fun _ _ _ _ _ => trivial) seed
+  obtain ⟨codes, attackC, attackT, table, opening, fs, lift, bound⟩ :=
+    direct_close_rejectAll_statements_closed (σ := fieldPermutation)
+      (v1Setup base circuits B lays words s) v1Sized
+      (Key := Unit) (Com₁ := Unit) (Com₂ := Unit) (fun _ _ _ => ()) (fun _ _ _ => ())
+      (fun _ => ()) tag cod (Sol := Unit) (fun _ => CommitProtocol.Relaxation.exact _)
+      (fun _ _ => False) attack 0
+  have le := direct_close_final_composition (σ := fieldPermutation)
+    (v1Setup base circuits B lays words s) v1Sized (Key := Unit) (Com₁ := Unit) (Com₂ := Unit)
+    (fun _ _ _ => ()) (fun _ _ _ => ())
+    (rejectAll (σ := fieldPermutation) (Key := Unit) (Com₁ := Unit) (Com₂ := Unit)
+      (v1Setup base circuits B lays words s))
+    (fun _ => ()) tag cod codes _ (fun _ => CommitProtocol.Relaxation.exact _)
+    (fun _ (_ : Unit) => False) _ (fun _ _ => 0) attack attackC attackT table opening fs lift
+    (v1Setup_fits base circuits B lays words s)
+    (fun _ _ => ZMod.val_injective Q) (fun _ _ x => by rw [ZMod.card]; exact ZMod.val_lt x)
+    (rounds := 33) (wVars := 29) (fun _ _ => le_of_eq rfl) (fun _ => rfl) Adv admitted
+  refine ⟨cod, le.trans (le_of_eq ((bound _).trans ?_)), by norm_num⟩
+  rw [List.sum_replicate, nsmul_eq_mul]
+  norm_num
+
+end RejectAll
+
 section Honest
 
 variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
@@ -207,58 +262,86 @@ variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
     (rLays chainApp.block.fields) words s seed).First → Com₁)
   (commit₂ : ∀ seed, Key → Option (v1Setup base circuits chainApp.block
     (rLays chainApp.block.fields) words s seed).Main → Com₂)
+  (argue : ∀ seed, Key → Com₁ → Com₂ → (v1Setup base circuits chainApp.block
+    (rLays chainApp.block.fields) words s seed).FineView → Game Bool)
   (key : List UInt8 → Key) (tag : List UInt8 → Fin 4 → ZMod Q)
-  (cod : ∀ seed, Codec (ZMod Q)
-    ((finalProtocol (σ := fieldPermutation)
-      (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
-      commit₁ commit₂ (fun seed => (v1Setup base circuits chainApp.block
-        (rLays chainApp.block.fields) words s seed).acceptAll) seed).real (key seed)))
 
-/-- **The final verifier accepts a proof string for a statement with a valid run**, at the
-reference block, at every seed, for every shape of the register that hosts an accumulator,
-every commitments, tags and codec, with the opening argument that accepts everything. The
-statement is that of a run on the schedule of 66 steps of the reference application, and the
-proof string is the honest prover's of the compiled committed game. It is the opposite of
-what held of the earlier form, where the final verifier accepted nothing. -/
-theorem v1_final_verify_accepts (hosted : 1 ≤ s.hosted) (seed : List UInt8) :
+/-- **The final verifier accepts a proof string for the statement of a run of every
+length**, at the reference block, at every seed, for every shape of the register that hosts
+an accumulator, every commitments, tags and codec, and every opening argument that is
+complete at the seed. The run has `n` steps on the schedule of the reference application,
+for every `1 ≤ n < q`; where the register hosts one accumulator the proof of the table game
+is the one of `v1RDirectCloseAccSetupNonVacuous`, which asks `n ≤ 4290` there. So the bounds
+`Seen.Sized` and `v1Sized` on the clear parts exclude no honest run. The proof string is the
+honest prover's of the compiled committed game. -/
+theorem v1_final_verify_accepts_every
+    (cod : ∀ seed, Codec (ZMod Q)
+      ((finalProtocol (σ := fieldPermutation)
+        (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
+        commit₁ commit₂ argue seed).real (key seed)))
+    (hosted : 1 ≤ s.hosted) (seed : List UInt8)
+    (complete : (finalProtocol (σ := fieldPermutation)
+      (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
+      commit₁ commit₂ argue seed).protocol.ArgueComplete (key seed) () ())
+    (n : ℕ) (positive : 0 < n) (short : n < Q) (early : s.hosted = 1 → n ≤ 4290) :
     ∃ (proof : List (ZMod Q))
       (stmt : Claim (v1Scheme base circuits chainApp.block (rLays chainApp.block.fields) words
         seed).types Unit),
+      stmt.steps = n ∧
+      directCloseFinalVerify (σ := fieldPermutation)
+        (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
+        commit₁ commit₂ argue key tag cod seed stmt proof = true ∧
+      ¬ (v1Scheme base circuits chainApp.block (rLays chainApp.block.fields) words
+        seed).NoValidRun stmt := by
+  obtain ⟨z0, ωs, length, run, accepts⟩ :=
+    (v1RDirectCloseAccSetupNonVacuous base seed).2 circuits words n positive short
+  obtain ⟨-, p, proof, -, -, -, sure⟩ := accepts
+    (fun kind => baseLayout _ (rDeployedLayout 9 nine_children (rWords base seed) seed circuits
+      chainApp.block (rCertTags (rWords base seed)) (rLays chainApp.block.fields) words kind))
+    s hosted early
+  obtain ⟨string, T, verified, claimed, -⟩ := v1_final_complete base circuits chainApp.block
+    (rLays chainApp.block.fields) words s commit₁ commit₂ argue key tag cod seed _
+    (fun f x point m batch held => by
+      obtain ⟨-, -, relaxed, -⟩ := held
+      obtain ⟨small, -, -, within, -⟩ := relaxed.1
+      exact ⟨small, within⟩)
+    sure complete
+  have same : T.close.claim.statement = ⟨ωs.length, z0, ωs.foldl (v1Scheme base circuits
+      chainApp.block (rLays chainApp.block.fields) words seed).scheme.step z0, none⟩ :=
+    congrArg DirectCloseClaim.statement
+      (claimed.trans (coinClaim_acc _ _ _ _ _ _ _ _ _ _ proof))
+  refine ⟨string, _, ?_, verified, ?_⟩
+  · rw [same]
+    exact length
+  · rw [same, VariantR.noValidRun_iff, not_not]
+    exact ⟨ωs, rfl, run, rfl⟩
+
+/-- **With the opening argument that accepts everything the final verifier accepts a proof
+string for the statement of a run of every length.** It is the opposite of what held of the
+earlier form, where the final verifier accepted nothing. That argument is not sound
+(`v1_final_break_occurs`). -/
+theorem v1_acceptAll_verify_accepts_every
+    (cod : ∀ seed, Codec (ZMod Q)
+      ((finalProtocol (σ := fieldPermutation)
+        (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
+        commit₁ commit₂ (fun seed => (v1Setup base circuits chainApp.block
+          (rLays chainApp.block.fields) words s seed).acceptAll) seed).real (key seed)))
+    (hosted : 1 ≤ s.hosted) (seed : List UInt8)
+    (n : ℕ) (positive : 0 < n) (short : n < Q) (early : s.hosted = 1 → n ≤ 4290) :
+    ∃ (proof : List (ZMod Q))
+      (stmt : Claim (v1Scheme base circuits chainApp.block (rLays chainApp.block.fields) words
+        seed).types Unit),
+      stmt.steps = n ∧
       directCloseFinalVerify (σ := fieldPermutation)
         (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
         commit₁ commit₂ (fun seed => (v1Setup base circuits chainApp.block
           (rLays chainApp.block.fields) words s seed).acceptAll) key tag cod seed stmt proof =
           true ∧
       ¬ (v1Scheme base circuits chainApp.block (rLays chainApp.block.fields) words
-        seed).NoValidRun stmt := by
-  obtain ⟨z0, ωs, length, run, accepts⟩ :=
-    (v1RDirectCloseAccSetupNonVacuous base seed).2 circuits words 66 (by norm_num) (by decide)
-  obtain ⟨-, p, proof, -, -, -, sure⟩ := accepts
-    (fun kind => baseLayout _ (rDeployedLayout 9 nine_children (rWords base seed) seed circuits
-      chainApp.block (rCertTags (rWords base seed)) (rLays chainApp.block.fields) words kind))
-    s hosted (fun _ => by norm_num)
-  obtain ⟨string, T, verified, claimed, -⟩ := v1_final_complete base circuits chainApp.block
-    (rLays chainApp.block.fields) words s commit₁ commit₂
-    (fun seed => (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s
-      seed).acceptAll) key tag cod seed _
-    (fun f x point m batch held => by
-      obtain ⟨-, -, relaxed, -⟩ := held
-      obtain ⟨small, -, -, within, -⟩ := relaxed.1
-      exact ⟨small, within⟩)
-    sure
+        seed).NoValidRun stmt :=
+  v1_final_verify_accepts_every base circuits words s commit₁ commit₂ _ key tag cod hosted seed
     (v1_acceptAll_complete base circuits chainApp.block (rLays chainApp.block.fields) words s
-      commit₁ commit₂ key seed)
-  refine ⟨string, _, verified, ?_⟩
-  have valid : ∀ c : Claim (v1Scheme base circuits chainApp.block (rLays chainApp.block.fields)
-      words seed).types Unit, c = ⟨ωs.length, z0, ωs.foldl (v1Scheme base circuits chainApp.block
-        (rLays chainApp.block.fields) words seed).scheme.step z0, none⟩ →
-      ¬ (v1Scheme base circuits chainApp.block (rLays chainApp.block.fields) words
-        seed).NoValidRun c := by
-    rintro _ rfl
-    rw [VariantR.noValidRun_iff, not_not]
-    exact ⟨ωs, rfl, run, rfl⟩
-  exact valid _ (congrArg DirectCloseClaim.statement
-    (claimed.trans (coinClaim_acc _ _ _ _ _ _ _ _ _ _ proof)))
+      commit₁ commit₂ key seed) n positive short early
 
 end Honest
 
@@ -400,7 +483,9 @@ theorem v1_clear_no_codec (seed : List UInt8)
 
 end ProtogaLattice.Tests.TwoSlotRFinalNonVacuity
 
-#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_final_verify_accepts
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_final_verify_accepts_every
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_acceptAll_verify_accepts_every
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_rejectAll_bound
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_states
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_acceptAll_complete

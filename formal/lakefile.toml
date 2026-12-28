@@ -291,6 +291,7 @@ roots = [
   "tests.V1R.TwoSlotRFinalAlignedWitness",
   "tests.V1R.TwoSlotRFinalAlignedCodes",
   "tests.V1R.TwoSlotRFinalAlignedHonest",
+  "tests.V1R.TwoSlotRFinalAlignedDegenerate",
   "tests.V1R.TwoSlotRFinalNonVacuity",
   "tests.V1R.TwoSlotRFinalWitness",
   "tests.V1R.TwoSlotRFinalHonest",

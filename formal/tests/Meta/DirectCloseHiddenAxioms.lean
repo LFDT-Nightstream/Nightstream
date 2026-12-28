@@ -8,6 +8,9 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.TieMembers
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSums
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenTrees
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenRegister
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSide
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenEnds
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSetup
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -115,3 +118,21 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenFull_base
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenFull_towers
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenFull_tied
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.CompactView.hide_elim
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.leaf_inside
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.leaf_value
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenEval_rounds
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenEval_starts
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.towerKnown_hide
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.towerWeights_hide
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.bundleForm_hide
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenBundle_rounds
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenBundle_starts
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fullForms_member
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fullForms_leaf_left
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fullForms_leaf_right
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fullForms_tower
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.fullForms_matrix
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenEval_ends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenBundle_ends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_blind

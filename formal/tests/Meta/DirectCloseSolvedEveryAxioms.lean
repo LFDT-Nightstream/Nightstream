@@ -66,9 +66,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_composed_knowledge_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_certified_knowledge_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_composed_knowledge_real_every
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheck_drawsLe
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainGame_drawsLe
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_drawsLe
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.gameWith_drawsLe
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argument_drawsLe
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.game_drawsLe

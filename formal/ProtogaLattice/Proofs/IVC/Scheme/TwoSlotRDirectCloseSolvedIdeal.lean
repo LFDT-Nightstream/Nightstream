@@ -458,8 +458,8 @@ theorem coin_certified_knowledge_ideal {α : Type} {lay : ∀ kind, R.Layout kin
         share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ) ((D.lift prover).erase [])
           (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) :=
   (share_mono_event _ _ fun _ _ _ certified => ⟨certified, trivial⟩).trans
-    ((D.coin_certified_knowledge_ideal_output (lay := lay) sound ranged hsys hcap hq hstep hfl hfn hal
-    han hfr had har haa hr hw hmid hary hval hlt bound given fits claimOf
+    ((D.coin_certified_knowledge_ideal_output (lay := lay) sound ranged hsys hcap hq hstep hfl
+    hfn hal han hfr had har haa hr hw hmid hary hval hlt bound given fits claimOf
       (fun _ => True) asks rounds).trans
       (add_le_add_right (share_mono_event _ _ fun _ _ _ both => both.1) _))
 
@@ -494,8 +494,8 @@ theorem coin_certified_knowledge_ideal_atMost {α : Type} {lay : ∀ kind, R.Lay
         share (fun σ : Perm (Block (ZMod q) rt cp) => answer σ)
           ((D.lift (prover.padTo n)).erase [])
           (R.CoinExtracted Ds lay C₀ ec bound Prod.snd (claimOf ∘ Prod.fst)) := by
-  have bounded := D.coin_certified_knowledge_ideal (lay := lay) sound ranged hsys hcap hq hstep hfl hfn hal
-    han hfr had har haa hr hw hmid hary hval hlt bound given fits claimOf
+  have bounded := D.coin_certified_knowledge_ideal (lay := lay) sound ranged hsys hcap hq hstep
+    hfl hfn hal han hfr had har haa hr hw hmid hary hval hlt bound given fits claimOf
     (Restorer.asks_padTo asks n) (Restorer.rounds_padTo atMost)
   rwa [Restorer.erase_padTo] at bounded
 

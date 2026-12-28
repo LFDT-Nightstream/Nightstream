@@ -660,7 +660,8 @@ theorem v1RAlignedSolvedEveryHonestAt (fbase tbase rowBound : ℕ)
       hbound =>
     ⟨rAlignedSolvedEveryAt_nine fbase tbase hosts bases params seed T circuits B _ words s host _ _
         fits.1,
-      rAlignedSolved_honest_ideal 9 nine_children params seed circuits B T words Params.TwoSlot.fits_nine
+      rAlignedSolved_honest_ideal 9 nine_children params seed circuits B T words
+        Params.TwoSlot.fits_nine
         (rIdeal_refresh params seed circuits B T).2 (rIdeal_refresh params seed circuits B T).1
         rIdealRestFits spans fits lat z0 ω ωs valid short s (bases s host) hosted early
         (rAlignedRoom_ideal 9 nine_children params seed circuits B T _ words tbase rowBound
@@ -730,8 +731,8 @@ def V1RAlignedSolvedEveryHonestTenAt (fbase tbase rowBound : ℕ) (hosts : AccSh
               (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words tbase)
             (rAlignedTowerCube 10 ten_children params seed circuits B T
               (rIdealSides 10 params seed circuits B T) (rIdealLaysTen spans) words tbase) ∧
-          AlignedHonestProverCertified 10 ten_children params seed circuits B T (rIdealLaysTen spans)
-            words lat z0 (ω :: ωs) s (bases s host) bound
+          AlignedHonestProverCertified 10 ten_children params seed circuits B T
+            (rIdealLaysTen spans) words lat z0 (ω :: ωs) s (bases s host) bound
 
 theorem v1RAlignedSolvedEveryHonestTenAt (fbase tbase rowBound : ℕ)
     (hosts : AccShape → Prop) (bases : ∀ s, hosts s → AlignedBases s.hosted fbase tbase)
@@ -742,8 +743,9 @@ theorem v1RAlignedSolvedEveryHonestTenAt (fbase tbase rowBound : ℕ)
       hbound =>
     ⟨rAlignedSolvedEveryAt_ten fbase tbase hosts bases params seed T circuits B _ words s host _ _
         fits.1,
-      rAlignedSolved_honest_ideal 10 ten_children params seed circuits B T words Params.TwoSlot.fits_ten
-        (rIdeal_refresh_ten params seed circuits B T).2 (rIdeal_refresh_ten params seed circuits B T).1
+      rAlignedSolved_honest_ideal 10 ten_children params seed circuits B T words
+        Params.TwoSlot.fits_ten (rIdeal_refresh_ten params seed circuits B T).2
+        (rIdeal_refresh_ten params seed circuits B T).1
         rIdealRestFits_ten spans fits lat z0 ω ωs valid short s (bases s host) hosted early
         (rAlignedRoom_ideal 10 ten_children params seed circuits B T _ words tbase rowBound
           332893 block (rIdeal_refresh_ten params seed circuits B T).2 (by omega))

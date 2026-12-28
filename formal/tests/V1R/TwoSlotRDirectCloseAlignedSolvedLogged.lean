@@ -291,7 +291,8 @@ theorem v1RAlignedSolvedLoggedHonestAt (fbase tbase rowBound : ℕ)
   fun circuits B lays words block s host =>
     rAlignedSolvedLoggedHonest_of 9 nine_children params seed circuits B T _ lays words s
       (bases s host) (by
-        have cells := rAlignedCells_nine params seed circuits B T lays words tbase rowBound block fits
+        have cells :=
+          rAlignedCells_nine params seed circuits B T lays words tbase rowBound block fits
         unfold rHiddenBaseCubes rHiddenLightTowers rHiddenRefreshTowers at cells
         rw [ite_eq_left (by norm_num), ite_eq_left (by norm_num)] at cells
         exact cells)
@@ -316,7 +317,8 @@ theorem v1RAlignedSolvedLoggedHonestTenAt (fbase tbase rowBound : ℕ)
   fun circuits B lays words block s host =>
     rAlignedSolvedLoggedHonest_of 10 ten_children params seed circuits B T _ lays words s
       (bases s host) (by
-        have cells := rAlignedCells_ten params seed circuits B T lays words tbase rowBound block fits
+        have cells :=
+          rAlignedCells_ten params seed circuits B T lays words tbase rowBound block fits
         unfold rHiddenBaseCubes rHiddenLightTowers rHiddenRefreshTowers at cells
         rw [ite_eq_left (by norm_num), ite_eq_left (by norm_num)] at cells
         exact cells)

@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedLift
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedMoved
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinHonestWithin
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedSolved
 
 /-!
 # The honest prover and the honest run of the game of a register with a reduced message
@@ -15,8 +16,9 @@ rounds of the sum-check in two phases and `wVars` is the rounds of the main sum-
 committed tables. The ten are the positions, the consistency point, the batching challenge,
 the mixing challenge, the four challenges of the sum-check and the two of the main one.
 
-* `DirectFresh.splitSumcheck_drawsLe`, `pairMainGame_drawsLe`, `solvedSplitGame_drawsLe`: the
-  draws of the sum-checks.
+The draws of the sum-checks are `DirectFresh.solvedSplitGame_drawsLe` of
+`Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedSolved`.
+
 * `DirectCloseCoin.gameWith_drawsLe`: the draws of the game around an argument.
 * `Solved.argument_drawsLe`, `Solved.game_drawsLe`: the draws of the register's game.
 * `Solved.honest_prover_within`: **a prover with positions of the game without the list**,
@@ -26,57 +28,6 @@ the mixing challenge, the four challenges of the sum-check and the two of the ma
 * `Solved.honest_run_within`: **a run with legal positions that the game with the list
   accepts, with `rounds + wVars + 10` restorations.**
 -/
-
-namespace ProtogaLattice.Exec.IVC.DirectFresh
-
-open Finset Polynomial ProtogaLattice.Math ProtogaLattice.Compression
-  ProtogaLattice.Compression.Lib ProtogaLattice.Compression.Game
-
-section Draws
-
-variable {E : Type} [Field E] [Fintype E] [DecidableEq E]
-
-/-- The sum-check in two phases has the draws of its two phases on every path. -/
-theorem splitSumcheck_drawsLe {d : ℕ} (head : RoundCodec E d) (tail : E → RoundCodec E d)
-    (round : List E → E[X]) (first rest : ℕ) (claim : E) :
-    (splitSumcheck head tail round first rest claim).DrawsLe (first + rest) :=
-  DrawsLe.bind (codedSumcheck_drawsLe _ _ first _ _) fun _ _ =>
-    codedSumcheck_drawsLe _ _ rest _ _
-
-/-- The main sum-check on two committed tables has its two challenges and its rounds'
-draws. -/
-theorem pairMainGame_drawsLe (wVars k eCount : ℕ) (early : ℕ → Bool) (F M : ℕ → E)
-    (G : Fin k → Fin eCount → ℕ → E) (v : Fin k → Fin eCount → E) :
-    (pairMainGame wVars k eCount early F M G v).DrawsLe (wVars + 2) := by
-  refine ⟨Nat.succ_pos _, fun _ => ⟨Nat.succ_pos _, fun _ => ?_⟩⟩
-  refine DrawsLe.mono (d := wVars + 0) ?_ (by omega)
-  refine DrawsLe.bind (codedSumcheck_drawsLe _ _ wVars _ _) fun _ => ?_
-  exact trivial
-
-variable {k eqs : ℕ} (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ → ℕ → E) (W : ℕ → E)
-  (w : ℕ)
-
-/-- **The game with the sum-check in two phases has at most `B.n + d + 4` draws on every
-path**, where the side claim has at most `B.n` rounds and the main sum-check at most `d`
-draws: its four challenges, its rounds, and the main sum-check. -/
-theorem solvedSplitGame_drawsLe {D d : ℕ}
-    (main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool)
-    (within : ∀ G v, (main G v).DrawsLe d)
-    (head : (Fin B.n → E) → RoundCodec E D) (tail : (Fin B.n → E) → E → RoundCodec E D)
-    (S : SideClaim E) (short : S.rounds ≤ B.n)
-    (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
-    (free : Fin k → Fin eqs → Bool) (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]
-    (sent : Sent → Fin k → Fin eqs → E) :
-    (solvedSplitGame B A W w main head tail S G finish free pivot Sent sent).DrawsLe
-      (B.n + d + 4) := by
-  refine ⟨Nat.succ_pos _, fun α => ⟨Nat.succ_pos _, fun γ => ⟨Nat.succ_pos _, fun β =>
-    ⟨Nat.succ_pos _, fun mix => ?_⟩⟩⟩⟩
-  refine DrawsLe.mono (d := S.rounds + (B.n - S.rounds) + d) ?_ (by omega)
-  exact DrawsLe.bind (splitSumcheck_drawsLe _ _ _ _ _ _) fun _ _ => within _ _
-
-end Draws
-
-end ProtogaLattice.Exec.IVC.DirectFresh
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
 
@@ -128,8 +79,7 @@ theorem argument_drawsLe {rounds : ℕ} (short : ∀ V, (D.split.base.batch V).n
     (m : S.Main) (batch : E) :
     (D.argument pl f point m batch).DrawsLe (rounds + S.wVars + 7) :=
   ⟨Nat.succ_pos _, fun ζ =>
-    (solvedSplitGame_drawsLe _ _ _ _ _ (fun _ _ => pairMainGame_drawsLe _ _ _ _ _ _ _ _) _ _ _
-      (D.split.base.rounds _) _ _ _ _ _ _).mono
+    (solvedSplitGame_drawsLe _ _ _ _ _ _ _ _ _ _ (D.split.base.rounds _) _ _ _ _ _ _).mono
       (by have := short (S.view pl f point m batch); omega)⟩
 
 /-- **Every path of the register's game has at most `rounds + wVars + 10` draws.** -/

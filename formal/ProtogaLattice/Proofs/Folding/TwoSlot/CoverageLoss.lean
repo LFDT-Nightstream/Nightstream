@@ -117,7 +117,7 @@ theorem walk_loss (wire : Wire κ m) (verifier : Verifier κ m) (cap depth : ℕ
           ENNReal.ofReal ε + ∑ i : Fin n, compareStage read attempt works ok collision
             (experiment aBits eBits) (fun t => atStep back read (view t) (start t) i) view
             (missing wire verifier cap depth A E) opens (ref i) := by
-  obtain ⟨eBits, E, efficient, bound⟩ := covered aBits A admitted
+  obtain ⟨eBits, E, efficient, bound⟩ := covered.2.2 aBits A admitted
   refine ⟨eBits, E, efficient, fun back read attempt works ok collision bad n start view opens
     valid ref same cover => ?_⟩
   refine (closure_by_comparison back read attempt works ok collision bad n _ start view _ opens

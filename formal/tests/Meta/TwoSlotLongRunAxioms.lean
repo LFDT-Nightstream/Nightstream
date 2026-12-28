@@ -17,6 +17,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.assumption1_of_additive_fold
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.opening_of_additive_fold
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.additive_fold_of_kernel
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.additive_fold_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.additive_fold_false_of_empty
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.additive_fold_false_of_neg
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.knowledgeSound_of_additive_fold
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.plus_none
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.plus_time_lt_then

@@ -622,6 +622,9 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.empty_run_scheduled
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.coverage_needs_verifier
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.empty_run_covered
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.trace_coverage_one
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.trace_coverage_false_of_no_control
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.trace_coverage_false_of_neg
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.walk_loss_from_coverage
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_count
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.refresh_step_complete
@@ -645,9 +648,15 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.assumption1_of_tree_coverage
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.knowledge_sound_of_tree_coverage
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.tree_coverage_of_kernel
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.tree_coverage_one
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.tree_coverage_false_of_empty
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.tree_coverage_false_of_neg
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.assumption1_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.opening_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_of_kernel
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_one
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_false_of_empty
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_false_of_neg
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_classes
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.knowledge_sound_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.lane_knowledge_sound_classes

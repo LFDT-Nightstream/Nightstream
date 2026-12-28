@@ -1,6 +1,6 @@
 import ProtogaLattice.Implementation.Folding.TwoSlot.History
 import ProtogaLattice.Implementation.Machines.Tapes.ConstantOutput
-import ProtogaLattice.Proofs.History.Extraction.Adaptive.Fold.Game
+import ProtogaLattice.Proofs.History.Extraction.Adaptive.Fold.ClassLimits
 
 /-!
 # Trace coverage for a two-slot prover: the open obligation and its limits
@@ -11,9 +11,15 @@ encoded stream of mixed openings. The pair misses when a supplied verifier accep
 frames and terminal state and the reader rejects the extractor's stream.
 
 `two_slot_trace_coverage` bounds the miss probability for every admitted prover by one admitted extractor.
+It also states that the error is not negative and that the prover's profile has a machine: without
+the two it held at every error, a negative one included, at a profile with no control.
 It is unproved for any verifier that the deployed protocol runs. The two limits below show that
 the statement depends on the verifier: it fails for a verifier that accepts every claim, and it
 holds with no loss for a verifier that accepts only the empty run.
+
+* `trace_coverage_one`: it holds at the error 1 where both profiles have a machine.
+* `trace_coverage_false_of_no_control`, `trace_coverage_false_of_neg`: it is false at a prover's
+  profile with no control and at a negative error.
 -/
 
 namespace ProtogaLattice.Exec.TwoSlot.Coverage
@@ -58,15 +64,44 @@ def missingTrace (wire : Wire κ m) (verifier : Verifier κ m) (cap depth : ℕ)
     ¬ ∃ mixed fresh, wire.mixed.decode extracted = some mixed ∧
       extract (verifier.key seed) cap last frames mixed = some fresh
 
-/-- Every prover within `attackCost` has an extractor within `extractCost` whose stream the reader
-accepts on all but an `ε` share of seeds, prover tapes and extractor coins on which the verifier
-accepts at most `depth` frames on the deterministic schedule. The bound covers acquiring the
-stream, which the reader's work bounds do not price. -/
+/-- Three statements. `ε` is not negative. Some machine is within `attackCost`
+(`MachineProfile.HasMachine`). And every prover within `attackCost` has an extractor within
+`extractCost` whose stream the reader accepts on all but an `ε` share of seeds, prover tapes and
+extractor coins on which the verifier accepts at most `depth` frames on the deterministic
+schedule. The bound covers acquiring the stream, which the reader's work bounds do not price.
+
+Without the first two the third holds at every `ε`, a negative one included, at a profile that
+admits no machine (`trace_coverage_false_of_no_control`, `trace_coverage_false_of_neg`). The
+class is asked to hold a machine and not an honest prover: the verifier is a parameter, and no
+verifier of frames is deployed whose accepted claims an honest machine could print. -/
 def two_slot_trace_coverage (wire : Wire κ m) (verifier : Verifier κ m) (cap depth : ℕ)
     (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
-  ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
-    ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
-      advantage 32 (missingTrace wire verifier cap depth) A E ≤ ε
+  0 ≤ ε ∧ attackCost.HasMachine ∧
+    ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
+      ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
+        advantage 32 (missingTrace wire verifier cap depth) A E ≤ ε
+
+/-- **Trace coverage holds at the error 1** where each profile has a machine: the extractor is
+any machine of its profile, and a chance is at most one. -/
+theorem trace_coverage_one (wire : Wire κ m) (verifier : Verifier κ m) (cap depth : ℕ)
+    {attackCost extractCost : MachineProfile} (attackers : attackCost.HasMachine)
+    (extractors : extractCost.HasMachine) :
+    two_slot_trace_coverage wire verifier cap depth attackCost extractCost 1 :=
+  let ⟨eBits, E, admitted⟩ := extractors
+  ⟨zero_le_one, attackers, fun _ A _ => ⟨eBits, E, admitted, advantage_le_one 32 _ A E⟩⟩
+
+/-- **Trace coverage is false at a prover's profile with no control**, at every error: the
+class is empty. Before the class was asked to hold a machine, it held there at every error. -/
+theorem trace_coverage_false_of_no_control (wire : Wire κ m) (verifier : Verifier κ m)
+    (cap depth : ℕ) (tape time : Polynomial ℕ) (extractCost : MachineProfile) (ε : ℚ) :
+    ¬ two_slot_trace_coverage wire verifier cap depth ⟨0, tape, time⟩ extractCost ε :=
+  fun covered => MachineProfile.not_hasMachine_of_no_control tape time covered.2.1
+
+/-- **Trace coverage is false at a negative error.** -/
+theorem trace_coverage_false_of_neg (wire : Wire κ m) (verifier : Verifier κ m) (cap depth : ℕ)
+    (attackCost extractCost : MachineProfile) {ε : ℚ} (neg : ε < 0) :
+    ¬ two_slot_trace_coverage wire verifier cap depth attackCost extractCost ε :=
+  fun covered => absurd covered.1 (not_le.mpr neg)
 
 def scheduledMode (cap : ℕ) : Mode :=
   match base.kind cap with
@@ -128,7 +163,7 @@ theorem needs_verifier (wire : Wire κ m) (key : List UInt8 → Key κ m) (cap d
     (time : ∀ n, n + 2 ≤ attackCost.time.eval n)
     (covered : two_slot_trace_coverage wire ⟨key, fun _ _ _ => True⟩ cap depth attackCost extractCost ε) :
     1 ≤ ε := by
-  obtain ⟨eBits, E, -, bound⟩ := covered _ _
+  obtain ⟨eBits, E, -, bound⟩ := covered.2.2 _ _
     (ConstantOutput.admitted_within (wire.claim.encode (unopenable cap κ)) attackCost space time)
   refine le_trans (le_of_eq (Eq.symm (advantage_of_certain _ _ _ fun seed r coins => ?_))) bound
   refine ⟨_, _, (wire.claim.canonical _ _).mpr rfl, positive, unopenable_scheduled cap κ,
@@ -141,13 +176,14 @@ def emptyRun (key : List UInt8 → Key κ m) : Verifier κ m :=
   ⟨key, fun seed frames last => frames = [] ∧ last = endpoint (key seed) (initial m)⟩
 
 /-- For the verifier that accepts only the empty run, an extractor that writes the empty stream
-misses nothing once its budget covers that hardwired stream. -/
+misses nothing once its budget covers that hardwired stream, at a prover's profile that has a
+machine. -/
 theorem empty_run_covered (wire : Wire κ m) (key : List UInt8 → Key κ m) (cap depth : ℕ)
-    (attackCost extractCost : MachineProfile)
+    (attackCost extractCost : MachineProfile) (attackers : attackCost.HasMachine)
     (space : (wire.mixed.encode []).length + 14 ≤ extractCost.control)
     (time : ∀ n, n + 2 ≤ extractCost.time.eval n) :
     two_slot_trace_coverage wire (emptyRun key) cap depth attackCost extractCost 0 := by
-  intro aBits A _
+  refine ⟨le_rfl, attackers, fun aBits A _ => ?_⟩
   refine ⟨fun _ => 0, fun _ _ => wire.mixed.encode [],
     ConstantOutput.admitted_within _ extractCost space time, le_of_eq ?_⟩
   apply advantage_of_impossible

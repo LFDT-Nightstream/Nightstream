@@ -13,7 +13,9 @@ slot count (DR-013, Status).
 
 `two_slot_fold_tree_coverage` states that step: every admitted adversary has a search that, on
 all but an `ε` share of its tapes and coins with an accepted claim, returns a tree of the fold
-that `NIFS.V` selected or a Module-SIS solution, and whose extractor is efficient. It is
+that `NIFS.V` selected or a Module-SIS solution, and whose extractor is efficient. It also
+states that `ε` is not negative and that some adversary is admitted: without the two it held at
+every `ε`, a negative one included, at a class with no adversary. It is
 sufficient for `Assumption1` at the same `ε` (`assumption1_of_tree_coverage`), and it is unproved
 for every extractor budget below the one in `tree_coverage_of_kernel`.
 
@@ -26,6 +28,9 @@ for every extractor budget below the one in `tree_coverage_of_kernel`.
   `NifsExtractor` it gives, and the tapes and coins on which the claim is accepted and the search
   returns neither a covering tree nor a break.
 * `two_slot_fold_tree_coverage`: the open step.
+* `tree_coverage_one`, `tree_coverage_false_of_empty`, `tree_coverage_false_of_neg`: it holds at
+  the error 1 at a class with an adversary whose every adversary has a search with an efficient
+  extractor, and it is false at the empty class and at a negative error.
 * `assumption1_of_tree_coverage`, `knowledgeSound_of_tree_coverage`: the open step gives
   `Assumption1`, and with it Lemma 17's conclusion for the two-slot IVC.
 * `exists_break`, `tree_coverage_of_kernel`: a key with more Boolean inputs than commitments has
@@ -178,17 +183,56 @@ noncomputable def FoldSearch.misses {A : NifsAdversary X.types} (F : X.FoldSearc
       ¬ FoldSearch.Found βf β lay c (F.run d.1 d.2)
 
 variable (X Ch) in
-/-- The open step from trees of the two-slot fold to its knowledge soundness: every admitted fold
+/-- The open step from trees of the two-slot fold to its knowledge soundness. Three statements.
+`ε` is not negative. Some fold adversary is admitted. And every admitted fold
 adversary has a search whose extractor is efficient and that, on all but an `ε` share of its tapes
 and coins with an accepted claim, returns a tree of the fold that `NIFS.V` selected or a break.
 It is unproved for an extractor that has to find the tree: `NIFS.V` draws its challenges from
 DR-008's transcript, and the argument that rewinds it is DR-013's and DR-018's (A1). It is
-sufficient for `Assumption1`, not necessary. -/
+sufficient for `Assumption1`, not necessary.
+
+Without the first two the third holds at every `ε`, a negative one included, at a class with no
+adversary (`tree_coverage_false_of_empty`, `tree_coverage_false_of_neg`). The class is a
+parameter, so it is asked to hold an adversary and nothing of that adversary: an adversary with
+no tape is admitted by a class and bounds no `ε`, which is why the sign of `ε` is stated. -/
 def two_slot_fold_tree_coverage (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
     (Admitted : NifsAdversary X.types → Prop)
     (Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop) (ε : ℝ) : Prop :=
-  ∀ A, Admitted A → ∃ F : X.FoldSearch Ch A, Efficient A F.extractor ∧
-    ((F.misses βf β lay).card : ℝ) ≤ ε * Fintype.card (A.Tape × F.Coins)
+  0 ≤ ε ∧ (∃ A, Admitted A) ∧
+    ∀ A, Admitted A → ∃ F : X.FoldSearch Ch A, Efficient A F.extractor ∧
+      ((F.misses βf β lay).card : ℝ) ≤ ε * Fintype.card (A.Tape × F.Coins)
+
+variable (X Ch) in
+/-- **The open step holds at the error 1** at a class with an adversary in which every
+adversary has a search with an efficient extractor: a search misses on at most all of its tapes
+and coins. -/
+theorem tree_coverage_one (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
+    {Admitted : NifsAdversary X.types → Prop}
+    {Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop}
+    (attackers : ∃ A, Admitted A)
+    (searches : ∀ A, Admitted A → ∃ F : X.FoldSearch Ch A, Efficient A F.extractor) :
+    X.two_slot_fold_tree_coverage Ch βf β lay Admitted Efficient 1 :=
+  ⟨zero_le_one, attackers, fun A admitted =>
+    let ⟨F, efficient⟩ := searches A admitted
+    ⟨F, efficient, by
+      rw [one_mul]
+      exact_mod_cast Finset.card_le_univ _⟩⟩
+
+variable (X Ch) in
+/-- **The open step is false at the class with no adversary**, at every error. Before the class
+was asked to hold an adversary, it held there at every error. -/
+theorem tree_coverage_false_of_empty (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
+    (Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop) (ε : ℝ) :
+    ¬ X.two_slot_fold_tree_coverage Ch βf β lay (fun _ => False) Efficient ε :=
+  fun ⟨_, ⟨_, empty⟩, _⟩ => empty
+
+variable (X Ch) in
+/-- **The open step is false at a negative error.** -/
+theorem tree_coverage_false_of_neg (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
+    (Admitted : NifsAdversary X.types → Prop)
+    (Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop) {ε : ℝ} (neg : ε < 0) :
+    ¬ X.two_slot_fold_tree_coverage Ch βf β lay Admitted Efficient ε :=
+  fun covered => absurd covered.1 (not_le.mpr neg)
 
 /-- A search's extractor fails only where the search misses. -/
 theorem FoldSearch.failures_subset (hNM : N ≤ M) (ht : 1 ≤ t) (hb : X.b = 2) (hK : 0 < X.K)
@@ -225,7 +269,7 @@ theorem assumption1_of_tree_coverage (hNM : N ≤ M) (ht : 1 ≤ t) (hb : X.b = 
     (covered : X.two_slot_fold_tree_coverage Ch βf β lay Admitted Efficient ε) :
     Assumption1 X.scheme (X.relations βf β lay) Admitted Efficient ε := by
   intro A admitted
-  obtain ⟨F, efficient, bound⟩ := covered A admitted
+  obtain ⟨F, efficient, bound⟩ := covered.2.2 A admitted
   refine ⟨F.extractor, efficient, le_trans ?_ bound⟩
   exact_mod_cast card_le_card (F.failures_subset hNM ht hb hK hT hcap βf β lay hβf hβ)
 
@@ -286,19 +330,22 @@ theorem exists_break (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (hβ : 1 ≤
 variable (X Ch) in
 /-- The open step holds with no loss and no tree once the extractor's control holds a kernel
 vector: for a key with more Boolean inputs than commitments and a Module-SIS bound `β ≥ 1`,
-against the adversaries of any machine budget, some constant-output budget admits a search whose
+against the adversaries of any machine budget that admits one, some constant-output budget
+admits a search whose
 extractor writes one break on every tape. So the open step, like `Assumption1`, says nothing
 unless the extractor's budget is below that vector's size. v1's key of `2^19` ring elements at
-rank `17` is that wide (`FixedSetupKernel.commitment_card_lt`). -/
+rank `17` is that wide (`FixedSetupKernel.commitment_card_lt`). At a budget that admits no
+adversary the open step is false (`tree_coverage_false_of_empty`). -/
 theorem tree_coverage_of_kernel (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (hβ : 1 ≤ β)
     (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool))
-    (wire : StageWire X.types) (foldCost : MachineProfile) :
+    (wire : StageWire X.types) (foldCost : MachineProfile)
+    (attackers : ∃ A : NifsAdversary X.types, foldAdmitted foldCost wire A) :
     ∃ n, X.two_slot_fold_tree_coverage Ch βf β lay (foldAdmitted foldCost wire)
       (extractorEfficient (ConstantOutput.profile n) wire) 0 := by
   classical
   obtain ⟨v, broken⟩ := X.exists_break βf β lay hβ wide
   let bytes := wire.opening.encode (.inr v)
-  refine ⟨bytes.length, fun A _ => ?_⟩
+  refine ⟨bytes.length, le_rfl, attackers, fun A _ => ?_⟩
   let F : X.FoldSearch Ch A := { Coins := Fin 0 → Bool, run := fun _ _ => .inr v }
   refine ⟨F, ⟨0, Equiv.refl _, fun _ _ => bytes, ConstantOutput.admitted bytes, fun _ _ => rfl⟩,
     ?_⟩

@@ -322,7 +322,9 @@ theorem additive_fold_classes (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (h�
   have := X.finite_opening
   obtain ⟨v, broken⟩ := X.exists_break βf β lay hβ wide
   obtain ⟨bits, width, member⟩ := exists_stageBounded X.scheme (X.relations βf β lay) base st
-  exact ⟨bits, width, additiveStep_of_break X.scheme base broken bits width, ⟨rfl, member⟩,
-    member.stage⟩
+  exact ⟨bits, width,
+    ⟨le_rfl, ⟨_, st, ⟨rfl, member⟩, member.stage⟩,
+      additiveStep_of_break X.scheme base broken bits width⟩,
+    ⟨rfl, member⟩, member.stage⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

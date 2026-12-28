@@ -116,8 +116,10 @@ theorem v1TwoSlotStepsAdditiveAssumption1 :
 
 /-- The limit of the assumption at v1 with `K` children. v1's key has more Boolean inputs than
 commitments, so at every Module-SIS bound `β ≥ 1` some vector is a break. Every break `v` gives
-`two_slot_additive_fold_knowledge` with no error for every class and every overhead that keep the
-class and within which a machine writes `v` over each pending fold of a stage of the class. -/
+`two_slot_additive_fold_knowledge` with no error for every class that holds a stage one machine
+computes and every overhead that keep the class and within which a machine writes `v` over each
+pending fold of a stage of the class. At the empty class the assumption is false
+(`additive_fold_false_of_empty`). -/
 def V1TwoSlotStepsAdditiveKernel (K : ℕ) (hK : K + 1 < 2 ^ 32) : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8)
     (circuits : Slots (LaneStepCircuit Q 64 6 19 ℓz 4)) (B : Block Q 4)
@@ -130,6 +132,7 @@ def V1TwoSlotStepsAdditiveKernel (K : ℕ) (hK : K + 1 < 2 ^ 32) : Prop :=
           ∀ (wire : StageWire X.types)
             (inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop)
             (c : MachineProfile),
+            (∃ P st, inClass P st ∧ stageAdmitted P wire st) →
             (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)),
               inClass P st → stageAdmitted P wire st →
               inClass (P.plus c 1)

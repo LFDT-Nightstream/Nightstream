@@ -25,14 +25,38 @@ theorem coverage_needs_verifier {κ m : ℕ} (wire : Wire κ m) (key : List UInt
   Coverage.needs_verifier wire key cap depth attackCost extractCost ε positive space time covered
 
 /-- For the verifier that accepts only the empty run from the initial cursor, trace coverage holds
-with error zero once the extractor's control covers the encoded empty stream plus 14 units and its
-time covers `n + 2` transitions at every input length `n`. -/
+with error zero once the prover's profile has a machine, the extractor's control covers the
+encoded empty stream plus 14 units and its time covers `n + 2` transitions at every input length
+`n`. At a prover's profile with no machine it is false
+(`trace_coverage_false_of_no_control`). -/
 theorem empty_run_covered {κ m : ℕ} (wire : Wire κ m) (key : List UInt8 → Key κ m)
     (cap depth : ℕ) (attackCost extractCost : MachineProfile)
+    (attackers : attackCost.HasMachine)
     (space : (wire.mixed.encode []).length + 14 ≤ extractCost.control)
     (time : ∀ n, n + 2 ≤ extractCost.time.eval n) :
     OpenSecurity.two_slot_trace_coverage wire (emptyRun key) cap depth attackCost extractCost 0 :=
-  Coverage.empty_run_covered wire key cap depth attackCost extractCost space time
+  Coverage.empty_run_covered wire key cap depth attackCost extractCost attackers space time
+
+/-- Trace coverage holds at the error 1 where the prover's profile and the extractor's each
+have a machine. -/
+theorem trace_coverage_one {κ m : ℕ} (wire : Wire κ m) (verifier : Verifier κ m) (cap depth : ℕ)
+    {attackCost extractCost : MachineProfile} (attackers : attackCost.HasMachine)
+    (extractors : extractCost.HasMachine) :
+    OpenSecurity.two_slot_trace_coverage wire verifier cap depth attackCost extractCost 1 :=
+  Coverage.trace_coverage_one wire verifier cap depth attackers extractors
+
+/-- Trace coverage is false at a prover's profile with no control, at every error: no machine is
+within that profile. -/
+theorem trace_coverage_false_of_no_control {κ m : ℕ} (wire : Wire κ m) (verifier : Verifier κ m)
+    (cap depth : ℕ) (tape time : Polynomial ℕ) (extractCost : MachineProfile) (ε : ℚ) :
+    ¬ OpenSecurity.two_slot_trace_coverage wire verifier cap depth ⟨0, tape, time⟩ extractCost ε :=
+  Coverage.trace_coverage_false_of_no_control wire verifier cap depth tape time extractCost ε
+
+/-- Trace coverage is false at a negative error. -/
+theorem trace_coverage_false_of_neg {κ m : ℕ} (wire : Wire κ m) (verifier : Verifier κ m)
+    (cap depth : ℕ) (attackCost extractCost : MachineProfile) {ε : ℚ} (neg : ε < 0) :
+    ¬ OpenSecurity.two_slot_trace_coverage wire verifier cap depth attackCost extractCost ε :=
+  Coverage.trace_coverage_false_of_neg wire verifier cap depth attackCost extractCost neg
 
 /-- The verifier that accepts only the empty run accepts only claims on the deterministic
 schedule. -/

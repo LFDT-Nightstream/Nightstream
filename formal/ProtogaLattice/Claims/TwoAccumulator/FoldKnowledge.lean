@@ -146,17 +146,51 @@ theorem knowledge_sound_of_tree_coverage {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂
 
 /-- The limit of `OpenSecurity.two_slot_fold_tree_coverage`. For a key with more Boolean inputs
 than commitments and a Module-SIS bound `β ≥ 1`, against the fold adversaries of any machine
-budget, some constant-output budget admits a search that returns no tree and whose extractor
-writes one break on every tape, with error zero. The open step says nothing unless the
-extractor's budget is below the size of that kernel vector. -/
+budget that admits one, some constant-output budget admits a search that returns no tree and
+whose extractor writes one break on every tape, with error zero. The open step says nothing
+unless the extractor's budget is below the size of that kernel vector. At a budget that admits
+no fold adversary the open step is false (`tree_coverage_false_of_empty`). -/
 theorem tree_coverage_of_kernel {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact (Nat.Prime q)]
     [Fact (NonSquare q r)] [NeZero N] (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
     (Ch : ChallengeSet (negaNorm q N)) (βf β : ℕ) (lay : (kind : CircuitKind) → X.Layout kind)
     (hβ : 1 ≤ β)
     (wide : Fintype.card (Fin κ → Fin N → ZMod q) < Fintype.card (Fin (2 ^ ℓ₁) → Bool))
-    (wire : StageWire X.types) (foldCost : MachineProfile) :
+    (wire : StageWire X.types) (foldCost : MachineProfile)
+    (attackers : ∃ A : NifsAdversary X.types, foldAdmitted foldCost wire A) :
     ∃ n, OpenSecurity.two_slot_fold_tree_coverage X Ch βf β lay (foldAdmitted foldCost wire)
       (extractorEfficient (ConstantOutput.profile n) wire) 0 :=
-  Exec.IVC.LaneTwoSlotIVC.tree_coverage_of_kernel X Ch βf β lay hβ wide wire foldCost
+  Exec.IVC.LaneTwoSlotIVC.tree_coverage_of_kernel X Ch βf β lay hβ wide wire foldCost attackers
+
+/-- `OpenSecurity.two_slot_fold_tree_coverage` holds at the error 1 at a class with an adversary
+in which every adversary has a search with an efficient extractor. -/
+theorem tree_coverage_one {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact (Nat.Prime q)]
+    [Fact (NonSquare q r)] [NeZero N] (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
+    (Ch : ChallengeSet (negaNorm q N)) (βf β : ℕ) (lay : (kind : CircuitKind) → X.Layout kind)
+    {Admitted : NifsAdversary X.types → Prop}
+    {Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop}
+    (attackers : ∃ A, Admitted A)
+    (searches : ∀ A, Admitted A → ∃ F : X.FoldSearch Ch A, Efficient A F.extractor) :
+    OpenSecurity.two_slot_fold_tree_coverage X Ch βf β lay Admitted Efficient 1 :=
+  Exec.IVC.LaneTwoSlotIVC.tree_coverage_one X Ch βf β lay attackers searches
+
+/-- `OpenSecurity.two_slot_fold_tree_coverage` is false at the class with no adversary, at every
+error. -/
+theorem tree_coverage_false_of_empty {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact (Nat.Prime q)] [Fact (NonSquare q r)] [NeZero N]
+    (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (Ch : ChallengeSet (negaNorm q N))
+    (βf β : ℕ) (lay : (kind : CircuitKind) → X.Layout kind)
+    (Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop) (ε : ℝ) :
+    ¬ OpenSecurity.two_slot_fold_tree_coverage X Ch βf β lay (fun _ => False) Efficient ε :=
+  Exec.IVC.LaneTwoSlotIVC.tree_coverage_false_of_empty X Ch βf β lay Efficient ε
+
+/-- `OpenSecurity.two_slot_fold_tree_coverage` is false at a negative error. -/
+theorem tree_coverage_false_of_neg {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact (Nat.Prime q)] [Fact (NonSquare q r)] [NeZero N]
+    (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (Ch : ChallengeSet (negaNorm q N))
+    (βf β : ℕ) (lay : (kind : CircuitKind) → X.Layout kind)
+    (Admitted : NifsAdversary X.types → Prop)
+    (Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop) {ε : ℝ} (neg : ε < 0) :
+    ¬ OpenSecurity.two_slot_fold_tree_coverage X Ch βf β lay Admitted Efficient ε :=
+  Exec.IVC.LaneTwoSlotIVC.tree_coverage_false_of_neg X Ch βf β lay Admitted Efficient neg
 
 end ProtogaLattice.Claims.TwoAccumulator

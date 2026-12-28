@@ -37,7 +37,12 @@ holds any given stage, through an extractor that writes one kernel vector.
 * `breakReport`, `additive_of_break_report`: a break of the relations gives the premise with no
   error once the class is kept and writing the break over every pending fold costs at most the
   overhead.
-* `LaneTwoSlotIVC.two_slot_additive_fold_knowledge`: the assumption for the two-slot scheme.
+* `LaneTwoSlotIVC.two_slot_additive_fold_knowledge`: the assumption for the two-slot scheme:
+  `AdditiveStep` at a class that holds a stage one machine computes, with an error that is not
+  negative.
+* `LaneTwoSlotIVC.additive_fold_one`, `additive_fold_false_of_empty`,
+  `additive_fold_false_of_neg`: it holds at the error 1 at a class that holds such a stage and
+  that some extractor keeps, and it is false at the empty class and at a negative error.
 * `LaneTwoSlotIVC.assumption1_of_additive_fold`, `opening_of_additive_fold`,
   `additive_fold_of_kernel`: its relation to `Assumption1`, what it forces, and the hardwired
   kernel vector that satisfies it at a large overhead.
@@ -282,7 +287,9 @@ variable [NeZero q] [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N]
   (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
 
 /-- Additive knowledge soundness of one fold of the two-slot scheme, for the relations at the
-fresh bound `βf` and the Module-SIS bound `β`: `AdditiveStep` for the scheme. Take a stage of
+fresh bound `βf` and the Module-SIS bound `β`. Three statements: `ε` is not negative, the class
+holds a stage at a profile within which one machine computes it, and `AdditiveStep` for the
+scheme. Take a stage of
 Lemma 17's reverse extraction, a claim and a pending fold on each tape, in the class `inClass` at
 a profile `P`, that one deterministic machine within `P` computes under the encodings `wire`. Its
 pending fold has an extractor with uniform coins that returns an opening of both instances or a
@@ -302,14 +309,56 @@ machine, and no experiment decides whether one exists. It is the additive form o
 Assumption 1 that BCCT (ePrint 2012/095, Remark 6.3) needs for recursion of polynomial depth. The
 instances proved here hold through one hardwired kernel vector (`additive_fold_of_kernel`,
 `additive_fold_classes`) and show nothing about an extractor that finds its output. Rewinding
-does not give it: a rewinding extractor runs its prover several times. -/
+does not give it: a rewinding extractor runs its prover several times.
+
+`AdditiveStep` alone holds at the empty class for every overhead and every error, a negative
+one included (`additiveStep_empty`). That lemma is about `AdditiveStep` and stays. The
+assumption excludes the class in its statement, since a record beside the statement does not
+stop a caller from naming the empty class: `additive_fold_false_of_empty`,
+`additive_fold_false_of_neg`. A stage with no tape is in a class and bounds no `ε`, which is
+why the sign of `ε` is stated. -/
 def two_slot_additive_fold_knowledge (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
     (wire : StageWire X.types)
     (inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop)
     (c : MachineProfile) (ε : ℝ) : Prop :=
-  AdditiveStep X.scheme (X.relations βf β lay) wire inClass c ε
+  0 ≤ ε ∧ (∃ P st, inClass P st ∧ stageAdmitted P wire st) ∧
+    AdditiveStep X.scheme (X.relations βf β lay) wire inClass c ε
 
 variable {X}
+
+/-- **The assumption holds at the error 1** at a class that holds a stage one machine computes
+and that some extractor keeps: every stage of the class that one machine within its profile
+computes has an extractor with which the next stage is in the class one overhead up and one
+machine within that profile computes it. An extractor fails on at most all tapes and coins. -/
+theorem additive_fold_one {βf β : ℕ} {lay : ∀ kind, X.Layout kind} {wire : StageWire X.types}
+    {inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop}
+    {c : MachineProfile} (member : ∃ P st, inClass P st ∧ stageAdmitted P wire st)
+    (kept : ∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)),
+      inClass P st → stageAdmitted P wire st → ∃ E : NifsExtractor st.nifs,
+        inClass (P.plus c 1) (st.next X.scheme (X.relations βf β lay) E) ∧
+          stageAdmitted (P.plus c 1) wire (st.next X.scheme (X.relations βf β lay) E)) :
+    X.two_slot_additive_fold_knowledge βf β lay wire inClass c 1 :=
+  ⟨zero_le_one, member, fun P st allowed computed =>
+    let ⟨E, next, up⟩ := kept P st allowed computed
+    ⟨E, next, up, by
+      rw [one_mul]
+      exact_mod_cast Finset.card_le_univ _⟩⟩
+
+variable (X) in
+/-- **The assumption is false at the empty class**, for every overhead and every error. -/
+theorem additive_fold_false_of_empty (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
+    (wire : StageWire X.types) (c : MachineProfile) (ε : ℝ) :
+    ¬ X.two_slot_additive_fold_knowledge βf β lay wire (fun _ _ => False) c ε :=
+  fun ⟨_, ⟨_, _, empty, _⟩, _⟩ => empty
+
+variable (X) in
+/-- **The assumption is false at a negative error.** -/
+theorem additive_fold_false_of_neg (βf β : ℕ) (lay : ∀ kind, X.Layout kind)
+    (wire : StageWire X.types)
+    (inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop)
+    (c : MachineProfile) {ε : ℝ} (neg : ε < 0) :
+    ¬ X.two_slot_additive_fold_knowledge βf β lay wire inClass c ε :=
+  fun fold => absurd fold.1 (not_le.mpr neg)
 
 /-- The assumption gives the fold's knowledge soundness (`Assumption1`) at the same error, for
 the pending folds of the stages in the class and the extractors that take such a stage one
@@ -321,7 +370,7 @@ theorem assumption1_of_additive_fold {βf β : ℕ} {lay : ∀ kind, X.Layout ki
     (fold : X.two_slot_additive_fold_knowledge βf β lay wire inClass c ε) :
     Assumption1 X.scheme (X.relations βf β lay) (FoldOfStage wire inClass)
       (Prepends X.scheme (X.relations βf β lay) wire inClass c) ε :=
-  assumption1_of_additive wire fold
+  assumption1_of_additive wire fold.2.2
 
 /-- With an error below one, the assumption gives every accepted fold claim an opening of both
 instances or a Module-SIS solution, once the class holds the claim as a hardwired stage at a
@@ -338,12 +387,13 @@ theorem opening_of_additive_fold {βf β : ℕ} {lay : ∀ kind, X.Layout kind}
     (computed : stageAdmitted P wire (hardwired claim f))
     (accepted : f.Accepted X.scheme (X.relations βf β lay)) :
     ∃ o, f.Extracted (X.relations βf β lay) o :=
-  opening_of_additive wire fold small P claim f allowed computed accepted
+  opening_of_additive wire fold.2.2 small P claim f allowed computed accepted
 
 variable (X) in
 /-- The assumption holds with no error once the overhead pays for one hardwired kernel vector.
 For a key with more Boolean inputs than commitments and a Module-SIS bound `β ≥ 1`, some vector
-is a break. Every break `v` gives the assumption with error zero for every class and every
+is a break. Every break `v` gives the assumption with error zero for every class that holds a
+stage one machine computes and every
 overhead that keep the class and within which a machine writes `v` over each pending fold of a
 stage of the class. So the assumption, like `Assumption1`, says nothing unless the overhead is
 below that vector's size. The premise on the machine that writes `v` is a hypothesis here.
@@ -356,6 +406,7 @@ theorem additive_fold_of_kernel (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (
         ∀ (wire : StageWire X.types)
           (inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop)
           (c : MachineProfile),
+          (∃ P st, inClass P st ∧ stageAdmitted P wire st) →
           (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P st →
             stageAdmitted P wire st →
             inClass (P.plus c 1) (st.next X.scheme (X.relations βf β lay) (breakReport st v)) ∧
@@ -363,7 +414,8 @@ theorem additive_fold_of_kernel (βf β : ℕ) (lay : ∀ kind, X.Layout kind) (
                 (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
           X.two_slot_additive_fold_knowledge βf β lay wire inClass c 0 :=
   ⟨X.exists_break βf β lay hβ wide,
-    fun _ broken wire _ _ report => additive_of_break_report wire broken report⟩
+    fun _ broken wire _ _ member report =>
+      ⟨le_rfl, member, additive_of_break_report wire broken report⟩⟩
 
 /-- Knowledge soundness of the two-slot IVC over the steps on the lane cube for claims of at most
 `n` steps at any `n`, from `two_slot_additive_fold_knowledge` in place of `Assumption1` and both
@@ -401,7 +453,7 @@ theorem knowledgeSound_of_additive_fold (lay : ∀ kind, X.Layout kind)
         (X.scheme.accepts_mono (fun _ _ _ h => X.finalCheck_relaxes βf β lay hcap fits h)
           accepted) (hn t))
     simp [none]
-  obtain ⟨ch, kept, member, bound⟩ := additive_chain wire fold (X.circuitSound βf β lay sound) P
+  obtain ⟨ch, kept, member, bound⟩ := additive_chain wire fold.2.2 (X.circuitSound βf β lay sound) P
     n 0 (A.stage X.scheme fun _ _ W => W) 0 (by rwa [MachineProfile.plus_zero])
     (by rwa [MachineProfile.plus_zero]) first
   have last := Chain.Within.last wire ch 0 kept

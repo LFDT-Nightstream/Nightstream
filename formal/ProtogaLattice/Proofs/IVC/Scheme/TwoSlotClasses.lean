@@ -264,6 +264,7 @@ theorem tree_coverage_classes (Ch : ChallengeSet (negaNorm q N)) (βf β : ℕ)
   obtain ⟨bits, width, member⟩ := exists_stageBounded X.scheme (X.relations βf β lay) base st
   obtain ⟨n, covered⟩ := X.tree_coverage_of_kernel Ch βf β lay hβ wide
     (StageIndexedTape.wire base) (FiniteStageAdvance.boundedProfile bits width)
+    ⟨st.nifs, member.nifs⟩
   exact ⟨n, bits, width, covered, stageBounded_closed X.scheme (X.relations βf β lay) base bits
     width (by simp [ConstantOutput.profile]), member⟩
 

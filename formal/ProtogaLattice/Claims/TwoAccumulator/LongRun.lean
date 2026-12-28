@@ -50,7 +50,8 @@ theorem opening_of_additive_fold {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ
 /-- The limit of `OpenSecurity.two_slot_additive_fold_knowledge`. For a key with more Boolean
 inputs than commitments and a Module-SIS bound `β ≥ 1`, some vector is a break of the relations,
 a Module-SIS solution of the key at `β`. Every break `v` gives the assumption with error zero for
-every class and every overhead that keep the class and within which a machine writes `v` over
+every class that holds a stage one machine computes and every overhead that keep the class and
+within which a machine writes `v` over
 each pending fold of a stage of the class. No class excludes that extractor, so the assumption
 says nothing unless the overhead is below that vector's size. The premise on the machine that
 writes `v` is a hypothesis here. `additive_fold_classes` proves it at a class of table
@@ -64,6 +65,7 @@ theorem additive_fold_of_kernel {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
         ∀ (wire : StageWire X.types)
           (inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop)
           (c : MachineProfile),
+          (∃ P st, inClass P st ∧ stageAdmitted P wire st) →
           (∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)), inClass P st →
             stageAdmitted P wire st →
             inClass (P.plus c 1) (st.next X.scheme (X.relations βf β lay) (breakReport st v)) ∧
@@ -71,6 +73,40 @@ theorem additive_fold_of_kernel {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
                 (st.next X.scheme (X.relations βf β lay) (breakReport st v))) →
           OpenSecurity.two_slot_additive_fold_knowledge X βf β lay wire inClass c 0 :=
   Exec.IVC.LaneTwoSlotIVC.additive_fold_of_kernel X βf β lay hβ wide
+
+/-- `OpenSecurity.two_slot_additive_fold_knowledge` holds at the error 1 at a class that holds a
+stage one machine computes and that some extractor keeps. -/
+theorem additive_fold_one {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact (Nat.Prime q)]
+    [Fact (NonSquare q r)] [NeZero N] (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) {βf β : ℕ}
+    {lay : (kind : CircuitKind) → X.Layout kind} {wire : StageWire X.types}
+    {inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop}
+    {c : MachineProfile} (member : ∃ P st, inClass P st ∧ stageAdmitted P wire st)
+    (kept : ∀ (P : MachineProfile) (st : Stage X.types (Slots X.shape.AccWitness)),
+      inClass P st → stageAdmitted P wire st → ∃ E : NifsExtractor st.nifs,
+        inClass (P.plus c 1) (st.next X.scheme (X.relations βf β lay) E) ∧
+          stageAdmitted (P.plus c 1) wire (st.next X.scheme (X.relations βf β lay) E)) :
+    OpenSecurity.two_slot_additive_fold_knowledge X βf β lay wire inClass c 1 :=
+  Exec.IVC.LaneTwoSlotIVC.additive_fold_one member kept
+
+/-- `OpenSecurity.two_slot_additive_fold_knowledge` is false at the empty class, for every
+overhead and every error. -/
+theorem additive_fold_false_of_empty {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact (Nat.Prime q)] [Fact (NonSquare q r)] [NeZero N]
+    (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (βf β : ℕ)
+    (lay : (kind : CircuitKind) → X.Layout kind) (wire : StageWire X.types)
+    (c : MachineProfile) (ε : ℝ) :
+    ¬ OpenSecurity.two_slot_additive_fold_knowledge X βf β lay wire (fun _ _ => False) c ε :=
+  Exec.IVC.LaneTwoSlotIVC.additive_fold_false_of_empty X βf β lay wire c ε
+
+/-- `OpenSecurity.two_slot_additive_fold_knowledge` is false at a negative error. -/
+theorem additive_fold_false_of_neg {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q]
+    [Fact (Nat.Prime q)] [Fact (NonSquare q r)] [NeZero N]
+    (X : LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (βf β : ℕ)
+    (lay : (kind : CircuitKind) → X.Layout kind) (wire : StageWire X.types)
+    (inClass : MachineProfile → Stage X.types (Slots X.shape.AccWitness) → Prop)
+    (c : MachineProfile) {ε : ℝ} (neg : ε < 0) :
+    ¬ OpenSecurity.two_slot_additive_fold_knowledge X βf β lay wire inClass c ε :=
+  Exec.IVC.LaneTwoSlotIVC.additive_fold_false_of_neg X βf β lay wire inClass c neg
 
 /-- `OpenSecurity.two_slot_additive_fold_knowledge` holds at a class with stages. Take a key with
 more Boolean inputs than commitments, a Module-SIS bound `β ≥ 1` and stage encodings `base`, with

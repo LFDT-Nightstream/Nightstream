@@ -18,3 +18,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.knowledgeSound_of_tree_coverage
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.exists_break
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.tree_coverage_of_kernel
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.tree_coverage_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.tree_coverage_false_of_empty
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.tree_coverage_false_of_neg

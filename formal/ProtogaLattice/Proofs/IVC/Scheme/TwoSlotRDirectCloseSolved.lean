@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSplit
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.SolvedClaim
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SolvedAffine
 
 /-!
 # Variant R: a register that leaves out of its message the values its last check is affine in
@@ -16,6 +16,7 @@ draws and the bad sets are `split`'s.
 * `DirectCloseCoin.Solved`: **the register**: a register `split`, the places `free`, one of
   them `pivot`, the message `Sent`, that the last check is affine in `free`, and that
   `split`'s named message can hold a table's values.
+* `Sided.finish_affine`: the mixed ends of a register's sums are affine where each end is.
 * `Solved.argument`, `Solved.game`: **its argument and its game.**
 * `Solved.argument_avoids`, `Solved.game_avoids`, `Solved.game_densityLe`, `Solved.sound`,
   `Solved.real_sound`: **knowledge**, `Q · ε` with ideal openings, for draws that fit as
@@ -50,6 +51,17 @@ namespace DirectCloseCoin
 
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
   {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
+
+omit [DecidableEq K] in
+/-- **The mixed ends of a register's sums are affine in the values that each end is affine
+in.** -/
+theorem Sided.finish_affine {S : R.DirectCloseCoin Ds Shown O E Paths} (D : S.Sided)
+    {free : Fin D.lanes → Fin D.values → Bool} (V : R.CompactView Ds Shown E) (ζ : E)
+    (at' : List E) (ends : ∀ i, AffineIn (fun v => D.sideEnd V i at' v) free) (mix : E) :
+    AffineIn (fun v => mix * D.finish V ζ at' v) free := by
+  unfold Sided.finish Sided.mix
+  exact (AffineIn.sum Finset.univ _ fun j _ =>
+    ((ends (D.slot j).1).map (S.coord (D.slot j).2)).const_mul (ζ ^ (j : ℕ))).const_mul mix
 
 /-- **A register that leaves out of its message the values its last check is affine in.**
 `split` is the register. `free` marks the values that the message leaves out and `pivot` is

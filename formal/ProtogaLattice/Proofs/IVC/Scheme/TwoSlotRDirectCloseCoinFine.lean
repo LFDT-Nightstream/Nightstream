@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCommitted
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedClaimPublic
+import ProtogaLattice.Proofs.Compression.Game.EnsureEnds
 
 /-!
 # Variant R: the committed protocol of the direct close with the argument's rounds as moves
@@ -26,8 +27,10 @@ verifier of an opening argument is defined in Lean.
   followed by one test on the two tables.**
 * `DirectCloseCoin.FineView`, `DirectCloseCoin.fineRest`, `DirectCloseCoin.fine`: **the
   protocol.**
-* `DirectCloseCoin.game_eq_fine_ideal`: **the game with drawn positions is the protocol's
-  ideal game**, up to dropping the view.
+* `Seen.Sized`, `sizedPart`: **a clear part is sent only within its bound**, so that the
+  messages of the committed game have finitely many values.
+* `DirectCloseCoin.fine_ideal_canEnsure`: **a prover that can win the game with drawn
+  positions on tables within the bounds can win the protocol's ideal game.**
 * `DirectCloseCoin.fine_inShapeAt`: **one message after the first holds a table**, and the
   ideal check is a test.
 * `DirectCloseCoin.fine_not_inShape`: the protocol is not in the published shape, because the
@@ -78,6 +81,29 @@ def Seen.claimed (x : R.Seen) (kind : CircuitKind) : K :=
 /-- The statement that the clear part holds. -/
 def Seen.statement (x : R.Seen) : Claim R.types Unit :=
   ⟨x.steps, x.z0, x.zn, none⟩
+
+/-- **The clear part's step count is below `q`**, the bound that the verifier of the scheme
+checks of a claim (`claim.steps < q` in `Proofs.IVC.Scheme.TwoSlotRDirectCloseCalls`). A
+clear part is sent only within this bound, so that the first message of the committed game
+has finitely many values. -/
+def Seen.Sized (x : R.Seen) : Prop :=
+  x.steps < q
+
+open Classical in
+/-- A value with the proof that it is within a bound, or nothing. -/
+noncomputable def sizedPart {α : Type} (P : α → Prop) (a : α) : Option {a // P a} :=
+  if h : P a then some ⟨a, h⟩ else none
+
+theorem sizedPart_pos {α : Type} {P : α → Prop} {a : α} (h : P a) :
+    sizedPart P a = some ⟨a, h⟩ :=
+  dite_eq_left h
+
+theorem sizedPart_eq_some {α : Type} {P : α → Prop} {a : α} {x : {a // P a}}
+    (same : sizedPart P a = some x) : x.1 = a := by
+  unfold sizedPart at same
+  split at same
+  · exact (congrArg Subtype.val (Option.some.inj same)).symm
+  · cases same
 
 omit [NeZero q] [Field E] [Algebra E K] in
 theorem claimedOf_eq_seen (T : R.CloseTranscript Ds E) : claimedOf T = T.opening.seen.claimed := by
@@ -160,10 +186,11 @@ def FineView.statement (v : S.FineView) : Option (Claim R.types Unit) :=
 
 variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
 
-/-- The protocol after the first message with the clear part `x₁`. -/
-noncomputable def fineRest (commit₂ : Key → Option S.Main → Com₂)
+/-- The protocol after the first message with the clear part `x₁`. The clear part of the
+main table is sent only within the bound `sized`. -/
+noncomputable def fineRest (sized : Shown → Prop) (commit₂ : Key → Option S.Main → Com₂)
     (argue : Key → Com₁ → Com₂ → S.FineView → Game Bool) :
-    Option R.Seen → CommitProtocol Key S.FineView (R.CoinTranscript Ds E)
+    Option {x : R.Seen // x.Sized} → CommitProtocol Key S.FineView (R.CoinTranscript Ds E)
       (Unit × Option S.First) (Unit × Com₁)
   | none => .close none (fun _ => .pure none) fun _ _ => .pure false
   | some x₁ =>
@@ -173,25 +200,25 @@ noncomputable def fineRest (commit₂ : Key → Option S.Main → Com₂)
       .draw (Fin ℓz → E) (fun ts => match ts.2 with
           | none => ∅
           | some f => pointExceptions S.generator (S.opening f)) fun point =>
-        .send (Option S.Main) (Option Shown) Com₂ (fun ts m => match ts.2 with
+        .send (Option S.Main) (Option {x : Shown // sized x}) Com₂ (fun ts m => match ts.2 with
             | none => none
-            | some f => m.map (S.shown f)) commit₂ fun
-          | none => .close (some (x₁, x, point, none)) (fun _ => .pure none)
+            | some f => m.bind fun m => sizedPart sized (S.shown f m)) commit₂ fun
+          | none => .close (some (x₁.1, x, point, none)) (fun _ => .pure none)
               fun _ _ => .pure false
           | some x₂ =>
             .draw E (fun ts => match ts.1.2, ts.2 with
                 | some f, some m => batchExceptionsAt S.generator (R.placesAt Ds x.lists)
                     (S.opening f) point (S.body f m)
                 | _, _ => ∅) fun batch =>
-              (S.publicArgument (x₁.view (R.placesAt Ds x.lists) x₂ point batch) x₁.claimed
+              (S.publicArgument (x₁.1.view (R.placesAt Ds x.lists) x₂.1 point batch) x₁.1.claimed
                 point batch).protocol
-                (fun p => some (x₁, x, point, some ((x₂, p), batch)))
+                (fun p => some (x₁.1, x, point, some ((x₂.1, p), batch)))
                 (fun ts p =>
-                  if S.argumentTest (x₁.view (R.placesAt Ds x.lists) x₂ point batch) ts p then
+                  if S.argumentTest (x₁.1.view (R.placesAt Ds x.lists) x₂.1 point batch) ts p then
                     some (⟨S.transcript ts.1 point ts.2 batch, x, S.word ts.1⟩ : R.CoinTranscript Ds E)
                   else none)
                 (fun (key : Key) (cs : Com₁ × Com₂) p =>
-                  argue key cs.1 cs.2 (some (x₁, x, point, some ((x₂, p), batch))))
+                  argue key cs.1 cs.2 (some (x₁.1, x, point, some ((x₂.1, p), batch))))
                 (fun ts => match ts.1.2, ts.2 with
                   | some f, some m => some (f, m)
                   | _, _ => none)
@@ -203,20 +230,27 @@ first message is the first table, with the clear part `CloseOpening.seen` and th
 the main table, with the clear part `shown` and the commitment `commit₂`. The verifier draws
 the batching challenge, and the argument's messages are sent in the clear. The ideal check
 is the argument's last test on the two tables. The committed check is `argue` on the key,
-the two commitments and the view. -/
-noncomputable def fine (commit₁ : Key → Option S.First → Com₁)
+the two commitments and the view.
+
+**A clear part is sent only within its bound.** The first clear part has a step count below
+`q` (`Seen.Sized`), and the second is within `sized`, a bound that the statement names. A
+table whose clear part is outside its bound has no clear part, as an absent table has none,
+and the verifier rejects it. So the two clear parts have finitely many values where the
+application's states, the field `K` and the values within `sized` are finitely many, which
+a codec of the committed game needs (`Game.finite_of_codec`). -/
+noncomputable def fine (sized : Shown → Prop) (commit₁ : Key → Option S.First → Com₁)
     (commit₂ : Key → Option S.Main → Com₂)
     (argue : Key → Com₁ → Com₂ → S.FineView → Game Bool) :
     Committed Key S.FineView (R.CoinTranscript Ds E) where
   M := Option S.First
-  X := Option R.Seen
+  X := Option {x : R.Seen // x.Sized}
   Com := Com₁
-  clear := Option.map fun f => (S.opening f).seen
+  clear f := f.bind fun f => sizedPart Seen.Sized (S.opening f).seen
   commit := commit₁
-  rest := S.fineRest commit₂ argue
+  rest := S.fineRest sized commit₂ argue
 
-variable (commit₁ : Key → Option S.First → Com₁) (commit₂ : Key → Option S.Main → Com₂)
-  (argue : Key → Com₁ → Com₂ → S.FineView → Game Bool)
+variable (sized : Shown → Prop) (commit₁ : Key → Option S.First → Com₁)
+  (commit₂ : Key → Option S.Main → Com₂) (argue : Key → Com₁ → Com₂ → S.FineView → Game Bool)
 
 omit [DecidableEq K] [Nonempty Com₁] [Nonempty Com₂] in
 /-- **The ideal game of the protocol after both tables and the batching challenge** is the
@@ -245,31 +279,67 @@ theorem fine_ideal_argument (x₁ : R.Seen) (x : SpotCoins Ds) (point : Fin ℓz
   subst present
   exact TGame.protocol_ideal _ _ _ _ _ _ _ (f, m) rfl
 
-/-- **The game with drawn positions is the ideal game of the protocol**, with the view
-dropped from the result, for every choice of the commitments and the opening argument. -/
-theorem game_eq_fine_ideal :
-    S.game = ((S.fine commit₁ commit₂ argue).protocol.ideal ()).map Prod.snd := by
-  refine congrArg (Game.recv (Option S.First)) (funext fun f => ?_)
-  cases f with
-  | none => rfl
-  | some f =>
-    refine congrArg (Game.draw _ _) (funext fun x => congrArg (Game.draw _ _) (funext fun point =>
-      congrArg (Game.recv (Option S.Main)) (funext fun m => ?_)))
-    cases m with
-    | none => rfl
-    | some m =>
-      refine congrArg (Game.draw _ _) (funext fun batch => ?_)
-      have ideal := S.fine_ideal_argument argue (S.opening f).seen x point (S.shown f m)
-        batch (some f) f m rfl
-      have argument := S.argument_eq_public (R.placesAt Ds x.lists) f point m batch
-      refine Eq.trans ?_ (congrArg (Game.map Prod.snd) ideal).symm
-      rw [argument, Game.bind_assoc, map_bind]
-      rfl
+/-- **A prover that can win the game with drawn positions on tables within the bounds can
+win the ideal game of the protocol**, for every choice of the commitments and the opening
+argument. `P` is an event of the game's result that the absent result does not have and that
+holds only of transcripts whose two tables have clear parts within the bounds. -/
+theorem fine_ideal_canEnsure (P : Option (R.CoinTranscript Ds E) → Prop) (absent : ¬ P none)
+    (within : ∀ f x point m batch,
+      P (some ⟨S.transcript f point m batch, x, S.word f⟩) →
+        (S.opening f).seen.Sized ∧ sized (S.shown f m))
+    (ensure : S.game.CanEnsure P) :
+    ((S.fine sized commit₁ commit₂ argue).protocol.ideal ()).CanEnsure fun y => P y.2 := by
+  obtain ⟨first, ensure⟩ := ensure
+  rcases first with _ | f
+  · exact absurd ensure absent
+  have tail : ∀ x point m batch,
+      (Game.bind (S.argument (R.placesAt Ds x.lists) f point m batch) fun ok =>
+        .pure (if ok then some (⟨S.transcript f point m batch, x, S.word f⟩ :
+          R.CoinTranscript Ds E) else none)).CanEnsure P →
+      P (some ⟨S.transcript f point m batch, x, S.word f⟩) := by
+    intro x point m batch won
+    obtain ⟨a, holds, ok, rfl⟩ := CanEnsure.exists_end won
+      ((ends_bind _ _ fun a => ∃ ok : Bool, a = if ok then some (⟨S.transcript f point m batch,
+        x, S.word f⟩ : R.CoinTranscript Ds E) else none).mpr (Ends.of_forall (fun ok => ⟨ok, rfl⟩) _))
+    cases ok
+    · exact absurd holds absent
+    · exact holds
+  have main : ∀ x point, ∃ m, ∀ batch,
+      (Game.bind (S.argument (R.placesAt Ds x.lists) f point m batch) fun ok =>
+        .pure (if ok then some (⟨S.transcript f point m batch, x, S.word f⟩ :
+          R.CoinTranscript Ds E) else none)).CanEnsure P := by
+    intro x point
+    obtain ⟨second, won⟩ := ensure x point
+    rcases second with _ | m
+    · exact absurd won absent
+    · exact ⟨m, won⟩
+  have first : (S.opening f).seen.Sized := by
+    obtain ⟨m, won⟩ := main (Classical.arbitrary _) (Classical.arbitrary _)
+    exact (within _ _ _ _ _ (tail _ _ _ _ (won (Classical.arbitrary _)))).1
+  refine ⟨some f, ?_⟩
+  show ((S.fineRest sized commit₂ argue (sizedPart Seen.Sized (S.opening f).seen)).ideal
+    ((), some f)).CanEnsure _
+  rw [sizedPart_pos first]
+  intro x point
+  obtain ⟨m, won⟩ := main x point
+  have second : sized (S.shown f m) :=
+    (within _ _ _ _ _ (tail _ _ _ _ (won (Classical.arbitrary _)))).2
+  refine ⟨some m, ?_⟩
+  show (CommitProtocol.ideal (match sizedPart sized (S.shown f m) with
+    | none => _
+    | some x₂ => _) (((), some f), some m)).CanEnsure _
+  rw [sizedPart_pos second]
+  intro batch
+  refine (congrArg (fun g => Game.CanEnsure g _) (S.fine_ideal_argument argue (S.opening f).seen
+    x point (S.shown f m) batch (some f) f m rfl)).mpr ?_
+  have tested := won batch
+  rw [S.argument_eq_public (R.placesAt Ds x.lists) f point m batch, Game.bind_assoc] at tested
+  exact (CanEnsure.of_bind_pure _ _ tested).bind _ fun p holds => holds
 
 /-- **One message after the first holds a table**: the main table, committed after the
 positions and the consistency point. Every other message is its own clear part, and the
 ideal check is a test with no move. -/
-theorem fine_inShapeAt : (S.fine commit₁ commit₂ argue).InShapeAt 1 := by
+theorem fine_inShapeAt : (S.fine sized commit₁ commit₂ argue).InShapeAt 1 := by
   rintro (_ | x₁)
   · exact fun _ => ⟨_, rfl⟩
   · refine fun x point => Or.inr ⟨0, rfl, ?_⟩
@@ -282,11 +352,13 @@ which its clear part does not fix: with the first table absent, every main table
 same clear part. So `opening_assumption` says nothing of it, and
 `two_checkpoint_opening_assumption` is the statement about it. -/
 theorem fine_not_inShape [Nonempty S.First] [Nonempty S.Main] :
-    ¬ (S.fine commit₁ commit₂ argue).InShape := by
+    ¬ (S.fine sized commit₁ commit₂ argue).InShape := by
   intro shape
   obtain ⟨f⟩ := ‹Nonempty S.First›
   obtain ⟨m⟩ := ‹Nonempty S.Main›
-  have checkpoints := (Committed.inShape_iff _).mp shape (some (S.opening f).seen)
+  have checkpoints := (Committed.inShape_iff _).mp shape
+    (some ⟨⟨0, (S.opening f).z0, (S.opening f).zn, fun _ => none⟩,
+      Nat.pos_of_ne_zero (NeZero.ne q)⟩)
     (Classical.arbitrary _) (Classical.arbitrary _)
   rcases checkpoints with ⟨injective, -⟩ | ⟨j, impossible, -⟩
   · exact absurd (@injective ((), none) none (some m) rfl) (by simp)

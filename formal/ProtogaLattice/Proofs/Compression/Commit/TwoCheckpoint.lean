@@ -38,6 +38,12 @@ profile. What differs:
 * `checkpoint_extraction_pair.mono`, `PathExtractor.silent`,
   `checkpoint_extraction_pair_one`, `two_checkpoint_opening_assumption_one`: the pair at
   larger numbers, and **the proposition holds at the setup loss 1**.
+* `checkpoint_extraction_pair.silent_accepted`,
+  `two_checkpoint_opening_assumption_silent_false`: **with the strategy that returns nothing
+  the proposition is the soundness of the committed game outright**, and a family that the
+  verifier accepts more often than the error refutes it.
+* `two_checkpoint_opening_assumption_false_of_unexplained`: what refutes it at every
+  strategy.
 * `accepting_not_checkpoint_pair`, `accepting_not_two_checkpoint_assumption`: **the
   proposition is false for an opening argument that accepts everything**, for every strategy.
 -/
@@ -374,7 +380,89 @@ theorem two_checkpoint_opening_assumption_one (S : ∀ seed, Committed Key (V se
         (mul_nonneg (by positivity) (add_nonneg hε (List.sum_nonneg nonneg))) hsetup)
       hδ
 
+/-- **With the strategy that returns nothing, the pair is a bound on acceptance.** Its
+second bound is then that the committed verifier accepts every family of provers with at
+most `n` restorations with mean probability at most `err n`, whether or not a machine prints
+the family. So with that strategy the proposition states the soundness of the committed
+game outright, and nothing is left for a bound on the table game to give. -/
+theorem checkpoint_extraction_pair.silent_accepted
+    {S : ∀ seed, Committed Key (V seed) (A seed)} {key : List UInt8 → Key} {ans : Ω → T → F}
+    {rel : ∀ seed, (S seed).protocol.Relaxation} {Solves : Key → Sol → Prop}
+    {runs err : ℕ → ℝ} {codes : ∀ seed, Restorer.Codes T F ((S seed).real (key seed)) α}
+    {δ : MachineProfile → ℕ → ℝ}
+    (pair : checkpoint_extraction_pair S key ans rel Solves runs err codes δ
+      (PathExtractor.silent S key α Sol))
+    {tape n : ℕ} (prover : CommittedProvers T F S key α tape)
+    (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n) :
+    seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
+      fun _ _ y => (S (List.ofFn z)).Accepted (key (List.ofFn z)) y) ≤ err n := by
+  obtain ⟨-, fails, -⟩ := pair tape n prover atMost
+  refine (seedMean_mono fun z r => ?_).trans fails
+  rw [share_first ans (key (List.ofFn z)) (prover (List.ofFn z) r)
+    (PathExtractor.silent S key α Sol (List.ofFn z))
+    fun y => (S (List.ofFn z)).Accepted (key (List.ofFn z)) y]
+  unfold share
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun ω _ =>
+    prob_le_of_all (ans ω) _ ((all_experiment_out _ _).mono fun y h accepted =>
+      ⟨accepted, fun _ out => (Option.some_ne_none _ ((congrArg Prod.fst h).symm.trans out).symm).elim,
+        fun _ out => (Option.some_ne_none _ ((congrArg Prod.fst h).symm.trans out).symm).elim⟩))
+    (Nat.cast_nonneg _)
+
+/-- **The assumption is false of the strategy that returns nothing** where the committed
+verifier accepts a family of provers with at most `n` restorations more often than the
+error at `n`. No class is named: the family need not be printed by a machine. So the
+assumption holds of that strategy only where the committed game is sound outright, and an
+honest prover of a complete argument refutes it at every error below its probability. -/
+theorem two_checkpoint_opening_assumption_silent_false
+    (S : ∀ seed, Committed Key (V seed) (A seed)) (key : List UInt8 → Key) (ans : Ω → T → F)
+    (rel : ∀ seed, (S seed).protocol.Relaxation) (Solves : Key → Sol → Prop) {tree : ℕ}
+    {εopen δsetup : ℝ} {codes : ∀ seed, Restorer.Codes T F ((S seed).real (key seed)) α}
+    {δ : MachineProfile → ℕ → ℝ} {es : List ℝ} (hes : ∀ e ∈ es, 0 ≤ e)
+    (shape : ∀ seed, (S seed).InShapeAt 1)
+    (cost : ∀ seed x m, ((S seed).idealAt x m).StageCostLe es) {tape n : ℕ}
+    (prover : CommittedProvers T F S key α tape)
+    (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n)
+    {c : ℝ} (above : ((n : ℝ) + 1) * (εopen + es.sum) + δsetup < c)
+    (accepted : c ≤ seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
+        fun _ _ y => (S (List.ofFn z)).Accepted (key (List.ofFn z)) y)) :
+    ¬ two_checkpoint_opening_assumption S key ans rel Solves tree εopen δsetup codes δ
+      (PathExtractor.silent S key α Sol) := fun holds => by
+  have le := (holds es hes shape cost).silent_accepted prover atMost
+  exact absurd (accepted.trans le) (not_le.mpr above)
+
 end Trivial
+
+/-! ## What refutes the proposition -/
+
+section Refuted
+
+variable {Ω : Type} [Fintype Ω] [Nonempty Ω] {V A : List UInt8 → Type}
+
+/-- **What refutes the assumption, at every strategy**: one family of the class with at
+most `n` restorations whose accepted path is explained by no tables more often than the
+error and the kernel term at `n`. -/
+theorem two_checkpoint_opening_assumption_false_of_unexplained
+    (S : ∀ seed, Committed Key (V seed) (A seed)) (key : List UInt8 → Key) (ans : Ω → T → F)
+    (rel : ∀ seed, (S seed).protocol.Relaxation) (Solves : Key → Sol → Prop) {tree : ℕ}
+    {εopen δsetup : ℝ} {codes : ∀ seed, Restorer.Codes T F ((S seed).real (key seed)) α}
+    {δ : MachineProfile → ℕ → ℝ} (E : PathExtractor S key α Sol) {es : List ℝ}
+    (hes : ∀ e ∈ es, 0 ≤ e) (shape : ∀ seed, (S seed).InShapeAt 1)
+    (cost : ∀ seed x m, ((S seed).idealAt x m).StageCostLe es) (attack : MachineProfile)
+    {tape n : ℕ} (prover : CommittedProvers T F S key α tape)
+    (prints : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attack tape codes
+      prover)
+    (atMost : ∀ (z : Fin 32 → UInt8) (r : Fin tape → Bool), (prover (List.ofFn z) r).AtMost n)
+    {c : ℝ} (above : ((n : ℝ) + 1) * (εopen + es.sum) + δsetup + δ attack n < c)
+    (unexplained : c ≤ seedMean tape (fun z r => share ans ((prover (List.ofFn z) r).replay [] [])
+        fun _ _ y => (S (List.ofFn z)).Accepted (key (List.ofFn z)) y ∧
+          ¬ ∃ w v, (S (List.ofFn z)).Explained (rel (List.ofFn z)) (key (List.ofFn z)) y w
+            v)) :
+    ¬ two_checkpoint_opening_assumption S key ans rel Solves tree εopen δsetup codes δ E :=
+  fun holds => by
+    have le := (holds es hes shape cost).unexplained attack prover prints atMost
+    exact absurd (unexplained.trans le) (not_le.mpr above)
+
+end Refuted
 
 /-! ## An opening argument that accepts everything -/
 

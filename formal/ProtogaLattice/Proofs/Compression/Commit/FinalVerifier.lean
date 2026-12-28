@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Commit.TwoCheckpoint
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Complete
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.SimSound
+import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.CodecExists
 
 /-!
 # The final verifier of a committed protocol, and its Fiat-Shamir step
@@ -29,9 +30,14 @@ and the function in place of the permutation, are parameters as well.
   and no machine.
 * `FinalForged`, `fiat_shamir_fixed`: **the Fiat-Shamir step at one fixed function is a
   hypothesis**, stated for bounded machines over a sampled seed.
-* `fiat_shamir_fixed_one`, `fiat_shamir_fixed_false_of_adversary`,
-  `fiat_shamir_fixed_false_of_no_control`: it holds at the error 1 where the class holds a
-  family, and one adversary or a profile with no control refutes it.
+* `fiat_shamir_fixed_one`, `fiat_shamir_fixed_false_of_slack`,
+  `fiat_shamir_fixed_false_of_neg`, `fiat_shamir_fixed_false_of_adversary`,
+  `fiat_shamir_fixed_false_of_no_control`, `fiat_shamir_fixed_false_of_unread`: it holds at
+  the error 1 where the class holds a family; a factor below 1, a negative error, one
+  adversary, a profile with no control or codes that read no move refute it.
+* `exists_forger`, `fiat_shamir_fixed_alone`: **the proposition bounds no machine by
+  itself**: for a committed game that accepts everything it holds at the factor 1 and the
+  error 0 while a machine prints an accepted proof string with probability 1.
 -/
 
 namespace ProtogaLattice.Compression
@@ -40,6 +46,7 @@ open scoped BigOperators
 open Finset Equiv ProtogaLattice.RoK ProtogaLattice.Protocols.IVC
   ProtogaLattice.Exec.IVC.AdaptiveFoldGame ProtogaLattice.Compression.Game
   ProtogaLattice.Compression.Game.Interaction
+  ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance
 
 variable {Key : Type}
 
@@ -84,7 +91,8 @@ theorem finalVerify_eq_true_iff {V A St : List UInt8 → Type}
   classical
   exact decide_eq_true_iff
 
-private theorem canEnsure_of_bind_pure {α β : Type} (f : α → β) (R : β → Prop) :
+/-- A prover that can win a game followed by a function of its result can win the game. -/
+theorem Game.CanEnsure.of_bind_pure {α β : Type} (f : α → β) (R : β → Prop) :
     ∀ {g : Game α}, (g.bind fun a => .pure (f a)).CanEnsure R → g.CanEnsure fun a => R (f a) := by
   intro g
   induction g with
@@ -126,7 +134,7 @@ theorem real_canEnsure (key : Key) (Q : V → Prop) {Ts Cs : Type}
   | close view check argue =>
       intro ts cs complete ensure
       have checked : (check ts).CanEnsure fun a => a.isSome = true ∧ Q view :=
-        canEnsure_of_bind_pure _ _ ensure
+        Game.CanEnsure.of_bind_pure _ _ ensure
       obtain ⟨_, -, holds⟩ := checked.exists_result
       exact (complete (checked.mono fun _ h => h.1)).bind _ fun ok accepted => ⟨accepted, holds⟩
   | draw C bad next ih =>
@@ -272,12 +280,22 @@ query, so `n`, `slack` and `fserr` are the statement's own. The proved case give
 simulator with coins that no machine prints; this proposition asserts a family within
 `attackC`, which is more than the proved case shows even over a uniform permutation.
 
+The factor is at least 1 and the error is not negative: both are conjuncts. At a factor
+below 1 the statement would bound the machine by less than the committed game's own
+probability, and at the factor 0 it would be the bound on the machine outright, with no
+bound on the committed game needed. `permSlack` of the proved case is at least 1.
+
 Scope. It holds at `fserr = 1` where the class holds a family
-(`fiat_shamir_fixed_one`). One admitted machine that wins more often than `slack` times
-the accepting probability (`acceptedShare`) of every family of the class plus `fserr` refutes it (`fiat_shamir_fixed_false_of_adversary`),
-and so does a profile `attackC` with no control, given an admitted machine
-(`fiat_shamir_fixed_false_of_no_control`). The bound is a mean over seeds. The codes are a
-parameter and nothing is asked of them. -/
+(`fiat_shamir_fixed_one`). It is false at a factor below 1 and at a negative error
+(`fiat_shamir_fixed_false_of_slack`, `fiat_shamir_fixed_false_of_neg`). One admitted machine
+that wins more often than `slack` times the accepting probability (`acceptedShare`) of every
+family of the class plus `fserr` refutes it (`fiat_shamir_fixed_false_of_adversary`), and so
+does a profile `attackC` with no control, given an admitted machine
+(`fiat_shamir_fixed_false_of_no_control`). By itself it bounds no machine: for a committed
+game that accepts everything it holds at the factor 1 and the error 0 while a machine forges
+with probability 1 (`fiat_shamir_fixed_alone`). The bound is a mean over seeds. The codes
+are a parameter; at codes that read no move the class is empty and the statement is false
+where `attack` admits a machine (`fiat_shamir_fixed_false_of_unread`). -/
 def fiat_shamir_fixed (S : ∀ seed, Committed Key (V seed) (A seed)) (key : List UInt8 → Key)
     (tag : List UInt8 → Fin c → ZMod q)
     (cod : ∀ seed, Codec (ZMod q) ((S seed).real (key seed)))
@@ -285,7 +303,7 @@ def fiat_shamir_fixed (S : ∀ seed, Committed Key (V seed) (A seed)) (key : Lis
     (codes : ∀ seed, Restorer.Codes (PermQuery (Block (ZMod q) r c)) (Block (ZMod q) r c)
       ((S seed).real (key seed)) α)
     (attack attackC : MachineProfile) (n : ℕ) (slack fserr : ℝ) : Prop :=
-  ∀ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv →
+  1 ≤ slack ∧ 0 ≤ fserr ∧ ∀ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv →
     ∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) r c))
         (Block (ZMod q) r c) S key α tape),
       Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes prover ∧
@@ -316,20 +334,30 @@ variable {S : ∀ seed, Committed Key (V seed) (A seed)} {key : List UInt8 → K
   {attack attackC : MachineProfile} {n : ℕ}
 
 /-- **The proposition holds at the error 1** where one machine within `attackC` prints a
-family with at most `n` restorations, at every factor that is not negative. -/
+family with at most `n` restorations, at every factor that is at least 1. -/
 theorem fiat_shamir_fixed_one {tape : ℕ}
     (prover : CommittedProvers (PermQuery (Block (ZMod q) r c)) (Block (ZMod q) r c) S key α
       tape)
     (prints : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
       prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
-    {slack : ℝ} (hslack : 0 ≤ slack) :
+    {slack : ℝ} (hslack : 1 ≤ slack) :
     fiat_shamir_fixed S key tag cod O Bad codes attack attackC n slack 1 :=
-  fun _ Adv _ => ⟨tape, prover, prints, atMost,
+  ⟨hslack, zero_le_one, fun _ Adv _ => ⟨tape, prover, prints, atMost,
     (show ((evidenceChance 32 Adv (FinalForged S key tag cod O Bad) : ℚ) : ℝ) ≤ 1 by
       exact_mod_cast evidenceChance_le_one 32 Adv _).trans
-      (le_add_of_nonneg_left (mul_nonneg hslack
-        ((seedMean_const tape 0).ge.trans (seedMean_mono fun _ _ => share_nonneg _ _ _))))⟩
+      (le_add_of_nonneg_left (mul_nonneg (zero_le_one.trans hslack)
+        ((seedMean_const tape 0).ge.trans (seedMean_mono fun _ _ => share_nonneg _ _ _))))⟩⟩
+
+/-- **The proposition is false at a factor below 1.** -/
+theorem fiat_shamir_fixed_false_of_slack {slack fserr : ℝ} (below : slack < 1) :
+    ¬ fiat_shamir_fixed S key tag cod O Bad codes attack attackC n slack fserr :=
+  fun holds => absurd holds.1 (not_le.mpr below)
+
+/-- **The proposition is false at a negative error.** -/
+theorem fiat_shamir_fixed_false_of_neg {slack fserr : ℝ} (negative : fserr < 0) :
+    ¬ fiat_shamir_fixed S key tag cod O Bad codes attack attackC n slack fserr :=
+  fun holds => absurd holds.2.1 (not_le.mpr negative)
 
 /-- **What refutes the proposition**: one admitted machine whose probability is not at most
 `slack` times the accepting probability of any family of the class, plus `fserr`. -/
@@ -342,7 +370,7 @@ theorem fiat_shamir_fixed_false_of_adversary {slack fserr : ℝ} {bits : ℕ →
       ¬ ((evidenceChance 32 Adv (FinalForged S key tag cod O Bad) : ℚ) : ℝ) ≤
         slack * acceptedShare S key (fun _ : Unit => O) prover Bad + fserr) :
     ¬ fiat_shamir_fixed S key tag cod O Bad codes attack attackC n slack fserr := fun holds => by
-  obtain ⟨tape, prover, prints, atMost, le⟩ := holds bits Adv admitted
+  obtain ⟨tape, prover, prints, atMost, le⟩ := holds.2.2 bits Adv admitted
   exact beats tape prover prints atMost le
 
 /-- **The proposition is false at a profile `attackC` with no control**, where `attack`
@@ -351,9 +379,171 @@ theorem fiat_shamir_fixed_false_of_no_control {slack fserr : ℝ} {bits : ℕ �
     (admitted : attack.Admits bits Adv) (tape time : Polynomial ℕ) :
     ¬ fiat_shamir_fixed S key tag cod O Bad codes attack ⟨0, tape, time⟩ n slack fserr :=
   fun holds => by
-    obtain ⟨_, prover, prints, -⟩ := holds bits Adv admitted
+    obtain ⟨_, prover, prints, -⟩ := holds.2.2 bits Adv admitted
     exact Restorer.not_prints_of_no_control tape time _ codes prover prints
 
+/-- Every prover has a move at its root. -/
+theorem Restorer.plays_root {T F β : Type} {g : Game β} (X : Restorer T F g α) :
+    ∃ m, Restorer.Plays X [] m := by
+  cases X with
+  | query t k => exact ⟨_, .query t k⟩
+  | restore p next => exact ⟨_, .restore p next⟩
+  | name p a => exact ⟨_, .name p a⟩
+
+/-- **No family is printed at codes that read no move**, within any profile. -/
+theorem Restorer.not_prints_of_no_move {T F : Type} {β : List UInt8 → Type}
+    {g : ∀ seed, Game (β seed)} (profile : MachineProfile) (tape : ℕ)
+    (view : ∀ seed, List (Restorer.Event F (g seed)) → List Bool)
+    (prover : ∀ seed, (Fin tape → Bool) → Restorer T F (g seed) α) :
+    ¬ Restorer.Prints profile tape (fun seed => ⟨view seed, fun _ => none⟩) prover := by
+  rintro ⟨-, play, -, reads⟩
+  obtain ⟨m, plays⟩ := Restorer.plays_root (prover (List.ofFn fun _ => 0) fun _ => false)
+  exact absurd (reads (fun _ => 0) (fun _ => false) [] m plays) (by simp)
+
+/-- **The proposition is false at codes that read no move**, where `attack` admits a
+machine: the class of the committed game's provers is empty. -/
+theorem fiat_shamir_fixed_false_of_unread {slack fserr : ℝ} {bits : ℕ → ℕ} {Adv : Run bits}
+    (admitted : attack.Admits bits Adv)
+    (view : ∀ seed, List (Restorer.Event (Block (ZMod q) r c) ((S seed).real (key seed))) →
+      List Bool) :
+    ¬ fiat_shamir_fixed S key tag cod O Bad (α := α) (fun seed => ⟨view seed, fun _ => none⟩)
+      attack attackC n slack fserr := fun holds => by
+  obtain ⟨_, prover, prints, -⟩ := holds.2.2 bits Adv admitted
+  exact Restorer.not_prints_of_no_move attackC _ view prover prints
+
+/-- **Where the proposition holds and `attack` admits a machine, the class of the committed
+game's provers holds a family.** -/
+theorem fiat_shamir_fixed.class_nonempty {slack fserr : ℝ} {bits : ℕ → ℕ} {Adv : Run bits}
+    (holds : fiat_shamir_fixed S key tag cod O Bad codes attack attackC n slack fserr)
+    (admitted : attack.Admits bits Adv) :
+    ∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) r c))
+        (Block (ZMod q) r c) S key α tape),
+      Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes prover ∧
+      ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n := by
+  obtain ⟨tape, prover, prints, atMost, -⟩ := holds.2.2 bits Adv admitted
+  exact ⟨tape, prover, prints, atMost⟩
+
+theorem evidenceChance_eq_one {bits : ℕ → ℕ} (n : ℕ) (Adv : Run bits)
+    (wins : List UInt8 → List Bool → Prop)
+    (all : ∀ (z : Fin n → UInt8) (t : Fin (bits (seedBits (List.ofFn z)).length) → Bool),
+      wins (List.ofFn z) (Adv (seedBits (List.ofFn z)) t)) :
+    evidenceChance n Adv wins = 1 := by
+  classical
+  unfold evidenceChance
+  have each : ∀ z : Fin n → UInt8,
+      ((univ.filter fun t => wins (List.ofFn z) (Adv (seedBits (List.ofFn z)) t)).card : ℚ) /
+        2 ^ bits (seedBits (List.ofFn z)).length = 1 := fun z => by
+    rw [filter_true_of_mem fun t _ => all z t, card_univ, Fintype.card_fun, Fintype.card_bool,
+      Fintype.card_fin]
+    push_cast
+    exact div_self (by positivity)
+  have card : (Fintype.card (Fin n → UInt8) : ℚ) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero
+  simp only [each, sum_const, card_univ, nsmul_eq_mul, mul_one]
+  exact div_self card
+
+/-- **An accepted proof string with a view in `Bad` is a forgery**, printed as the bits of
+the 8-byte words of its elements. -/
+theorem FinalForged.of_accepted [NeZero q] {seed : List UInt8} {proof : List (ZMod q)}
+    {v : V seed}
+    (accepted : (S seed).finalResult (key seed) (tag seed) (cod seed) O proof = some (v, true))
+    (bad : Bad seed v) :
+    FinalForged S key tag cod O Bad seed
+      (seedBits (Exec.Duplex.bytesOfElems (proof.map fun x => (⟨x.val, ZMod.val_lt x⟩ : Fin q)))) := by
+  refine ⟨_, rfl, v, Eq.trans (congrArg _ ?_) accepted, bad⟩
+  clear accepted
+  induction proof with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.map_cons] at ih ⊢
+      exact congrArg₂ List.cons (ZMod.natCast_zmod_val x) ih
+
+/-- **A machine that prints an accepted proof string at every seed.** If at every seed some
+proof string makes the final verifier accept with a view in `Bad`, then one machine within
+some profile prints such a string with probability 1. The machine is a table of one string
+for each seed, and the profile's control pays for the table. -/
+theorem exists_forger [NeZero q]
+    (forgeable : ∀ z : Fin 32 → UInt8, ∃ (proof : List (ZMod q)) (v : V (List.ofFn z)),
+      (S (List.ofFn z)).finalResult (key (List.ofFn z)) (tag (List.ofFn z)) (cod (List.ofFn z))
+        O proof = some (v, true) ∧ Bad (List.ofFn z) v) :
+    ∃ (profile : MachineProfile) (Adv : Run fun _ => 0), profile.Admits (fun _ => 0) Adv ∧
+      evidenceChance 32 Adv (FinalForged S key tag cod O Bad) = 1 := by
+  classical
+  choose proof v accepted using forgeable
+  let toFin : ZMod q → Fin q := fun x => ⟨x.val, ZMod.val_lt x⟩
+  let output : (Fin 32 → UInt8) → List Bool := fun z =>
+    seedBits (Exec.Duplex.bytesOfElems ((proof z).map toFin))
+  obtain ⟨N, hN⟩ : ∃ N, ∀ z : Fin 32 → UInt8, (seedBits (List.ofFn z)).length ≤ N :=
+    ⟨univ.sup fun z : Fin 32 → UInt8 => (seedBits (List.ofFn z)).length,
+      fun z => le_sup (f := fun z : Fin 32 → UInt8 => (seedBits (List.ofFn z)).length)
+        (mem_univ z)⟩
+  let table : Prefix N → List Bool := fun x =>
+    if h : ∃ z : Fin 32 → UInt8, seedBits (List.ofFn z) = x.val then output h.choose else []
+  refine ⟨_, _, table_admitted table,
+    evidenceChance_eq_one 32 _ (FinalForged S key tag cod O Bad) fun z _ => ?_⟩
+  have whole : (take N (seedBits (List.ofFn z))).val = seedBits (List.ofFn z) :=
+    List.take_of_length_le (hN z)
+  have hit : ∃ z' : Fin 32 → UInt8,
+      seedBits (List.ofFn z') = (take N (seedBits (List.ofFn z))).val := ⟨z, whole.symm⟩
+  have same : hit.choose = z :=
+    Restorer.seedBits_ofFn_injective (hit.choose_spec.trans whole)
+  have printed : table (take N (seedBits (List.ofFn z))) = output z := by
+    simp only [table]
+    rw [dite_eq_left hit, same]
+  exact printed ▸ FinalForged.of_accepted (accepted z).1 (accepted z).2
+
 end Fixed
+
+/-! ## The proposition bounds nothing by itself -/
+
+section Alone
+
+variable {q r c : ℕ} [NeZero q]
+
+/-- **The Fiat-Shamir proposition bounds no machine by itself.** For the protocol whose
+opening argument accepts everything (`Committed.accepting`), on every function `O`, there
+are a codec, codes and two profiles at which the proposition holds at the factor 1 and the
+error 0, while a machine that `attack` admits prints an accepted proof string with
+probability 1. So the bound of a composition comes from the bound on the committed game,
+which this proposition does not give. -/
+theorem fiat_shamir_fixed_alone (k : Key) (tag : Fin c → ZMod q)
+    (O : PermQuery (Block (ZMod q) r c) → Block (ZMod q) r c) :
+    ∃ (cod : Codec (ZMod q) ((Committed.accepting Key).real k))
+      (codes : Restorer.Codes (PermQuery (Block (ZMod q) r c)) (Block (ZMod q) r c)
+        ((Committed.accepting Key).real k) Unit)
+      (attack attackC : MachineProfile) (Adv : Run fun _ => 0),
+      attack.Admits (fun _ => 0) Adv ∧
+      fiat_shamir_fixed (fun _ => Committed.accepting Key) (fun _ => k) (fun _ => tag)
+        (fun _ => cod) O (fun _ _ => True) (fun _ => codes) attack attackC 0 1 0 ∧
+      evidenceChance 32 Adv (FinalForged (fun _ => Committed.accepting Key) (fun _ => k)
+        (fun _ => tag) (fun _ => cod) O fun _ _ => True) = 1 := by
+  let cod : Codec (ZMod q) ((Committed.accepting Key).real k) :=
+    ⟨0, ⟨fun _ _ => 0, fun _ _ _ => Subsingleton.elim (α := Unit × Unit) _ _⟩, fun _ => ()⟩
+  let codes : Restorer.Codes (PermQuery (Block (ZMod q) r c)) (Block (ZMod q) r c)
+      ((Committed.accepting Key).real k) Unit :=
+    ⟨fun _ => [], fun _ => some (.name (Committed.acceptingPath k) ())⟩
+  have won : ((Committed.accepting Key).real k).CanEnsure fun y => y.2 = true :=
+    ⟨((), ()), rfl⟩
+  obtain ⟨y, result, accepted⟩ := compiledVerify_honest won tag cod O
+  obtain ⟨attack, Adv, admitted, forged⟩ := exists_forger
+    (S := fun _ => Committed.accepting Key) (key := fun _ => k) (tag := fun _ => tag)
+    (cod := fun _ => cod) (O := O) (Bad := fun _ _ => True)
+    fun _ => ⟨_, y.1, by
+      rw [Committed.finalResult, result]
+      exact congrArg some (Prod.ext rfl accepted), trivial⟩
+  obtain ⟨attackC, prints⟩ := (Committed.accepting Key).machineClass_exists_name
+    (T := PermQuery (Block (ZMod q) r c)) (F := Block (ZMod q) r c) (fun _ => k)
+    (fun _ => codes) (fun _ => Committed.acceptingPath k) () fun _ => ⟨[], rfl⟩
+  refine ⟨cod, codes, attack, attackC, Adv, admitted, ⟨le_rfl, le_rfl, fun _ Adv' _ =>
+    ⟨0, Committed.acceptingProver _ _ (fun _ => k) (), prints, fun _ _ => .name _ _ _, ?_⟩⟩,
+    forged⟩
+  have one : acceptedShare (fun _ => Committed.accepting Key) (fun _ => k) (fun _ : Unit => O)
+      (Committed.acceptingProver (PermQuery (Block (ZMod q) r c)) (Block (ZMod q) r c)
+        (fun _ => k) ()) (fun _ _ => True) = 1 :=
+    seedMean_eq fun _ _ => share_done _ _ fun _ => ⟨(), rfl, trivial⟩
+  rw [one, mul_one, add_zero]
+  exact_mod_cast evidenceChance_le_one 32 Adv' _
+
+end Alone
 
 end ProtogaLattice.Compression

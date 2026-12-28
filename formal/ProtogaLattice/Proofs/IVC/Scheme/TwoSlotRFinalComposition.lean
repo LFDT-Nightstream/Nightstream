@@ -16,7 +16,11 @@ which is proved, and one of which is an unfinished proof.
 What is a parameter. The key, the commitments of the two tables and the opening argument
 `argue` are parameters: no commitment of the two tables and no verifier of an opening
 argument is defined in Lean. The codec of the committed game is a parameter with them, since
-it encodes the commitments and the moves of `argue`.
+it encodes the commitments and the moves of `argue`. A codec exists only where every message
+of the committed game is of a finite type, so the two clear parts are bounded in their
+types: the step count of the first is below `q` (`VariantR.Seen.Sized`, the bound the
+scheme's verifier checks), and the shown value of the second is within the parameter
+`sized` (at v1, each depth at most the cap).
 
 * `finalProtocol`: the committed protocol of each seed's setup (`DirectCloseCoin.fine`).
 * `FinalBad`: the statement of a view has no valid run of the application.
@@ -51,17 +55,17 @@ variable {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Pri
   {R : ∀ seed, (X seed).VariantR K cp ν lam l₂ sp tq ρ}
   {Ds : List UInt8 → CircuitKind → SpotDecider (ZMod q) cp}
   {σ : Perm (Block (ZMod q) rt cp)}
-  (S : ∀ seed, (R seed).DirectCloseCoin (Ds seed) Shown σ E)
+  (S : ∀ seed, (R seed).DirectCloseCoin (Ds seed) Shown σ E) (sized : Shown → Prop)
   {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
   (commit₁ : ∀ seed, Key → Option (S seed).First → Com₁)
   (commit₂ : ∀ seed, Key → Option (S seed).Main → Com₂)
   (argue : ∀ seed, Key → Com₁ → Com₂ → (S seed).FineView → Game Bool)
 
-/-- **The committed protocol of each seed's setup**: `DirectCloseCoin.fine` with the seed's
-commitments and opening argument. -/
+/-- **The committed protocol of each seed's setup**: `DirectCloseCoin.fine` with the bound
+`sized` on the shown value and the seed's commitments and opening argument. -/
 noncomputable abbrev finalProtocol (seed : List UInt8) :
     Committed Key (S seed).FineView ((R seed).CoinTranscript (Ds seed) E) :=
-  (S seed).fine (commit₁ seed) (commit₂ seed) (argue seed)
+  (S seed).fine sized (commit₁ seed) (commit₂ seed) (argue seed)
 
 /-- **The statement of a view has no valid run of the application** of its step count less
 the schedule's rest steps, from its `z_0` to its `z_n` (`VariantR.NoValidRun`). -/
@@ -69,7 +73,7 @@ def FinalBad (seed : List UInt8) (v : (S seed).FineView) : Prop :=
   ∃ c, DirectCloseCoin.FineView.statement (S seed) v = some c ∧ (R seed).NoValidRun c
 
 variable (key : List UInt8 → Key) (tag : List UInt8 → Fin cp → ZMod q)
-  (cod : ∀ seed, Codec (ZMod q) ((finalProtocol S commit₁ commit₂ argue seed).real (key seed)))
+  (cod : ∀ seed, Codec (ZMod q) ((finalProtocol S sized commit₁ commit₂ argue seed).real (key seed)))
 
 /-- **The final verifier of the direct close.** From the seed, a statement and a proof
 string to a verdict: it accepts when the compiled verifier of the seed's committed game, on
@@ -77,7 +81,7 @@ the permutation `σ`, reads the string as a transcript whose opening argument ac
 whose view holds the statement. The opening argument is the parameter `argue`. -/
 noncomputable def directCloseFinalVerify (seed : List UInt8) (stmt : Claim (R seed).types Unit)
     (proof : List (ZMod q)) : Bool :=
-  finalVerify (finalProtocol S commit₁ commit₂ argue) key tag cod (answer σ)
+  finalVerify (finalProtocol S sized commit₁ commit₂ argue) key tag cod (answer σ)
     (fun seed v => DirectCloseCoin.FineView.statement (S seed) v) seed (some stmt) proof
 
 /-- **A machine's output is a proof string that the final verifier accepts for a statement
@@ -86,13 +90,13 @@ of a list of field elements. -/
 def FinalBreak (seed : List UInt8) (output : List Bool) : Prop :=
   ∃ (proof : List (Fin q)) (stmt : Claim (R seed).types Unit),
     output = seedBits (Exec.Duplex.bytesOfElems proof) ∧
-    directCloseFinalVerify S commit₁ commit₂ argue key tag cod seed stmt
+    directCloseFinalVerify S sized commit₁ commit₂ argue key tag cod seed stmt
       (proof.map fun x => ((x : ℕ) : ZMod q)) = true ∧
     (R seed).NoValidRun stmt
 
 theorem finalBreak_iff (seed : List UInt8) (output : List Bool) :
-    FinalBreak S commit₁ commit₂ argue key tag cod seed output ↔
-      FinalForged (finalProtocol S commit₁ commit₂ argue) key tag cod (answer σ) (FinalBad S)
+    FinalBreak S sized commit₁ commit₂ argue key tag cod seed output ↔
+      FinalForged (finalProtocol S sized commit₁ commit₂ argue) key tag cod (answer σ) (FinalBad S)
         seed output := by
   constructor
   · rintro ⟨proof, stmt, printed, verified, bad⟩
@@ -104,12 +108,12 @@ theorem finalBreak_iff (seed : List UInt8) (output : List Bool) :
 
 variable {α α' Sol : Type}
   (codes : ∀ seed, Restorer.Codes (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
-    ((finalProtocol S commit₁ commit₂ argue seed).real (key seed)) α)
+    ((finalProtocol S sized commit₁ commit₂ argue seed).real (key seed)) α)
   (codesT : ∀ seed, Restorer.Codes (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
     (S seed).game α')
-  (rel : ∀ seed, (finalProtocol S commit₁ commit₂ argue seed).protocol.Relaxation)
+  (rel : ∀ seed, (finalProtocol S sized commit₁ commit₂ argue seed).protocol.Relaxation)
   (Solves : Key → Sol → Prop)
-  (strategy : PathExtractor (finalProtocol S commit₁ commit₂ argue) key α Sol)
+  (strategy : PathExtractor (finalProtocol S sized commit₁ commit₂ argue) key α Sol)
   (δ : MachineProfile → ℕ → ℝ) (attack attackC attackT : MachineProfile)
 
 /-- **The conditional end-to-end bound for the final verifier of the direct close.**
@@ -135,26 +139,36 @@ The four statements it takes, none of them proved:
 The premises `fits`, `hval`, `hlt`, `bound` and `vars` are facts of a setup; at the v1 sizes
 they are theorems.
 
+What the four statements are worth together. Each is false at a degenerate value of its own
+parameters (`fiat_shamir_fixed_false_of_slack`, `explained_path_lift_false_of_neg`,
+`explained_path_lift_false_of_unread`, `directCloseCompressedSound_false_of_family`,
+`two_checkpoint_opening_assumption_false_of_unexplained`). They hold together at errors 1
+(`direct_close_final_composition_trivial`). No instance in which they hold together with a
+bound below 1 is proved.
+
 The conclusion: for every machine `Adv` that `attack` admits, the probability, over a
 uniform 32-byte seed and the machine's tape, that `Adv` prints a proof string that the final
-verifier accepts for a statement of `n` steps with no valid run of the application of
-`n − restCount` steps from `z_0` to `z_n` (`FinalBreak`) is at most
+verifier accepts for a statement with no valid run of the application, of the statement's
+step count less the schedule's rest steps, from its `z_0` to its `z_n` (`FinalBreak`) is at
+most
 
 `slack · ((n + 1) · (εopen + stages · ε₀) + δsetup + δ attackC n + ε m + lifterr) + fserr`,
 
 with `stages = rounds + wVars + 10` (`finalBound`). Here `n` bounds the restorations of the
-committed game's provers, `m` those of the table game's, and `ε₀` is the size of a draw.
+committed game's provers and `m` those of the table game's; neither is the statement's step
+count, and neither bounds the queries of a prover to the permutation. `ε₀` is the size of a
+draw.
 
 No collision assumption on the fixed sponges is a premise: on this route `table` is a bound
 for bounded machines on the fixed permutation and already answers for them. -/
 theorem direct_close_final_composition {n m tree rounds wVars : ℕ}
     {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ}
     (table : DirectCloseCompressedSound S codesT attackT ε)
-    (opening : two_checkpoint_opening_assumption (finalProtocol S commit₁ commit₂ argue) key
+    (opening : two_checkpoint_opening_assumption (finalProtocol S sized commit₁ commit₂ argue) key
       (fun _ : Unit => answer σ) rel Solves tree εopen δsetup codes δ strategy)
-    (fs : fiat_shamir_fixed (finalProtocol S commit₁ commit₂ argue) key tag cod (answer σ)
+    (fs : fiat_shamir_fixed (finalProtocol S sized commit₁ commit₂ argue) key tag cod (answer σ)
       (FinalBad S) codes attack attackC n slack fserr)
-    (lift : explained_path_lift (finalProtocol S commit₁ commit₂ argue) key
+    (lift : explained_path_lift (finalProtocol S sized commit₁ commit₂ argue) key
       (fun _ : Unit => answer σ) rel strategy (fun seed => (S seed).game)
       (fun seed T => (R seed).NoValidRun T.close.claim.statement) codes codesT attackC attackT
       n m lifterr)
@@ -162,24 +176,23 @@ theorem direct_close_final_composition {n m tree rounds wVars : ℕ}
     (hval : ∀ seed kind, Function.Injective ((R seed).steps kind).val)
     (hlt : ∀ seed kind x, ((R seed).steps kind).val x < Fintype.card (ZMod q))
     (bound : ∀ seed V, ((S seed).batch V).n ≤ rounds) (vars : ∀ seed, (S seed).wVars = wVars)
-    (hslack : 0 ≤ slack) {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
-    ((evidenceChance 32 Adv (FinalBreak S commit₁ commit₂ argue key tag cod) : ℚ) : ℝ) ≤
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
+    ((evidenceChance 32 Adv (FinalBreak S sized commit₁ commit₂ argue key tag cod) : ℚ) : ℝ) ≤
       finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
         (List.replicate (rounds + wVars + 10) ε₀) n := by
-  have event : FinalBreak S commit₁ commit₂ argue key tag cod =
-      FinalForged (finalProtocol S commit₁ commit₂ argue) key tag cod (answer σ) (FinalBad S) :=
+  have event : FinalBreak S sized commit₁ commit₂ argue key tag cod =
+      FinalForged (finalProtocol S sized commit₁ commit₂ argue) key tag cod (answer σ) (FinalBad S) :=
     funext fun seed => funext fun output =>
-      propext (finalBreak_iff S commit₁ commit₂ argue key tag cod seed output)
+      propext (finalBreak_iff S sized commit₁ commit₂ argue key tag cod seed output)
   rw [event]
   refine final_composition fs opening
     (fun e inside => (List.eq_of_mem_replicate inside).symm ▸ (fits []).nonneg)
-    (fun seed => (S seed).fine_inShapeAt _ _ _)
-    (fun seed x first => vars seed ▸ (S seed).fine_stageCostLe _ _ _ (fits seed) (hval seed)
+    (fun seed => (S seed).fine_inShapeAt _ _ _ _)
+    (fun seed x first => vars seed ▸ (S seed).fine_stageCostLe _ _ _ _ (fits seed) (hval seed)
       (hlt seed) (bound seed) x first)
-    lift (fun tape prover prints atMost => table tape prover m prints atMost) ?_ hslack Adv
-    admitted
+    lift (fun tape prover prints atMost => table tape prover m prints atMost) ?_ Adv admitted
   rintro seed z y explained ⟨c, statement, bad⟩
-  rw [(S seed).fine_explained_statement _ _ _ (rel seed) (key seed) z y explained] at statement
+  rw [(S seed).fine_explained_statement _ _ _ _ (rel seed) (key seed) z y explained] at statement
   obtain rfl := Option.some.inj statement
   exact bad
 
@@ -193,9 +206,9 @@ error 1, and the lift holds at the error 1. So the premises of
 least 1 and says nothing. -/
 theorem direct_close_final_composition_trivial {n m tree : ℕ} {tape tape' : ℕ}
     (prover : CommittedProvers (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
-      (finalProtocol S commit₁ commit₂ argue) key α tape)
+      (finalProtocol S sized commit₁ commit₂ argue) key α tape)
     (prints : Restorer.Prints
-      (g := fun seed => (finalProtocol S commit₁ commit₂ argue seed).real (key seed)) attackC
+      (g := fun seed => (finalProtocol S sized commit₁ commit₂ argue seed).real (key seed)) attackC
       tape codes prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost n)
     (lifted : ∀ seed, (Fin tape' → Bool) →
@@ -204,14 +217,14 @@ theorem direct_close_final_composition_trivial {n m tree : ℕ} {tape tape' : �
     (atMostT : ∀ (z : Fin 32 → UInt8) (b : Fin tape' → Bool),
       (lifted (List.ofFn z) b).AtMost m) :
     DirectCloseCompressedSound S codesT attackT (fun _ => 1) ∧
-      two_checkpoint_opening_assumption (finalProtocol S commit₁ commit₂ argue) key
+      two_checkpoint_opening_assumption (finalProtocol S sized commit₁ commit₂ argue) key
         (fun _ : Unit => answer σ) rel Solves tree 0 1 codes (fun _ _ => 0)
-        (PathExtractor.silent (finalProtocol S commit₁ commit₂ argue) key α Sol) ∧
-      fiat_shamir_fixed (finalProtocol S commit₁ commit₂ argue) key tag cod (answer σ)
+        (PathExtractor.silent (finalProtocol S sized commit₁ commit₂ argue) key α Sol) ∧
+      fiat_shamir_fixed (finalProtocol S sized commit₁ commit₂ argue) key tag cod (answer σ)
         (FinalBad S) codes attack attackC n 1 1 ∧
-      explained_path_lift (finalProtocol S commit₁ commit₂ argue) key
+      explained_path_lift (finalProtocol S sized commit₁ commit₂ argue) key
         (fun _ : Unit => answer σ) rel
-        (PathExtractor.silent (finalProtocol S commit₁ commit₂ argue) key α Sol)
+        (PathExtractor.silent (finalProtocol S sized commit₁ commit₂ argue) key α Sol)
         (fun seed => (S seed).game)
         (fun seed T => (R seed).NoValidRun T.close.claim.statement) codes codesT attackC attackT
         n m 1 ∧
@@ -219,8 +232,8 @@ theorem direct_close_final_composition_trivial {n m tree : ℕ} {tape tape' : �
   ⟨directCloseCompressedSound_one S codesT attackT,
     two_checkpoint_opening_assumption_one _ key _ rel Solves tree codes le_rfl le_rfl
       fun _ _ => le_rfl,
-    fiat_shamir_fixed_one prover prints atMost zero_le_one,
-    explained_path_lift_one lifted printsT atMostT,
+    fiat_shamir_fixed_one prover prints atMost le_rfl,
+    explained_path_lift_one prover prints atMost lifted printsT atMostT,
     fun es nonneg => by
       have sum := List.sum_nonneg nonneg
       have steps : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
@@ -228,19 +241,24 @@ theorem direct_close_final_composition_trivial {n m tree : ℕ} {tape tape' : �
       nlinarith [mul_nonneg steps sum]⟩
 
 /-- **Completeness of the final verifier of the direct close.** At a seed, if the table game
-can be won with an accepted transcript in `Good`, and the opening argument is complete
-(`CommitProtocol.ArgueComplete`), then the final verifier accepts some proof string for the
+can be won with an accepted transcript in `Good`, every transcript in `Good` has its step
+count below `q` and its shown value within `sized` (`within`), and the opening argument is
+complete (`CommitProtocol.ArgueComplete`), then the final verifier accepts some proof string for the
 statement of a transcript in `Good`. The proof string is the honest prover's of the compiled
 committed game. -/
 theorem direct_close_final_complete (seed : List UInt8)
     (Good : (R seed).CoinTranscript (Ds seed) E → Prop)
+    (within : ∀ f x point m batch,
+      Good ⟨(S seed).transcript f point m batch, x, (S seed).word f⟩ →
+        ((S seed).opening f).seen.Sized ∧ sized ((S seed).shown f m))
     (ensure : CanEnsure (S seed).game fun res => ∃ T, res = some T ∧ Good T)
-    (complete : (finalProtocol S commit₁ commit₂ argue seed).protocol.ArgueComplete (key seed)
+    (complete : (finalProtocol S sized commit₁ commit₂ argue seed).protocol.ArgueComplete (key seed)
       () ()) :
-    ∃ proof T, directCloseFinalVerify S commit₁ commit₂ argue key tag cod seed
+    ∃ proof T, directCloseFinalVerify S sized commit₁ commit₂ argue key tag cod seed
       T.close.claim.statement proof = true ∧ Good T := by
-  obtain ⟨proof, v, result, T, statement, good⟩ := (S seed).fine_final_complete (commit₁ seed)
-    (commit₂ seed) (argue seed) (key seed) (tag seed) (cod seed) (answer σ) Good ensure complete
+  obtain ⟨proof, v, result, T, statement, good⟩ := (S seed).fine_final_complete sized
+    (commit₁ seed) (commit₂ seed) (argue seed) (key seed) (tag seed) (cod seed) (answer σ) Good
+    within ensure complete
   exact ⟨proof, T, (finalVerify_eq_true_iff _ _ _ _ _ _ _ _ _).mpr ⟨v, result, statement⟩, good⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

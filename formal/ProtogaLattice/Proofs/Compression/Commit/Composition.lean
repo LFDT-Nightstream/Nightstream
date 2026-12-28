@@ -14,10 +14,14 @@ that nobody has proved and composes the three.
   one class it asks for a family of provers of the table games within another, which the
   table game accepts with a bad result about as often as the named rewinding strategy's
   tables explain an accepted path of the committed game with a bad result.
-* `explained_path_lift_one`, `explained_path_lift_false_of_family`,
-  `explained_path_lift_false_of_no_control`: it holds at the error 1 where the table class
-  holds a family, and one family of the committed games or a table profile with no control
-  refutes it.
+* `explained_path_lift_one`, `explained_path_lift_false_of_neg`,
+  `explained_path_lift_false_of_unread`, `explained_path_lift_false_of_family`,
+  `explained_path_lift_false_of_no_control`: it holds at the error 1 where each class holds
+  a family; a negative error, codes that read no move, one family of the committed games or
+  a table profile with no control refute it.
+* `explained_path_lift_silent`: for the strategy that returns nothing it holds at the error
+  0, and the opening assumption of that strategy is then the committed game's soundness
+  outright.
 * `final_composition`: **the composition.** From the Fiat-Shamir step at the fixed function
   (`fiat_shamir_fixed`), the opening assumption with a second commitment
   (`two_checkpoint_opening_assumption`), the lift and a bound on the table game, the
@@ -81,11 +85,20 @@ kind for one commitment and has a tail term. Which of the two holds for the argu
 deployment, and at what numbers, is open. A proof may also need a statement of another
 form, with more tape or with an expected number of restorations.
 
-Scope. It holds at `lifterr = 1` where the table class holds a family
-(`explained_path_lift_one`). A family of the committed games that no family of the table
-class matches refutes it (`explained_path_lift_false_of_family`), and so does a table
-profile with no control, given a family of the committed class
-(`explained_path_lift_false_of_no_control`). -/
+The error is not negative and the committed class holds a family: both are conjuncts. With
+an empty committed class the rest would hold at every error, a negative one included, for
+example at codes that read no move.
+
+Scope. It holds at `lifterr = 1` where each class holds a family
+(`explained_path_lift_one`). It is false at a negative error and at codes that read no move
+(`explained_path_lift_false_of_neg`, `explained_path_lift_false_of_unread`). A family of the
+committed games that no family of the table class matches refutes it
+(`explained_path_lift_false_of_family`), and so does a table profile with no control
+(`explained_path_lift_false_of_no_control`). For the strategy that returns nothing it holds
+at the error 0 where each class holds a family (`explained_path_lift_silent`); the opening
+assumption of that strategy is then the soundness of the committed game outright
+(`checkpoint_extraction_pair.silent_accepted`), so the two together bound nothing for
+free. -/
 def explained_path_lift (S : ∀ seed, Committed Key (V seed) (A seed)) (key : List UInt8 → Key)
     (ans : Ω → T → F) (rel : ∀ seed, (S seed).protocol.Relaxation)
     (E : PathExtractor S key α Sol) (G : ∀ seed, Game (Option (A seed)))
@@ -93,6 +106,10 @@ def explained_path_lift (S : ∀ seed, Committed Key (V seed) (A seed)) (key : L
     (codes : ∀ seed, Restorer.Codes T F ((S seed).real (key seed)) α)
     (codesT : ∀ seed, Restorer.Codes T F (G seed) α') (attackC attackT : MachineProfile)
     (n m : ℕ) (lifterr : ℝ) : Prop :=
+  0 ≤ lifterr ∧
+  (∃ (tape : ℕ) (prover : CommittedProvers T F S key α tape),
+    Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes prover ∧
+    ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n) ∧
   ∀ (tape : ℕ) (prover : CommittedProvers T F S key α tape),
     Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes prover →
     (∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n) →
@@ -118,15 +135,62 @@ theorem tableShare_nonneg {tape : ℕ}
     0 ≤ tableShare G ans BadA prover :=
   (seedMean_const tape 0).ge.trans (seedMean_mono fun _ _ => share_nonneg _ _ _)
 
-/-- **The lift holds at the error 1** where one machine within `attackT` prints a family of
-provers of the table games with at most `m` restorations. -/
-theorem explained_path_lift_one {tape' : ℕ}
+/-- **The lift holds at the error 1** where one machine within `attackC` prints a family of
+provers of the committed games with at most `n` restorations and one within `attackT`
+prints a family of provers of the table games with at most `m`. -/
+theorem explained_path_lift_one {tape tape' : ℕ}
+    (prover : CommittedProvers T F S key α tape)
+    (printsC : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
+      prover)
+    (atMostC : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
     (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α')
     (prints : Restorer.Prints (g := G) attackT tape' codesT lifted)
     (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) :
     explained_path_lift S key ans rel E G BadA codes codesT attackC attackT n m 1 :=
-  fun _ prover _ _ => ⟨tape', lifted, prints, atMost,
-    (explainedShare_le_one prover).trans (le_add_of_nonneg_left (tableShare_nonneg lifted))⟩
+  ⟨zero_le_one, ⟨tape, prover, printsC, atMostC⟩, fun _ prover _ _ => ⟨tape', lifted, prints,
+    atMost,
+    (explainedShare_le_one prover).trans (le_add_of_nonneg_left (tableShare_nonneg lifted))⟩⟩
+
+/-- **The lift is false at a negative error.** -/
+theorem explained_path_lift_false_of_neg {lifterr : ℝ} (negative : lifterr < 0) :
+    ¬ explained_path_lift S key ans rel E G BadA codes codesT attackC attackT n m lifterr :=
+  fun holds => absurd holds.1 (not_le.mpr negative)
+
+/-- **The lift is false at codes of the committed games that read no move**, at every
+error: the committed class is empty. -/
+theorem explained_path_lift_false_of_unread {lifterr : ℝ}
+    (view : ∀ seed, List (Restorer.Event F ((S seed).real (key seed))) → List Bool) :
+    ¬ explained_path_lift S key ans rel E G BadA (α := α)
+      (fun seed => ⟨view seed, fun _ => none⟩) codesT attackC attackT n m lifterr :=
+  fun holds => by
+    obtain ⟨_, prover, prints, -⟩ := holds.2.1
+    exact Restorer.not_prints_of_no_move attackC _ view prover prints
+
+/-- **For the strategy that returns nothing the lift holds at the error 0**, where each
+class holds a family: that strategy's tables explain no path. The opening assumption of
+that strategy is then a bound on the committed game's acceptance outright
+(`checkpoint_extraction_pair.silent_accepted`). -/
+theorem explained_path_lift_silent {tape tape' : ℕ}
+    (prover : CommittedProvers T F S key α tape)
+    (printsC : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
+      prover)
+    (atMostC : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
+    (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α')
+    (prints : Restorer.Prints (g := G) attackT tape' codesT lifted)
+    (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) :
+    explained_path_lift S key ans rel (PathExtractor.silent S key α Sol) G BadA codes codesT
+      attackC attackT n m 0 :=
+  ⟨le_rfl, ⟨tape, prover, printsC, atMostC⟩, fun _ prover _ _ => ⟨tape', lifted, prints,
+    atMost, by
+      have zero : explainedShare S key ans rel (PathExtractor.silent S key α Sol) BadA prover =
+          0 :=
+        seedMean_eq fun _ _ => share_eq_zero ans _ fun ω =>
+          prob_zero_of_all (ans ω) _ ((all_experiment_out _ _).mono
+            fun _ h ⟨_, ⟨_, _, out, _⟩, _⟩ => by
+              rw [h] at out
+              cases out)
+      rw [zero, add_zero]
+      exact tableShare_nonneg lifted⟩⟩
 
 /-- **What refutes the lift**: one family of the committed class whose tables explain a bad
 accepted path more often than any family of the table class is accepted with a bad result,
@@ -142,21 +206,16 @@ theorem explained_path_lift_false_of_family {lifterr : ℝ} {tape : ℕ}
       ¬ explainedShare S key ans rel E BadA prover ≤ tableShare G ans BadA lifted + lifterr) :
     ¬ explained_path_lift S key ans rel E G BadA codes codesT attackC attackT n m lifterr :=
   fun holds => by
-    obtain ⟨tape', lifted, printsT, atMostT, le⟩ := holds tape prover prints atMost
+    obtain ⟨tape', lifted, printsT, atMostT, le⟩ := holds.2.2 tape prover prints atMost
     exact beats tape' lifted printsT atMostT le
 
-/-- **The lift is false at a table profile with no control**, where one machine within
-`attackC` prints a family of the committed games with at most `n` restorations. -/
-theorem explained_path_lift_false_of_no_control {lifterr : ℝ} {tape : ℕ}
-    (prover : CommittedProvers T F S key α tape)
-    (prints : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
-      prover)
-    (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
-    (tapeBound time : Polynomial ℕ) :
+/-- **The lift is false at a table profile with no control.** -/
+theorem explained_path_lift_false_of_no_control {lifterr : ℝ} (tapeBound time : Polynomial ℕ) :
     ¬ explained_path_lift S key ans rel E G BadA codes codesT attackC ⟨0, tapeBound, time⟩ n m
       lifterr :=
   fun holds => by
-    obtain ⟨_, lifted, printsT, -⟩ := holds tape prover prints atMost
+    obtain ⟨tape, prover, prints, atMost⟩ := holds.2.1
+    obtain ⟨_, lifted, printsT, -⟩ := holds.2.2 tape prover prints atMost
     exact Restorer.not_prints_of_no_control tapeBound time _ codesT lifted printsT
 
 end Lift
@@ -223,12 +282,13 @@ theorem final_composition {n m tree : ℕ} {slack fserr εopen δsetup table lif
         fun _ y => ∃ a, y.2 = some (some a) ∧ BadA (List.ofFn z) a) ≤ table)
     (agree : ∀ seed (z : (S seed).Run (key seed) α × (S seed).PathOut Sol × ℕ) y,
       Committed.PathExplained (rel seed) (key seed) z y → BadV seed y.1 → BadA seed y.2)
-    (hslack : 0 ≤ slack) {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
     ((evidenceChance 32 Adv (FinalForged S key tag cod O BadV) : ℚ) : ℝ) ≤
       finalBound slack fserr εopen δsetup (δ attackC n) table lifterr es n := by
-  obtain ⟨tape, prover, prints, atMost, forged⟩ := fs bits Adv admitted
+  have hslack : 0 ≤ slack := zero_le_one.trans fs.1
+  obtain ⟨tape, prover, prints, atMost, forged⟩ := fs.2.2 bits Adv admitted
   have accepted := (opening es hes shape cost).accepted BadV attackC prover prints atMost
-  obtain ⟨tape', lifted, printsT, atMostT, lifts⟩ := lift tape prover prints atMost
+  obtain ⟨tape', lifted, printsT, atMostT, lifts⟩ := lift.2.2 tape prover prints atMost
   have explained : pathShare S key (fun _ : Unit => O) prover E (fun seed z =>
       ∃ y, Committed.PathExplained (rel seed) (key seed) z y ∧ BadV seed y.1) ≤
       explainedShare S key (fun _ : Unit => O) rel E BadA prover :=

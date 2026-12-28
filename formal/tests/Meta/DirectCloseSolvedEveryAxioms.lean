@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseShellLift
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedLift
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the lift of every prover of the game around an argument, and of a register with a reduced message -/
@@ -32,3 +33,17 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Shaped.lift_restores
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Shaped.lift_le
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Shaped.lift_preserves
+#audit_axioms ProtogaLattice.Compression.Game.bind_bind
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainGame_free
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheck_bind_shape
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_free
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_not_opens
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_not_opens_move
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.logLegal_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_rounds
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_asks
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_restores
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_preserves
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_certified
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lifted_extraction_at

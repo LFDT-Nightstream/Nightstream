@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseShellLift
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedLift
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedEvery
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedHonest
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedIdeal
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the lift of every prover of the game around an argument, and of a register with a reduced message -/
@@ -73,3 +74,18 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.honest_prover_within
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.withLog_lossless
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.honest_run_within
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.gameWith_avoids_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.game_avoids_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.restores_le_add_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.extraction_at_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lifted_extraction_at_given
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.composed_extraction_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.lift_certified_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.composed_certified_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_composed_knowledge_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_composed_knowledge_ideal_atMost
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_certified_knowledge_ideal_output
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_certified_knowledge_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_certified_knowledge_ideal_atMost
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.ideal_prover_no_run
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.ideal_prover_no_run_atMost

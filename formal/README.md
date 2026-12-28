@@ -2160,6 +2160,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SolvedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaim.lean): One sum-check for a direct batch and a side claim, with named values left out of the message
 * [SolvedClaimEnds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimEnds.lean): The public result of the game on two committed tables has a point of the tables' length
 * [SolvedClaimPublic.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimPublic.lean): The sum-check in two phases with values left out, as a game with public messages
+* [SolvedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedTable.lean): The game with values left out reads its tables below `2^w` alone
 * [SplitClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitClaim.lean): One sum-check for a direct batch and a side claim, with a shorter encoding past the side claim
 * [SplitEqRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqRounds.lean): A sum with two half tables has rounds of one degree more than its combination
 * [SplitEqSums.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqSums.lean): The sums that read a committed point through two tied trees
@@ -3312,8 +3313,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
 * [TwoSlotRDirectCloseAlignedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAlignedOutput.lean): Variant R past the first refresh: the count of the register with every reduction of its
 * [TwoSlotRDirectCloseArgued.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArgued.lean): Variant R: the committed protocol of the game around any argument with public rounds
+* [TwoSlotRDirectCloseArguedCodec.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedCodec.lean): Variant R: the committed game around an argument with public rounds has a codec
 * [TwoSlotRDirectCloseArguedHidden.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedHidden.lean): Variant R: the committed protocol of an argument that reads no point
 * [TwoSlotRDirectCloseArguedOwn.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedOwn.lean): Variant R: a setup's own argument is an argument with public rounds
+* [TwoSlotRDirectCloseArguedRelabel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedRelabel.lean): Variant R: the game around an argument with public rounds, with each main message mapped,
 * [TwoSlotRDirectCloseArguedSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedSolved.lean): Variant R: the argument of a register of degree 4 is an argument with public rounds
 * [TwoSlotRDirectCloseArguedSolvedEnds.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedSolvedEnds.lean): Variant R: what the last test of a register on two committed tables reads
 * [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
@@ -3376,6 +3379,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseSolvedLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedLift.lean): Every prover of the game of a register with a reduced message lifts to a run with legal positions
 * [TwoSlotRDirectCloseSolvedMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedMoved.lean): Variant R: the registers with a shorter message, with the cells of the main table in another
 * [TwoSlotRDirectCloseSolvedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedOutput.lean): Variant R past the first refresh: the count without two values of each accumulator
+* [TwoSlotRDirectCloseSolvedSized.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedSized.lean): Variant R: the width, the depth and the sized positions of the codes of a register with
 * [TwoSlotRDirectCloseSplit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplit.lean): Variant R: a register whose rounds past its sums' rounds have a shorter encoding
 * [TwoSlotRDirectCloseSplitOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplitOutput.lean): The final output past the first refresh, with two encodings of the one sum-check's rounds
 * [TwoSlotRDirectCloseTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean): The direct close of variant R: its open security obligation
@@ -3473,6 +3477,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HiddenSide.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSide.lean): The sums of the register that keeps each accumulator's points committed
 * [HiddenSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolved.lean): The register with committed points whose message leaves out two values of each kind
 * [HiddenSolvedMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolvedMoved.lean): The register with committed points and every reduction of its message, with the points'
+* [HiddenSolvedTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolvedTable.lean): The register with committed points reads its main table below `2^wVars` alone
 * [HiddenSums.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSums.lean): The sums of a register that keeps a point committed, on the cells of the packed table
 * [HiddenTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTable.lean): The honest table of the register that keeps each accumulator's points committed
 * [HiddenTrees.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTrees.lean): The trees of the committed points, and the tables that the register's sums read
@@ -4305,6 +4310,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExistsImplicationLint.lean](tests/Meta/ExistsImplicationLint.lean): Implications under an existential
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
+* [FinalAlignedInstanceAxioms.lean](tests/Meta/FinalAlignedInstanceAxioms.lean): Axiom audit for the chain to an instance of the milestone for the final register
 * [FinalArguedInstanceAxioms.lean](tests/Meta/FinalArguedInstanceAxioms.lean): Axiom audit for the truncated-table instance around any argument with public rounds
 * [FinalCompositionAxioms.lean](tests/Meta/FinalCompositionAxioms.lean): Axiom audit for the final verifier and the conditional end-to-end bound
 * [FinalHonestAxioms.lean](tests/Meta/FinalHonestAxioms.lean): Axiom audit for the honest families of the final composition
@@ -4537,8 +4543,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseTransferTen.lean](tests/V1R/TwoSlotRDirectCloseTransferTen.lean): The direct close at v1 with ten children: the hypotheses of its open proposition hold
 * [TwoSlotRDirectCloseVerifier.lean](tests/V1R/TwoSlotRDirectCloseVerifier.lean): The clear direct close of variant R at its sizes: the verifier's calls and the proof's size
 * [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
+* [TwoSlotRFinalAlignedCodes.lean](tests/V1R/TwoSlotRFinalAlignedCodes.lean): Variant R at its sizes: the canonical codes of the game of the register of degree 4 on an
+* [TwoSlotRFinalAlignedDegenerate.lean](tests/V1R/TwoSlotRFinalAlignedDegenerate.lean): Variant R at its sizes: degenerate parameters of the milestone of the register of degree 4
+* [TwoSlotRFinalAlignedHonest.lean](tests/V1R/TwoSlotRFinalAlignedHonest.lean): Variant R at its sizes: an instance of the milestone of the register of degree 4 on an
 * [TwoSlotRFinalAlignedMilestone.lean](tests/V1R/TwoSlotRFinalAlignedMilestone.lean): Variant R at its sizes: the milestone for the final verifier of the register with every
 * [TwoSlotRFinalAlignedSolved.lean](tests/V1R/TwoSlotRFinalAlignedSolved.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier of the
+* [TwoSlotRFinalAlignedWitness.lean](tests/V1R/TwoSlotRFinalAlignedWitness.lean): Variant R at its sizes: truncated tables as commitments for the register of degree 4 on an
 * [TwoSlotRFinalComposition.lean](tests/V1R/TwoSlotRFinalComposition.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier
 * [TwoSlotRFinalExplicit.lean](tests/V1R/TwoSlotRFinalExplicit.lean): Variant R at its sizes: the honest prover of a run as a definition, and the milestone at it
 * [TwoSlotRFinalHonest.lean](tests/V1R/TwoSlotRFinalHonest.lean): Variant R at its sizes: the honest families of the truncated tables

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 892 targets in 148 test modules.
-- 865 depend on: choice, Quot.sound, propext.
+- 893 targets in 149 test modules.
+- 866 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -25,7 +25,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 39 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 63 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 64 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -362,6 +362,8 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseSetup.rDirectCloseSetup_of` states `TwoSlotRDirectCloseSetup.RDirectCloseSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseSimulator.rDirectCloseSimulator_of` states `TwoSlotRDirectCloseSimulator.RDirectCloseSimulatorFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
 - `TwoSlotRDirectCloseVerifier.rDirectCloseVerifier_of` states `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` given `hK (LT.lt)`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_milestone_of_prints` states `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), room (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), prover.* (ProtogaLattice.Compression.Game.Restorer), atMost (ProtogaLattice.Compression.Game.Restorer.AtMost), unseen (ProtogaLattice.Compression.Game.Restorer.Fresh), names (ProtogaLattice.Compression.Game.Restorer.Names), accepted (Eq), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_truncated_milestone_committed` states `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), room (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), printer (Exists), committed (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.DirectCloseCommittedHonest), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt)`.
 - `TwoSlotRFinalExplicit.v1_milestone_of_honest` states `TwoSlotRFinalHonest.V1FinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), run.* (ProtogaLattice.Tests.TwoSlotRFinalExplicit.V1Run), hosted (LE.le), early (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
 - `TwoSlotRFinalHonest.v1_milestone_of_prints` states `TwoSlotRFinalHonest.V1FinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), prover.* (ProtogaLattice.Compression.Game.Restorer), atMost (ProtogaLattice.Compression.Game.Restorer.AtMost), unseen (ProtogaLattice.Compression.Game.Restorer.Fresh), names (ProtogaLattice.Compression.Game.Restorer.Names), accepted (Eq), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
 - `TwoSlotRSlotCompression.rSlotCompression_of` states `TwoSlotRSlotCompression.RSlotCompression` given `hK (LT.lt), few (LE.le), hbound (Eq)`.
@@ -374,6 +376,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRVerifier.rProofSize_of` states `TwoSlotRVerifier.RProofSize` given `hK (LT.lt), hbound (Eq)`.
 - `TwoSlotRVerifier.rVerifierCalls_of` states `TwoSlotRVerifier.RVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_rejectAll` states `¬ TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
 
 ## Other test theorems with named assumptions
 
@@ -455,6 +458,20 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedBitCodes_within` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedCodes_faithful` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedCodes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedMessageCodes_total` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedSolved_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1Reduced_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_cleanCodes_table_zero` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_keyedCodes_faithful` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_keyed_table_zero` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_acceptAll` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_cleanCodes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_milestone_of_prints_ge` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_truncated_classes_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalAlignedMilestone.v1_aligned_milestone_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalAlignedSolved.v1AlignedSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -467,6 +484,10 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRFinalAlignedSolved.v1_aligned_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalAlignedSolved.v1_aligned_final_maps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalAlignedSolved.v1_aligned_game_canEnsure` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_codable` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_codec_exists` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalExplicit.v1Honest_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1953,6 +1974,12 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RIdealHonestRunTenAt` | `v1RIdealHonestRunTenAt`, for its parameters | choice, Quot.sound, propext |  | `95db9bde0932c2f6` | The statement of `V1RIdealHonestRunTen` at a parameter list, a seed and any five tags. |
 | `V1RIdealHonestTen` | `v1RIdealHonestTen` | choice, Quot.sound, propext |  | `f61dd92693d70d9a` | **An adversary of `V1RIdealSoundTen` within its query bound whose claim the ideal final verifier accepts on every permutation.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the schedule of 66 steps of the reference application such that, for every choice of lattice layouts, there is a computation `A` of the type that `V1RIdealSoundTen` quantifies over, with forward and backward queries to the permutation, such that * `A` makes at most 6,644,395,846,137 queries, which is below `2^43` and so within `2^64`; * on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as a function, `rProveIdealAt` on `σ`, for that run; * on every `σ` the ideal final verifier of variant R with 10 children accepts that claim at the bound of `2^49` exported certificates a kind; * on every `σ` the claim's proof holds one exported certificate of the light kind, over the 65 step instances of the first 65 steps, and none of the refresh kind. |
 | `V1RIdealHonestTenAt` | `v1RIdealHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `d8a5133553f4d501` | The statement of `V1RIdealHonestTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRFinalAlignedCodes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AlignedCanonicalCodes` | `v1AlignedCanonicalCodes` | choice, Quot.sound, propext | setup | `7222578e0be02e72` | **What makes the codes of the register's game canonical.** At every base list, block, shape, aligned map and seed, with `K` the codes of the nodes: * a sized move is read back from its code; * two lists of sized events with one view are equal; * a position's code has at most `138 (2^35 + 130) + 1` bits, an event's and a move's are that and a constant more, and a view of `n` events has at most `n` events' bits; * the view of no event is the empty string, and the view of a list is its events' codes in order, so the view holds the events and nothing of a later move; * every sized move is read by the decoder. |
 
 ## `tests.V1R.TwoSlotRHonest`
 

@@ -18,7 +18,7 @@ and then plays the honest prover of a permutation with those values.
 * `rRunAt`, `rProveDirectIdealAt_cons`, `rDirectExportsAt_cons`: the last state of the honest
   run on `O`, of which the honest final proof and certificates are functions.
 * `rOpenTable`, `rHonestData`: every honest path of each accumulator on `O`, and what the
-  honest prover reads of `O`: the certificates, the accumulators and those paths.
+  honest prover reads of `O`: the last state of the run and those paths.
 * `rComputes_runAt`, `rComputes_openTable`, `rComputes_honestData`: **the data of a run of
   `n + 1` steps is computed within `(n + 2) · 96,295,591,973 + 2^27 · 64,570,081` calls.**
 * `rWitnessClaimOf`, `RunClaimed`: the ideal claim of the prover's output, and that a claim is
@@ -171,16 +171,13 @@ theorem rComputes_openTable (ps : (𝐑).ProverState) (kind : CircuitKind) :
       rw [held]
       rfl
 
-/-- **What the honest prover of the ideal lane reads of `O`**: each kind's exported
-certificates and accumulator at the last state of the run on `O`, and every honest path of
-each accumulator on `O`. -/
+/-- **What the honest prover of the ideal lane reads of `O`**: the last state of the run on
+`O`, which holds the last running instance, the pending steps, each kind's accumulator and its
+exported certificates, and every honest path of each accumulator on `O`. -/
 noncomputable def rHonestData (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMod Q) 12 4)
     (lat : ∀ kind, (𝐒).Layout kind) (z0 : (𝐒).shape.State) (ω : (𝐒).shape.Witness)
     (ωs : List (𝐒).shape.Witness) :=
-  ((fun kind => ((rRunAt children hK params seed circuits B T lays words O lat z0 ω ωs).book
-      kind).exports),
-    (fun kind => ((rRunAt children hK params seed circuits B T lays words O lat z0 ω ωs).book
-      kind).acc),
+  (rRunAt children hK params seed circuits B T lays words O lat z0 ω ωs,
     rOpenTable children hK params seed circuits B T lays words O
       (rRunAt children hK params seed circuits B T lays words O lat z0 ω ωs) .light,
     rOpenTable children hK params seed circuits B T lays words O
@@ -197,8 +194,7 @@ theorem rComputes_honestData (lat : ∀ kind, (𝐒).Layout kind) (z0 : (𝐒).s
     fun ps =>
       ((rComputes_openTable children hK params seed circuits B T lays words ps .light).pair
         (rComputes_openTable children hK params seed circuits B T lays words ps .refresh)).map
-        fun t => ((fun kind => (ps.book kind).exports), (fun kind => (ps.book kind).acc),
-          t.1, t.2)).mono (by omega)
+        fun t => (ps, t.1, t.2)).mono (by omega)
 
 /-- **The ideal claim that the one honest prover's output names**: the output holds a clear
 claim, certificates and the transcript, and names `rHonestClaimOf` of them. -/
@@ -232,7 +228,6 @@ local notation "𝐒" => rSteps children hK params seed circuits B T 𝐈 𝐋 w
 local notation "𝐑" => rScheme children hK params seed circuits B T 𝐈 𝐋 words
 
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1600000 in
 /-- **The honest provers of the ideal lane's game past the first refresh as a family indexed
 by what they read of the permutation, at the ideal side gadgets.** At any number of children
 whose honest bound fits its digits, on the span layouts after the ideal refresh circuit's
@@ -248,8 +243,8 @@ the honest prover's `rDirectExportsAt` on `σ`.
 
 The prover of a value is the honest prover of some permutation with that value. It is
 accepted on `σ` because the honest paths on that permutation are in the value, so they open on
-`σ` (`AccOpensOn`), and the certificates are in the value, so they are those that verify on
-`σ`. -/
+`σ` (`AccOpensOn`), and the last state of the run is in the value, so its certificates are
+those that verify on `σ`. -/
 theorem rAccSetupIdeal_honest_family
     (fitsK : limit children Params.TwoSlot.cap ≤ digitRange children)
     (hrows : (rRows (rFolds children hK params seed circuits B .refresh)
@@ -301,13 +296,17 @@ theorem rAccSetupIdeal_honest_family
   obtain ⟨pσ, heldσ, -, fitsσ, -, verifiedσ, -, -, -⟩ :=
     rDirectIdeal_honest_claim children hK params seed circuits B T words fitsK hrows hend rest
       spans fits lat z0 ω ωs valid short s hosted early bound hbound σ
+  have same' := same
+  simp only [rHonestData, Prod.mk.injEq] at same'
+  obtain ⟨runEq, lightEq, refreshEq⟩ := same'
   have exportsEq : rDirectExportsAt children hK params seed circuits B T 𝐋 words σ lat z0
       (ω :: ωs) = rDirectExportsAt children hK params seed circuits B T 𝐋 words τ lat z0
-      (ω :: ωs) := congrArg Prod.fst same
+      (ω :: ωs) := by
+    rw [rDirectExportsAt_cons, rDirectExportsAt_cons, runEq]
   have accEq : ∀ kind,
       ((rRunAt children hK params seed circuits B T 𝐋 words σ lat z0 ω ωs).book kind).acc =
       ((rRunAt children hK params seed circuits B T 𝐋 words τ lat z0 ω ωs).book kind).acc :=
-    fun kind => congrFun (congrArg (fun d => d.2.1) same) kind
+    fun kind => by rw [runEq]
   have tableEq : ∀ kind,
       rOpenTable children hK params seed circuits B T 𝐋 words σ
         (rRunAt children hK params seed circuits B T 𝐋 words σ lat z0 ω ωs) kind =
@@ -315,8 +314,8 @@ theorem rAccSetupIdeal_honest_family
         (rRunAt children hK params seed circuits B T 𝐋 words τ lat z0 ω ωs) kind :=
     fun kind => by
       cases kind
-      · exact congrArg (fun d => d.2.2.1) same
-      · exact congrArg (fun d => d.2.2.2) same
+      · exact lightEq
+      · exact refreshEq
   have opened : AccOpensOn (rFolds children hK params seed circuits B) 𝐈 𝐋 words
       (rVerifierStep T) (rSystems children hK params seed circuits B T 𝐈 𝐋 words) Nat.one_pos
       τ σ p.close := by
@@ -478,9 +477,9 @@ and a bound on the exported certificates: one state-restoration prover of the ga
   ideal claim of the run, with probability at least `1 − (72 / 2^119 + rCoinError)`, which is
   above `1 − 2^−53`.
 
-The prover is one tree for every permutation: it computes the last state of the honest run,
-its certificates and every honest path of each accumulator by forward queries, and then plays
-the honest prover of a permutation with those values. The number of queries is that of one way
+The prover is one tree for every permutation: it computes the last state of the honest run
+and every honest path of each accumulator by forward queries, and then plays the honest prover
+of a permutation with those values. The number of queries is that of one way
 to compute them and not that of an efficient prover.
 
 The extractor's success is a run or a collision of a fixed sponge, and nothing here bounds the

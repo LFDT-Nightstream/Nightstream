@@ -40,6 +40,10 @@ committed table and one value of the main table. What the first table holds at a
 * `Solved.freeGame_order`, `Solved.game_order`: **the order of the moves.**
 * `Solved.FreePlay`, `Solved.freePlay`, `Solved.freePlay_accepted`: **the moves of a path of the
   game.**
+* `Solved.LastCheck`, `Solved.freeLast`, `Solved.freeLast_reads`, `Solved.freeLast_accepted`,
+  `Solved.gameLast`, `Solved.gameLast_reads`, `Solved.gameLast_accepted`:
+  **the last check of the main sum-check at a path's final point** takes one value of each
+  aligned block's table of the first table and the main table's value.
 * `Solved.FreeLogLegal`, `Solved.free_walk_anchored`, `Solved.free_restores_le_add_on`,
   `Solved.free_extraction_at_on`: **the composition on one permutation.**
 -/
@@ -521,6 +525,148 @@ theorem freePlay_accepted (p : Path (D.freeGame Φ)) {T : R.CoinTranscript Ds E}
       change (if _ then _ else _) = _ at ended
       split_ifs at ended
       exact (Option.some.inj ended).symm
+
+/-- **The last check of the main sum-check of a play**: the forms that the game hands to the
+main sum-check before the weights of `junk` are set to zero, the main sum-check's moves, its
+final point and final claim, and whether its last check holds. -/
+structure LastCheck where
+  forms : Fin D.split.base.lanes → Fin D.split.base.values → ℕ → E
+  run : PairRun E S.wVars
+  point : List E
+  claim : E
+  accepts : Bool
+
+/-- **The last check of the main sum-check of a path of the game**, where the prover sends
+both messages. -/
+noncomputable def freeLast : Path (D.freeGame Φ) → Option D.LastCheck
+  | ⟨none, _⟩ => none
+  | ⟨some _, _, _, none, _⟩ => none
+  | ⟨some f, x, point, some m, batch, rest⟩ =>
+      let arg := (Path.unbind (D.freeArgument Φ (R.placesAt Ds x.lists) f point m batch) _
+        rest).1
+      some (solvedRun (fun G _ p =>
+        (⟨G, pairRun p, (pairEnd p).1, (pairEnd p).2, Path.result _ p⟩ : D.LastCheck)) arg.2).main
+
+/-- **At the final point of a path of the game, the last check takes the value of the main
+table and one value of each aligned block's table of the first table.** When the first table
+is zero outside `count` aligned blocks of `2^n` cells, on a path with both messages the last
+check of the main sum-check is at the point `ρ` of the main sum-check's challenges, and it is
+the final claim against `(∑ c_i · t_i) · g + M(ρ) · h`: `t_i` is the value of block `i`'s
+table of the play's first table at the first `n` coordinates of `ρ`, `M(ρ)` the value of the
+play's main table at `ρ`, `c_i` reads no table, and `g` and `h` are the values at `ρ` of the
+combined weights on the cells that are read from the first table and on the others, with the
+weights zero on `junk`. -/
+theorem freeLast_reads {count : ℕ} (n : ℕ) (block : Fin count → ℕ)
+    (apart : Function.Injective block) (short : n ≤ S.wVars)
+    (off : ∀ f x, (∀ i, x / 2 ^ n ≠ block i) → Φ.table f x = 0)
+    (p : Path (D.freeGame Φ)) {play : D.FreePlay Φ} (moves : D.freePlay Φ p = some play) :
+    ∃ last, D.freeLast Φ p = some last ∧ last.run = play.run.main ∧
+      last.point = List.ofFn play.run.main.coins ∧ last.point.length = S.wVars ∧
+      last.accepts = decide (last.claim =
+        (∑ i, mle (last.point.drop n) (fun j => if j = block i then 1 else 0) *
+            mle (last.point.take n) (blockTable n (block i) (Φ.table play.first))) *
+            mle last.point (onCells (Φ.cells play.first) (combinedG
+              (fun c e => offCells (Φ.junk play.first) (last.forms c e)) last.run.ω last.run.μ)) +
+          mle last.point (D.groups.main play.main) *
+            mle last.point (offCells (Φ.cells play.first) (combinedG
+              (fun c e => offCells (Φ.junk play.first) (last.forms c e))
+              last.run.ω last.run.μ))) := by
+  obtain ⟨first, rest⟩ := p
+  cases first with
+  | none => cases moves
+  | some f =>
+    obtain ⟨x, point, main, rest⟩ := rest
+    cases main with
+    | none => cases moves
+    | some m =>
+      obtain ⟨batch, rest⟩ := rest
+      cases moves
+      exact ⟨_, rfl, rfl, (pairEnd_point _).1, (pairEnd_point _).2,
+        pairMainGame_reads n block apart short (off f) _⟩
+
+/-- **A path that ends in an accepted transcript passes the last check of its main
+sum-check.** -/
+theorem freeLast_accepted (p : Path (D.freeGame Φ)) {T : R.CoinTranscript Ds E}
+    (accepted : Path.result _ p = some T) :
+    ∃ last, D.freeLast Φ p = some last ∧ last.accepts = true := by
+  obtain ⟨first, rest⟩ := p
+  cases first with
+  | none => cases accepted
+  | some f =>
+    obtain ⟨x, point, main, rest⟩ := rest
+    cases main with
+    | none => cases accepted
+    | some m =>
+      obtain ⟨batch, rest⟩ := rest
+      refine ⟨_, rfl, ?_⟩
+      have ended : Path.result _ rest = some T := accepted
+      rw [Path.result_unbind] at ended
+      change (if _ then _ else _) = _ at ended
+      split_ifs at ended with ok
+      exact (Path.result_unbind _ _ _).symm.trans ok
+
+/-- **The last check of the main sum-check of a path of the register's game**, with the two
+messages of the path, where the prover sends both. -/
+noncomputable def gameLast : Path D.game → Option (S.First × S.Main × D.LastCheck)
+  | ⟨none, _⟩ => none
+  | ⟨some _, _, _, none, _⟩ => none
+  | ⟨some f, x, point, some m, batch, rest⟩ =>
+      let arg := (Path.unbind (D.argument (R.placesAt Ds x.lists) f point m batch) _ rest).1
+      some (f, m, (solvedRun (fun G _ p =>
+        (⟨G, pairRun p, (pairEnd p).1, (pairEnd p).2, Path.result _ p⟩ : D.LastCheck))
+        arg.2).main)
+
+/-- **At the final point of a path of the register's game, the last check takes the value of
+the main table and one value of each aligned block's table of the first table**: the
+statement of `freeLast_reads` for the game whose first table is `groups.group f`, with the
+weights as the forms give them. -/
+theorem gameLast_reads {count : ℕ} (n : ℕ) (block : Fin count → ℕ)
+    (apart : Function.Injective block) (short : n ≤ S.wVars)
+    (off : ∀ f x, (∀ i, x / 2 ^ n ≠ block i) → D.groups.group f x = 0)
+    (p : Path D.game) {f : S.First} {m : S.Main} {last : D.LastCheck}
+    (moves : D.gameLast p = some (f, m, last)) :
+    last.point = List.ofFn last.run.coins ∧ last.point.length = S.wVars ∧
+      last.accepts = decide (last.claim =
+        (∑ i, mle (last.point.drop n) (fun j => if j = block i then 1 else 0) *
+            mle (last.point.take n) (blockTable n (block i) (D.groups.group f))) *
+            mle last.point (onCells D.groups.early
+              (combinedG last.forms last.run.ω last.run.μ)) +
+          mle last.point (D.groups.main m) *
+            mle last.point (offCells D.groups.early
+              (combinedG last.forms last.run.ω last.run.μ))) := by
+  obtain ⟨first, rest⟩ := p
+  cases first with
+  | none => cases moves
+  | some f =>
+    obtain ⟨x, point, main, rest⟩ := rest
+    cases main with
+    | none => cases moves
+    | some m =>
+      obtain ⟨batch, rest⟩ := rest
+      cases moves
+      exact ⟨(pairEnd_point _).1, (pairEnd_point _).2,
+        pairMainGame_reads n block apart short (off f) _⟩
+
+/-- **A path of the register's game that ends in an accepted transcript passes the last check
+of its main sum-check.** -/
+theorem gameLast_accepted (p : Path D.game) {T : R.CoinTranscript Ds E}
+    (accepted : Path.result _ p = some T) :
+    ∃ f m last, D.gameLast p = some (f, m, last) ∧ last.accepts = true := by
+  obtain ⟨first, rest⟩ := p
+  cases first with
+  | none => cases accepted
+  | some f =>
+    obtain ⟨x, point, main, rest⟩ := rest
+    cases main with
+    | none => cases accepted
+    | some m =>
+      obtain ⟨batch, rest⟩ := rest
+      refine ⟨f, m, _, rfl, ?_⟩
+      have ended : Path.result _ rest = some T := accepted
+      rw [Path.result_unbind] at ended
+      change (if _ then _ else _) = _ at ended
+      split_ifs at ended with ok
+      exact (Path.result_unbind _ _ _).symm.trans ok
 
 /-- The first message of a position of the game with the list, where the position has one. -/
 def freeFirstOf (p : Pos (D.withLog.freeGame Φ.withLog)) :

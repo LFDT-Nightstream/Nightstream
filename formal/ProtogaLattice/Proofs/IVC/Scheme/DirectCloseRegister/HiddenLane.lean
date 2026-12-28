@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccTable
 /-!
 # The closing lane with each accumulator's points on columns
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. The
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. The
 closing lane of DR-045 hashes each accumulator's instance, and it takes the instance's `α`,
 `τ` and `η` as constants of its forms: its rows are a function of the two points. A verifier
 that does not read the points cannot form those rows. Here the lane's inputs `α` and `τ` are

@@ -8,7 +8,7 @@ import ProtogaLattice.Spec.Compression.Accumulator
 /-!
 # The sums that read a committed point through two tied trees
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. A point
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. A point
 `P` of `lo + hi` coordinates is committed with two tied trees (`EqTied`), one of its first `lo`
 coordinates and one of its last `hi`. The product of a leaf of each is `eq(P, ·)`, so a sum
 with the two leaf tables as its leading factors (`splitEq_rounds`) is a sum against

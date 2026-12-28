@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubeRows
 /-!
 # Tie rows over `E` for a tree of values of a quadratic extension
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. The tie
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. The tie
 rows of a committed tree (`EqTied`) are `child₁ = parent · τ_c` and
 `child₀ + child₁ = parent` on values of `K = E[g]` with `g² = ρ`. A lane of the direct
 argument carries values of `E`, so a value of `K` is two columns and each row is two rows over

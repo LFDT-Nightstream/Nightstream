@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSide
 /-!
 # What the sums of the register with committed points end in
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. After the
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. After the
 last challenge each sum is a function of the named values: the two coordinates of each leaf
 table, of the word's and `µ`'s tables, of the cube and of each matrix. The verifier computes it
 with no coordinate of `α` or `τ`.

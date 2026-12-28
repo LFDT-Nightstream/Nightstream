@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccForms
 /-!
 # The tie members of committed trees on the packed table
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. A point of
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. A point of
 `K = F_{q^4}` that the register keeps committed has a tree of partial products of `eq` in cells
 of the packed table (`EqTied`). Several trees share the two tie members of `Extension.ties`.
 Tree `u` has the rows from `u · 2^span`: row `u · 2^span + h` is the node of heap number `h`,

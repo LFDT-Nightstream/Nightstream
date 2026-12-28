@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseReduced
 /-!
 # Variant R: a register with any number of sums in its one sum-check, and its game
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11.
 `DirectCloseCoin.Reduced` carries one sum for each kind, the bundled sum, whose claimed value
 is the accumulator's `η`. A register that keeps an accumulator's points committed carries a
 second sum for each kind, the evaluation claim, whose claimed value is zero. `Sided` is a

@@ -6,7 +6,7 @@ import ProtogaLattice.Proofs.Compression.Game.CoordinateClaim
 /-!
 # The sums of a register that keeps a point committed, on the cells of the packed table
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. A sum of
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. A sum of
 the register's sum-check reads its tables from the packed table: at row `i` a table's value of
 `F_{q^4}` is the table against two weights, one for each coordinate over `F_{q^2}`
 (`rowValue`). A member of the batch that carries the same weights on a window of the row's

@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinComposed
 /-!
 # A register with side sums on the setup whose first message carries a list of queries
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11.
 
 `DirectCloseCoin.restores_le_add_on` is the step through which the theorems past the game
 (`extraction_at_on` and what follows it) read the game of a setup: a run with legal positions

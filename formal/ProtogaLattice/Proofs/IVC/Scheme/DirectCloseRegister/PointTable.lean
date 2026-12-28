@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccTable
 /-!
 # The cells of an accumulator's points in the packed table
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. A register
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. A register
 that keeps an accumulator's points `α` and `τ` committed reads them from cells of the packed
 table. For the kind of index `k` they are the `4 (ν + m)` cells from
 `qbase + k · 4 (ν + m)`, an element of `K = F_{q^4}` on four cells: the `ν` elements of `α`,

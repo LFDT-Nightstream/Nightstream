@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointTable
 /-!
 # The batch of a register that keeps each accumulator's points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. The batch
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. The batch
 of `accBatch` reads each accumulator's `α` and `τ` from the verifier's view: they are constants
 of the closing lane's rows, and `α` is in the weights of the member of linear claims. Here no
 row and no weight reads them:

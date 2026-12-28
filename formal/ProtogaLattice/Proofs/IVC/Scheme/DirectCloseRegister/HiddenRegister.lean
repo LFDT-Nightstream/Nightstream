@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccCubedRegister
 /-!
 # The batch of the register that keeps each accumulator's points committed, of degree 4
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. The batch
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. The batch
 that reads no accumulator point (`hiddenBatch`) is extended twice:
 
 * by the three cube members and the two tower members of the register of degree 4

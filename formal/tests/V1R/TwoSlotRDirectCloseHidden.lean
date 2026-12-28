@@ -7,7 +7,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Variant R past the first refresh: the register that keeps the accumulators' points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11.
 `tests/V1R/TwoSlotRDirectCloseAccCubed.lean` has the register of degree 4 that shows each
 accumulator's points `α` and `τ`. Here is `hiddenRegister` at variant R's sizes: the points are
 cells of the packed table after the closing lane's input columns, and the verifier reads `η`

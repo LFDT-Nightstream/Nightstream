@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenRegister
 /-!
 # The sums of the register that keeps each accumulator's points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. Each
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. Each
 kind's accumulator has two sums in the register's one sum-check. Neither reads `α` or `τ`:
 their leading factors are the leaves of the kind's four trees.
 

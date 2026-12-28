@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointTable
 /-!
 # The trees of the committed points, and the tables that the register's sums read
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. Each
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. Each
 kind's accumulator has four tied trees in the packed table: of the first `lo` and the last `hi`
 coordinates of `τ`, and of the same two halves of `α` padded with zeros to the length of `τ`.
 Each tree is tied to the cells that hold the first message's points (`pointCell`), so the

@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupComplete
 /-!
 # Completeness of the register that keeps each accumulator's points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11.
 
 * `hiddenNamed_of`: the message that holds given named values, when the values are zero where
   the message has no place.

@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSided
 /-!
 # The register that keeps each accumulator's points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 10. The
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 11. The
 register of degree 4 past the first refresh sends each accumulator's `α` and `τ` in the clear,
 204 elements of `ℤ_q` an accumulator. Here they stay in the committed table.
 

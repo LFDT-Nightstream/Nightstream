@@ -12,6 +12,8 @@ cells (`tableEnv`), the step slots and the cells of their public inputs are belo
 table from its first `2^wVars` cells.
 
 * `accTable_cut`: the opened table of a cut main table is the opened table, below `2^wVars`.
+* `slotWit_congr`, `accBody_congr`: two packed tables that agree below `2^wVars` give one
+  witness of each real step slot and one body.
 * `accSetup_reads`: **the map that cuts the main table at `2^wVars` keeps the body, the depths
   and the table below `2^wVars`** (`DirectCloseCoin.Reads`).
 -/
@@ -81,18 +83,46 @@ private theorem stepRead_below [CloseMode Z.acc] {a wVars fbase pbase base index
   · obtain rfl := Option.some.inj held
     exact slotBlock_lt (by norm_num) sizes.blocks kind real c
 
-private theorem slotWit_cut [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
+/-- **A step slot's witness is read below `2^wVars`**: two tables that agree there give a real
+slot one witness. -/
+theorem slotWit_congr [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
-    (first : CircuitKind → Option (AccEntry r Z.acc.digest (ℓ₀ + ℓ₁) ν ℓz)) (W : ℕ → ZMod Q)
-    (kind : CircuitKind) {s : ℕ} (real : s < cap + 1) :
-    slotWit (accTable a fbase first (cutTable wVars W)) (stepRead X h8 Z cap pq base 2 kind) s =
-      slotWit (accTable a fbase first W) (stepRead X h8 Z cap pq base 2 kind) s := by
+    {T T' : ℕ → ZMod Q} (same : ∀ x < 2 ^ wVars, T x = T' x) (kind : CircuitKind) {s : ℕ}
+    (real : s < cap + 1) :
+    slotWit T (stepRead X h8 Z cap pq base 2 kind) s =
+      slotWit T' (stepRead X h8 Z cap pq base 2 kind) s := by
   funext c
   unfold slotWit slotVal
   rcases held : stepRead X h8 Z cap pq base 2 kind s c with _ | x
   · rfl
-  · exact accTable_cut a fbase wVars first W
-      (stepRead_below G Ms lays words Z S hold sizes kind real c held)
+  · exact same x (stepRead_below G Ms lays words Z S hold sizes kind real c held)
+
+/-- **The body is read below `2^wVars`**: two packed tables that agree there give one body,
+at any depths. -/
+theorem accBody_congr [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
+    (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
+    (depths : Slots ℕ) {T T' : ℕ → ZMod Q} (same : ∀ x < 2 ^ wVars, T x = T' x) :
+    accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase depths (tableEnv wVars T) T =
+      accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase depths (tableEnv wVars T')
+        T' := by
+  have env : tableEnv wVars T = tableEnv wVars T' := funext fun c => by
+    unfold tableEnv
+    split_ifs with below
+    · rw [same c below]
+    · rfl
+  rw [env]
+  unfold accBody registerBody
+  have pending : registerPending X h8 Z cap pq base 2 (tableEnv wVars T') T =
+      registerPending X h8 Z cap pq base 2 (tableEnv wVars T') T' := funext fun kind => by
+    unfold registerPending
+    congr 3
+    funext j
+    rw [slotWit_congr G Ms lays words Z S hold sizes same kind (Nat.lt_succ_of_lt j.isLt)]
+  have last : registerLast X h8 Z cap pq base 2 (tableEnv wVars T') T =
+      registerLast X h8 Z cap pq base 2 (tableEnv wVars T') T' := by
+    unfold registerLast
+    rw [slotWit_congr G Ms lays words Z S hold sizes same _ (Nat.lt_succ_self cap)]
+  rw [pending, last]
 
 /-- **The map that cuts the main table at `2^wVars` keeps what the game reads**: the body, the
 depths, and the opened table below `2^wVars`. So the game of `accSetup` after a main message
@@ -107,37 +137,8 @@ theorem accSetup_reads [CloseMode Z.acc] {a wVars fbase pbase base index : ℕ}
     (accSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS long g
       evaluates two).Reads fun _ m => (m.1, cutTable wVars m.2) := by
   refine ⟨fun f m => ?_, fun _ _ => rfl, fun f m x below => ?_⟩
-  · have env : tableEnv wVars (accTable a fbase (hostedFirst a f.2.2.2.1)
-          (cutTable wVars m.2)) =
-        tableEnv wVars (accTable a fbase (hostedFirst a f.2.2.2.1) m.2) := funext fun c => by
-      unfold tableEnv
-      split_ifs with below
-      · rw [accTable_cut a fbase wVars _ m.2 below]
-      · rfl
-    show accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase m.1 _ _ =
-      accBody G Ms lays words Z S hold cap pq Ds hq base 2 pbase m.1 _ _
-    rw [env]
-    unfold accBody registerBody
-    have pending : registerPending X h8 Z cap pq base 2
-          (tableEnv wVars (accTable a fbase (hostedFirst a f.2.2.2.1) m.2))
-          (accTable a fbase (hostedFirst a f.2.2.2.1) (cutTable wVars m.2)) =
-        registerPending X h8 Z cap pq base 2
-          (tableEnv wVars (accTable a fbase (hostedFirst a f.2.2.2.1) m.2))
-          (accTable a fbase (hostedFirst a f.2.2.2.1) m.2) := funext fun kind => by
-      unfold registerPending
-      congr 3
-      funext j
-      rw [slotWit_cut G Ms lays words Z S hold sizes _ m.2 kind
-        (Nat.lt_succ_of_lt j.isLt)]
-    have last : registerLast X h8 Z cap pq base 2
-          (tableEnv wVars (accTable a fbase (hostedFirst a f.2.2.2.1) m.2))
-          (accTable a fbase (hostedFirst a f.2.2.2.1) (cutTable wVars m.2)) =
-        registerLast X h8 Z cap pq base 2
-          (tableEnv wVars (accTable a fbase (hostedFirst a f.2.2.2.1) m.2))
-          (accTable a fbase (hostedFirst a f.2.2.2.1) m.2) := by
-      unfold registerLast
-      rw [slotWit_cut G Ms lays words Z S hold sizes _ m.2 _ (Nat.lt_succ_self cap)]
-    rw [pending, last]
+  · exact accBody_congr G Ms lays words Z S hold sizes m.1 fun x below =>
+      accTable_cut a fbase wVars (hostedFirst a f.2.2.2.1) m.2 below
   · exact congrArg (algebraMap (ZMod Q) 𝐄)
       (accTable_cut a fbase wVars (hostedFirst a f.2.2.2.1) m.2 below)
 

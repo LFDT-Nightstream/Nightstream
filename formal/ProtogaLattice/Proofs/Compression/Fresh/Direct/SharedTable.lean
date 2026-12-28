@@ -72,13 +72,13 @@ section Congruence
 
 variable {E : Type} [Field E] [Fintype E] [DecidableEq E]
 
-private theorem cubeSum_congr {M : Type} [AddCommMonoid M] (n : ℕ) {t u : ℕ → M}
+theorem cubeSum_congr {M : Type} [AddCommMonoid M] (n : ℕ) {t u : ℕ → M}
     (same : ∀ i < 2 ^ n, t i = u i) : cubeSum n t = cubeSum n u := by
   rw [cubeSum_eq_sum_range, cubeSum_eq_sum_range]
   exact Finset.sum_congr rfl fun i member => same i (Finset.mem_range.mp member)
 
 omit [Fintype E] [DecidableEq E] in
-private theorem combRound_congr {σ : Type} (n : ℕ) {T T' : σ → ℕ → E}
+theorem combRound_congr {σ : Type} (n : ℕ) {T T' : σ → ℕ → E}
     (comb : MvPolynomial σ E) (same : ∀ j, ∀ i < 2 ^ n, T j i = T' j i) (point : List E)
     (short : point.length < n) : combRound n T comb point = combRound n T' comb point := by
   unfold combRound

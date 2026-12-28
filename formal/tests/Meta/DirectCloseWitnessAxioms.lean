@@ -17,8 +17,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.codedSumcheck_congr
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cutTable_below
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cutTable_past
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_congr private_in ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedTable
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.combRound_congr private_in ProtogaLattice.Proofs.Compression.Fresh.Direct.SharedTable
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_congr
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.combRound_congr
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.compactMainGame_congr
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.sharedGame_congr
 #audit_axioms ProtogaLattice.Compression.Game.canEnsure_of_prob_one
@@ -55,7 +55,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.names_mapOut
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accTable_cut
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRead_below private_in ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupTable
-#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.slotWit_cut private_in ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupTable
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.slotWit_congr
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accBody_congr
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_reads
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.share_certified_not_extracted_le
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.share_certified_not_extracted_lt

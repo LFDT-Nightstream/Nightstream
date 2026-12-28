@@ -318,6 +318,16 @@ theorem v1Codes_faithful (seed : List UInt8) :
       obtain ⟨p₀, within, rfl⟩ := at'
       exact ⟨sizedPos p₀ within, (DirectCloseCoin.bitCodes_drawsTotal total).drawn _ _ _ c⟩
 
+/-- **At the v1 sizes some claim has no valid run of the application**, at every seed: the
+claim of no step from the state 0 to the state 1. It shows that the conjunct of the
+milestone holds, and nothing of the claims that the final verifier reads: no claim of one
+step or more is shown to have no valid run. -/
+theorem v1_nontrivial (seed : List UInt8) :
+    ∃ c : Claim (v1Scheme base circuits B lays words seed).types Unit,
+      (v1Scheme base circuits B lays words seed).NoValidRun c := by
+  obtain ⟨a, b, differ⟩ := v1_states base circuits B lays words seed
+  exact ⟨⟨0, a, b, none⟩, noValidRun_of_zero _ rfl differ⟩
+
 set_option maxRecDepth 8192 in
 /-- **The milestone at the v1 sizes for the truncated tables, from the bound on the table
 game and the Fiat-Shamir step**, at the reference block, for every shape of the register
@@ -327,7 +337,8 @@ faithful (`v1Codes_faithful`), and the opening assumption and the lift are theor
 the two statements it takes that one machine that `attack` admits prints an accepted honest
 proof at every seed (`printer`), that the table class holds an honest family (`honest`),
 that the committed class at the codes read through the map holds one (`committed`), and that
-the bound at the numbers is below 1.
+the bound at the numbers is at most a target error `target` below 1. Some claim has no valid
+run (`v1_nontrivial`).
 
 What is not shown. Some profile has a machine that prints an honest proof
 (`v1_truncated_honest_printer_exists`): a table of one proof string for each seed. No
@@ -337,7 +348,8 @@ profile `attack` of the statement. No number is named for `slack`, `fserr` or `�
 the committed verifier accepts is at a position the codes read through the map keep
 (`truncated_accepted_kept`), and no machine is shown to print an accepted family at those
 codes. -/
-theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr : ℝ} {ε : ℕ → ℝ}
+theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr target : ℝ}
+    {ε : ℕ → ℝ}
     {attack attackC : MachineProfile}
     (cod : ∀ seed, Codec (ZMod Q) (((truncatedProtocol (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s)) seed).real (key seed)))
     (printer : ∃ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv ∧
@@ -364,7 +376,8 @@ theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr 
       (truncatedCodes (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) key
         (v1Codes base circuits chainApp.block (rLays chainApp.block.fields) words s))
       attack attackC n slack fserr)
-    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n < 1) :
+    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n ≤ target)
+    (small : target < 1) :
     DirectCloseFinalMilestone (σ := fieldPermutation)
       (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
       (fun seed => ((v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) seed).commit₁) (fun seed => ((v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) seed).commit₂)
@@ -374,7 +387,7 @@ theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr 
       (v1Codes base circuits chainApp.block (rLays chainApp.block.fields) words s)
       (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
       (PathExtractor.reader (truncatedProtocol (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s)) key Unit Empty (truncatedTables (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) Key))
-      (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε :=
+      (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε target :=
   truncated_milestone (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) key tag
     (v1Codes base circuits chainApp.block (rLays chainApp.block.fields) words s) cod
     (fun seed => by
@@ -383,7 +396,8 @@ theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr 
       exact ⟨proof, stmt, verified, valid⟩)
     printer
     (v1Codes_faithful base circuits chainApp.block (rLays chainApp.block.fields) words s)
-    honest committed table fs below
+    honest committed table fs
+    (v1_nontrivial base circuits chainApp.block (rLays chainApp.block.fields) words) below small
 
 /-- **Some profile admits a machine that prints an accepted honest proof of the truncated
 tables at every seed**, at the reference block, for every shape of the register that hosts
@@ -421,5 +435,6 @@ end ProtogaLattice.Tests.TwoSlotRFinalWitness
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalWitness.v1_truncated_final_composition
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalWitness.v1_truncated_verify_accepts
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalWitness.v1Codes_faithful
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalWitness.v1_nontrivial
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalWitness.v1_truncated_milestone
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalWitness.v1_truncated_honest_printer_exists

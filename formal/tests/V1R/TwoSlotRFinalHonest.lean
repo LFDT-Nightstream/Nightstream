@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalImage
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalLevel
 import tests.V1R.TwoSlotRFinalWitness
 import tests.Meta.AxiomAudit
 
@@ -21,9 +22,12 @@ shows that the statement holds at some profile.
   family.
 * `v1_truncated_classes_honest`: **both classes hold an honest family at some profile.**
 * `v1_truncated_milestone_committed`: the milestone without `honest`.
-* `v1_truncated_milestone_of_prints`: **the milestone from the bound on the table game, the
-  Fiat-Shamir step, the inequality, a machine that prints an accepted honest proof, and a
-  machine within `attackC` that prints the image of the honest family.**
+* `v1_milestone_of_prints`: **the milestone for every honest family, on every tape and at
+  every number of restorations, from the bound on the table game, the Fiat-Shamir step, the
+  inequality at a target error, a machine that prints an accepted honest proof, and a
+  machine within `attackC` that prints the image of that family.**
+* `v1_milestone_of_prints_ge`: the same at every `n ≥ 72` for the family of
+  `v1_truncated_honest`, which an existence statement gives.
 
 What is not shown. The profile at which the image is printed is the one of
 `v1Codes_prints_of_sized`: its machine holds a table of the family's moves, one for each
@@ -203,8 +207,8 @@ set_option maxRecDepth 8192 in
 /-- **The milestone at the v1 sizes for the truncated tables without the honest family of
 the table class.** It is `v1_truncated_milestone` without `honest`, which follows from
 `committed` (`truncated_compressed_of_committed`). -/
-theorem v1_truncated_milestone_committed (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr : ℝ}
-    {ε : ℕ → ℝ} {attack attackC : MachineProfile}
+theorem v1_truncated_milestone_committed (hosted : 1 ≤ s.hosted) {n : ℕ}
+    {slack fserr target : ℝ} {ε : ℕ → ℝ} {attack attackC : MachineProfile}
     (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed)))
     (printer : ∃ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv ∧
       evidenceChance 32 Adv (FinalHonest (σ := fieldPermutation) S₀ v1Sized
@@ -218,7 +222,8 @@ theorem v1_truncated_milestone_committed (hosted : 1 ≤ s.hosted) {n : ℕ} {sl
     (fs : fiat_shamir_fixed P₀ key tag cod (answer fieldPermutation)
       (FinalBad (σ := fieldPermutation) S₀)
       (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) attack attackC n slack fserr)
-    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n < 1) :
+    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n ≤ target)
+    (small : target < 1) :
     DirectCloseFinalMilestone (σ := fieldPermutation) S₀ v1Sized
       (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
       (fun seed => (U₀ seed).argue) key tag cod
@@ -226,46 +231,99 @@ theorem v1_truncated_milestone_committed (hosted : 1 ≤ s.hosted) {n : ℕ} {sl
       (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
       (PathExtractor.reader P₀ key Unit Empty
         (truncatedTables (σ := fieldPermutation) (S := S₀) U₀ Key))
-      (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε :=
+      (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε target :=
   v1_truncated_milestone base circuits words s key tag hosted cod printer
     (truncated_compressed_of_committed (σ := fieldPermutation) (S := S₀) U₀ key C₀ committed)
-    committed table fs below
+    committed table fs below small
 
 set_option maxRecDepth 8192 in
-/-- **The milestone at the v1 sizes for the truncated tables, from the bound on the table
-game, the Fiat-Shamir step, the inequality and two machines.** At the reference block, for
-every shape of the register that hosts an accumulator, some family of provers of the
-committed games on no tape, which asks no query and restores at most 72 times, has the
-following. Some profile prints its image under the map of the trees at the canonical codes.
-And for every profiles `attack` and `attackC`, the milestone holds with 72 restorations
-from five statements:
+/-- **The milestone at the v1 sizes for the truncated tables, for every honest family, on
+every tape and at every number of restorations.** At the reference block, for every shape
+of the register that hosts an accumulator, take any family `prover` of provers of the
+committed games, on a tape of any length, that restores at most `n` times and no position
+twice, names positions that the map of the trees keeps, and that the committed verifier
+accepts with probability 1 with a view whose statement has a valid run. For every profiles
+`attack` and `attackC` and every target error `target < 1`, the milestone holds at `n` from
+five statements:
 
 * `table`: the bound `ε` on the table game for machines within `attackC`. Not proved.
 * `fs`: the Fiat-Shamir step of the committed game at Poseidon2. Not proved.
-* `below`: the bound at the numbers is below 1.
+* `below`: the bound at the numbers is at most `target`.
 * `printer`: one machine that `attack` admits prints an accepted honest proof at every
   seed.
-* `prints`: one machine within `attackC` prints the image of the family at the canonical
-  codes of the table game.
+* `prints`: one machine within `attackC` prints the image of **this** family under the map
+  of the trees at the canonical codes of the table game.
 
-The honest families of the two classes are no hypotheses: they follow from `prints`. The
-last two statements are about machines of honest provers. No such machine is built within
-a stated profile, so they are not proved at any `attack` and `attackC` at which `table` and
-`fs` are believed. -/
-theorem v1_truncated_milestone_of_prints (hosted : 1 ≤ s.hosted)
+The family is a parameter, so a machine built for one named prover meets `prints` for that
+prover. The honest families of the two classes are no hypotheses: they follow from
+`prints`.
+
+What `n` restricts. `n` is no bound on the work of the machine that attacks the final
+verifier, which is bounded by `attack` alone. It bounds the restorations of three kinds of
+provers: the family `prover` here, the family of the committed game that the Fiat-Shamir
+step `fs` asserts for each machine within `attack`, and the provers of the table game that
+`table` ranges over, at `ε n`. The family of `v1_truncated_honest` restores at most 72
+times, so the theorem applies to it at every `n ≥ 72` (`Restorer.AtMost.mono`,
+`v1_milestone_of_prints_ge`), and to no accepted family at `n = 0` (`not_milestone_zero`).
+The milestone forces `slack · (n + 1) · 72 / 2^119 < 1` (`truncated_milestone_slack`). -/
+theorem v1_milestone_of_prints (hosted : 1 ≤ s.hosted)
+    (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed))) {n tape : ℕ}
+    (prover : CommittedProvers (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+      P₀ key Unit tape)
+    (atMost : ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost n)
+    (unseen : ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).Fresh [])
+    (names : ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool),
+      (prover (List.ofFn z) b).Names
+        (TruncatedKept (σ := fieldPermutation) (S := S₀) U₀ key (List.ofFn z)))
+    (accepted : ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool),
+      Interaction.prob (answer fieldPermutation) ((prover (List.ofFn z) b).replay [] [])
+        (fun _ y => ∃ v, follow ((P₀ (List.ofFn z)).real (key (List.ofFn z))) y.1 y.2.1 =
+          some (v, true) ∧ FinalGood (σ := fieldPermutation) S₀ (List.ofFn z) v) = 1)
+    {slack fserr target : ℝ} {ε : ℕ → ℝ} {attack attackC : MachineProfile}
+    (table : DirectCloseCompressedSound (σ := fieldPermutation) S₀ C₀ attackC ε)
+    (fs : fiat_shamir_fixed P₀ key tag cod (answer fieldPermutation)
+      (FinalBad (σ := fieldPermutation) S₀)
+      (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) attack attackC n slack fserr)
+    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n ≤ target)
+    (small : target < 1)
+    (printer : ∃ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv ∧
+      evidenceChance 32 Adv (FinalHonest (σ := fieldPermutation) S₀ v1Sized
+        (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
+        (fun seed => (U₀ seed).argue) key tag cod) = 1)
+    (prints : Restorer.Prints attackC tape C₀ (v1Image base circuits words s key prover)) :
+    DirectCloseFinalMilestone (σ := fieldPermutation) S₀ v1Sized
+      (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
+      (fun seed => (U₀ seed).argue) key tag cod
+      (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) C₀
+      (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
+      (PathExtractor.reader P₀ key Unit Empty
+        (truncatedTables (σ := fieldPermutation) (S := S₀) U₀ Key))
+      (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε target :=
+  v1_truncated_milestone_committed base circuits words s key tag hosted cod printer
+    (truncated_committed_of_prints (σ := fieldPermutation) (S := S₀) U₀ key C₀ prover atMost
+      unseen names accepted prints) table fs below small
+
+set_option maxRecDepth 8192 in
+/-- **The milestone at the v1 sizes at every number `n ≥ 72` of restorations, for the
+family of `v1_truncated_honest`.** It is `v1_milestone_of_prints` at a family that an
+existence statement gives, so its premise `prints` is about a family that the statement
+does not name. The 72 is that family's own count and no limit of the proof. -/
+theorem v1_milestone_of_prints_ge (hosted : 1 ≤ s.hosted)
     (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed))) :
     ∃ prover : CommittedProvers (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
         P₀ key Unit 0,
       (∀ seed b, (prover seed b).AtMost 72 ∧ (prover seed b).Asks 0) ∧
       (∃ profile : MachineProfile,
         Restorer.Prints profile 0 C₀ (v1Image base circuits words s key prover)) ∧
-      ∀ {slack fserr : ℝ} {ε : ℕ → ℝ} {attack attackC : MachineProfile},
+      ∀ {n : ℕ} {slack fserr target : ℝ} {ε : ℕ → ℝ} {attack attackC : MachineProfile},
+        72 ≤ n →
         DirectCloseCompressedSound (σ := fieldPermutation) S₀ C₀ attackC ε →
         fiat_shamir_fixed P₀ key tag cod (answer fieldPermutation)
           (FinalBad (σ := fieldPermutation) S₀)
-          (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) attack attackC 72 slack
+          (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) attack attackC n slack
           fserr →
-        finalBound slack fserr 0 0 0 (ε 72) 0 (List.replicate 72 (1 / 2 ^ 119)) 72 < 1 →
+        finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n ≤ target →
+        target < 1 →
         (∃ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv ∧
           evidenceChance 32 Adv (FinalHonest (σ := fieldPermutation) S₀ v1Sized
             (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
@@ -278,12 +336,13 @@ theorem v1_truncated_milestone_of_prints (hosted : 1 ≤ s.hosted)
           (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
           (PathExtractor.reader P₀ key Unit Empty
             (truncatedTables (σ := fieldPermutation) (S := S₀) U₀ Key))
-          (fun _ _ => 0) attack attackC attackC 72 72 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε := by
+          (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε
+          target := by
   obtain ⟨prover, each, printed, both⟩ := v1_truncated_honest base circuits words s key hosted
   refine ⟨prover, fun seed b => ⟨(each seed b).1, (each seed b).2.1⟩, printed, ?_⟩
-  intro slack fserr ε attack attackC table fs below printer prints
+  intro n slack fserr target ε attack attackC le table fs below small printer prints
   exact v1_truncated_milestone_committed base circuits words s key tag hosted cod printer
-    (both attackC prints).1 table fs below
+    (committedHonest_mono le (both attackC prints).1) table fs below small
 
 end ProtogaLattice.Tests.TwoSlotRFinalHonest
 
@@ -293,4 +352,5 @@ end ProtogaLattice.Tests.TwoSlotRFinalHonest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_honest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_classes_honest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_milestone_committed
-#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_milestone_of_prints
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_milestone_of_prints
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_milestone_of_prints_ge

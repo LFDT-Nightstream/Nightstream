@@ -16,7 +16,8 @@ games fixed: the argument is complete, the final verifier accepts a proof for a 
 with a valid run at every seed, one machine that `attack` admits prints such a proof, the
 codes of the table game read every prover within the bounds of the final verifier, the
 class of each game's provers holds an honest family, the four statements hold, with the
-lift at the map of the two trees, and their bound is below 1.
+lift at the map of the two trees, some claim has no valid run, and their bound is at most a
+target error that the statement names, below 1.
 
 What each premise beside the four statements excludes.
 
@@ -49,7 +50,8 @@ At the v1 sizes the codes of the table game are the canonical `v1Codes`, which a
   the map of the two trees**, which gives the lift of the composition. The milestone asks it
   there, because at maps that keep nothing its open part is free (`aligned_path_lift_cut`).
 * `DirectCloseFinalMilestone`: **the milestone, as a proposition.**
-* `DirectCloseFinalMilestone.sound`: what it gives: the bound of the composition, below 1.
+* `DirectCloseFinalMilestone.sound`: what it gives: every machine within `attack` breaks the
+  final verifier with probability at most the target error.
 * `not_milestone_of_rejecting`, `not_milestone_rejectAll`, `not_milestone_of_sized`,
   `not_milestone_of_onlyName`, `not_milestone_of_no_control`, `not_milestone_of_cleanCodes`:
   **the degenerate parameters do not meet it.**
@@ -239,7 +241,10 @@ games fixed, for which all of the following hold.
   the opening assumption with a second commitment, the Fiat-Shamir step and the lift. The
   lift is asked at the map of the two trees (`direct_close_aligned_lift`), which gives the
   lift of the composition (`explained_path_lift_of_direct_close_aligned`).
-* The bound of the composition at their numbers, over `stages` stage errors `ε₀`, is below 1.
+* At every seed some claim has no valid run of the application, so the language of the
+  final verifier is not every claim.
+* The bound of the composition at their numbers, over `stages` stage errors `ε₀`, is at
+  most the target error `target`, and `target < 1`.
 
 A verifier that accepts nothing has the last two and not the second
 (`not_milestone_of_rejecting`). A profile `attack` with no control has the Fiat-Shamir step
@@ -247,13 +252,21 @@ for free and not the third (`not_milestone_of_no_control`). Codes of the table g
 to make its bound hold at 0 have every premise about acceptance and not the fourth
 (`not_milestone_of_cleanCodes`).
 
+A setup in which every claim has a valid run has the four statements at errors 0 and not
+the conjunct on claims (`not_milestone_of_valid`).
+
+The security level is `target`, which the user of the proposition states. The proposition
+at a target holds at every larger target below 1 (`milestone_target_mono`), so it says
+nothing below the target it is stated at, and a milestone at `target = 1 - 2^(-100)` is a
+milestone with no security level worth the name.
+
 The proposition is about the parameters it names. It does not say that the opening argument
 is succinct or that the commitments hide or bind. Of the codes `codes` of the committed game
 it asks only that their class within `attackC` hold an honest family: the Fiat-Shamir step
 and the lift are statements at those codes, and a class that is small at them makes the
 first stronger and the second weaker. -/
 def DirectCloseFinalMilestone (n m tree stages : ℕ)
-    (slack fserr εopen δsetup lifterr ε₀ : ℝ) (ε : ℕ → ℝ) : Prop :=
+    (slack fserr εopen δsetup lifterr ε₀ : ℝ) (ε : ℕ → ℝ) (target : ℝ) : Prop :=
   (∀ seed, (finalProtocol S sized commit₁ commit₂ argue seed).protocol.ArgueComplete (key seed)
     () ()) ∧
   (∀ seed, ∃ (proof : List (ZMod q)) (stmt : Claim (R seed).types Unit),
@@ -271,8 +284,10 @@ def DirectCloseFinalMilestone (n m tree stages : ℕ)
     (FinalBad S) codes attack attackC n slack fserr ∧
   direct_close_aligned_lift S sized commit₁ commit₂ argue key codes codesT strategy attackC
     attackT n m lifterr ∧
+  (∀ seed, ∃ c : Claim (R seed).types Unit, (R seed).NoValidRun c) ∧
   finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
-    (List.replicate stages ε₀) n < 1
+    (List.replicate stages ε₀) n ≤ target ∧
+  target < 1
 
 variable {S sized commit₁ commit₂ argue key tag cod codes codesT rel Solves strategy δ attack
   attackC attackT}
@@ -280,37 +295,34 @@ variable {S sized commit₁ commit₂ argue key tag cod codes codesT rel Solves 
 /-- **What the milestone gives.** With the facts of a setup (`fits`, `hval`, `hlt`, `bound`,
 `vars`, theorems at the v1 sizes), every machine that `attack` admits prints a proof string
 that the final verifier accepts for a statement with no valid run with probability at most
-the bound of the composition, and that bound is below 1. -/
+the target error `target`, which is below 1. -/
 theorem DirectCloseFinalMilestone.sound {n m tree rounds wVars : ℕ}
-    {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ}
+    {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ}
     (milestone : DirectCloseFinalMilestone S sized commit₁ commit₂ argue key tag cod codes
       codesT rel Solves strategy δ attack attackC attackT n m tree (rounds + wVars + 10) slack
-      fserr εopen δsetup lifterr ε₀ ε)
+      fserr εopen δsetup lifterr ε₀ ε target)
     (fits : ∀ seed, (S seed).Fits ε₀)
     (hval : ∀ seed kind, Function.Injective ((R seed).steps kind).val)
     (hlt : ∀ seed kind x, ((R seed).steps kind).val x < Fintype.card (ZMod q))
     (bound : ∀ seed V, ((S seed).batch V).n ≤ rounds) (vars : ∀ seed, (S seed).wVars = wVars)
     {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
     ((evidenceChance 32 Adv (FinalBreak S sized commit₁ commit₂ argue key tag cod) : ℚ) : ℝ) ≤
-        finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
-          (List.replicate (rounds + wVars + 10) ε₀) n ∧
-      finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
-        (List.replicate (rounds + wVars + 10) ε₀) n < 1 := by
-  obtain ⟨-, -, -, -, -, -, table, opening, fs, lift, below⟩ := milestone
-  exact ⟨direct_close_final_composition S sized commit₁ commit₂ argue key tag cod codes codesT
+        target ∧ target < 1 := by
+  obtain ⟨-, -, -, -, -, -, table, opening, fs, lift, -, below, small⟩ := milestone
+  exact ⟨(direct_close_final_composition S sized commit₁ commit₂ argue key tag cod codes codesT
     rel Solves strategy δ attack attackC attackT table opening fs
     (explained_path_lift_of_direct_close_aligned S sized commit₁ commit₂ argue key codes codesT
       rel strategy attackC attackT lift) fits hval hlt bound vars
-    Adv admitted, below⟩
+    Adv admitted).trans below, small⟩
 
 /-- **A profile `attack` with no control does not meet the milestone**, at any numbers: it
 admits no machine, so none prints an honest proof. The Fiat-Shamir step holds for it at the
 factor 1 and the error 0 (`fiat_shamir_fixed_of_no_control`). -/
 theorem not_milestone_of_no_control (tape time : Polynomial ℕ)
-    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ} :
+    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ} :
     ¬ DirectCloseFinalMilestone S sized commit₁ commit₂ argue key tag cod codes codesT rel
       Solves strategy δ ⟨0, tape, time⟩ attackC attackT n m tree stages slack fserr εopen δsetup
-      lifterr ε₀ ε := fun milestone => by
+      lifterr ε₀ ε target := fun milestone => by
   obtain ⟨bits, Adv, admitted, -⟩ := milestone.2.2.1
   exact MachineProfile.not_admits_of_no_control tape time bits Adv admitted
 
@@ -318,10 +330,10 @@ theorem not_milestone_of_no_control (tape time : Polynomial ℕ)
 its final verifier accepts no proof string. -/
 theorem not_milestone_of_rejecting
     (rejects : Rejecting (finalProtocol S sized commit₁ commit₂ argue) key)
-    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ} :
+    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ} :
     ¬ DirectCloseFinalMilestone S sized commit₁ commit₂ argue key tag cod codes codesT rel
       Solves strategy δ attack attackC attackT n m tree stages slack fserr εopen δsetup lifterr
-      ε₀ ε := fun milestone => by
+      ε₀ ε target := fun milestone => by
   obtain ⟨proof, stmt, verified, -⟩ := milestone.2.1 []
   obtain ⟨v, result, -⟩ := (finalVerify_eq_true_iff _ _ _ _ _ _ _ _ _).mp verified
   exact rejects.finalResult tag cod (answer σ) [] proof v result
@@ -339,10 +351,10 @@ theorem not_milestone_rejectAll
       ((finalProtocol S sized commit₁ commit₂ (rejectAll S) seed).real (key seed)) α)
     (rel : ∀ seed, (finalProtocol S sized commit₁ commit₂ (rejectAll S) seed).protocol.Relaxation)
     (strategy : PathExtractor (finalProtocol S sized commit₁ commit₂ (rejectAll S)) key α Sol)
-    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ} :
+    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ} :
     ¬ DirectCloseFinalMilestone S sized commit₁ commit₂ (rejectAll S) key tag cod codes codesT
       rel Solves strategy δ attack attackC attackT n m tree stages slack fserr εopen δsetup
-      lifterr ε₀ ε :=
+      lifterr ε₀ ε target :=
   not_milestone_of_rejecting (direct_close_rejectAll_rejecting S sized commit₁ commit₂ key)
 
 /-- **No opening argument meets the milestone at the bound that nothing meets.** -/
@@ -355,10 +367,10 @@ theorem not_milestone_of_sized
     (rel : ∀ seed,
       (finalProtocol S (fun _ => False) commit₁ commit₂ argue seed).protocol.Relaxation)
     (strategy : PathExtractor (finalProtocol S (fun _ => False) commit₁ commit₂ argue) key α Sol)
-    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ} :
+    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ} :
     ¬ DirectCloseFinalMilestone S (fun _ => False) commit₁ commit₂ argue key tag cod codes
       codesT rel Solves strategy δ attack attackC attackT n m tree stages slack fserr εopen
-      δsetup lifterr ε₀ ε :=
+      δsetup lifterr ε₀ ε target :=
   not_milestone_of_rejecting (direct_close_rejecting_of_sized S commit₁ commit₂ key argue)
 
 /-- **At codes of the table game that read one move the class holds no honest family**: its
@@ -384,10 +396,10 @@ theorem not_milestone_of_onlyName
       ((finalProtocol S sized commit₁ commit₂ argue seed).real (key seed)) α)
     (rel : ∀ seed, (finalProtocol S sized commit₁ commit₂ argue seed).protocol.Relaxation)
     (strategy : PathExtractor (finalProtocol S sized commit₁ commit₂ argue) key α Sol)
-    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ} :
+    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ} :
     ¬ DirectCloseFinalMilestone S sized commit₁ commit₂ argue key tag cod codes
       (fun seed => Restorer.Codes.onlyName (α := Unit) (unsent S seed) ()) rel Solves strategy
-      δ attack attackC attackT n m tree stages slack fserr εopen δsetup lifterr ε₀ ε :=
+      δ attack attackC attackT n m tree stages slack fserr εopen δsetup lifterr ε₀ ε target :=
   fun milestone => not_honest_of_onlyName S attackT milestone.2.2.2.2.1
 
 end Degenerate
@@ -466,10 +478,10 @@ theorem not_milestone_of_cleanCodes [Nonempty α'] {seed : List UInt8} {p : Pos 
     (here : FinalWithin S sized seed p) {log : Log (Option ((R seed).CoinTranscript (Ds seed) E))}
     {T : (R seed).CoinTranscript (Ds seed) E} (walked : walk log (S seed).game p = some (some T))
     (bad : (R seed).NoValidRun T.close.claim.statement)
-    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ} :
+    {n m tree stages : ℕ} {slack fserr εopen δsetup lifterr ε₀ target : ℝ} {ε : ℕ → ℝ} :
     ¬ DirectCloseFinalMilestone S sized commit₁ commit₂ argue key tag cod codes
       (cleanCodes S codesT) rel Solves strategy δ attack attackC attackT n m tree stages slack
-      fserr εopen δsetup lifterr ε₀ ε :=
+      fserr εopen δsetup lifterr ε₀ ε target :=
   fun milestone => not_faithful_cleanCodes S sized codesT here walked bad (milestone.2.2.2.1 seed)
 
 end Cut

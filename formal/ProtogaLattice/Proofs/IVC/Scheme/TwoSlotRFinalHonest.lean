@@ -722,7 +722,8 @@ variable (tag : List UInt8 → Fin cp → ZMod q)
 `truncated_milestone` without the hypothesis that the table class holds an honest family,
 which follows from the committed class holding one
 (`truncated_compressed_of_committed`). -/
-theorem truncated_milestone_of_committed {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ → ℝ}
+theorem truncated_milestone_of_committed {n stages : ℕ} {slack fserr ε₀ target : ℝ}
+    {ε : ℕ → ℝ}
     {attack attackC : MachineProfile}
     (accepted : ∀ seed, ∃ (proof : List (ZMod q)) (stmt : Claim (R seed).types Unit),
       directCloseFinalVerify S sized (fun seed => (U seed).commit₁)
@@ -738,14 +739,17 @@ theorem truncated_milestone_of_committed {n stages : ℕ} {slack fserr ε₀ : �
     (table : DirectCloseCompressedSound S codesT attackC ε)
     (fs : fiat_shamir_fixed (truncatedProtocol U) key tag cod (answer σ) (FinalBad S)
       (truncatedCodes U key codesT) attack attackC n slack fserr)
-    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate stages ε₀) n < 1) :
+    (nontrivial : ∀ seed, ∃ c : Claim (R seed).types Unit, (R seed).NoValidRun c)
+    (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate stages ε₀) n ≤ target)
+    (small : target < 1) :
     DirectCloseFinalMilestone S sized (fun seed => (U seed).commit₁)
       (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key tag cod
       (truncatedCodes U key codesT) codesT (fun _ => CommitProtocol.Relaxation.exact _)
       (fun (_ : Key) (_ : Empty) => False)
       (PathExtractor.reader (truncatedProtocol U) key α Empty (truncatedTables U Key))
-      (fun _ _ => 0) attack attackC attackC n n 0 stages slack fserr 0 0 0 ε₀ ε :=
+      (fun _ _ => 0) attack attackC attackC n n 0 stages slack fserr 0 0 0 ε₀ ε target :=
   truncated_milestone U key tag codesT cod accepted printer faithful
-    (truncated_compressed_of_committed U key codesT committed) committed table fs below
+    (truncated_compressed_of_committed U key codesT committed) committed table fs nontrivial
+    below small
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

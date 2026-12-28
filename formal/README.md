@@ -3307,6 +3307,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the deployed final verifier's calls do not grow with the run
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
 * [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
+* [TwoSlotRDirectCloseAlignedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAlignedOutput.lean): Variant R past the first refresh: the count of the register with every reduction of its
 * [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
 * [TwoSlotRDirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoin.lean): Variant R: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCoinChecked.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinChecked.lean): Variant R: the compiled direct close followed by the ideal check on the same permutation
@@ -3358,6 +3359,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseSidedRenamed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedRenamed.lean): Variant R: a register with another encoding of its named values
 * [TwoSlotRDirectCloseSimulator.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSimulator.lean): Variant R: the compiled direct close against one explicit interactive prover
 * [TwoSlotRDirectCloseSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolved.lean): Variant R: a register that leaves out of its message the values its last check is affine in
+* [TwoSlotRDirectCloseSolvedMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedMoved.lean): Variant R: the registers with a shorter message, with the cells of the main table in another
 * [TwoSlotRDirectCloseSolvedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedOutput.lean): Variant R past the first refresh: the count without two values of each accumulator
 * [TwoSlotRDirectCloseSplit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplit.lean): Variant R: a register whose rounds past its sums' rounds have a shorter encoding
 * [TwoSlotRDirectCloseSplitOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplitOutput.lean): The final output past the first refresh, with two encodings of the one sum-check's rounds
@@ -3438,6 +3440,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HiddenShared.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenShared.lean): The register with committed points, with each tower lane's `D` read from the matrices' lanes
 * [HiddenSide.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSide.lean): The sums of the register that keeps each accumulator's points committed
 * [HiddenSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolved.lean): The register with committed points whose message leaves out two values of each kind
+* [HiddenSolvedMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolvedMoved.lean): The register with committed points and every reduction of its message, with the points'
 * [HiddenSums.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSums.lean): The sums of a register that keeps a point committed, on the cells of the packed table
 * [HiddenTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTable.lean): The honest table of the register that keeps each accumulator's points committed
 * [HiddenTrees.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTrees.lean): The trees of the committed points, and the tables that the register's sums read
@@ -4259,6 +4262,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseRegisterAxioms.lean](tests/Meta/DirectCloseRegisterAxioms.lean): Axiom audit for the closing lane in the register of the direct close
 * [DirectCloseSetupAxioms.lean](tests/Meta/DirectCloseSetupAxioms.lean): Axiom audit for the register and the setup of the direct close with drawn positions
 * [DirectCloseSimulatorAxioms.lean](tests/Meta/DirectCloseSimulatorAxioms.lean): Axiom audit for the simulator behind the compiled direct-close verifier
+* [DirectCloseSolvedMovedAxioms.lean](tests/Meta/DirectCloseSolvedMovedAxioms.lean): Axiom audit for the register with every reduction of its message on a rearranged table
 * [DirectCloseWitnessAxioms.lean](tests/Meta/DirectCloseWitnessAxioms.lean): Axiom audit for the witnesses of the final proof's table game
 * [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
@@ -4451,6 +4455,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseAligned.lean](tests/V1R/TwoSlotRDirectCloseAligned.lean): Variant R past the first refresh: the cells committed before the challenges in aligned blocks
 * [TwoSlotRDirectCloseAlignedHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedHonest.lean): Variant R at its sizes: the register on an aligned map accepts the honest prover
 * [TwoSlotRDirectCloseAlignedShared.lean](tests/V1R/TwoSlotRDirectCloseAlignedShared.lean): Variant R at its sizes: the register with each `D` named once, on an aligned map
+* [TwoSlotRDirectCloseAlignedSolved.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolved.lean): Variant R past the first refresh: the register with every reduction of its message, on an
+* [TwoSlotRDirectCloseAlignedSolvedHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolvedHonest.lean): Variant R at its sizes: the register with every reduction of its message, on an aligned
 * [TwoSlotRDirectCloseCanonicalCodes.lean](tests/V1R/TwoSlotRDirectCloseCanonicalCodes.lean): Variant R at its sizes: the canonical codes of the table game of the deployed register
 * [TwoSlotRDirectCloseCoin.lean](tests/V1R/TwoSlotRDirectCloseCoin.lean): Variant R at its sizes: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCoinChecked.lean](tests/V1R/TwoSlotRDirectCloseCoinChecked.lean): Axiom audit for the compiled direct close followed by the ideal check

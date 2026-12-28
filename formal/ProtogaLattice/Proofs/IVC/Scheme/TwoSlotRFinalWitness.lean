@@ -25,7 +25,8 @@ restorations.
 * `truncatedTables`, `truncatedCodes`: the tables of the commitments, and the codes.
 * `truncated_argueComplete`: **the opening argument is complete.**
 * `truncated_opening`: **the opening assumption, proved**, at the errors 0.
-* `truncated_lift`: **the lift, proved**, at the error 0, where the class holds a family.
+* `truncated_aligned_lift`, `truncated_lift`: **the lift, proved**, at the map of the two
+  trees and at the error 0, where the class holds a family.
 * `truncated_final_composition`: **the bound from the table game's bound and the
   Fiat-Shamir step.**
 * `truncated_milestone`: **the milestone from those two**, an honest family, an accepted
@@ -100,9 +101,27 @@ theorem truncated_opening (tree : ℕ)
   two_checkpoint_opening_of_reads _ key _ _ _ (fun seed => (U seed).fine_reads (key seed))
     Solves tree codes
 
-/-- **The lift, proved, for the truncated tables.** At the error 0, at the codes of the
-committed games read through the maps, with one profile and one number of restorations for
-both games, where the committed class holds a family. -/
+/-- **The lift at the map of the trees, proved, for the truncated tables.** At the error 0,
+at the codes of the committed games read through the maps, with one profile and one number
+of restorations for both games, where the committed class holds a family. -/
+theorem truncated_aligned_lift (attackC : MachineProfile) (n : ℕ)
+    (inhabited : ∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) rt cp))
+        (Block (ZMod q) rt cp) (truncatedProtocol U) key α tape),
+      Restorer.Prints (g := fun seed => (truncatedProtocol U seed).real (key seed)) attackC tape
+        (truncatedCodes U key codesT) prover ∧
+      ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost n) :
+    direct_close_aligned_lift S sized (fun seed => (U seed).commit₁)
+      (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key
+      (truncatedCodes U key codesT) codesT
+      (PathExtractor.reader (truncatedProtocol U) key α Sol (truncatedTables U Key))
+      attackC attackC n n 0 :=
+  aligned_path_lift_reader
+    (e := fun seed w => (S seed).fineEmb sized (U seed).commit₂ (U seed).argue (key seed)
+      (U seed).commit₁ w)
+    (truncatedTables U Key) codesT inhabited
+
+/-- **The lift, proved, for the truncated tables.** It is `truncated_aligned_lift` read as
+the lift of the composition. -/
 theorem truncated_lift (attackC : MachineProfile) (n : ℕ)
     (inhabited : ∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) rt cp))
         (Block (ZMod q) rt cp) (truncatedProtocol U) key α tape),
@@ -115,14 +134,8 @@ theorem truncated_lift (attackC : MachineProfile) (n : ℕ)
       (fun seed => (S seed).game)
       (fun seed T => (R seed).NoValidRun T.close.claim.statement)
       (truncatedCodes U key codesT) codesT attackC attackC n n 0 :=
-  explained_path_lift_reader
-    (e := fun seed w => (S seed).fineEmb sized (U seed).commit₂ (U seed).argue (key seed)
-      (U seed).commit₁ w)
-    (truncatedTables U Key) codesT
-    (fun seed r w y accepted explained =>
-      (S seed).fine_explained_aligned sized (U seed).commit₂ (U seed).argue (key seed)
-        (U seed).commit₁ _ r w y accepted explained)
-    inhabited
+  explained_path_lift_of_direct_close_aligned S sized _ _ _ key _ codesT _ _ attackC attackC
+    (truncated_aligned_lift U key codesT attackC n inhabited)
 
 variable (cod : ∀ seed, Codec (ZMod q) ((truncatedProtocol U seed).real (key seed)))
 
@@ -195,8 +208,8 @@ theorem truncated_milestone {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ
       (fun _ _ => 0) attack attackC attackC n n 0 stages slack fserr 0 0 0 ε₀ ε := by
   obtain ⟨bits, Adv, admitted, printed⟩ := printer
   obtain ⟨tape, prover, prints, atMost, -⟩ := fs.2.2 bits Adv admitted
-  exact ⟨truncated_argueComplete U key, accepted, ⟨bits, Adv, admitted, printed⟩, faithful, honest, table,
-    truncated_opening U key (fun (_ : Key) (_ : Empty) => False) 0 _, fs,
-    truncated_lift U key codesT attackC n ⟨tape, prover, prints, atMost⟩, below⟩
+  exact ⟨truncated_argueComplete U key, accepted, ⟨bits, Adv, admitted, printed⟩, faithful,
+    honest, table, truncated_opening U key (fun (_ : Key) (_ : Empty) => False) 0 _, fs,
+    truncated_aligned_lift U key codesT attackC n ⟨tape, prover, prints, atMost⟩, below⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

@@ -1,7 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Commit.AlignedLift
 import ProtogaLattice.Proofs.Compression.Game.FaithfulCodes
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalMilestone
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalWitness
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalConverse
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the repaired milestone of the final composition -/
@@ -22,3 +22,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.cleanCodes_eq
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_faithful_cleanCodes
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.not_milestone_of_cleanCodes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.explained_path_lift_of_direct_close_aligned
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_aligned_lift
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_break_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_final_breaker_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_final_break_of_ensure
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncated_final_breaker_of_ensure

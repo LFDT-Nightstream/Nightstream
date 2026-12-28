@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalRejecting
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinSized
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalAligned
 import ProtogaLattice.Proofs.Compression.Game.FaithfulCodes
 import ProtogaLattice.Proofs.History.Extraction.Adaptive.Fold.ClassLimits
 
@@ -167,6 +168,35 @@ def FinalWithin (seed : List UInt8) : Pos (S seed).game → Prop :=
   (S seed).PosOn (fun f => ((S seed).opening f).seen.Sized)
     fun f m => sized ((S seed).shown f m)
 
+/-- **The lift of the direct close, at the map of its two trees.** It is `aligned_path_lift`
+with the maps fixed to `DirectCloseCoin.fineEmb`, the map of the committed game of the fine
+protocol into the table game along tables. `aligned_path_lift` takes the maps as a
+parameter and holds for free at maps that keep nothing (`aligned_path_lift_cut`); here they
+are no parameter. -/
+def direct_close_aligned_lift (n m : ℕ) (lifterr : ℝ) : Prop :=
+  aligned_path_lift (finalProtocol S sized commit₁ commit₂ argue) key
+    (fun _ : Unit => answer σ) strategy (fun seed => (S seed).game)
+    (fun seed w => (S seed).fineEmb sized (commit₂ seed) (argue seed) (key seed)
+      (commit₁ seed) w)
+    (fun seed T => (R seed).NoValidRun T.close.claim.statement) codes codesT attackC attackT
+    n m lifterr
+
+/-- **The lift of the composition from the lift at the map of the trees**, for every
+relaxation: the map keeps every accepted and explained path
+(`DirectCloseCoin.fine_explained_aligned`). -/
+theorem explained_path_lift_of_direct_close_aligned {n m : ℕ} {lifterr : ℝ}
+    (lift : direct_close_aligned_lift S sized commit₁ commit₂ argue key codes codesT strategy
+      attackC attackT n m lifterr) :
+    explained_path_lift (finalProtocol S sized commit₁ commit₂ argue) key
+      (fun _ : Unit => answer σ) rel strategy (fun seed => (S seed).game)
+      (fun seed T => (R seed).NoValidRun T.close.claim.statement) codes codesT attackC attackT
+      n m lifterr :=
+  explained_path_lift_of_aligned
+    (fun seed r w y accepted explained =>
+      (S seed).fine_explained_aligned sized (commit₂ seed) (argue seed) (key seed)
+        (commit₁ seed) (rel seed) r w y accepted explained)
+    lift
+
 /-- **The milestone for the final verifier of the direct close.** One opening argument
 `argue`, with the commitments, the bound `sized`, the key, the codec and the codes of both
 games fixed, for which all of the following hold.
@@ -184,7 +214,9 @@ games fixed, for which all of the following hold.
   table game accepts with probability 1 on a claim with a valid run
   (`DirectCloseCompressedHonest`).
 * The four statements of `direct_close_final_composition` hold: the bound on the table game,
-  the opening assumption with a second commitment, the Fiat-Shamir step and the lift.
+  the opening assumption with a second commitment, the Fiat-Shamir step and the lift. The
+  lift is asked at the map of the two trees (`direct_close_aligned_lift`), which gives the
+  lift of the composition (`explained_path_lift_of_direct_close_aligned`).
 * The bound of the composition at their numbers, over `stages` stage errors `ε₀`, is below 1.
 
 A verifier that accepts nothing has the last two and not the second
@@ -213,10 +245,8 @@ def DirectCloseFinalMilestone (n m tree stages : ℕ)
     (fun _ : Unit => answer σ) rel Solves tree εopen δsetup codes δ strategy ∧
   fiat_shamir_fixed (finalProtocol S sized commit₁ commit₂ argue) key tag cod (answer σ)
     (FinalBad S) codes attack attackC n slack fserr ∧
-  explained_path_lift (finalProtocol S sized commit₁ commit₂ argue) key
-    (fun _ : Unit => answer σ) rel strategy (fun seed => (S seed).game)
-    (fun seed T => (R seed).NoValidRun T.close.claim.statement) codes codesT attackC attackT
-    n m lifterr ∧
+  direct_close_aligned_lift S sized commit₁ commit₂ argue key codes codesT strategy attackC
+    attackT n m lifterr ∧
   finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
     (List.replicate stages ε₀) n < 1
 
@@ -244,7 +274,9 @@ theorem DirectCloseFinalMilestone.sound {n m tree rounds wVars : ℕ}
         (List.replicate (rounds + wVars + 10) ε₀) n < 1 := by
   obtain ⟨-, -, -, -, -, table, opening, fs, lift, below⟩ := milestone
   exact ⟨direct_close_final_composition S sized commit₁ commit₂ argue key tag cod codes codesT
-    rel Solves strategy δ attack attackC attackT table opening fs lift fits hval hlt bound vars
+    rel Solves strategy δ attack attackC attackT table opening fs
+    (explained_path_lift_of_direct_close_aligned S sized commit₁ commit₂ argue key codes codesT
+      rel strategy attackC attackT lift) fits hval hlt bound vars
     Adv admitted, below⟩
 
 /-- **A profile `attack` with no control does not meet the milestone**, at any numbers: it

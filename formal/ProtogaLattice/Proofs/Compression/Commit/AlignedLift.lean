@@ -41,7 +41,7 @@ open Finset ProtogaLattice.RoK ProtogaLattice.Protocols.IVC
   ProtogaLattice.Exec.IVC.AdaptiveFoldGame ProtogaLattice.Compression.Game
   ProtogaLattice.Compression.Game.Interaction
 
-variable {Key T F α Sol : Type} {V A : List UInt8 → Type} {Ω : Type} [Fintype Ω]
+variable {Key T F α α' Sol : Type} {V A : List UInt8 → Type} {Ω : Type} [Fintype Ω]
 
 /-- **The probability that the strategy returns tables whose map sends an accepted path to
 an accepting path of the table game with a result in `BadA`**, over the seed, the tape, the
@@ -74,7 +74,7 @@ def aligned_path_lift (S : ∀ seed, Committed Key (V seed) (A seed)) (key : Lis
     (e : ∀ seed, (S seed).protocol.Tables → Emb ((S seed).real (key seed)) (G seed))
     (BadA : ∀ seed, A seed → Prop)
     (codes : ∀ seed, Restorer.Codes T F ((S seed).real (key seed)) α)
-    (codesT : ∀ seed, Restorer.Codes T F (G seed) α) (attackC attackT : MachineProfile)
+    (codesT : ∀ seed, Restorer.Codes T F (G seed) α') (attackC attackT : MachineProfile)
     (n m : ℕ) (lifterr : ℝ) : Prop :=
   0 ≤ lifterr ∧
   (∃ (tape : ℕ) (prover : CommittedProvers T F S key α tape),
@@ -83,7 +83,7 @@ def aligned_path_lift (S : ∀ seed, Committed Key (V seed) (A seed)) (key : Lis
   ∀ (tape : ℕ) (prover : CommittedProvers T F S key α tape),
     Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes prover →
     (∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n) →
-    ∃ (tape' : ℕ) (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α),
+    ∃ (tape' : ℕ) (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α'),
       Restorer.Prints (g := G) attackT tape' codesT lifted ∧
       (∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) ∧
       alignedShare S key ans E G e BadA prover ≤ tableShare G ans BadA lifted + lifterr
@@ -94,7 +94,7 @@ variable {S : ∀ seed, Committed Key (V seed) (A seed)} {key : List UInt8 → K
   {e : ∀ seed, (S seed).protocol.Tables → Emb ((S seed).real (key seed)) (G seed)}
   {BadA : ∀ seed, A seed → Prop}
   {codes : ∀ seed, Restorer.Codes T F ((S seed).real (key seed)) α}
-  {codesT : ∀ seed, Restorer.Codes T F (G seed) α} {attackC attackT : MachineProfile}
+  {codesT : ∀ seed, Restorer.Codes T F (G seed) α'} {attackC attackT : MachineProfile}
   {n m : ℕ}
 
 /-- **The lift from its open part and the fact of the trees.** `structural` is the fact:
@@ -122,7 +122,7 @@ theorem aligned_path_lift_one {tape tape' : ℕ} (prover : CommittedProvers T F 
     (printsC : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
       prover)
     (atMostC : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
-    (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α)
+    (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α')
     (prints : Restorer.Prints (g := G) attackT tape' codesT lifted)
     (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) :
     aligned_path_lift S key ans E G e BadA codes codesT attackC attackT n m 1 :=
@@ -137,7 +137,7 @@ theorem aligned_path_lift_cut {tape tape' : ℕ} (prover : CommittedProvers T F 
     (printsC : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
       prover)
     (atMostC : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
-    (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α)
+    (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α')
     (prints : Restorer.Prints (g := G) attackT tape' codesT lifted)
     (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) :
     aligned_path_lift S key ans E G (fun _ _ => Emb.cut _ _) BadA codes codesT attackC attackT
@@ -173,7 +173,7 @@ theorem aligned_path_lift_false_of_family {lifterr : ℝ} {tape : ℕ}
     (prints : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
       prover)
     (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
-    (beats : ∀ (tape' : ℕ) (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α),
+    (beats : ∀ (tape' : ℕ) (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α'),
       Restorer.Prints (g := G) attackT tape' codesT lifted →
       (∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) →
       ¬ alignedShare S key ans E G e BadA prover ≤ tableShare G ans BadA lifted + lifterr) :

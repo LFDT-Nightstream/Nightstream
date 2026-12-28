@@ -3276,6 +3276,17 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Paths.lean](tests/Whiteout/Paths.lean): Reaching and clearing the joint application checks
 * [Privacy.lean](tests/Whiteout/Privacy.lean): Statistical distance and finite simulation games
 * [PrivacyMargin.lean](tests/Whiteout/PrivacyMargin.lean): Error budget for the simulated view
+* [PrivateAttempts.lean](tests/Whiteout/PrivateAttempts.lean): Bounded rejection with a hidden state shared across Sigma attempts
+* [PrivateAux.lean](tests/Whiteout/PrivateAux.lean): Encoding the first message and the auxiliary witness
+* [PrivateBoundary.lean](tests/Whiteout/PrivateBoundary.lean): Completeness and conditional privacy for the same registered verifier
+* [PrivateCompletion.lean](tests/Whiteout/PrivateCompletion.lean): A common completion procedure on correlated simulation inputs
+* [PrivateFrame.lean](tests/Whiteout/PrivateFrame.lean): Reconstructing the complete packet from the public view
+* [PrivateInput.lean](tests/Whiteout/PrivateInput.lean): Compression witnesses and tables supplied to the joint opening
+* [PrivateLaw.lean](tests/Whiteout/PrivateLaw.lean): Joint mass deficits and adaptive masking of the three opening layers
+* [PrivateLedger.lean](tests/Whiteout/PrivateLedger.lean): Privacy of retries, failure and the successful ledger packet
+* [PrivateRing.lean](tests/Whiteout/PrivateRing.lean): Uniformity of the native quadratic coefficient under a fresh packed mask
+* [PrivateSigma.lean](tests/Whiteout/PrivateSigma.lean): Reconstructing the first message and completion products from an accepted response
+* [PrivateTrial.lean](tests/Whiteout/PrivateTrial.lean): Replacing the joint image distribution and the accepted response law
 * [Prover.lean](tests/Whiteout/Prover.lean): Correctness and distribution of honest issuance
 * [ProverLayout.lean](tests/Whiteout/ProverLayout.lean): Layout of the honest registered prover
 * [Public.lean](tests/Whiteout/Public.lean): Public columns and terminal sums for the three runs

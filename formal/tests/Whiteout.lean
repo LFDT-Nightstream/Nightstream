@@ -1,14 +1,12 @@
 import tests.Meta.AxiomAudit
-import tests.Whiteout.BoundResult
 import tests.Whiteout.BridgeAgreement
 import tests.Whiteout.Challenge
 import tests.Whiteout.DrawBudget
 import tests.Whiteout.ForkRegistered
-import tests.Whiteout.JointPrivacy
 import tests.Whiteout.Labels
-import tests.Whiteout.NativeCompleteness
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
+import tests.Whiteout.PrivateBoundary
 
 /-! # Whiteout experimental theorem audits -/
 
@@ -855,11 +853,104 @@ import tests.Whiteout.PrivacyMargin
 #audit_axioms Whiteout.Privacy.simulated_proofs
 #audit_axioms Whiteout.Privacy.simulated_view
 #audit_axioms Whiteout.Privacy.wrapper_run
+#audit_axioms Whiteout.PrivateAttempts.capped private_in tests.Whiteout.PrivateAttempts
+#audit_axioms Whiteout.PrivateAttempts.change_tail private_in tests.Whiteout.PrivateAttempts
+#audit_axioms Whiteout.PrivateAttempts.difference private_in tests.Whiteout.PrivateAttempts
+#audit_axioms Whiteout.PrivateAttempts.mixture private_in tests.Whiteout.PrivateAttempts
+#audit_axioms Whiteout.PrivateAttempts.scale private_in tests.Whiteout.PrivateAttempts
+#audit_axioms Whiteout.PrivateAttempts.shared private_in tests.Whiteout.PrivateAttempts
+#audit_axioms Whiteout.PrivateAux.assemble_binary private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.binary_sum private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.chains_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.encode_binary private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.firstBits_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.first_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.flatten_binary private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.fmBits_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.gadget_encode private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.image_roundtrip private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.padBits_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.planes_flatten private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.resBits_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.ring_roundtrip private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.theta_assemble private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateAux.writeExt_at private_in tests.Whiteout.PrivateAux
+#audit_axioms Whiteout.PrivateBoundary.checked_response private_in tests.Whiteout.PrivateBoundary
+#audit_axioms Whiteout.PrivateBoundary.complete_packet private_in tests.Whiteout.PrivateBoundary
+#audit_axioms Whiteout.PrivateBoundary.conditioned private_in tests.Whiteout.PrivateBoundary
+#audit_axioms Whiteout.PrivateBoundary.release_law private_in tests.Whiteout.PrivateBoundary
+#audit_axioms Whiteout.PrivateBoundary.returns private_in tests.Whiteout.PrivateBoundary
+#audit_axioms Whiteout.PrivateBoundary.verified_privacy private_in tests.Whiteout.PrivateBoundary
+#audit_axioms Whiteout.PrivateCompletion.completion private_in tests.Whiteout.PrivateCompletion
+#audit_axioms Whiteout.PrivateCompletion.covers private_in tests.Whiteout.PrivateCompletion
+#audit_axioms Whiteout.PrivateCompletion.replay_tables private_in tests.Whiteout.PrivateCompletion
+#audit_axioms Whiteout.PrivateCompletion.stable private_in tests.Whiteout.PrivateCompletion
+#audit_axioms Whiteout.PrivateFrame.bytesBlob_val private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.combine_val private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.main_val private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.outer_val private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.pad_val private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.reconstruct private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.recoverAux_val private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateFrame.toList_bytes private_in tests.Whiteout.PrivateFrame
+#audit_axioms Whiteout.PrivateInput.authenticated private_in tests.Whiteout.PrivateInput
+#audit_axioms Whiteout.PrivateInput.honest_tables private_in tests.Whiteout.PrivateInput
+#audit_axioms Whiteout.PrivateInput.sealed private_in tests.Whiteout.PrivateInput
 #audit_axioms Whiteout.PrivateLanes.ccs
 #audit_axioms Whiteout.PrivateLanes.data
 #audit_axioms Whiteout.PrivateLanes.known_zero private_in tests.Whiteout.RegisteredColumns
 #audit_axioms Whiteout.PrivateLanes.lane
 #audit_axioms Whiteout.PrivateLanes.noShift
+#audit_axioms Whiteout.PrivateLaw.below private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.bijective private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.expand private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.hide_images private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.joint private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.late_iff private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.late_uniform private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.minimal private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.process private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLaw.switch private_in tests.Whiteout.PrivateLaw
+#audit_axioms Whiteout.PrivateLedger.accepted private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.image_cost private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.inner_cost private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.observed_three private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.packet_law private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.persistent private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.shared_history private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.two_sources private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateLedger.wrapper_mean private_in tests.Whiteout.PrivateLedger
+#audit_axioms Whiteout.PrivateRing.affine_uniform private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.coeff_zeroRing private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.compiled_split private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.ct_zeroRing private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.e2_close private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.e2_uniform private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.remainder_ct private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.remainder_fixed private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateRing.zeroRing_high private_in tests.Whiteout.PrivateRing
+#audit_axioms Whiteout.PrivateSigma.columns_eq private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.count private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.degree_bound private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.high_eq_div private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.indexed private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.indices private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.lift_identity private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.padded_products private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.pair_values private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.rebuild_commit private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.rebuild_state private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.reduction private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.residual_zero private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.response_iff private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.response_pairs private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateSigma.response_term private_in tests.Whiteout.PrivateSigma
+#audit_axioms Whiteout.PrivateTrial.hybrid_mean private_in tests.Whiteout.PrivateTrial
+#audit_axioms Whiteout.PrivateTrial.mean_three private_in tests.Whiteout.PrivateTrial
+#audit_axioms Whiteout.PrivateTrial.native_fresh private_in tests.Whiteout.PrivateTrial
+#audit_axioms Whiteout.PrivateTrial.replace_laws private_in tests.Whiteout.PrivateTrial
+#audit_axioms Whiteout.PrivateTrial.trial private_in tests.Whiteout.PrivateTrial
+#audit_axioms Whiteout.PrivateTrial.uniform_cost private_in tests.Whiteout.PrivateTrial
 #audit_axioms Whiteout.Residual.Affine.eval_addScaled
 #audit_axioms Whiteout.Residual.Affine.eval_scale
 #audit_axioms Whiteout.Residual.Affine.form_apply

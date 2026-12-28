@@ -13,15 +13,18 @@ degree 3 and vanish together exactly when `y = D^3` and the first row vanishes.
 * `FqCCS.cubedComb`, `FqCCS.eval_cubedComb`, `FqCCS.cubedLongest`, `FqCCS.cubedComb_degree`:
   **a CCS's combination with cubes**, its value where the cube variable holds the cube, and its
   degree.
-* `CubePlan`, `CubePlan.cubed`, `CubePlan.weights`: **the batch with cube members**: one more
-  lane and one more member a cube, whose row is `y − D^3`.
-* `CubePlan.columns_old`, `CubePlan.columns_cube`: the columns of the batch with cubes.
-* `CubePlan.cleared_of_cubed`: **soundness**: a table that clears the batch with cubes clears
+* `Extension`, `Extension.extended`, `Extension.weights`: **a batch with more members**, each on
+  its own lane, and other rows for the batch's members that agree with the batch's rows where
+  the new members' rows vanish.
+* `Extension.columns_old`, `Extension.columns_new`: the columns of the extended batch.
+* `Extension.cleared_of_extended`: **soundness**: a table that clears the extended batch clears
   the batch.
-* `CubePlan.cubed_of_cleared`: **completeness**: a table that clears the batch and holds the
-  cubes clears the batch with cubes.
-* `CubePlan.cubes_of_cubed`: a table that clears the batch with cubes holds the cubes.
-* `CubePlan.degree`: the batch with cubes has degree `d + 1` for rows of degree `d ≥ 3`.
+* `Extension.extended_of_cleared`: **completeness**: a table that clears the batch and the new
+  members clears the extended batch.
+* `Extension.degree`: the extended batch has degree `d + 1` for rows of degree `d`.
+* `cubeRow`, `eval_cubeRow`, `cubeRow_degree`: the row `y − D^3` of a cube member.
+* `SharedLane.cubedPoly`, `SharedLane.eval_cubedPoly`, `SharedLane.cubedPoly_degree`: a shared
+  lane's row with cubes, in an extended batch's variables.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh
@@ -145,218 +148,226 @@ open Finset MvPolynomial ProtogaLattice.Exec ProtogaLattice.Compression.Lib
 
 variable {E : Type} [Field E] {k eqs : ℕ}
 
-/-- **A plan of cubes for a batch**: the columns whose cubes the table holds, the value of a
-cube's lane that holds it, and for each member a row over the batch's columns and the cubes
-that agrees with the member's row where every cube column holds the cube of its source. -/
-structure CubePlan (B : DirectBatch E k eqs) where
-  cubes : ℕ
-  source : Fin cubes → Fin B.members × Fin eqs
-  slot : Fin eqs
-  ccs : Fin B.members → MvPolynomial (Fin (B.members + cubes) × Option (Fin eqs)) E
-  agree : ∀ (j : Fin B.members) (v : Fin (B.members + cubes) × Option (Fin eqs) → E),
-    (∀ t, v (Fin.natAdd B.members t, some slot) =
-      v (Fin.castAdd cubes (source t).1, some (source t).2) ^ 3) →
-    eval v (ccs j) = eval (fun p => v (Fin.castAdd cubes p.1, p.2)) (B.ccs j)
+/-- **An extension of a batch by `extra` members**, each on a lane of its own: the new members'
+known parts and their two rows, and for each member of the batch a row over the columns of
+both that agrees with the member's row wherever the new members' rows vanish. -/
+structure Extension (B : DirectBatch E k eqs) (extra : ℕ) where
+  known : Fin extra → Option (Fin eqs) → ℕ → E
+  lane : Fin extra → MvPolynomial (Fin (B.members + extra) × Option (Fin eqs)) E
+  rows : Fin extra → MvPolynomial (Fin (B.members + extra) × Option (Fin eqs)) E
+  ccs : Fin B.members → MvPolynomial (Fin (B.members + extra) × Option (Fin eqs)) E
+  agree : ∀ (j : Fin B.members) (v : Fin (B.members + extra) × Option (Fin eqs) → E),
+    (∀ t, eval v (lane t) = 0 ∧ eval v (rows t) = 0) →
+    eval v (ccs j) = eval (fun p => v (Fin.castAdd extra p.1, p.2)) (B.ccs j)
 
-namespace CubePlan
+namespace Extension
 
-variable {B : DirectBatch E k eqs} (P : CubePlan B)
+variable {B : DirectBatch E k eqs} {extra : ℕ} (P : Extension B extra)
 
-/-- A column of the batch among the columns of the batch with cubes. -/
-def old (p : Fin B.members × Option (Fin eqs)) : Fin (B.members + P.cubes) × Option (Fin eqs) :=
-  (Fin.castAdd P.cubes p.1, p.2)
+/-- A column of the batch among the columns of the extended batch. -/
+def old (_ : Extension B extra) (p : Fin B.members × Option (Fin eqs)) :
+    Fin (B.members + extra) × Option (Fin eqs) :=
+  (Fin.castAdd extra p.1, p.2)
 
-/-- The column of cube `t`. -/
-def cube (t : Fin P.cubes) : Fin (B.members + P.cubes) × Option (Fin eqs) :=
-  (Fin.natAdd B.members t, some P.slot)
-
-/-- **The batch with cubes**, of degree `d`: the batch's members with the plan's rows, and one
-member a cube on its own lane, whose row is the cube column less the cube of its source. -/
-noncomputable def cubed (d : ℕ) : DirectBatch E (k + P.cubes) eqs where
+/-- **The extended batch**, of degree `d`: the batch's members with the extension's rows, and
+the new members, member `t` on lane `k + t`. -/
+noncomputable def extended (d : ℕ) : DirectBatch E (k + extra) eqs where
   n := B.n
   d := d
-  members := B.members + P.cubes
-  run := Fin.append (fun j => Fin.castAdd P.cubes (B.run j)) (Fin.natAdd k)
-  known p i := Fin.addCases (motive := fun _ => E) (fun j => B.known (j, p.2) i) (fun _ => 0) p.1
-  lane := Fin.append (fun j => rename P.old (B.lane j)) fun _ => 0
-  ccs := Fin.append P.ccs fun t => X (P.cube t) - X (P.old ((P.source t).1, some (P.source t).2)) ^ 3
+  members := B.members + extra
+  run := Fin.append (fun j => Fin.castAdd extra (B.run j)) (Fin.natAdd k)
+  known p i := Fin.addCases (motive := fun _ => E) (fun j => B.known (j, p.2) i)
+    (fun t => P.known t p.2 i) p.1
+  lane := Fin.append (fun j => rename P.old (B.lane j)) P.lane
+  ccs := Fin.append P.ccs P.rows
 
-/-- **The weights of the batch with cubes**: the batch's weights on its lanes, and `Y t` at
-the cube's value of cube `t`'s lane. -/
-def weights (A : Fin k → Fin eqs → ℕ → ℕ → E) (Y : Fin P.cubes → ℕ → ℕ → E) :
-    Fin (k + P.cubes) → Fin eqs → ℕ → ℕ → E :=
-  Fin.append A fun t e i x => if e = P.slot then Y t i x else 0
+/-- **The weights of the extended batch**: the batch's weights on its lanes and `Y` on the new
+lanes. -/
+def weights (_ : Extension B extra) (A : Fin k → Fin eqs → ℕ → ℕ → E)
+    (Y : Fin extra → Fin eqs → ℕ → ℕ → E) : Fin (k + extra) → Fin eqs → ℕ → ℕ → E :=
+  Fin.append A Y
 
 variable (d : ℕ) (w : ℕ) (W : ℕ → E) (A : Fin k → Fin eqs → ℕ → ℕ → E)
-  (Y : Fin P.cubes → ℕ → ℕ → E)
+  (Y : Fin extra → Fin eqs → ℕ → ℕ → E)
 
-/-- **A column of the batch is the same column of the batch with cubes.** -/
+/-- **A column of the batch is the same column of the extended batch.** -/
 theorem columns_old (p : Fin B.members × Option (Fin eqs)) (i : ℕ) :
-    (P.cubed d).columns w W (P.weights A Y) (P.old p) i = B.columns w W A p i := by
+    (P.extended d).columns w W (P.weights A Y) (P.old p) i = B.columns w W A p i := by
   obtain ⟨j, o⟩ := p
   unfold DirectBatch.columns
-  have known : (P.cubed d).known (P.old (j, o)) i = B.known (j, o) i := by
-    simp only [cubed, old, Fin.addCases_left]
-  have run : (P.cubed d).run (Fin.castAdd P.cubes j) = Fin.castAdd P.cubes (B.run j) := by
-    simp only [cubed, Fin.append_left]
+  have known : (P.extended d).known (P.old (j, o)) i = B.known (j, o) i := by
+    simp only [extended, old, Fin.addCases_left]
+  have run : (P.extended d).run (Fin.castAdd extra j) = Fin.castAdd extra (B.run j) := by
+    simp only [extended, Fin.append_left]
   rw [known]
   cases o with
   | none => rfl
   | some e =>
-    change _ + cubeSum w (fun x => W x * P.weights A Y ((P.cubed d).run (Fin.castAdd P.cubes j))
+    change _ + cubeSum w (fun x => W x * P.weights A Y ((P.extended d).run (Fin.castAdd extra j))
       e i x) = _
     rw [run]
     unfold weights
     simp only [Fin.append_left]
 
-/-- **A cube's column is the table against the cube's weights.** -/
-theorem columns_cube (t : Fin P.cubes) (i : ℕ) :
-    (P.cubed d).columns w W (P.weights A Y) (P.cube t) i = cubeSum w fun x => W x * Y t i x := by
+/-- **A column of a new member**: its known part, and for a named value the table against the
+new lane's weights. -/
+theorem columns_new (t : Fin extra) (o : Option (Fin eqs)) (i : ℕ) :
+    (P.extended d).columns w W (P.weights A Y) (Fin.natAdd B.members t, o) i =
+      P.known t o i + match o with
+        | none => 0
+        | some e => cubeSum w fun x => W x * Y t e i x := by
   unfold DirectBatch.columns
-  have known : (P.cubed d).known (P.cube t) i = 0 := by
-    simp only [cubed, cube, Fin.addCases_right]
-  have run : (P.cubed d).run (Fin.natAdd B.members t) = Fin.natAdd k t := by
-    simp only [cubed, Fin.append_right]
-  rw [known, zero_add]
-  change cubeSum w (fun x => W x * P.weights A Y ((P.cubed d).run (Fin.natAdd B.members t))
-    P.slot i x) = _
-  rw [run]
-  unfold weights
-  simp only [Fin.append_right, ite_true]
+  have known : (P.extended d).known (Fin.natAdd B.members t, o) i = P.known t o i := by
+    simp only [extended, Fin.addCases_right]
+  have run : (P.extended d).run (Fin.natAdd B.members t) = Fin.natAdd k t := by
+    simp only [extended, Fin.append_right]
+  rw [known]
+  cases o with
+  | none => rfl
+  | some e =>
+    change _ + cubeSum w (fun x => W x * P.weights A Y ((P.extended d).run (Fin.natAdd B.members t))
+      e i x) = _
+    rw [run]
+    unfold weights
+    simp only [Fin.append_right]
 
 theorem lane_old (j : Fin B.members) :
-    (P.cubed d).lane (Fin.castAdd P.cubes j) = rename P.old (B.lane j) :=
-  Fin.append_left (fun j => rename P.old (B.lane j)) (fun _ => 0) j
+    (P.extended d).lane (Fin.castAdd extra j) = rename P.old (B.lane j) :=
+  Fin.append_left (fun j => rename P.old (B.lane j)) P.lane j
 
-theorem lane_cube (t : Fin P.cubes) : (P.cubed d).lane (Fin.natAdd B.members t) = 0 :=
-  Fin.append_right (fun j => rename P.old (B.lane j)) (fun _ => 0) t
+theorem lane_new (t : Fin extra) : (P.extended d).lane (Fin.natAdd B.members t) = P.lane t :=
+  Fin.append_right (fun j => rename P.old (B.lane j)) P.lane t
 
-theorem ccs_old (j : Fin B.members) : (P.cubed d).ccs (Fin.castAdd P.cubes j) = P.ccs j :=
-  Fin.append_left P.ccs
-    (fun t => X (P.cube t) - X (P.old ((P.source t).1, some (P.source t).2)) ^ 3) j
+theorem ccs_old (j : Fin B.members) : (P.extended d).ccs (Fin.castAdd extra j) = P.ccs j :=
+  Fin.append_left P.ccs P.rows j
 
-theorem ccs_cube (t : Fin P.cubes) :
-    (P.cubed d).ccs (Fin.natAdd B.members t) =
-      X (P.cube t) - X (P.old ((P.source t).1, some (P.source t).2)) ^ 3 :=
-  Fin.append_right P.ccs
-    (fun t => X (P.cube t) - X (P.old ((P.source t).1, some (P.source t).2)) ^ 3) t
+theorem ccs_new (t : Fin extra) : (P.extended d).ccs (Fin.natAdd B.members t) = P.rows t :=
+  Fin.append_right P.ccs P.rows t
 
 theorem residual_lane_old (j : Fin B.members) (i : ℕ) :
-    (P.cubed d).residual ((P.cubed d).lane (Fin.castAdd P.cubes j))
-        ((P.cubed d).columns w W (P.weights A Y)) i =
+    (P.extended d).residual ((P.extended d).lane (Fin.castAdd extra j))
+        ((P.extended d).columns w W (P.weights A Y)) i =
       B.residual (B.lane j) (B.columns w W A) i := by
-  have lane := P.lane_old d j
-  refine (congrArg (eval fun s : Fin (B.members + P.cubes) × Option (Fin eqs) =>
-    (P.cubed d).columns w W (P.weights A Y) s i) lane).trans ((eval_rename _ _ _).trans ?_)
+  refine (congrArg (eval fun s : Fin (B.members + extra) × Option (Fin eqs) =>
+    (P.extended d).columns w W (P.weights A Y) s i) (P.lane_old d j)).trans
+      ((eval_rename _ _ _).trans ?_)
   exact congrArg (fun v => eval v (B.lane j)) (funext fun p => P.columns_old d w W A Y p i)
 
-theorem residual_lane_cube (t : Fin P.cubes) (i : ℕ) :
-    (P.cubed d).residual ((P.cubed d).lane (Fin.natAdd B.members t))
-        ((P.cubed d).columns w W (P.weights A Y)) i = 0 := by
-  have lane := P.lane_cube d t
-  exact (congrArg (eval fun s : Fin (B.members + P.cubes) × Option (Fin eqs) =>
-    (P.cubed d).columns w W (P.weights A Y) s i) lane).trans (map_zero _)
-
-/-- **A cube member's residual**: the cube column less the cube of its source. -/
-theorem residual_ccs_cube (t : Fin P.cubes) (i : ℕ) :
-    (P.cubed d).residual ((P.cubed d).ccs (Fin.natAdd B.members t))
-        ((P.cubed d).columns w W (P.weights A Y)) i =
-      (cubeSum w fun x => W x * Y t i x) -
-        B.columns w W A ((P.source t).1, some (P.source t).2) i ^ 3 := by
-  have ccs := P.ccs_cube d t
-  refine (congrArg (eval fun s : Fin (B.members + P.cubes) × Option (Fin eqs) =>
-    (P.cubed d).columns w W (P.weights A Y) s i) ccs).trans ((map_sub _ _ _).trans ?_)
-  exact congrArg₂ (· - ·) ((eval_X _).trans (P.columns_cube d w W A Y t i))
-    ((map_pow _ _ _).trans (congrArg (· ^ 3) ((eval_X _).trans (P.columns_old d w W A Y _ i))))
-
-/-- **Where the cubes hold, a member's residual with cubes is the member's residual.** -/
+/-- **Where the new members' rows vanish, a member's residual in the extended batch is the
+member's residual.** -/
 theorem residual_ccs_old (j : Fin B.members) (i : ℕ)
-    (cubes : ∀ t, (cubeSum w fun x => W x * Y t i x) =
-      B.columns w W A ((P.source t).1, some (P.source t).2) i ^ 3) :
-    (P.cubed d).residual ((P.cubed d).ccs (Fin.castAdd P.cubes j))
-        ((P.cubed d).columns w W (P.weights A Y)) i =
+    (held : ∀ t, (P.extended d).residual ((P.extended d).lane (Fin.natAdd B.members t))
+          ((P.extended d).columns w W (P.weights A Y)) i = 0 ∧
+        (P.extended d).residual ((P.extended d).ccs (Fin.natAdd B.members t))
+          ((P.extended d).columns w W (P.weights A Y)) i = 0) :
+    (P.extended d).residual ((P.extended d).ccs (Fin.castAdd extra j))
+        ((P.extended d).columns w W (P.weights A Y)) i =
       B.residual (B.ccs j) (B.columns w W A) i := by
-  have ccs := P.ccs_old d j
-  refine (congrArg (eval fun s : Fin (B.members + P.cubes) × Option (Fin eqs) =>
-    (P.cubed d).columns w W (P.weights A Y) s i) ccs).trans ((P.agree j _ fun t => ?_).trans ?_)
-  · have cubeCol := P.columns_cube d w W A Y t i
-    have srcCol := P.columns_old d w W A Y ((P.source t).1, some (P.source t).2) i
-    unfold cube at cubeCol
-    unfold old at srcCol
-    rw [cubeCol, srcCol]
-    exact cubes t
+  refine (congrArg (eval fun s : Fin (B.members + extra) × Option (Fin eqs) =>
+    (P.extended d).columns w W (P.weights A Y) s i) (P.ccs_old d j)).trans
+      ((P.agree j _ fun t => ⟨?_, ?_⟩).trans ?_)
+  · exact (congrArg (eval fun s : Fin (B.members + extra) × Option (Fin eqs) =>
+      (P.extended d).columns w W (P.weights A Y) s i) (P.lane_new d t)).symm.trans (held t).1
+  · exact (congrArg (eval fun s : Fin (B.members + extra) × Option (Fin eqs) =>
+      (P.extended d).columns w W (P.weights A Y) s i) (P.ccs_new d t)).symm.trans (held t).2
   · exact congrArg (fun v => eval v (B.ccs j)) (funext fun p => P.columns_old d w W A Y p i)
 
-/-- **A table that clears the batch with cubes holds the cubes** on every row. -/
-theorem cubes_of_cubed
-    (cleared : ∀ j, ∀ i < 2 ^ (P.cubed d).n, (P.cubed d).residual ((P.cubed d).ccs j)
-      ((P.cubed d).columns w W (P.weights A Y)) i = 0) (t : Fin P.cubes) (i : ℕ)
-    (row : i < 2 ^ B.n) :
-    (cubeSum w fun x => W x * Y t i x) =
-      B.columns w W A ((P.source t).1, some (P.source t).2) i ^ 3 :=
-  sub_eq_zero.mp ((P.residual_ccs_cube d w W A Y t i).symm.trans
-    (cleared (Fin.natAdd B.members t) i row))
-
-/-- **Soundness of the cubes.** A table that clears the batch with cubes clears the batch:
+/-- **Soundness of the extension.** A table that clears the extended batch clears the batch:
 every lane and row residual of every member vanishes on the batch's rows. -/
-theorem cleared_of_cubed
-    (cleared : ∀ j, (∀ i < 2 ^ (P.cubed d).n, (P.cubed d).residual ((P.cubed d).lane j)
-        ((P.cubed d).columns w W (P.weights A Y)) i = 0) ∧
-      ∀ i < 2 ^ (P.cubed d).n, (P.cubed d).residual ((P.cubed d).ccs j)
-        ((P.cubed d).columns w W (P.weights A Y)) i = 0) (j : Fin B.members) :
+theorem cleared_of_extended
+    (cleared : ∀ j, (∀ i < 2 ^ (P.extended d).n, (P.extended d).residual ((P.extended d).lane j)
+        ((P.extended d).columns w W (P.weights A Y)) i = 0) ∧
+      ∀ i < 2 ^ (P.extended d).n, (P.extended d).residual ((P.extended d).ccs j)
+        ((P.extended d).columns w W (P.weights A Y)) i = 0) (j : Fin B.members) :
     (∀ i < 2 ^ B.n, B.residual (B.lane j) (B.columns w W A) i = 0) ∧
       ∀ i < 2 ^ B.n, B.residual (B.ccs j) (B.columns w W A) i = 0 := by
   refine ⟨fun i row => ?_, fun i row => ?_⟩
   · rw [← P.residual_lane_old d w W A Y j i]
-    exact (cleared (Fin.castAdd P.cubes j)).1 i row
+    exact (cleared (Fin.castAdd extra j)).1 i row
   · rw [← P.residual_ccs_old d w W A Y j i fun t =>
-      P.cubes_of_cubed d w W A Y (fun j => (cleared j).2) t i row]
-    exact (cleared (Fin.castAdd P.cubes j)).2 i row
+      ⟨(cleared (Fin.natAdd B.members t)).1 i row, (cleared (Fin.natAdd B.members t)).2 i row⟩]
+    exact (cleared (Fin.castAdd extra j)).2 i row
 
-/-- **Completeness of the cubes.** A table that clears the batch and holds the cube of each
-source on every row clears the batch with cubes. -/
-theorem cubed_of_cleared
+/-- **Completeness of the extension.** A table that clears the batch and the new members
+clears the extended batch. -/
+theorem extended_of_cleared
     (cleared : ∀ j, (∀ i < 2 ^ B.n, B.residual (B.lane j) (B.columns w W A) i = 0) ∧
       ∀ i < 2 ^ B.n, B.residual (B.ccs j) (B.columns w W A) i = 0)
-    (cubes : ∀ t, ∀ i < 2 ^ B.n, (cubeSum w fun x => W x * Y t i x) =
-      B.columns w W A ((P.source t).1, some (P.source t).2) i ^ 3)
-    (j : Fin (P.cubed d).members) :
-    (∀ i < 2 ^ (P.cubed d).n, (P.cubed d).residual ((P.cubed d).lane j)
-        ((P.cubed d).columns w W (P.weights A Y)) i = 0) ∧
-      ∀ i < 2 ^ (P.cubed d).n, (P.cubed d).residual ((P.cubed d).ccs j)
-        ((P.cubed d).columns w W (P.weights A Y)) i = 0 := by
+    (held : ∀ t, ∀ i < 2 ^ B.n,
+      (P.extended d).residual ((P.extended d).lane (Fin.natAdd B.members t))
+          ((P.extended d).columns w W (P.weights A Y)) i = 0 ∧
+        (P.extended d).residual ((P.extended d).ccs (Fin.natAdd B.members t))
+          ((P.extended d).columns w W (P.weights A Y)) i = 0)
+    (j : Fin (P.extended d).members) :
+    (∀ i < 2 ^ (P.extended d).n, (P.extended d).residual ((P.extended d).lane j)
+        ((P.extended d).columns w W (P.weights A Y)) i = 0) ∧
+      ∀ i < 2 ^ (P.extended d).n, (P.extended d).residual ((P.extended d).ccs j)
+        ((P.extended d).columns w W (P.weights A Y)) i = 0 := by
   induction j using Fin.addCases with
   | left j =>
     refine ⟨fun i row => ?_, fun i row => ?_⟩
     · rw [P.residual_lane_old]
       exact (cleared j).1 i row
-    · rw [P.residual_ccs_old d w W A Y j i fun t => cubes t i row]
+    · rw [P.residual_ccs_old d w W A Y j i fun t => held t i row]
       exact (cleared j).2 i row
-  | right t =>
-    refine ⟨fun i _ => P.residual_lane_cube d w W A Y t i, fun i row => ?_⟩
-    rw [P.residual_ccs_cube, cubes t i row, sub_self]
+  | right t => exact ⟨fun i row => (held t i row).1, fun i row => (held t i row).2⟩
 
-/-- **The batch with cubes has degree `d + 1`** when the batch's lane rows and the plan's rows
-have degree at most `d` and `d` is at least 3. -/
-theorem degree [Fintype E] [DecidableEq E] {d : ℕ} (three : 3 ≤ d)
-    (lanes : ∀ j, (B.lane j).totalDegree ≤ d) (rows : ∀ j, (P.ccs j).totalDegree ≤ d) :
-    (P.cubed (d + 1)).Degree := by
+/-- **The extended batch has degree `d + 1`** when the batch's lane rows and the extension's
+rows have degree at most `d`. -/
+theorem degree [Fintype E] [DecidableEq E] {d : ℕ}
+    (lanes : ∀ j, (B.lane j).totalDegree ≤ d) (ccs : ∀ j, (P.ccs j).totalDegree ≤ d)
+    (newLanes : ∀ t, (P.lane t).totalDegree ≤ d) (newRows : ∀ t, (P.rows t).totalDegree ≤ d) :
+    (P.extended (d + 1)).Degree := by
   refine SharedLane.degree_of_members _ rfl fun j => ?_
   induction j using Fin.addCases with
   | left j =>
     exact ⟨P.lane_old (d + 1) j ▸ (totalDegree_rename_le _ _).trans (lanes j),
-      P.ccs_old (d + 1) j ▸ rows j⟩
-  | right t =>
-    have cubeRow : (X (P.cube t) - X (P.old ((P.source t).1, some (P.source t).2)) ^ 3 :
-        MvPolynomial (Fin (B.members + P.cubes) × Option (Fin eqs)) E).totalDegree ≤ d := by
-      refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
-      · rw [totalDegree_X]
-        omega
-      · refine (totalDegree_pow _ _).trans ?_
-        rw [totalDegree_X]
-        omega
-    exact ⟨P.lane_cube (d + 1) t ▸ by simp, P.ccs_cube (d + 1) t ▸ cubeRow⟩
+      P.ccs_old (d + 1) j ▸ ccs j⟩
+  | right t => exact ⟨P.lane_new (d + 1) t ▸ newLanes t, P.ccs_new (d + 1) t ▸ newRows t⟩
 
-end CubePlan
+end Extension
+
+/-- **The row of a cube member**: the column `y` less the cube of the column `x`. -/
+noncomputable def cubeRow {σ : Type} (y x : σ) : MvPolynomial σ E :=
+  X y - X x ^ 3
+
+theorem eval_cubeRow {σ : Type} (y x : σ) (v : σ → E) :
+    eval v (cubeRow y x) = v y - v x ^ 3 := by
+  unfold cubeRow
+  rw [map_sub, map_pow, eval_X, eval_X]
+
+theorem cubeRow_degree {σ : Type} (y x : σ) : (cubeRow (E := E) y x).totalDegree ≤ 3 := by
+  unfold cubeRow
+  refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
+  · rw [totalDegree_X]
+    norm_num
+  · refine (totalDegree_pow _ _).trans ?_
+    rw [totalDegree_X]
+
+namespace SharedLane
+
+variable {q : ℕ} [NeZero q] [Fact q.Prime] [Algebra (ZMod q) E] {n M s : ℕ}
+
+/-- **A shared lane's row with cubes** in the variables `τ`: matrix `l` is the column `col l`
+and the cube of matrix `d` is the column `y`. -/
+noncomputable def cubedPoly {τ : Type} (C : FqCCS q (2 ^ n) M s) (d : Fin s) (col : Fin s → τ)
+    (y : τ) : MvPolynomial τ E :=
+  rename (fun o : Option (Fin s) => o.elim y col) (C.cubedComb (K := E) d)
+
+omit [NeZero q] in
+/-- **Where the cube's column holds the cube, the row with cubes is the lane's row.** -/
+theorem eval_cubedPoly {τ : Type} (C : FqCCS q (2 ^ n) M s) (d : Fin s) (col : Fin s → τ)
+    (y : τ) (v : τ → E) (cube : v y = v (col d) ^ 3) :
+    eval v (cubedPoly (E := E) C d col y) = eval (fun l => v (col l)) (C.termComb (K := E)) := by
+  unfold cubedPoly
+  rw [eval_rename]
+  exact C.eval_cubedComb d _ cube
+
+omit [NeZero q] in
+theorem cubedPoly_degree {τ : Type} (C : FqCCS q (2 ^ n) M s) (d : Fin s) (col : Fin s → τ)
+    (y : τ) : (cubedPoly (E := E) C d col y).totalDegree ≤ C.cubedLongest d :=
+  (totalDegree_rename_le _ _).trans (C.cubedComb_degree d)
+
+end SharedLane
 
 end ProtogaLattice.Exec.IVC.DirectFresh

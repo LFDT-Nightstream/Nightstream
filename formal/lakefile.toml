@@ -98,6 +98,7 @@ roots = [
   "tests.Meta.DirectCloseCubedAxioms",
   "tests.Meta.CubeCellsNonVacuity",
   "tests.Meta.DirectClosePastRefreshAxioms",
+  "tests.Meta.DirectCloseHiddenAxioms",
   "tests.Meta.DirectCloseHonestAxioms",
   "tests.Meta.DirectCloseAccSetupAxioms",
   "tests.Meta.DirectCloseAccHonestAxioms",

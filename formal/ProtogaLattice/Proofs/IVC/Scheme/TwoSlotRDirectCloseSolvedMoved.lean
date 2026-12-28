@@ -89,11 +89,13 @@ namespace Solved
 
 variable (D : S.Solved)
 
-/-- **The register `D` on the moved setup**: `Split.moved` of its register, with the values
-that it leaves out, its message and its values. -/
+/-- **The register `D` on the moved setup**: `Split.moved` of its register, with its two
+committed tables read at the rearranged cells (`Groups.moved`), the values that it leaves out,
+its message and its values. -/
 def moved (σ : Equiv.Perm ℕ) (within : ∀ x, σ x < 2 ^ S.wVars ↔ x < 2 ^ S.wVars) :
     (S.moved σ within).Solved where
   split := D.split.moved σ within
+  groups := D.groups.moved σ within
   free := D.free
   pivot := D.pivot
   inside := D.inside

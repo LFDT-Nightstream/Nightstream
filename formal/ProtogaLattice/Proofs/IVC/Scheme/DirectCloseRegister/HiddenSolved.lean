@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenMerged
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointGroups
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolved
 
 /-!
@@ -311,8 +312,8 @@ theorem hiddenEnd_affine (V : (𝐑).CompactView Ds (Slots ℕ) 𝐄) (i : Fin (
       exact rearrange _ _ _ _
 
 /-- **The register with committed points whose message leaves out two values of each kind**:
-`hiddenSplit` with the message `SolvedNamed`. The main sum-check takes the combination
-of the values left out at the first of them. -/
+`hiddenSplit` with the message `SolvedNamed` and the two committed tables `pointGroups`. The
+main sum-check takes the combination of the values left out at the first of them. -/
 noncomputable def hiddenSolved [mode : CloseMode Z.acc]
     {a wVars fbase pbase base index lo hi tbase : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
@@ -329,6 +330,7 @@ noncomputable def hiddenSolved [mode : CloseMode Z.acc]
       g evaluates two).Solved where
   split := hiddenSplit G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
       hleaves hS long g evaluates two short cube ycube few
+  groups := pointGroups G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long g evaluates two
   free := leafFree
   pivot := (leafLane .light 2, Fin.castAdd 2 0)
   inside := leafFree_word .light 0

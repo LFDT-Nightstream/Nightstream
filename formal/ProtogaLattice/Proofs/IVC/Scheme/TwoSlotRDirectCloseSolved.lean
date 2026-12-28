@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSplit
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseGroups
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SolvedAffine
 
 /-!
@@ -10,14 +11,21 @@ named values: the batch's terminal value plus the mixed ends of the sums. Where 
 is affine in a set `free` of the values, `Solved` is the register whose message holds the
 other values alone. Its game is the first game's moves around `DirectFresh.solvedSplitGame`.
 
+The register names the two committed tables that the setup's table is read from (`Groups`,
+section 17), and its main sum-check is `DirectFresh.pairMainGame` on them: the last check of
+the game reads one value of the table committed with the first message and one value of the
+table committed with the main message, and no value of the setup's one table. The main
+message's table is the prover's at every cell. Its cells that the setup reads from the first
+message have weight zero.
+
 Every statement of knowledge here has the event and the bound of the register `split`. The
 draws are `split`'s, and so are the bad sets before the main sum-check. The main sum-check's
 bad sets are those of the forms and values that the last check's function fixes
 (`solvedForms`, `solvedValues`): other sets than `split`'s, with the same bound on their size.
 
-* `DirectCloseCoin.Solved`: **the register**: a register `split`, the places `free`, one of
-  them `pivot`, the message `Sent`, that the last check is affine in `free`, and that
-  `split`'s named message can hold a table's values.
+* `DirectCloseCoin.Solved`: **the register**: a register `split`, the two committed tables
+  `groups`, the places `free`, one of them `pivot`, the message `Sent`, that the last check is
+  affine in `free`, and that `split`'s named message can hold a table's values.
 * `Sided.finish_affine`: the mixed ends of a register's sums are affine where each end is.
 * `Solved.argument`, `Solved.game`: **its argument and its game.**
 * `Solved.argument_avoids`, `Solved.game_avoids`, `Solved.game_densityLe`, `Solved.sound`,
@@ -66,11 +74,13 @@ theorem Sided.finish_affine {S : R.DirectCloseCoin Ds Shown O E Paths} (D : S.Si
     ((ends (D.slot j).1).map (S.coord (D.slot j).2)).const_mul (ζ ^ (j : ℕ))).const_mul mix
 
 /-- **A register that leaves out of its message the values its last check is affine in.**
-`split` is the register. `free` marks the values that the message leaves out and `pivot` is
-one of them, where the main sum-check takes their combination. `Sent` is the message and
-`sent` its values at the places outside `free`. -/
+`split` is the register. `groups` names the table committed with the first message, the
+table committed with the main message and the cells read from the first. `free` marks the
+values that the message leaves out and `pivot` is one of them, where the main sum-check takes
+their combination. `Sent` is the message and `sent` its values at the places outside `free`. -/
 structure Solved (S : R.DirectCloseCoin Ds Shown O E Paths) where
   split : S.Split
+  groups : S.Groups
   free : Fin split.base.lanes → Fin split.base.values → Bool
   pivot : Fin split.base.lanes × Fin split.base.values
   inside : free pivot.1 pivot.2 = true
@@ -92,11 +102,14 @@ instance : Nonempty D.Sent := D.sent_nonempty
 
 /-- **The register's argument on the two tables at the positions `pl`**: the mixing challenge,
 then the one sum-check in two phases for the batch and every sum, the sent values, and the
-scalar main sum-check on the forms and values that the last check's function fixes. -/
+scalar main sum-check on the two committed tables (`pairMainGame`), on the forms and values
+that the last check's function fixes. -/
 noncomputable def argument : S.Argument := fun pl f point m batch =>
   .draw E (D.split.base.mixBad pl f point m batch) fun ζ =>
     solvedSplitGame (D.split.base.batch (S.view pl f point m batch))
       (D.split.base.weights (S.view pl f point m batch)) (S.table f m) S.wVars
+      (pairMainGame S.wVars D.split.base.lanes D.split.base.values D.groups.early
+        (D.groups.group f) (D.groups.main m))
       (D.split.base.codec (S.view pl f point m batch)) (D.split.tail (S.view pl f point m batch))
       (D.split.base.side pl f point m batch ζ) (D.split.base.forms (S.view pl f point m batch))
       (D.split.base.finish (S.view pl f point m batch) ζ) D.free D.pivot D.Sent
@@ -119,7 +132,8 @@ theorem argument_avoids (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Boo
   refine (solvedSplitGame_avoids (D.split.base.degrees _) (D.split.base.fits _)
     (D.split.base.side_truth pl f point m batch ζ) (D.split.base.rounds _) S.two
     (D.split.base.forms_lanes _) (D.split.base.side_ends pl f point m batch ζ)
-    (D.affine _ ζ) D.inside).mono fun ok shown accept => ?_
+    (D.affine _ ζ) D.inside
+    (fun _ _ => D.groups.reads f m ▸ pairMainGame_avoids)).mono fun ok shown accept => ?_
   obtain ⟨rows, sideTrue⟩ := shown accept
   obtain ⟨msg, held⟩ := D.names pl f point m batch
     (List.replicate (D.split.base.batch (S.view pl f point m batch)).n 0)
@@ -137,7 +151,7 @@ theorem argument_densityLe {ε : ℝ} (fits : D.split.base.Fits ε)
   · exact (density_zeros_le (coeffPoly_natDegree_le _)).trans fits.mix
   · exact solvedSplitGame_densityLe (D.split.base.degrees _) (D.split.base.fits _)
       D.split.base.positive (D.split.base.side_truth pl f point m batch ζ)
-      (D.split.base.rounds _) (fits.shared _) fits.main
+      (D.split.base.rounds _) (fits.shared _) fun _ _ => pairMainGame_densityLe.mono fits.main
 
 /-- **On each path of the register's game that avoids the bad sets, an accepted transcript has
 the relaxed predicate on `σ` at the drawn elements and is spot-checked against the declared
@@ -217,6 +231,7 @@ theorem argument_complete (lossless : D.Lossless)
     (D.split.base.side_truth pl f point m batch ζ) (D.split.base.rounds _)
     (D.split.base.forms_lanes _) (D.split.base.side_ends pl f point m batch ζ)
     (D.affine _ ζ) D.inside cleared claimed
+    (fun _ _ named => pairMainGame_complete (D.groups.reads f m ▸ named))
     (fun α γ β mix at' inside => lossless.split.base.encodes pl f point m batch ζ α γ β mix at'
       (inside.trans_le (D.split.base.rounds _)))
     (lossless.split.tails pl f point m batch ζ) (lossless.sends pl f point m batch)
@@ -250,6 +265,7 @@ theorem game_complete_prob (lossless : D.Lossless) (f : S.First)
 /-- **The register on the setup whose first message carries a list of queries.** -/
 def withLog : S.withLog.Solved where
   split := D.split.withLog
+  groups := D.groups.withLog
   free := D.free
   pivot := D.pivot
   inside := D.inside

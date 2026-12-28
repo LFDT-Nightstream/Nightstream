@@ -15,10 +15,13 @@ the table. The verifier divides by nothing.
 
 Here the verifier computes each coefficient as a difference of two values of `F` at the sent
 values, and puts the one combined claim at the place `pivot` of the main sum-check, with the
-zero form at the other places of `free`. The draws before the main sum-check have the bad sets
-of `splitGame`. The main sum-check's bad sets are those of `solvedForms` and `solvedValues`:
-other sets than `splitGame`'s, which are those of the named forms and values, with the same
-bound on their size (`solvedGame_densityLe`).
+zero form at the other places of `free`. The main sum-check is a parameter `main` of the game:
+any game that binds claimed values of forms of the table, with draws within the size. It is
+`compactMainGame` on one table, and `pairMainGame` where the table is read from two committed
+tables (section 17). The draws before the main sum-check have the bad sets of `splitGame`.
+The main sum-check's bad sets are those of `solvedForms` and `solvedValues`: other sets than
+`splitGame`'s, which are those of the named forms and values, with the same bound on their
+size (`solvedGame_densityLe`).
 
 * `hold`, `raised`, `slope`, `AffineOn`: the sent values with zero at `free`, and **a function
   that is affine in the values of `free`** with the differences as its coefficients.
@@ -150,10 +153,12 @@ section Game
 variable (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ → ℕ → E) (W : ℕ → E) (w : ℕ)
 
 /-- **`phasedGame` with the values of `free` left out of the message.** The prover sends the
-values of a message `Sent`, and the scalar main sum-check runs on the forms `solvedForms` and
-the values `solvedValues` of the final check's function. The verifier compares nothing before
-it. -/
-noncomputable def solvedGame (run : (Fin B.n → E) → E → E → E → Game (List E × E))
+values of a message `Sent`, and the scalar main sum-check `main` runs on the forms
+`solvedForms` and the values `solvedValues` of the final check's function. The verifier
+compares nothing before it. `main` is the game that binds claimed values of forms of the
+table: `compactMainGame` on one table, or `pairMainGame` on two committed tables. -/
+noncomputable def solvedGame (main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool)
+    (run : (Fin B.n → E) → E → E → E → Game (List E × E))
     (S : SideClaim E) (G : List E → Fin k → Fin eqs → ℕ → E)
     (finish : List E → (Fin k → Fin eqs → E) → E) (free : Fin k → Fin eqs → Bool)
     (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]
@@ -168,19 +173,20 @@ noncomputable def solvedGame (run : (Fin B.n → E) → E → E → E → Game (
         .draw E (sideBad (B.truth T α γ β []) S (B.n - S.rounds)) fun mix =>
           Game.bind (run α γ β mix) fun res =>
             .recv Sent fun m =>
-              compactMainGame w k eqs W
+              main
                 (solvedForms (fun v => terminal B (α, γ, β, res.1, res.2) v +
                   mix * finish res.1 v) free pivot (G res.1) (sent m))
                 (solvedValues (fun v => terminal B (α, γ, β, res.1, res.2) v +
                   mix * finish res.1 v) free pivot res.2 (sent m))
 
 /-- **The game with the sum-check in two phases**, as `splitGame`. -/
-noncomputable def solvedSplitGame {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
+noncomputable def solvedSplitGame {D : ℕ} (main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool)
+    (head : (Fin B.n → E) → RoundCodec E D)
     (tail : (Fin B.n → E) → E → RoundCodec E D) (S : SideClaim E)
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
     (free : Fin k → Fin eqs → Bool) (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]
     (sent : Sent → Fin k → Fin eqs → E) : Game Bool :=
-  solvedGame B A W w (fun α γ β mix => splitSumcheck (head α) (tail α)
+  solvedGame B A W w main (fun α γ β mix => splitSumcheck (head α) (tail α)
       (fun point => B.rounds (B.columns w W A) α γ β point +
         C mix * padRound S.rounds B.n S.truth S.round point) S.rounds (B.n - S.rounds)
       (mix * (2 ^ (B.n - S.rounds) * S.claim))) S G finish free pivot Sent sent
@@ -218,7 +224,9 @@ theorem terminal_true {G : List E → Fin k → Fin eqs → ℕ → E}
 false mixed claim false and ends at a point of `B.n` coordinates, and the final check's
 function is affine in the values of `free`: every lane and CCS residual of the batch is zero
 on the batch's rows and the side claim is true. -/
-theorem solvedGame_avoids {run : (Fin B.n → E) → E → E → E → Game (List E × E)}
+theorem solvedGame_avoids
+    {main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool}
+    {run : (Fin B.n → E) → E → E → E → Game (List E × E)}
     {S : SideClaim E} {G : List E → Fin k → Fin eqs → ℕ → E}
     {finish : List E → (Fin k → Fin eqs → E) → E} {free : Fin k → Fin eqs → Bool}
     {pivot : Fin k × Fin eqs} {Sent : Type} [Nonempty Sent] {sent : Sent → Fin k → Fin eqs → E}
@@ -229,12 +237,14 @@ theorem solvedGame_avoids {run : (Fin B.n → E) → E → E → E → Game (Lis
     (affine : ∀ α γ β ρ claim mix,
       AffineOn (fun v => terminal B (α, γ, β, ρ, claim) v + mix * finish ρ v) free)
     (inside : free pivot.1 pivot.2 = true)
+    (mains : ∀ G' v', (main G' v').Avoids fun ok => ok = true →
+      ∀ c e, cubeSum w (fun x => W x * G' c e x) = v' c e)
     (runs : ∀ α γ β mix, (run α γ β mix).Avoids fun res =>
       (mix * (2 ^ (B.n - S.rounds) * S.claim) ≠
           B.truth (B.columns w W A) α γ β [] + mix * padTruth S.rounds B.n S.truth [] →
         res.2 ≠ B.truth (B.columns w W A) α γ β res.1 +
           mix * padTruth S.rounds B.n S.truth res.1) ∧ res.1.length = B.n) :
-    (solvedGame B A W w run S G finish free pivot Sent sent).Avoids fun accept =>
+    (solvedGame B A W w main run S G finish free pivot Sent sent).Avoids fun accept =>
       accept = true →
       (∀ j, (∀ i < 2 ^ B.n, B.residual (B.lane j) (B.columns w W A) i = 0) ∧
         ∀ i < 2 ^ B.n, B.residual (B.ccs j) (B.columns w W A) i = 0) ∧
@@ -244,7 +254,7 @@ theorem solvedGame_avoids {run : (Fin B.n → E) → E → E → E → Game (Lis
   have ht := B.roundTruth (B.columns w W A) degree
   rw [avoids_bind]
   refine (runs α γ β mix).mono fun res ⟨transfer, ρlen⟩ m => ?_
-  refine compactMainGame_avoids.mono fun ok values accept => ?_
+  refine (mains _ _).mono fun ok values accept => ?_
   have final := ((solved_iff (affine α γ β res.1 res.2 mix) inside w W (G res.1) res.2
     (sent m)).mp (values accept)).2
   have sideEnd : finish res.1 (fun c e => cubeSum w fun x => W x * G res.1 c e x) =
@@ -301,15 +311,17 @@ theorem solvedGame_avoids {run : (Fin B.n → E) → E → E → E → Game (Lis
 
 /-- **Each draw of the game has density at most `ε`**, at the sizes of
 `phasedGame_densityLe`. -/
-theorem solvedGame_densityLe {run : (Fin B.n → E) → E → E → E → Game (List E × E)}
+theorem solvedGame_densityLe
+    {main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool}
+    {run : (Fin B.n → E) → E → E → E → Game (List E × E)}
     {S : SideClaim E} {G : List E → Fin k → Fin eqs → ℕ → E}
     {finish : List E → (Fin k → Fin eqs → E) → E} {free : Fin k → Fin eqs → Bool}
     {pivot : Fin k × Fin eqs} {Sent : Type} [Nonempty Sent] {sent : Sent → Fin k → Fin eqs → E}
     {ε : ℝ} {D : ℕ} (positive : 1 ≤ D)
     (size : ((B.n + D + B.members : ℕ) : ℝ) / Fintype.card E ≤ ε)
-    (mainSize : ((k + eqs + 2 : ℕ) : ℝ) / Fintype.card E ≤ ε)
+    (mainDense : ∀ G' v', (main G' v').DensityLe ε)
     (runs : ∀ α γ β mix, (run α γ β mix).DensityLe ε) :
-    (solvedGame B A W w run S G finish free pivot Sent sent).DensityLe ε := by
+    (solvedGame B A W w main run S G finish free pivot Sent sent).DensityLe ε := by
   classical
   have card : (0 : ℝ) < Fintype.card E := by exact_mod_cast Fintype.card_pos
   have under {x : ℕ} (le : x ≤ B.n + D + B.members) : (x : ℝ) / Fintype.card E ≤ ε :=
@@ -340,12 +352,14 @@ theorem solvedGame_densityLe {run : (Fin B.n → E) → E → E → E → Game (
       simpa using this
   · exact densityLe_bind (runs α γ β mix)
       (Ends.of_forall (P := fun _ => True) (fun _ => trivial) _) fun res _ m =>
-        compactMainGame_densityLe.mono mainSize
+        mainDense _ _
 
 /-- **The game accepts a table that clears the batch**, when on a true mixed claim the prover
 can bring `run` to the true final value at a point of `B.n` coordinates, and the message can
 hold the table's values outside `free` at each point. -/
-theorem solvedGame_complete {run : (Fin B.n → E) → E → E → E → Game (List E × E)}
+theorem solvedGame_complete
+    {main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool}
+    {run : (Fin B.n → E) → E → E → E → Game (List E × E)}
     {S : SideClaim E} {G : List E → Fin k → Fin eqs → ℕ → E}
     {finish : List E → (Fin k → Fin eqs → E) → E} {free : Fin k → Fin eqs → Bool}
     {pivot : Fin k × Fin eqs} {Sent : Type} [Nonempty Sent] {sent : Sent → Fin k → Fin eqs → E}
@@ -359,6 +373,8 @@ theorem solvedGame_complete {run : (Fin B.n → E) → E → E → E → Game (L
     (cleared : ∀ j, (∀ i < 2 ^ B.n, B.residual (B.lane j) (B.columns w W A) i = 0) ∧
       ∀ i < 2 ^ B.n, B.residual (B.ccs j) (B.columns w W A) i = 0)
     (claimed : S.claim = S.truth [])
+    (mainEnsures : ∀ G' v', (∀ c e, v' c e = cubeSum w fun x => W x * G' c e x) →
+      CanEnsure (main G' v') fun ok => ok = true)
     (runs : ∀ α γ β mix, mix * (2 ^ (B.n - S.rounds) * S.claim) =
         B.truth (B.columns w W A) α γ β [] + mix * padTruth S.rounds B.n S.truth [] →
       CanEnsure (run α γ β mix) fun res =>
@@ -366,7 +382,7 @@ theorem solvedGame_complete {run : (Fin B.n → E) → E → E → E → Game (L
           mix * padTruth S.rounds B.n S.truth res.1 ∧ res.1.length = B.n)
     (sends : ∀ ρ : List E, ∃ m, ∀ c e, free c e = false →
       sent m c e = cubeSum w fun x => W x * G ρ c e x) :
-    CanEnsure (solvedGame B A W w run S G finish free pivot Sent sent) fun ok => ok = true := by
+    CanEnsure (solvedGame B A W w main run S G finish free pivot Sent sent) fun ok => ok = true := by
   classical
   intro α γ β mix
   have ht := B.roundTruth (B.columns w W A) degree
@@ -383,7 +399,7 @@ theorem solvedGame_complete {run : (Fin B.n → E) → E → E → E → Game (L
   refine (runs α γ β mix start).bind _ ?_
   rintro ⟨ρ, claim⟩ ⟨final, ρlen⟩
   obtain ⟨m, held⟩ := sends ρ
-  refine ⟨m, compactMainGame_complete fun c e => ?_⟩
+  refine ⟨m, mainEnsures _ _ fun c e => ?_⟩
   refine (((solved_iff (affine α γ β ρ claim mix) inside w W (G ρ) claim (sent m)).mpr
     ⟨fun c e out => (held c e out).symm, ?_⟩) c e).symm
   rw [terminal_true lanes α γ β claim ρlen, ← ends ρ ρlen,
@@ -392,7 +408,9 @@ theorem solvedGame_complete {run : (Fin B.n → E) → E → E → E → Game (L
 
 /-- **What an accepted game with the sum-check in two phases shows**, on a path that avoids
 the bad sets. -/
-theorem solvedSplitGame_avoids {D : ℕ} {head : (Fin B.n → E) → RoundCodec E D}
+theorem solvedSplitGame_avoids {D : ℕ}
+    {main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool}
+    {head : (Fin B.n → E) → RoundCodec E D}
     {tail : (Fin B.n → E) → E → RoundCodec E D} {S : SideClaim E}
     {G : List E → Fin k → Fin eqs → ℕ → E} {finish : List E → (Fin k → Fin eqs → E) → E}
     {free : Fin k → Fin eqs → Bool} {pivot : Fin k × Fin eqs} {Sent : Type} [Nonempty Sent]
@@ -404,13 +422,15 @@ theorem solvedSplitGame_avoids {D : ℕ} {head : (Fin B.n → E) → RoundCodec 
       S.truth (ρ.take S.rounds) = finish ρ fun c e => cubeSum w fun x => W x * G ρ c e x)
     (affine : ∀ α γ β ρ claim mix,
       AffineOn (fun v => terminal B (α, γ, β, ρ, claim) v + mix * finish ρ v) free)
-    (inside : free pivot.1 pivot.2 = true) :
-    (solvedSplitGame B A W w head tail S G finish free pivot Sent sent).Avoids fun accept =>
+    (inside : free pivot.1 pivot.2 = true)
+    (mains : ∀ G' v', (main G' v').Avoids fun ok => ok = true →
+      ∀ c e, cubeSum w (fun x => W x * G' c e x) = v' c e) :
+    (solvedSplitGame B A W w main head tail S G finish free pivot Sent sent).Avoids fun accept =>
       accept = true →
       (∀ j, (∀ i < 2 ^ B.n, B.residual (B.lane j) (B.columns w W A) i = 0) ∧
         ∀ i < 2 ^ B.n, B.residual (B.ccs j) (B.columns w W A) i = 0) ∧
       S.claim = S.truth [] := by
-  refine solvedGame_avoids degree short two lanes ends affine inside fun α γ β mix => ?_
+  refine solvedGame_avoids degree short two lanes ends affine inside mains fun α γ β mix => ?_
   have truthAll := (((B.roundTruth (B.columns w W A) degree).roundTruth α γ β).mono fits).add
     ((roundTruth_pad (n := B.n) side).const_mul mix)
   refine ((splitSumcheck_avoids (head α) (tail α) B.n _ _ truthAll S.rounds (B.n - S.rounds) _
@@ -419,7 +439,9 @@ theorem solvedSplitGame_avoids {D : ℕ} {head : (Fin B.n → E) → RoundCodec 
 
 /-- **Each draw of the game with the sum-check in two phases has density at most `ε`**, at
 the sizes of `splitGame_densityLe`. -/
-theorem solvedSplitGame_densityLe {D : ℕ} {head : (Fin B.n → E) → RoundCodec E D}
+theorem solvedSplitGame_densityLe {D : ℕ}
+    {main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool}
+    {head : (Fin B.n → E) → RoundCodec E D}
     {tail : (Fin B.n → E) → E → RoundCodec E D} {S : SideClaim E}
     {G : List E → Fin k → Fin eqs → ℕ → E} {finish : List E → (Fin k → Fin eqs → E) → E}
     {free : Fin k → Fin eqs → Bool} {pivot : Fin k × Fin eqs} {Sent : Type} [Nonempty Sent]
@@ -427,10 +449,10 @@ theorem solvedSplitGame_densityLe {D : ℕ} {head : (Fin B.n → E) → RoundCod
     (degree : B.Degree) (fits : B.d ≤ D) (positive : 1 ≤ D)
     (side : RoundTruth D S.rounds S.truth S.round) (short : S.rounds ≤ B.n)
     (size : ((B.n + D + B.members : ℕ) : ℝ) / Fintype.card E ≤ ε)
-    (mainSize : ((k + eqs + 2 : ℕ) : ℝ) / Fintype.card E ≤ ε) :
-    (solvedSplitGame B A W w head tail S G finish free pivot Sent sent).DensityLe ε := by
+    (mainDense : ∀ G' v', (main G' v').DensityLe ε) :
+    (solvedSplitGame B A W w main head tail S G finish free pivot Sent sent).DensityLe ε := by
   have card : (0 : ℝ) < Fintype.card E := by exact_mod_cast Fintype.card_pos
-  refine solvedGame_densityLe positive size mainSize fun α γ β mix => ?_
+  refine solvedGame_densityLe positive size mainDense fun α γ β mix => ?_
   have truthAll := (((B.roundTruth (B.columns w W A) degree).roundTruth α γ β).mono fits).add
     ((roundTruth_pad (n := B.n) side).const_mul mix)
   refine (splitSumcheck_densityLe (head α) (tail α) B.n _ truthAll.degree S.rounds
@@ -440,7 +462,9 @@ theorem solvedSplitGame_densityLe {D : ℕ} {head : (Fin B.n → E) → RoundCod
 
 /-- **The game with the sum-check in two phases accepts a table that clears the batch**, with
 `heads` and `tails` as in `splitGame_complete`. -/
-theorem solvedSplitGame_complete {D : ℕ} {head : (Fin B.n → E) → RoundCodec E D}
+theorem solvedSplitGame_complete {D : ℕ}
+    {main : (Fin k → Fin eqs → ℕ → E) → (Fin k → Fin eqs → E) → Game Bool}
+    {head : (Fin B.n → E) → RoundCodec E D}
     {tail : (Fin B.n → E) → E → RoundCodec E D} {S : SideClaim E}
     {G : List E → Fin k → Fin eqs → ℕ → E} {finish : List E → (Fin k → Fin eqs → E) → E}
     {free : Fin k → Fin eqs → Bool} {pivot : Fin k × Fin eqs} {Sent : Type} [Nonempty Sent]
@@ -456,6 +480,8 @@ theorem solvedSplitGame_complete {D : ℕ} {head : (Fin B.n → E) → RoundCode
     (cleared : ∀ j, (∀ i < 2 ^ B.n, B.residual (B.lane j) (B.columns w W A) i = 0) ∧
       ∀ i < 2 ^ B.n, B.residual (B.ccs j) (B.columns w W A) i = 0)
     (claimed : S.claim = S.truth [])
+    (mainEnsures : ∀ G' v', (∀ c e, v' c e = cubeSum w fun x => W x * G' c e x) →
+      CanEnsure (main G' v') fun ok => ok = true)
     (heads : ∀ α γ β mix (point : List E), point.length < S.rounds →
       ∃ m, (head α).decode point (B.truth (B.columns w W A) α γ β point +
           mix * padTruth S.rounds B.n S.truth point) m =
@@ -469,9 +495,9 @@ theorem solvedSplitGame_complete {D : ℕ} {head : (Fin B.n → E) → RoundCode
           C mix * padRound S.rounds B.n S.truth S.round (mid ++ cs))
     (sends : ∀ ρ : List E, ∃ m, ∀ c e, free c e = false →
       sent m c e = cubeSum w fun x => W x * G ρ c e x) :
-    CanEnsure (solvedSplitGame B A W w head tail S G finish free pivot Sent sent)
+    CanEnsure (solvedSplitGame B A W w main head tail S G finish free pivot Sent sent)
       fun ok => ok = true := by
-  refine solvedGame_complete degree short lanes ends affine inside cleared claimed
+  refine solvedGame_complete degree short lanes ends affine inside cleared claimed mainEnsures
     (fun α γ β mix start => ?_) sends
   have truthAll := (((B.roundTruth (B.columns w W A) degree).roundTruth α γ β).mono fits).add
     ((roundTruth_pad (n := B.n) side).const_mul mix)

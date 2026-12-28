@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSided
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenLane
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -18,3 +19,13 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.argument_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.game_complete
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.game_complete_prob
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.alphaColumn_lt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.tauColumn_lt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenKindInputs_depends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenInputs_depends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenKind_read
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegisterFC_check
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegisterOpens_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRows_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRows_length
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRows_blind

@@ -2134,6 +2134,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Complete.lean): Completeness of the direct fresh game as a game
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
 * [CubeCells.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubeCells.lean): Cube cells: a table that holds the cubes of a table that clears a batch
+* [CubeLayout.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubeLayout.lean): A sparse layout of cube cells
 * [CubeRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubeRows.lean): Cube cells: rows of degree three for a batch whose rows hold a seventh power
 * [CubedAccRegister.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubedAccRegister.lean): The batch of the register with a first table, with cubes of both kinds of value
 * [CubedBundle.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubedBundle.lean): The bundled sum of a CCS with a table of cubes
@@ -2141,9 +2142,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [EqTieRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/EqTieRows.lean): Tie rows: a committed table of `eq(τ, ·)` for a committed point `τ`
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [RegisterBatch.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterBatch.lean): The batch of a register: two shared lanes, a lane of rows and a clear check
+* [RegisterCubeCells.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterCubeCells.lean): The cube cells of the register's batch
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
+* [SeventhCount.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SeventhCount.lean): The rows of a compiled circuit with a seventh power
 * [SharedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaim.lean): One sum-check for a direct batch and a side claim
 * [SharedClaimComplete.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimComplete.lean): Completeness of the one sum-check for a direct batch and a side claim
 * [SharedClaimEnds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimEnds.lean): The shared sum-check's public result has a point of the table's length
@@ -3390,6 +3393,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CloseLaneFit.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneFit.lean): The size of the closing lane of the register
 * [CloseLaneInterface.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneInterface.lean): The closing lane in the register of the direct close: what it exposes
 * [CloseLaneRows.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneRows.lean): The closing lane's rows as a lane of the direct close's batch
+* [CubedHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedHonest.lean): The honest prover of the register with cube members
 * [CubedSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedSetup.lean): The register's setup with cube members: a sum-check of degree 4
 * [Decode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Decode.lean): The register of the direct close: the table's layout and what it decodes to
 * [HonestCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestCells.lean): The honest prover's cells of the register: the table of a clear claim
@@ -4377,6 +4381,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRApplicationRun.lean](tests/V1R/TwoSlotRApplicationRun.lean): The application's run of variant R at its sizes, at each scheme and number of children
 * [TwoSlotRBlockFit.lean](tests/V1R/TwoSlotRBlockFit.lean): Arithmetic on the measured dimensions: no block is defined
 * [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
+* [TwoSlotRCubeCount.lean](tests/V1R/TwoSlotRCubeCount.lean): Variant R at its sizes: the rows with a seventh power, and the room for their cubes
 * [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
 * [TwoSlotRDirectCloseAccCubed.lean](tests/V1R/TwoSlotRDirectCloseAccCubed.lean): Variant R past the first refresh: the register with cube and tower members, degree 4
 * [TwoSlotRDirectCloseAccEvery.lean](tests/V1R/TwoSlotRDirectCloseAccEvery.lean): Variant R at its sizes: every prover past the first refresh, and the terms on Poseidon2
@@ -4396,6 +4401,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCompressedTransfer.lean](tests/V1R/TwoSlotRDirectCloseCompressedTransfer.lean): Variant R at its sizes: the open obligation of the table game of the deployed register
 * [TwoSlotRDirectCloseCompression.lean](tests/V1R/TwoSlotRDirectCloseCompression.lean): Variant R at its sizes: the compression game of the direct close
 * [TwoSlotRDirectCloseCubed.lean](tests/V1R/TwoSlotRDirectCloseCubed.lean): Variant R at its sizes: the register with cube members, a sum-check of degree 4
+* [TwoSlotRDirectCloseCubedHonest.lean](tests/V1R/TwoSlotRDirectCloseCubedHonest.lean): Variant R at its sizes: the register with cube members accepts the honest prover
 * [TwoSlotRDirectCloseGameComplete.lean](tests/V1R/TwoSlotRDirectCloseGameComplete.lean): Variant R at its sizes: the direct close's game accepts the honest prover
 * [TwoSlotRDirectCloseHonest.lean](tests/V1R/TwoSlotRDirectCloseHonest.lean): Variant R at its sizes: the constructed setup accepts what the clear final verifier accepts
 * [TwoSlotRDirectCloseIdealLane.lean](tests/V1R/TwoSlotRDirectCloseIdealLane.lean): Variant R at its sizes: the ideal closing lane past the first refresh

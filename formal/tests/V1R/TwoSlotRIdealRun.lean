@@ -467,7 +467,8 @@ theorem v1RIdealApplicationSoundAt (params : List ℕ) (seed : List UInt8) (T : 
   exact (R.card_not_application_le _ _ _).trans
     ((v1RIdealSoundAt params seed T circuits B lays words hR A n hA hn bound hb).2.2 ε hcol)
 
-/-- **The ideal scheme of variant R with 9 children extracts the application's own run.** Under
+/-- **The ideal scheme of variant R with 9 children extracts the application's own run or a
+collision of a fixed sponge, except on a share below `2^-54`.** Under
 the hypotheses of `V1RIdealSound`, with a block whose rows from row 120,278 end within `2^26`,
 for every `ε` that bounds the share of the permutations on which the verifier accepts and the
 extractor returns a collision of a fixed sponge: the share on which the verifier accepts a claim

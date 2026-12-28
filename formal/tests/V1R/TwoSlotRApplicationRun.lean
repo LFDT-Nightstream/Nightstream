@@ -17,8 +17,8 @@ scheme it names.
   valid run of 66 steps from every state whose run on the schedule holds a rest.
 * `V1RIdealApplicationSoundTen`, `V1RDirectCloseApplicationSound`,
   `V1RDirectCloseApplicationSoundTen`: **the extraction is a valid run of the application of
-  the claim's steps less the schedule's refresh steps**, on all but the bound's share and the
-  share of the collisions.
+  the claim's steps less the schedule's refresh steps or a collision of a fixed sponge**, on
+  all but the bound's share, which is below `2^-54`.
 * `V1RIdealApplicationNonVacuousTen`, `V1RDirectCloseApplicationNonVacuous`,
   `V1RDirectCloseApplicationNonVacuousTen`: the verifier of each of those claims accepts the
   honest claim of a run of 66 application steps with its rest.
@@ -121,7 +121,8 @@ theorem v1RIdealApplicationSoundTenAt (params : List ℕ) (seed : List UInt8) (T
     ((v1RIdealSoundTenAt params seed T circuits B lays words hR A n hA hn bound hb).2.2 ε
       hcol)
 
-/-- **The ideal scheme of variant R with 10 children extracts the application's own run.**
+/-- **The ideal scheme of variant R with 10 children extracts the application's own run or a
+collision of a fixed sponge, except on a share below `2^-54`.**
 Under the hypotheses of `V1RIdealSoundTen`, with a block whose rows from row 120,278 end
 within `2^26`, for every `ε` that bounds the share of the permutations on which the verifier
 accepts and the extractor returns a collision of a fixed sponge: the share on which the
@@ -231,7 +232,7 @@ theorem v1RDirectCloseApplicationSoundAt (params : List ℕ) (seed : List UInt8)
       hb).2.2.2 ε hcol)
 
 /-- **The ideal direct close of variant R with 9 children extracts the application's own
-run.** Under the hypotheses of `V1RDirectCloseSound`, with a block whose rows from row
+run or a collision of a fixed sponge, except on a share below `2^-54`.** Under the hypotheses of `V1RDirectCloseSound`, with a block whose rows from row
 120,278 end within `2^26`, for every `ε` that bounds the share of the permutations on which
 the direct close accepts and the extractor returns a collision of a fixed sponge: the share
 on which it accepts a claim of `n` steps and the extraction is not `IsApplicationRun` is at
@@ -344,7 +345,7 @@ theorem v1RDirectCloseApplicationSoundTenAt (params : List ℕ) (seed : List UIn
       hb).2.2.2 ε hcol)
 
 /-- **The ideal direct close of variant R with 10 children extracts the application's own
-run.** Under the hypotheses of `V1RDirectCloseSoundTen`, with a block whose rows from row
+run or a collision of a fixed sponge, except on a share below `2^-54`.** Under the hypotheses of `V1RDirectCloseSoundTen`, with a block whose rows from row
 120,278 end within `2^26`, for every `ε` that bounds the share of the permutations on which
 the direct close accepts and the extractor returns a collision of a fixed sponge: the share
 on which it accepts a claim of `n` steps and the extraction is not `IsApplicationRun` is at

@@ -1,7 +1,7 @@
 import tests.V1R.TwoSlotRSteps
 
 /-!
-# The measured dimensions of the application blocks and the light step circuit of variant R
+# Arithmetic on the measured dimensions: no block is defined
 
 Decision record: `paper/decisions/DR-046-application-free-refresh.md`. A refresh step of variant
 R holds the rest block, so the application's block has to fit the light circuit alone, from row

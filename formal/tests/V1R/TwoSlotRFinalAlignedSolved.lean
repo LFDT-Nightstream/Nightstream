@@ -33,8 +33,8 @@ errors 1 and completeness are stated for the final verifier whose argument is th
   is complete.
 * `v1_aligned_final_maps`: the three maps of section 16 are instances.
 
-The codes of the table game are a parameter here: the canonical codes `v1Codes` are those of
-the first register's game, and no canonical codes of this game are defined.
+The codes of the table game are a parameter here. The canonical codes of this game are
+`v1AlignedCodes`, in `tests/V1R/TwoSlotRFinalAlignedMilestone.lean`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRFinalAlignedSolved

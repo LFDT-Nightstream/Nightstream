@@ -59,7 +59,8 @@ variable {k eqs : ℕ} (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ 
 
 /-- **The game with values left out, on two committed tables, has at most `B.n + w + 6` draws
 on every path**, as `sharedGame`: its four challenges, its rounds, and the main sum-check. -/
-theorem solvedSplitGame_drawsLe (early : ℕ → Bool) (F M : ℕ → E) {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
+theorem solvedSplitGame_drawsLe (early : ℕ → Bool) (F M : ℕ → E) {D : ℕ}
+    (head : (Fin B.n → E) → RoundCodec E D)
     (tail : (Fin B.n → E) → E → RoundCodec E D) (S : SideClaim E) (short : S.rounds ≤ B.n)
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
     (free : Fin k → Fin eqs → Bool) (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]
@@ -165,7 +166,8 @@ theorem argued_fits {ε : ℝ} (fits : D.split.base.Fits ε) {rounds : ℕ}
           (D.split.base.forms V) (D.split.base.finish V ζ) D.free D.pivot D.Sent
           (D.sent V)).run ts).bind fun o =>
             .pure (solvedTest (D.split.base.batch V) D.groups.early (D.groups.group ts.1)
-              (D.groups.main ts.2) (D.split.base.forms V) (D.split.base.finish V ζ) D.free D.pivot (D.sent V) o) :=
+              (D.groups.main ts.2) (D.split.base.forms V) (D.split.base.finish V ζ) D.free
+              D.pivot (D.sent V) o) :=
     fun V ts ζ => solvedSplitGame_eq_public (D.split.base.batch V) (D.split.base.weights V)
       (fun ts : S.First × S.Main => S.table ts.1 ts.2) S.wVars D.groups.early
       (fun ts => D.groups.group ts.1) (fun ts => D.groups.main ts.2) (D.split.base.codec V)

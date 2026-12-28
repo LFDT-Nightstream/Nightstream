@@ -52,7 +52,8 @@ variable {k eqs : ℕ} (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ 
 
 /-- The codes of the argument after the mixing challenge: four challenges, the sum-check in
 two phases, the sent values, and the main sum-check on the two committed tables. -/
-noncomputable def solvedSplitCodes (early : ℕ → Bool) (F M : ℕ → E) {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
+noncomputable def solvedSplitCodes (early : ℕ → Bool) (F M : ℕ → E) {D : ℕ}
+    (head : (Fin B.n → E) → RoundCodec E D)
     (tail : (Fin B.n → E) → E → RoundCodec E D) (S : SideClaim E)
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
     (free : Fin k → Fin eqs → Bool) (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]

@@ -111,7 +111,8 @@ variable (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ → ℕ → E)
 batch, the table `F` committed first, the table `M` committed with the main message and the
 side claim's true sums `truth` and true rounds `round` are functions of the tables. The side
 claim's number of rounds `sideRounds` and claimed sum `sideClaim` are public. -/
-noncomputable def publicSolvedSplitGame (early : ℕ → Bool) (F M : Ts → ℕ → E) {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
+noncomputable def publicSolvedSplitGame (early : ℕ → Bool) (F M : Ts → ℕ → E) {D : ℕ}
+    (head : (Fin B.n → E) → RoundCodec E D)
     (tail : (Fin B.n → E) → E → RoundCodec E D) (sideRounds : ℕ) (sideClaim : E)
     (truth : Ts → List E → E) (round : Ts → List E → E[X])
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
@@ -141,7 +142,8 @@ noncomputable def publicSolvedSplitGame (early : ℕ → Bool) (F M : Ts → ℕ
 /-- **The last test of the game, on the public result**: the final claim of the main
 sum-check against one value of each committed table, at the forms of the last check's
 function. -/
-noncomputable def solvedTest {Sent : Type} (early : ℕ → Bool) (F M : ℕ → E) (G : List E → Fin k → Fin eqs → ℕ → E)
+noncomputable def solvedTest {Sent : Type} (early : ℕ → Bool) (F M : ℕ → E)
+    (G : List E → Fin k → Fin eqs → ℕ → E)
     (finish : List E → (Fin k → Fin eqs → E) → E) (free : Fin k → Fin eqs → Bool)
     (pivot : Fin k × Fin eqs) (sent : Sent → Fin k → Fin eqs → E)
     (o : SolvedEnd E Sent) : Bool :=
@@ -151,16 +153,17 @@ noncomputable def solvedTest {Sent : Type} (early : ℕ → Bool) (F M : ℕ →
       o.1.2.2.2 * finish o.2.1.1 v) free pivot (G o.2.1.1) (sent o.2.2.1)) o.2.2.2
 
 /-- **The game is its public game followed by the last test.** -/
-theorem solvedSplitGame_eq_public (early : ℕ → Bool) (F M : Ts → ℕ → E) {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
+theorem solvedSplitGame_eq_public (early : ℕ → Bool) (F M : Ts → ℕ → E) {D : ℕ}
+    (head : (Fin B.n → E) → RoundCodec E D)
     (tail : (Fin B.n → E) → E → RoundCodec E D) (sideRounds : ℕ) (sideClaim : E)
     (truth : Ts → List E → E) (round : Ts → List E → E[X])
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
     (free : Fin k → Fin eqs → Bool) (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]
     (sent : Sent → Fin k → Fin eqs → E) (ts : Ts) :
-    solvedSplitGame B A (W ts) w (pairMainGame w k eqs early (F ts) (M ts)) head tail ⟨sideRounds, sideClaim, truth ts, round ts⟩ G finish
-        free pivot Sent sent =
-      ((publicSolvedSplitGame B A W w early F M head tail sideRounds sideClaim truth round G finish free
-        pivot Sent sent).run ts).bind fun o =>
+    solvedSplitGame B A (W ts) w (pairMainGame w k eqs early (F ts) (M ts)) head tail
+        ⟨sideRounds, sideClaim, truth ts, round ts⟩ G finish free pivot Sent sent =
+      ((publicSolvedSplitGame B A W w early F M head tail sideRounds sideClaim truth round G
+        finish free pivot Sent sent).run ts).bind fun o =>
           .pure (solvedTest B early (F ts) (M ts) G finish free pivot sent o) := by
   simp only [solvedSplitGame, solvedGame, publicSolvedSplitGame, TGame.run, TGame.run_bind,
     publicSplitSumcheck_run, Game.bind, Game.bind_assoc, pairMainGame_eq_public, solvedTest,

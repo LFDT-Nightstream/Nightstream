@@ -168,6 +168,20 @@ def FinalWithin (seed : List UInt8) : Pos (S seed).game → Prop :=
   (S seed).PosOn (fun f => ((S seed).opening f).seen.Sized)
     fun f m => sized ((S seed).shown f m)
 
+/-- **The class of the committed game holds an honest family.** One machine within
+`attackC` prints, at the codes `codes`, a family of provers of the committed games with at
+most `n` restorations that the committed verifier accepts with probability 1 with a view
+whose statement has a valid run (`FinalGood`), at the fixed permutation. -/
+def DirectCloseCommittedHonest (n : ℕ) : Prop :=
+  ∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) rt cp))
+      (Block (ZMod q) rt cp) (finalProtocol S sized commit₁ commit₂ argue) key α tape),
+    Restorer.Prints
+      (g := fun seed => (finalProtocol S sized commit₁ commit₂ argue seed).real (key seed))
+      attackC tape codes prover ∧
+    (∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost n) ∧
+    acceptedShare (finalProtocol S sized commit₁ commit₂ argue) key (fun _ : Unit => answer σ)
+      prover (FinalGood S) = 1
+
 /-- **The lift of the direct close, at the map of its two trees.** It is `aligned_path_lift`
 with the maps fixed to `DirectCloseCoin.fineEmb`, the map of the committed game of the fine
 protocol into the table game along tables. `aligned_path_lift` takes the maps as a
@@ -213,6 +227,9 @@ games fixed, for which all of the following hold.
 * One machine within `attackT` prints, at the codes of the table game, a family that the
   table game accepts with probability 1 on a claim with a valid run
   (`DirectCloseCompressedHonest`).
+* One machine within `attackC` prints, at the codes of the committed game, a family with at
+  most `n` restorations that the committed verifier accepts with probability 1 with a view
+  whose statement has a valid run (`DirectCloseCommittedHonest`).
 * The four statements of `direct_close_final_composition` hold: the bound on the table game,
   the opening assumption with a second commitment, the Fiat-Shamir step and the lift. The
   lift is asked at the map of the two trees (`direct_close_aligned_lift`), which gives the
@@ -226,9 +243,10 @@ to make its bound hold at 0 have every premise about acceptance and not the four
 (`not_milestone_of_cleanCodes`).
 
 The proposition is about the parameters it names. It does not say that the opening argument
-is succinct or that the commitments hide or bind. It asks nothing of the codes `codes` of
-the committed game: the Fiat-Shamir step and the lift are statements at those codes, and a
-class that is small at them makes the first stronger and the second weaker. -/
+is succinct or that the commitments hide or bind. Of the codes `codes` of the committed game
+it asks only that their class within `attackC` hold an honest family: the Fiat-Shamir step
+and the lift are statements at those codes, and a class that is small at them makes the
+first stronger and the second weaker. -/
 def DirectCloseFinalMilestone (n m tree stages : ℕ)
     (slack fserr εopen δsetup lifterr ε₀ : ℝ) (ε : ℕ → ℝ) : Prop :=
   (∀ seed, (finalProtocol S sized commit₁ commit₂ argue seed).protocol.ArgueComplete (key seed)
@@ -240,6 +258,7 @@ def DirectCloseFinalMilestone (n m tree stages : ℕ)
     evidenceChance 32 Adv (FinalHonest S sized commit₁ commit₂ argue key tag cod) = 1) ∧
   (∀ seed, (codesT seed).Faithful (FinalWithin S sized seed)) ∧
   DirectCloseCompressedHonest S codesT attackT ∧
+  DirectCloseCommittedHonest S sized commit₁ commit₂ argue key codes attackC n ∧
   DirectCloseCompressedSound S codesT attackT ε ∧
   two_checkpoint_opening_assumption (finalProtocol S sized commit₁ commit₂ argue) key
     (fun _ : Unit => answer σ) rel Solves tree εopen δsetup codes δ strategy ∧
@@ -272,7 +291,7 @@ theorem DirectCloseFinalMilestone.sound {n m tree rounds wVars : ℕ}
           (List.replicate (rounds + wVars + 10) ε₀) n ∧
       finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
         (List.replicate (rounds + wVars + 10) ε₀) n < 1 := by
-  obtain ⟨-, -, -, -, -, table, opening, fs, lift, below⟩ := milestone
+  obtain ⟨-, -, -, -, -, -, table, opening, fs, lift, below⟩ := milestone
   exact ⟨direct_close_final_composition S sized commit₁ commit₂ argue key tag cod codes codesT
     rel Solves strategy δ attack attackC attackT table opening fs
     (explained_path_lift_of_direct_close_aligned S sized commit₁ commit₂ argue key codes codesT

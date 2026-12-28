@@ -318,14 +318,18 @@ that hosts an accumulator. One opening argument is complete, the final verifier 
 proof for the statement of a run of one step, the canonical codes of the table game are
 faithful (`v1Codes_faithful`), and the opening assumption and the lift are theorems. Beside
 the two statements it takes that one machine that `attack` admits prints an accepted honest
-proof at every seed (`printer`), that the table class holds an honest family, and that the
-bound at the numbers is below 1.
+proof at every seed (`printer`), that the table class holds an honest family (`honest`),
+that the committed class at the codes read through the map holds one (`committed`), and that
+the bound at the numbers is below 1.
 
 What is not shown. Some profile has a machine that prints an honest proof
 (`v1_truncated_honest_printer_exists`): a table of one proof string for each seed. No
 profile of a prover that computes the proof is built, so `printer` is a hypothesis at the
 profile `attack` of the statement. No number is named for `slack`, `fserr` or `ε`, so
-`below` is not proved for any profile. -/
+`below` is not proved for any profile. `committed` is not proved either: every path that
+the committed verifier accepts is at a position the codes read through the map keep
+(`truncated_accepted_kept`), and no machine is shown to print an accepted family at those
+codes. -/
 theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr : ℝ} {ε : ℕ → ℝ}
     {attack attackC : MachineProfile}
     (cod : ∀ seed, Codec (ZMod Q) (((truncatedProtocol (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s)) seed).real (key seed)))
@@ -337,6 +341,13 @@ theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr 
     (honest : DirectCloseCompressedHonest (σ := fieldPermutation)
       (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s)
       (v1Codes base circuits chainApp.block (rLays chainApp.block.fields) words s) attackC)
+    (committed : DirectCloseCommittedHonest (σ := fieldPermutation)
+      (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) v1Sized
+      (fun seed => ((v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) seed).commit₁) (fun seed => ((v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) seed).commit₂)
+      (fun seed => ((v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) seed).argue) key
+      (truncatedCodes (σ := fieldPermutation) (S := v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s) (v1Truncation base circuits chainApp.block (rLays chainApp.block.fields) words s) key
+        (v1Codes base circuits chainApp.block (rLays chainApp.block.fields) words s))
+      attackC n)
     (table : DirectCloseCompressedSound (σ := fieldPermutation)
       (v1Setup base circuits chainApp.block (rLays chainApp.block.fields) words s)
       (v1Codes base circuits chainApp.block (rLays chainApp.block.fields) words s) attackC ε)
@@ -365,7 +376,7 @@ theorem v1_truncated_milestone (hosted : 1 ≤ s.hosted) {n : ℕ} {slack fserr 
       exact ⟨proof, stmt, verified, valid⟩)
     printer
     (v1Codes_faithful base circuits chainApp.block (rLays chainApp.block.fields) words s)
-    honest table fs below
+    honest committed table fs below
 
 /-- **Some profile admits a machine that prints an accepted honest proof of the truncated
 tables at every seed**, at the reference block, for every shape of the register that hosts

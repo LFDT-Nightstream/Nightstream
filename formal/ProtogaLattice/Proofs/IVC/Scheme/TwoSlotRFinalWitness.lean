@@ -181,10 +181,10 @@ Fiat-Shamir step.** Beside those two statements it takes facts of the parameters
 verifier accepts a proof for a statement with a valid run at every seed (`accepted`), one
 machine that `attack` admits prints such a proof (`printer`), the codes of the table game
 are faithful within the bounds of the final verifier (`faithful`), the table class holds an
-honest family (`honest`), and the bound at the numbers is below 1. The completeness of the
-argument, the opening assumption and the lift are proved here. The family that the lift
-needs in the committed class is the one that the Fiat-Shamir step gives for the machine of
-`printer`. -/
+honest family (`honest`), the committed class at `truncatedCodes` holds an honest family
+(`committed`), and the bound at the numbers is below 1. The completeness of the argument,
+the opening assumption and the lift are proved here. The family that the lift needs in the
+committed class is the one of `committed`. -/
 theorem truncated_milestone {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ → ℝ}
     {attack attackC : MachineProfile}
     (accepted : ∀ seed, ∃ (proof : List (ZMod q)) (stmt : Claim (R seed).types Unit),
@@ -196,6 +196,9 @@ theorem truncated_milestone {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ
         (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key tag cod) = 1)
     (faithful : ∀ seed, (codesT seed).Faithful (FinalWithin S sized seed))
     (honest : DirectCloseCompressedHonest S codesT attackC)
+    (committed : DirectCloseCommittedHonest S sized (fun seed => (U seed).commit₁)
+      (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key
+      (truncatedCodes U key codesT) attackC n)
     (table : DirectCloseCompressedSound S codesT attackC ε)
     (fs : fiat_shamir_fixed (truncatedProtocol U) key tag cod (answer σ) (FinalBad S)
       (truncatedCodes U key codesT) attack attackC n slack fserr)
@@ -206,10 +209,10 @@ theorem truncated_milestone {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ
       (fun (_ : Key) (_ : Empty) => False)
       (PathExtractor.reader (truncatedProtocol U) key α Empty (truncatedTables U Key))
       (fun _ _ => 0) attack attackC attackC n n 0 stages slack fserr 0 0 0 ε₀ ε := by
-  obtain ⟨bits, Adv, admitted, printed⟩ := printer
-  obtain ⟨tape, prover, prints, atMost, -⟩ := fs.2.2 bits Adv admitted
-  exact ⟨truncated_argueComplete U key, accepted, ⟨bits, Adv, admitted, printed⟩, faithful,
-    honest, table, truncated_opening U key (fun (_ : Key) (_ : Empty) => False) 0 _, fs,
+  obtain ⟨tape, prover, prints, atMost, share⟩ := committed
+  exact ⟨truncated_argueComplete U key, accepted, printer, faithful, honest,
+    ⟨tape, prover, prints, atMost, share⟩, table,
+    truncated_opening U key (fun (_ : Key) (_ : Empty) => False) 0 _, fs,
     truncated_aligned_lift U key codesT attackC n ⟨tape, prover, prints, atMost⟩, below⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

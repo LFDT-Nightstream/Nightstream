@@ -3377,6 +3377,37 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Sigma.lean](tests/Whiteout/Sigma.lean): Quadratic response equations and three-response extraction
 * [Slots.lean](tests/Whiteout/Slots.lean): Packing and decoding the masked application slots
 * [SparseRows.lean](tests/Whiteout/SparseRows.lean): Evaluation of sparse affine rows and products
+* [StepAccess.lean](tests/Whiteout/StepAccess.lean): Agreement of the quadratic cross term after changing only blinding coordinates
+* [StepAudit.lean](tests/Whiteout/StepAudit.lean): Transport and byte-level query theorem audits
+* [StepBinding.lean](tests/Whiteout/StepBinding.lean): The concrete accepted address and the two Whiteout run interfaces
+* [StepBytes.lean](tests/Whiteout/StepBytes.lean): The sigma oracle's commitment and nonce bytes
+* [StepCap.lean](tests/Whiteout/StepCap.lean): Admissible create responses and packed challenge lifts
+* [StepChart.lean](tests/Whiteout/StepChart.lean): A lift coordinate and a translated integer payload on each transport line
+* [StepCheck.lean](tests/Whiteout/StepCheck.lean): Equality of the word-sized acceptance filter and the finite public cap
+* [StepCuts.lean](tests/Whiteout/StepCuts.lean): Integer Q192 thresholds for a transport step
+* [StepEnd.lean](tests/Whiteout/StepEnd.lean): A successful filtered response fixes the decoded query and native equation
+* [StepEnvelope.lean](tests/Whiteout/StepEnvelope.lean): Uniform Gaussian mass bounds for moves and dummy corrections
+* [StepFactor.lean](tests/Whiteout/StepFactor.lean): Disintegration of the product Gaussian on a single moving line
+* [StepFrame.lean](tests/Whiteout/StepFrame.lean): Recovering the oracle address from the serialized packet
+* [StepFused.lean](tests/Whiteout/StepFused.lean): Fused integer thresholds and the running response after a prefix of shifts
+* [StepGram.lean](tests/Whiteout/StepGram.lean): The stored Gram row and the incremental numerator of the fused passes
+* [StepIssue.lean](tests/Whiteout/StepIssue.lean): From a passing Rust work probe to the completion request and its replay state
+* [StepKernel.lean](tests/Whiteout/StepKernel.lean): Pointwise comparison for the concrete integer loop on one shared oracle
+* [StepLoad.lean](tests/Whiteout/StepLoad.lean): Registered setup, statement rows and compressed images at the selected address
+* [StepLoop.lean](tests/Whiteout/StepLoop.lean): A constant-length shift loop with an accumulated survival bit
+* [StepMass.lean](tests/Whiteout/StepMass.lean): Joint lift and payload density for the starting pair
+* [StepMessage.lean](tests/Whiteout/StepMessage.lean): Reconstruction of all compressed first message words for an honest create
+* [StepMove.lean](tests/Whiteout/StepMove.lean): Both integer shifts preserve the running mask at the pivot
+* [StepNorm.lean](tests/Whiteout/StepNorm.lean): Word-sized response norms and the create acceptance test
+* [StepPacket.lean](tests/Whiteout/StepPacket.lean): The decoded proof replays the selected address, setup, challenge and opening inputs
+* [StepPlan.lean](tests/Whiteout/StepPlan.lean): The exact normalized plan for all sixty-four create rotations
+* [StepRange.lean](tests/Whiteout/StepRange.lean): No extension of the peak calculation on reachable transport inputs
+* [StepResponse.lean](tests/Whiteout/StepResponse.lean): Accepted transport reconstructs the native mask and challenge on the same tape
+* [StepSalt.lean](tests/Whiteout/StepSalt.lean): Composition over the reachable salted histories of a create call
+* [StepSearch.lean](tests/Whiteout/StepSearch.lean): The first passing byte probe and exhaustion on the same table
+* [StepSpin.lean](tests/Whiteout/StepSpin.lean): Signed rotation windows in the native create layout
+* [StepSupport.lean](tests/Whiteout/StepSupport.lean): Support of the initial pair and the transport tape
+* [StepWords.lean](tests/Whiteout/StepWords.lean): Little-endian move and dummy draws in the order consumed by Rust
 * [Transcript.lean](tests/Whiteout/Transcript.lean): Sampling and prefix agreement in the masked transcript
 * [Transfer.lean](tests/Whiteout/Transfer.lean): Soundness of the application round transitions
 * [Transport.lean](tests/Whiteout/Transport.lean): Exact density transport over a sequence of stages

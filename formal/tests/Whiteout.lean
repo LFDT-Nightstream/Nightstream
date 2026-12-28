@@ -8,6 +8,7 @@ import tests.Whiteout.Labels
 import tests.Whiteout.PacketCompleteness
 import tests.Whiteout.PrivacyMargin
 import tests.Whiteout.PrivateBoundary
+import tests.Whiteout.StepAudit
 
 /-! # Whiteout experimental theorem audits -/
 

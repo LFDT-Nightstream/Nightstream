@@ -9,6 +9,8 @@ def main : IO Unit := do
     `Mathlib.Algebra.Order.BigOperators.Group.Finset,
     `Mathlib.Analysis.Normed.Group.InfiniteSum,
     `Mathlib.Analysis.SpecialFunctions.Exp,
+    `Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation,
+    `Mathlib.Analysis.Real.Pi.Bounds,
     `Mathlib.Basic.Real.Basic,
     `Mathlib.Algebra.Order.Floor.Div,
     `Mathlib.Data.Nat.Dist,

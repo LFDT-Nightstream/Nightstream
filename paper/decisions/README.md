@@ -54,6 +54,7 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-049](DR-049-whiteout-recursive.md) | Extract the weighted Whiteout opening from the recursive Akita verifier | Proposed 2026-12-28. Experimental Lean result. | |
 | [DR-050](DR-050-whiteout-packet-privacy.md) | Simulate the inputs to Whiteout completion for direct create | Proposed 2026-12-28. Experimental Lean result. | |
 | [DR-051](DR-051-whiteout-joint-laws.md) | Bound the joint salt images and selected Whiteout response | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-052](DR-052-whiteout-coins.md) | Bound finite-word sampling and shared oracle searches in Whiteout | Proposed 2026-12-28. Experimental Lean result. | |
 
 Three numbers have no file here:
 

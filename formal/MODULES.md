@@ -3193,6 +3193,55 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Canonical.lean](tests/Whiteout/Canonical.lean): Canonical sumcheck messages for a registered create
 * [Challenge.lean](tests/Whiteout/Challenge.lean): Three accepted scalar challenges at a fixed prefix
 * [Checkpoint.lean](tests/Whiteout/Checkpoint.lean): Restoring a registered attempt from a verified opening certificate
+* [CoinAddress.lean](tests/Whiteout/CoinAddress.lean): Shared Sigma table at the typed packet prefix
+* [CoinAudit.lean](tests/Whiteout/CoinAudit.lean): Finite sampling and shared oracle theorem audits
+* [CoinBand.lean](tests/Whiteout/CoinBand.lean): Ambiguous high words and Gaussian fallback capacity
+* [CoinBudget.lean](tests/Whiteout/CoinBudget.lean): Finite precision budget for the counted joint Sigma response
+* [CoinCdt.lean](tests/Whiteout/CoinCdt.lean): Cumulative threshold scans and variation of their output laws
+* [CoinCoefficients.lean](tests/Whiteout/CoinCoefficients.lean): Curvature, signed linear coefficient and the integer peak
+* [CoinCombined.lean](tests/Whiteout/CoinCombined.lean): Propagating finite precision through the full salted response game
+* [CoinCoset.lean](tests/Whiteout/CoinCoset.lean): Payload cosets, acceptance probability and conditioning
+* [CoinCreate.lean](tests/Whiteout/CoinCreate.lean): Salted create with a fixed challenge-independent reference sampler
+* [CoinDummy.lean](tests/Whiteout/CoinDummy.lean): Certified Q192 rounding of the four dummy accept probabilities
+* [CoinErase.lean](tests/Whiteout/CoinErase.lean): Releasing only the selected work reply to a bounded continuation
+* [CoinExact.lean](tests/Whiteout/CoinExact.lean): Integer certificates for the truncated starting Gaussian CDF
+* [CoinExp.lean](tests/Whiteout/CoinExp.lean): Reference exponential on every nonnegative Q192 input
+* [CoinExponent.lean](tests/Whiteout/CoinExponent.lean): Fixed-point payload exponent and clamped acceptance
+* [CoinFactors.lean](tests/Whiteout/CoinFactors.lean): Q256 coarse and fine exponential table certificates
+* [CoinFast.lean](tests/Whiteout/CoinFast.lean): The Q64 exponential threshold for a Q192 input
+* [CoinForget.lean](tests/Whiteout/CoinForget.lean): Retaining only the accepted ticket after counted retries
+* [CoinGate.lean](tests/Whiteout/CoinGate.lean): Coupled shift and acceptance cuts with an independent dummy word
+* [CoinGrid.lean](tests/Whiteout/CoinGrid.lean): Sixteen subtract-and-select steps of the Q256 range reduction
+* [CoinHistory.lean](tests/Whiteout/CoinHistory.lean): Adaptive nonce-bearing histories with one shared oracle table
+* [CoinHorner.lean](tests/Whiteout/CoinHorner.lean): Fixed-point error for the degree-17 exponential in exp_neg_mantissa_shift_ct
+* [CoinKernel.lean](tests/Whiteout/CoinKernel.lean): Public response and bounded observation on the same oracle table
+* [CoinLedger.lean](tests/Whiteout/CoinLedger.lean): Create precision, both directions and the three-run oracle budget
+* [CoinLine.lean](tests/Whiteout/CoinLine.lean): Transport classes from integer curvature and linear coefficients
+* [CoinLog.lean](tests/Whiteout/CoinLog.lean): Directed exponential certificate for the range reduction logarithm
+* [CoinOracle.lean](tests/Whiteout/CoinOracle.lean): Fresh replies at adaptively selected oracle addresses
+* [CoinPacked.lean](tests/Whiteout/CoinPacked.lean): Little-endian limbs and the packed Bernoulli decision
+* [CoinPayload.lean](tests/Whiteout/CoinPayload.lean): A Gaussian proposal through rejection, normalization and independent outputs
+* [CoinPeak.lean](tests/Whiteout/CoinPeak.lean): Fixed-point Newton inversion and integer peak selection for create
+* [CoinProgress.lean](tests/Whiteout/CoinProgress.lean): Expected rejection work and the first exhausted fallback reserve
+* [CoinProposal.lean](tests/Whiteout/CoinProposal.lean): CDF_620 proposal law for a payload coordinate
+* [CoinRayTail.lean](tests/Whiteout/CoinRayTail.lean): Full and one-sided Gaussian sums behind transport rays
+* [CoinRays.lean](tests/Whiteout/CoinRays.lean): Q192 product, ray and clipped transport threshold errors
+* [CoinRepeat.lean](tests/Whiteout/CoinRepeat.lean): Adaptive stopping loops with one selected reply per search on a shared table
+* [CoinReserve.lean](tests/Whiteout/CoinReserve.lean): Fast and packed acceptance with the implemented exponential thresholds
+* [CoinRows.lean](tests/Whiteout/CoinRows.lean): Generating the coupled transport gates for every reachable line
+* [CoinScale.lean](tests/Whiteout/CoinScale.lean): From the two rescaled tail formulas to the Q192 movement gates
+* [CoinSearch.lean](tests/Whiteout/CoinSearch.lean): First passing work reply on a shared oracle table
+* [CoinSeed.lean](tests/Whiteout/CoinSeed.lean): Transport seeds from the clipped public reciprocal and exponential
+* [CoinSelected.lean](tests/Whiteout/CoinSelected.lean): Finite word attempts compared on all capped results and retry counts
+* [CoinShared.lean](tests/Whiteout/CoinShared.lean): Finite create responses on one oracle, including the failure continuation
+* [CoinSlots.lean](tests/Whiteout/CoinSlots.lean): Conditional law of the four reserved fallback slots
+* [CoinStage.lean](tests/Whiteout/CoinStage.lean): One finite transport step relative to the exact down and stay masses
+* [CoinSystem.lean](tests/Whiteout/CoinSystem.lean): One salted create run through finite transport and shared-table verification
+* [CoinTail.lean](tests/Whiteout/CoinTail.lean): Full integer Gaussian comparison for a starting lift
+* [CoinTape.lean](tests/Whiteout/CoinTape.lean): One starting pair and a fixed transport tape before the nonce search
+* [CoinTransport.lean](tests/Whiteout/CoinTransport.lean): Accumulated transport error against the countable ideal density
+* [CoinVector.lean](tests/Whiteout/CoinVector.lean): Independent starting pair for a create attempt and its countable target
+* [CoinWord.lean](tests/Whiteout/CoinWord.lean): A single scaled Q192 word for movement and survival
 * [Completeness.lean](tests/Whiteout/Completeness.lean): Existence of honest messages for registered inputs
 * [Completion.lean](tests/Whiteout/Completion.lean): Product and fused sumcheck verification
 * [CompletionPadding.lean](tests/Whiteout/CompletionPadding.lean): Opening identities at the padded completion points

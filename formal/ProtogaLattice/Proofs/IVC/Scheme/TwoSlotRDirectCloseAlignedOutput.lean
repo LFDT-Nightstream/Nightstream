@@ -19,10 +19,25 @@ opening field for each committed table, so it is 53 bytes with two tables and 69
   each map, and the largest Akita's part within 80,000 bytes.
 * `alignedSolved_at_measurement`: **the totals at the measured ranges of Akita's part.**
 
+* `AlignedMap`, `AlignedMap.fbase`, `AlignedMap.tbase`, `AlignedMap.blockVars`,
+  `AlignedMap.blockCount`, `AlignedMap.blockAt`, `AlignedMap.committed`, `AlignedMap.most`:
+  **the three maps and the committed tables of each**: the main table and one table for each
+  aligned block of the cells committed before the challenges. The number is a definition.
+* `AlignedMap.blockAt_apart`, `AlignedMap.blocks_hold`, `AlignedMap.committed_eq`: the blocks
+  are apart, they are the cells from `fbase` to `tbase`, and the tables are 2, 3 and 2.
+* `AlignedMap.bytes`, `AlignedMap.bytes_eq`, `AlignedMap.measured`,
+  `alignedMap_at_measurement`: **the totals of each map at its own number of tables.**
+* `AlignedMap.admitted`, `alignedMap_format_bound`: **the format does not keep any map's
+  total under 80,000 bytes.**
+
 Every total is a count of messages beside a measurement of Akita's part on synthetic tables.
-That the opening argument takes a map's block as the tables counted here is not a Lean fact:
-the opening's group is no object of this model. No theorem bounds an honest proof's bytes: the
-format admits a larger opening (`solvedPoints_format_bound`).
+No final proof object exists, and no theorem bounds an honest proof's bytes: the format admits
+a larger opening on each map (`alignedMap_format_bound`), 82,723 bytes with a table of `2^26`
+cells, 82,739 with two tables of `2^25` and 82,210 with one accumulator. The bound 82,498 of
+`solvedPoints_format_bound` is the baseline row's, with one table of `2^25` cells and both
+accumulators, which is none of these maps. The opening argument is no object of this model:
+`tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean` has the tables that the game reads and the
+values that its last check takes of them.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC
@@ -156,6 +171,150 @@ theorem alignedSolved_at_measurement :
   rw [block, tables, one]
   exact ⟨fun akita lo hi => by omega, fun akita lo hi => by omega, fun akita lo hi => by omega,
     rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- **The three aligned cell maps** of DR-051 section 15: both accumulators with the cells
+committed before the challenges in one aligned block of `2^26` cells, both accumulators with
+them in two aligned blocks of `2^25`, and one accumulator with them in one block of `2^25`. -/
+inductive AlignedMap where
+  | oneBlock
+  | twoTables
+  | oneAccumulator
+  deriving DecidableEq
+
+namespace AlignedMap
+
+/-- The first cell of the first table. -/
+def fbase : AlignedMap → ℕ
+  | oneBlock => 160 * 2 ^ 21
+  | twoTables => 144 * 2 ^ 21
+  | oneAccumulator => 144 * 2 ^ 21
+
+/-- The first cell of the trees. -/
+def tbase : AlignedMap → ℕ
+  | oneBlock => 192 * 2 ^ 21
+  | twoTables => 176 * 2 ^ 21
+  | oneAccumulator => 160 * 2 ^ 21
+
+/-- The variables of one aligned block. -/
+def blockVars : AlignedMap → ℕ
+  | oneBlock => 26
+  | twoTables => 25
+  | oneAccumulator => 25
+
+/-- The aligned blocks that hold the cells committed before the challenges. -/
+def blockCount : AlignedMap → ℕ
+  | oneBlock => 1
+  | twoTables => 2
+  | oneAccumulator => 1
+
+/-- The most accumulators that the map hosts. -/
+def most : AlignedMap → ℕ
+  | oneBlock => 2
+  | twoTables => 2
+  | oneAccumulator => 1
+
+/-- **The number of a block among the blocks of `2^blockVars` cells of the table.** -/
+def blockAt (μ : AlignedMap) (i : Fin μ.blockCount) : ℕ :=
+  μ.fbase / 2 ^ μ.blockVars + i
+
+/-- **The committed tables of a map**: the main table, and one table for each aligned block of
+the cells committed before the challenges. -/
+def committed (μ : AlignedMap) : ℕ :=
+  μ.blockCount + 1
+
+theorem blockAt_apart (μ : AlignedMap) : Function.Injective μ.blockAt := fun _ _ same =>
+  Fin.ext (Nat.add_left_cancel same)
+
+/-- **The blocks are the cells from `fbase` to `tbase`**: `fbase` is a multiple of the block's
+size, and a cell is in one of the blocks exactly when it is from `fbase` and before `tbase`. -/
+theorem blocks_hold (μ : AlignedMap) (x : ℕ) :
+    μ.fbase % 2 ^ μ.blockVars = 0 ∧ μ.fbase + μ.blockCount * 2 ^ μ.blockVars = μ.tbase ∧
+      ((∃ i, x / 2 ^ μ.blockVars = μ.blockAt i) ↔ μ.fbase ≤ x ∧ x < μ.tbase) := by
+  have split : ∀ (n c b : ℕ), (∃ i : Fin c, x / 2 ^ n = b + i) ↔
+      b * 2 ^ n ≤ x ∧ x < (b + c) * 2 ^ n := fun n c b => by
+    rw [← Nat.div_lt_iff_lt_mul (Nat.two_pow_pos n), ← Nat.le_div_iff_mul_le (Nat.two_pow_pos n)]
+    exact ⟨fun ⟨i, at'⟩ => ⟨by omega, by omega⟩,
+      fun ⟨lo, hi⟩ => ⟨⟨x / 2 ^ n - b, by omega⟩, by simp only; omega⟩⟩
+  cases μ
+  · exact ⟨by decide, by decide, split 26 1 5⟩
+  · exact ⟨by decide, by decide, split 25 2 9⟩
+  · exact ⟨by decide, by decide, split 25 1 9⟩
+
+/-- **The committed tables are 2, 3 and 2.** -/
+theorem committed_eq :
+    oneBlock.committed = 2 ∧ twoTables.committed = 3 ∧ oneAccumulator.committed = 2 :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- **The bytes outside Akita's part with `a` accumulators on a map**, at the map's number of
+committed tables. -/
+def bytes (μ : AlignedMap) (a : ℕ) : ℕ :=
+  alignedWireBytes (solvedPointsShape a) μ.committed
+
+/-- **The bytes are `(429 + 36 a) · 8 + 21 + 16 · committed`**: 4,061, 4,077 and 3,773 at the
+most accumulators of each map. -/
+theorem bytes_eq (μ : AlignedMap) (a : ℕ) :
+    μ.bytes a = (429 + 36 * a) * 8 + (21 + 16 * μ.committed) ∧
+      oneBlock.bytes oneBlock.most = 4061 ∧ twoTables.bytes twoTables.most = 4077 ∧
+      oneAccumulator.bytes oneAccumulator.most = 3773 := by
+  refine ⟨?_, by decide, by decide, by decide⟩
+  rw [bytes, alignedWireBytes, (solvedPointsShape_elements a).1]
+  omega
+
+/-- **The measured range of Akita's part on synthetic tables of a map's shape**, in bytes. The
+numbers are measurements and no Lean facts. -/
+def measured : AlignedMap → ℕ × ℕ
+  | oneBlock => (75612, 75741)
+  | twoTables => (75585, 75704)
+  | oneAccumulator => (75396, 75528)
+
+/-- **The largest Akita's part that the format admits on a map's row of the measurement**: the
+verifier's bound on the opening, 77,704 bytes with a table of `2^26` cells or two of `2^25`
+and 77,479 with one of `2^25`, and 958 bytes of commitments with their lengths. The numbers
+are the measurement report's and no Lean facts. -/
+def admitted : AlignedMap → ℕ
+  | oneBlock => 77704 + 958
+  | twoTables => 77704 + 958
+  | oneAccumulator => 77479 + 958
+
+end AlignedMap
+
+/-- **The totals of each map at its own number of committed tables, at the measured range of
+Akita's part.** With the most accumulators that the map hosts, a count of the game's messages
+and of the frame beside a measured opening is
+
+* 79,673 to 79,802 bytes with one block of `2^26` cells, 198 to 327 under 80,000;
+* 79,662 to 79,781 bytes with two blocks of `2^25`, 219 to 338 under 80,000;
+* 79,169 to 79,301 bytes with one accumulator, 699 to 831 under 80,000.
+
+The count is at most 80,000 exactly when Akita's part is at most 75,939, 75,923 and 76,227. -/
+theorem alignedMap_at_measurement (μ : AlignedMap) (akita : ℕ) (lo : μ.measured.1 ≤ akita)
+    (hi : akita ≤ μ.measured.2) :
+    μ.bytes μ.most + akita ≤ 80000 ∧
+      (μ = .oneBlock → 79673 ≤ μ.bytes μ.most + akita ∧ μ.bytes μ.most + akita ≤ 79802 ∧
+        198 ≤ 80000 - (μ.bytes μ.most + akita)) ∧
+      (μ = .twoTables → 79662 ≤ μ.bytes μ.most + akita ∧ μ.bytes μ.most + akita ≤ 79781 ∧
+        219 ≤ 80000 - (μ.bytes μ.most + akita)) ∧
+      (μ = .oneAccumulator → 79169 ≤ μ.bytes μ.most + akita ∧ μ.bytes μ.most + akita ≤ 79301 ∧
+        699 ≤ 80000 - (μ.bytes μ.most + akita)) ∧
+      (AlignedMap.oneBlock.bytes 2 + akita ≤ 80000 ↔ akita ≤ 75939) ∧
+      (AlignedMap.twoTables.bytes 2 + akita ≤ 80000 ↔ akita ≤ 75923) ∧
+      (AlignedMap.oneAccumulator.bytes 1 + akita ≤ 80000 ↔ akita ≤ 76227) := by
+  have one : AlignedMap.oneBlock.bytes 2 = 4061 := by decide
+  have two : AlignedMap.twoTables.bytes 2 = 4077 := by decide
+  have three : AlignedMap.oneAccumulator.bytes 1 = 3773 := by decide
+  cases μ <;> simp only [AlignedMap.measured, AlignedMap.most] at lo hi ⊢ <;>
+    rw [one, two, three] <;> simp <;> omega
+
+/-- **The format does not keep any map's total under 80,000 bytes.** With the largest opening
+that the verifier accepts on each map's row, the total is 82,723 bytes with one block of
+`2^26` cells, 82,739 with two blocks of `2^25`, and 82,210 with one accumulator. -/
+theorem alignedMap_format_bound :
+    AlignedMap.oneBlock.bytes 2 + AlignedMap.oneBlock.admitted = 82723 ∧
+      AlignedMap.twoTables.bytes 2 + AlignedMap.twoTables.admitted = 82739 ∧
+      AlignedMap.oneAccumulator.bytes 1 + AlignedMap.oneAccumulator.admitted = 82210 ∧
+      ∀ μ : AlignedMap, 80000 < μ.bytes μ.most + μ.admitted := by
+  refine ⟨by decide, by decide, by decide, fun μ => ?_⟩
+  cases μ <;> decide
 
 end VariantR
 

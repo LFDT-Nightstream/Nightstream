@@ -1,150 +1,57 @@
-# Prove a Starstream create from its live trace
+# Native Starstream benchmark
 
-The live adapter uses [DR-041](../../../paper/decisions/DR-041-ordered-executions.md)
-for every execution. The coordinator, UTXO and interleaving share one
-v1 proof. Each lane checks the application and memory accesses on the same
-ports ([DR-038](../../../paper/decisions/DR-038-incremental-memory.md)).
-The submitted claims include four canonical field words for each terminal
-RAM commitment.
-The measured create takes one step in each of three lanes.
-The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
-interleaving lanes admit up to 64 steps each when the circuit fits the key.
-A partial batch gets padding rows only within that batch.
+Use the [Starstream ledger](https://github.com/LFDT-Nightstream/Starstream/pull/446)
+to time a live `authorized_amount.create()`. The coordinator and the new
+UTXO each run one WASM coroutine. Interleaving supplies the third lane.
+The three lanes share one joint proof. Other programs can use different
+circuits, numbers of instances and execution lengths.
 
-For creates the adapter selects the interleaving width once. With eight multi-step WASM
-lanes, it packs up to 64 interleaving rows into one step. Otherwise it uses
-16 rows per step. This preserves the eight running claims for the constructors
-in the eight-UTXO regression. More than 64 occupied interleaving rows in
-that case still require a ninth running claim and exceed the pinned limit.
-The verifier derives this width from the registered WASM counts. The
-Coin change chain keeps its registered 32-row interleaving step.
-
-The ledger supplies one trusted `PglSchedule` for the transaction. Register
-the ordered coroutine IDs, source sizes, automatic widths and rows when
-applicable, all step counts including interleaving, and the exact sorted
-interleaving method dictionary. Select them independently of the submitted
-proof. The benchmark pins these values in `create_schedule`.
-The verifier checks them before preparing programs or keys. It also rejects
-noncanonical submitted proof encodings. The reserved CBOR field at index 4
-must be an empty array to preserve the registered transaction bytes.
-
-When every lane has one step, the initial accumulator is fixed and kind 17
-opens the packed assignments directly. Any additional step requires kind 15
-for the whole transaction. A format mismatch fails immediately.
-
-The [IVC prover](../../protogalattice/src/lifecycle/run.rs) keeps the latest
-assignment fresh. Each cold or warm sample starts a new session. The
-[ordered vectors](../../../vectors/README.md#dr-041-ordered-create-proofs)
-also exercise three creates in one session. Each lane starts from fresh
-memory on every create and folds twice. Lean and Rust independently produce
-the direct and folded proofs from the same recorded Automatic capture.
-
-Use public traces and images only. The ledger rebuilds WASM programs and
-entry states from trusted inputs. The benchmark derives the interleaving
-dictionary from the registered contract's `create` identity and the ABI
-names `amount` and `spend`. The verifier checks every submitted word
-against the registration and builds the ROM from that registration.
-See [TRUST.md](../../../TRUST.md#ordered-executions-dr-041).
-
-## Build the integration
-
-The patch expects sibling directories named `Nightstream` and `Starstream`.
-Run these commands from their parent directory with a clean Starstream checkout.
+From that Starstream checkout on macOS or Linux, with Python 3, Cargo and
+`/usr/bin/time` installed, choose an unused output directory.
 
 ```sh
-git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
-git -C Starstream apply ../Nightstream/crates/pgl-starstream/live/starstream-live.patch
-python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
+scripts/benchmark-create /tmp/create
 ```
 
-The full v1 lane package ships with this checkout. The adapter builds the joint
-circuits in Rust. It needs no external memory packages.
+The runner fetches the pin in `nightstream.rev` and builds the release
+ledger test. Check the pin when testing a new Nightstream revision.
+The test uses the runtime's optimized prover with its default key handling.
+It compiles the contract once and makes a fresh capture for every sample.
+The cold create includes circuit setup. Two warm creates reuse that setup.
+If the slower warm time exceeds the faster by more than 10%, the same
+process takes a third warm sample.
 
-The circuit keys depend on the exact padded ROM of each program and the
-interleaving dictionary. Changing an image requires fresh setup even at the
-same sizes. Warm timings measure reuse with the same registered images.
+`through_first_verify_ns` starts just before the ledger calls the coordination
+script. It includes proving, encoding, decoding and the first ledger verification.
+All submissions must match byte for byte. A separate process verifies
+`create.cbor` against `authorized-amount.wasm` before the runner writes
+`measurements.json`. Report the warm median and range with the revisions,
+host, sample count and proof sizes. Peak RSS covers the measured process,
+including setup. It excludes the build and separate replay.
 
-## Automatic WASM memory sizing
+## Prove three spends of change
 
-Automatic sizing uses program preloads and the captured accesses. The verifier
-checks the supplied dimensions against its limits and checks the maximum step
-count against the longest WASM run. Each automatic step covers up to 512
-normalized trace rows, for a maximum of 32,768 per WASM lane. The named
-profile in the header identifies the authenticated source program. Its row
-limit only applies when proving with a fixed circuit. The benchmark selects
-`WasmProfile::Automatic` by default. When calling the runtime directly, use
-`set_wasm_profile(WasmProfile::Automatic)` for this mode. The runtime's
-`Smallest` default chooses among fixed profiles. Use `--profile small` to
-measure a fixed geometry or `--against-small` to alternate both profiles.
-They use the same joint memory protocol.
-
-Medium and Large keep their 15,936-row trace limits with 32 steps of 498
-rows. The original source profile still authenticates each program. A short
-coordinator can occupy one step even when Medium is explicitly selected.
-Automatic admits memory dimensions up to 16,384 ROM words and 4,096 RAM
-words. The compiled circuit must also fit the key. The `large_rom_create`
-regression proves the same 8,640-word program under Smallest, Large and
-Automatic, each with a fresh ledger verifier.
-
-The eight-UTXO regression verifies a fresh ledger proof for each of Smallest,
-Automatic, Small, Medium and Large. It registers the coordinator, eight
-three-step constructors, one interleaving step and the contract methods
-independently of the proof.
-
-Run the geometry tests and the 64-step ledger test in the patched Starstream
-checkout. The ledger test compiles a program with 8,192 ROM words, proves it
-with 4,096 slots per step and checks it with a fresh verifier. The geometry
-tests cover the maximum memory dimensions and reject a 65th step.
+Run this regression from the same Starstream checkout.
 
 ```sh
-cargo test --locked --release -p starstream-proving-runtime --features pgl-proving --lib prove::pgl::automatic::tests
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::automatic_wasm_reaches_the_lane_limit -- --exact --ignored
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::large_rom_create -- --exact --ignored
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::eight_multistep_utxos -- --exact --ignored
+scripts/fetch-nightstream
+cargo test --locked --release -p starstream-ledger --test proving coin::three_spends_of_change -- --ignored --exact
 ```
 
-## Run the comparison
+Starting with a trusted issuance of 100, each spend pays 10 and consumes
+the previous change. The ledger checks the chain with one proof per
+submission, replays it in a fresh process and rejects a stale snapshot.
+The [ordered create vectors](../../../vectors/README.md#dr-041-ordered-create-proofs)
+exercise three executions in **one** proof, with two folds per lane.
 
-The runner builds one native thin-LTO release executable. Nightstream runs
-on the CPU. Use a new output directory for every invocation.
-The runner verifies a cold create and reuses
-setup for fresh warm captures. It records the prepared key budget and payload.
-Use `--binary` only with an executable built from the same patch and checkout.
+## Historical measurements
 
-Use `--compare` to run SuperNeo in the same executable. SuperNeo uses its CPU
-engine by default. Pass `--superneo-engine metal` to select its Metal engine on
-Apple Silicon. The runner supplies the benchmark inputs and releases each warm
-capture over standard input. Workers and fresh verifiers start with only
-`LC_ALL=C` in their environment. Each process writes its artifacts in its own
-output directory. To compare Nightstream revisions, use each revision's adapter and
-executable with the same pinned Starstream source.
-
-Time one call from before trace capture through first verification
-(`through_first_verify_ns`). Alternate the starting revision between pairs.
-If the slower of the two warm times exceeds the faster by more than 10% on
-either revision, collect another pair with `--runs 1` in a new directory.
-Report the median and range of all warm times and the largest lifetime peak
-including cold setup. macOS reports physical footprint and Linux reports RSS.
-
-## Verification
-
-The runner checks the commitment, roots, public statement, proof and transaction
-digests and writes `measurements.json`. It exports `create-transaction.cbor`
-and verifies it in a fresh ledger process. For Automatic it also checks that
-the submitted proof contains the entire [Lean direct proof](../../../vectors/starstream/ordered_create/direct.bin).
-See `public-verification.log`.
-
-The Automatic test rejects sixteen altered envelopes, including a changed
-RAM commitment, a noncanonical limb and a commitment with the wrong width.
-The fresh process checks three more changes to the circuit and source,
-including a substituted ROM word with a recomputed program digest. It also checks rejection at
-registration for an empty dictionary, a prepended method and a change to
-each of the 24 words in the three registered entries.
-
-## Earlier adapters
-
-The following results predate joint application and memory folding. Their
-packages, proof sizes and setup instructions apply only to those revisions.
+The [DR-040 and DR-041 measurements](ordered-create/measurements.json)
+used instrumented builds with an explicit 896 MiB key cache. See
+[the original methodology](../../../paper/decisions/DR-041-ordered-executions.md#live-comparison-with-dr-040).
+The [archived integration guide](https://github.com/LFDT-Nightstream/Nightstream/blob/b25ecf4747a047b8c0e597a1b2ba7291ac46e8e4bfee2ce54b956051f0f9f24b/crates/pgl-starstream/live/README.md)
+records how the old captures and aggregate Coin proof were produced.
+The measurements below belong to earlier adapters and build configurations.
 
 ### Whole-run smoke sample
 
@@ -194,36 +101,3 @@ At ProtogaLattice `1982a5b5`, the default 896 MiB cache and 1 MiB main sum-check
 | --- | ---: | ---: | ---: | ---: |
 | ProtogaLattice | 1.964 s | 1.883–2.186 s | 6/8 | 15.854 GiB |
 | SuperNeo | 3.672 s | 3.645–3.765 s | 0/8 | 16.534 GiB |
-
-## Prove three spends of change
-
-This workload uses the Coin contract and amounts from the
-[DR-039 fixture](../../../paper/decisions/DR-039-starstream-change.md)
-with the DR-041 circuit. It starts with a trusted output of 100. Each
-spend pays 10 and consumes the preceding change. The coordinator, input
-and payment roles share one WASM program. Each of these roles and the
-interleaving lane take one step per spend.
-
-The ledger authenticates the issuance, computes transaction IDs and checks
-every outpoint, script, balance and snapshot. The execution proof binds
-ordered starts, counts and committed ends. It stays outside the transaction
-bodies because Starstream hashes the proof field into each outpoint.
-
-Run the following commands from the patched Starstream checkout with
-`target/change` absent. The emitter writes the proof and claims there.
-The separate verifier derives initial states from the registered program
-and resolved snapshots without executing WASM. It checks the new proof
-and rejects duplicate spends and altered snapshots even after relinking.
-It also rejects a stale balance, changed storage, a changed RAM commitment,
-trailing claim bytes and a kind-17 header.
-
-```sh
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::change_requires_registered_roles_and_shared_program -- --exact
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
-```
-
-The [historical vectors](../../../vectors/README.md#three-starstream-change-spends-dr-039)
-use the original DR-039 history and full RAM openings. Keep them separate
-from this live output.

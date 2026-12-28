@@ -239,8 +239,7 @@ application rows and role mapping.
 ### Starstream adapter
 
 The [Starstream frontend](../../crates/pgl-starstream/src/live/mod.rs)
-translates native executions and exported traces into the same generic
-traces. It maps coroutine identities to lane positions and puts interleaving last.
+translates native executions into generic traces. It maps coroutine identities to lane positions and puts interleaving last.
 
 ```rust
 let prover = TransactionProver::load(package, templates, interleaving)?;
@@ -268,8 +267,8 @@ also need a source for each group's claims and authenticated starts.
   `TransactionVerifier::load`. Each push finishes an execution. Supply the
   full trace in that push, including all steps that share memory.
 - Use `Transaction::new` and `Statement::new` for native executions.
-  `Transaction::public` and `Statement::public` adapt exported traces to the
-  same circuit. The latter also requests the frontend's transaction checks.
+  Starstream authenticates programs, starts, identities, terminal words and
+  commitments. Only the trusted circuit template belongs in `Run`.
 - Read `RunClaim.memory` as a four-word commitment. To compare a known
   image, recompute its commitment. The frontend no longer opens raw RAM,
   accepts transaction IDs as history inputs or resumes transaction checkpoints.
@@ -520,8 +519,7 @@ The [measurements](../../crates/pgl-starstream/live/ordered-create/measurements.
 record the raw samples, phase times, revisions and hashes. Two temporary
 native thin-LTO release builds used Starstream `b5f45b2b` and Nightstream
 `6bd94679`. Each called one loader directly, with identical instrumentation
-and the [benchmark's](../../AGENTS.md#live-starstream-benchmark) explicit
-896 MiB key cache. Starstream normally leaves cache preparation to the
+and an explicit 896 MiB key cache. The [current benchmark](../../crates/pgl-starstream/live/README.md) uses runtime defaults. Starstream normally leaves cache preparation to the
 runtime. The timer starts before live capture and includes CBOR encoding,
 decoding and the first ledger verification. It excludes contract compilation
 and the separate process replay.

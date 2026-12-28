@@ -4,36 +4,24 @@ use std::{
     time::Duration,
 };
 
-use pgl_starstream::{
-    Coroutine, Fq,
-    live::{Transaction, TransactionProver},
-};
-use synthetic::{INTERLEAVING_STATE, run};
+use pgl_starstream::live::{Transaction, TransactionProver};
+use synthetic::{execution, template};
 
 mod synthetic;
 
 fn prove(wasm_runs: u32, interleaving_steps: usize) {
-    let states = |steps| -> Vec<_> {
-        (0..=steps)
-            .map(|i| vec![Fq::reduce(u64::from(i > 0)); INTERLEAVING_STATE.len()])
-            .collect()
-    };
+    let wasm_template = template(1);
+    let il_template = template(interleaving_steps);
     let wasm: Vec<_> = (0..wasm_runs)
-        .map(|i| {
-            (
-                Coroutine::Utxo(i),
-                run(&INTERLEAVING_STATE, &states(1), [5, i]),
-            )
-        })
+        .map(|id| (id, execution(&wasm_template, [5, id], 7)))
         .collect();
-    let interleaving = run(&INTERLEAVING_STATE, &states(interleaving_steps), [3, 4]);
-    let templates: Vec<_> = wasm.iter().take(1).map(|(_, run)| run).collect();
+    let interleaving = execution(&il_template, [3, 4], 7);
+    let templates = (wasm_runs > 0).then_some(&wasm_template);
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let prover = TransactionProver::load(&fprime, &templates, &interleaving).unwrap();
+    let prover = TransactionProver::load(&fprime, templates.as_slice(), &il_template).unwrap();
     let joint = || {
         let mut run = prover.start();
-        run.push(&Transaction::public(&wasm, &interleaving))
-            .unwrap();
+        run.push(&Transaction::new(&wasm, &interleaving)).unwrap();
         run.compress().unwrap().joint
     };
     let on_the_worker = || {

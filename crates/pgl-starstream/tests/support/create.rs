@@ -1,16 +1,17 @@
-use std::fs;
+use std::{fs, path::Path};
 
+use crate::{
+    Form, Fq, MemoryGeometry, R1csRow, Run,
+    live::{RunStart, TransactionProver, application::Execution},
+};
+use pgl_application::nebula::live::Step;
 use serde_json::{Value, from_slice, from_value};
 use sha2::{Digest, Sha256};
-use std::path::Path;
-
-use pgl_starstream::{
-    Coroutine, Fq, Run, TransactionStatement,
-    live::{CapturedTransaction, RunStart, TransactionProver},
-};
-use pgl_starstream::{EntryCall, Form, MemoryGeometry, OpSlot, OutputUtxo, R1csRow, Statement};
 
 const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors");
+const COORD_1: u32 = 2;
+const UTXO_0: u32 = 1;
+
 pub(super) fn fixture(name: &str) -> Vec<u8> {
     vector("create_history", name)
 }
@@ -41,28 +42,16 @@ fn form((constant, terms): AffineForm) -> Form {
     }
 }
 
-fn slot([pad, write, ram, addr, vr, vw, rt]: [u64; 7]) -> OpSlot {
-    assert!(pad <= 1 && write <= 1 && ram <= 1);
-    OpSlot {
-        pad: pad == 1,
-        is_write: write == 1,
-        is_ram: ram == 1,
-        addr,
-        vr,
-        vw,
-        rt,
-    }
-}
-
-fn capture_run(mut data: Value, rows: Vec<R1csRow>) -> Run {
+fn lane(mut data: Value, rows: Vec<R1csRow>) -> (Run, Execution) {
     let [r, mu, w_ts, b_ops, b_scan, n, s_max] = from_value(data["geometry"].take()).unwrap();
-    let values: Vec<u64> = from_value(data["values"].take()).unwrap();
+    let values = from_value::<Vec<u64>>(data["values"].take()).unwrap();
+    let values: Vec<_> = values.into_iter().map(field).collect();
     let ops: Vec<[u64; 7]> = from_value(data["ops"].take()).unwrap();
     let range = |value| {
         let [start, end] = from_value(value).unwrap();
         start..end
     };
-    Run {
+    let template = Run {
         name: from_value(data["name"].take()).unwrap(),
         circuit_rows: from_value(data["circuit_rows"].take()).unwrap(),
         variables: values.len(),
@@ -73,7 +62,6 @@ fn capture_run(mut data: Value, rows: Vec<R1csRow>) -> Run {
         op_slots: range(data["op_slots"].take()),
         state: from_value(data["state"].take()).unwrap(),
         declared_boolean: from_value(data["declared_boolean"].take()).unwrap(),
-        steps: vec![values.into_iter().map(field).collect()],
         geometry: MemoryGeometry {
             r,
             mu,
@@ -85,20 +73,29 @@ fn capture_run(mut data: Value, rows: Vec<R1csRow>) -> Run {
         },
         op_words: from_value(data["op_words"].take()).unwrap(),
         op_fields: from_value(data["op_fields"].take()).unwrap(),
-        ops: vec![ops.into_iter().map(slot).collect()],
         rom: from_value(data["rom"].take()).unwrap(),
+    };
+    let start = RunStart {
+        geometry: template.geometry,
+        rom: template.rom.clone(),
         ram: from_value(data["ram"].take()).unwrap(),
-        statement: Statement {
-            steps: 1,
-            final_ts: from_value(data["final_ts"].take()).unwrap(),
-            final_root: from_value::<[u64; 4]>(data["final_root"].take())
-                .unwrap()
-                .map(field),
-        },
-    }
+        initial: values[template.app_in.start as usize..template.app_in.end as usize].to_vec(),
+    };
+    let ops = ops
+        .into_iter()
+        .map(|[pad, write, ram, addr, vr, vw, rt]| [pad, write, ram, addr, vr, vw, rt, 0])
+        .collect();
+    let steps = vec![Step { values, ops }];
+    (template, Execution { start, steps })
 }
 
-pub(super) fn capture() -> CapturedTransaction {
+pub(super) struct RecordedCreate {
+    templates: [Run; 3],
+    pub(super) wasm: [(u32, Execution); 2],
+    pub(super) interleaving: Execution,
+}
+
+pub(super) fn capture() -> RecordedCreate {
     let mut input: Value = from_slice(&fixture("input.json.xz")).unwrap();
     let digest: [u8; 32] = from_value(input["digest"].take()).unwrap();
     assert_eq!(
@@ -115,49 +112,36 @@ pub(super) fn capture() -> CapturedTransaction {
             .collect::<Vec<_>>()
     });
     let [coord, utxo, interleaving] = from_value(input["lanes"].take()).unwrap();
-    let coord = capture_run(coord, wasm.clone());
-    let utxo = capture_run(utxo, wasm);
-    let interleaving = capture_run(interleaving, interleaving_rows);
-    assert_eq!(coord.name, "Coord(1)");
-    assert_eq!(utxo.name, "Utxo(0)");
-    assert_eq!(interleaving.name, "interleaving");
-    let (script, arguments) = from_value(input["entry"].take()).unwrap();
-    let outputs: Vec<_> = from_value(input["outputs"].take()).unwrap();
-    CapturedTransaction {
-        digest,
-        statement: TransactionStatement {
-            entry: EntryCall { script, arguments },
-            inputs: vec![],
-            outputs: outputs
-                .into_iter()
-                .map(|(utxo, storage, methods)| OutputUtxo {
-                    utxo,
-                    storage,
-                    methods,
-                })
-                .collect(),
-        },
-        wasm: vec![(Coroutine::Coord(1), coord), (Coroutine::Utxo(0), utxo)],
+    let (coord_template, coord) = lane(coord, wasm.clone());
+    let (utxo_template, utxo) = lane(utxo, wasm);
+    let (il_template, interleaving) = lane(interleaving, interleaving_rows);
+    assert_eq!(coord_template.name, "Coord(1)");
+    assert_eq!(utxo_template.name, "Utxo(0)");
+    assert_eq!(il_template.name, "interleaving");
+    RecordedCreate {
+        templates: [coord_template, utxo_template, il_template],
+        wasm: [(COORD_1, coord), (UTXO_0, utxo)],
         interleaving,
     }
 }
 
-pub(super) fn prover(tx: &CapturedTransaction) -> TransactionProver {
-    let mut prover = TransactionProver::load(
-        &Path::new(VECTORS).join("lane_package"),
-        &[&tx.wasm[0].1],
-        &tx.interleaving,
-    )
-    .unwrap();
-    prover.defer_commitment_key(896 << 20);
-    prover
-}
+impl RecordedCreate {
+    pub(super) fn lanes(&self) -> impl Iterator<Item = (&Run, &Execution)> {
+        self.templates.iter().zip(
+            self.wasm
+                .iter()
+                .map(|(_, run)| run)
+                .chain([&self.interleaving]),
+        )
+    }
 
-pub(super) fn start(run: &Run) -> RunStart {
-    RunStart {
-        geometry: run.geometry,
-        rom: run.rom.clone(),
-        ram: run.ram.clone(),
-        initial: run.steps[0][run.app_in.start as usize..run.app_in.end as usize].to_vec(),
+    pub(super) fn prover(&self) -> TransactionProver {
+        let [wasm, _, interleaving] = &self.templates;
+        TransactionProver::load(
+            &Path::new(VECTORS).join("lane_package"),
+            &[wasm],
+            interleaving,
+        )
+        .unwrap()
     }
 }

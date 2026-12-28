@@ -39,7 +39,7 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 Language frontends use [`protogalattice::joint`](crates/protogalattice/src/joint.rs) to register circuits, select a lane order and prove whole executions or segments. [The Rust examples](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) show verification and in-memory recovery.
 
-[Starstream](https://github.com/LFDT-Nightstream/Starstream) is a programming language for UTXO smart contracts. Its [frontend](crates/pgl-starstream/src/live/prove.rs) assigns one lane to each WebAssembly coroutine and another to interleaving. Starstream checks the ledger rules and links between runs. The [live benchmark](crates/pgl-starstream/live/README.md) uses a create call with three lanes. Its adapter requires public traces.
+[Starstream](https://github.com/LFDT-Nightstream/Starstream) is a programming language for UTXO smart contracts. Its [frontend](crates/pgl-starstream/src/live/prove.rs) assigns one lane to each WebAssembly coroutine and another to interleaving. Starstream checks the ledger rules and links between runs. The [live benchmark](crates/pgl-starstream/live/README.md) uses a create call with three lanes.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 
@@ -98,23 +98,14 @@ lake build --wfail
 
 ### Prove a Starstream transaction
 
-This benchmark captures a create transaction from a live Starstream ledger, proves all three lanes with their memory accesses, and verifies the exported transaction in a fresh ledger process. Run these commands from the parent of the Nightstream checkout.
-
-Clone Starstream at the pinned revision and apply the adapter:
+Run the [native benchmark](crates/pgl-starstream/live/README.md) from a [Starstream checkout with DR-041](https://github.com/LFDT-Nightstream/Starstream/pull/446). It fetches the Nightstream revision pinned by Starstream, captures a live create and verifies the saved transaction in a fresh ledger process.
 
 ```sh
-git clone https://github.com/LFDT-Nightstream/Starstream
-git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
-git -C Starstream apply ../Nightstream/crates/pgl-starstream/live/starstream-live.patch
+cd Starstream
+scripts/benchmark-create /tmp/create
 ```
 
-Use the full v1 lane package shipped in this checkout.
-
-```sh
-python3 Nightstream/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
-```
-
-The runner writes the proof size, the timings and the peak memory to `measurements.json` in the output folder. The [live integration guide](crates/pgl-starstream/live/README.md) explains each step and the runner's options.
+The new directory contains the contract, the submitted transaction and `measurements.json` with timings, sizes and peak resident memory.
 
 ## Documentation
 

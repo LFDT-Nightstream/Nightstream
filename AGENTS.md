@@ -44,20 +44,15 @@ Authenticate each caller-supplied digest by recomputing it from trusted inputs o
 
 ## Live Starstream benchmark
 
-Time one live Starstream `authorized_amount.create()` call per sample. ProtogaLattice compresses the coordinator WASM run, the UTXO WASM run, and the interleaving run into one joint proof. For the same call, the pinned SuperNeo adapter bundles two WASM proofs and one interleaving proof.
-
-Prepare the sibling checkouts and circuit packages with the [benchmark guide](crates/pgl-starstream/live/README.md). Run these commands from the ProtogaLattice root with a new output directory for each run.
+Run the [native benchmark](crates/pgl-starstream/live/README.md) from the Starstream checkout with a new output directory. Check that `nightstream.rev` pins the Nightstream revision under test.
 
 ```sh
-python3 crates/pgl-starstream/live/compare.py /tmp/create-pgl --runs 2 --key-cache-mib 896
-python3 crates/pgl-starstream/live/compare.py /tmp/create-final --compare --runs 2 --key-cache-mib 896
+scripts/benchmark-create /tmp/create
 ```
 
-Profile ProtogaLattice with the first command. Use the second for the final SuperNeo comparison. Both backends use the same native thin-LTO release executable. Each verifies one cold create, then reuses its setup for fresh captures. The final comparison alternates the starting backend across the two pairs.
+Time one live `authorized_amount.create()` per sample using Starstream's normal release build and prover defaults. The coordinator WASM, UTXO WASM and interleaving lanes produce one joint proof. Verify one cold create, then reuse setup for two fresh captures. The runner takes a third warm sample when the slower time exceeds the faster by more than 10%.
 
-Stop after two warm samples if the slower time is within 10% of the faster time. Otherwise, collect one additional warm sample. In a comparison, collect a third pair if either backend exceeds that threshold. The runner takes a fixed count, so repeat the command with `--runs 1` in a new output directory. This warms a fresh process. Include its timed sample with the original two and take the larger lifetime peak for each backend.
-
-Use all warm samples to report the median and range of `through_first_verify_ns`. This interval starts before trace capture and ends after first verification. Measure peak memory over the process lifetime, including cold setup. Record the host, revisions, cache budget, and sample count alongside `measurements.json`. Check that the transaction commitment, roots, and public statement match across backends. Verify the exported ProtogaLattice transaction in a fresh ledger process.
+Report the warm median and range of `through_first_verify_ns` from capture through the first ledger verification. Include the host, revisions, sample count, proof size and peak resident memory over the process lifetime including cold setup. Keep `measurements.json` with the saved transaction and contract. Require identical submissions across captures and successful verification in a fresh ledger process.
 
 ## Commits and pull requests
 

@@ -1,11 +1,11 @@
 #[path = "../support/create.rs"]
 mod create;
 use super::{
-    CapturedTransaction, Fq, LiveError, SEED, Statement, Transaction, TransactionProof,
-    TransactionRun, TransactionVerifier, application,
+    Fq, LiveError, SEED, Statement, Transaction, TransactionProof, TransactionRun,
+    TransactionVerifier,
 };
-use crate::{Run, TransactionReject};
-use create::{capture, fixture, prover, start, vector};
+use crate::TransactionReject;
+use create::{RecordedCreate, capture, fixture, vector};
 use protogalattice::compress::VerificationKey;
 use protogalattice::{
     LaneAccumulator, RunStatement, joint, verify_lane, verify_lane_ivc_compressed,
@@ -42,7 +42,7 @@ fn push_two_more(
 }
 
 fn check_folds(
-    tx: &CapturedTransaction,
+    tx: &RecordedCreate,
     session: &TransactionRun<'_>,
     prefixes: [joint::Checkpoint; 2],
     proof: &TransactionProof,
@@ -78,8 +78,7 @@ fn check_folds(
     let mut fresh = Vec::new();
 
     let mut endpoints = Vec::new();
-    let inputs = tx.wasm.iter().map(|(_, run)| run).chain([&tx.interleaving]);
-    for (index, (frames, run)) in histories.iter().zip(inputs).enumerate() {
+    for (index, (frames, (template, run))) in histories.iter().zip(tx.lanes()).enumerate() {
         let program = active.order()[index];
         let key = verifier.key(program).unwrap();
         let shape = verifier.shape(program).unwrap();
@@ -94,20 +93,7 @@ fn check_folds(
             assert_eq!(claim.memory, opening);
             assert_eq!(json!(words(&claim.final_state)), golden["app"]);
         }
-        let ops: Vec<_> = run.ops[0]
-            .iter()
-            .map(|s| {
-                [
-                    s.pad as u64,
-                    s.is_write as u64,
-                    s.is_ram as u64,
-                    s.addr,
-                    s.vr,
-                    s.vw,
-                    s.rt,
-                ]
-            })
-            .collect();
+        let ops: Vec<_> = run.steps[0].ops.iter().map(|op| &op[..7]).collect();
         history.push(json!({
             "initial": words(&frames[0][0]),
             "terminal": words(&frames[0][1]),
@@ -123,13 +109,13 @@ fn check_folds(
             assert!(
                 proof.running() == &acc,
                 "{} prefix {len} accumulator",
-                run.name
+                template.name
             );
             assert_eq!(
                 proof.input_state(),
                 state,
                 "{} prefix {len} input",
-                run.name
+                template.name
             );
             let mut hash = Sha256::new();
             for ring in proof.witness() {
@@ -143,7 +129,7 @@ fn check_folds(
                 bundle.output_state(),
                 key.state_hash(len as u32, &ZERO, &frames[len - 1][2], &acc),
                 "{} prefix {len} output",
-                run.name
+                template.name
             );
             fold_messages.extend_from_slice(&bundle.fresh().to_bytes()[HEADER_BYTES..]);
             fold_messages.extend_from_slice(bundle.proof());
@@ -250,49 +236,16 @@ fn verify_ordered(
 #[test]
 #[ignore = "proves one and three recorded creates with the ordered circuit in release mode"]
 fn ordered_create_matches_lean_direct_and_folded_proofs() {
-    fn execution(run: &Run) -> application::Execution {
-        let ops = run.ops[0]
-            .iter()
-            .map(|s| {
-                [
-                    s.pad as u64,
-                    s.is_write as u64,
-                    s.is_ram as u64,
-                    s.addr,
-                    s.vr,
-                    s.vw,
-                    s.rt,
-                    0,
-                ]
-            })
-            .collect();
-        application::Execution {
-            start: start(run),
-            steps: vec![pgl_application::nebula::live::Step {
-                values: run.steps[0].clone(),
-                ops,
-            }],
-        }
-    }
-
     let tx = capture();
-    let prover = prover(&tx);
-    let wasm = tx
-        .wasm
-        .iter()
-        .map(|(role, run)| (role.packed().unwrap(), execution(run)))
-        .collect::<Vec<_>>();
-    let il = execution(&tx.interleaving);
+    let prover = tx.prover();
     let starts = tx
         .wasm
-        .iter()
-        .map(|(role, run)| (role.packed().unwrap(), start(run)))
-        .collect::<Vec<_>>();
-    let il_start = start(&tx.interleaving);
-    let statements = [(); 3].map(|_| Statement::new(&starts, &il_start));
+        .each_ref()
+        .map(|(role, run)| (*role, run.start.clone()));
+    let statements = [(); 3].map(|_| Statement::new(&starts, &tx.interleaving.start));
     let verifier = prover.verifier();
     let mut session = prover.start();
-    let input = Transaction::new(&wasm, &il);
+    let input = Transaction::new(&tx.wasm, &tx.interleaving);
     session.push(&input).unwrap();
     let direct = session.compress().unwrap();
     assert!(direct.joint.starts_with(b"PGL\x11\x01"));

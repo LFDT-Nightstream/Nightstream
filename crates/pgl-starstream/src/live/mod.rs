@@ -6,7 +6,7 @@ mod packages;
 mod prove;
 mod verify;
 
-pub use prove::{CapturedTransaction, Transaction, TransactionRun};
+pub use prove::{Transaction, TransactionRun};
 pub use verify::Statement;
 
 use std::collections::BTreeSet;
@@ -23,8 +23,7 @@ use protogalattice::{
 pub use protogalattice::{Fq, MemoryGeometry, OpSlot};
 
 use crate::convert::joint::JointBlock;
-use crate::transaction::{Boundaries, check_boundaries};
-use crate::{ConvertError, Coroutine, Run, TransactionReject, TransactionStatement};
+use crate::{ConvertError, Run, TransactionReject};
 
 const SEED: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
@@ -125,24 +124,17 @@ pub struct TransactionProof {
     pub timings: ProveTimings,
 }
 
-struct Program {
-    geometry: MemoryGeometry,
-    names: Vec<String>,
-}
-
 struct WitnessLayout {
     inputs: Vec<u32>,
     variables: usize,
     app_in: Range<u32>,
     app_out: Range<u32>,
-    app_aux: Range<u32>,
-    op_slots: Range<u32>,
 }
 
 /// Verifier keys for the trusted WASM and interleaving applications.
 pub struct TransactionVerifier {
     inner: joint::Verifier,
-    programs: Vec<Program>,
+    programs: Vec<MemoryGeometry>,
 }
 
 /// Prover and verifier setups shared across transactions using the same applications.
@@ -156,7 +148,7 @@ pub struct TransactionProver {
 struct Templates {
     setup: joint::Setup,
     circuits: Vec<joint::Circuit>,
-    programs: Vec<Program>,
+    programs: Vec<MemoryGeometry>,
     layouts: Vec<WitnessLayout>,
     timings: SetupTimings,
 }
@@ -185,17 +177,12 @@ impl Templates {
             }
             let JointBlock { circuit, inputs } = JointBlock::new(template)?;
             circuits.push(circuit);
-            programs.push(Program {
-                geometry: template.geometry,
-                names: template.state.clone(),
-            });
+            programs.push(template.geometry);
             layouts.push(WitnessLayout {
                 inputs,
                 variables: template.variables,
                 app_in: template.app_in.clone(),
                 app_out: template.app_out.clone(),
-                app_aux: template.app_aux.clone(),
-                op_slots: template.op_slots.clone(),
             });
             if index == wasm.len() {
                 timings.interleaving = start.elapsed();
@@ -344,7 +331,7 @@ impl TransactionVerifier {
     }
 
     fn check_program(&self, index: usize, start: &RunStart) -> Result<(), LiveError> {
-        if start.geometry != self.programs[index].geometry {
+        if start.geometry != self.programs[index] {
             return Err(LiveError::Input(
                 "program geometry differs from trusted circuit",
             ));
@@ -357,17 +344,17 @@ impl TransactionVerifier {
 
     fn order<'a>(
         &self,
-        wasm: impl Iterator<Item = (Option<u32>, MemoryGeometry, &'a [u32])>,
+        wasm: impl Iterator<Item = (u32, &'a RunStart)>,
     ) -> Result<Order, LiveError> {
         let mut seen = BTreeSet::new();
         let mut programs = Vec::new();
         let mut roles = Vec::new();
-        for (run, (role, geometry, rom)) in wasm.enumerate() {
-            let role = role
-                .filter(|id| seen.insert(*id))
-                .ok_or(LiveError::Transaction(TransactionReject::Coroutine { run }))?;
+        for (run, (role, start)) in wasm.enumerate() {
+            if !seen.insert(role) {
+                return Err(LiveError::Transaction(TransactionReject::Coroutine { run }));
+            }
             let index = (0..self.interleaving())
-                .find(|&i| self.programs[i].geometry == geometry && self.shape(i).rom() == rom)
+                .find(|&i| self.programs[i] == start.geometry && self.shape(i).rom() == start.rom)
                 .ok_or(LiveError::Input(
                     "the WASM program image and geometry have no trusted circuit",
                 ))?;

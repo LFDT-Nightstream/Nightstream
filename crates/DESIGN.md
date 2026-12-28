@@ -173,7 +173,7 @@ non-obvious:
 | `pgl-hash` | SHAKE (our sponge on `keccak`'s permutation), Poseidon2 (generic over `Lane`, its constants once), `Duplex`, frames and tags, `Sample`, and the roles `Record`, `Hash` and `Check` | `pgl-arith`, `keccak` |
 | `protogalattice` | the public API, the schedules, the protocol modules, the compression and the backend interface with `Secret` | `pgl-hash`, and by feature the crates under [Dependencies](#dependencies) |
 | `pgl-metal` | Metal kernels for masked commitment batches, and for a product sum-check that only tests run, on Apple Silicon macOS only | `pgl-arith`, `wgpu`, `bytemuck`, `pollster`, `zeroize` |
-| `pgl-starstream` | the live Starstream adapter, the converter of its application rows, and Starstream's checks across a transaction's runs | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
+| `pgl-starstream` | converts native Starstream templates, executions and claims for `protogalattice::joint` | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
 | `pgl-testvec` (test-only) | the vector files as raw words, checked against `MANIFEST.sha256` on every load, and the lane package's files | `serde_json`, `sha2`, `lzma-rs` |
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases, for any `&dyn Backend`, through the public API only | `protogalattice`, `pgl-testvec` |
 
@@ -592,8 +592,8 @@ order, boundary roots, claims and any unfinished execution. Completed
 executions need no retained RAM images.
 
 The [Starstream adapter](pgl-starstream/src/live/mod.rs) converts templates
-and captures, resolves program and role order and checks application
-boundaries. Native and exported traces both use the public lifecycle.
+and native captures, resolves program and role order and checks witness
+layout. Starstream authenticates application boundaries and ledger state.
 Setup timings count shared registration under `packages`, template conversion
 under `wasm` and `interleaving`, and compression key setup separately.
 [DR-041](../paper/decisions/DR-041-ordered-executions.md) records the
@@ -659,92 +659,19 @@ timestamp passes between runs. These checks are the application's and stay in Ru
 
 ### Live Starstream adapter
 
-This section describes the adapter in
-[`starstream-live.patch`](pgl-starstream/live/starstream-live.patch), which the live benchmark builds.
-[Joint transactions](#joint-transactions) describes the API that Starstream uses without the patch.
+Starstream supplies the application relation, memory geometry and padded
+ROM through [trusted templates](pgl-starstream/src/live/application.rs).
+A template contains no trace. Native executions carry the initial state,
+starting RAM and steps separately. The [adapter](pgl-starstream/src/live/prove.rs)
+converts those steps into generic traces, checks the registered program and
+maps each distinct coroutine to one lane position. Interleaving comes last.
+Instances can share a circuit and still have independent starts and claims.
 
-`TransactionRun::push` builds one joint lane per WASM instance and one for
-the interleaving. Each step uses the application rows of its trusted template.
-`JointBlock` substitutes the input state and the ordered port variables directly
-into these rows. It maps the captured pad bit to `1 - active` and rejects references
-to the capture's global timestamps. Every step computes local stamps from zero.
-Application output words enter both the rows and the outgoing digest.
-
-For creates, one interleaving batch occupies one joint step. At eight multi-step WASM
-lanes, the adapter selects 64 interleaving rows per step. Below that limit
-it uses 16. The prover counts traces longer than one step and the verifier
-counts registered multi-step WASM lanes, excluding interleaving itself. The cache key
-includes the selected width because the same ROM can occur at both widths.
-[ExecJointBlock.v1RunningWasmCount](../formal/tests/Exec/ExecJointBlock.lean)
-proves these counts agree for positive widths and minimal final padding.
-The capture geometry allows 64 steps, the lane limit from DR-002.
-
-For the one-step base case every running accumulator is the public initial
-accumulator. The existing DR-034 prover opens the packed assignments directly.
-A longer lane requires the general opening for the entire transaction.
-The live verifier enforces kind 17 for all-one counts and kind 15 otherwise.
-It rejects kind 16 and mismatched encodings. The generic library decoder still reads historical proofs.
-
-`LaneAssembly::batch` takes the maximum column exponent required by the trusted
-templates. Each lane uses that exponent. Padding leaves the cells and occupied
-lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match
-on the set of templates because a larger template can change this exponent.
-Register each distinct pair of WASM geometry and padded ROM once. The live
-adapter also compares the complete interleaving ROM. A change to either set
-rebuilds the batch, including prover key preparation. The ledger installs a
-replacement verifier only after the new submission verifies.
-
-The ledger resolves each WASM image and entry state from `PreparedVerification`.
-For interleaving, the ledger registers a strictly increasing list of method
-hashes. The table can include internal calls and effects absent from the public
-transaction (Starstream's `step.rs::method_table`). Both verification entry points
-compare the submitted table to the registration. Only registered words feed
-Starstream's `memory.rs::preload_tables`.
-[ExecJointLive.v1LiveMethodROM](../formal/tests/Exec/ExecJointLive.lean)
-proves that after schedule admission, the modeled preload contains exactly
-eight words per method and address `8 * i + j` holds registered limb `j` of
-method `i` for all valid indices.
-
-Each claim carries the step count, terminal application state and RAM
-commitment. `TransactionVerifier` derives both boundary digests from the
-trusted program, starts and claims. The trusted lane package is
-`vectors/lane_package`. The verifier accepts no caller-supplied boundary digest.
-
-**Live create registration.** The ledger supplies one trusted schedule per
-transaction. The adapter checks the ordered coroutine and source profiles,
-automatic shape, lane counts, method dictionary and joint header before
-preparing the programs.
-[ExecJointLive.v1LiveRegistration](../formal/tests/Exec/ExecJointLive.lean)
-gives one admissible schedule and kind for fixed registered descriptors and
-counts. Selecting the registration and mapping the Rust fields to those
-descriptors remain ledger and adapter obligations. The theorem leaves the
-bytes of a valid proof unconstrained beyond its kind.
-
-**Automatic WASM sizing.** The live adapter builds one joint WASM circuit for
-all coroutines in the transaction. It sizes the circuit from their preloads and
-active accesses. The verifier checks the dimensions against the trusted limits
-and requires the automatic step limit to equal the longest submitted WASM run.
-Only preload widths determine the source profile used to authenticate a WASM
-program. The automatic trace uses its own row and fold counts, up to 512
-normalized rows in each of 64 folds. The fixed Medium and Large profiles
-authenticate the original source and use 498 rows per joint step. Their 32
-steps cover the same 15,936 rows as the source's 24 batches of 664. Both
-sides derive that schedule from the source tag and keep each named
-application separate from the active automatic application. No proof selects a second layout
-after a failed attempt.
-
-The capture geometry describes the source columns, including run-wide stamps.
-The joint circuit reads the operations and computes its own step-local stamps.
-`Unified.automaticWasmBounds` proves the local geometry and field packing bounds
-for positive slot counts through 4,096, ROM address widths through 14 and RAM
-address widths through 12, independently of the run length. Key fit and lane
-length are separate checks. The verifier supplies the capture geometry, ROM,
-RAM and initial application state in `RunStart`. Registration checks the
-geometry and ROM against the compiled circuit and hashes the initial RAM and
-application state with the registered ROM digest.
-
-Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
-uses the same memory constraints for automatic and fixed profiles.
+The [native benchmark](pgl-starstream/live/README.md) exercises the ledger's
+normal capture, submission and verification path. The ledger resolves
+contract images and previous outputs, checks the method dictionary and
+terminal words, and authenticates the transaction commitment. The adapter
+has no transaction digest input or separate ledger implementation.
 
 ### Joint transactions
 
@@ -756,7 +683,7 @@ An error during folding invalidates the run because some lanes may have advanced
 `compress` borrows a complete prefix. The run keeps its witnesses in memory
 during compression so the caller can push more executions afterward.
 
-The [scheduler](pgl-starstream/src/live/prove.rs) counts the folds due on
+The [scheduler](protogalattice/src/joint/prove.rs) counts the folds due on
 each push. The first step of an empty lane leaves a pending assignment.
 Every later step folds the previous assignment, including across execution boundaries.
 The prover runs lanes with no folds first, in concurrent batches bounded
@@ -767,12 +694,9 @@ threads in proportion to their fold counts. Each batch fits the host's CPU
 budget. A lone lane and compression can use the whole CPU. Scheduling
 changes execution order only. The proof keeps the original lane order.
 
-Native applications use `Transaction::new` and `Statement::new`. The
-caller checks ledger, token and transaction rules. `Transaction::public`
-and `Statement::public` accept exported traces and statements for the
-same circuit. For the latter, [verification](pgl-starstream/src/live/verify.rs)
-also checks [transaction rules](pgl-starstream/src/transaction.rs) against
-the supplied statement. The application authenticates transaction identity.
+Construct `Transaction::new` from native executions. For [verification](pgl-starstream/src/live/verify.rs),
+construct `Statement::new` from the trusted starts, in the same order.
+The caller must authenticate each execution and its ledger context.
 
 The batch pads every circuit to the widest one, so both sides must load the same
 set of circuits. The prover holds the witnesses of all runs in memory. One
@@ -786,14 +710,9 @@ protect confidentiality. A checkpoint cannot replace proof verification.
 ### Live change spends and create vectors
 
 The [live change workload](pgl-starstream/live/README.md#prove-three-spends-of-change)
-uses three ordered executions. The ledger authenticates the inputs and
-checks the links between spends. The DR-039 files are historical fixtures.
-
-The Starstream adapter resolves the coordinator and payment constructor
-from the original program. It applies the consumed Coin snapshot before
-resolving the storage setter. Each WASM role uses the registered 181-row
-geometry. The 20 active interleaving rows fit one 32-row batch. The original
-create benchmark keeps its 16-row batch.
+uses three separate ledger submissions. Starstream verifies the proof for
+each spend against its predecessor. The aggregate DR-039 files remain
+historical fixtures.
 
 The [create test](pgl-starstream/tests/unit/create_history.rs) compares
 the [Lean vectors](../vectors/README.md#dr-041-ordered-create-proofs) with
@@ -1007,8 +926,7 @@ commitment batches, behind the `metal` feature.
   `one_rayon_worker_finishes_two_metal_commitments` check these rules.
 - **State across calls.** No result depends on state kept between calls. The setup, the package and the
   compression key cache derived public data in `OnceLock`s. The pinned Akita fork reads environment
-  variables in the caller's process. The live runner starts each worker and fresh verifier with
-  only `LC_ALL=C` and sends benchmark inputs and sample order over standard input.
+  variables in the caller's process. The native benchmark uses the same defaults as the ledger.
 
 ## What callers see
 

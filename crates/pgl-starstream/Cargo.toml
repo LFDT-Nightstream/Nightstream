@@ -15,7 +15,7 @@ pgl-application.workspace = true
 protogalattice.workspace = true
 lzma-rs.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
 
 [dev-dependencies]
 rayon.workspace = true
+sha2.workspace = true

@@ -2,96 +2,51 @@ use std::time::Instant;
 
 use protogalattice::joint;
 
-use super::{
-    Boundaries, Coroutine, LiveError, Order, RunClaim, RunStart, TransactionProof,
-    TransactionStatement, TransactionVerifier, VerifyTimings, check_boundaries,
-};
+use super::{LiveError, Order, RunStart, TransactionProof, TransactionVerifier, VerifyTimings};
 
-/// Independently authenticated programs and starts, in the same coroutine order as the transaction.
+/// Independently authenticated programs and starts in Starstream coroutine order.
 pub struct Statement<'a> {
-    wasm: Vec<(Option<u32>, &'a RunStart)>,
+    wasm: &'a [(u32, RunStart)],
     interleaving: &'a RunStart,
-    transaction: Option<&'a TransactionStatement>,
 }
 
 impl<'a> Statement<'a> {
-    /// Native Starstream checks the terminal words against its ledger, including token and method bindings.
-    /// The caller must perform those checks before accepting this proof of the registered executions.
+    /// The caller must check terminal words, token and method bindings against
+    /// the ledger before accepting the execution proof.
     pub fn new(wasm: &'a [(u32, RunStart)], interleaving: &'a RunStart) -> Self {
-        Self {
-            wasm: wasm.iter().map(|(id, start)| (Some(*id), start)).collect(),
-            interleaving,
-            transaction: None,
-        }
-    }
-
-    /// Public benchmark statement with the ledger's initial images and transaction commitment inputs.
-    pub fn public(
-        transaction: &'a TransactionStatement,
-        wasm: &'a [(Coroutine, RunStart)],
-        interleaving: &'a RunStart,
-    ) -> Self {
-        Self {
-            wasm: wasm
-                .iter()
-                .map(|(role, start)| (role.packed(), start))
-                .collect(),
-            interleaving,
-            transaction: Some(transaction),
-        }
+        Self { wasm, interleaving }
     }
 
     fn order(&self, verifier: &TransactionVerifier) -> Result<Order, LiveError> {
-        verifier.order(
-            self.wasm
-                .iter()
-                .map(|(role, start)| (*role, start.geometry, start.rom.as_slice())),
-        )
+        verifier.order(self.wasm.iter().map(|(role, start)| (*role, start)))
     }
 
     fn starts(
         &self,
         verifier: &TransactionVerifier,
         order: &Order,
-        claims: &[RunClaim],
     ) -> Result<Vec<joint::Start>, LiveError> {
         if !self
             .wasm
             .iter()
             .map(|p| p.0)
-            .eq(order.roles.iter().copied().map(Some))
+            .eq(order.roles.iter().copied())
         {
             return Err(LiveError::Input("a lane changed program or role"));
         }
-        let starts = self.wasm.iter().map(|(_, s)| *s).chain([self.interleaving]);
-        let mut inputs = Vec::with_capacity(claims.len());
-        let mut boundaries = Vec::with_capacity(claims.len());
-        for ((&index, start), claim) in order.programs.iter().zip(starts).zip(claims) {
-            verifier.check_program(index, start)?;
-            inputs.push(joint::Start {
-                ram: start.ram.clone(),
-                initial: start.initial.clone(),
-            });
-            boundaries.push(Boundaries {
-                names: &verifier.programs[index].names,
-                initial: &start.initial,
-                terminal: &claim.final_state,
-            });
-        }
-        if let Some(tx) = self.transaction {
-            let (il, wasm) = boundaries.split_last().expect("interleaving lane");
-            check_boundaries(
-                tx,
-                order
-                    .roles
-                    .iter()
-                    .zip(wasm)
-                    .map(|(&role, &run)| (Coroutine::from_packed(role), run)),
-                *il,
-            )
-            .map_err(LiveError::Transaction)?;
-        }
-        Ok(inputs)
+        let starts = self.wasm.iter().map(|(_, s)| s).chain([self.interleaving]);
+        order
+            .programs
+            .iter()
+            .zip(starts)
+            .map(|(&index, start)| {
+                verifier.check_program(index, start)?;
+                Ok(joint::Start {
+                    ram: start.ram.clone(),
+                    initial: start.initial.clone(),
+                })
+            })
+            .collect()
     }
 }
 
@@ -103,11 +58,7 @@ impl TransactionVerifier {
             .enumerate()
             .map(|(index, program)| {
                 let shape = self.shape(index);
-                (
-                    program.geometry.b_ops,
-                    shape.application_input_width(),
-                    shape.rom(),
-                )
+                (program.b_ops, shape.application_input_width(), shape.rom())
             })
             .collect()
     }
@@ -147,7 +98,7 @@ impl TransactionVerifier {
         let mut starts = Vec::with_capacity(statements.len());
         let mut claims = Vec::with_capacity(statements.len());
         for (statement, runs) in statements.iter().zip(proof.runs.chunks_exact(lanes)) {
-            starts.push(statement.starts(self, &order, runs)?);
+            starts.push(statement.starts(self, &order)?);
             claims.push(
                 runs.iter()
                     .map(|run| joint::Claim {

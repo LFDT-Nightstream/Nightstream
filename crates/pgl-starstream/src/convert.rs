@@ -226,7 +226,7 @@ mod tests {
     use protogalattice::{ExecuteError, Fq, MemoryGeometry, Span};
 
     use super::{ConvertError, Plan, bit_row, op_fields, plan};
-    use crate::export::{Form, R1csRow, Run, Statement};
+    use crate::{Form, R1csRow, Run};
 
     fn k(v: i64) -> Fq {
         Fq::from_i64(v)
@@ -290,38 +290,64 @@ mod tests {
         z
     }
 
-    fn run(read_x4: bool, steps: Vec<Vec<Fq>>) -> Run {
+    fn run(read_x4: bool) -> Run {
         let mut declared_boolean = vec![false; VARIABLES];
         declared_boolean[24] = true;
-        let statement = Statement { steps: 1, final_ts: 0, final_root: [Fq::ZERO; 4] };
-        let (op_words, op_fields) = (GEOMETRY.op_words(), op_fields(&GEOMETRY));
-        Run { name: "test".into(), circuit_rows: 15, variables: VARIABLES, rows: rows(read_x4), app_in: 4..6, app_out: 6..8, app_aux: 8..30, op_slots: 30..100, state: vec!["s0".into(), "s1".into()], declared_boolean, steps, geometry: GEOMETRY, op_words, op_fields, ops: Vec::new(), rom: vec![1, 3], ram: Vec::new(), statement }
+        Run {
+            name: "test".into(),
+            circuit_rows: 15,
+            variables: VARIABLES,
+            rows: rows(read_x4),
+            app_in: 4..6,
+            app_out: 6..8,
+            app_aux: 8..30,
+            op_slots: 30..100,
+            state: vec!["s0".into(), "s1".into()],
+            declared_boolean,
+            geometry: GEOMETRY,
+            op_words: GEOMETRY.op_words(),
+            op_fields: op_fields(&GEOMETRY),
+            rom: vec![1, 3],
+        }
     }
 
     #[test]
     #[ignore = "builds a v1 live prover from the lane package"]
     fn live_batch_rejects_a_ninth_running_claim_before_reading_witnesses() {
-        use crate::{
-            Coroutine,
-            live::{LiveError, Transaction, TransactionProver},
+        use crate::live::{
+            LiveError, RunStart, Transaction, TransactionProver, application::Execution,
         };
+        use pgl_application::nebula::live::Step;
         use protogalattice::compress::CompressError;
 
         let package =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-        let no_witness = || run(false, vec![Vec::new(); GEOMETRY.n]);
+        let template = run(false);
+        let no_witness = || Execution {
+            start: RunStart {
+                geometry: GEOMETRY,
+                rom: template.rom.clone(),
+                ram: vec![0; 2],
+                initial: vec![Fq::ZERO; 2],
+            },
+            steps: vec![
+                Step {
+                    values: vec![],
+                    ops: vec![],
+                };
+                GEOMETRY.n
+            ],
+        };
         let interleaving = no_witness();
-        let wasm: Vec<_> = (0..8).map(|i| (Coroutine::Utxo(i), no_witness())).collect();
-        let prover = TransactionProver::load(&package, &[&wasm[0].1], &interleaving).unwrap();
+        let wasm: Vec<_> = (0..8).map(|i| (i, no_witness())).collect();
+        let prover = TransactionProver::load(&package, &[&template], &template).unwrap();
         assert!(matches!(
             prover
                 .start()
-                .push(&Transaction::public(&wasm[..7], &interleaving)),
+                .push(&Transaction::new(&wasm[..7], &interleaving)),
             Err(LiveError::Input(_))
         ));
-        let excess = prover
-            .start()
-            .push(&Transaction::public(&wasm, &interleaving));
+        let excess = prover.start().push(&Transaction::new(&wasm, &interleaving));
         assert!(
             matches!(
                 excess,
@@ -330,6 +356,23 @@ mod tests {
             "{:?}",
             excess.err()
         );
+    }
+
+    #[test]
+    fn trusted_auxiliary_and_operation_columns_cannot_overlap() {
+        use super::joint::JointBlock;
+        use crate::live::LiveError;
+
+        let mut moved_aux = run(false);
+        moved_aux.app_aux.end += 1;
+        let mut moved_ops = run(false);
+        moved_ops.op_slots = 29..99;
+        for template in [moved_aux, moved_ops] {
+            assert!(matches!(
+                JointBlock::new(&template),
+                Err(LiveError::Input("invalid trusted application layout"))
+            ));
+        }
     }
 
     fn execute_first_step(
@@ -362,7 +405,7 @@ mod tests {
         use super::joint::JointBlock;
         use protogalattice::MemoryOperation::{Pad, Read, Store};
 
-        let mut template = run(false, vec![]);
+        let mut template = run(false);
         for i in [3, 4, 36] {
             template.rows.push(row(
                 Form::var(30 + i),
@@ -400,7 +443,7 @@ mod tests {
         use crate::live::LiveError;
         use protogalattice::JointMemoryError;
 
-        let mut template = run(false, vec![]);
+        let mut template = run(false);
         template.rom.truncate(1);
         assert!(matches!(
             JointBlock::new(&template),
@@ -418,7 +461,7 @@ mod tests {
         use crate::live::LiveError;
 
         for variable in [3, 98, 99, 100] {
-            let mut template = run(false, vec![]);
+            let mut template = run(false);
             template.rows.push(row(
                 Form::var(variable),
                 Form::constant(Fq::ONE),
@@ -456,7 +499,7 @@ mod tests {
         use super::joint::JointBlock;
         use protogalattice::MemoryOperation::Read;
 
-        let s = run(false, vec![]);
+        let s = run(false);
         assert_eq!(kinds(&plan(&s).unwrap().plans), [2, 2, 5, 1]);
         let block = JointBlock::new(&s).unwrap();
         assert_eq!(
@@ -491,10 +534,10 @@ mod tests {
                 Err(LiveError::Convert(ConvertError::Slots))
             )
         };
-        let mut s = run(false, vec![]);
+        let mut s = run(false);
         s.op_words += 1;
         assert!(refused(&s), "another slot width");
-        let mut s = run(false, vec![]);
+        let mut s = run(false);
         s.op_fields.swap(1, 2);
         assert!(refused(&s), "another field order");
     }
@@ -503,8 +546,8 @@ mod tests {
     /// is a nonzero constant is refused.
     #[test]
     fn a_chain_read_elsewhere_stays() {
-        assert_eq!(kinds(&plan(&run(true, vec![])).unwrap().plans), [2, 2, 9, 0]);
-        let mut s = run(false, vec![]);
+        assert_eq!(kinds(&plan(&run(true)).unwrap().plans), [2, 2, 9, 0]);
+        let mut s = run(false);
         s.rows.push(row(Form::constant(k(1)), Form::constant(k(1)), Form::default()));
         assert_eq!(plan(&s).err(), Some(ConvertError::Unsatisfiable { row: 15 }));
     }

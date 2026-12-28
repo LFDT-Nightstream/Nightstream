@@ -1,7 +1,7 @@
 #[test]
 fn export_joint_registration() {
     use crate::convert::joint::JointBlock;
-    use crate::live::operation;
+    use crate::live::{application::op_slot, operation};
     use protogalattice::{JointMemoryShape, Secret, Span};
     use std::fs;
     use std::io::{BufWriter, Write};
@@ -9,32 +9,35 @@ fn export_joint_registration() {
 
     let tx = capture();
     let dir = std::env::var_os("JOINT_OUTPUT").unwrap();
-    let lanes = tx.wasm.iter().map(|(_, run)| run).chain([&tx.interleaving]);
-    for (lane, run) in lanes.enumerate() {
-        assert_eq!(run.statement.steps, 1);
-        assert_eq!(run.steps.len(), 1);
-        assert_eq!(run.steps[0].len(), run.variables);
-        assert_eq!(run.ops.len(), 1);
-        assert_eq!(run.ops[0].len(), run.geometry.b_ops);
-        assert!(!run.rows.is_empty());
+    for (lane, (template, run)) in tx.lanes().enumerate() {
+        let [step] = run.steps.as_slice() else {
+            panic!("expected one recorded step for {}", template.name);
+        };
+        assert_eq!(step.values.len(), template.variables);
+        assert_eq!(step.ops.len(), template.geometry.b_ops);
+        assert!(!template.rows.is_empty());
         let state =
-            |range: &std::ops::Range<u32>| &run.steps[0][range.start as usize..range.end as usize];
-        let initial = state(&run.app_in);
-        let terminal = state(&run.app_out);
-        let ops = run.ops[0]
+            |range: &std::ops::Range<u32>| &step.values[range.start as usize..range.end as usize];
+        let initial = run.start.initial.as_slice();
+        assert_eq!(initial, state(&template.app_in));
+        let terminal = state(&template.app_out);
+        let ops = step
+            .ops
             .iter()
-            .map(|s| operation(run.geometry, s).unwrap())
+            .map(|&op| operation(template.geometry, &op_slot(op).unwrap()).unwrap())
             .collect::<Vec<_>>();
-        let block = JointBlock::new(run).unwrap();
+        let block = JointBlock::new(template).unwrap();
         let aux: Vec<_> = block
             .inputs
             .iter()
-            .map(|&i| run.steps[0][i as usize])
+            .map(|&i| step.values[i as usize])
             .collect();
         let shape = block.circuit.shape();
-        let mut witness = shape.public_witness(&run.ram, initial, &aux, &ops).unwrap();
+        let mut witness = shape
+            .public_witness(&run.start.ram, initial, &aux, &ops)
+            .unwrap();
         let start = ZERO;
-        let before = shape.committed_root(&run.ram, initial).unwrap();
+        let before = shape.committed_root(&run.start.ram, initial).unwrap();
         let after = shape.committed_root(&witness.ram, terminal).unwrap();
         witness
             .private_inputs

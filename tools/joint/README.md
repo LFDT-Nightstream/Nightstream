@@ -104,5 +104,5 @@ proof scope and remaining implementation checks.
 ## Three linked Coin spends
 
 Run the [live DR-041 workload](../../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
-to generate and verify the three-spend proof. The [archive checker](../../vectors/README.md#three-starstream-change-spends-dr-039)
+to prove and verify each spend against the previous change. The [archive checker](../../vectors/README.md#three-starstream-change-spends-dr-039)
 replays the historical fixture independently.

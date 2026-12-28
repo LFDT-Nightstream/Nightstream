@@ -539,7 +539,7 @@ Both file results require trusted registration
 data supplied independently of the proof. The theorems do not authenticate
 the registration directory or establish the ledger's choice of statement.
 
-The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs#L131)
+The caller of [`TransactionVerifier::verify`](crates/pgl-starstream/src/live/verify.rs)
 must authenticate the starts and their order. The verifier checks each
 claim's step count against its registration and sums the counts for each
 lane. Transaction identity and authorization remain ledger obligations.
@@ -647,7 +647,7 @@ starts from a trusted unspent output. The ledger must authenticate that
 output, prevent competing spends, check authorization and enforce its
 asset rules. The example Coin models a balance. It has no owner signature.
 
-The ledger fixture pins the issuance digest, checks each canonical CBOR
+The archived ledger fixture pins the issuance digest, checks each canonical CBOR
 transaction and resolves its input by digest and index. It checks the Coin
 storage against the globals and memory segments of the module snapshot,
 including the final outputs. It hashes the supplied program and checks the

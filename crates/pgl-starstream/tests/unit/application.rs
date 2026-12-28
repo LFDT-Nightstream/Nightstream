@@ -548,45 +548,6 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
 }
 
 #[test]
-#[ignore = "proves one run both ways against the v1 lane package; run in release mode"]
-fn exported_and_native_executions_produce_identical_proofs() {
-    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let relation = relation(&program(ROM, RAM));
-    let Execution { start, steps } = execution(ROM);
-    let last = canonical_state(&FINAL).unwrap();
-
-    let prover = TransactionProver::load(&fprime, &[], &relation).unwrap();
-    let mut native = prover.start();
-    native
-        .push(&Transaction::new(&[], &execution(ROM)))
-        .unwrap();
-    let native_proof = native.compress().unwrap();
-    let mut export = relation.clone();
-    export.ram.clone_from(&start.ram);
-    export.statement.steps = steps.len() as u64;
-    for step in &steps {
-        export.steps.push(step.values.clone());
-        export
-            .ops
-            .push(step.ops.iter().map(|&op| op_slot(op).unwrap()).collect());
-    }
-    let mut opened = prover.start();
-    opened.push(&Transaction::public(&[], &export)).unwrap();
-    let exported = opened.compress().unwrap();
-    assert_eq!(exported.runs[0].final_state, last);
-    assert_eq!(native_proof.runs[0].final_state, last);
-    assert_eq!(native_proof.joint, exported.joint);
-    assert_eq!(native_proof.runs, exported.runs);
-    let verify = |proof: &TransactionProof| {
-        prover
-            .verifier()
-            .verify(&[Statement::new(&[], &start)], proof)
-    };
-    verify(&native_proof).unwrap();
-    verify(&exported).unwrap();
-}
-
-#[test]
 #[ignore = "proves direct and folded DR-041 executions against the v1 package in release mode"]
 fn load_binds_fresh_starts_order_and_step_counts() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");

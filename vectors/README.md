@@ -1502,7 +1502,7 @@ cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint
 ## Starstream create golden transcript (DR-038)
 
 [`starstream/create.bin`](starstream/create.bin) is the public transaction from
-the [Automatic benchmark](../crates/pgl-starstream/live/README.md) at Starstream
+the [archived Automatic benchmark](https://github.com/LFDT-Nightstream/Nightstream/blob/b25ecf4747a047b8c0e597a1b2ba7291ac46e8e4bfee2ce54b956051f0f9f24b/crates/pgl-starstream/live/README.md) at Starstream
 `dd77197`. The coordinator, UTXO and interleaving each take one step.
 Each starts with the zero accumulator. Repeated benchmark calls produce
 independent proofs of this transaction in the original implementation.
@@ -1573,7 +1573,7 @@ preserve the historical DR-039 circuit output. The current emitter writes
 only to `ordered_create/`. The Rust test rejects the archived proof under
 the DR-041 registration.
 
-To reproduce the inputs, use the [patched Starstream checkout](../crates/pgl-starstream/live/README.md#build-the-integration).
+To reproduce the inputs, use the [archived checkouts and capture procedure](https://github.com/LFDT-Nightstream/Nightstream/blob/b25ecf4747a047b8c0e597a1b2ba7291ac46e8e4bfee2ce54b956051f0f9f24b/crates/pgl-starstream/live/README.md#build-the-integration) from Nightstream `b25ecf47`.
 The capture refuses to overwrite existing files. From the parent of the
 two repositories, run
 
@@ -1637,7 +1637,7 @@ cargo test --locked --release -p pgl-starstream --lib ordered_create_matches_lea
 
 The [change directory](starstream/change/) preserves the DR-039 output
 from Starstream `dd77197`. The [live workload](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
-now generates a fresh DR-041 proof for the same sequence of spends.
+now generates one native DR-041 proof per spend in that sequence.
 
 | File | Meaning |
 | --- | --- |

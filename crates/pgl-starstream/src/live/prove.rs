@@ -3,167 +3,68 @@ use std::time::{Duration, Instant};
 use protogalattice::joint;
 
 use super::{
-    CompressError, Coroutine, Fq, LiveError, MemoryGeometry, OpSlot, ProveTimings, Run, RunClaim,
-    RunTimings, TransactionProof, TransactionProver, TransactionStatement, TransactionVerifier,
-    WitnessLayout,
+    CompressError, Fq, LiveError, ProveTimings, RunClaim, RunTimings, TransactionProof,
+    TransactionProver, WitnessLayout,
     application::{Execution, op_slot},
     operation,
 };
 
-#[derive(Clone, Copy)]
-enum Source<'a> {
-    Export(&'a Run),
-    Application(&'a Execution),
-}
-
-impl Source<'_> {
-    fn program(&self) -> (MemoryGeometry, &[u32]) {
-        match self {
-            Self::Export(run) => (run.geometry, &run.rom),
-            Self::Application(run) => (run.start.geometry, &run.start.rom),
-        }
-    }
-
-    fn len(&self) -> usize {
-        match self {
-            Self::Export(run) => run.steps.len(),
-            Self::Application(run) => run.steps.len(),
-        }
-    }
-}
-
-/// A public capture for ledger replay. The digest is ledger metadata, excluded from
-/// the DR-041 circuit. The ledger must authenticate it independently.
-#[derive(Clone, Debug)]
-pub struct CapturedTransaction {
-    pub digest: [u8; 32],
-    pub statement: TransactionStatement,
-    pub wasm: Vec<(Coroutine, Run)>,
-    pub interleaving: Run,
-}
-
-/// One complete execution per lane, with interleaving last.
+/// One complete native execution per lane, with interleaving last.
 pub struct Transaction<'a> {
-    wasm: Vec<(Option<u32>, Source<'a>)>,
-    interleaving: Source<'a>,
+    wasm: &'a [(u32, Execution)],
+    interleaving: &'a Execution,
 }
 
 impl<'a> Transaction<'a> {
-    /// Native executions in Starstream coroutine order. Each start supplies fresh memory and application state.
+    /// Supply captures in coroutine order, each with fresh memory and application state.
     pub fn new(wasm: &'a [(u32, Execution)], interleaving: &'a Execution) -> Self {
-        Self {
-            wasm: wasm
-                .iter()
-                .map(|(id, run)| (Some(*id), Source::Application(run)))
-                .collect(),
-            interleaving: Source::Application(interleaving),
-        }
-    }
-
-    /// Exported traces in Starstream coroutine order. Each run supplies its own initial memory.
-    pub fn public(wasm: &'a [(Coroutine, Run)], interleaving: &'a Run) -> Self {
-        Self {
-            wasm: wasm
-                .iter()
-                .map(|(id, run)| (id.packed(), Source::Export(run)))
-                .collect(),
-            interleaving: Source::Export(interleaving),
-        }
+        Self { wasm, interleaving }
     }
 }
 
 impl WitnessLayout {
-    fn step(
-        &self,
-        geometry: MemoryGeometry,
-        row: &[Fq],
-        slots: impl ExactSizeIterator<Item = Result<OpSlot, LiveError>>,
-        previous: Option<&joint::Step>,
-    ) -> Result<joint::Step, LiveError> {
-        if row.len() != self.variables {
-            return Err(LiveError::Input("a step has a different witness width"));
-        }
-        if slots.len() != geometry.b_ops {
-            return Err(LiveError::Input("a step has a different operation count"));
-        }
-        if let Some(previous) = previous
-            && previous.final_state != row[self.app_in.start as usize..self.app_in.end as usize]
-        {
-            return Err(LiveError::Input(
-                "a step differs from the previous step's output state",
-            ));
-        }
-        Ok(joint::Step {
-            inputs: self.inputs.iter().map(|&v| row[v as usize]).collect(),
-            operations: slots
-                .map(|slot| operation(geometry, &slot?))
-                .collect::<Result<_, _>>()?,
-            final_state: row[self.app_out.start as usize..self.app_out.end as usize].to_vec(),
-        })
-    }
-
-    fn translate(
-        &self,
-        trace: Source<'_>,
-        verifier: &TransactionVerifier,
-        program: usize,
-    ) -> Result<joint::Trace, LiveError> {
-        let geometry = verifier.programs[program].geometry;
-        let app_in = self.app_in.start as usize..self.app_in.end as usize;
-        let mut steps = Vec::with_capacity(trace.len());
-        let (ram, initial) = match trace {
-            Source::Export(run) => {
-                if run.rom != verifier.shape(program).rom()
-                    || run.geometry != geometry
-                    || run.app_in != self.app_in
-                    || run.app_out != self.app_out
-                    || run.app_aux != self.app_aux
-                    || run.op_slots != self.op_slots
-                    || run.variables != self.variables
-                {
-                    return Err(LiveError::Input(
-                        "the live witness layout differs from the trusted application",
-                    ));
-                }
-                if run.statement.steps != run.steps.len() as u64 || run.ops.len() != run.steps.len()
-                {
-                    return Err(LiveError::Input("a run has a different step count"));
-                }
-                for (row, ops) in run.steps.iter().zip(&run.ops) {
-                    steps.push(self.step(
-                        geometry,
-                        row,
-                        ops.iter().copied().map(Ok),
-                        steps.last(),
-                    )?);
-                }
-                (&run.ram, &run.steps[0][app_in])
-            }
-            Source::Application(run) => {
-                verifier.check_program(program, &run.start)?;
-                if run.steps[0].values.get(app_in) != Some(run.start.initial.as_slice()) {
-                    return Err(LiveError::Input(
-                        "the first step differs from the run's initial state",
-                    ));
-                }
-                for step in &run.steps {
-                    steps.push(self.step(
-                        geometry,
-                        &step.values,
-                        step.ops.iter().copied().map(op_slot),
-                        steps.last(),
-                    )?);
-                }
-                (&run.start.ram, run.start.initial.as_slice())
-            }
-        };
-        if ram.len() != 1 << geometry.mu {
+    fn translate(&self, run: &Execution) -> Result<joint::Trace, LiveError> {
+        let start = &run.start;
+        if start.ram.len() != 1 << start.geometry.mu {
             return Err(LiveError::Input("a run has a different RAM size"));
+        }
+        let mut steps = Vec::with_capacity(run.steps.len());
+        let mut state = start.initial.as_slice();
+        let app_in = self.app_in.start as usize..self.app_in.end as usize;
+        let app_out = self.app_out.start as usize..self.app_out.end as usize;
+        for step in &run.steps {
+            if step.values.len() != self.variables {
+                return Err(LiveError::Input("a step has a different witness width"));
+            }
+            if step.ops.len() != start.geometry.b_ops {
+                return Err(LiveError::Input("a step has a different operation count"));
+            }
+            if step.values[app_in.clone()] != *state {
+                return Err(LiveError::Input(if steps.is_empty() {
+                    "the first step differs from the run's initial state"
+                } else {
+                    "a step differs from the previous step's output state"
+                }));
+            }
+            state = &step.values[app_out.clone()];
+            steps.push(joint::Step {
+                inputs: self
+                    .inputs
+                    .iter()
+                    .map(|&v| step.values[v as usize])
+                    .collect(),
+                operations: step
+                    .ops
+                    .iter()
+                    .map(|&slot| operation(start.geometry, &op_slot(slot)?))
+                    .collect::<Result<_, _>>()?,
+                final_state: state.to_vec(),
+            });
         }
         Ok(joint::Trace {
             start: joint::Start {
-                ram: ram.clone(),
-                initial: initial.to_vec(),
+                ram: start.ram.clone(),
+                initial: start.initial.clone(),
             },
             steps,
         })
@@ -196,10 +97,12 @@ impl TransactionRun<'_> {
     /// An error during folding invalidates this run. Start a new run in that case.
     pub fn push(&mut self, tx: &Transaction<'_>) -> Result<(), LiveError> {
         let verifier = self.prover.verifier();
-        let order = verifier.order(tx.wasm.iter().map(|(role, source)| {
-            let (geometry, rom) = source.program();
-            (*role, geometry, rom)
-        }))?;
+        let order = verifier.order(
+            tx.wasm
+                .iter()
+                .map(|(role, execution)| (*role, &execution.start)),
+        )?;
+        verifier.check_program(verifier.interleaving(), &tx.interleaving.start)?;
         let mut first = None;
         let run = match &mut self.inner {
             Some(run) => {
@@ -221,15 +124,15 @@ impl TransactionRun<'_> {
         let sources = tx
             .wasm
             .iter()
-            .map(|(_, source)| *source)
+            .map(|(_, source)| source)
             .chain([tx.interleaving]);
-        let lengths: Vec<_> = sources.clone().map(|s| s.len()).collect();
+        let lengths: Vec<_> = sources.clone().map(|s| s.steps.len()).collect();
         run.check_lengths(&lengths).map_err(LiveError::joint)?;
         let mut traces = Vec::with_capacity(lengths.len());
         let mut preparation = Vec::with_capacity(lengths.len());
         for (program, source) in order.programs.into_iter().zip(sources) {
             let start = Instant::now();
-            traces.push(self.prover.layouts[program].translate(source, verifier, program)?);
+            traces.push(self.prover.layouts[program].translate(source)?);
             preparation.push(start.elapsed());
         }
         let execution = joint::Execution::new(&traces).map_err(LiveError::joint)?;

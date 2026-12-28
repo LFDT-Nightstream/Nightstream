@@ -3,6 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenLane
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointTable
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitEqSums
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenBatch
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.TowerTieRows
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -60,3 +61,23 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenLane_cells
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.revealed_shown
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_binds
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_towerTieLo
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_towerTieHi
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_tieSum
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.totalDegree_X_mul_X_le
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.towerTieLo_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.towerTieHi_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tieSum_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tower_product_of_rows
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tower_sum_of_rows
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_lane_product
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_rows_product
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_lane_sum
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_rows_sum
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_known_root
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_known_children
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_known_leaves
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_column
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_product
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ties_sum

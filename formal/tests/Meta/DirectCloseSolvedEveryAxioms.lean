@@ -3,6 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedLift
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedEvery
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedIdeal
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRTableGameTransfer
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the lift of every prover of the game around an argument, and of a register with a reduced message -/
@@ -89,3 +90,13 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.coin_certified_knowledge_ideal_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.ideal_prover_no_run
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.ideal_prover_no_run_atMost
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.compressed_transfer_iff_table_game
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound.mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_table_game_transfer.mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.table_game_transfer_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.table_game_transfer_one_of_family
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.table_game_transfer_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound.certified
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.table_game_transfer_false_of_family
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.table_game_transfer_false_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.table_game_transfer_false_of_neg

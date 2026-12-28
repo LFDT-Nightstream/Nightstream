@@ -270,6 +270,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAlignedSolvedLogged",
   "tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal",
   "tests.V1R.TwoSlotRDirectCloseAlignedSolvedWitness",
+  "tests.V1R.TwoSlotRAlignedTableGameTransfer",
   "tests.V1R.TwoSlotRDirectCloseAlignedGroups",
   "tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",

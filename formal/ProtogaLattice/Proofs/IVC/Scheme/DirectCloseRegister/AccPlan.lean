@@ -16,12 +16,17 @@ and the plan of the game is an object (`Game.Plan`).
 * The round message is the true round polynomial of the batch and the side claim without
   its linear coefficient (`RoundCodec.derivedSend`), and the named message is
   `accNamedOf` of the table's true named values (`accSends`).
-* The main message is `accMain`. It is the one message that is not a formula here:
+* The main message is `accMain`. It is the one message that this file takes by choice:
   `accSetup_honest_clears_on` proves that a main message exists that clears the register
   at the drawn positions, and `accMain` is `Classical.choose` of that statement. The
   message of that proof is the claim's depths with the table `accHonestMain` at the
   positions, completed on the closing lane's own columns, and the completion comes from
   `accSetup_clears`, which is an existence statement (`AccSetupClears.lean`).
+
+The definitions that these messages are built on use choice of their own. `accSetup`
+defines the true values and the round polynomials of the bundled claims by `Exists.choose`
+of `accBundle_exists`, and the round messages of the side claim are read from them. The
+final proof that the first message is read from is an argument here.
 
 * `accSends`: **the round messages and the named values.**
 * `accMain`: **the main message, by choice from `accSetup_honest_clears_on`.**

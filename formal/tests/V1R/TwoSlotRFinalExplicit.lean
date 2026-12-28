@@ -16,8 +16,8 @@ messages are the following.
 
 * The first table: the statement of the run with `accEntries` and `accWords` of the final
   proof `rProveDirectAt` of the run.
-* The main table: `accMain` at the drawn positions and the consistency point. It is the
-  one message taken by `Classical.choose`, from `accSetup_honest_clears_on`.
+* The main table: `accMain` at the drawn positions and the consistency point. It is
+  `Classical.choose` of `accSetup_honest_clears_on`.
 * Each round message of the one sum-check and of the scalar main sum-check: the true round
   polynomial without its linear coefficient (`RoundCodec.derivedSend`).
 * The named values: `accNamedOf` of the table's true named values.
@@ -36,8 +36,14 @@ The prover that plays these messages is `Restorer.ofPlan`, a recursion on the ga
 * `v1_milestone_of_honest`: **the milestone at the family `v1Honest`.**
 
 What is not shown. No machine is built that prints the image of `v1Honest`: `prints` stays
-a premise, now about a named family. `accMain` is no formula. The run is an argument, and
-`v1Run_exists` takes its run from `exists_runOnSchedule`.
+a premise, now about a named family. The run is an argument, and `v1Run_exists` takes its
+run from `exists_runOnSchedule`.
+
+The family is a named object and no computable one. `accMain` is no formula. The final
+proof `rProveDirectAt` holds certificates that are chosen from existence statements
+(`rCert`, `rDefaultCert`). The setup `accSetup` defines the bundled claims' true values and
+round polynomials by `Exists.choose` of `accBundle_exists`. Clear parts and truncated
+tables are cut by classical decidability (`sizedPart`, `v1Cut₂`).
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRFinalExplicit

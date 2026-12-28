@@ -5,13 +5,14 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCodes
 # Variant R: the canonical codes of the game of a register with every reduction of its message
 
 Decision records: `paper/decisions/DR-049-canonical-codes-and-machine-composition.md`,
-section 1, and `paper/decisions/DR-051-final-proof-size-reduction.md`, section 17.
+section 1, and `paper/decisions/DR-051-final-proof-size-reduction.md`, sections 17 and 18.
 
 `TwoSlotRDirectCloseCoinCodes` gives the first register's game a `BitCode` at each node.
 Here are the codes of the nodes of `Solved.game`: two messages, three draws, the mixing
 challenge, four challenges, a sum-check in two phases with one element between them, the
-sent values and the scalar main sum-check.
+sent values and the main sum-check on the two committed tables.
 
+* `pairMainCodes`: the main sum-check on two committed tables.
 * `splitSumcheckCodes`, `solvedSplitCodes`: the sum-check in two phases and the argument
   after the mixing challenge.
 * `Solved.MessageCodes`: the codes of the message types of a register.
@@ -28,6 +29,15 @@ open Polynomial ProtogaLattice.Compression ProtogaLattice.Compression.Lib
 
 variable {E : Type} [Field E] [Fintype E] [DecidableEq E]
 
+/-- The codes of the main sum-check on two committed tables: two challenges, then rounds of
+two elements, as `compactMainCodes`. -/
+noncomputable def pairMainCodes (wVars k eCount : ℕ) (early : ℕ → Bool) (F M : ℕ → E)
+    (G : Fin k → Fin eCount → ℕ → E) (v : Fin k → Fin eCount → E) (cE : BitCode E) :
+    BitCodes (pairMainGame wVars k eCount early F M G v) :=
+  .ofDraw cE fun ω => .ofDraw cE fun μ =>
+    BitCodes.bind _ (codedSumcheckCodes (RoundCodec.derived 1) _ (BitCode.vec cE 2) cE wVars [] _)
+      _ fun _ => by exact ()
+
 /-- The codes of the sum-check in two phases: the first phase's, the element between the
 phases, and the second phase's. -/
 noncomputable def splitSumcheckCodes {d : ℕ} (head : RoundCodec E d) (tail : E → RoundCodec E d)
@@ -41,20 +51,21 @@ variable {k eqs : ℕ} (B : DirectBatch E k eqs) (A : Fin k → Fin eqs → ℕ 
   (w : ℕ)
 
 /-- The codes of the argument after the mixing challenge: four challenges, the sum-check in
-two phases, the sent values, and the scalar main sum-check. -/
-noncomputable def solvedSplitCodes {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
+two phases, the sent values, and the main sum-check on the two committed tables. -/
+noncomputable def solvedSplitCodes (early : ℕ → Bool) (F M : ℕ → E) {D : ℕ} (head : (Fin B.n → E) → RoundCodec E D)
     (tail : (Fin B.n → E) → E → RoundCodec E D) (S : SideClaim E)
     (G : List E → Fin k → Fin eqs → ℕ → E) (finish : List E → (Fin k → Fin eqs → E) → E)
     (free : Fin k → Fin eqs → Bool) (pivot : Fin k × Fin eqs) (Sent : Type) [Nonempty Sent]
     (sent : Sent → Fin k → Fin eqs → E) (cE : BitCode E)
     (cHead : ∀ α, BitCode (head α).Msg) (cTail : ∀ α hint, BitCode (tail α hint).Msg)
     (cSent : BitCode Sent) :
-    BitCodes (solvedSplitGame B A W w head tail S G finish free pivot Sent sent) :=
+    BitCodes (solvedSplitGame B A W w (pairMainGame w k eqs early F M) head tail S G finish free
+      pivot Sent sent) :=
   .ofDraw (BitCode.vec cE B.n) fun α => .ofDraw cE fun γ => .ofDraw cE fun β =>
     .ofDraw cE fun mix =>
       BitCodes.bind _ (splitSumcheckCodes (head α) (tail α) _ (cHead α) (cTail α) cE _ _ _) _
         fun res => by
-          exact .ofRecv cSent fun m => compactMainCodes w k eqs W _ _ cE
+          exact .ofRecv cSent fun m => pairMainCodes w k eqs early F M _ _ cE
 
 end ProtogaLattice.Exec.IVC.DirectFresh
 
@@ -94,7 +105,7 @@ noncomputable def argumentCodes (C : D.MessageCodes)
     (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool) (f : S.First) (point : Fin ℓz → E)
     (m : S.Main) (batch : E) : BitCodes (D.argument pl f point m batch) :=
   .ofDraw C.field fun _ =>
-    solvedSplitCodes _ _ _ _ _ _ _ _ _ _ _ _ _ C.field (C.head (S.view pl f point m batch))
+    solvedSplitCodes _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ C.field (C.head (S.view pl f point m batch))
       (C.tail (S.view pl f point m batch)) C.sent
 
 /-- **The codes of the nodes of the register's game**: each message with a bit that says

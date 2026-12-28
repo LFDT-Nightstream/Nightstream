@@ -8,8 +8,10 @@ import tests.Meta.AxiomAudit
 
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.publicSplitSumcheck_run
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.getD_ofFn
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainGame_eq_public
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_eq_public
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheck_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainGame_drawsLe
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_drawsLe
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_ideal_argument
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_ideal_canEnsure

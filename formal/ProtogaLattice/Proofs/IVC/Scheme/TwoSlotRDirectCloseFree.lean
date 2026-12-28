@@ -203,6 +203,27 @@ theorem onCells_early (inside : ∀ f x, Φ.cells f x = true → Γ.early x = tr
   · cases Γ.early x <;> simp
   · rw [inside f x marked]
 
+omit [DecidableEq K] in
+/-- **The combined weights of the first table are the combined masked weights on the cells
+of `early`**, when every cell that is read is a cell of `early`. -/
+theorem onCells_combined (inside : ∀ f x, Φ.cells f x = true → Γ.early x = true) (f : Φ.First)
+    {k eCount : ℕ} (G : Fin k → Fin eCount → ℕ → E) (ω μ : E) :
+    onCells (Φ.cells f) (combinedG (fun c e => offCells (Φ.junk f) (G c e)) ω μ) =
+      onCells Γ.early (combinedG (fun c e => offCells (Φ.junk f) (G c e)) ω μ) := by
+  funext x
+  unfold onCells
+  cases marked : Φ.cells f x
+  · cases early : Γ.early x
+    · rfl
+    · have junk : Φ.junk f x = true := by
+        unfold junk
+        rw [early, marked]
+        rfl
+      symm
+      unfold combinedG offCells
+      simp only [junk, ite_true, zero_mul, Finset.sum_const_zero, Bool.false_eq_true, ite_false]
+  · rw [inside f x marked]
+
 end Free
 
 end Groups

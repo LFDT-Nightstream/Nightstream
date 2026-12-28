@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 878 targets in 142 test modules.
-- 851 depend on: choice, Quot.sound, propext.
+- 879 targets in 143 test modules.
+- 852 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -25,7 +25,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 39 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 49 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 50 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -161,6 +161,8 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` (tests.V1R.TwoSlotRDirectCloseAccSetup)
 - `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` (tests.V1R.TwoSlotRDirectCloseAccSetup)
+- `TwoSlotRDirectCloseAlignedGroups.Hosts` (tests.V1R.TwoSlotRDirectCloseAlignedGroups)
+- `TwoSlotRDirectCloseAlignedGroupsHonest.AlignedWitnessAt` (tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest)
 - `TwoSlotRDirectCloseAlignedHonest.AlignedAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
 - `TwoSlotRDirectCloseAlignedHonest.AlignedRoom` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
 - `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestAt` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
@@ -278,6 +280,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccAnchored_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAccSetup_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccSetup.rDirectCloseAnchoredExtraction_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
+- `TwoSlotRDirectCloseAlignedGroupsHonest.alignedWitnessAt_of` states `TwoSlotRDirectCloseAlignedGroupsHonest.AlignedWitnessAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), runs (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousAt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host, hosted (LE.le), early (LE.le)`.
 - `TwoSlotRDirectCloseAlignedHonest.rAligned_honest` states `TwoSlotRDirectCloseAlignedHonest.AlignedAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
 - `TwoSlotRDirectCloseAlignedHonest.v1RAlignedHonestAt` states `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
 - `TwoSlotRDirectCloseAlignedHonest.v1RAlignedHonestTenAt` states `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
@@ -350,6 +353,15 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseAligned.rAligned_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAligned.rAligned_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAligned.rAligned_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolvedWire.eq_1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolvedWire_keeps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_blocks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_early` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_group_off` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_main_free` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_unread` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_zeroed` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAlignedHonest.rAligned_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAlignedShared.rAlignedShared_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseAlignedShared.rAlignedShared_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1523,6 +1535,12 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RDirectCloseAnchoredExtractionTen` | `v1RDirectCloseAnchoredExtractionTen` | choice, Quot.sound, propext |  | `0fa3919fd32d82af` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
 | `V1RDirectCloseAnchoredExtractionTenAt` | `v1RDirectCloseAnchoredExtractionTenAt`, for its parameters | choice, Quot.sound, propext |  | `a305952345df98b2` | The statement of `V1RDirectCloseAnchoredExtractionTen` at a parameter list, a seed and any five tags. |
 
+## `tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RAlignedGroupsWitness` | `v1RAlignedGroupsWitness` | choice, Quot.sound, propext | setup | `6235ab05a0a73a9d` | **The game on two committed tables accepts runs with the accumulators of each map, at the deployed instance with 9 children.** * On the map with one aligned block of `2^26` cells and on the map with two aligned blocks of `2^25`, at the shape of both accumulators: runs of every number of steps `1 ≤ n < q`. |
+
 ## `tests.V1R.TwoSlotRDirectCloseAlignedHonest`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -1536,17 +1554,17 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAlignedSolved` | `v1RDirectCloseAlignedSolved` | choice, Quot.sound, propext | Akita, setup | `94067eb8a85657ab` | **The game of the register with every reduction of its message on each aligned map, with 9 children**: `RAlignedSolvedAt` at the deployed words and tags, * on the map with one aligned block of `2^26` cells from `160 · 2^21`, at every shape; * on the map with two aligned blocks of `2^25` cells from `144 · 2^21`, at every shape; * on the map with one aligned block of `2^25` cells from `144 · 2^21`, at a shape with one accumulator. |
-| `V1RDirectCloseAlignedSolvedTen` | `v1RDirectCloseAlignedSolvedTen` | choice, Quot.sound, propext | Akita, setup | `11b0d72737e87f25` | **The same with 10 children.** |
+| `V1RDirectCloseAlignedSolved` | `v1RDirectCloseAlignedSolved` | choice, Quot.sound, propext | Akita, setup | `e47e875fb05e78b2` | **The game of the register with every reduction of its message on each aligned map, with 9 children**: `RAlignedSolvedAt` at the deployed words and tags, * on the map with one aligned block of `2^26` cells from `160 · 2^21`, at every shape; * on the map with two aligned blocks of `2^25` cells from `144 · 2^21`, at every shape; * on the map with one aligned block of `2^25` cells from `144 · 2^21`, at a shape with one accumulator. |
+| `V1RDirectCloseAlignedSolvedTen` | `v1RDirectCloseAlignedSolvedTen` | choice, Quot.sound, propext | Akita, setup | `62ca77b9f623d68c` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseAlignedSolvedHonest` | `v1RDirectCloseAlignedSolvedHonest` | choice, Quot.sound, propext | setup | `68004342fb64b828` | **The game of `rAlignedSolved` on each aligned map accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
-| `V1RDirectCloseAlignedSolvedHonestTen` | `v1RDirectCloseAlignedSolvedHonestTen` | choice, Quot.sound, propext | setup | `557f82bcb52204ee` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
-| `V1RDirectCloseAlignedSolvedNonVacuous` | `v1RDirectCloseAlignedSolvedNonVacuous` | choice, Quot.sound, propext | setup | `dc5e30ad77d22bf2` | **The register is cleared on each aligned map, and the game's verifier accepts**: `V1RDirectCloseAlignedSolvedHonest` is not empty. |
-| `V1RDirectCloseAlignedSolvedNonVacuousTen` | `v1RDirectCloseAlignedSolvedNonVacuousTen` | choice, Quot.sound, propext | setup | `3c83cc0ca35cca59` | **The same with 10 children.** |
+| `V1RDirectCloseAlignedSolvedHonest` | `v1RDirectCloseAlignedSolvedHonest` | choice, Quot.sound, propext | setup | `6a309394b1adb939` | **The game of `rAlignedSolved` on each aligned map accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseAlignedSolvedHonestTen` | `v1RDirectCloseAlignedSolvedHonestTen` | choice, Quot.sound, propext | setup | `421c2f1d0151ca4b` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+| `V1RDirectCloseAlignedSolvedNonVacuous` | `v1RDirectCloseAlignedSolvedNonVacuous` | choice, Quot.sound, propext | setup | `fa24719dd4864578` | **The register is cleared on each aligned map, and the game's verifier accepts**: `V1RDirectCloseAlignedSolvedHonest` is not empty. |
+| `V1RDirectCloseAlignedSolvedNonVacuousTen` | `v1RDirectCloseAlignedSolvedNonVacuousTen` | choice, Quot.sound, propext | setup | `de8609dd6ab37397` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseCanonicalCodes`
 
@@ -1667,8 +1685,8 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseHiddenSolved` | `v1RDirectCloseHiddenSolved` | choice, Quot.sound, propext | Akita, setup | `2c3f02805fc94ab2` | **The game past the first refresh whose message leaves out two values of each kind, with 9 children**: `RDirectCloseHiddenSolved` at the deployed words and tags. |
-| `V1RDirectCloseHiddenSolvedTen` | `v1RDirectCloseHiddenSolvedTen` | choice, Quot.sound, propext | Akita, setup | `6ba0e1085406c49d` | **The same with 10 children.** |
+| `V1RDirectCloseHiddenSolved` | `v1RDirectCloseHiddenSolved` | choice, Quot.sound, propext | Akita, setup | `970def2f02edd9fd` | **The game past the first refresh whose message leaves out two values of each kind, with 9 children**: `RDirectCloseHiddenSolved` at the deployed words and tags. |
+| `V1RDirectCloseHiddenSolvedTen` | `v1RDirectCloseHiddenSolvedTen` | choice, Quot.sound, propext | Akita, setup | `50a451010704e04d` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseHiddenSplit`
 

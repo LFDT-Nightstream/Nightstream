@@ -3,9 +3,8 @@ import ProtogaLattice.Proofs.Compression.Heterogeneous.Fresh
 /-!
 # A frame of any number of lane circuits and their joint one-step evidence
 
-Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit R2. DR-037's
-whole-run create has a step run and a close run for each memory run, six in all, and its linked
-create eight. A frame here holds any number of v1 lane circuits on one key seed, each a block that
+Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit R2.
+A frame here holds any number of v1 lane circuits on one key seed, each a block that
 fits its spans.
 
 * `LaneFrame`, `LaneFrame.lane`, `LaneFrame.read`, `LaneFrame.circuitSound`: `k` blocks on their

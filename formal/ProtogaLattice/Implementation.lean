@@ -41,7 +41,6 @@ import ProtogaLattice.Implementation.Compression.Verifier.Weights
 import ProtogaLattice.Implementation.Export.Circuits.CircuitVectors
 import ProtogaLattice.Implementation.Export.Circuits.LanePackageVectors
 import ProtogaLattice.Implementation.Export.Circuits.BlockPackage
-import ProtogaLattice.Implementation.Export.Circuits.MemoryRunVectors
 import ProtogaLattice.Implementation.Export.Parameters.Vectors
 import ProtogaLattice.Implementation.Export.Vectors.LaneFsVectors
 import ProtogaLattice.Implementation.Export.Vectors.LaneGoldenVectors
@@ -103,7 +102,9 @@ import ProtogaLattice.Implementation.Machines.Security.Oracle.Keys.IdealKeySampl
 import ProtogaLattice.Implementation.Machines.Security.StateHash.Machine
 import ProtogaLattice.Implementation.Machines.Tapes.TapeTable
 import ProtogaLattice.Implementation.Nebula.Circuit.Field
+import ProtogaLattice.Implementation.Nebula.Circuit.FirstPlan
 import ProtogaLattice.Implementation.Nebula.Circuit.FixedColumn
+import ProtogaLattice.Implementation.Nebula.Circuit.FreeApp
 import ProtogaLattice.Implementation.Nebula.Circuit.Joint
 import ProtogaLattice.Implementation.Nebula.Circuit.JointBlock
 import ProtogaLattice.Implementation.Nebula.Circuit.JointCommitted
@@ -118,17 +119,6 @@ import ProtogaLattice.Implementation.Nebula.Circuit.JointLayout
 import ProtogaLattice.Implementation.Nebula.Circuit.JointOperations
 import ProtogaLattice.Implementation.Nebula.Circuit.JointRouting
 import ProtogaLattice.Implementation.Nebula.Circuit.JointSlots
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.BlockComplete
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Claim
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Close
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.CloseComplete
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.CloseRun
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.CloseSize
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.FirstPlan
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Joined
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Next
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Size
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Spans
 import ProtogaLattice.Implementation.Nebula.Circuit.WitnessEncoding
 import ProtogaLattice.Implementation.Transcript.FiatShamir.Seeded
 

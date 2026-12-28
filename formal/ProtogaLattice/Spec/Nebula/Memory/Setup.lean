@@ -18,7 +18,7 @@ namespace ProtogaLattice.Protocols.Memory
 
 /-- The verifier setup of a geometry: the geometry, the abstract hash, the challenge function and
 the package constant `plan_digest`. `eta k inp` is challenge `k` with transcript input `inp`: the
-Fiat–Shamir context reads only `inp`, and the whole-run check draws challenge `0`. The carry
+Fiat–Shamir context reads only `inp`. The carry
 transitions read only a setup, so they read no image. -/
 structure VerifierSetup (E Digest : Type) where
   geometry : Geometry

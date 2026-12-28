@@ -53,8 +53,6 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.RunFrame
-import ProtogaLattice.Proofs.Compression.Heterogeneous.RunCreate
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
 import ProtogaLattice.Proofs.Compression.History.JointRegistration
@@ -149,8 +147,8 @@ import ProtogaLattice.Proofs.IVC.Verifier.Key.Tag.Root
 import ProtogaLattice.Proofs.IVC.Verifier.Registered.RegisteredDeterministic
 import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
 import ProtogaLattice.Proofs.Nebula.Circuit.JointCommittedLane
-import ProtogaLattice.Proofs.Nebula.Circuit.WholeRun.JoinedComplete
 import ProtogaLattice.Proofs.Nebula.Fingerprint.Packing
+import ProtogaLattice.Proofs.Nebula.Fingerprint.RetryAveraging
 import ProtogaLattice.Proofs.Nebula.Memory.Batch
 import ProtogaLattice.Proofs.Nebula.Memory.JointStatement
 import ProtogaLattice.Proofs.Nebula.Memory.Trace
@@ -158,12 +156,6 @@ import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 import ProtogaLattice.Proofs.Nebula.Memory.EventBinding
 import ProtogaLattice.Proofs.Nebula.Memory.Hash
 import ProtogaLattice.Proofs.Nebula.Memory.SetupCheck
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Close
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Completeness
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Game
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Link
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Round
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Soundness
 import ProtogaLattice.Proofs.Security.Evidence.TabulatedAdvantage
 import ProtogaLattice.Proofs.Security.ModuleSIS.BreakOnly
 import ProtogaLattice.Proofs.Security.ModuleSIS.Coefficients

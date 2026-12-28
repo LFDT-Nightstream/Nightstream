@@ -7,7 +7,7 @@ import ProtogaLattice.Implementation.Nebula.Circuit.MachineApp
 Decision records: `paper/decisions/DR-029-starstream-prover.md`, unit S3, and
 `paper/decisions/DR-033-superneo-configuration.md`, item 2. Ported from SuperNeo at
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Lifecycle/Nebula/FirstPlan.lean`
-(Apache-2.0; see `NOTICE`). Only the names and the imports differ, except as follows. `valid` is
+(Apache-2.0; see `NOTICE`). `valid` is
 `Geometry.FieldValid`, `secure` is the setup check at the 120-bit target with three copies over `F`
 (`Geometry.Secure fieldModulus`), and `fits` puts its tuple words below `q`.
 
@@ -54,6 +54,12 @@ theorem valid : geometry.FieldValid where
   laneBits := by decide
   belowModulus := by decide
   positive := by decide
+
+/-- The first test plan keeps rules 1 to 5, and its images are 32-bit words. -/
+theorem plan_valid : plan.Valid where
+  toValid := valid.toValid
+  romWords := by decide
+  ramWords := by decide
 
 theorem secure : geometry.Secure fieldModulus := by
   unfold Geometry.Secure

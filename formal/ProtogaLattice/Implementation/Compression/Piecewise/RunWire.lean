@@ -1,5 +1,4 @@
 import ProtogaLattice.Implementation.Compression.Piecewise.Wire
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Link
 
 /-!
 # The whole-run claim on the wire
@@ -22,7 +21,7 @@ start carry is the 23 run carry words.
 * `InnerProof`, `Context`, `Valid`, `Checked`, `checkFrame`: the nested proof's typed fields, the
   verifier's trusted inputs, and the linked create's checks on a decoded envelope: two Medium WASM
   headers of one Nebula step a block, step runs of two, two and one IVC steps, each claim's check,
-  and the transaction predicate (`verify_pieces` in `crates/pgl-starstream/src/live/pieces.rs`).
+  and the transaction predicate ([archived `verify_pieces`](https://github.com/LFDT-Nightstream/Nightstream/blob/af26032e918a824850c716736cb7b416a3b6a1cb2c0537a0b556bb0164fccc0b/crates/pgl-starstream/src/live/pieces.rs#L43)).
 * `VerifiedBytes`, `decodeChecked`: bytes that decode to a version 2 envelope, pass the checks and
   whose joint argument verifies at the eight statements.
 -/
@@ -237,21 +236,6 @@ theorem VerifiedBytes.validated {Meta Key : Type} {q : ℕ} {codec : Interfaces 
     ctx.verifyJoint v.checked.statements v.envelope.inner.joint = true :=
   ⟨v.checked.headers, v.checked.runs, v.checked.firstResolved, v.checked.secondResolved,
     v.checked.valid, v.jointAccepted⟩
-
-/-- At each midpoint, the words a piece ends on and the words the next piece starts on are equal
-or collide in the run state digest. -/
-theorem VerifiedBytes.carryLinks {Meta Key : Type} {q : ℕ} {codec : Interfaces Meta (InnerProof q)}
-    {ctx : Context Meta Key q} {bs : Bytes} (v : VerifiedBytes codec ctx bs)
-    {E₀ D₀ σ₀ W₀ E₁ D₁ σ₁ W₁ : Type}
-    (b₀ : Protocols.Memory.WholeRun.Binding E₀ D₀ σ₀ W₀ (Digest q))
-    (b₁ : Protocols.Memory.WholeRun.Binding E₁ D₁ σ₁ W₁ (Digest q))
-    (out₀ in₀ : σ₀ × W₀) (out₁ in₁ : σ₁ × W₁)
-    (h₀ : b₀.digest out₀.1 out₀.2 = v.envelope.midpoint0)
-    (h₀' : b₀.digest in₀.1 in₀.2 = v.envelope.midpoint0)
-    (h₁ : b₁.digest out₁.1 out₁.2 = v.envelope.midpoint1)
-    (h₁' : b₁.digest in₁.1 in₁.2 = v.envelope.midpoint1) :
-    (out₀ = in₀ ∨ b₀.Collision out₀ in₀) ∧ (out₁ = in₁ ∨ b₁.Collision out₁ in₁) :=
-  ⟨b₀.eq_or_collision (h₀.trans h₀'.symm), b₁.eq_or_collision (h₁.trans h₁'.symm)⟩
 
 /-- Every midpoint word the parser accepts is a canonical field element. -/
 theorem VerifiedBytes.midpointsCanonical {Meta Key : Type} {q : ℕ}

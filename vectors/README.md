@@ -28,7 +28,7 @@ square layout, which v1 was until then: `stack_fs/`, `stack_run/`, `stack_golden
 `stack_package/`. DR-037 deleted, with its exporter and checker, DR-029's memory block of a
 segment, `memory_package/`. DR-038 replaced DR-037's whole-run memory check in Rust, so its blocks'
 vectors `memory_run/`, the hashes `memory_package/blocks.json` and their checkers were deleted too.
-All of them are in the repository's history. The exporter `pgl-memory-run` stays in `formal/`.
+All of them are in the repository's history. The [frozen replay](../paper/decisions/DR-056-local-proof-replay.md) checks the DR-037 exporter against the original hashes.
 
 `rq/` covers the ring `R_q = F_q[X]/(X^64 + 1)` at v1's modulus, the prime
 `q = 2^64 − 59 = 18446744073709551557` (DR-022). It has ring arithmetic, norms, the byte codec,

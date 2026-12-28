@@ -103,9 +103,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Claims/Nebula/`
 
-* [BadSlots.lean](ProtogaLattice/Claims/Nebula/BadSlots.lean): Frequency of unbalanced whole runs
 * [EventBinding.lean](ProtogaLattice/Claims/Nebula/EventBinding.lean): Binding memory accesses to catalog events
-* [Memory.lean](ProtogaLattice/Claims/Nebula/Memory.lean): Soundness and completeness of memory checking
 
 `ProtogaLattice/Claims/Security/`
 
@@ -535,8 +533,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CircuitVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectorsMain.lean): `pgl-circuit-vectors`
 * [LanePackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectors.lean): `vectors/lane_package/`: `F'` on the lane cube and its golden base step at v1
 * [LanePackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectorsMain.lean): `pgl-lane-package`
-* [MemoryRunVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryRunVectors.lean): `vectors/memory_run/`: the whole-run step and close blocks, and the first plan's honest run
-* [MemoryRunVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryRunVectorsMain.lean): `lake exe pgl-memory-run`
 * [PackageCommon.lean](ProtogaLattice/Implementation/Export/Circuits/PackageCommon.lean): The package exporter's generic parts: the golden seed and start, words, `pp` folded and the rendering
 
 `ProtogaLattice/Implementation/Export/Parameters/`
@@ -1086,24 +1082,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [WitnessEncoding.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessEncoding.lean): The word vector of a memory step witness
 * [WitnessWords.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessWords.lean): The word layout of one memory step's witness
 
-`ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/`
-
-* [Block.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Block.lean): The whole-run step as a block of rows, for `n` chained steps
-* [BlockComplete.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/BlockComplete.lean): Completeness of the whole-run block
-* [Claim.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Claim.lean): DR-037's claim check on a step run and its one-step close
-* [Close.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Close.lean): The whole-run close as a block of rows
-* [CloseComplete.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/CloseComplete.lean): The honest close witness
-* [CloseRun.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/CloseRun.lean): The whole run on v1's IVC and its close
-* [CloseSize.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/CloseSize.lean): The whole-run close's size
-* [FirstPlan.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/FirstPlan.lean): The whole-run block on the first test plan
-* [Joined.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Joined.lean): The whole-run block joined to `n` copies of an application's cells
-* [Next.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Next.lean): The next state's forms of the whole-run blocks
-* [Rows.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Rows.lean): The whole-run step's rows, its relation and what its rows mean
-* [Size.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Size.lean): The whole-run block's size
-* [Spans.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Spans.lean): The spans of the whole-run step and close blocks
-* [Step.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Step.lean): One whole-run step's rows refine `WholeRun.step`
-* [Words.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Words.lean): The whole-run step's words and its 23-word carry
-
 `ProtogaLattice/Implementation/Transcript/Encoding/`
 
 * [Bytes.lean](ProtogaLattice/Implementation/Transcript/Encoding/Bytes.lean): Byte interfaces of the executable ring: codecs and challenges from field elements
@@ -1475,12 +1453,11 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CompactCompression.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactCompression.lean): Compression and extraction for compact folding histories
 * [CompactDirect.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactDirect.lean): Direct one-step witnesses bound to the compact public state
 * [CompactLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactLane.lean): Recursive verification and history extraction with the compact accumulator
-* [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered whole-run direct proofs with the compact circuit
+* [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Compact and v1 witnesses for a registered lane
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
-* [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
@@ -1494,7 +1471,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Frame.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Frame.lean): A frame of any number of lane circuits and their joint one-step evidence
 * [FrameCreate.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/FrameCreate.lean): Akita transfer for a create proof on any lane frame
 * [Fresh.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Fresh.lean): Joint one-step extraction on heterogeneous lane circuits
-* [RunCreate.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/RunCreate.lean): DR-037's whole-run create: three memory runs on six lanes
 
 `ProtogaLattice/Proofs/Compression/History/`
 
@@ -2683,15 +2659,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [JointOrderedHistory.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedHistory.lean): DR-041. Recovering independent executions from a lane's ordered links
 * [JointOrderedLane.lean](ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedLane.lean): DR-041. Ordered executions of one registered joint memory lane
 
-`ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/`
-
-* [HonestBlock.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestBlock.lean): A block of `n` honest whole-run calls
-* [HonestRows.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestRows.lean): The honest whole-run witness satisfies the operation rows
-* [HonestStep.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestStep.lean): The honest witness satisfies the whole-run step relation
-* [HonestWitness.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestWitness.lean): The honest witness of one whole-run step
-* [JoinedComplete.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/JoinedComplete.lean): A reference execution as a checked step run of joined blocks and its close
-* [RunComplete.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/RunComplete.lean): A reference execution as a run of whole-run blocks
-
 `ProtogaLattice/Proofs/Nebula/Fingerprint/`
 
 * [Fingerprint.lean](ProtogaLattice/Proofs/Nebula/Fingerprint/Fingerprint.lean): The memory fingerprint and its bound
@@ -2714,15 +2681,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [SetupCheck.lean](ProtogaLattice/Proofs/Nebula/Memory/SetupCheck.lean): The memory setup check at the 120-bit target, and the gate's bits
 * [Trace.lean](ProtogaLattice/Proofs/Nebula/Memory/Trace.lean): The reference execution's trace
 * [Unified.lean](ProtogaLattice/Proofs/Nebula/Memory/Unified.lean): Exact memory routing in the application fold
-
-`ProtogaLattice/Proofs/Nebula/Memory/WholeRun/`
-
-* [Close.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Close.lean): The run link closed: a valid run and an accepted close are an accepted whole run
-* [Completeness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Completeness.lean): Completeness of the whole-run check
-* [Game.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Game.lean): The whole-run challenge game and its bound
-* [Link.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Link.lean): The whole-run step on the IVC: its state digest and the extracted run
-* [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Round.lean): The whole-run memory round
-* [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Soundness.lean): Deterministic memory soundness of the whole-run check
 
 `ProtogaLattice/Proofs/Security/Evidence/`
 
@@ -2986,7 +2944,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Rows.lean](ProtogaLattice/Spec/Nebula/Memory/Rows.lean): The memory rows of one step and their running products
 * [Setup.lean](ProtogaLattice/Spec/Nebula/Memory/Setup.lean): The verifier setup of a memory check
 * [SlotPlan.lean](ProtogaLattice/Spec/Nebula/Memory/SlotPlan.lean): The slot plan rules and the order of a row's events
-* [WholeRun.lean](ProtogaLattice/Spec/Nebula/Memory/WholeRun.lean): The whole-run memory check: one open, the steps' operation slots, one close
 
 `ProtogaLattice/Spec/Parameters/`
 
@@ -3092,12 +3049,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecLaneFPrime.lean](tests/Exec/ExecLaneFPrime.lean): `F'` on the lane cube, its IVC and its package: DR-030's unit H4
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
-* [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
-* [ExecMemoryClose.lean](tests/Exec/ExecMemoryClose.lean): DR-037's close: its targets and the axiom audit of every theorem of the close block
-* [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory checking's model for Starstream's runs: Nebula's soundness, its bound and its game
-* [ExecMemoryRun.lean](tests/Exec/ExecMemoryRun.lean): DR-037's memory run on v1's IVC: a step run and its one-step close, extracted together
-* [ExecMemoryRunComplete.lean](tests/Exec/ExecMemoryRunComplete.lean): DR-037's whole-run step, block and run, complete
-* [ExecMemorySpans.lean](tests/Exec/ExecMemorySpans.lean): DR-037's spans: their targets and the axiom audit of every theorem of the spans
+* [ExecMemory.lean](tests/Exec/ExecMemory.lean): WASM geometry and memory circuit checks
+* [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory fingerprints, geometries and catalog events
 * [ExecMerged.lean](tests/Exec/ExecMerged.lean): DR-015's merged sum-check, executable: the round messages, the closed forms and the prover
 * [ExecOrbit63.lean](tests/Exec/ExecOrbit63.lean): Axiom audits for the scaled dyadic commitment transform
 * [ExecPieceInner.lean](tests/Exec/ExecPieceInner.lean): Checks for the linked create's inner CBOR fields
@@ -3106,7 +3059,6 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecPoseidon2.lean](tests/Exec/ExecPoseidon2.lean): Poseidon2 known-answer tests
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
-* [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
 
 `tests/Meta/`
 

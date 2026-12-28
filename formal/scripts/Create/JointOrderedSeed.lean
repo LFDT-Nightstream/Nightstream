@@ -6,6 +6,7 @@ namespace CreateHistory.JointCircuit.Lowering
 open ProtogaLattice.Exec Circuit Memory
 open ProtogaLattice.Protocols.Memory Unified
 open Fin.CommRing
+open private Endpoint.ofFn_getD from scripts.Create.JointEndpointProof
 open private OrderedReady OrderedRelates orderedState orderedLimit from scripts.Create.JointOrderedState
 open private Bits evalAll words_len route_sizes from scripts.Create.JointLoweringProof
 open private Routable from scripts.Create.JointReady
@@ -156,7 +157,7 @@ private theorem ordered_covered {z : Memory.Env}
     rw [Endpoint.words_columns,stateWidth]
     rfl
   have appOut : Endpoint.words z app.output = List.ofFn w.output :=
-    (WholeRun.RunHonest.ofFn_getD _ 0 ((words_len z _).trans (output.trans stateWidth))).symm
+    (Endpoint.ofFn_getD _ 0 ((words_len z _).trans (output.trans stateWidth))).symm
   have before := endpoint_eq w.input 9 false contents width stateWidth inputWidth first
   have after := endpoint_eq w.output (finStart l) true contents width stateWidth inputWidth last
   unfold finStart opStart at after

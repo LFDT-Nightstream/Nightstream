@@ -9,8 +9,8 @@ fields and generic CBOR value skipping are decoder interfaces: their correctness
 consumption behavior are assumptions about the Rust dependency. This model accepts definite and
 indefinite arrays and non-minimal unsigned encodings, as minicbor does. It does not model proof
 bytes, the nested CBOR object, or the ledger's statement semantics. The envelope is version 2, the
-whole-run format (`PiecewiseProof::VERSION` in `crates/pgl-starstream/src/live/pieces.rs`); the
-checked whole-run frame is `RunWire.VerifiedBytes`.
+whole-run format ([archived version](https://github.com/LFDT-Nightstream/Nightstream/blob/af26032e918a824850c716736cb7b416a3b6a1cb2c0537a0b556bb0164fccc0b/crates/pgl-starstream/src/live/pieces.rs#L19)).
+The checked whole-run frame is `RunWire.VerifiedBytes`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.PieceWire

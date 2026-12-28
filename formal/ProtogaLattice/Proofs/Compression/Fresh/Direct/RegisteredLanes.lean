@@ -4,9 +4,8 @@ import ProtogaLattice.Proofs.Compression.Heterogeneous.Frame
 /-!
 # Joint direct-assignment extraction for any number of registered lanes
 
-Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit R2. DR-037's
-whole-run create has a step run and a close run for each memory run, six lanes in all. The
-composition here takes `k` registered lanes, as PR 90 generalized it, and a joint property of
+Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit R2.
+The composition here takes `k` registered lanes, as PR 90 generalized it, and a joint property of
 their witnesses (`HeterogeneousFresh.Joined`) in place of one memory outcome per run.
 
 * `RegisteredLanes`, `RegisteredLanes.RowBinding`, `RegisteredLanes.RowBinding.assignment`,

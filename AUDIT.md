@@ -1,5 +1,7 @@
 # Audit scope and threat model
 
+The later DR-037 references in this snapshot are reproducible through [DR-056](paper/decisions/DR-056-local-proof-replay.md).
+
 **This document is a dated snapshot. It does not describe the current tree.** It scopes an audit of v1
 at DR-030's unit H6e, 2026-11-22. Its line counts are of revision `2161e56` in the former repository,
 `dcSpark/ProtogaLattice`, and DR-033's changes of 2026-11-23 were worked in afterwards. This

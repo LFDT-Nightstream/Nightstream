@@ -1,6 +1,5 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.Basic
 import ProtogaLattice.Proofs.Nebula.Memory.Scans
-import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Soundness
 import ProtogaLattice.Spec.Parameters.Memory
 
 /-!
@@ -22,10 +21,8 @@ executable code.
 It also owns the transcript framing: canonical chain inputs and canonical challenge
 inputs absorb different padded chunk sequences, so a collision among the chain
 inputs of an accepted run is a Poseidon2 transcript collision. Each WASM size fits the field
-(`Params.WasmSize.fieldValid`), as `WholeRun.RunBlock.block_refines` asks of a geometry. The framing
-holds for chain indices below any bound under `q` (`collision_transcript_below`), so it also covers
-the whole run of `paper/decisions/DR-037-whole-run-memory.md`, whose indices reach `S_max · N − 1`
-(`WholeRun.runCollision_transcript`). -/
+(`Params.WasmSize.fieldValid`). The framing holds for any chain index bound below `q`
+(`collision_transcript_below`). -/
 
 namespace ProtogaLattice.Exec.Memory
 
@@ -379,43 +376,5 @@ theorem collision_transcript_below {ctx : Context (Fin 3 → F) Digest} (concret
   exact blocks_injective_below indices (canonicalX a ha) (canonicalY b hb)
     (blockChunks_injective (blocks_small_below fits (canonicalX a ha))
       (blocks_small_below fits (canonicalY b hb)) chunksEqual)
-
-variable {σ : Type} {ctx : Context (Fin 3 → F) Digest} {app : Application ctx.plan.toGeometry σ}
-
-/-! ### Framing of the whole-run chains -/
-
-namespace WholeRun
-
-/-- Framing of the whole-run chains: when the context uses the Poseidon2 chains, a collision among
-the hash inputs of an accepted run is a Poseidon2 transcript collision. The inputs are canonical
-below `S_max · N` (`WholeRun.runInputs_canonical`), which is below `q` (`runIndices_lt`). -/
-theorem runCollision_transcript {stmt : WholeRun.Statement σ Digest} {proposal : Digest × Digest}
-    {run : List (WholeRun.Invocation σ)} {scan : WholeRun.Scan} (concrete : ctx.hash = hash)
-    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsField fieldModulus)
-    (accepted : WholeRun.Accepts ctx app stmt proposal run scan)
-    (collision : WholeRun.RunCollision ctx (WholeRun.view proposal run scan)) :
-    ∃ a ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
-      ∃ b ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
-        TranscriptCollision (blocks a) (blocks b) :=
-  collision_transcript_below concrete fits (runIndices_lt valid.toValid)
-    (WholeRun.runInputs_canonical valid accepted) (WholeRun.runInputs_canonical valid accepted)
-    collision
-
-/-- Deterministic soundness of the whole-run check with the Poseidon2 chains: an accepted run
-attests to its statement, or two of its own chain inputs form a Poseidon2 transcript collision, or
-its challenge passes the product test while its multisets are not balanced. -/
-theorem poseidon2_soundness {stmt : WholeRun.Statement σ Digest} {proposal : Digest × Digest}
-    {run : List (WholeRun.Invocation σ)} {scan : WholeRun.Scan} (concrete : ctx.hash = hash)
-    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsField fieldModulus)
-    (accepted : WholeRun.Accepts ctx app stmt proposal run scan) :
-    WholeRun.Attests ctx app stmt run ∨
-      (∃ a ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
-        ∃ b ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
-          TranscriptCollision (blocks a) (blocks b)) ∨
-      WholeRun.BadChallenge ctx (WholeRun.view proposal run scan) :=
-  (WholeRun.soundness valid accepted).imp_right
-    (Or.imp_left (runCollision_transcript concrete valid fits accepted))
-
-end WholeRun
 
 end ProtogaLattice.Exec.Memory

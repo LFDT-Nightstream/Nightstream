@@ -15,7 +15,7 @@ Owns the per-step memory rows of SuperNeo's SPEC.md section 7.3 at the typed lev
 row products: the running products of rows O8, O9, S2, and S3 equal the
 fingerprint products of the step's padded multisets, and every tuple is small. A
 relation that refines these rows proves their field-level meaning (in SuperNeo, its first
-memory application's `Lifecycle/Nebula/StepRefinement.lean`; here `WholeRun.StepRefines`). The tuple
+memory application's `Lifecycle/Nebula/StepRefinement.lean`, here `StepWitness.OpRows.stepRows`). The tuple
 functions take no challenge, which is hash residency (SuperNeo's SPEC.md section 7.2, hash
 residency). -/
 

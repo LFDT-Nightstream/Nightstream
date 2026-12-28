@@ -15,8 +15,8 @@ must be a declaration's full name.
 A backticked token looks like a Lean name when it is an identifier, possibly dotted, of at least
 four characters with an uppercase letter, an underscore or a dot. Subscripted math such as `x_RP`,
 version numbers, the keys, labels and other identifier values of the vector files, and the names of
-other code listed in `EXTERNAL` are skipped. A name deleted with DR-014's run package (`REMOVED`)
-is accepted in the decision records and the costs note, which are dated, and nowhere else. Every
+other code listed in `EXTERNAL` are skipped. A retired name (`REMOVED`) is accepted only in dated
+decision records, the costs note and the audit snapshot. Every
 run first checks the matching on known cases; `--self-test` stops after that.
 
 Run after `lake build ProtogaLatticeTests`, from `formal/`:
@@ -42,6 +42,7 @@ DOCS = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "
 # Plonky3's Rust and Sage, this project's Rust, Python, vector labels, and SuperNeo's and
 # Ironwood's Lean.
 EXTERNAL = {
+    "RunClaim.memory",
     "allowNonModules", "implemented_by", "native_decide", "ofReduceBool", "Prop", "NOTICE",
     "MATRIX_DIAG_16_GOLDILOCKS", "MDSMat4", "default_goldilocks_poseidon2_16",
     "test_default_goldilocks_poseidon2_width_16", "hashlib.shake_128", "check_table5",
@@ -75,18 +76,39 @@ EXTERNAL = {
 # DR-027's unit F1 removed, and the executable side of DR-015's step, of DR-020's refresh and of
 # the two-slot IVC, with their circuits, exporters and tests, which DR-027's unit F4 deleted, and
 # DR-015's step, DR-020's refresh and the two-slot chain in `Protocols/`, with their `Params`
-# definitions and their targets, which DR-027's unit F5 deleted on 2026-11-18. The
-# decision records and the costs
-# note are dated, so they may still cite them; the other documents may not. Rust's stacked
+# definitions and their targets, which DR-027's unit F5 deleted on 2026-11-18. The decision records,
+# costs note and audit snapshot preserve historical citations. Rust's stacked
 # compression (`compress_stack_ivc`, `verify_stack_ivc_compressed`) went with DR-030's unit H6d, and
 # DR-027's stacked step on the position cube, its `F'`, its IVC, its compression and their targets
 # with DR-030's unit H6e. DR-032 replaced the row's two squares, `Row.timesSquare` and H8's gated
 # rows (`gate_sq`), and the bit premise of the selection (`oneSub_bit`), on 2026-11-23. DR-037
 # deleted DR-029's segmented memory check, its blocks and their targets, and the three-run create
-# frame (`ThreeRunCreate`) that DR-037's six whole-run lanes replaced, on 2026-12-07. A name here
-# that exists again, or that no such record cites,
-# fails, so the list only shrinks.
+# frame (`ThreeRunCreate`) that DR-037's six whole-run lanes replaced, on 2026-12-07. DR-056
+# retired the whole-run model and those registrations.
 REMOVED = {
+    "Claims.Nebula.wholeRun_bad_frequency", "Claims.Nebula.wholeRun_bad_frequency_v1", "Claims.Nebula.wholeRun_complete",
+    "Claims.Nebula.wholeRun_poseidon2_sound", "Claims.Nebula.wholeRun_round", "Claims.Nebula.wholeRun_sound",
+    "CloseBlockRefines", "CompactLane.Direct.registered_checkpoint_bound", "CompactLane.Direct.smallCreate",
+    "CompactLane.Direct.smallCreate_checkpoint_bound", "CompactRegisteredSmallCreateSound", "CompactRegisteredWholeRunSound",
+    "Exec.Memory.WholeRun.CloseBlock.block_complete", "Exec.Memory.WholeRun.CloseBlock.block_refines", "Exec.Memory.WholeRun.CloseBlock.small_fits",
+    "Exec.Memory.WholeRun.CloseBlock.small_sized", "Exec.Memory.WholeRun.CloseBlock.spans_fit", "Exec.Memory.WholeRun.CloseBlock.v1LaneFits_spans",
+    "Exec.Memory.WholeRun.CloseBlock.v1Lane_sound", "Exec.Memory.WholeRun.RunApp.complete", "Exec.Memory.WholeRun.RunBlock.block_complete",
+    "Exec.Memory.WholeRun.RunBlock.block_refines", "Exec.Memory.WholeRun.RunBlock.joinCells_padCells", "Exec.Memory.WholeRun.RunBlock.padCells_holds",
+    "Exec.Memory.WholeRun.RunBlock.run_complete", "Exec.Memory.WholeRun.RunBlock.small_fits", "Exec.Memory.WholeRun.RunBlock.small_sized",
+    "Exec.Memory.WholeRun.RunBlock.spans_fit", "Exec.Memory.WholeRun.RunBlock.v1LaneFits_joined", "LinkedRunCreateRealSound",
+    "LinkedRunCreateWireSound", "OpsRows", "Protocols.Memory.WholeRun.final_or_collision",
+    "RegisteredWholeRunSound", "RunBlock.joinCells", "RunBlockComplete",
+    "RunBlockNext", "RunBlockRefines", "RunCarryWords",
+    "RunFirstPlan", "RunRelationComplete", "RunRowMeaning",
+    "RunStepInvoke", "V1LaneRunMemory", "V1LaneRunMemoryBlock",
+    "V1LaneRunMemoryJoined", "V1WholeRunMemoryGame", "V1WholeRunMemoryRound",
+    "WholeRun.Accepts", "WholeRun.BadChallenge", "WholeRun.Carry",
+    "WholeRun.RunCollision", "WholeRun.Scan.Shaped", "WholeRun.close",
+    "WholeRun.finalCarry", "WholeRun.openCarry", "WholeRun.registered_checkpoint_bound",
+    "WholeRun.registered_ideal_sound", "WholeRun.step", "WholeRunCheckpointSound",
+    "WholeRunCreateRealSound", "WholeRunLink", "WholeRunMemoryComplete",
+    "WholeRunMemoryFraming", "WholeRunMemoryGame", "WholeRunMemoryRound",
+    "WholeRunMemorySound", "etaInput", "wholeRun_round",
     "compress_stack_ivc", "verify_stack_ivc_compressed",
     "Circuit.StackFold", "Circuit.StackVerifier", "CompressStackComplete", "CompressStackDecide",
     "CompressStackError", "CompressStackGame", "CompressStackSound", "Exec.Circuit.StackFPrimeCCS",
@@ -200,7 +222,7 @@ REMOVED = {
     "V1LaneMemoryBlock", "LinkedCreateRealSound", "CompactRegisteredSmall512Sound",
     "RegisteredSmall512Sound", "Small512CheckpointSound",
 }
-HISTORY = [*sorted((REPO / "paper" / "decisions").glob("DR-*.md")), REPO / "paper" / "recursion-costs.md"]
+HISTORY = [REPO / "AUDIT.md", *sorted((REPO / "paper" / "decisions").glob("DR-*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")
 SUBSCRIPT = re.compile(r"[A-Za-z]'?_[A-Za-z0-9]{1,4}")
 VERSION = re.compile(r"v?[0-9]+(\.[0-9]+)+")

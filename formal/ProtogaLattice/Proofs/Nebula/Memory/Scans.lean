@@ -8,8 +8,7 @@ Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported 
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/Soundness.lean` (Apache-2.0; see
 `NOTICE`). Only the names and the imports differ.
 
-The scan lemmas of SuperNeo's deterministic memory soundness, which DR-037's whole-run soundness
-(`WholeRun.soundness`) applies to the run's one IS and FS scan: operations with consecutive write
+Operations with consecutive write
 stamps, each fresh and valid, that balance the scans replay from the IS memory to the FS memory
 (`scans_replay`), and a memory's root is the root of its chunks' chain (`memoryRoot_scanMemory`). -/
 

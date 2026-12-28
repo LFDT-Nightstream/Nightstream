@@ -9,8 +9,7 @@ import ProtogaLattice.Spec.Parameters.Memory
 
 Decision records: `paper/decisions/DR-029-starstream-prover.md`, unit S3,
 `paper/decisions/DR-033-superneo-configuration.md`, items 2 and 7, and
-`paper/decisions/DR-037-whole-run-memory.md`, plan item 1. The parts of a memory block's package
-that `pgl-memory-run` writes for the whole-run step and close blocks.
+`paper/decisions/DR-037-whole-run-memory.md`, plan item 1.
 
 * `cellsCCS`: a block's cells in a CCS of `n` rows and columns, as `ccs.bin` holds them; Rust
   reads back the cells that lie on its rows and columns (`cellsCCS_cells`).

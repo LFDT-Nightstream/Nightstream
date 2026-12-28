@@ -553,10 +553,6 @@ python3 ../vectors/lane_package_check.py --pack
 ```
 
 ```bash
-lake exe pgl-memory-run
-```
-
-```bash
 python3 scripts/module_index.py
 ```
 
@@ -581,14 +577,11 @@ compiled.
 `κ = 17` on `2^19` ring elements, its CCS of `2^25` rows and `2^17` columns, in 75 s (measured,
 2026-11-23, one run, beside another emitter). `lane_package_check.py --pack` compresses its binary files
 and checks the package.
-`pgl-memory-run` writes DR-037's whole-run step and close blocks of the first test plan, with an
-honest run of four steps and the joined cells of one row on the step block, into
-`../vectors/memory_run/` in 88 s (measured 2026-12-07, one run). No Rust code reads them since
-DR-038, so the repository no longer keeps them and CI does not run this command.
+The [DR-037 replay](../paper/decisions/DR-056-local-proof-replay.md) checks the historical step and close exporters.
 `../vectors/README.md` describes the files and how to update their manifest.
 `../vectors/ivc/` comes from Rust, after the lane package (`../vectors/README.md`).
 
-CI (`../.github/workflows/lean.yml`) runs every command above except `module_index.py` and `pgl-memory-run`, fails if a
+CI (`../.github/workflows/lean.yml`) runs every command above except `module_index.py`, fails if a
 regenerated vector differs from the committed one, then checks the vectors against their manifest
 and runs the independent checkers `../vectors/golden_check.py`, `lane_fs_check.py`,
 `lane_run_check.py`, `lane_golden_check.py`, `rq_check.py` and `circuit_check.py`.

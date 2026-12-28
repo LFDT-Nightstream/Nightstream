@@ -35,9 +35,17 @@ theorem specialized_header (z : Memory.Env) (bits : ℕ) :
   rw [specialize_eq]
   exact header prog rom z bits
 
+-- Adapted from SuperNeo at 4630ccf, NightstreamFPrime/Lifecycle/Nebula/HonestRows.lean
+-- (Apache-2.0, see NOTICE).
+private theorem ofFn_getD {α : Type} {n : ℕ} (l : List α) (d : α) (length : l.length = n) :
+    List.ofFn (fun j : Fin n => l.getD j d) = l := by
+  apply List.ext_getElem (by simp [length])
+  intro k h₁ h₂
+  simp only [List.getElem_ofFn, List.getD_eq_getElem _ _ h₂]
+
 theorem digest_words (tag : ℕ) (xs : List F) :
     List.ofFn (Joint.Endpoints.hash tag xs) = Joint.digest tag xs :=
-  WholeRun.RunHonest.ofFn_getD _ 0 (Joint.digest_length _ _)
+  ofFn_getD _ 0 (Joint.digest_length _ _)
 
 def Hashes (z : Memory.Env) (domain : Domain) (xs out : Array Linear) : Prop :=
   words z out = Joint.digest domain.tag (words z xs)
@@ -107,6 +115,7 @@ end CreateHistory.JointCircuit.Endpoint
 #audit_axioms CreateHistory.JointCircuit.Endpoint.words_append
 #audit_axioms CreateHistory.JointCircuit.Endpoint.header
 #audit_axioms CreateHistory.JointCircuit.Endpoint.specialized_header
+#audit_axioms CreateHistory.JointCircuit.Endpoint.ofFn_getD private_in scripts.Create.JointEndpointProof
 #audit_axioms CreateHistory.JointCircuit.Endpoint.digest_words
 #audit_axioms CreateHistory.JointCircuit.Endpoint.boundary_iff
 #audit_axioms CreateHistory.JointCircuit.Endpoint.words_columns

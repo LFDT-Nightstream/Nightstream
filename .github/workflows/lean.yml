@@ -102,6 +102,8 @@ jobs:
           lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
           lake env lean -DwarningAsError=true --run scripts/joint_checks.lean
+          bash scripts/check_current_imports.sh ProtogaLattice scripts.Create.DirectProof scripts.Create.FoldedProof \
+            scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
 
       - name: Build the frontend application circuit package and its exported fixture
         working-directory: frontend/lean

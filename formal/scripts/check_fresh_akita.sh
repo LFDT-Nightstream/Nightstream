@@ -23,3 +23,4 @@ python3 "$native/suffix/project_loop.py" "$native/suffix/suffix.json.xz" "$forma
 cmp "$formal/.lake/akita-fresh-olean/Fresh24SuffixIteration.lean" "$formal/akita296/Fresh24SuffixIteration.lean"
 bash "$native/terminal-queries/check.sh"
 lake env python3 -B "$formal/akita296/certificate/check.py"
+LEAN_PATH="$formal/.lake/akita-fresh-olean" bash scripts/check_current_imports.sh DirectProofBytes CreateExtraction

@@ -44,8 +44,16 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.accCubedRegisterShape_elements
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.hiddenPointsShape_elements
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.hiddenPointsShape_breakdown
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.hiddenPointsShape_fields
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_against_limit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_measured
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_at_measurement
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_room
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactFrame.card
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactWire.card_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactShape.frameBytes_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactShape.frameBytes_two
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactShape.wireBytes_eq
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_eqTieRow
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eval_eqTieSum
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTieRow_degree

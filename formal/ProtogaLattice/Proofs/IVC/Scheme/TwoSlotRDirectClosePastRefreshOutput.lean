@@ -6,9 +6,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCubedOutput
 Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, sections 8 to 10.
 
 `accCubedRegisterShape` counts the messages of the constructed second register past the first
-refresh (`accReduced`): `425 + 232 a` elements of `ℤ_q` for `a` hash accumulators. With the
-measured opening of 75,400 bytes the total is over 80,000 bytes for one accumulator and for
-both.
+refresh (`accReduced`): `425 + 232 a` elements of `ℤ_q` for `a` hash accumulators. Its total on
+the wire is over 80,000 bytes at the measured Akita's part, for one accumulator and for both.
 
 `hiddenPointsShape` counts the messages of the register that keeps each accumulator's points
 `α` and `τ` committed (`hiddenRegister`, at variant R's sizes
@@ -19,9 +18,13 @@ half tables to the committed points.
 * `accCubedRegisterShape`, `accCubedRegisterShape_elements`: the constructed count.
 * `hiddenPointsShape`, `hiddenPointsShape_elements`, `hiddenPointsShape_breakdown`: the
   count with the points committed, `441 + 52 a`.
-* `pastRefresh_against_limit`: **each count with the opening against 80,000 bytes.**
+* `hiddenPointsShape_fields`: the count field by field. No field is a wire item of the frame.
+* `pastRefresh_against_limit`: **each total on the wire as a function of Akita's part**, and
+  the largest Akita's part for which it is at most 80,000 bytes.
+* `pastRefresh_measured`, `pastRefresh_at_measurement`: the measured Akita's part is above
+  75,400 bytes, and **the totals at the measurement.**
 * `pastRefresh_room`: with both points of an accumulator in the clear, no count of this family
-  fits beside the measured opening with both accumulators.
+  fits beside an Akita's part of 75,400 bytes or more with both accumulators.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -72,36 +75,84 @@ theorem hiddenPointsShape_breakdown :
       72 + 16 + 64 + 2112 + 1168 + 928 = (hiddenPointsShape 2).elements * 8 := by
   decide
 
-/-- **Each count past the first refresh with the opening against 80,000 bytes.** The opening
-`akita` is a measurement on synthetic tables, a parameter here (DR-045, section 9: 75,400
-bytes at `2^29` cells). The totals of the register with shown points at 75,400 bytes are
-80,656 with one accumulator and 82,512 with both, over the limit. The totals of the register
-with the points committed are at most 79,344 and 79,760 for every opening of at most 75,400
-bytes, so at most 80,000, and they fit for every opening of at most 75,640 bytes. -/
+/-- **The count with the points committed, field by field**, in elements of `ℤ_q`: 9 of
+statement, 2 depths, 4 for each `η`, `33 · 4` elements of `E` of rounds, `25 + 24 a` named
+values of `E`, and `29 · 2` of the main rounds. No field is the header, a committed table's
+value at the main sum-check's point, the opening's length or the main rounds' count: those are
+the frame (`CompactFrame`). -/
+theorem hiddenPointsShape_fields (a : ℕ) :
+    (hiddenPointsShape a).elements =
+      (1 + 2 * 4) + 2 + a * 4 + 2 * (33 * 4) + 2 * (25 + 24 * a) + 2 * (29 * 2) := by
+  rw [(hiddenPointsShape_elements a).1]
+  ring
+
+/-- **Each total on the wire past the first refresh as a function of Akita's part, against
+80,000 bytes.** `akita` is the bytes of the two commitments with their lengths and of the
+opening, a measurement on synthetic tables and a parameter here. The bytes outside it are the
+count's and the frame's 53 (`CompactShape.wireBytes`). For the register with shown points they
+are 5,309 with one accumulator and 7,165 with both, and the total is at most 80,000 exactly
+when `akita` is at most 74,691 and 72,835. For the register with the points committed they are
+3,997 and 4,413, and the total is at most 80,000 exactly when `akita` is at most 76,003 and
+75,587. -/
 theorem pastRefresh_against_limit (akita : ℕ) :
-    (accCubedRegisterShape 1).elements * 8 + 75400 = 80656 ∧
-      (accCubedRegisterShape 2).elements * 8 + 75400 = 82512 ∧
-      (akita ≤ 75400 → (hiddenPointsShape 1).elements * 8 + akita ≤ 79344) ∧
-      (akita ≤ 75400 → (hiddenPointsShape 2).elements * 8 + akita ≤ 79760) ∧
-      (akita ≤ 75400 → ∀ a ≤ 2, (hiddenPointsShape a).elements * 8 + akita ≤ 80000) ∧
-      (akita ≤ 75640 → ∀ a ≤ 2, (hiddenPointsShape a).elements * 8 + akita ≤ 80000) := by
-  have one : (hiddenPointsShape 1).elements * 8 = 3944 := by decide
-  have two : (hiddenPointsShape 2).elements * 8 = 4360 := by decide
-  refine ⟨by decide, by decide, fun le => by omega, fun le => by omega, fun le a few => ?_,
-    fun le a few => ?_⟩ <;>
-  · rw [(hiddenPointsShape_elements a).1]
-    omega
+    ((accCubedRegisterShape 1).wireBytes + akita = 5309 + akita ∧
+        ((accCubedRegisterShape 1).wireBytes + akita ≤ 80000 ↔ akita ≤ 74691)) ∧
+      ((accCubedRegisterShape 2).wireBytes + akita = 7165 + akita ∧
+        ((accCubedRegisterShape 2).wireBytes + akita ≤ 80000 ↔ akita ≤ 72835)) ∧
+      ((hiddenPointsShape 1).wireBytes + akita = 3997 + akita ∧
+        ((hiddenPointsShape 1).wireBytes + akita ≤ 80000 ↔ akita ≤ 76003)) ∧
+      ((hiddenPointsShape 2).wireBytes + akita = 4413 + akita ∧
+        ((hiddenPointsShape 2).wireBytes + akita ≤ 80000 ↔ akita ≤ 75587)) := by
+  have shownOne : (accCubedRegisterShape 1).wireBytes = 5309 := by decide
+  have shownTwo : (accCubedRegisterShape 2).wireBytes = 7165 := by decide
+  have one : (hiddenPointsShape 1).wireBytes = 3997 := by decide
+  have two : (hiddenPointsShape 2).wireBytes = 4413 := by decide
+  rw [shownOne, shownTwo, one, two]
+  omega
+
+/-- **The measured Akita's part past the first refresh is above 75,400 bytes.** The size probe
+at commit a4b07cc8 (`direct_close_size_probe.md`, section D and "The direct close") measured,
+on synthetic dense tables, an opening of 74,463 and 74,512 bytes at a final table of `2^29`
+cells with one precommitted table of `2^25`, and two commitments of 471 bytes, each sent with
+its length of 8. Akita's part is 75,421 and 75,470 bytes. -/
+theorem pastRefresh_measured :
+    74463 + 2 * (471 + 8) = 75421 ∧ 74512 + 2 * (471 + 8) = 75470 ∧ 75400 < 75421 ∧
+      75400 < 75470 := by
+  norm_num
+
+/-- **The totals on the wire at the measured Akita's part**, 75,421 to 75,470 bytes
+(`pastRefresh_measured`). With the points committed the total is 79,418 to 79,467 bytes with
+one accumulator and 79,834 to 79,883 with both, which leaves 117 to 166 bytes under 80,000.
+With shown points the total is over 80,000 bytes. The measurement is of synthetic tables at
+another precommitted shape, so these are counts beside a measurement and no measured
+argument. -/
+theorem pastRefresh_at_measurement (akita : ℕ) (lo : 75421 ≤ akita) (hi : akita ≤ 75470) :
+    (79418 ≤ (hiddenPointsShape 1).wireBytes + akita ∧
+        (hiddenPointsShape 1).wireBytes + akita ≤ 79467) ∧
+      (79834 ≤ (hiddenPointsShape 2).wireBytes + akita ∧
+        (hiddenPointsShape 2).wireBytes + akita ≤ 79883) ∧
+      (117 ≤ 80000 - ((hiddenPointsShape 2).wireBytes + akita) ∧
+        80000 - ((hiddenPointsShape 2).wireBytes + akita) ≤ 166) ∧
+      80000 < (accCubedRegisterShape 1).wireBytes + akita ∧
+      80000 < (accCubedRegisterShape 2).wireBytes + akita := by
+  have shownOne : (accCubedRegisterShape 1).wireBytes = 5309 := by decide
+  have shownTwo : (accCubedRegisterShape 2).wireBytes = 7165 := by decide
+  have one : (hiddenPointsShape 1).wireBytes = 3997 := by decide
+  have two : (hiddenPointsShape 2).wireBytes = 4413 := by decide
+  rw [shownOne, shownTwo, one, two]
+  omega
 
 /-- **With an accumulator's two points in the clear the count with both accumulators cannot
-fit.** Beside an opening of 75,400 bytes there is room for 575 elements. The statement, the
-depths, two accumulators' points of 204 elements each and the main sum-check's 116 are
-already 535, so the one sum-check and the named values would have 40 elements, and 33 rounds
-of one element of `E` are 66. With `τ` alone hidden the same parts are 335, and with the 264
-elements of 33 rounds of degree 4 they are over 575 before any named value. -/
-theorem pastRefresh_room :
-    (80000 - 75400) / 8 = 575 ∧ 1 + 2 * 4 + 2 + 2 * 204 + 2 * (29 * 2) = 535 ∧
+fit.** Beside an Akita's part of 75,400 bytes or more there is room for at most 575 elements,
+before the frame. The statement, the depths, two accumulators' points of 204 elements each and
+the main sum-check's 116 are already 535, so the one sum-check and the named values would
+have 40 elements, and 33 rounds of one element of `E` are 66. With `τ` alone hidden the same
+parts are 335, and with the 264 elements of 33 rounds of degree 4 they are over 575 before
+any named value. -/
+theorem pastRefresh_room (akita : ℕ) (measured : 75400 ≤ akita) :
+    (80000 - akita) / 8 ≤ 575 ∧ 1 + 2 * 4 + 2 + 2 * 204 + 2 * (29 * 2) = 535 ∧
       575 - 535 < 2 * 33 ∧ 1 + 2 * 4 + 2 + 2 * 104 + 2 * (29 * 2) = 335 ∧
       575 < 335 + 2 * (33 * 4) := by
-  decide
+  refine ⟨by omega, by decide, by decide, by decide, by decide⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

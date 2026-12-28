@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCompactOutput
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseWireOutput
 
 /-!
 # Variant R: the count of the final output with cube members
@@ -18,7 +18,10 @@ design: no register is constructed for it.
 * `compactCubed_elements`: **the counts**, as functions of the sizes and at v1's.
 * `compactCubed_bytes`: **the counts in bytes** at v1's sizes.
 * `compactCubed_saving`: the count against the compact game's.
-* `compactCubed_against_limit`: the counts with the measured Akita part against 80,000 bytes.
+* `compactCubed_against_limit`: **the totals on the wire as functions of Akita's part**, and
+  the largest Akita's part for which each is at most 80,000 bytes.
+* `compactCubed_at_measurement`: the totals before the first refresh at the measured Akita's
+  part.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -94,21 +97,47 @@ theorem compactCubed_saving (index main a : ℕ) :
     simp only [CompactShape.elements, compactCubedBeforeRefresh, compactBeforeRefresh,
       compactCubedPastRefresh, compactPastRefresh] <;> ring
 
-/-- **The counts with the measured Akita part against 80,000 bytes.** The Akita part is a
-measurement on synthetic tables, a parameter here: at most 75,800 bytes before the first
-refresh at `2^28` cells, and 75,400 past it (DR-045, section 9). Before the first refresh the
-total is at most 78,544 bytes. Past it the count with 75,400 bytes is 80,592 with one
-accumulator and 82,416 with both, above 80,000. -/
+/-- **The totals on the wire as functions of Akita's part, against 80,000 bytes.** `akita` is
+the bytes of the commitments with their lengths and of the opening, a measurement and a
+parameter here. The bytes outside it are the count's and the frame's (`CompactShape.wireBytes`):
+2,781 before the first refresh at `2^28` cells and 2,813 at `2^29`, and for the design past the
+first refresh 5,245 with one accumulator and 7,069 with both. Each total is at most 80,000
+exactly when `akita` is at most 77,219, 77,187, 74,755 and 72,931. -/
 theorem compactCubed_against_limit (akita : ℕ) :
-    (akita ≤ 75800 → (compactCubedBeforeRefresh 7 28).elements * 8 + akita ≤ 78544) ∧
-      (akita ≤ 75400 → (compactCubedBeforeRefresh 7 29).elements * 8 + akita ≤ 78176) ∧
-      (compactCubedPastRefresh 1).elements * 8 + 75400 = 80592 ∧
-      (compactCubedPastRefresh 2).elements * 8 + 75400 = 82416 ∧
-      (80000 - 75400) / 8 = 575 ∧ 575 < (compactCubedPastRefresh 1).elements := by
-  refine ⟨fun le => ?_, fun le => ?_, by decide, by decide, by decide, by decide⟩
-  · have count : (compactCubedBeforeRefresh 7 28).elements * 8 = 2744 := by decide
-    omega
-  · have count : (compactCubedBeforeRefresh 7 29).elements * 8 = 2776 := by decide
-    omega
+    ((compactCubedBeforeRefresh 7 28).wireBytes + akita = 2781 + akita ∧
+        ((compactCubedBeforeRefresh 7 28).wireBytes + akita ≤ 80000 ↔ akita ≤ 77219)) ∧
+      ((compactCubedBeforeRefresh 7 29).wireBytes + akita = 2813 + akita ∧
+        ((compactCubedBeforeRefresh 7 29).wireBytes + akita ≤ 80000 ↔ akita ≤ 77187)) ∧
+      ((compactCubedPastRefresh 1).wireBytes + akita = 5245 + akita ∧
+        ((compactCubedPastRefresh 1).wireBytes + akita ≤ 80000 ↔ akita ≤ 74755)) ∧
+      ((compactCubedPastRefresh 2).wireBytes + akita = 7069 + akita ∧
+        ((compactCubedPastRefresh 2).wireBytes + akita ≤ 80000 ↔ akita ≤ 72931)) := by
+  have early : (compactCubedBeforeRefresh 7 28).wireBytes = 2781 := by decide
+  have late : (compactCubedBeforeRefresh 7 29).wireBytes = 2813 := by decide
+  have one : (compactCubedPastRefresh 1).wireBytes = 5245 := by decide
+  have two : (compactCubedPastRefresh 2).wireBytes = 7069 := by decide
+  rw [early, late, one, two]
+  omega
+
+/-- **The totals before the first refresh at the measured Akita's part.** The size probe at
+commit a4b07cc8 (`direct_close_size_probe.md`, section B) measured, on synthetic dense tables
+with one committed group, an opening of 75,273 and 75,284 bytes at `2^28` cells and of 74,373
+and 74,429 at `2^29`, and a commitment of 471 bytes, sent with its length of 8. Akita's part is
+then 75,752 to 75,763 bytes and 74,852 to 74,908. The totals are 78,533 to 78,544 bytes at
+`2^28` cells and 77,665 to 77,721 at `2^29`. -/
+theorem compactCubed_at_measurement :
+    75273 + (471 + 8) = 75752 ∧ 75284 + (471 + 8) = 75763 ∧
+      74373 + (471 + 8) = 74852 ∧ 74429 + (471 + 8) = 74908 ∧
+      (∀ akita, 75752 ≤ akita → akita ≤ 75763 →
+        78533 ≤ (compactCubedBeforeRefresh 7 28).wireBytes + akita ∧
+          (compactCubedBeforeRefresh 7 28).wireBytes + akita ≤ 78544) ∧
+      ∀ akita, 74852 ≤ akita → akita ≤ 74908 →
+        77665 ≤ (compactCubedBeforeRefresh 7 29).wireBytes + akita ∧
+          (compactCubedBeforeRefresh 7 29).wireBytes + akita ≤ 77721 := by
+  have early : (compactCubedBeforeRefresh 7 28).wireBytes = 2781 := by decide
+  have late : (compactCubedBeforeRefresh 7 29).wireBytes = 2813 := by decide
+  rw [early, late]
+  refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, fun akita lo hi => by omega,
+    fun akita lo hi => by omega⟩
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

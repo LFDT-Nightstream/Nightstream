@@ -81,6 +81,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.compactCubed_breakdown
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.compactCubed_saving
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.compactCubed_against_limit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.compactCubed_at_measurement
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_cell
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_no_cell
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Extension.ofCubes_table

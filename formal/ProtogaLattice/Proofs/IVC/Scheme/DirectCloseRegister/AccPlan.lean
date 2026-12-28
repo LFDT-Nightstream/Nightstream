@@ -24,8 +24,7 @@ and the plan of the game is an object (`Game.Plan`).
   `accSetup_clears`, which is an existence statement (`AccSetupClears.lean`).
 
 * `accSends`: **the round messages and the named values.**
-* `accMain`, `accMain_clears`: **the main message, by choice from
-  `accSetup_honest_clears_on`.**
+* `accMain`: **the main message, by choice from `accSetup_honest_clears_on`.**
 * `accPlan`: **the plan of the game on the setup past the first refresh**, with the event
   of `accSetup_complete_on`.
 -/

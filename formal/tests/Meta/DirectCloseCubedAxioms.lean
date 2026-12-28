@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubeLayout
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CubedSetup
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCubedOutput
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisterCubeCells
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the cube members, the second register and the count with cube members -/
@@ -92,3 +93,22 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_withCubes_cell
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cubeSum_withCubes_none
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.cellWeights_cubeAt
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.DirectBatch.columns_congr
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.entry_unused
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.column_idle
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.weights_unread
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.entry_base
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.known_base
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.SharedLane.weights_base
+#audit_axioms ProtogaLattice.Exec.Circuit.Lin.coeff_of_dependsBelow
+#audit_axioms ProtogaLattice.Exec.Circuit.RowLane.form_dependsBelow
+#audit_axioms ProtogaLattice.Exec.Circuit.RowLane.weights_past
+#audit_axioms ProtogaLattice.Exec.Circuit.RowLane.column_past
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeCell_block
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeCell_range
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeCell_apart
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.column_idle
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.weights_free
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.map_cubeSum
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.baseColumn_map
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubes_table

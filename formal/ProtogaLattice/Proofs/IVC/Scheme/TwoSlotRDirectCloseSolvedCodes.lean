@@ -19,7 +19,7 @@ sent values and the main sum-check on the two committed tables.
 * `Solved.argumentCodes`, `Solved.bitCodes`: **the codes of the game's nodes.**
 
 No bound on the widths or the depth and no statement that the codes are faithful is proved
-here.
+here. The bounds and totality are in `TwoSlotRDirectCloseSolvedSized.lean`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh

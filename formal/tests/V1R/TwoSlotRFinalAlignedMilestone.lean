@@ -26,9 +26,9 @@ argument is `rAlignedSolved`'s, at the canonical codes of that register's game.
   with a valid run at every seed, some profile admits a machine that prints one, and some
   claim has no valid run.
 
-No instance of `V1AlignedFinalMilestone` is proved. The instance of `V1FinalMilestone`
-(`v1_milestone_of_prints`) is for truncated tables of the first register and rests on
-theorems about that register's rounds that are not restated for this one.
+No instance of `V1AlignedFinalMilestone` is proved here. The instance for truncated tables,
+from five statements, is `v1_aligned_milestone_of_prints` in
+`tests/V1R/TwoSlotRFinalAlignedHonest.lean`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRFinalAlignedMilestone

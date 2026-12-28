@@ -1,6 +1,6 @@
 # DR-051: A smaller final proof: cube members and a sum-check of degree 4
 
-Status: **Proposed**, 2026-12-28, pending the owner's acceptance and cryptographic review. Nothing here is implemented in Rust. Lean has the reduced protocol with knowledge, for a run with no hash accumulator and, since section 8, for a run past its first refresh, and the counts. Since section 10 it has acceptance of the honest prover with no hash accumulator, with the cubes inside the main table. Past the first refresh acceptance is still conditional on a table that holds the cubes. **The target of this record, a final proof under 80 KB past the first refresh, is not reached by what is constructed**: the constructed register past the first refresh counts about 80.7 KB with one accumulator and 82.5 KB with both. Since section 11 it has the register that keeps each accumulator's points committed, constructed at degree 4 with the same knowledge bound, which counts 79,344 and 79,760 B with the opening at 75,400 B; no accepted transcript is shown for it and the opening is not measured again.
+Status: **Proposed**, 2026-12-28, pending the owner's acceptance and cryptographic review. Nothing here is implemented in Rust. Lean has the reduced protocol with knowledge, for a run with no hash accumulator and, since section 8, for a run past its first refresh, and the counts. Since section 10 it has acceptance of the honest prover with no hash accumulator, with the cubes inside the main table. Past the first refresh acceptance is still conditional on a table that holds the cubes. **The target of this record, a final proof under 80 KB past the first refresh, is not reached by what is constructed**: the constructed register past the first refresh counts about 80.7 KB with one accumulator and 82.5 KB with both. Since section 11 it has the register that keeps each accumulator's points committed, constructed at degree 4 with the same knowledge bound. Its total on the wire is `3,997 + akita` B with one accumulator and `4,413 + akita` B with both, where `akita` is Akita's commitments and opening. At the cited measurement of 75,421 to 75,470 B that is 79,418 to 79,467 B and 79,834 to 79,883 B, inside 80,000 B by 117 to 166 B with both accumulators: by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated. No accepted transcript is shown for it, the opening is not measured at its shape, and section 12 lists what the size chain does not cover. Section 13 constructs one further reduction of 64 B, `rHiddenShared`, and finds that the reductions of the counted part add to under 400 B.
 
 The record marks where each claim comes from. "Lean" means the named declaration in `formal/` proves it. "Computed" means arithmetic on stated numbers. "Measured" means a run that another record reports. "Inferred" means this record derives it and nothing checks it.
 
@@ -18,9 +18,11 @@ This record lowers the degree of that sum-check from 8 to 4. The prover commits 
 | What is built since | The register with each accumulator's points `α` and `τ` out of the clear (section 11) |
 | What is not built | An honest table with cubes and trees past the first refresh (sections 10 and 11), and the theorems past the game for either register of degree 4 (section 11) |
 | Do the cubes fit the table | Yes, by a proved upper bound on the rows with a seventh power, for a block with at most about 1.8 million such rows. No table grows at `2^28` or `2^29` cells (section 10) |
-| Bytes outside the opening | Before the first refresh: 2,744 where there were 4,808. Past it, constructed: 5,256 and 7,112 where there were 7,256 and 9,048 |
-| Against 80 KB | Before the first refresh: about 78.5 KB, inside. Past it with shown points: about 80.7 and 82.5 KB, outside by 0.7 and 2.5 KB. Past it with committed points: 79,344 and 79,760 B, inside |
-| What closes the gap | Keeping `α` and `τ` of each accumulator committed (sections 9 and 10): 3,944 and 4,360 B outside the opening, counted on the constructed register |
+| Bytes outside the opening | By the count of elements, before the first refresh: 2,744 where there were 4,808. Past it, constructed: 5,256 and 7,112 where there were 7,256 and 9,048. The wire has 37 B more with one committed group and 53 B more with two (section 12) |
+| Against 80 KB | Before the first refresh: 78,533 to 78,544 B at the measured opening, inside. Past it with shown points: about 80.7 and 82.6 KB, outside. Past it with committed points: 79,418 to 79,467 B and 79,834 to 79,883 B at the measured opening, inside by 117 to 166 B with both accumulators, by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated |
+| What lowers the count most | Keeping `α` and `τ` of each accumulator committed (sections 9 and 11): 3,944 and 4,360 B of messages, 3,997 and 4,413 B on the wire, counted on the constructed register |
+| What the size chain does not cover | Section 12: the measured shape is not the register's, and the cube cells and the trees' cells collide in the recorded layout |
+| Further reductions | Section 13: at most about 400 B more are found in the counted part, short of a target of 600 B. One is constructed, `rHiddenShared`, 64 B less with both accumulators: 79,770 to 79,819 B at the measured opening, inside by 181 to 230 B, by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated |
 
 ## 1. Where the bytes are now
 
@@ -34,9 +36,9 @@ Past the first refresh with both accumulators, the constructed setup of DR-045 s
 | The one sum-check: 33 rounds of 8 elements of `E` | 4,224 | Ours |
 | Named values: 30 elements of `E` | 480 | Ours |
 | The scalar main sum-check: 29 rounds of 2 elements of `E` | 928 | Ours |
-| Akita's commitments and opening | about 75,400 | Akita's |
+| Akita's commitments and opening | 75,421 to 75,470 (measured, section 12) | Akita's |
 
-Akita's part is measured on synthetic dense tables on a probe branch (DR-045 section 9). No theorem states it. So about 89% of the final output is the opening argument's own output, and the room outside it is 4,600 B, 575 elements (computed: 80,000 − 75,400).
+Akita's part is measured on synthetic dense tables on a probe branch (DR-045 section 9). No theorem states it. So about 89% of the final output is the opening argument's own output, and the room outside it is at most 4,579 B, of which 53 B are wire items that are no message of the game (computed: 80,000 − 75,421; section 12).
 
 With one accumulator the count is 907 elements, 7,256 B. Before the first refresh it is 601 elements at a main table of `2^28` cells, 4,808 B, of which the one sum-check is 3,696 B (computed: `33 · 7 · 16`).
 
@@ -83,35 +85,50 @@ Elements of `ℤ_q` outside the commitments and the opening, 8 B each (Lean, `co
 - Past the first refresh with `a` accumulators, constructed (section 8): `425 + 232 a`, where the setup with degree 8 sends `683 + 224 a` (Lean, `accCubedRegisterShape_elements`, `rAccReduced_shape`, `accCubedRegisterShape_saving`). A round sends 4 elements where it sent 8. The named values grow by the three cube lanes' values and four values of `E` for each accumulator's tower member. The first version of this record counted a design at `421 + 228 a`. The constructed register names both coordinates of each accumulator's value `D` once more, which is `4 + 4 a` elements more.
 - Past the first refresh with the points committed, constructed (section 11): `441 + 52 a` (Lean, `hiddenPointsShape_elements`, `rHidden_shape`).
 
+The columns "Outside" are the count of elements. The totals add the frame of section 12, 37 B with one committed group and 53 B with two, and Akita's part as measured on synthetic tables.
+
 | Case | Outside, degree 8 | Outside, with cubes | Akita's part (measured) | Total with cubes | Against 80 KB |
 |---|---|---|---|---|---|
-| One step | 3,832 B | 2,216 B | 69.8 KB | about 72.0 KB | Inside |
-| Up to 7 steps | 4,232 B | 2,424 B | 74.6 KB | about 77.0 KB | Inside |
-| 64 or 65 steps, `2^28` cells | 4,808 B | 2,744 B | 75.8 KB | about 78.5 KB | Inside; it was over by 0.6 KB |
-| The same, `2^29` cells | 4,840 B | 2,776 B | 74.9 to 75.4 KB | about 77.7 to 78.2 KB | Inside |
-| Past the first refresh, one accumulator | 7,256 B | 5,256 B (constructed) | 75.4 KB | about 80.7 KB | Over by 0.7 KB |
-| Past the first refresh, both, the largest | 9,048 B | 7,112 B (constructed) | 75.4 KB | about 82.5 KB | Over by 2.5 KB |
-| The same with the points committed, one accumulator | 7,256 B | 3,944 B (constructed) | 75.4 KB | 79,344 B | Inside by 656 B |
-| The same with the points committed, both | 9,048 B | 4,360 B (constructed) | 75.4 KB | 79,760 B | Inside by 240 B |
+| One step | 3,832 B | 2,216 B | 69.8 KB | about 72.0 KB | Inside by count |
+| Up to 7 steps | 4,232 B | 2,424 B | 74.6 KB | about 77.1 KB | Inside by count |
+| 64 or 65 steps, `2^28` cells | 4,808 B | 2,744 B | 75,752 to 75,763 B | 78,533 to 78,544 B | Inside by count; it was over by 0.6 KB |
+| The same, `2^29` cells | 4,840 B | 2,776 B | 74,852 to 74,908 B | 77,665 to 77,721 B | Inside by count |
+| Past the first refresh, one accumulator | 7,256 B | 5,256 B (constructed) | 75,421 to 75,470 B | 80,730 to 80,779 B | Over by about 0.8 KB |
+| Past the first refresh, both, the largest | 9,048 B | 7,112 B (constructed) | 75,421 to 75,470 B | 82,586 to 82,635 B | Over by about 2.6 KB |
+| The same with the points committed, one accumulator | 7,256 B | 3,944 B (constructed) | 75,421 to 75,470 B, at another precommitted shape | 79,418 to 79,467 B | Inside by 533 to 582 B, by count |
+| The same with the points committed, both | 9,048 B | 4,360 B (constructed) | 75,421 to 75,470 B, at another precommitted shape | 79,834 to 79,883 B | Inside by 117 to 166 B, by count |
 
-The rows marked constructed, and those with no hash accumulator, count the messages of a constructed register (Lean, `rRegisterReduced_shape`, `rRegisterReduced_shape_both`, `rAccReduced_shape`, `rHidden_shape`). Every total is a count plus Akita's measured part, and no row is a measured argument. Lean states the totals with Akita's part as a parameter (Lean, `compactCubed_against_limit`, `pastRefresh_against_limit`): at most 78,544 B before the first refresh; 80,656 and 82,512 B past it for the constructed register with 75,400 B for Akita's part; and at most 79,344 and 79,760 B, so at most 80,000 B, for the register with the points committed when Akita's part is at most 75,400 B. It fits 80,000 B for any Akita's part of at most 75,640 B. The 75,400 B is one earlier measurement on synthetic tables (DR-045 section 9). It may change with the table's contents, and with both accumulators the margin is 240 B.
+The rows marked constructed, and those with no hash accumulator, count the messages of a constructed register (Lean, `rRegisterReduced_shape`, `rRegisterReduced_shape_both`, `rAccReduced_shape`, `rHidden_shape`). Every total is a count plus Akita's measured part, and no row is a measured argument. Lean states each total as a function of Akita's part `akita`, the commitments with their lengths and the opening (Lean, `CompactShape.wireBytes`, `CompactWire.card_le`, `compactCubed_against_limit`, `pastRefresh_against_limit`):
+
+| Case | Total on the wire | At most 80,000 B exactly when |
+|---|---|---|
+| Before the first refresh, `2^28` cells | `2,781 + akita` | `akita ≤ 77,219` |
+| Before the first refresh, `2^29` cells | `2,813 + akita` | `akita ≤ 77,187` |
+| Past it, shown points, one accumulator | `5,309 + akita` | `akita ≤ 74,691` |
+| Past it, shown points, both | `7,165 + akita` | `akita ≤ 72,835` |
+| Past it, committed points, one accumulator | `3,997 + akita` | `akita ≤ 76,003` |
+| Past it, committed points, both | `4,413 + akita` | `akita ≤ 75,587` |
+| Past it, committed points, each `D` named once (section 13), one accumulator | `3,965 + akita` | `akita ≤ 76,035` |
+| The same, both | `4,349 + akita` | `akita ≤ 75,651` |
+
+The measured Akita's part past the first refresh is 75,421 to 75,470 B: an opening of 74,463 and 74,512 B and two commitments of 471 B, each with its length of 8 B (measured, the size probe at commit a4b07cc8, section D; Lean, `pastRefresh_measured`). At that measurement the totals with the points committed are 79,418 to 79,467 B and 79,834 to 79,883 B (Lean, `pastRefresh_at_measurement`). An earlier version of this record took 75,400 B for Akita's part. That number is below both measured samples and is no measurement. With both accumulators the margin is 117 to 166 B, by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated. The measurement may change with the table's contents and with the shape of the precommitted group (section 12).
 
 ## 6. Limitations
 
-1. **Past the first refresh the register with shown points is over 80 KB.** Section 8 constructs it at degree 4. Its count with Akita's measured part is 80,656 B with one accumulator and 82,512 B with both. The register that fits is that of section 11, and its limits are listed there.
+1. **Past the first refresh the register with shown points is over 80 KB.** Section 8 constructs it at degree 4. Its total at Akita's measured part is 80,730 to 80,779 B with one accumulator and 82,586 to 82,635 B with both. The register that fits is that of section 11, and its limits are listed there.
 2. **Past the first refresh no honest table with cubes is shown.** With no hash accumulator the table is built and the honest prover is accepted (section 10). Past the first refresh the cube cells are counted and fit the `2^29` cells, but the layout of the cubes in `F_{q^4}` and the honest table are not built, so acceptance of `accReduced` stays conditional on a table that holds the cubes.
 3. **The fit depends on the block, and the opening is not measured again.** The block of the light circuit is any, and a block may have up to `2^26 − 120,278` rows. The cubes fit for a block with at most about 1.8 million rows whose seventh form is written (section 10 has each bound). The three measured blocks are within every bound but one: a run of 2 to 7 steps needs `2^25` cells where it had `2^24`. The opening's size with the cube cells in the table is not measured.
 4. **The limits of DR-045 stand**: interactive coins, ideal openings or an opening knowledge with no number, counts in place of measurements outside Akita's part, and no Rust.
 
 ## 7. Other reductions, as first estimated
 
-The room outside the opening past the first refresh is 575 elements, and the design with cubes sends 649 and 877. Of these, 208 an accumulator are `α` and `τ` in the clear. The estimates below are inferred.
+The room outside the opening past the first refresh is at most 575 elements, and the design with cubes sends 649 and 877. Of these, 208 an accumulator are `α` and `τ` in the clear. The estimates below are inferred.
 
 1. **Derive `α` and `τ` from a sponge state** (DR-045 section 9, option 2). About 3.1 KB less with both accumulators. With cubes: about 79.3 KB with both.
 2. **Put `α` and `τ` behind committed tensor tables.** Each point is split in `t` pieces whose equality tables are committed before the challenges, and the verifier reads `t` values of `K` a point. With cubes: about `421 + (28 + 8 t) a` elements, which is 465 and 509 at `t = 2`, about 79.1 and 79.5 KB. The tables have to fit the first table, and the rows that tie them to the committed points are not designed.
 3. **Smaller**: stopping the lanes' rounds after the 26 row variables for the bundled claims, about 96 B; the first round's known sum, about 32 B.
 
-Either of the first two with the cubes would bring every case under 80 KB by these estimates. Neither is built or proved. Section 9 corrects both estimates.
+Either of the first two with the cubes would bring every case under 80 KB by these estimates. Neither is built or proved. Section 9 corrects both estimates, and section 13 evaluates the third item.
 
 ## 8. The reduced protocol past the first refresh
 
@@ -134,11 +151,11 @@ Past the first refresh the one sum-check carries, beside the batch, one bundled 
 
 **What is not shown.** That an honest run past its first refresh has a table that holds the cubes. Section 10 counts the cells and shows that they fit the `2^29` cells. The cells' layout and the table are not built for this register. Limitation 2 of section 6 stands for it.
 
-## 9. Hidden points: the design that fits
+## 9. Hidden points: the design with the smallest count
 
 **The first option of section 7 does not match the protocol.** In ePrint 2025/753 and in `foldClaim` (`formal/ProtogaLattice/Spec/Accumulation/Hash/Step.lean`), a new accumulator's `τ` is the fold of the earlier claims' `τ` by the challenge `γ`, and its `α` is the point of the second sum-check, whose coordinates are drawn one a round after that round's message is absorbed. Neither is the squeeze of one sponge state. A verifier that recomputes them reads every round's message, which is more than the points (inferred from the code).
 
-**One point hidden is not enough.** Beside an opening of 75,400 B there is room for 575 elements. With both points of two accumulators in the clear, the statement, the depths, the points and the main sum-check are 535 elements, and 33 rounds need at least 66. With `τ` alone hidden the same parts are 335, and with 33 rounds of 4 elements of `E` they are 599 (Lean, `pastRefresh_room`). So with both accumulators both points leave the clear.
+**One point hidden is not enough.** Beside an Akita's part of 75,400 B or more there is room for at most 575 elements. With both points of two accumulators in the clear, the statement, the depths, the points and the main sum-check are 535 elements, and 33 rounds need at least 66. With `τ` alone hidden the same parts are 335, and with 33 rounds of 4 elements of `E` they are 599 (Lean, `pastRefresh_room`). So with both accumulators both points leave the clear.
 
 **The design.** The prover keeps `α` and `τ` in the first table, as it keeps the rest of the accumulator's instance. Nothing of them is sent.
 
@@ -153,7 +170,7 @@ Past the first refresh the one sum-check carries, beside the batch, one bundled 
 
 **What is proved and what is not** (as of this section; section 11 builds the register). The tie rows' soundness and completeness, the split of `eq`, and the degree of a sum with two half tables are proved for every field. In this section the register is not built: `accSetup` shows `α` and `τ` in its view and its fourth member weighs the table by `α`, and this record does not change `accSetup`. It needs a setup whose view has `η` alone, the tie member, the two sums as an `Extra.Side` with two claims a kind, and the binding of the relaxed predicate from them. The count of this section is of the design.
 
-**Counted and measured.** Every number of bytes outside the opening in this record is a count of a message type that Lean states. Akita's part, 75,400 B at `2^29` cells, is one measurement on synthetic tables (DR-045 section 9). The trees add `2^17` cells of `ℤ_q` for an accumulator, far below the table's `2^29`, and no measurement here checks that the opening stays at 75,400 B with them and with the cube cells.
+**Counted and measured.** Every number of bytes of a message in this record is a count of a message type that Lean states. The wire has 53 B more that are no message (section 12). Akita's part, 75,421 to 75,470 B at `2^29` cells with a precommitted table of `2^25`, is two samples on synthetic tables (the size probe at commit a4b07cc8). The trees add `2^18` cells of `ℤ_q` for an accumulator (section 11), and no measurement here checks the opening with them, with the points' cells and with the cube cells.
 
 ## 10. The rows with a seventh power, and where the cubes go
 
@@ -196,7 +213,7 @@ Past the first refresh the count has four more cells of `ℤ_q` for each row wit
 
 - The tables of `2^22` and `2^24` cells have no cell past their slots (Lean, `smallest_tables_full`). Their cubes go in the unused cells of the closing lane's block, which holds a block of 1,859,620 such rows for one step and of 161,511 for 7 steps.
 - The measured blocks have 1,132,258, 606,748 and, side by side, 1,739,022 rows (DR-046; they are numbers in Lean, `wasmShape`, `interleavingShape`, `jointShape`, and no block with them is defined). Counting every one of their rows, each is within every bound above but that of 7 steps in `2^24` cells (Lean, `measured_rows`). So a run of 2 to 7 steps of a measured block needs `2^25` cells. This does not touch the size limit, which is set by the tables of `2^29` cells.
-- With the joint block and both accumulators the cubes take at most 223,967,409 of the 228,589,312 free cells (computed). It fits with about 2% to spare, on an upper bound.
+- With the joint block and both accumulators the cubes take at most 223,967,409 of the 228,589,312 cells past the first message (computed). Those 228,589,312 cells include the trees' `2^19` cells of section 11, so this layout does not fit as recorded: the cube cells and the trees' cells collide (section 12). With the cubes after the trees there are 225,968,128 cells, and the joint block is within the bound by 10,403 rows with 10 children (Lean, `room_after_trees`).
 - A block is any list of rows that fits the light circuit, up to `2^26 − 120,278` rows. A block with more rows of a seventh power than a bound above does not fit that case by this layout. No theorem here says that it cannot fit by another: the counts are upper bounds.
 - No table of `2^28` cells holds the register past the first refresh, with or without cubes (Lean, `acc_table_needs_29`).
 
@@ -210,7 +227,7 @@ No table is a hypothesis in these statements.
 
 **What is not built.** Past the first refresh: the cells of the tower cubes, the table, and acceptance of `accReduced` by the honest prover. The count above says that the cells fit. The pieces that remain are the layout of four cells a tower row with weights for the two coordinates, the columns of the batch with a first table left unchanged by the cube cells, and the honest table of DR-045 section 11 past the first refresh with cells free past the first message's cells.
 
-**The effect on the opening** (inferred, not measured). The cubes add no variable to a table of `2^28` or `2^29` cells, so the opening argument has the same number of rounds and the same commitments by count. They add at most about 121 million cells of `ℤ_q` before the first refresh and about 224 million past it with the joint block, to tables that had those cells at zero. Akita's 75,400 B is one earlier measurement on synthetic dense tables of `2^29` cells (DR-045 section 9). The opening was not measured again with the cube cells, so the totals of section 5 keep that number as it was.
+**The effect on the opening** (inferred, not measured). The cubes add no variable to a table of `2^28` or `2^29` cells, so the main table has the measured number of cells. That the opening has the same size is not shown: past the first refresh the first message's cells are more than the measured precommitted table and are not an aligned block (section 12). They add at most about 121 million cells of `ℤ_q` before the first refresh and about 224 million past it with the joint block, to tables that had those cells at zero. Akita's 75,421 to 75,470 B are two earlier samples on synthetic dense tables of `2^29` cells with a precommitted table of `2^25`. The opening was not measured again with the cube cells, so the totals of section 5 keep that measurement as it was.
 
 ## 11. The register with the points committed, constructed
 
@@ -237,18 +254,89 @@ Section 9's design is built in Lean (`formal/ProtogaLattice/Proofs/IVC/Scheme/Di
 
 **Acceptance** (Lean, `hiddenRegister_lossless`, `hiddenRegister_starts`, `Sided.game_complete_prob`, the last part of `RDirectCloseHidden`). The encodings lose nothing. A prover whose accumulators' bundled claims hold and whose words extend to `µ` at `α`, and whose table clears the register's batch, is accepted with probability 1. That some table clears the batch for an honest run is not shown: it needs the cube cells, the tower cells and the trees' cells of an honest run, at v1's sizes. Limitation 2 of section 6 stands.
 
-**The count** (Lean, `rHidden_shape`, `rHidden_sizes`, `hiddenPointsShape_elements`, `pastRefresh_against_limit`). A round's message is 4 elements of `E` for 33 rounds. The named message is the register of section 8's, the two tie lanes' four values and each accumulator's three leaf lanes' four. Of an accumulator's instance only `η` is shown. That is `441 + 52 a` elements of `ℤ_q`: 3,944 B with one accumulator and 4,360 B with both. With Akita's part at 75,400 B the totals are 79,344 and 79,760 B.
+**The count** (Lean, `rHidden_shape`, `rHidden_sizes`, `hiddenPointsShape_elements`, `pastRefresh_against_limit`). A round's message is 4 elements of `E` for 33 rounds. The named message is the register of section 8's, the two tie lanes' four values and each accumulator's three leaf lanes' four. Of an accumulator's instance only `η` is shown. That is `441 + 52 a` elements of `ℤ_q`: 3,944 B with one accumulator and 4,360 B with both (Lean, `hiddenPointsShape_fields`). On the wire, with the frame's 53 B, the totals are `3,997 + akita` and `4,413 + akita` B: 79,418 to 79,467 B and 79,834 to 79,883 B at the measured Akita's part (Lean, `pastRefresh_at_measurement`). They are inside 80,000 B by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated.
 
-**Cells** (Lean, `rHidden_cells`, `rHiddenSizes`, `rTreeSizes`; computed in the script). The register adds 408 point cells and `2^19` tree cells to the main table: 524,696 cells, 262,348 for a kind. Section 9 said `2^17` for an accumulator. It is `2^18`, because each tree node is a value of `K` in four cells of `ℤ_q` and each tree has `2^14` nodes. The trees are placed from cell `148 · 2^21`, after the first table, and end at cell 310,902,784. The table has `2^29 = 536,870,912` cells, so the register stays inside it. Where the cube cells of an honest run go, and whether they leave the trees' cells free, is not decided here. Knowledge does not depend on it.
+**Cells** (Lean, `rHidden_cells`, `rHiddenSizes`, `rTreeSizes`; computed in the script). The register adds 408 point cells and `2^19` tree cells to the main table: 524,696 cells, 262,348 for a kind. Section 9 said `2^17` for an accumulator. It is `2^18`, because each tree node is a value of `K` in four cells of `ℤ_q` and each tree has `2^14` nodes. The trees are placed from cell `148 · 2^21`, after the first table, and end at cell 310,902,784. The table has `2^29 = 536,870,912` cells, so the register stays inside it. Where the cube cells of an honest run go is not decided here. At the base that section 10 records they do not leave the trees' cells free (section 12). Knowledge does not depend on it.
 
 **Counted, measured, inferred.**
 
-- Counted and proved in Lean: every number of bytes outside the opening, the degree, the draws' sizes, the bound `queries / 2^119`, the cells' addresses.
-- Measured, once, earlier, on synthetic tables: Akita's part, 75,400 B at `2^29` cells (DR-045 section 9). Nothing here measures it with the points' cells, the trees and the cube cells in the table. With both accumulators the margin under 80,000 B is 240 B, and the total stays inside for any Akita's part of at most 75,640 B.
+- Counted and proved in Lean: every number of bytes of a message of the game, the frame's 53 B as a type with its count, the degree, the draws' sizes, the bound `queries / 2^119`, the cells' addresses.
+- Read from the Rust wire format and not from a Lean protocol: which items the frame has (section 12).
+- Measured, twice, earlier, on synthetic tables at another precommitted shape: Akita's part, 75,421 to 75,470 B at `2^29` cells. Nothing here measures it with the points' cells, the trees and the cube cells in the table. With both accumulators the margin under 80,000 B is 117 to 166 B at that measurement, and the total stays inside for any Akita's part of at most 75,587 B.
 - Inferred: that a deployed prover commits the points before the coins are drawn. In the game the first message is fixed before the coins, as in every game of DR-045, and the points are part of it. The count leaves them out because the verifier's checks read none of them. A deployment has to put them in the group committed before the challenges, where the rest of the accumulator's witness already is.
+
+## 12. What the size chain does not cover
+
+A review of sections 5 to 11 checked each step from the count to "inside 80 KB" and found five gaps. Each is a checked statement in Lean. None touches the knowledge bound of section 11.
+
+**1. The parameter was below the measurement.** Earlier versions took 75,400 B for Akita's part. The cited probe measured an opening of 74,463 and 74,512 B and two commitments of 471 B with their lengths of 8 B: 75,421 and 75,470 B (Lean, `pastRefresh_measured`). The totals of this record now take Akita's part as a parameter and are stated at the measurement (Lean, `pastRefresh_against_limit`, `pastRefresh_at_measurement`).
+
+**2. The count left out wire items.** `CompactShape.elements` counts the game's messages. The wire format of the compressed proof (`crates/protogalattice/src/lifecycle/compressed/codec.rs`, as the size probe parsed it at commit a4b07cc8) also has these items, which are no message of the game (Lean, `CompactFrame`, `CompactShape.frameBytes`, `hiddenPointsShape_fields`):
+
+| Item | Bytes | Source |
+|---|---|---|
+| Header | 5 | The probe, section A |
+| Each committed table's value at the main sum-check's point, an element of `E` | 16 a table, 32 past the first refresh | The probe, section A ("Value of `W`") and section D |
+| The opening's length | 8 | The probe, section A |
+| The main rounds' count | 8 | The probe, section A |
+
+That is 37 B with one committed group and 53 B with two. Each commitment's length of 8 B is inside Akita's part. The frame is read from the Rust format of the proof that exists today. No Rust implements the direct close, so its format may differ. Lean states the frame as a type and counts it (Lean, `CompactWire.card_le`). It does not state that a verifier needs each item.
+
+**3. The first message is larger than the measured precommitted table and shaped unlike it.** The measurement is of a final table of `2^29` cells with one precommitted table of `2^25` cells. The register's first table has `2^25 + 256` cells, and with the 408 point cells the cells fixed before the challenges are `2^25 + 664` (Lean, `firstGroup_exceeds_measured`). The first table starts at cell `131 · 2^21`, which is not a multiple of `2^25`, and crosses the boundary of two aligned blocks (Lean, `firstTable_unaligned`). So a precommitted group that holds it has `2^26` cells, or the layout moves. Neither is measured. If the first message is one aligned block of `2^26` cells, the free cells hold a block of at most 1,312,115 rows with a seventh power, below the joint shape's 1,739,022 (Lean, `alignedFirst_room`; a scenario, not a layout of this record).
+
+**4. The cube cells and the trees' cells collide in the recorded layout.** Section 10 places the cube cells from the end of the first message, cell `147 · 2^21 + 256` with both accumulators, and proves them inside the table (`AccCubesFit`, `rAccCubes_both`). Section 11 places the trees from cell `148 · 2^21` and proves them inside the table (`rTreeSizes`). Both hold and the two runs share cells as soon as the cubes take more than `2^21 − 256` cells (Lean, `cubes_meet_trees_both`, `cubes_meet_trees_one`, `cubes_cover_trees`, `recorded_layouts_collide`). With the cubes after the trees the room is 225,968,128 cells where section 10 has 228,589,312, the block's bound falls to 1,768,017 rows with 9 children and 1,749,425 with 10, and the joint shape's 1,739,022 rows stay within both (Lean, `room_after_trees`). This is being fixed in separate work, which builds the honest table and its cell map. This record does not fix it.
+
+**5. The theorems past the game are not restated for the registers of degree 4.** The knowledge bound of sections 4, 8 and 11 is on the game. The composed statements read the game of a setup with its own register of degree 8. Until these are restated for `rHidden`, "inside 80 KB" is a size of a protocol with no composed bound:
+
+- the lift of a prover to the game with a list of queries (`TwoSlotRDirectCloseCoinLift.lean`: `lift_restores`, `lift_le`, `lift_preserves`);
+- `DirectCloseCoin.extraction_at_on` past its first step, `lifted_extraction_at`, `every_prover_at`, `every_prover_at_output`, `every_prover_atMost`, and at v1 `V1RDirectCloseAccEvery`;
+- the honest run with the list of queries, `V1RDirectCloseAccLoggedHonest`;
+- the ideal lane, `V1RDirectCloseIdealLaneExtracts` and `lifted_extraction_at_given`;
+- the compressed transfer, `V1RDirectCloseCompressedTransferGives`, and `V1RDirectCloseCompressedHonest`;
+- the final composition, `v1_final_composition`, `v1_final_complete` and the statements of `TwoSlotRFinalHonest.lean`.
+
+For this register the first two steps are proved (`Sided.restores_le_add_on`, `Sided.extraction_at_on`, `rHidden_restores`), and the first for the register of section 13 (`rHiddenShared_restores`).
+
+**What "inside 80 KB" means in this record.** Each such statement is by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated.
+
+## 13. Further reductions in the counted part
+
+The counted part past the first refresh is `441 + 52 a` elements and the frame: 3,997 and 4,413 B. This section evaluates each further reduction that was proposed or found. "Design" means counted here and not constructed. The numbers are for both accumulators, with one accumulator in brackets.
+
+| Reduction | Saves | Status |
+|---|---|---|
+| A round sends one element fewer | 0 | Already used in every round; a further element cannot be dropped |
+| The 7 index rounds send 3 elements | 96 B (96 B) | Design; needs a new sum-check game |
+| The first round's known sum | 0 | Not reproduced |
+| Statement and depths | 14 B as an encoding; 72 B by a definition | Not adopted |
+| The tower lane's two values of `D` | 64 B (32 B) | Constructed (Lean, `hiddenShared`, `rHiddenShared`) |
+| `µ` and the coefficient form as one value | 64 B (32 B) | Design; changes one lane's weights |
+| Named values that enter the last check linearly | at most 80 B | Inferred, not checked row by row |
+| `η` committed | 48 B (16 B) | Design; needs `η` on cells and a linear claim |
+| Rows of degree 2 | 528 B | Does not fit the table by the recorded bound on the cube cells |
+| Counts and lengths that the shape fixes | 32 B | Wire format, not protocol |
+
+**Rounds**. The one sum-check's rounds use `RoundCodec.derived 3`: a polynomial of degree 4 has five coefficients, four are sent, and the verifier derives the fifth from the running claim. The main sum-check sends two of three. So each round already leaves one out. Three elements cannot encode the polynomials of degree at most 4 with a given sum: they are `|E|^4` and the messages `|E|^3` (Lean, `threeElements_lose`, `degreeFour_same_start`). With no hash accumulator a round is a known linear factor times a quotient and three elements suffice, which section 4 uses. With a hash accumulator the sums of the bundled claims ride on the same rounds and have no known factor, since `τ` is committed.
+
+**The index rounds** (section 7, item 3). The side sums have 26 variables and the batch 33. In the last 7 rounds the side sums' part of the round polynomial is a constant times a power of two (`padRound`). If the prover sends that constant once after round 26, each of the 7 rounds is the linear factor times a quotient plus a known constant, three elements. That is 7 elements of `E` fewer and one more: 96 B. It needs a sum-check game whose encoding changes at round 26 and a last check that splits in two. Not constructed. The "first round's known sum" of section 7 was not reproduced: the encoding already uses the running claim in every round, the first included.
+
+**Statement and depths**. The statement `n`, `z_0`, `z_n` is 72 B. A verifier that already holds the statement receives none of it, and the probe's own extrapolation leaves the input states out for that reason. Whether the 80,000 B include the statement is a definition for the owner. This record keeps it in the count. Each depth is below `2^7` (Lean, `compactSlots`) and would fit one byte, 14 B less, as an encoding.
+
+**Named values**. The named values are evaluations that the last check reads through products, so they cannot be batched in general. Three relations remove some.
+
+- *The tower lane's `D`.* The register of section 11 names the two coordinates of each accumulator's `D` twice: as a value of the kind's two matrix lanes, which the bundled sum reads, and as two values of the kind's tower lane, which the tower member's rows read (section 5 notes the second naming). The two are the same form of the table at every view and every point: the tower lane's weights repeat over the index variables, so their extension is the matrix's row extension at the first 26 coordinates (Lean, `towerD_form`, `tower_matrix_forms`). So the message holds them once and the verifier copies them: 2 elements of `E` an accumulator, 32 B. This is constructed. `hiddenShared` is `hiddenRegister` with another named message, and `rHiddenShared` is it at variant R's sizes (`formal/tests/V1R/TwoSlotRDirectCloseHiddenShared.lean`). Its batch, weights, round encoding, sums and last checks are those of `rHidden` (Lean, `rHiddenShared_checks`). A register with another encoding of the named values keeps the knowledge bound when each decoded message is a decoding of the first register's (Lean, `Sided.renamed`, `Sided.renamed_fits`), so the bound is `queries / 2^119` for the same event, with no added error (Lean, `RDirectCloseHiddenShared`, `v1RDirectCloseHiddenShared`, `v1RDirectCloseHiddenSharedTen`, `rHiddenShared_fits`, `rHiddenShared_restores`). The encodings still lose nothing, because the two forms agree for every table (Lean, `hiddenShared_lossless`). The count is `441 + 48 a` elements (Lean, `rHiddenShared_shape`, `sharedPointsShape_elements`).
+- *`µ` and the coefficient form.* The evaluation claim ends in the product of two leaf values times the coefficient form minus `µ` (Lean, `hiddenEvalEnd`). Only the difference is read. One lane value with the difference of the two weights replaces both: 2 elements of `E` an accumulator. It changes the weights of one lane and the proof of `hiddenEval_ends`. Not constructed.
+- *Values that enter linearly.* A named value that the last check reads only linearly can be left out of the message together with the others of its kind, their weighted sum taken from the last check and bound by the main sum-check as one value. Candidates are the third matrix's value of each of the three lanes and the two values of the linear claims. The bundled sums' values are not candidates: with the points committed each is multiplied by a named leaf value (Lean, `hiddenBundleEnd`). At most 5 elements of `E`, 80 B. Whether each candidate is read only linearly by its member's rows was not checked. Not constructed.
+
+**`η` committed**. `η` is the claimed value of the bundled sum, so the verifier's first claim needs it. The prover can keep `η` on cells, send the first round's polynomial whole, one element of `E` more, and the verifier binds the implied claim to the cells by one linear claim in the main sum-check. That is 4 elements of `ℤ_q` an accumulator less and 2 more: 48 B with both, 16 B with one. It needs `η` on columns of the closing lane, as the points are in section 11. Not constructed.
+
+**Rows of degree 2.** With rows of degree 2 the one sum-check would send 3 elements a round with hash accumulators, 528 B less. A seventh power then takes three committed cells where it takes one. With both accumulators the recorded bound on the cube cells is `103,974,891 + 69 b`, and three times the 103,974,891 of an empty block is more than the 225,968,128 cells after the trees (Lean, `degreeTwo_rows_overflow`). The bound counts every row as a row with a seventh power, so this is no proof that the exact cells cannot fit. An opening at `2^30` cells measured 83.0 KB. Not pursued.
+
+**The sum.** The reductions of the protocol that are sound by the arguments above add to at most 352 B with both accumulators and 256 B with one. With the encoding of the depths and the frame's counts they are at most 398 B, and 470 B if the statement is not counted. **The target of 600 B in the counted part is not reached by anything found here.** By count, with every design above, the total with both accumulators would be `4,015 + akita` B, at most 80,000 B for an Akita's part of at most 75,985 B. Of these, the 64 B of the tower lane's `D` are constructed: `rHiddenShared` counts `3,965 + akita` B with one accumulator and `4,349 + akita` B with both, at most 80,000 B exactly when Akita's part is at most 76,035 B and 75,651 B. At the measured Akita's part that is 79,386 to 79,435 B and 79,770 to 79,819 B, inside by 181 to 230 B with both accumulators, by count, with the opening as measured earlier on synthetic tables at a different precommitted shape, for a protocol whose downstream soundness theorems are not yet restated (Lean, `sharedPoints_against_limit`, `sharedPoints_at_measurement`, `furtherReductions_count`). The margin that remains to be won is in Akita's part, which is 94% of the total and is not measured at this register's shape.
 
 ## Changelog
 
+- **The size chain corrected, 2026-12-28.** Sections 5, 9, 10 and 11 no longer take 75,400 B for Akita's part: the totals are functions of it, stated at the measured 75,421 to 75,470 B, with the 53 B of wire items that the count left out. Past the first refresh with both accumulators the total is 79,834 to 79,883 B by count, 117 to 166 B inside. Section 12 records what the chain does not cover. Section 13 evaluates further reductions: the two values of each accumulator's `D` that were named twice are named once in a constructed register, `rHiddenShared`, with the same bound, which counts `4,349 + akita` B with both accumulators, 79,770 to 79,819 B at the measurement. Everything else found adds to under 400 B and is not constructed, so the target of 600 B in the counted part is not reached.
 - **The register with the points committed, 2026-12-28.** Section 11: the register of section 9's design is constructed at degree 4 with the bound of the setup for the same event, and counts 3,944 and 4,360 B outside the opening, 79,344 and 79,760 B with Akita's part at 75,400 B. Acceptance is conditional on a table that clears it. The theorems past the game are not restated for it.
 - **The count and the honest table, 2026-12-28.** Section 10: the rows with a seventh power of the deployed circuits are bounded, the cube cells fit every table of `2^28` and `2^29` cells for a block within a stated bound, and with no hash accumulator the honest prover of the register of degree 4 is accepted with the cubes inside the table. Limitations 2 and 3 are rewritten. Past the first refresh the cells are counted and the table is not built.
 - **Past the first refresh, 2026-12-28.** Section 8: the reduced protocol past the first refresh is constructed at degree 4, with the bound of the setup, and counts 5,256 and 7,112 B outside the opening, over the limit. Section 9: the sponge derivation is withdrawn, the design with hidden points counts 3,944 and 4,360 B, and its tie rows and its degree are proved. No register with hidden points is built.

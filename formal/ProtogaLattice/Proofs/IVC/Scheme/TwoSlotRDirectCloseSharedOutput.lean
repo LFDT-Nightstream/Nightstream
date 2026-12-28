@@ -18,7 +18,8 @@ The other statements are arithmetic on reductions that are designs and not const
   functions of Akita's part and at the measurement.
 * `threeElements_lose`, `degreeFour_same_start`: three elements cannot encode a round
   polynomial of degree 4 with a given sum.
-* `degreeTwo_rows_overflow`: rows of degree 2 need more cube cells than the table has.
+* `degreeTwo_rows_overflow`: rows of degree 2 need more cube cells than the table has, by
+  the recorded bound.
 * `furtherReductions_count`: the sum of the reductions found is under 600 bytes.
 -/
 
@@ -99,10 +100,11 @@ theorem degreeFour_same_start {E : Type} [Field E] :
   · exact (natDegree_sub_le _ _).trans
       (max_le ((natDegree_X_pow_le 3).trans (by norm_num)) (natDegree_X_pow_le 4))
 
-/-- **Rows of degree 2 need more cube cells than the table has.** A seventh power with rows of
-degree 2 takes three committed cells where it takes one. With both accumulators the cube cells
-of an empty block are 103,974,891, and three times as many are more than the 225,968,128 cells
-after the trees. -/
+/-- **Rows of degree 2 need more cube cells than the table has, by the recorded bound.** A
+seventh power with rows of degree 2 takes three committed cells where it takes one. With both
+accumulators the recorded bound on the cube cells of an empty block is 103,974,891
+(`rAccCubes_both`), and three times as many are more than the 225,968,128 cells after the
+trees. The bound counts every row as a row with a seventh power. -/
 theorem degreeTwo_rows_overflow :
     2 ^ 29 - 310902784 = 225968128 ∧ 225968128 < 3 * 103974891 := by
   norm_num

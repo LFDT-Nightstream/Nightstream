@@ -165,21 +165,27 @@ theorem truncated_final_composition {n rounds wVars : ℕ} {slack fserr ε₀ : 
 
 /-- **The milestone for the truncated tables, from the table game's bound and the
 Fiat-Shamir step.** Beside those two statements it takes facts of the parameters: the final
-verifier accepts a proof for a statement with a valid run at every seed (`accepted`), the
-table class holds an honest family (`honest`), `attack` admits a machine, and the bound at
-the numbers is below 1. The completeness of the argument, the opening assumption and the
-lift are proved here. -/
+verifier accepts a proof for a statement with a valid run at every seed (`accepted`), one
+machine that `attack` admits prints such a proof (`printer`), the codes of the table game
+are faithful within the bounds of the final verifier (`faithful`), the table class holds an
+honest family (`honest`), and the bound at the numbers is below 1. The completeness of the
+argument, the opening assumption and the lift are proved here. The family that the lift
+needs in the committed class is the one that the Fiat-Shamir step gives for the machine of
+`printer`. -/
 theorem truncated_milestone {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ → ℝ}
     {attack attackC : MachineProfile}
     (accepted : ∀ seed, ∃ (proof : List (ZMod q)) (stmt : Claim (R seed).types Unit),
       directCloseFinalVerify S sized (fun seed => (U seed).commit₁)
         (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key tag cod seed stmt
         proof = true ∧ ¬ (R seed).NoValidRun stmt)
+    (printer : ∃ (bits : ℕ → ℕ) (Adv : Run bits), attack.Admits bits Adv ∧
+      evidenceChance 32 Adv (FinalHonest S sized (fun seed => (U seed).commit₁)
+        (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key tag cod) = 1)
+    (faithful : ∀ seed, (codesT seed).Faithful (FinalWithin S sized seed))
     (honest : DirectCloseCompressedHonest S codesT attackC)
     (table : DirectCloseCompressedSound S codesT attackC ε)
     (fs : fiat_shamir_fixed (truncatedProtocol U) key tag cod (answer σ) (FinalBad S)
       (truncatedCodes U key codesT) attack attackC n slack fserr)
-    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv)
     (below : finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate stages ε₀) n < 1) :
     DirectCloseFinalMilestone S sized (fun seed => (U seed).commit₁)
       (fun seed => (U seed).commit₂) (fun seed => (U seed).argue) key tag cod
@@ -187,8 +193,9 @@ theorem truncated_milestone {n stages : ℕ} {slack fserr ε₀ : ℝ} {ε : ℕ
       (fun (_ : Key) (_ : Empty) => False)
       (PathExtractor.reader (truncatedProtocol U) key α Empty (truncatedTables U Key))
       (fun _ _ => 0) attack attackC attackC n n 0 stages slack fserr 0 0 0 ε₀ ε := by
+  obtain ⟨bits, Adv, admitted, printed⟩ := printer
   obtain ⟨tape, prover, prints, atMost, -⟩ := fs.2.2 bits Adv admitted
-  exact ⟨truncated_argueComplete U key, accepted, honest, table,
+  exact ⟨truncated_argueComplete U key, accepted, ⟨bits, Adv, admitted, printed⟩, faithful, honest, table,
     truncated_opening U key (fun (_ : Key) (_ : Empty) => False) 0 _, fs,
     truncated_lift U key codesT attackC n ⟨tape, prover, prints, atMost⟩, below⟩
 

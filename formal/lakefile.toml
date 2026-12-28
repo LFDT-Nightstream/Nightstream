@@ -85,6 +85,7 @@ roots = [
   "tests.Meta.OpeningArgumentAxioms",
   "tests.Meta.FinalCompositionAxioms",
   "tests.Meta.FinalWitnessAxioms",
+  "tests.Meta.FinalMilestoneAxioms",
   "tests.Meta.SystematicConsistencyAxioms",
   "tests.Meta.CloseConsistencyAxioms",
   "tests.Meta.CloseConsistencyV1Axioms",

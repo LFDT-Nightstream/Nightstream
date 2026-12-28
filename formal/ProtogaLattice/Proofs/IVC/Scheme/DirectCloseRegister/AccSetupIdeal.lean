@@ -100,7 +100,9 @@ with which the game of `accSetupIdeal` accepts at every challenge. The clear cla
 accepted transcript is the claim with the honest openings on `O` at the drawn elements, the
 declared words are the codewords of the accumulators' messages, the clear claim has the relaxed
 final predicate on `O` at the drawn elements, the transcript is spot-checked, and its paths
-hash on `O`, which is the clear check of the ideal lane's final verifier.
+hash on `O`, which is the clear check of the ideal lane's final verifier. The paths also hash
+on every function `O'` on which the honest paths on `O` open (`AccOpensOn`), so the prover
+built with `O` passes the clear check on `O'`.
 
 The setup and its game are the same for every `O`. The prover's cells depend on `O`: its paths
 are the honest paths in the tree on `O`. So this is not completeness over a sampled
@@ -131,7 +133,8 @@ theorem accSetupIdeal_complete [DecidableEq (Fq4 Q r)] {a wVars fbase pbase base
         (coinClaim G Ms lays words Z S hold O T.coins.lists claim) ∧
       T.word = accWords G Ms lays words Z S hold p.close ∧
       (𝐑).DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧
-      SpotChecked T ∧ PathsHashOn O T.close :=
+      SpotChecked T ∧ PathsHashOn O T.close ∧
+      ∀ O', AccOpensOn G Ms lays words Z S hold O O' p.close → PathsHashOn O' T.close :=
   letI : CloseMode Z.acc := .ideal
   accSetup_complete_on G Ms lays words Z S hold sizes hX hc hν hQ hleaves hS long
     g evaluates two nodes own queries blocks terms O trivial claim proof accepts fits

@@ -464,7 +464,7 @@ theorem rAccSetupIdeal_honest_prover (s : AccShape) (σ : Perm (RoK.Block (ZMod 
   refine ⟨prover, rounds, asks, le_antisymm (Interaction.prob_le_one _ _ _) ?_⟩
   rw [← sure (PermQuery.answer σ)]
   refine Interaction.prob_mono _ _ ?_
-  rintro _ ⟨a, result⟩ ⟨named, t, rfl, routed, -, -, -, hashed⟩
+  rintro _ ⟨a, result⟩ ⟨named, t, rfl, routed, -, -, -, hashed, -⟩
   refine ⟨⟨⟨t, named, rfl, fun p' held => ?_⟩, fun t' same => ?_⟩, t, rfl, routed⟩
   · obtain ⟨p'', same, running, -⟩ := routedCoinClaim_proof_on children hK params seed circuits
       B T Ms lays words σ t.coins.lists claim proof

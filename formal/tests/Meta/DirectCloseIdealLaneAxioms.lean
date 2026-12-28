@@ -30,6 +30,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.coin_certified_knowledge_ideal_atMost
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_prover_no_run
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ideal_prover_no_run_atMost
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accOpensOn_self
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_complete_on
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_gives_ideal
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSetup_honest_at_on

@@ -55,7 +55,10 @@ proves that it is sufficient at a Module-SIS bound of at least `Params.TwoSlot.r
 `TwoAccumulator.knowledge_sound_of_additive_fold` is conditional on it. Both are unproved for an
 extractor that has to find its output. `TwoAccumulator.tree_coverage_of_kernel` and
 `TwoAccumulator.additive_fold_of_kernel` show that each holds with no error once the extractor's
-budget pays for one hardwired kernel vector of the key.
+budget pays for one hardwired kernel vector of the key. The class of
+`two_slot_additive_fold_knowledge` is over profiles and stages, and
+`TwoAccumulator.additive_fold_classes` proves the assumption at such a class that holds any
+given stage, through that kernel vector.
 
 `TwoAccumulator.certificate_knowledge_sound` takes neither of the two. Its open cost obligation
 is `OpenCost.two_slot_certificate_extractor`. `two_slot_sponge_collision` bounds the chance that

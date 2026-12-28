@@ -220,6 +220,7 @@ import ProtogaLattice.Proofs.Compression.Game.RestorerMachine
 import ProtogaLattice.Proofs.Compression.Game.BitCode
 import ProtogaLattice.Proofs.Compression.Game.CanonicalCodes
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCodes
+import ProtogaLattice.Proofs.History.Extraction.Stage.CountableWire
 import ProtogaLattice.Proofs.History.Extraction.Stage.Finite.Compose
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonestExtract
@@ -232,6 +233,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotHonestRun
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotKnowledge
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotClasses
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotAdditiveInstance
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSlotCompression
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRSlotCompressionRun
 import ProtogaLattice.Proofs.IVC.Scheme.DirectClose

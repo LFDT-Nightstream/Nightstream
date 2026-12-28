@@ -648,6 +648,7 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.assumption1_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.opening_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_of_kernel
+#audit_axioms ProtogaLattice.Claims.TwoAccumulator.additive_fold_classes
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.knowledge_sound_of_additive_fold
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.lane_knowledge_sound_classes
 #audit_axioms ProtogaLattice.Claims.TwoAccumulator.tree_coverage_classes

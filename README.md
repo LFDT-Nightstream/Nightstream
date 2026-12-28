@@ -11,7 +11,9 @@ Nightstream is a project of [LF Decentralized Trust](https://www.lfdecentralized
 
 ## Architecture
 
-The live Starstream adapter uses [DR-038](paper/decisions/DR-038-incremental-memory.md).
+[DR-041](paper/decisions/DR-041-ordered-executions.md) links executions in order.
+Each step uses the [DR-038 memory checks](paper/decisions/DR-038-incremental-memory.md)
+and commits to the application state and RAM at both boundaries.
 The [earlier architecture sketch](paper/figures/architecture.png) shows a proposed
 multiset hash. The live circuit checks an exact permutation at every step.
 
@@ -50,7 +52,7 @@ You can also write your own application in Rust, as a block of constraint rows t
 - Lean proves the compressed final proof knowledge sound under Assumption 1 and a knowledge assumption for Akita.
 - No proof covers the Rust code. It must reproduce every test vector, and a Python checker reimplements each vector family independently of Lean.
 - A run has at most 64 steps. Each fold raises the norm bound on the accumulator, and v1 has no protocol that lowers it.
-- Proofs are not zero-knowledge.
+- Proofs are not zero-knowledge. Use only public traces, inputs and memory images with the ordered prover, including through Starstream. Witness construction uses data-dependent access and sorting. A RAM commitment does not provide confidentiality.
 
 [TRUST.md](TRUST.md) states every assumption. [formal/STATUS.md](formal/STATUS.md) lists each proved target with the axioms it uses.
 

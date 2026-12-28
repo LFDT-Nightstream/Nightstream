@@ -5,7 +5,7 @@ use super::{
     TransactionVerifier,
 };
 use crate::TransactionReject;
-use create::{RecordedCreate, capture, fixture, vector};
+use create::{RecordedCreate, capture, vector};
 use protogalattice::compress::VerificationKey;
 use protogalattice::{
     LaneAccumulator, RunStatement, joint, verify_lane, verify_lane_ivc_compressed,
@@ -14,7 +14,6 @@ use serde_json::{Value, from_slice, json};
 use sha2::{Digest, Sha256};
 
 const ZERO: [Fq; 4] = [Fq::ZERO; 4];
-const ORDERED: &str = "ordered_create";
 const STEPS: u32 = 3;
 const HEADER_BYTES: usize = 5;
 const INDEX_BYTES: usize = 4;
@@ -49,8 +48,7 @@ fn check_folds(
 ) {
     let prover = &session.prover.inner;
     let verifier = prover.verifier();
-    let read = |name| vector(ORDERED, name);
-    let expected_history: Value = from_slice(&read("history.json.xz")).unwrap();
+    let expected_history: Value = from_slice(&vector("history.json.xz")).unwrap();
     let active = session.inner.as_ref().unwrap();
     let histories = active.histories().unwrap();
     assert_eq!(histories.len(), 3);
@@ -171,9 +169,9 @@ fn check_folds(
     let blocks = statements[0].key.lane_key().shape().m();
     let pinned = VerificationKey::new(&SEED, blocks).unwrap();
     verify_lane_ivc_compressed(&pinned, &statements, &proof.joint).unwrap();
-    let expected_folds: Value = from_slice(&read("folds.json.xz")).unwrap();
-    let parameters: Value = from_slice(&read("parameters.json")).unwrap();
-    let expected: Vec<String> = from_slice(&read("witnesses.json")).unwrap();
+    let expected_folds: Value = from_slice(&vector("folds.json.xz")).unwrap();
+    let parameters: Value = from_slice(&vector("parameters.json")).unwrap();
+    let expected: Vec<String> = from_slice(&vector("witnesses.json")).unwrap();
     assert_eq!(witnesses, expected, "running witnesses");
     check_words("history.lanes", &json!(history), &expected_history["lanes"]);
     check_words("folds.lanes", &json!(folds), &expected_folds["lanes"]);
@@ -184,7 +182,7 @@ fn check_folds(
 }
 
 fn check_bytes(name: &str, rust: &[u8]) {
-    let expected = vector(ORDERED, name);
+    let expected = vector(name);
     assert_eq!(rust.len(), expected.len(), "{name} length");
     for (i, &byte) in rust.iter().enumerate() {
         assert_eq!(byte, expected[i], "{name}[{i}]");
@@ -258,6 +256,7 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     assert_eq!(direct.runs, folded.runs[..3]);
     check_folds(&tx, &session, prefixes, &folded);
     let mut historical = folded;
-    historical.joint = fixture("joint.bin");
+    historical.joint =
+        include_bytes!("../../../../vectors/starstream/create_history/joint.bin").to_vec();
     assert!(verifier.verify(&statements, &historical).is_err());
 }

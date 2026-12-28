@@ -12,7 +12,6 @@ pub use verify::Statement;
 use std::collections::BTreeSet;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use protogalattice::compress::CompressError;
 use protogalattice::{
@@ -91,37 +90,11 @@ pub struct RunClaim {
     pub memory: [Fq; 4],
 }
 
-#[derive(Clone, Debug, Default)]
-pub struct RunTimings {
-    pub witness: Duration,
-    pub ivc: Duration,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct SetupTimings {
-    pub packages: Duration,
-    pub wasm: Duration,
-    pub interleaving: Duration,
-    pub compression_key: Duration,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct ProveTimings {
-    pub runs: Vec<RunTimings>,
-    pub joint: Duration,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct VerifyTimings {
-    pub joint: Duration,
-}
-
 /// One joint argument and its claims in transaction order, WASM runs before interleaving.
 #[derive(Clone, Debug)]
 pub struct TransactionProof {
     pub joint: Vec<u8>,
     pub runs: Vec<RunClaim>,
-    pub timings: ProveTimings,
 }
 
 struct WitnessLayout {
@@ -142,7 +115,6 @@ pub struct TransactionProver {
     inner: joint::Prover,
     verifier: TransactionVerifier,
     layouts: Vec<WitnessLayout>,
-    timings: SetupTimings,
 }
 
 struct Templates {
@@ -150,22 +122,15 @@ struct Templates {
     circuits: Vec<joint::Circuit>,
     programs: Vec<MemoryGeometry>,
     layouts: Vec<WitnessLayout>,
-    timings: SetupTimings,
 }
 
 impl Templates {
     fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
-        let start = Instant::now();
         let setup = joint::Setup::new(packages::fprime(fprime_dir)?, SEED);
-        let mut timings = SetupTimings {
-            packages: start.elapsed(),
-            ..Default::default()
-        };
         let mut circuits = Vec::with_capacity(wasm.len() + 1);
         let mut programs = Vec::with_capacity(wasm.len() + 1);
         let mut layouts = Vec::with_capacity(wasm.len() + 1);
         for (index, template) in wasm.iter().copied().chain([il_template]).enumerate() {
-            let start = Instant::now();
             if index < wasm.len()
                 && wasm[..index]
                     .iter()
@@ -184,18 +149,12 @@ impl Templates {
                 app_in: template.app_in.clone(),
                 app_out: template.app_out.clone(),
             });
-            if index == wasm.len() {
-                timings.interleaving = start.elapsed();
-            } else {
-                timings.wasm += start.elapsed();
-            }
         }
         Ok(Self {
             setup,
             circuits,
             programs,
             layouts,
-            timings,
         })
     }
 }
@@ -214,12 +173,8 @@ impl TransactionProver {
             circuits,
             programs,
             layouts,
-            mut timings,
         } = Templates::load(fprime_dir, wasm, il_template)?;
-        let start = Instant::now();
         let inner = joint::Prover::load(&setup, circuits).map_err(LiveError::joint)?;
-        timings.compression_key = inner.compression_key_time();
-        timings.packages += start.elapsed().saturating_sub(timings.compression_key);
         let verifier = TransactionVerifier {
             inner: inner.verifier().clone(),
             programs,
@@ -228,41 +183,7 @@ impl TransactionProver {
             inner,
             verifier,
             layouts,
-            timings,
         })
-    }
-
-    /// Prepare the canonical CPU commitment key within one total byte budget. All WASM
-    /// geometries and interleaving share the prefix, up to their largest live column count.
-    /// Returns the retained payload bytes. Pass zero to release the prefix.
-    pub fn prepare_commitment_key(&mut self, byte_budget: usize) -> usize {
-        self.inner.prepare_commitment_key(byte_budget)
-    }
-
-    /// Reserve the budget for the first operation that needs the shared NTT evaluation prefix.
-    pub fn defer_commitment_key(&mut self, byte_budget: usize) {
-        self.inner.defer_commitment_key(byte_budget);
-    }
-
-    /// Currently retained NTT-evaluation payload bytes, shared by all attached geometries.
-    pub fn prepared_commitment_key_bytes(&self) -> usize {
-        self.inner.prepared_commitment_key_bytes()
-    }
-
-    /// One entry for each WASM circuit that uses the shared public polynomial, in load order.
-    pub fn shared_wasm_key_coverage(&self) -> Vec<protogalattice::SharedKeyCoverage> {
-        (0..self.verifier.interleaving())
-            .filter_map(|index| self.inner.shared_key_coverage(index))
-            .collect()
-    }
-
-    /// The interleaving geometry's coverage of the same public key.
-    pub fn shared_interleaving_key_coverage(&self) -> Option<protogalattice::SharedKeyCoverage> {
-        self.inner.shared_key_coverage(self.verifier.interleaving())
-    }
-
-    pub fn setup_timings(&self) -> &SetupTimings {
-        &self.timings
     }
 
     pub fn verifier(&self) -> &TransactionVerifier {

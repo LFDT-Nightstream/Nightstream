@@ -158,10 +158,9 @@ fn histories_bind_order_and_both_memory_images() {
     let prefix = session.compress().unwrap();
     session.push(&tx(2)).unwrap();
     let proof = session.compress().unwrap();
-    let frames = session.histories().unwrap();
-    assert_ne!(frames[0][0][0], frames[0][1][0]);
-    assert_eq!(frames[0][0][1], frames[0][1][1]);
-    assert_ne!(frames[2][0][1], frames[2][1][1]);
+    assert_ne!(captures[0].0[0].1.start.ram, captures[1].0[0].1.start.ram);
+    assert_eq!(proof.runs[0], proof.runs[3]);
+    assert_ne!(proof.runs[2].memory, proof.runs[5].memory);
     let starts = captures
         .each_ref()
         .map(|(wasm, _)| wasm.each_ref().map(|(id, run)| (*id, run.start.clone())));

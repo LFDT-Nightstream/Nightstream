@@ -9,15 +9,14 @@ use serde_json::{Value, from_slice, from_value};
 use sha2::{Digest, Sha256};
 
 const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors");
-const COORD_1: u32 = 2;
+const COORD_1: u32 = 4;
 const UTXO_0: u32 = 1;
 
-pub(super) fn fixture(name: &str) -> Vec<u8> {
-    vector("create_history", name)
-}
-
-pub(super) fn vector(group: &str, name: &str) -> Vec<u8> {
-    let path = Path::new(VECTORS).join("starstream").join(group).join(name);
+pub(super) fn vector(name: &str) -> Vec<u8> {
+    let path = Path::new(VECTORS)
+        .join("starstream")
+        .join("ordered_create")
+        .join(name);
     let data = fs::read(&path)
         .unwrap_or_else(|error| panic!("{} failed to load ({error})", path.display()));
     if !name.ends_with(".xz") {
@@ -96,13 +95,13 @@ pub(super) struct RecordedCreate {
 }
 
 pub(super) fn capture() -> RecordedCreate {
-    let mut input: Value = from_slice(&fixture("input.json.xz")).unwrap();
+    let mut input: Value = from_slice(&vector("input.json.xz")).unwrap();
     let digest: [u8; 32] = from_value(input["digest"].take()).unwrap();
     assert_eq!(
         digest,
-        <[u8; 32]>::from(Sha256::digest(fixture("create.cbor")))
+        <[u8; 32]>::from(Sha256::digest(vector("authorized-amount.wasm")))
     );
-    let rows: [Vec<[AffineForm; 3]>; 2] = from_slice(&fixture("rows.json.xz")).unwrap();
+    let rows: [Vec<[AffineForm; 3]>; 2] = from_slice(&vector("rows.json.xz")).unwrap();
     let [wasm, interleaving_rows] = rows.map(|rows| {
         rows.into_iter()
             .map(|row| {

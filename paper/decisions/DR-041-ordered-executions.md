@@ -424,7 +424,7 @@ one group of verified claims. The frontend may assist with these checks.
 The ledger makes the acceptance decision. No new submission format is
 part of this proposal.
 
-### Cost of the current fixture
+### Historical cost estimate for the Automatic fixture
 
 The pinned Automatic capture has one step per lane, zero recursive
 folds and one joint compression. The model adds **1,845 logical rows**
@@ -454,12 +454,7 @@ general folded layout when another execution follows.
 The static count predicts **83 chunks before and after**, with the same
 22-variable witness table. Each lane stays below 2²⁰ assignment columns.
 The estimate assumes unchanged application inputs, routing and the
-shipped v1 package. The [release test](../../crates/pgl-starstream/tests/unit/create_history.rs)
-proves the pinned capture with the DR-041 circuit, checks that it uses
-direct proof kind 17 and verifies it. The three terminal application states
-and RAM commitments match the [ordered trace](../../vectors/starstream/ordered_create/history.json.xz).
-The test continues the same session through two more creates and verifies
-the folded proof.
+shipped v1 package. The table describes the archived Automatic capture.
 
 | Lane | Native columns | Proposed columns | 32,768-column chunks | Free columns in last chunk after change |
 | --- | ---: | ---: | ---: | ---: |
@@ -478,6 +473,16 @@ rounds each lane up separately. Confirm the independent
 [span limits](../../crates/protogalattice/src/circuit/fprime/assembly.rs)
 and [direct eligibility](../../crates/protogalattice/src/folding/setup.rs)
 on the compiled circuits.
+
+### Native create conformance
+
+The [release test](../../crates/pgl-starstream/tests/unit/create_history.rs)
+checks the native [ordered capture](../../vectors/starstream/ordered_create/).
+Each Small WASM lane has 2,486,475 assignment columns and interleaving
+has 1,221,907. They occupy 76, 76 and 38 chunks of 32,768 columns.
+The direct proof uses a 23-variable table and two fresh batches with 22
+and 21 rounds. The folded case uses the same registered circuits, with
+three independent starts and two folds per lane.
 
 ### Comparison with the public benchmark
 

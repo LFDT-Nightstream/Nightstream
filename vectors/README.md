@@ -1567,11 +1567,8 @@ and the three final fresh assignments.
 | `witnesses.json` | Python | SHA-256 of each of Lean's six running witnesses, in lane order and then fold order |
 | `joint.bin` | Lean | Complete 195,702-byte joint proof, including the 76,411-byte Akita opening |
 
-The first three artifacts are the input to the
-[DR-041 proof check](#dr-041-ordered-create-proofs). The remaining files
-preserve the historical DR-039 circuit output. The current emitter writes
-only to `ordered_create/`. The Rust test rejects the archived proof under
-the DR-041 registration.
+These files preserve the DR-039 inputs and circuit output. The Rust test
+rejects the archived proof under the DR-041 registration.
 
 To reproduce the inputs, use the [archived checkouts and capture procedure](https://github.com/LFDT-Nightstream/Nightstream/blob/b25ecf4747a047b8c0e597a1b2ba7291ac46e8e4bfee2ce54b956051f0f9f24b/crates/pgl-starstream/live/README.md#build-the-integration) from Nightstream `b25ecf47`.
 The capture refuses to overwrite existing files. From the parent of the
@@ -1583,54 +1580,77 @@ two repositories, run
 cp Starstream/starstream-ledger/{create.cbor,input.json.xz,rows.json.xz} Nightstream/vectors/starstream/create_history/
 ```
 
-Regenerate the ordered outputs with the command below. After reviewing
-intentional changes, run `python3 vectors/manifest.py --write` in Nightstream.
-
 ## DR-041 ordered create proofs
 
-[These vectors](starstream/ordered_create/) reuse the [Automatic capture](starstream/create_history/)
-above. They exercise the coordinator WASM, UTXO WASM and interleaving
-circuits in that order. Each create starts from the same recorded images
-and takes one step per lane. The transaction digest identifies the capture.
-Only the prior root, committed start, step count and committed end enter
-the [ordered link](../formal/ProtogaLattice/Implementation/Nebula/Circuit/JointOrdered.lean).
+[These vectors](starstream/ordered_create/) use the native
+`authorized_amount.create()` [benchmark](../crates/pgl-starstream/live/README.md).
+The coordinator and UTXO each use the Small WASM configuration with
+8,192 ROM words, 1,024 RAM words and 512 trace rows. The interleaving
+circuit uses 512 ROM words and 8,192 RAM words. Each call takes one step
+per lane. All three lanes start a new execution on each call.
 
 | File | Executions | Folds per lane | Complete PGL proof |
 | --- | ---: | ---: | --- |
-| [direct.bin](starstream/ordered_create/direct.bin) | 1 | 0 | Kind 17, 75,411 bytes |
-| [joint.bin](starstream/ordered_create/joint.bin) | 3 | 2 | Kind 15, 195,685 bytes |
+| [direct.bin](starstream/ordered_create/direct.bin) | 1 | 0 | Kind 17, 76,624 bytes |
+| [joint.bin](starstream/ordered_create/joint.bin) | 3 | 2 | Kind 15, 195,695 bytes |
 
-The [Lean emitter](../formal/scripts/create_history.lean) reads the proofless
-transaction, recorded witnesses and constraints. It builds the first
-assignment of each lane once. The [direct prover](../formal/scripts/Create/DirectProve.lean)
-packs the private columns into a 22-variable table, proves the two fresh
-batches and main sum-check, and generates the [W22 Akita opening](../formal/scripts/Create/W22Prove.lean).
-The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays the
-result against the three registered circuits and first ordered roots.
+The Starstream recorder saves the compiled contract in `authorized-amount.wasm`,
+its SHA-256 digest and the three public traces in `input.json.xz`, and the
+two sets of application constraints in `rows.json.xz`. The digest identifies
+the contract. Only the prior root, committed start, step count and committed
+end enter the [ordered link](../formal/ProtogaLattice/Implementation/Nebula/Circuit/JointOrdered.lean).
 
-For three creates the emitter carries each lane's history forward, resets
-memory on every call and uses the [folded prover](../formal/scripts/Create.lean).
-The other five artifacts have the same layout as the history vector above.
-Their parameter digests, roots, messages and witnesses belong to the
-ordered circuit. The raw RAM images in the trace let the test recompute
-the commitments in the public claims.
+The [Lean emitter](../formal/scripts/create_history.lean) assembles all
+three circuits and computes their witnesses from these inputs. For one
+create the [direct prover](../formal/scripts/Create/DirectProve.lean)
+packs the private columns into a 23-variable table, proves the two fresh
+batches (22 and 21 rounds) and main sum-check, and generates the
+[W23 Akita opening](../formal/scripts/Create/W23Prove.lean).
+The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays
+the transcript up to the opening request. The submitted-proof theorem
+for the historical W22 profile does not cover W23.
+
+For three creates Lean replays the same capture three times, carrying
+each lane's ordered root forward and resetting memory on every call.
+The [folded prover](../formal/scripts/Create.lean) emits one argument.
+The other five outputs have the same layout as the DR-039 history vector.
+Their parameters, roots, messages and witnesses belong to DR-041.
 
 [Python](create_history_check.py) reconstructs the boundaries, nine ordered
 roots, six fold transcripts and both proof prefixes. The [Rust release test](../crates/pgl-starstream/tests/unit/create_history.rs)
-uses the production ordered loader, compresses after one and three calls,
-and verifies both proofs. It compares every proof byte, including both
-Akita openings, plus the fold messages and hashes of six running witnesses.
-It changes the last byte of each proof and requires rejection.
-
-This checks the two PGL files for the pinned input. Ledger serialization,
-spending authorization and other executions are outside this comparison.
-Run from Nightstream with `--emit` on the first command only when updating
-the vectors.
+verifies both complete proofs, checks every byte including the openings,
+compares the fold messages and six witness hashes, and requires rejection
+after changing the last byte of either proof. Run from Nightstream.
 
 ```sh
 python3 -B vectors/create_history_check.py
 python3 -B vectors/manifest.py
 cargo test --locked --release -p pgl-starstream --lib ordered_create_matches_lean -- --ignored
+```
+
+Starstream's native test makes three fresh captures. It compares the
+runtime's single-create proof and the adapter's three-create proof against
+these files. The comparison covers the PGL argument. It excludes the
+ledger envelope and makes no claim about other contracts. Run from Starstream.
+
+```sh
+scripts/fetch-nightstream
+cargo test --locked --release -p starstream-proving-runtime --lib --features proof-tests native_ordered_create_matches_lean -- --ignored
+```
+
+To regenerate the vectors, run from the parent of both checkouts with
+Starstream's Nightstream dependency fetched. The recorder writes its three
+files under `Starstream/target/ordered-create`. Review the changed proofs
+before updating the manifest.
+
+```sh
+(cd Starstream && cargo test --locked --release -p starstream-proving-runtime --lib --features proof-tests record_ordered_create -- --ignored)
+src=Starstream/target/ordered-create
+dst=Nightstream/vectors/starstream/ordered_create
+cp "$src/authorized-amount.wasm" "$dst/"
+for file in input.json rows.json; do xz -6 -c "$src/$file" > "$dst/$file.xz"; done
+(cd Nightstream && python3 -B vectors/create_history_check.py --emit)
+(cd Nightstream && python3 -B vectors/manifest.py --write)
 ```
 
 ## Three Starstream change spends (DR-039)

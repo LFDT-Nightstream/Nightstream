@@ -21,7 +21,7 @@ open CreateHistory
 
 private def checkCapture (wire : ByteArray) (digest : Array ℕ) : IO Unit := do
   let bytes := (VCVio.Algorithms.Sha2.sha256 wire).data.map UInt8.toNat
-  unless bytes == digest do throw (IO.userError "wrong create transaction digest")
+  unless bytes == digest do throw (IO.userError "wrong create contract digest")
 
 def applicationOutput (c : Capture) (rows : Rows) : IO (Array ℕ) := do
   let eval := fun (form : Form) => do
@@ -134,23 +134,23 @@ private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings :
   IO.FS.writeBinFile path (Akita.encodeWords words)
 
 private def laneBlock (c : Capture) (rows : Rows) (start : Root) :
-    IO (State → State → IO Block) := do
+    IO (Nat × (State → State → IO Block)) := do
   let app ← JointCircuit.application c rows
   let plan := JointCircuit.captureFragment .committedBoundary c app
   let inputs ← JointCircuit.captureInputs plan.1 c app #[]
   let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
-  return fun prior next => do
+  return (circuit.spans.size, fun prior next => do
     let before := (words prior).toArray
     let witness := inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
     let z ← IO.ofExcept (circuit.execute before witness)
     unless z.extract 5 9 == (words next).toArray do throw (IO.userError s!"{c.name} incorrect joint output")
-    return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩
+    return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩)
 
-private def traceLane (circuit : CircuitData) (blockAt : State → State → IO Block)
+private def traceLane (circuit : CircuitData) (batchWidth : Nat) (blockAt : State → State → IO Block)
     (history : Fin 3 → State) (witnessPath : Nat → System.FilePath) : IO LaneResult := do
   let block ← blockAt 0 (history 0)
   let assembly ← assembleBlock circuit block
-  let pp ← state (← parameterDigest assembly.cells assembly.spans)
+  let pp ← state (← parameterDigest assembly.cells assembly.spans batchWidth)
   let rings := (assembly.spans.foldl (· + ·) 0 + 63) / 64
   let shape := CreateHistory.Shape
   let kh := mergedKh shape.b shape.dk.cs.degree
@@ -206,7 +206,7 @@ def main (args : List String) : IO Unit := do
   let dir : System.FilePath := directory
   let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
   let input ← read "input.json"
-  checkCapture (← IO.FS.readBinFile (dir / "create.cbor"))
+  checkCapture (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
   let captures ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
@@ -220,10 +220,12 @@ def main (args : List String) : IO Unit := do
   let histories ← three (← traces.mapM fun t => three t.states)
   IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
   let circuit := circuitData ()
+  let blocks ← ((captures.zip constraints).zip traces).mapM fun ((c, rows), trace) =>
+    laneBlock c rows trace.start
+  let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1) 0
   let mut results := #[]
-  for c in captures, rows in constraints, i in List.finRange 3 do
-    let blockAt ← laneBlock c rows traces[i.val]!.start
-    let result ← traceLane circuit blockAt (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
+  for (_, blockAt) in blocks, i in List.finRange 3 do
+    let result ← traceLane circuit batchWidth blockAt (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
     results := results.push result
   let lanes ← three results
   let direct := fun i : Fin 3 =>

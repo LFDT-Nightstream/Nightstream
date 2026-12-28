@@ -594,8 +594,9 @@ executions need no retained RAM images.
 The [Starstream adapter](pgl-starstream/src/live/mod.rs) converts templates
 and native captures, resolves program and role order and checks witness
 layout. Starstream authenticates application boundaries and ledger state.
-Setup timings count shared registration under `packages`, template conversion
-under `wasm` and `interleaving`, and compression key setup separately.
+Only public traces, inputs and images are supported. Starstream measures
+setup, proving and compression in its own runtime. The frontend delegates
+key management to the generic prover.
 [DR-041](../paper/decisions/DR-041-ordered-executions.md) records the
 statement, capacity limits and caller obligations.
 

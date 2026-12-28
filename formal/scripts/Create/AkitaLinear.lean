@@ -53,7 +53,9 @@ def linear (r : Relation) (alpha : E) (tau1 : Table) : Linear := Id.run do
     for j in [:xs.size] do y := y + p[j]!.scale xs[j]!
     target := target + tau[first+groups+1+i]! * y
   let eSize := r.groups.foldl (fun n g => n+g.input.e.size) 0
-  return ⟨p,powers (base 8) 22,tau,columns p d (eSize/d),first,scalar,target⟩
+  let g := r.groups[0]!.input.layout
+  let radix := base (1 <<< g.shape.width.toUInt64)
+  return ⟨p,powers radix g.digits,tau,columns p d (eSize/d),first,scalar,target⟩
 
 /-- Each aligned 32-word slice evaluates a power sequence plus an optional packing
 factor. The binary flag selects the two compression digit intervals. -/
@@ -103,8 +105,8 @@ private def eWeights (x : Linear) (f : PackedFold) (coefficient : E) (row offset
     let consistency := x.tau[row]! * sparse x.powers f.supports[block]! 1
     let direct := x.tau[x.scalar]! * coefficient * eq.block[block]!
     for sub in [:2*g.subring/d] do
-      for h in [:22] do
-        let i := offset + (block*(2*g.subring/d)+sub)*22+h
+      for h in [:g.digits] do
+        let i := offset + (block*(2*g.subring/d)+sub)*g.digits+h
         let ordinary := x.tau[x.first-1]! * x.dCols[i]!
         for k in [:d/32] do
           let j := d*sub+32*k
@@ -117,7 +119,7 @@ private def eWeights (x : Linear) (f : PackedFold) (coefficient : E) (row offset
 private def tWeights (x : Linear) (f : PackedFold) (row : Nat) (xs : Slices) : Slices := Id.run do
   let g := f.input.layout
   let s := g.shape
-  let blockWidth := s.rank*(s.d/s.outerD)*22
+  let blockWidth := s.rank*(s.d/s.outerD)*g.digits
   let cols := columns x.powers s.outerD (blockWidth*((s.blocks+s.slices-1)/s.slices))
   let mut out := xs
   for slice in [:s.slices] do
@@ -131,7 +133,7 @@ private def tWeights (x : Linear) (f : PackedFold) (row : Nat) (xs : Slices) : S
         let inner := c*x.tau[row+1+r]!
         for j in [:s.d/s.outerD] do
           let scale := inner*x.powers[j*s.outerD]!
-          for h in [:22] do
+          for h in [:g.digits] do
             let v := outer * cols[i]! + scale * x.digit[h]!
             out := place out x.powers s.outerD v
             i := i+1

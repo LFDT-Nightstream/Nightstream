@@ -27,12 +27,13 @@ private def absorb (s : DuplexState) (n : Nat) : DuplexState :=
   else ⟨s.state, words⟩
 
 /-- DR-011's `ppDigest` for a v1 assembly. The span at column zero marks the constant.
-The assembled matrices and spans omit the power-of-two padding. -/
-def parameterDigest (cells : Matrices) (spans : Array Nat) : IO (Array Nat) := do
+The assembled matrices and spans omit the power-of-two padding. For a batch,
+pass the largest assignment length to every lane (`LaneAssembly::batch`). -/
+def parameterDigest (cells : Matrices) (spans : Array Nat) (batchWidth : Nat := 0) : IO (Array Nat) := do
   let head := Circuit.v1LaneFirstColumn
   unless cells.size == 4 && spans.size ≥ head && spans[0]? == some 0 do
     throw (IO.userError "expected a v1 assembly with four matrices")
-  let columns := 2 ^ (max 17 (Nat.clog 2 spans.size))
+  let columns := 2 ^ (max 17 (Nat.clog 2 (max spans.size batchWidth)))
   let header := [2^25, columns, 4, 3, 1, 2, 0, 1, Native.P - 1, 1, 2, 1, 7] ++ List.replicate 7 3
   let ccsLen := cells.foldl (fun n m => n + 1 + 3 * m.size) (header.length + 1)
   let tag := Duplex.tag (q := Native.P) ppDomainLabel Params.v1.words

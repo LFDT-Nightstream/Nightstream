@@ -127,14 +127,16 @@ private def evaluateLane (lane : RegisteredLane) (input : State) (named : Chunk 
   (freshResidual b.gamma (select lane rows) (fun j => (v j).1 + named j),
    ∑ j : Fin 5, (v j).2 * omega ^ j.val)
 
-private def terminal (lanes : Fin 3 → RegisteredLane) (f : Proof) (d : Replay) : Except String Unit := do
+private def terminal {profile : Profile} {valid : Bytes → Bool} (lanes : Fin 3 → RegisteredLane)
+    (f : DirectFile.File 3 profile valid) (d : Replay) : Except String Unit := do
   let [wasm, interleaving] := d.fresh | throw "expected the two create batches"
   let size := offset lanes 2 + width (lanes 2)
-  unless Nat.clog 2 size == live.witnessVars && d.rho.length == live.witnessVars do
+  unless Nat.clog 2 size == profile.witnessVars && d.rho.length == profile.witnessVars do
     throw "unexpected direct witness layout"
-  unless rounds (lanes 0) == 21 && rounds (lanes 1) == 21 && rounds (lanes 2) == 20 &&
-      wasm.rho.length == 21 && wasm.alpha.length == 21 && interleaving.rho.length == 20 &&
-      interleaving.alpha.length == 20 do throw "unexpected direct sum-check shape"
+  let [n,m] := profile.rounds | throw "expected two create batches"
+  unless rounds (lanes 0) == n && rounds (lanes 1) == n && rounds (lanes 2) == m &&
+      wasm.rho.length == n && wasm.alpha.length == n && interleaving.rho.length == m &&
+      interleaving.alpha.length == m do throw "unexpected direct sum-check shape"
   let columns := eqTable d.rho
   let atLane := fun i b => evaluateLane (lanes i) (f.input i) (f.named i)
     (offset lanes i) b d.omega columns
@@ -148,22 +150,27 @@ private def terminal (lanes : Fin 3 → RegisteredLane) (f : Proof) (d : Replay)
   unless d.mainValue == f.witnessValue * (a.2 + d.mu * b.2 + d.mu^2 * c.2) do
     throw "main terminal rejected"
 
-private def checkInitial (lanes : Fin 3 → RegisteredLane) (f : Proof) (i : Fin 3) :
+private def checkInitial {profile : Profile} {valid : Bytes → Bool} (lanes : Fin 3 → RegisteredLane)
+    (f : DirectFile.File 3 profile valid) (i : Fin 3) :
     Except String Unit := do
   unless Array.ofFn (f.input i) == Array.ofFn (initialHash (lanes i)) do
     throw s!"lane {i} initial hash mismatch"
 
-private def check (lanes : Fin 3 → RegisteredLane) (bytes : Bytes) : Except String (Proof × Replay) := do
+private def checkProfile (profile : Profile) (valid : Bytes → Bool)
+    (lanes : Fin 3 → RegisteredLane) (bytes : Bytes) :
+    Except String (DirectFile.File 3 profile valid × Replay) := do
   let some key := Key.read key30Bytes | throw "malformed registered key"
   let st := fun i => (lanes i).statement
   let pp := fun i => (lanes i).pp
-  let some f := DirectFile.read live valid22 st bytes | throw "rejected direct file"
+  let some f := DirectFile.read profile valid st bytes | throw "rejected direct file"
   checkInitial lanes f 0
   checkInitial lanes f 1
   checkInitial lanes f 2
   let some d := replay key pp st f | throw "replay failed"
   terminal lanes f d
   return (f, d)
+
+private def check := checkProfile live valid22
 
 private def checkWithOpening (lanes : Fin 3 → RegisteredLane) (bytes : Bytes)
     (opening : Bytes → Bytes → List E → E → Bytes → Bool) : Except String Unit := do

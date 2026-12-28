@@ -190,6 +190,21 @@ private def stageTwo (r : Relation) (alpha : E) (tau point : Table) (image virtu
 
 open private physicalFor from scripts.Create.AkitaRange
 
+open private productRange from scripts.Create.AkitaRange
+
+private def reducedOpening (s : Shape) (fold : ByteArray → Write Folded)
+    (w : ByteArray) (cm : Committed) (p : Table) (v : E) :
+    Write (ByteArray × Committed × Table × E) := do
+  let r ← relation 4 s fold w cm p v
+  let current ← commitProjected 5 r.witness
+  emitWords (commitmentPayload current).sent
+  let alpha ← drawOne .alpha
+  let tau0 ← draw .tau0 18
+  let tau1 ← draw .tau1 4
+  let (x,image) ← productRange s.d.log2 s.width r.witness tau0
+  let (next,eval) ← stageTwo r alpha tau1 x image 0 0
+  return (r.witness,current,next,eval)
+
 private def tailFor (start : Nat) (shape : Nat → Shape) (cap : Nat → Nat)
     (fold : Nat → ByteArray → Write Folded)
     (witness : ByteArray) (input : Committed) (point : Table) (claim : E) : Write Unit := do

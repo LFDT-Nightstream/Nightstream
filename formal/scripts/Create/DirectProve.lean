@@ -1,17 +1,19 @@
 import Batteries.Tactic.OpenPrivate
 import scripts.Create
 import scripts.Create.DirectCheck
-import scripts.Create.W22Prove
+import scripts.Create.W23Prove
 
 namespace CreateHistory.DirectProve
 
 open ProtogaLattice ProtogaLattice.Exec IVC Lane CompressedPrefix CompressedTranscript
 open Prover
-open private RegisteredLane RegisteredLane.mk uncoveredLanes checkWithOpening verifyOpening
+open private RegisteredLane RegisteredLane.mk uncoveredLanes checkProfile
   from scripts.Create.DirectCheck
 open private productCoeffs powerCoeffs from scripts.Create.ProveRounds
 open private Compress.chunk Compress.rounds from scripts.Create
 attribute [local instance] Circuit.fact_nonSquare_v1
+
+private def native : DirectFile.Profile := ⟨[22,21],23,471⟩
 
 structure LaneInput where
   assembly : Assembly
@@ -44,7 +46,7 @@ private def prepare (lane : LaneInput) (n : Nat) : IO Run := do
 
 private def pack (runs : Array Run) : IO (Array UInt64) := do
   let size := runs.foldl (fun n run => n + run.width) 0
-  let vars := DirectFile.live.witnessVars
+  let vars := native.witnessVars
   unless Nat.clog 2 size == vars do throw (IO.userError "wrong direct witness size")
   let mut witness := Array.emptyWithCapacity (2^vars)
   for run in runs do
@@ -169,7 +171,7 @@ private def fresh (runs : Array Run) (n : Nat) (start : DirectFile.Sponge) : IO 
   return ⟨messages, runs.zipWith (fun run table => named run table rho) tables, rho, s⟩
 
 private def weights (runs : Array Run) (points : Array Table) (omega mu : E) : Table := Id.run do
-  let mut out := Array.replicate (2^DirectFile.live.witnessVars) (0 : E)
+  let mut out := Array.replicate (2^native.witnessVars) (0 : E)
   let mut offset := 0
   let mut factor : E := 1
   for run in runs, point in points do
@@ -206,7 +208,7 @@ private def mainCheck (runs : Array Run) (points claims : Array Table) (packed :
   let mut messages := #[]
   let mut point := #[]
   let mut s := u
-  for i in [:DirectFile.live.witnessVars] do
+  for i in [:native.witnessVars] do
     let q := productCoeffs w g
     let some (challenge, y, next) := DirectFile.round s value (q.toList.map ofWord)
       | throw (IO.userError s!"direct main sum mismatch at round {i}")
@@ -225,27 +227,27 @@ private def mainCheck (runs : Array Run) (points claims : Array Table) (packed :
 
 def prove (lanes : Fin 3 → LaneInput) : IO ByteArray := do
   let some key := Key.read key30Bytes | throw (IO.userError "invalid direct key")
-  let [n, m] := DirectFile.live.rounds | throw (IO.userError "expected two live batches")
+  let [n, m] := native.rounds | throw (IO.userError "expected two live batches")
   let a ← prepare (lanes 0) n
   let b ← prepare (lanes 1) n
   let c ← prepare (lanes 2) m
   let runs := #[a, b, c]
   let packed ← pack runs
-  let (bytes, openW22) ← Akita.commitW22 packed
+  let (bytes, openW23) ← Akita.commitW23 packed
   let cm ← Compress.blobOf bytes
-  unless cm.1.val == DirectFile.live.commitmentBytes do throw (IO.userError "wrong W22 commitment size")
-  if valid : DirectFile.valid22 cm.2.val = true then
+  unless cm.1.val == native.commitmentBytes do throw (IO.userError "wrong W23 commitment size")
+  if valid : Akita.valid23 cm.2.val = true then
     let words := runs.toList.map fun run =>
       DirectFile.runWords run.lane.pp ⟨1, 0, run.lane.terminal⟩ run.input
-    let start := DirectFile.start DirectFile.live key words bytes
+    let start := DirectFile.start native key words bytes
     let wasm ← fresh #[a, b] n start
     let interleaving ← fresh #[c] m wasm.sponge
     let messages := wasm.messages ++ interleaving.messages
     let claims := wasm.claims ++ interleaving.claims
     let points := #[wasm.rho, wasm.rho, interleaving.rho]
     let result ← mainCheck runs points claims packed interleaving.sponge
-    let opening ← openW22 result.session result.point result.value
-    let file : DirectFile.File 3 DirectFile.live DirectFile.valid22 := {
+    let opening ← openW23 result.session result.point result.value
+    let file : DirectFile.File 3 native Akita.valid23 := {
       input := ![a.input, b.input, c.input]
       fresh := fun i => Compress.chunk 7 messages[i.val]!
       named := fun i => Compress.chunk 5 claims[i.val]!
@@ -253,11 +255,13 @@ def prove (lanes : Fin 3 → LaneInput) : IO ByteArray := do
       main := ← Compress.rounds 2 result.messages
       witnessValue := ofWord result.value
       opening := ← Compress.blobOf opening }
-    let codec := DirectFile.codec 3 DirectFile.live DirectFile.valid22
+    let codec := DirectFile.codec 3 native Akita.valid23
     let proof := DirectFile.header ++ codec.encode file
     let registered := ![a.registered, b.registered, c.registered]
-    IO.ofExcept (checkWithOpening registered proof verifyOpening)
+    let (_, replay) ← IO.ofExcept (checkProfile native Akita.valid23 registered proof)
+    unless replay.session == result.session && replay.rho == result.point.toList.map ofWord do
+      throw (IO.userError "direct opening disagrees with transcript replay")
     return ⟨proof.toArray⟩
-  throw (IO.userError "invalid W22 commitment")
+  throw (IO.userError "invalid W23 commitment")
 
 end CreateHistory.DirectProve

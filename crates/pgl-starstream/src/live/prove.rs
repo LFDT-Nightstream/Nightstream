@@ -1,10 +1,7 @@
-use std::time::{Duration, Instant};
-
 use protogalattice::joint;
 
 use super::{
-    CompressError, Fq, LiveError, ProveTimings, RunClaim, RunTimings, TransactionProof,
-    TransactionProver, WitnessLayout,
+    CompressError, LiveError, RunClaim, TransactionProof, TransactionProver, WitnessLayout,
     application::{Execution, op_slot},
     operation,
 };
@@ -76,7 +73,6 @@ pub struct TransactionRun<'a> {
     pub(super) prover: &'a TransactionProver,
     pub(super) inner: Option<joint::Run<'a>>,
     roles: Vec<u32>,
-    preparation: Vec<Duration>,
 }
 
 impl TransactionProver {
@@ -86,7 +82,6 @@ impl TransactionProver {
             prover: self,
             inner: None,
             roles: Vec::new(),
-            preparation: Vec::new(),
         }
     }
 }
@@ -129,11 +124,8 @@ impl TransactionRun<'_> {
         let lengths: Vec<_> = sources.clone().map(|s| s.steps.len()).collect();
         run.check_lengths(&lengths).map_err(LiveError::joint)?;
         let mut traces = Vec::with_capacity(lengths.len());
-        let mut preparation = Vec::with_capacity(lengths.len());
         for (program, source) in order.programs.into_iter().zip(sources) {
-            let start = Instant::now();
             traces.push(self.prover.layouts[program].translate(source)?);
-            preparation.push(start.elapsed());
         }
         let execution = joint::Execution::new(&traces).map_err(LiveError::joint)?;
         let result = run.push(&execution).map_err(LiveError::joint);
@@ -143,11 +135,6 @@ impl TransactionRun<'_> {
         if let Some(first) = first {
             self.inner = Some(first);
             self.roles = order.roles;
-            self.preparation = preparation;
-        } else if result.is_ok() {
-            for (total, elapsed) in self.preparation.iter_mut().zip(preparation) {
-                *total += elapsed;
-            }
         }
         result
     }
@@ -158,20 +145,7 @@ impl TransactionRun<'_> {
             .inner
             .as_ref()
             .ok_or(LiveError::Compression(CompressError::Layout("no claim")))?;
-        let start = Instant::now();
         let proof = run.compress().map_err(LiveError::joint)?;
-        let timings = ProveTimings {
-            joint: start.elapsed(),
-            runs: run
-                .timings()
-                .iter()
-                .zip(&self.preparation)
-                .map(|(lane, &elapsed)| RunTimings {
-                    witness: lane.witness + elapsed,
-                    ivc: lane.ivc,
-                })
-                .collect(),
-        };
         let runs = proof
             .claims
             .into_iter()
@@ -185,20 +159,6 @@ impl TransactionRun<'_> {
         Ok(TransactionProof {
             joint: proof.compressed,
             runs,
-            timings,
         })
-    }
-
-    /// Public history frames in lane order. Each frame contains the start, end and cumulative history.
-    pub fn histories(&self) -> Result<Vec<Vec<[[u64; 4]; 3]>>, LiveError> {
-        let Some(run) = &self.inner else {
-            return Ok(Vec::new());
-        };
-        Ok(run
-            .histories()
-            .map_err(LiveError::joint)?
-            .iter()
-            .map(|frames| frames.iter().map(|f| f.map(|v| v.map(Fq::get))).collect())
-            .collect())
     }
 }

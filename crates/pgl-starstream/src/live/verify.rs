@@ -1,8 +1,6 @@
-use std::time::Instant;
-
 use protogalattice::joint;
 
-use super::{LiveError, Order, RunStart, TransactionProof, TransactionVerifier, VerifyTimings};
+use super::{LiveError, Order, RunStart, TransactionProof, TransactionVerifier};
 
 /// Independently authenticated programs and starts in Starstream coroutine order.
 pub struct Statement<'a> {
@@ -51,31 +49,6 @@ impl<'a> Statement<'a> {
 }
 
 impl TransactionVerifier {
-    /// Registered operation slots, private application input width and ROM, with interleaving last.
-    pub fn layouts(&self) -> Vec<(usize, usize, &[u32])> {
-        self.programs
-            .iter()
-            .enumerate()
-            .map(|(index, program)| {
-                let shape = self.shape(index);
-                (program.b_ops, shape.application_input_width(), shape.rom())
-            })
-            .collect()
-    }
-
-    /// Parameter digests in execution order for independently checking the registered circuits.
-    pub fn parameters(&self, statement: &Statement<'_>) -> Result<Vec<[u64; 4]>, LiveError> {
-        Ok(statement
-            .order(self)?
-            .programs
-            .into_iter()
-            .map(|index| {
-                let key = self.inner.key(index).expect("registered circuit");
-                key.lane_key().pp().words().map(|x| x.get())
-            })
-            .collect())
-    }
-
     /// Verify one complete prefix in order. Supply independently authenticated starts
     /// and the same programs and roles for every execution. The caller must check
     /// external identities and enforce application rules for native statements.
@@ -83,8 +56,7 @@ impl TransactionVerifier {
         &self,
         statements: &[Statement<'_>],
         proof: &TransactionProof,
-    ) -> Result<VerifyTimings, LiveError> {
-        let start = Instant::now();
+    ) -> Result<(), LiveError> {
         let first = statements
             .first()
             .ok_or(LiveError::Input("missing transaction"))?;
@@ -116,9 +88,6 @@ impl TransactionVerifier {
         };
         self.inner
             .verify(&order.programs, &starts, &argument)
-            .map_err(LiveError::joint)?;
-        Ok(VerifyTimings {
-            joint: start.elapsed(),
-        })
+            .map_err(LiveError::joint)
     }
 }

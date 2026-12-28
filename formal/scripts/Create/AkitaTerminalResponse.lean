@@ -96,7 +96,7 @@ structure Folded where
   z : Array UInt64
   depth : Nat
 
-private def within (s : Shape) (level depth cap : Nat) (z : Array UInt64) : Bool := Id.run do
+private def within (s : Shape) (level depth : Nat) (cap : Option Nat) (z : Array UInt64) : Bool := Id.run do
   let radix := 2^s.width
   let sum := (radix^depth-1)/(radix-1)
   let lo := radix/2 * sum
@@ -106,9 +106,9 @@ private def within (s : Shape) (level depth cap : Nat) (z : Array UInt64) : Bool
     let x := word.toNat
     if level != 7 && x > hi && P - x > lo then return false
     norm := norm + (min x (P-x))^2
-  return norm ≤ cap
+  return cap.all (norm ≤ ·)
 
-private def foldProjectedFor (s : Shape) (groups : List Group) (level depth cap : Nat)
+private def foldProjectedFor (s : Shape) (groups : List Group) (level depth : Nat) (cap : Option Nat)
     (witness : ByteArray) : Write Folded := do
   let projected := project s.d witness
   let (draws,z) ← selectResponse groups fun groups => do

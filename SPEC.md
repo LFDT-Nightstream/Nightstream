@@ -678,13 +678,37 @@ For a submission that selects a statement from a finite family of fitting batche
 `V1JointSelectedSound` (`4974b75afd65766e`) sums the bounds assuming the same
 hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
 
+### Ordered executions (DR-041)
+
+[DR-041](paper/decisions/DR-041-ordered-executions.md) uses the per-step
+memory checks above and the committed boundary at **every** step. Register
+a fixed sequence of circuits. Positions are independent lanes, including
+when they share a circuit. Each execution supplies a fresh start in every
+lane. Memory and application state continue between steps of that execution.
+
+Start each lane with four zero history words. Let `P` be its last completed
+history, `A` its current execution's initial committed boundary and `B` a
+step boundary. The [ordered link](formal/ProtogaLattice/Implementation/Nebula/Circuit/JointOrdered.lean)
+hashes `P || A || j || B` under domain `0x50474c52414d07`, where `j` is
+the one-based step number in this execution. Hold `P` and `A` fixed.
+The first step takes `P` as input and requires the incoming boundary to
+equal `A`. Later steps take the link for `j − 1` and the incoming boundary.
+Each outputs the link for `j` and the outgoing boundary.
+
+Compress only complete executions. The verifier reconstructs each link
+at the end of an execution from an authenticated start, positive step
+count, terminal state and RAM commitment. It checks the final histories
+and cumulative counts, up to 64 steps per lane. The caller authenticates
+the order and checks external identities and relationships across lanes.
+See the [theorem hypotheses and input restrictions](TRUST.md#ordered-executions-dr-041).
+
 ### Live one-step compression
 
 First validate the counts. If every count is one, require kind 17, version 1.
 Otherwise require kind 15, version 1. A failed check rejects the submission.
-In either case each lane executes the same joint step relation. The live adapter
-allocates one fold per occupied interleaving batch, up to 64. Only the final
-batch needs row padding.
+In either case each lane executes the same joint step relation. Under
+DR-041 the count is the sum of each lane's steps over all executions.
+A lane with `n` steps has `n − 1` recursive folds and one fresh assignment.
 
 For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
 checks canonical encoding, the W22 commitment and transcript replay with a

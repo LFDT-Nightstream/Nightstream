@@ -11,24 +11,24 @@ structure Layout where
   sourceBits : Nat
   depth : Nat
   foldDepth : Nat
+  openingD : Nat
   deriving Inhabited
 
 def Layout.stride (g : Layout) := g.shape.d/g.subring
 def Layout.positions (g : Layout) := g.shape.cols/g.depth
--- W22.Level.matrixWeight uses a 128-coefficient opening at the 256-coefficient layer.
-def Layout.openingD (g : Layout) :=
-  if g.shape.d == 256 then 128 else min 256 (2*g.subring)
+
+def Layout.digits (g : Layout) := (63 + g.shape.width) / g.shape.width
 def Layout.shell (g : Layout) : Shell :=
   if g.subring == 128 then .plain128 else if g.subring == 256 then .plain256 else .packing64
 
-def setupLayout : Layout := ⟨⟨1024,768,1,64,256,1,1,3⟩,256,11,6,6⟩
+def setupLayout : Layout := ⟨⟨1024,768,1,64,256,1,1,3⟩,256,11,6,6,256⟩
 
 def layouts : Nat → Array Layout
-  | 0 => #[⟨⟨2048,4096,1,512,256,1,4,3⟩,128,16,4,9⟩,
-           ⟨⟨2048,1024,1,512,128,1,8,3⟩,128,16,4,9⟩,
-           ⟨⟨2048,4096,1,256,256,1,2,3⟩,128,16,4,9⟩]
-  | 1 => #[setupLayout,⟨witnessShape 1,256,3,1,4⟩]
-  | _ => #[⟨witnessShape 2,64,3,1,4⟩]
+  | 0 => #[⟨⟨2048,4096,1,512,256,1,4,3⟩,128,16,4,9,256⟩,
+           ⟨⟨2048,1024,1,512,128,1,8,3⟩,128,16,4,9,256⟩,
+           ⟨⟨2048,4096,1,256,256,1,2,3⟩,128,16,4,9,256⟩]
+  | 1 => #[setupLayout,⟨witnessShape 1,256,3,1,4,256⟩]
+  | _ => #[⟨witnessShape 2,64,3,1,4,128⟩]
 
 def setupTable : Array UInt64 :=
   (arrayOf 2048 fun i => Task.spawn fun _ => setupPage i).foldl (fun xs t => xs ++ t.get)
@@ -107,7 +107,7 @@ def preparePacked (g : Layout) (cm : Committed) (point : Table) (claim : E) : IO
     sum := sum + eq.block[b]! * x
     words := words ++ v.map (·.re) ++ v.map (·.im)
   unless claim == sum do throw <| IO.userError "Akita packed opening evaluation mismatch"
-  let e := digitRows g.openingD 3 22 words
+  let e := digitRows g.openingD g.shape.width g.digits words
   let t := outerDigits g.shape cm.inner
   return ⟨g,cm,eq,words,e,t,sum⟩
 

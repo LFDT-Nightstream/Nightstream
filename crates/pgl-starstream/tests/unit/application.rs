@@ -495,7 +495,6 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
             &TransactionProof {
                 joint: joint.clone(),
                 runs: claims.to_vec(),
-                timings: Default::default(),
             },
         )
     };

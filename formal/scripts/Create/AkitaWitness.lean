@@ -24,13 +24,14 @@ private def Relation.witnessFor (r : Relation) (capacity align : Nat) : ByteArra
   let mut out := ByteArray.emptyWithCapacity capacity
   for f in r.groups do out := out ++ f.z ++ f.input.e ++ f.input.t
   for f in r.groups do out := out ++ f.quotient
+  let g := r.groups[0]!.input.layout
   let ordinary := r.payload.ordinary
-  out := out ++ digitRows ordinary.image.size 3 22 ordinary.quotient
+  out := out ++ digitRows ordinary.image.size g.shape.width g.digits ordinary.quotient
   let rows := r.compression
   for y in rows do out := out ++ binaryRows y.ordinary.image
-  for y in rows do out := out ++ digitRows 64 3 22 y.first.quotient
+  for y in rows do out := out ++ digitRows 64 g.shape.width g.digits y.first.quotient
   for y in rows do out := out ++ binaryRows y.first.image
-  for y in rows do out := out ++ digitRows 32 3 22 y.last.quotient
+  for y in rows do out := out ++ digitRows 32 g.shape.width g.digits y.last.quotient
   while out.size % align != 0 do out := out.push 0
   return out
 

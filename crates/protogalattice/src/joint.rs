@@ -6,6 +6,9 @@
 //! The verifier needs trusted circuit definitions, lane order and execution
 //! starts. The caller authenticates these inputs and applies application rules
 //! to the verified claims. The `prover` feature adds trace capture and proving.
+//!
+//! Use only public traces, inputs and memory images. Witness construction uses
+//! data-dependent memory accesses and sorting. RAM commitments do not hide these inputs.
 
 use alloc::sync::Arc;
 use alloc::vec;

@@ -158,6 +158,36 @@ private def quarticLayer (tau image : Table) (quartets : Array Table) : Write La
 private def compose (p : Table) (a d : E) : Table :=
   p.foldr (fun c q => (linearProduct q a d).modify 0 (· + c)) #[]
 
+private def productRange (tailBits width : Nat) (witness : ByteArray) (tau0 : Table) :
+    Write (Table × E) := do
+  unless (width == 4 || width == 5) && witness.size ≤ 2^tau0.size do
+    throw (IO.userError "invalid packed range profile")
+  let tau := rotated tau0 tailBits
+  let mut image := arrayOf (2^tau.size) fun i =>
+    if h : i < witness.size then images[witness[i].toNat]! else 0
+  let quartets := arrayOf (2^(width-3)) quartet
+  let leaves := quartets.map fun p => image.map (evaluate p ·)
+  let layer ← productLayer 0 leaves.size ⟨tau,0,0⟩ leaves
+  let poly := quartets.foldr (fun q acc => addPolynomial q acc layer.gamma) (Array.replicate 5 0)
+  let mut point := #[]
+  let mut claim := layer.claim
+  absorbE claim
+  for i in [:tau.size] do
+    let rest := layer.point.extract (i+1) tau.size
+    let weights := equality rest (2^rest.size)
+    let mut coeffs := Array.replicate 5 (0 : E)
+    for j in [:weights.size] do
+      let a := image[2*j]!
+      let b := image[2*j+1]!
+      if a != b then coeffs := addPolynomial coeffs (compose poly a (b-a)) weights[j]!
+    let (x,next) ← factored 1 i claim layer.point[i]! (coeffs.extract 1 5)
+    point := point.push x
+    claim := next
+    image := Prover.bind image x
+  unless claim == evaluate poly image[0]! do throw (IO.userError "packed range claim mismatch")
+  emitE image[0]!
+  return (point,image[0]!)
+
 private def fusedRound (p image z weights : Table) (tau factor merge : E) : Table := Id.run do
   let mut range := Array.replicate 5 (0 : E)
   let mut norm := Array.replicate 3 (0 : E)

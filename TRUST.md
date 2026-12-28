@@ -396,15 +396,14 @@ bound to the folded bounds above. It requires the coupling to cover the exact
 accepted direct registration. A one-step transaction requires kind 17. Any
 longer lane requires kind 15. Rejection ends verification in either case.
 
-The live verifier rebuilds the WASM images and entry states from the ledger.
-The ledger must choose one schedule per transaction independently of the
-proof. This includes every interleaving method, even internal calls or effects
-absent from public outputs. The verifier compares the complete submitted table
-to the registration before program or key setup and builds interleaving ROM
-from the registered table. The create fixture derives this table from its
-trusted contract and ABI. Other programs need their own trusted registration.
-The live adapter commits to terminal RAM. The public trace adapter still uses
-data-dependent access and routing. Use only public traces and images there.
+The historical Automatic fixture fixes the schedule and complete method
+dictionary from the contract and ABI before verification. Its registration
+includes internal methods and effects even when they have no public output.
+That fixed-registration assumption applies only when the caller has
+independently authenticated the complete table. See
+[submitted proofs](#submitted-proofs) for proof-selected statements and
+[DR-041](#ordered-executions-dr-041) for the current frontend.
+
 The [local checks](tools/joint/README.md) compare ordered registrations on
 the three captured lanes and test translated counter witnesses.
 
@@ -572,6 +571,13 @@ those ledger rules.
 
 ## Ordered executions (DR-041)
 
+**Use only public execution traces, application inputs and memory images.**
+The [ordered prover](crates/protogalattice/src/joint/prove.rs) calls
+[the Rust witness builder](crates/protogalattice/src/circuit/memory/joint/public_trace.rs)
+for every step, including native Starstream executions. Memory access and
+sorting depend on the values. The terminal RAM commitment reduces the data
+sent to the verifier. It provides no confidentiality guarantee.
+
 The [link theorem](formal/ProtogaLattice/Proofs/Nebula/Circuit/JointOrderedHistory.lean)
 `Ordered.decompose` assumes a valid path of linked steps, agreement with
 the final history, a positive count at most 64 per frame and a matching
@@ -610,19 +616,25 @@ a submitted proof as separate obligations. Each application must
 establish its callback hypotheses.
 
 The [DR-041 proof vectors](vectors/README.md#dr-041-ordered-create-proofs)
-check complete Lean and Rust proof bytes for one and three copies of a
-recorded create, including the six folds in the latter case. They rely on
-the supplied application rows, witness and starting images. Agreement on
-these files leaves the general extraction and application obligations above
-in place.
+compare complete Lean and Rust proofs on the native Starstream create
+circuits. They use two Small WASM lanes and one interleaving lane. One
+create uses the W23 direct schedule. Three creates use two folds per lane.
+The [W23 emitter](formal/scripts/Create/W23Prove.lean) uses the schedule
+parameters and descriptor digests from the pinned Akita catalog. Rust
+verifies both compressed proofs. The W22 submitted-file theorems above
+apply to the historical Automatic profile only. Agreement on these inputs
+does not establish a general theorem about Rust or authenticate the
+application rows, witnesses and starting images supplied to Lean.
 
 The [generic verifier](crates/protogalattice/src/joint.rs) checks the
 execution count and reconstructs per-lane histories from the expected
 circuit indices, trusted starts and ordered claims. The
 [Starstream adapter](crates/pgl-starstream/src/live/verify.rs) maps
 programs and coroutine roles to those positions. The caller authenticates
-the statements and selects the verification circuit independently of the
-submitted bytes. A shared wire
+the statements and must account for any proof-selected parameters. In
+particular the Starstream runtime uses the submitted method dictionary
+to construct the interleaving program. The fixed-dictionary assumption
+above requires a separate check against a trusted registration. A shared wire
 encoding does not make proofs interchangeable. The frontend has no persistent
 ordered checkpoint or batch submission format.
 

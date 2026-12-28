@@ -10,7 +10,7 @@ open Compression.Lib
 attribute [local instance] Circuit.fact_nonSquare_v1
 open private RegisteredLane RegisteredLane.uncovered RegisteredLane.pp RegisteredLane.statement
   eqTable readAt width rounds offset initialHash publicColumn
-  laneEntries coefficient project select freshResidual evaluateLane terminal checkInitial check checkWithOpening verifyOpening
+  laneEntries coefficient project select freshResidual evaluateLane terminal checkInitial check checkProfile checkWithOpening verifyOpening
   from scripts.Create.DirectCheck
 
 private abbrev Submission := DirectFile.File 3 live valid22
@@ -599,7 +599,7 @@ private theorem check_iff (key : Key) (hk : Key.read key30Bytes = some key) (byt
       DirectFile.read live valid22 (fun i => RegisteredLane.statement (ls i)) bytes = some f ∧
       DirectFile.replay key (fun i => RegisteredLane.pp (ls i)) (fun i => RegisteredLane.statement (ls i)) f = some d ∧
       Inputs ls f ∧ terminal ls f d = .ok () := by
-  unfold check
+  unfold check checkProfile
   rw [hk]
   dsimp only
   cases hfile : DirectFile.read live valid22 (fun i => RegisteredLane.statement (ls i)) bytes with

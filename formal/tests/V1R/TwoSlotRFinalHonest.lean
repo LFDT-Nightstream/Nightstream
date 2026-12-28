@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalImage
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalLevel
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalKeyed
 import tests.V1R.TwoSlotRFinalWitness
 import tests.Meta.AxiomAudit
 
@@ -21,6 +22,8 @@ shows that the statement holds at some profile.
   canonical codes, and at every profile that prints the image both classes hold an honest
   family.
 * `v1_truncated_classes_honest`: **both classes hold an honest family at some profile.**
+* `V1FinalMilestone`, `V1FinalMilestone.sound`: **the milestone at the v1 sizes, at the
+  canonical codes of the table game, and what it gives.**
 * `v1_truncated_milestone_committed`: the milestone without `honest`.
 * `v1_milestone_of_prints`: **the milestone for every honest family, on every tape and at
   every number of restorations, from the bound on the table game, the Fiat-Shamir step, the
@@ -203,6 +206,69 @@ theorem v1_truncated_classes_honest (hosted : 1 ≤ s.hosted) :
     hosted
   exact ⟨profile, both profile prints⟩
 
+section Pinned
+
+variable (B : Block Q 4) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+
+variable {Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
+  (commit₁ : ∀ seed, Key → Option (v1Setup base circuits B lays words s seed).First → Com₁)
+  (commit₂ : ∀ seed, Key → Option (v1Setup base circuits B lays words s seed).Main → Com₂)
+  (argue : ∀ seed, Key → Com₁ → Com₂ → (v1Setup base circuits B lays words s seed).FineView →
+    Game Bool)
+  (cod : ∀ seed, Codec (ZMod Q)
+    ((finalProtocol (σ := fieldPermutation) (v1Setup base circuits B lays words s) v1Sized
+      commit₁ commit₂ argue seed).real (key seed)))
+  {α Sol : Type}
+  (codes : ∀ seed, Restorer.Codes (PermQuery (RoK.Block (ZMod Q) 12 4))
+    (RoK.Block (ZMod Q) 12 4)
+    ((finalProtocol (σ := fieldPermutation) (v1Setup base circuits B lays words s) v1Sized
+      commit₁ commit₂ argue seed).real (key seed)) α)
+  (rel : ∀ seed, (finalProtocol (σ := fieldPermutation) (v1Setup base circuits B lays words s)
+    v1Sized commit₁ commit₂ argue seed).protocol.Relaxation)
+  (Solves : Key → Sol → Prop)
+  (strategy : PathExtractor (finalProtocol (σ := fieldPermutation)
+    (v1Setup base circuits B lays words s) v1Sized commit₁ commit₂ argue) key α Sol)
+  (δ : MachineProfile → ℕ → ℝ) (attack attackC attackT : MachineProfile)
+
+/-- **The milestone at the v1 sizes, at the canonical codes of the table game.** It is
+`DirectCloseFinalMilestone` for the deployed setup at a block `B`, the bound
+`v1Sized`, the 72 stage errors `2^−119` and the canonical codes `v1Codes` of the table
+game. The codes of the table game are no parameter: a milestone at codes chosen with the
+statement can be a statement about the codes and not about the game
+(`keyed_table_zero`), and this proposition names the codes. Its parameters are the
+commitments, the opening argument, the key, the codec, the codes of the committed game, the
+relaxation, the strategy of the opening assumption, the profiles, the numbers and the
+target error. -/
+def V1FinalMilestone (n m tree : ℕ) (slack fserr εopen δsetup lifterr : ℝ)
+    (ε : ℕ → ℝ) (target : ℝ) : Prop :=
+  DirectCloseFinalMilestone (σ := fieldPermutation) (v1Setup base circuits B lays words s)
+    v1Sized commit₁ commit₂ argue key tag cod codes (v1Codes base circuits B lays words s) rel
+    Solves strategy δ attack attackC attackT n m tree 72 slack fserr εopen δsetup lifterr
+    (1 / 2 ^ 119) ε target
+
+variable {base circuits B lays words s key tag commit₁ commit₂ argue cod codes rel Solves
+  strategy δ attack attackC attackT}
+
+/-- **What the milestone at the v1 sizes gives**, with nothing else assumed: every machine
+that `attack` admits prints, on a 32-byte seed and its own coins, a proof string that the
+final verifier accepts for a statement with no valid run of the application with
+probability at most `target`, and `target < 1`. -/
+theorem V1FinalMilestone.sound {n m tree : ℕ} {slack fserr εopen δsetup lifterr target : ℝ}
+    {ε : ℕ → ℝ}
+    (milestone : V1FinalMilestone base circuits words s key tag B lays commit₁ commit₂ argue
+      cod codes rel Solves strategy δ attack attackC attackT n m tree slack fserr εopen δsetup
+      lifterr ε target)
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : attack.Admits bits Adv) :
+    ((evidenceChance 32 Adv (FinalBreak (σ := fieldPermutation)
+        (v1Setup base circuits B lays words s) v1Sized commit₁ commit₂ argue key tag cod) : ℚ) :
+      ℝ) ≤ target ∧ target < 1 :=
+  DirectCloseFinalMilestone.sound (rounds := 33) (wVars := 29) milestone
+    (v1Setup_fits base circuits B lays words s)
+    (fun _ _ => ZMod.val_injective Q) (fun _ _ x => by rw [ZMod.card]; exact ZMod.val_lt x)
+    (fun _ _ => le_of_eq rfl) (fun _ => rfl) Adv admitted
+
+end Pinned
+
 set_option maxRecDepth 8192 in
 /-- **The milestone at the v1 sizes for the truncated tables without the honest family of
 the table class.** It is `v1_truncated_milestone` without `honest`, which follows from
@@ -291,14 +357,14 @@ theorem v1_milestone_of_prints (hosted : 1 ≤ s.hosted)
         (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
         (fun seed => (U₀ seed).argue) key tag cod) = 1)
     (prints : Restorer.Prints attackC tape C₀ (v1Image base circuits words s key prover)) :
-    DirectCloseFinalMilestone (σ := fieldPermutation) S₀ v1Sized
-      (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
-      (fun seed => (U₀ seed).argue) key tag cod
-      (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) C₀
+    V1FinalMilestone base circuits words s key tag chainApp.block
+      (rLays chainApp.block.fields) (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
+      (fun seed => (U₀ seed).argue) cod
+      (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀)
       (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
       (PathExtractor.reader P₀ key Unit Empty
         (truncatedTables (σ := fieldPermutation) (S := S₀) U₀ Key))
-      (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε target :=
+      (fun _ _ => 0) attack attackC attackC n n 0 slack fserr 0 0 0 ε target :=
   v1_truncated_milestone_committed base circuits words s key tag hosted cod printer
     (truncated_committed_of_prints (σ := fieldPermutation) (S := S₀) U₀ key C₀ prover atMost
       unseen names accepted prints) table fs below small
@@ -329,15 +395,14 @@ theorem v1_milestone_of_prints_ge (hosted : 1 ≤ s.hosted)
             (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
             (fun seed => (U₀ seed).argue) key tag cod) = 1) →
         Restorer.Prints attackC 0 C₀ (v1Image base circuits words s key prover) →
-        DirectCloseFinalMilestone (σ := fieldPermutation) S₀ v1Sized
-          (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
-          (fun seed => (U₀ seed).argue) key tag cod
-          (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀) C₀
+        V1FinalMilestone base circuits words s key tag chainApp.block
+          (rLays chainApp.block.fields) (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
+          (fun seed => (U₀ seed).argue) cod
+          (truncatedCodes (σ := fieldPermutation) (S := S₀) U₀ key C₀)
           (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
           (PathExtractor.reader P₀ key Unit Empty
             (truncatedTables (σ := fieldPermutation) (S := S₀) U₀ Key))
-          (fun _ _ => 0) attack attackC attackC n n 0 72 slack fserr 0 0 0 (1 / 2 ^ 119) ε
-          target := by
+          (fun _ _ => 0) attack attackC attackC n n 0 slack fserr 0 0 0 ε target := by
   obtain ⟨prover, each, printed, both⟩ := v1_truncated_honest base circuits words s key hosted
   refine ⟨prover, fun seed b => ⟨(each seed b).1, (each seed b).2.1⟩, printed, ?_⟩
   intro n slack fserr target ε attack attackC le table fs below small printer prints
@@ -351,6 +416,8 @@ end ProtogaLattice.Tests.TwoSlotRFinalHonest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1Image
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_honest
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_classes_honest
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.V1FinalMilestone
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.V1FinalMilestone.sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_truncated_milestone_committed
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_milestone_of_prints
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalHonest.v1_milestone_of_prints_ge

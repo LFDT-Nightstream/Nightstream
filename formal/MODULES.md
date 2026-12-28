@@ -3362,6 +3362,22 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Retry.lean](tests/Whiteout/Retry.lean): Failure accounting for bounded issuance attempts
 * [Rounds.lean](tests/Whiteout/Rounds.lean): Degrees, sums and evaluations of the application rounds
 * [RunPrivacy.lean](tests/Whiteout/RunPrivacy.lean): Simulation across successive protocol steps
+* [SaltAudit.lean](tests/Whiteout/SaltAudit.lean): Reachable pad and quadratic correction audits
+* [SaltBlind.lean](tests/Whiteout/SaltBlind.lean): The two blinding rows yield exactly the hidden pad element
+* [SaltBytes.lean](tests/Whiteout/SaltBytes.lean): Low nibble first with two centered pad digits per byte
+* [SaltCreate.lean](tests/Whiteout/SaltCreate.lean): Comparison with the simulator while retaining the original salt bytes
+* [SaltDigits.lean](tests/Whiteout/SaltDigits.lean): The create witness before and after filling the final 89 columns
+* [SaltImage.lean](tests/Whiteout/SaltImage.lean): Compatibility with the interface that keeps only the pad image
+* [SaltKernel.lean](tests/Whiteout/SaltKernel.lean): A reference independent of the private draw at a fixed public history
+* [SaltKey.lean](tests/Whiteout/SaltKey.lean): Visible and stride-zero coordinates of the joint pad image
+* [SaltMatrix.lean](tests/Whiteout/SaltMatrix.lean): The pad update leaves all residual rows unchanged
+* [SaltRadical.lean](tests/Whiteout/SaltRadical.lean): The blinding tail vanishes in both arguments of the compiled quadratic form
+* [SaltReach.lean](tests/Whiteout/SaltReach.lean): Pad and correction identities on every real execution tape
+* [SaltRow.lean](tests/Whiteout/SaltRow.lean): Native response rows as products in the degree 256 ring
+* [SaltSchedule.lean](tests/Whiteout/SaltSchedule.lean): Preserving the pad message while the public history advances
+* [SaltSize.lean](tests/Whiteout/SaltSize.lean): Squared length of the salted create witness
+* [SaltUnit.lean](tests/Whiteout/SaltUnit.lean): Actual pad and quadratic identities for one assembled create witness
+* [SaltVisible.lean](tests/Whiteout/SaltVisible.lean): The last twenty native output lanes encode the public pad image
 * [Sampler.lean](tests/Whiteout/Sampler.lean): Gaussian moves and success over 64 stages
 * [Scan.lean](tests/Whiteout/Scan.lean): Negacyclic adjoints for the shared setup matrix scan
 * [SetupAux.lean](tests/Whiteout/SetupAux.lean): The sliced first-message commitment and the six compression maps

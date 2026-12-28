@@ -275,6 +275,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseTableCut",
   "tests.V1R.TwoSlotRDirectCloseCompressedHonest",
   "tests.V1R.TwoSlotRFinalComposition",
+  "tests.V1R.TwoSlotRFinalAlignedSolved",
   "tests.V1R.TwoSlotRFinalNonVacuity",
   "tests.V1R.TwoSlotRFinalWitness",
   "tests.V1R.TwoSlotRFinalHonest",

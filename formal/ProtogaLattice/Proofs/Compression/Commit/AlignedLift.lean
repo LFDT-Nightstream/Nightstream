@@ -28,6 +28,8 @@ committed game are then the table game's read through the map (`Restorer.Codes.p
 * `aligned_path_lift_one`, `aligned_path_lift_false_of_neg`,
   `aligned_path_lift_false_of_unread`, `aligned_path_lift_false_of_family`: what the open
   part is worth alone.
+* `aligned_path_lift_cut`: **at the maps that keep nothing the open part holds for free**,
+  so a statement that takes it must name the maps.
 * `aligned_path_lift_reader`, `explained_path_lift_reader`: **the lift at the error 0 for
   tables read off the messages.**
 -/
@@ -60,7 +62,13 @@ compared with the table game through the maps `e`, and no explanation and no rel
 is named. What it leaves open is only that the strategy names its tables after the coins,
 while a prover of the table game sends its first table before them. It is assumed where it
 is used and is not proved, except for a strategy whose tables are read off the messages
-(`aligned_path_lift_reader`). -/
+(`aligned_path_lift_reader`).
+
+The maps `e` are a parameter, and the statement says nothing unless they are the maps of
+the protocol. At the maps that keep nothing it holds at the error 0 for every strategy
+(`aligned_path_lift_cut`). What ties the maps to the protocol is the premise `structural`
+of `explained_path_lift_of_aligned`, which the maps that keep nothing do not meet where a
+path is accepted and explained. -/
 def aligned_path_lift (S : ∀ seed, Committed Key (V seed) (A seed)) (key : List UInt8 → Key)
     (ans : Ω → T → F) (E : PathExtractor S key α Sol) (G : ∀ seed, Game (Option (A seed)))
     (e : ∀ seed, (S seed).protocol.Tables → Emb ((S seed).real (key seed)) (G seed))
@@ -121,6 +129,26 @@ theorem aligned_path_lift_one {tape tape' : ℕ} (prover : CommittedProvers T F 
   ⟨zero_le_one, ⟨tape, prover, printsC, atMostC⟩, fun _ prover _ _ => ⟨tape', lifted, prints,
     atMost,
     (alignedShare_le_one prover).trans (le_add_of_nonneg_left (tableShare_nonneg lifted))⟩⟩
+
+/-- **At the maps that keep nothing the open part holds at the error 0**, for every
+strategy, where each class holds a family: no path is kept, so the aligned share is 0. The
+proposition has content only at maps that keep the accepted and explained paths. -/
+theorem aligned_path_lift_cut {tape tape' : ℕ} (prover : CommittedProvers T F S key α tape)
+    (printsC : Restorer.Prints (g := fun seed => (S seed).real (key seed)) attackC tape codes
+      prover)
+    (atMostC : ∀ (z : Fin 32 → UInt8) (t : Fin tape → Bool), (prover (List.ofFn z) t).AtMost n)
+    (lifted : ∀ seed, (Fin tape' → Bool) → Restorer T F (G seed) α)
+    (prints : Restorer.Prints (g := G) attackT tape' codesT lifted)
+    (atMost : ∀ (z : Fin 32 → UInt8) (t : Fin tape' → Bool), (lifted (List.ofFn z) t).AtMost m) :
+    aligned_path_lift S key ans E G (fun _ _ => Emb.cut _ _) BadA codes codesT attackC attackT
+      n m 0 :=
+  ⟨le_rfl, ⟨tape, prover, printsC, atMostC⟩, fun _ prover _ _ => ⟨tape', lifted, prints,
+    atMost, by
+      have zero : alignedShare S key ans E G (fun _ _ => Emb.cut _ _) BadA prover = 0 :=
+        seedMean_eq fun _ _ => share_eq_zero ans _ fun ω =>
+          prob_zero_of_all (ans ω) _ (All.of_forall (fun _ ⟨_, _, _, _, live, _⟩ => live) _)
+      rw [zero, add_zero]
+      exact tableShare_nonneg lifted⟩⟩
 
 /-- **The open part is false at a negative error.** -/
 theorem aligned_path_lift_false_of_neg {lifterr : ℝ} (negative : lifterr < 0) :

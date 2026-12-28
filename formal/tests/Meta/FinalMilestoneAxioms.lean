@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.Compression.Commit.AlignedLift
 import ProtogaLattice.Proofs.Compression.Game.FaithfulCodes
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalMilestone
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalWitness
@@ -11,6 +12,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.all_erase_of_clean
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.Codes.clean_eq
 #audit_axioms ProtogaLattice.Compression.Game.Restorer.Codes.not_faithful_clean
+#audit_axioms ProtogaLattice.Compression.aligned_path_lift_cut
 #audit_axioms ProtogaLattice.Compression.fiat_shamir_fixed_of_no_control
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.finalHonest_iff
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_honest_printer_exists

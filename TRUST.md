@@ -491,11 +491,12 @@ external method implementations and the Starstream callback contracts remain
 trusted. The following checks exercise that interface on concrete data.
 
 The [registration check](formal/scripts/joint_registration.lean)
-uses [Native.certify_iff](formal/scripts/Create/JointAssignment.lean)
+uses [Native.certify_iff](formal/scripts/Create/JointAssignment.lean#L148)
 to check routing, decode the native registration and assignment, compare
 them with the ordered registration and its execution, and check column
 zero and all sparse equations. Given successful certification and
-`Implements`, [certified_execution](formal/scripts/Create/JointAssignment.lean)
+[Implements](formal/scripts/Create/JointRefinement.lean#L347),
+[certified_execution](formal/scripts/Create/JointAssignment.lean#L167)
 gives an ordered execution for that assignment.
 
 The native comparisons rely on the test exporter and the comparison of the

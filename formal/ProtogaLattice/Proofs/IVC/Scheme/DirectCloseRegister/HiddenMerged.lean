@@ -353,6 +353,31 @@ noncomputable def hiddenMerged [mode : CloseMode Z.acc]
     (hiddenShared_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX
       hc hν hQ hleaves hS long g evaluates two short cube ycube few).names
 
+/-- **A table clears the register exactly when it clears `hiddenShared`.** -/
+theorem hiddenMerged_clears [mode : CloseMode Z.acc]
+    {a wVars fbase pbase base index lo hi tbase : ℕ}
+    (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
+    (hidden : HiddenSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
+    (trees : TreeSizes (ℓ₀ + ℓ₁) ν wVars index lo hi tbase)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (two : (2 : 𝐄) ≠ 0)
+    (short : ∀ kind, ((𝐗).cs kind).cubedLongest 3 ≤ 3) (cube : Fin 3 → ℕ → ℕ → 𝐄)
+    (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄) (few : a ≤ 2)
+    (pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool)
+    (f : (pointSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS
+      long g evaluates two).First) (point : Fin ℓz → 𝐄)
+    (m : (pointSetup G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS
+      long g evaluates two).Main) (batch' : 𝐄) :
+    (hiddenMerged G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν hQ
+      hleaves hS long g evaluates two short cube ycube few).Clears pl f point m batch' ↔
+      (hiddenShared G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν
+        hQ hleaves hS long g evaluates two short cube ycube).Clears pl f point m batch' := by
+  unfold hiddenMerged
+  exact DirectCloseCoin.Sided.recombined_clears pl f point m batch'
+
 /-- **The register's encodings lose nothing.** -/
 theorem hiddenMerged_lossless [mode : CloseMode Z.acc]
     {a wVars fbase pbase base index lo hi tbase : ℕ}

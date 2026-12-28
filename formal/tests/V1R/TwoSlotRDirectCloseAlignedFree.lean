@@ -15,7 +15,7 @@ table of the blocks is the first table of a first message. The accumulators that
 statement of knowledge is about are read from the table's cells (`pointFree`), and the
 verifier's weights are zero at the cells of the blocks that hold nothing of an accumulator.
 
-* `rAlignedCells`, `rAlignedCells_early`, `rAlignedFree`: **the first message with a table on
+* `rAlignedMarked`, `rAlignedMarked_early`, `rAlignedFree`: **the first message with a table on
   an aligned map.**
 * `rAlignedFree_table_free`: **every table of the map's blocks is the first table of a first
   message.**
@@ -192,7 +192,7 @@ local notation "𝐄" => Fq2 Q 2
 /-- **The first message with a table at variant R's sizes, on the bases of an aligned map**:
 `pointFree` with the points' cells exchanged with the cells after the first table, as the
 setup's. The cells read are a run from `fbase`. -/
-noncomputable def rAlignedCells (s : AccShape) {fbase tbase : ℕ}
+noncomputable def rAlignedMarked (s : AccShape) {fbase tbase : ℕ}
     (bases : AlignedBases s.hosted fbase tbase) (cube : Fin 3 → ℕ → ℕ → 𝐄)
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄) :
     (rAlignedSolved children hK params seed circuits B T Ms lays words tags s bases cube ycube).groups.Free :=
@@ -209,11 +209,11 @@ noncomputable def rAlignedCells (s : AccShape) {fbase tbase : ℕ}
     (swapPerm_within (rAligned_apart T s bases) (rAligned_inside s bases))
 
 /-- **A cell that is read is one of the `firstWidth + 408` cells from `fbase`.** -/
-theorem rAlignedCells_early (s : AccShape) {fbase tbase : ℕ}
+theorem rAlignedMarked_early (s : AccShape) {fbase tbase : ℕ}
     (bases : AlignedBases s.hosted fbase tbase) (cube : Fin 3 → ℕ → ℕ → 𝐄)
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄)
-    (f : (rAlignedCells children hK params seed circuits B T Ms lays words tags s bases cube ycube).First) {x : ℕ}
-    (read : (rAlignedCells children hK params seed circuits B T Ms lays words tags s bases cube ycube).cells f x = true) :
+    (f : (rAlignedMarked children hK params seed circuits B T Ms lays words tags s bases cube ycube).First) {x : ℕ}
+    (read : (rAlignedMarked children hK params seed circuits B T Ms lays words tags s bases cube ycube).cells f x = true) :
     (rAlignedSolved children hK params seed circuits B T Ms lays words tags s bases cube ycube).groups.early x = true ∧
       fbase ≤ x ∧ x < fbase + firstWidth 21 s.hosted + 408 := by
   have early : (rAlignedSolved children hK params seed circuits B T Ms lays words tags s bases cube ycube).groups.early x = true :=
@@ -235,9 +235,9 @@ outside them. -/
 noncomputable def rAlignedFree (μ : AlignedMap) (s : AccShape) (host : Hosts μ s)
     (cube : Fin 3 → ℕ → ℕ → 𝐄) (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄) :
     (rAlignedSolved children hK params seed circuits B T Ms lays words tags s (alignedMap_bases μ s host) cube ycube).groups.Free :=
-  (rAlignedCells children hK params seed circuits B T Ms lays words tags s (alignedMap_bases μ s host) cube ycube).within
+  (rAlignedMarked children hK params seed circuits B T Ms lays words tags s (alignedMap_bases μ s host) cube ycube).within
     (fun x => decide (μ.fbase ≤ x ∧ x < μ.tbase)) fun f x read => by
-      have inside := (rAlignedCells_early children hK params seed circuits B T Ms lays words tags s (alignedMap_bases μ s host) cube ycube
+      have inside := (rAlignedMarked_early children hK params seed circuits B T Ms lays words tags s (alignedMap_bases μ s host) cube ycube
         f read).2
       have group := (alignedMap_bases μ s host).group
       exact decide_eq_true ⟨inside.1, by omega⟩
@@ -280,7 +280,7 @@ theorem rAlignedFree_off (μ : AlignedMap) (s : AccShape) (host : Hosts μ s)
     (f : (rAlignedFree children hK params seed circuits B T Ms lays words tags μ s host cube ycube).First) {x : ℕ}
     (outside : ¬(μ.fbase ≤ x ∧ x < μ.tbase)) :
     (rAlignedFree children hK params seed circuits B T Ms lays words tags μ s host cube ycube).table f x = 0 :=
-  (rAlignedCells children hK params seed circuits B T Ms lays words tags s
+  (rAlignedMarked children hK params seed circuits B T Ms lays words tags s
     (alignedMap_bases μ s host) cube ycube).within_off _ _ f (decide_eq_false outside)
 
 /-- **Knowledge of the game whose first committed table is any table of the map's blocks,
@@ -404,7 +404,7 @@ theorem rAlignedFree_early_both (μ : AlignedMap) (both : μ.most = 2)
           (combinedG (fun c e => offCells ((rAlignedFree children hK params seed circuits B T Ms lays words tags μ bothAccumulatorsShape host cube ycube).junk f) (G c e)) ω ξ)) := by
   have base := both_fbase μ both
   have width : firstWidth 21 bothAccumulatorsShape.hosted + 408 = 2 ^ 25 + 664 := by decide
-  rw [(rAlignedFree children hK params seed circuits B T Ms lays words tags μ bothAccumulatorsShape host cube ycube).onCells_combined (fun f x read => (rAlignedCells_early children hK params seed
+  rw [(rAlignedFree children hK params seed circuits B T Ms lays words tags μ bothAccumulatorsShape host cube ycube).onCells_combined (fun f x read => (rAlignedMarked_early children hK params seed
     circuits B T Ms lays words tags bothAccumulatorsShape
     (alignedMap_bases μ bothAccumulatorsShape host) cube ycube f read).1) f G ω ξ]
   refine early_cover_both (μ.fbase / 2 ^ 25) ρ _ _ (fun x => ?_) long
@@ -427,7 +427,7 @@ theorem rAlignedFree_early_one (host : Hosts .oneAccumulator oneAccumulatorShape
           (combinedG (fun c e => offCells ((rAlignedFree children hK params seed circuits B T Ms lays words tags .oneAccumulator oneAccumulatorShape host cube ycube).junk f) (G c e)) ω ξ)) := by
   have width : firstWidth 21 oneAccumulatorShape.hosted + 408 = 2 ^ 24 + 536 := by decide
   have base : AlignedMap.oneAccumulator.fbase = 18 * 2 ^ 24 := by decide
-  rw [(rAlignedFree children hK params seed circuits B T Ms lays words tags .oneAccumulator oneAccumulatorShape host cube ycube).onCells_combined (fun f x read => (rAlignedCells_early children hK params seed
+  rw [(rAlignedFree children hK params seed circuits B T Ms lays words tags .oneAccumulator oneAccumulatorShape host cube ycube).onCells_combined (fun f x read => (rAlignedMarked_early children hK params seed
     circuits B T Ms lays words tags oneAccumulatorShape
     (alignedMap_bases .oneAccumulator oneAccumulatorShape host) cube ycube f read).1) f G ω ξ]
   refine early_cover_one 18 ρ _ _ (fun x => ?_) long
@@ -578,7 +578,7 @@ end Scheme
 
 end ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFree
 
-#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFree.rAlignedCells_early
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFree.rAlignedMarked_early
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFree.rAlignedFree_table_free
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFree.rAlignedFree_off
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFree.rAlignedFree_sound

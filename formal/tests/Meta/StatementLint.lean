@@ -166,9 +166,18 @@ def atEveryParameter (applied : Expr) : Bool :=
   let args := applied.getAppArgs
   args.all (·.isBVar) && args.toList.eraseDups.length == args.size
 
+/-- The conjuncts of `e` under its leading existentials, each with the number of existentials
+above it. -/
+def conjunctsUnderExists : Expr → Nat → List (Expr × Nat)
+  | .app (.app (.const ``Exists _) _) (.lam _ _ body _), depth =>
+    conjunctsUnderExists body (depth + 1)
+  | .app (.app (.const ``And _) left) right, depth =>
+    conjunctsUnderExists left depth ++ conjunctsUnderExists right depth
+  | e, depth => [(e, depth)]
+
 /-- How theorem type `type` settles an open proposition, in words: it concludes the proposition or
-its negation, at every parameter or at chosen ones, or it is the proposition's body or the
-negation of that body. -/
+its negation, at every parameter or at chosen ones, it concludes one of the two as a conjunct
+under leading existentials, or it is the proposition's body or the negation of that body. -/
 def settles (env : Environment) (opens : NameMap Name) (type : Expr) : Option String :=
   let named (verdict : String) (applied : Expr) : Option String := do
     let listed ← applied.getAppFn.constName?.bind opens.find?
@@ -183,6 +192,13 @@ def settles (env : Environment) (opens : NameMap Name) (type : Expr) : Option St
   (named "proves" conclusion).orElse fun _ =>
   (conclusion.not?.bind (named "refutes")).orElse fun _ =>
   ((lastPremise type).bind (named "refutes")).orElse fun _ =>
+  ((conjunctsUnderExists conclusion 0).findSome? fun (part, depth) => do
+    let (verdict, stated) := match part.not? with
+      | some inner => ("refutes", inner)
+      | none => ("proves", part)
+    let listed ← stated.getAppFn.constName?.bind opens.find?
+    let reach := if depth == 0 then "" else s!" under {depth} existentials"
+    return s!"{verdict} {listed} in a conjunct{reach}").orElse fun _ =>
   opens.toList.findSome? fun (decl, listed) => do
     let .defnInfo info ← env.find? decl | none
     let body := closedBody info

@@ -165,6 +165,26 @@ theorem provesTargetOnce : openTarget 0 := fun n => Nat.add_comm n 0
 #guard_msgs in
 #statement_lint_decl StatementLintTest.provesTargetOnce settling StatementLintTest.openTarget
 
+theorem provesTargetInConjunct : ∃ k : Nat, 0 ≤ k ∧ openTarget k :=
+  ⟨0, Nat.le_refl 0, fun n => Nat.add_comm n 0⟩
+
+/-- info: open-claim-settled: proves StatementLintTest.openTarget in a conjunct under 1 existentials, unconditionally (0 binders) -/
+#guard_msgs in
+#statement_lint_decl StatementLintTest.provesTargetInConjunct settling StatementLintTest.openTarget
+
+theorem refutesTargetInConjunct (k : Nat) : k = k ∧ ¬ falseTarget :=
+  ⟨rfl, fun h => Nat.one_ne_zero (h 1)⟩
+
+/-- info: open-claim-settled: refutes StatementLintTest.falseTarget in a conjunct, unconditionally (1 binders) -/
+#guard_msgs in
+#statement_lint_decl StatementLintTest.refutesTargetInConjunct settling StatementLintTest.falseTarget
+
+theorem namesNoTargetInConjunct : ∃ k : Nat, 0 ≤ k ∧ k = k := ⟨0, Nat.le_refl 0, rfl⟩
+
+/-- info: StatementLintTest.namesNoTargetInConjunct: no findings -/
+#guard_msgs in
+#statement_lint_decl StatementLintTest.namesNoTargetInConjunct settling StatementLintTest.openTarget
+
 theorem assumesTarget (h : falseTarget) : (1 : Nat) = 0 := h 1
 
 /-- info: StatementLintTest.assumesTarget: no findings -/
@@ -190,4 +210,7 @@ end StatementLintTest
 #audit_axioms StatementLintTest.provesTargetBody
 #audit_axioms StatementLintTest.provesTargetOnce
 #audit_axioms StatementLintTest.refutesTarget
+#audit_axioms StatementLintTest.provesTargetInConjunct
+#audit_axioms StatementLintTest.refutesTargetInConjunct
+#audit_axioms StatementLintTest.namesNoTargetInConjunct
 #audit_axioms StatementLintTest.assumesTarget

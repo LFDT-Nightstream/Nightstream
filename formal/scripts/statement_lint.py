@@ -15,7 +15,8 @@ The linters:
 * `free-object`: a binder of an exported claim that ranges over types, propositions, functions or
   predicates, with the hypotheses and instances that mention it;
 * `open-claim-settled`: a theorem anywhere in the project whose type is an open proposition of
-  `artifacts/open-claims.txt`, its negation, its body or the negation of its body.
+  `artifacts/open-claims.txt`, its negation, either of the two as a conjunct under leading
+  existentials, its body or the negation of its body.
 
 The scope of a finding is `claims` for a theorem under `ProtogaLattice.Claims` or an open
 proposition, `status` for a target of `scripts/status.py` or a theorem that states one,

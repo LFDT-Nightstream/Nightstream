@@ -11,6 +11,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenRegister
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSide
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenEnds
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSetup
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenComplete
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -136,3 +137,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenEval_ends
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenBundle_ends
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_blind
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenNamed_of
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_lossless
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_starts

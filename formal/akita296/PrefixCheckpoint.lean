@@ -1,6 +1,6 @@
 import PrefixReplay
 
-/-! # The witness checkpoint before the two direct-fresh batches
+/-! # The witness checkpoint before the direct-fresh batches
 
 Akita Definition 10.16 and Theorem 10.45, via SuperNeo #296's
 `Extract.Segment.suffix_before` at 68b0b0d. The two continuations of the early commitment may
@@ -15,7 +15,6 @@ open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
-open ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh (collect)
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "E" => Fq2 ProtogaLattice.Exec.Memory.fieldModulus 2
@@ -100,31 +99,39 @@ private theorem main_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K]
   refine ⟨by omega, scalar, fun _ => ⟨by omega, scalar, fun _ => ?_⟩⟩
   exact fits_bind (k := 0) (sumcheck_fits scalar ..) fun result => by cases result <;> trivial
 
-private theorem beforeBind {α β : Type} {g : PG α} {f : α → PG β} {ε : ℝ}
-    (h : (g.bind f).DensityLe ε) : g.DensityLe ε := by
-  induction g with
-  | pure => trivial
-  | recv _ _ ih => exact fun m => ih m (h m)
-  | draw _ _ _ ih => exact ⟨h.1, fun c => ih c (h.2 c)⟩
+private theorem directDensity (r : Registration) (W : Table) :
+    (prefixGame r W).DensityLe (32 / (Fintype.card E : ℝ)) := by
+  have pos : (0 : ℝ) < Fintype.card E := by exact_mod_cast Fintype.card_pos
+  refine jointGame_densityLe _ _ _ _ r.batchDegree ?_ ?_ ?_
+  · intro g
+    change 1 ≤ r.split.d g
+    rw [r.degree]
+    decide
+  · intro g
+    apply div_le_div_of_nonneg_right _ pos.le
+    change ((r.split.n g + r.split.d g + r.split.m g : ℕ) : ℝ) ≤ 32
+    rw [r.degree]
+    exact_mod_cast r.size g
+  · exact div_le_div_of_nonneg_right (by exact_mod_cast r.width) pos.le
 
-private theorem directDensity (r : Registered) (W : Table) :
-    (prefixGame r W).DensityLe (32 / (Fintype.card E : ℝ)) :=
-  beforeBind (r.density W)
-
-/-- The direct assignment read off `W` is every lane's witness with each run's outcome, or one
-lane's state hash collision. -/
-def ClearedRows (r : Registered) (W : Table) :=
+/-- The direct assignment gives witnesses with the registered joint property, or a lane's
+state hash collision. -/
+def ClearedRows (r : Registration) (W : Table) :=
   ProtogaLattice.Exec.IVC.HeterogeneousFresh.Joined
-    (fun c => ((lanes r.create).lane c).scheme) (r.create.Good r.checked)
-    (r.profile.evidence r.create.frame.read r.header W)
+    (fun i => (r.frame.lane i).scheme) r.good
+    (r.profile.evidence r.frame.read r.header W)
 
-private theorem directAvoids (r : Registered) (W : Table) :
+theorem clearedRows_ofJoint (j : Joint.Registered 32) (W : Table) :
+    ClearedRows (.ofJoint j) W ↔ j.Extracted W := Iff.rfl
+
+private theorem directAvoids (r : Registration) (W : Table) :
     (game (prefixGame r W)).Avoids fun ok => ok = true → ClearedRows r W := by
-  have h := r.avoids W
-  rw [ProtogaLattice.Compression.Game.avoids_bind] at h
-  exact avoids (h.mono fun ok hok accepted => by
-    subst ok
-    exact Classical.byContradiction fun failed => hok (.inr ⟨W, rfl, failed⟩))
+  apply avoids
+  refine (jointGame_avoids r.batches r.split.group r.weights (RegisteredLanes.embedTable W)
+    r.batchDegree r.split.routes).mono fun _ clear ok => ?_
+  exact r.frame.toRegistered.joined_of_cleared r.profile r.frame.read r.header r.batches
+    r.split.group r.weights r.good r.frame.circuitSound
+    (RegisteredLanes.rowBinding _ _ _ _ r.packed r.support) r.aligned r.pieces W (clear ok)
 
 private theorem credit_replicate (n : ℕ) (cost : ℝ) :
     (credit (List.replicate n cost) (List.replicate n 0)).sum = n * cost := by
@@ -162,17 +169,17 @@ local notation "ε" => 32 / (Fintype.card E : ℝ)
 
 /-- The draws of the direct verifier: each batch's `n` round challenges with its three scalars,
 and the main sum-check's `wVars` rounds with its two scalars. -/
-def drawCount (r : Registered) : ℕ :=
-  (∑ g, (r.small.split.n g + 3)) + (r.profile.wVars + 2)
+def drawCount (r : Registration) : ℕ :=
+  (∑ g, (r.split.n g + 3)) + (r.profile.wVars + 2)
 
-private theorem prefixFits (r : Registered) (W : Table) {draws : ℕ}
-    (enough : ∀ g, r.small.split.n g ≤ Fintype.card Coord) (count : drawCount r ≤ draws) :
+private theorem prefixFits (r : Registration) (W : Table) {draws : ℕ}
+    (enough : ∀ g, r.split.n g ≤ Fintype.card Coord) (count : drawCount r ≤ draws) :
     Fits Reply (prefixGame r W) draws := by
   have scalar := exists_fair_field (Coord := Coord) («Slot» := Slot) («E» := E)
   refine fits_mono ?_ count
   unfold prefixGame jointGame drawCount
   apply fits_bind
-  · exact collect_fits _ (fun g => r.small.split.n g + 3) fun g =>
+  · exact collect_fits _ (fun g => r.split.n g + 3) fun g =>
       batch_fits scalar
         (exists_fair_fields (Coord := Coord) («Slot» := Slot) («E» := E) (enough g)) _ _ _
   · rintro (_ | o)
@@ -185,7 +192,7 @@ private theorem prefixFits (r : Registered) (W : Table) {draws : ℕ}
 
 variable {total draws : ℕ}
 
-noncomputable def segment (draws : ℕ) (read : Reader Wire) (registered : Wire → Registered) :
+noncomputable def segment (draws : ℕ) (read : Reader Wire) (registered : Wire → Registration) :
     Segment Wire Coord Slot Bool Table total where
   start := 0
   costs := List.replicate draws ε
@@ -196,13 +203,13 @@ noncomputable def segment (draws : ℕ) (read : Reader Wire) (registered : Wire 
   test point W := ClearedRows (registered (point.wire 0)) W
 
 omit [Fintype Coord] [Nonempty Coord] [DecidableEq Coord] in
-theorem segment_finish (read : Reader Wire) (registered : Wire → Registered) :
+theorem segment_finish (read : Reader Wire) (registered : Wire → Registration) :
     (segment (Coord := Coord) (total := total) draws read registered).finish = draws := by
   show 0 + (List.replicate draws ε).length = draws
   simp only [List.length_replicate, Nat.zero_add]
 
 omit [Nonempty Coord] in
-theorem segment_game (read : Reader Wire) (registered : Wire → Registered)
+theorem segment_game (read : Reader Wire) (registered : Wire → Registration)
     (point : Prefix Wire (Option Coord → Slot) total) (W : Table) :
     (segment (Coord := Coord) (total := total) draws read registered).game W point =
       position read (game (prefixGame (registered ((point.take 0).wire 0)) W)) (point.wire 0)
@@ -214,8 +221,8 @@ theorem segment_game (read : Reader Wire) (registered : Wire → Registered)
   rw [segment_finish]
   rfl
 
-private theorem valid (read : Reader Wire) (registered : Wire → Registered) (positive : 0 < draws)
-    (enough : ∀ w g, (registered w).small.split.n g ≤ Fintype.card Coord)
+private theorem valid (read : Reader Wire) (registered : Wire → Registration) (positive : 0 < draws)
+    (enough : ∀ w g, (registered w).split.n g ≤ Fintype.card Coord)
     (count : ∀ w, drawCount (registered w) ≤ draws) :
     (segment (Coord := Coord) (total := total) draws read registered).Valid where
   sound point W failed := (directAvoids _ _).mono fun _ good passed => failed (good passed)
@@ -229,7 +236,7 @@ private theorem valid (read : Reader Wire) (registered : Wire → Registered) (p
     show (List.replicate draws (0 : ℕ)).length = (List.replicate draws ε).length
     simp only [List.length_replicate]
 
-variable {Inner BreakT CandT KeyT : Type} (read : Reader Wire) (registered : Wire → Registered)
+variable {Inner BreakT CandT KeyT : Type} (read : Reader Wire) (registered : Wire → Registration)
   {accept : (Prefix Wire (Option Coord → Slot) total) → Prop}
   {later : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total) (Option Coord) Slot (ℕ → Wire)
     Inner BreakT CandT KeyT (Option root.Weak)}
@@ -243,7 +250,7 @@ local notation "Open" => (OpensAt draws commit value place key (fun _ => 31))
 local notation "Bound" => (fun point : Prefix Wire (Option Coord → Slot) total => Decommits key (fun _ => 31) (fun _ => True)
     (initialCommit (Prefix.wire point 0)))
 
-def RegisteredWitness (registered : Wire → Registered)
+def RegisteredWitness (registered : Wire → Registration)
     (key : (g : Fin 1) → Key (root.shape g))
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload)
     (point : Prefix Wire (Option Coord → Slot) total) (o : Option root.Weak) : Prop :=
@@ -262,7 +269,7 @@ local notation "whole" =>
 An accepted transcript supplies the same payload to its Akita opening. Replaying the sum-checks
 with a table satisfying the terminal opening equation must produce acceptance. -/
 theorem suffix (nonzero : 0 < draws)
-    (enough : ∀ w g, (registered w).small.split.n g ≤ Fintype.card Coord)
+    (enough : ∀ w g, (registered w).split.n g ≤ Fintype.card Coord)
     (count : ∀ w, drawCount (registered w) ≤ draws) (fits : draws ≤ total)
     (bound : ∀ p, accept p → commit (p.wire draws) = initialCommit (p.wire 0))
     (ran : ∀ p, accept p → PublicRun draws read registered value place p)
@@ -318,7 +325,7 @@ theorem suffix (nonzero : 0 < draws)
 including the additional fork. The first certificate opens the initial W commitment and clears the
 registered rows. -/
 theorem extraction [Finite Wire] (nonzero : 0 < draws)
-    (enough : ∀ w g, (registered w).small.split.n g ≤ Fintype.card Coord)
+    (enough : ∀ w g, (registered w).split.n g ≤ Fintype.card Coord)
     (count : ∀ w, drawCount (registered w) ≤ draws) (fits : draws ≤ total)
     (bound : ∀ p, accept p → commit (p.wire draws) = initialCommit (p.wire 0))
     (ran : ∀ p, accept p → PublicRun draws read registered value place p)
@@ -341,6 +348,7 @@ theorem extraction [Finite Wire] (nonzero : 0 < draws)
   exact ⟨fun table tape out result => cert.extract_sound rfl prover budget table tape out result,
     cert.extraction_le rfl prover bounded positive⟩
 
+#audit_axioms clearedRows_ofJoint
 #audit_axioms suffix
 #audit_axioms extraction
 end Early

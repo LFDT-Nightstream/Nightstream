@@ -210,3 +210,10 @@ name = "JointRustSource"
 roots = ["scripts.Create.JointRustSyntax"]
 needs = ["jointRust"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "AkitaModel"
+srcDir = "akita296/model"
+roots = ["NightstreamFPrime", "PglScheduleChecks", "W24"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+weakLeanArgs = ["-DElab.async=false"]

@@ -36,7 +36,7 @@ python3 "$src/project_atoms.py" "$ir" "$work/NativeWire.lean"
 python3 "$src/project_groups.py" "$work/group.llbc" "$work"
 for name in NativeWire PinnedGroups; do cmp "$src/$name.lean" "$work/$name.lean"; done
 cp "$src"/{Decoder,WordBytes,Groups,GroupWidths,RegisteredGroups}.lean "$work/"
-lake_paths=$(cd "${SUPERNEO_FORMAL:?set the SuperNeo Lean project}" && lake env printenv LEAN_PATH)
+lake_paths=$(cd "$formal" && lake env printenv LEAN_PATH)
 export LEAN_PATH="$work:$formal/.lake/akita-fresh-olean:$lake_paths"
 cd "$work"
 for name in NativeWire Decoder WordBytes Groups GroupWidths PinnedGroups RegisteredGroups; do

@@ -111,7 +111,7 @@ class Function:
         yield from self.walk(rest, env, checks, asks)
 
 
-HEADER = """import tests.AxiomAudit
+HEADER = """import W24.Audit
 namespace W24.NativeQueries
 inductive Guard | hasE | hasT | digestE | digestT deriving DecidableEq
 inductive Query | e | t deriving DecidableEq

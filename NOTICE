@@ -1,10 +1,17 @@
 ProtogaLattice
 Copyright 2026 the ProtogaLattice authors
 
-This product includes code adapted from the following projects. Each adapted file names its source
-in its header or module docstring.
+This product includes code adapted from the following projects. The entries below identify the sources of adapted files and directories.
 
 SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache License 2.0
+  formal/akita296/model/
+      Akita verification and extraction, the checkpoint and oracle definitions, SHAKE and
+      rejection sampling, and the schedule checks from SuperNeo #296, Apache-2.0,
+      68b0b0d553297d83f1b6fbdd4216a032ce5f9e89. Files under NightstreamFPrime/ correspond
+      to formal/nightstream-fprime/NightstreamFPrime/ at that revision. formal/akita296/PglSchedules.lean
+      and W24/Audit.lean adapt tests/{AkitaSchedules,AxiomAudit}.lean. The schedule key30.aks comes from
+      crates/ns-compress/artifacts/key30.aks. Changes include narrowing the model to the
+      opening check, using Nightstream's field proofs and splitting the schedule checks.
   formal/akita296/
       checkpoint extraction stages and the schedule comparison adapted from SuperNeo #296 at 68b0b0d,
       formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita

@@ -1,6 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeModel
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Recursion
-import tests.AxiomAudit
+import W24.Audit
 
 /-! Coordinate queries in the classical random-oracle model of SuperNeo #296,
 `Replay.expect_curry`. The root address and coordinate are separate inputs. -/

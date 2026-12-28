@@ -1,5 +1,5 @@
 import NativeWire
-import tests.AxiomAudit
+import W24.Audit
 
 namespace W24.NativeWire
 open NightstreamFPrime.Spec NightstreamFPrime.Spec.Compression.Akita.Replay

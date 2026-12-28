@@ -1,5 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.Extract.OffTower
-import tests.AxiomAudit
+import W24.Audit
 
 /-! W24's Akita extraction tower, adapted from SuperNeo #296 at
 `68b0b0d553297d83f1b6fbdd4216a032ce5f9e89` (Apache-2.0).

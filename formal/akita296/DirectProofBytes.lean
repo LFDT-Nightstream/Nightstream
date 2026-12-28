@@ -1,6 +1,5 @@
 import RootClaim
 import PrefixTranscript
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.RunFrame
 
 /-! Inner kind-16 bytes for the registered W24 create. The field order and widths are those
 of `CompressedFinalProof::from_bytes` and `verify_fresh_only`. Akita's object is the exact
@@ -10,10 +9,11 @@ set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.DirectBytes
 
 open NightstreamFPrime.Spec.Compression.Akita
-open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
-open ProtogaLattice.Exec.IVC.WholeRunCreate
+open ProtogaLattice.Exec
+open ProtogaLattice.Exec.IVC.DirectFresh
 open Early.Transcript
 
+attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "Q" => Memory.fieldModulus
 local notation "E" => Fq2 Q 2
 
@@ -137,10 +137,9 @@ def encode (a : Argument raw widths roundCounts degrees) : ByteArray :=
   ⟨([80, 71, 76, 16, 1] ++ inputs ++ batches ++ names ++ withLength a.commitment ++ wordBytes 8 24 ++
     main ++ bytesOfField a.value ++ withLength a.opening).toArray⟩
 
-/-- The transcript a decoded argument and the oracle's challenges present. The lanes are the
-create's six, the rounds are the batches' and the main sum-check has the 24 variables of the W24
-opening the Akita tower checks. -/
-noncomputable def transcript {widths : Widths 6} (r : Registered) {degrees : Degrees r.groups}
+/-- The transcript a decoded argument and the oracle's challenges present. The registered batches
+determine the rounds. The main sum-check has the 24 variables of the W24 opening. -/
+noncomputable def transcript (r : Registration) {widths : Widths r.k} {degrees : Degrees r.groups}
     (a : Argument raw widths (fun g => (r.batches g).n) degrees)
     (draws : Draws (fun g => (r.batches g).n)) (wide : r.profile.wVars = 24) : Data r where
   fresh g :=
@@ -150,7 +149,7 @@ noncomputable def transcript {widths : Widths 6} (r : Registered) {degrees : Deg
       wireRows := List.ofFn fun i : Fin (r.batches g).n =>
         { degree := (degrees g).val
           fits := by
-            have eight : (r.batches g).d = 8 := r.small.degree g
+            have eight : (r.batches g).d = 8 := r.degree g
             have := (degrees g).isLt
             omega
           coeff := a.fresh g i
@@ -171,29 +170,37 @@ theorem statementShaped (a : Argument raw widths roundCounts degrees) (draws : D
   ⟨rfl, by simp [statement, openingGroup]; decide, a.canonical.1, a.canonical.2.1,
     fun j below => a.canonical.2.2 ⟨j, below⟩⟩
 
-theorem scalarPoint {widths : Widths 6} (r : Registered) {degrees : Degrees r.groups}
+theorem scalarPoint (r : Registration) {widths : Widths r.k} {degrees : Degrees r.groups}
     (a : Argument raw widths (fun g => (r.batches g).n) degrees)
     (draws : Draws (fun g => (r.batches g).n)) (wide : r.profile.wVars = 24) :
     (transcript r a draws wide).point = List.ofFn draws.main := by
   simp [transcript, Data.point]
 
-/-- The decoded input words are the private half of each lane's one-step header, whose endpoints
-are the lane's checked whole-run statement. -/
-theorem runHeader (C : Create) (m : C.Checked)
-    (a : Argument raw (fun c => ((ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.lanes C).lane c).dk.cs.w) roundCounts degrees)
-    (c : Fin 6) (j : Fin ((ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.lanes C).lane c).dk.cs.w) :
-    (header C m a.inputs c).state (Fin.castAdd _ j) = a.inputs c j ∧
-    (header C m a.inputs c).z0 = (C.statements m c).z0 ∧
-    (header C m a.inputs c).zn = (C.statements m c).zn :=
-  ⟨inputWords C m a.inputs c j, endpoints C m a.inputs c⟩
+noncomputable def header (C : RegisteredLanes lanes)
+    (start finish : ∀ i, (C.lane i).types.State)
+    (a : Argument raw (fun i => (C.lane i).dk.cs.w) roundCounts degrees) (i : Fin lanes) :
+    DirectProfile.DirectHeader (C.lane i) where
+  z0 := start i
+  zn := finish i
+  state := Fin.addCases (a.inputs i) ((C.lane i).scheme.hash
+    ⟨(C.lane i).scheme.key, 1, start i, finish i, (C.lane i).scheme.default⟩)
+  binds := by funext j; exact Fin.addCases_right j
+
+/-- Each header carries the decoded private words and the lane's public endpoints. -/
+theorem runHeader (C : RegisteredLanes lanes) (start finish : ∀ i, (C.lane i).types.State)
+    (a : Argument raw (fun i => (C.lane i).dk.cs.w) roundCounts degrees)
+    (i : Fin lanes) (j : Fin (C.lane i).dk.cs.w) :
+    (header C start finish a i).state (Fin.castAdd _ j) = a.inputs i j ∧
+    (header C start finish a i).z0 = start i ∧ (header C start finish a i).zn = finish i :=
+  ⟨by simp [header], rfl, rfl⟩
 
 open NightstreamFPrime.Spec.Checkpoint NightstreamFPrime.Spec.Compression.Akita.Extract
 
 theorem presented {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total count : ℕ}
-    {widths : Widths 6} {read : Reader Wire} {registered : Wire → Registered}
+    {read : Reader Wire} {registered : Wire → Registration}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total}
-    {degrees : Degrees (registered (p.wire 0)).groups}
+    {widths : Widths (registered (p.wire 0)).k} {degrees : Degrees (registered (p.wire 0)).groups}
     (a : Argument raw widths (fun g => ((registered (p.wire 0)).batches g).n) degrees)
     (draws : Draws (fun g => ((registered (p.wire 0)).batches g).n))
     (wide : (registered (p.wire 0)).profile.wVars = 24)

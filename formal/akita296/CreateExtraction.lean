@@ -13,7 +13,7 @@ open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
 open scoped BigOperators
-open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
+open ProtogaLattice.Exec
 
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "E" => Fq2 Memory.fieldModulus 2
@@ -24,11 +24,11 @@ local instance : Degree2 E := challengeDegreeTwo
 variable {Wire Coord Inner BreakT CandT KeyT : Type} {total : ℕ}
   [Fintype Coord] [DecidableEq Coord]
 
-/-- `draws` is the direct verifier's draw count, which Rust's six-lane layout fixes
-(`Early.drawCount`). -/
+/-- The checkpoint includes the direct verifier's `draws` challenges before the W24 opening.
+`createExtractor` requires `Early.drawCount` to fit this budget for every registration. -/
 structure CertifiedCreate (draws : ℕ)
     (accept : Prefix Wire (Option Coord → Slot) total → Prop)
-    (registered : Wire → Registered) (key : (g : Fin 1) → Key (root.shape g))
+    (registered : Wire → Registration) (key : (g : Fin 1) → Key (root.shape g))
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload) (error : ℝ) where
   checkpoint : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total)
     (Option Coord) Slot (ℕ → Wire) Inner BreakT CandT KeyT (Option root.Weak)
@@ -41,7 +41,7 @@ attribute [local instance low] Classical.propDecidable
 tower binding break. The accepted-miss bound includes both the direct verifier and the Akita
 opening, plus 268 bounded retry loops. -/
 theorem CertifiedCreate.extraction [Finite Wire] {draws : ℕ}
-    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registered}
+    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registration}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
       draws accept registered key initialCommit error)
@@ -66,7 +66,7 @@ theorem CertifiedCreate.extraction [Finite Wire] {draws : ℕ}
     exact bound
 
 theorem CertifiedCreate.indexedMiss [Finite Wire] {draws : ℕ}
-    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registered}
+    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registration}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
       draws accept registered key initialCommit error)
@@ -94,8 +94,8 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     {draws : ℕ}
     (slots : 24 ≤ Fintype.card Coord) injective injective₁ injective₂ injective₃ injective₄
     injective₅ pinned next inside injectiveL terminalDecoder linked
-    (registered : Wire → Registered) initialCommit (nonzero : 0 < draws)
-    (enough : ∀ w g, (registered w).small.split.n g ≤ Fintype.card Coord)
+    (registered : Wire → Registration) initialCommit (nonzero : 0 < draws)
+    (enough : ∀ w g, (registered w).split.n g ≤ Fintype.card Coord)
     (count : ∀ w, Early.drawCount (registered w) ≤ draws) (fits : draws ≤ total) bound
     (presented : ∀ p, accept p →
       Early.Transcript.PresentedPrefix draws read registered value place p) =>

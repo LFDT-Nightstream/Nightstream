@@ -3,7 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelIn
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelStatement
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript
-import tests.AxiomAudit
+import W24.Audit
 
 /-! The W24 setup-prefix registry wire layout at Akita `d50f700`
 (`akita-types/src/proof/setup_prefix.rs`, `akita-params/src/layout/setup_prefix_slots.rs`). -/

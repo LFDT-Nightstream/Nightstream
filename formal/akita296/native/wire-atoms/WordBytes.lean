@@ -1,5 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Causal
-import tests.AxiomAudit
+import W24.Audit
 
 namespace W24.NativeWire
 open NightstreamFPrime.Spec.Compression.Akita.Replay

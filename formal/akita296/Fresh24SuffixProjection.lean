@@ -1,4 +1,4 @@
-import tests.AxiomAudit
+import W24.Audit
 
 namespace ProtogaLattice.Akita.Fresh24.NativeSuffix
 

@@ -21,7 +21,7 @@ def consumed(log, size):
     return size - left
 
 
-def run(source, out, lake):
+def run(source, out):
     out.mkdir()
     for name in ("pgl", "spongefish", "fixture"):
         shutil.copytree(source / name, out / name)
@@ -42,9 +42,9 @@ def run(source, out, lake):
     if raw != (out / "native.trace").read_bytes() or consumed(out / "control.cursor", len(proof)) != len(proof):
         raise ValueError("expected the original accepted capture and complete read")
     formal = HERE.parents[3]
-    paths = subprocess.check_output(["lake", "env", "printenv", "LEAN_PATH"], cwd=lake, text=True).strip()
+    paths = subprocess.check_output(["lake", "env", "printenv", "LEAN_PATH"], cwd=formal, text=True).strip()
     lean_env = dict(env, LEAN_PATH=os.pathsep.join([str(formal / ".lake/akita-fresh-olean"),
-                                                    paths, str(formal / ".lake/build/lib/lean")]))
+                                                    paths]))
     calls = list(events(raw))
     for name, index, level in (("root", 10, 0), ("suffix", 317, 1)):
         case = out / name
@@ -71,4 +71,4 @@ def run(source, out, lake):
 
 if __name__ == "__main__":
     source, destination = map(Path, sys.argv[1:])
-    run(source.resolve(), destination.resolve(), Path(os.environ["SUPERNEO_FORMAL"]).resolve())
+    run(source.resolve(), destination.resolve())

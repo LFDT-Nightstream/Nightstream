@@ -1,5 +1,5 @@
 import Fresh24NativeWidths
-import tests.AxiomAudit
+import W24.Audit
 
 namespace ProtogaLattice.Akita.Fresh24.NativeWire
 open NightstreamFPrime.Spec.Compression.Akita.Replay

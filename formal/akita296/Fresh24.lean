@@ -1,5 +1,5 @@
-import tests.AkitaSchedules
-import tests.AxiomAudit
+import PglSchedules
+import W24.Audit
 
 /-! The live 512-row create's W-only opening in the schedule model of SuperNeo #296,
 commit `68b0b0d553297d83f1b6fbdd4216a032ce5f9e89`. Run `formal/scripts/check_fresh_akita.sh`.

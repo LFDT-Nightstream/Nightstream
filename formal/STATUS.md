@@ -16,16 +16,16 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 834 targets in 131 test modules.
-- 807 depend on: choice, Quot.sound, propext.
+- 836 targets in 132 test modules.
+- 809 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.Interaction.Restores` as a hypothesis.
-- 25 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 27 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 7 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -165,6 +165,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseComposed.RDirectCloseComposedFor` (tests.V1R.TwoSlotRDirectCloseComposed)
 - `TwoSlotRDirectCloseCompressedTransfer.V1RDirectCloseCompressedTransfer` (tests.V1R.TwoSlotRDirectCloseCompressedTransfer)
 - `TwoSlotRDirectCloseCompression.RDirectCloseCompression` (tests.V1R.TwoSlotRDirectCloseCompression)
+- `TwoSlotRDirectCloseCubed.RDirectCloseCubed` (tests.V1R.TwoSlotRDirectCloseCubed)
 - `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` (tests.V1R.TwoSlotRDirectCloseGameComplete)
 - `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` (tests.V1R.TwoSlotRDirectCloseHonest)
 - `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` (tests.V1R.TwoSlotRDirectCloseHonest)
@@ -242,6 +243,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseCompact.rDirectCloseCompact_of` states `TwoSlotRDirectCloseCompact.RDirectCloseCompact` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseComposed.rDirectCloseComposed_of` states `TwoSlotRDirectCloseComposed.RDirectCloseComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
 - `TwoSlotRDirectCloseCompression.rDirectCloseCompression_of` states `TwoSlotRDirectCloseCompression.RDirectCloseCompression` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseCubed.rDirectCloseCubed_of` states `TwoSlotRDirectCloseCubed.RDirectCloseCubed` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseGameComplete.rDirectCloseGameComplete_of` states `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHonest.rDirectCloseSetupComplete_of` states `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHonest.rRegisterSetup_honest` states `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape), early (LE.le)`.
@@ -282,6 +284,10 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotRDirectCloseCanonicalCodes.v1Codes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_shape_both` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalNonVacuity.v1_acceptAll_bound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
@@ -1438,6 +1444,13 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RDirectCloseCompression` | `v1RDirectCloseCompression` | choice, Quot.sound, propext | Akita, setup | `6a5402a0ffbf54c0` | **The compression game of the direct close of variant R with 9 children.** |
 | `V1RDirectCloseCompressionDeployed` | `v1RDirectCloseCompressionDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `f5d1b0abe8b645b5` | **The deployed step circuits with the compressed direct close, under two named hypotheses and a setup that is not constructed.** The second conclusion is for a setup `S` of the game, whose field `binds` no theorem proves at the deployed layout, so the setup is a third hypothesis. |
 | `V1RDirectCloseCompressionTen` | `v1RDirectCloseCompressionTen` | choice, Quot.sound, propext | Akita, setup | `ff6aa637c5a288b0` | **The compression game of the direct close of variant R with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseCubed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCubed` | `v1RDirectCloseCubed` | choice, Quot.sound, propext | Akita, setup | `5dc47353b7f2bbfe` | **The second game on the constructed setup, with 9 children**, for a run with no hash accumulator: `RDirectCloseCubed` at the deployed words and tags. |
+| `V1RDirectCloseCubedTen` | `v1RDirectCloseCubedTen` | choice, Quot.sound, propext | Akita, setup | `ce8e2f74584247aa` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseGameComplete`
 

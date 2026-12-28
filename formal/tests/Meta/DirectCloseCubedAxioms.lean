@@ -3,6 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CubedSetup
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCubedOutput
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisterCubeCells
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SeventhCount
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.CubedHonest
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the cube members, the second register and the count with cube members -/
@@ -132,3 +133,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_outside
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_columns
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_cubes
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_cleared
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerLane_depends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerLane_rows_le
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRead_hosted
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerReduced_honest_clears
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerReduced_complete

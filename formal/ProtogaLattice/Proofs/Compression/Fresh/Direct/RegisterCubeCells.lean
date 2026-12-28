@@ -30,7 +30,7 @@ rows has one cell a row up to a bound on its rows.
 * `Register.cubes_table`: **`Extension.ofCubes_table` for the register's batch and this
   layout**, with its four hypotheses on the cells discharged.
 * `Register.cubeTable`, `Register.cubeTable_outside`, `Register.cubeTable_columns`,
-  `Register.cubeTable_cubes`: **the table with the cubes written, in base-field cells**: it
+  `Register.cubeTable_cleared`, `Register.cubeTable_cubes`: **the table with the cubes written, in base-field cells**: it
   has the columns of the table it is written on, and it holds the cubes against `cubeAt`.
 -/
 
@@ -515,6 +515,41 @@ theorem cubeTable_columns {rows base m : ℕ} (addr : ∀ c, L.addr c = c)
     (fun kind s real col reads => ?_) j e i
   have place := unread kind s real col x reads
   omega
+
+/-- **A table that clears the batch clears it with the cubes written.** -/
+theorem cubeTable_cleared {rows base m : ℕ} (addr : ∀ c, L.addr c = c)
+    (depends : ∀ r ∈ L.rows, r.DependsBelow m) (past : m ≤ base) (w : ℕ)
+    (unread : ∀ kind, ∀ t < count kind, ∀ c x, read kind t c = some x →
+      x < base ∨ base + cubeCount C count rows ≤ x)
+    (W : ℕ → ZMod q)
+    (cleared : ∀ j,
+      (∀ i < 2 ^ (batch (E := E) C count read L index clear).n,
+        (batch (E := E) C count read L index clear).residual
+          ((batch (E := E) C count read L index clear).lane j)
+          ((batch (E := E) C count read L index clear).columns w
+            (fun x => algebraMap (ZMod q) E (W x)) (weights C count read L)) i = 0) ∧
+      ∀ i < 2 ^ (batch (E := E) C count read L index clear).n,
+        (batch (E := E) C count read L index clear).residual
+          ((batch (E := E) C count read L index clear).ccs j)
+          ((batch (E := E) C count read L index clear).columns w
+            (fun x => algebraMap (ZMod q) E (W x)) (weights C count read L)) i = 0) :
+    ∀ j,
+      (∀ i < 2 ^ (batch (E := E) C count read L index clear).n,
+        (batch (E := E) C count read L index clear).residual
+          ((batch (E := E) C count read L index clear).lane j)
+          ((batch (E := E) C count read L index clear).columns w
+            (fun x => algebraMap (ZMod q) E
+              (cubeTable C count read L index clear rows base w W x))
+            (weights C count read L)) i = 0) ∧
+      ∀ i < 2 ^ (batch (E := E) C count read L index clear).n,
+        (batch (E := E) C count read L index clear).residual
+          ((batch (E := E) C count read L index clear).ccs j)
+          ((batch (E := E) C count read L index clear).columns w
+            (fun x => algebraMap (ZMod q) E
+              (cubeTable C count read L index clear rows base w W x))
+            (weights C count read L)) i = 0 := by
+  rw [cubeTable_columns C count read L index clear addr depends past w unread W]
+  exact cleared
 
 /-- **The table with the cubes written holds the cubes**: at every row, the table against the
 layout's weights `cubeAt` is the cube of value `3` of the member over that table. -/

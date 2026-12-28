@@ -3091,6 +3091,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/History/Extraction/Stage/`
 
 * [CanonicalStageWire.lean](ProtogaLattice/Proofs/History/Extraction/Stage/CanonicalStageWire.lean): Canonical records for the fixed-setup v1 extraction stage
+* [CountableWire.lean](ProtogaLattice/Proofs/History/Extraction/Stage/CountableWire.lean): Stage encodings exist for schemes of countable types
 * [ExtractorTable.lean](ProtogaLattice/Proofs/History/Extraction/Stage/ExtractorTable.lean): Charging private extractor coins on a bounded recursive stage
 * [NormalizedBudget.lean](ProtogaLattice/Proofs/History/Extraction/Stage/NormalizedBudget.lean): A priori profile for the terminal stage of a normalized extraction chain
 * [Projection.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Projection.lean): The fold adversary of a recursive stage (DR-018 A4)
@@ -3241,6 +3242,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Readings.lean](ProtogaLattice/Proofs/IVC/Scheme/Readings.lean): The walk through sound readings is a valid extraction
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [TwoSlot.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlot.lean): The two-slot IVC: schedule, knowledge soundness and completeness
+* [TwoSlotAdditiveInstance.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotAdditiveInstance.lean): The cost of the next stage's machine, and an instance of the additive knowledge assumption
 * [TwoSlotCertificate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificate.lean): Long runs of the two-slot IVC from the soundness of the compiled accumulation step
 * [TwoSlotCertificateComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateComplete.lean): Completeness of the final verifier of variant L for the honest prover
 * [TwoSlotCertificateRange.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateRange.lean): Long runs under variant L: collisions in range and an extractor of the trace alone

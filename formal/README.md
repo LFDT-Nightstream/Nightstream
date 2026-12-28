@@ -632,6 +632,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AccumulationStep.lean](ProtogaLattice/Claims/TwoAccumulator/AccumulationStep.lean): Hash accumulation step: knowledge soundness as a game and compiled over one permutation
 * [Certificate.lean](ProtogaLattice/Claims/TwoAccumulator/Certificate.lean): Two-slot IVC with a hash certificate log, variant L: long runs, the final check's calls and completeness
 * [Chain.lean](ProtogaLattice/Claims/TwoAccumulator/Chain.lean): The two-slot run on the lane cube: extraction over light and refresh folds, and the honest tree
+* [Classes.lean](ProtogaLattice/Claims/TwoAccumulator/Classes.lean): Machine classes at which the class hypotheses of the two-slot knowledge claims hold
 * [CompressionRuns.lean](ProtogaLattice/Claims/TwoAccumulator/CompressionRuns.lean): Two-slot IVC, variant R: the compression games as runs, with the oracle sampled
 * [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
 * [DirectClose.lean](ProtogaLattice/Claims/TwoAccumulator/DirectClose.lean): Two-slot IVC, variant R: the direct close, a final proof with no tail certificate and no lattice witness
@@ -3239,6 +3240,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotCertificate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificate.lean): Long runs of the two-slot IVC from the soundness of the compiled accumulation step
 * [TwoSlotCertificateComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateComplete.lean): Completeness of the final verifier of variant L for the honest prover
 * [TwoSlotCertificateRange.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateRange.lean): Long runs under variant L: collisions in range and an extractor of the trace alone
+* [TwoSlotClasses.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotClasses.lean): Machine classes at which the class hypotheses of the two-slot knowledge theorems hold
 * [TwoSlotComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotComplete.lean): Completeness of the two-slot IVC over the steps on the lane cube
 * [TwoSlotFoldCoverage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldCoverage.lean): From trees of the two-slot fold to its knowledge soundness: the open step and its limit
 * [TwoSlotFoldKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldKnowledge.lean): Special soundness of the two-slot fold against the scheme's own relations
@@ -4157,6 +4159,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SystematicConsistencyAxioms.lean](tests/Meta/SystematicConsistencyAxioms.lean): Axiom audit for a message and its interpolant's coefficients, tied at one random point
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
+* [TwoSlotClassesAxioms.lean](tests/Meta/TwoSlotClassesAxioms.lean): Axiom audit for the machine classes at which the two-slot knowledge hypotheses hold
 * [TwoSlotFoldKnowledgeAxioms.lean](tests/Meta/TwoSlotFoldKnowledgeAxioms.lean): Axiom audit for the two-slot fold's special soundness on trees and the open step above it
 * [TwoSlotIdealAxioms.lean](tests/Meta/TwoSlotIdealAxioms.lean): Axiom audit for the ideal scheme of variant R at the abstract level
 * [TwoSlotIdealNonVacuity.lean](tests/Meta/TwoSlotIdealNonVacuity.lean): Non-vacuity of the ideal scheme of variant R at the abstract level
@@ -4274,6 +4277,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotCertificateNonVacuity.lean](tests/V1/TwoSlotCertificateNonVacuity.lean): Non-vacuity of the joint statement of variant L at v1
 * [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness of the certificate log at v1, at every chain bound
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
+* [TwoSlotClasses.lean](tests/V1/TwoSlotClasses.lean): Machine classes at which the class hypotheses of the two-slot knowledge theorem hold at v1
 * [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`
 * [TwoSlotLongRun.lean](tests/V1/TwoSlotLongRun.lean): Long runs of the two-slot IVC at v1 from one additive knowledge assumption on a fold

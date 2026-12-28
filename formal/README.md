@@ -4341,6 +4341,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseIdealLane.lean](tests/V1R/TwoSlotRDirectCloseIdealLane.lean): Variant R at its sizes: the ideal closing lane past the first refresh
 * [TwoSlotRDirectCloseIdealLaneJoint.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneJoint.lean): Variant R at its sizes: the ideal lane's bound on the lift alone
 * [TwoSlotRDirectCloseIdealLaneRegression.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneRegression.lean): The ideal closing lane: regression tests from its review
+* [TwoSlotRDirectCloseIdealLaneWitness.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneWitness.lean): Variant R at its sizes: one honest prover of the ideal lane over the uniform permutation
 * [TwoSlotRDirectCloseNonInteractive.lean](tests/V1R/TwoSlotRDirectCloseNonInteractive.lean): Variant R at its sizes: the non-interactive direct close
 * [TwoSlotRDirectCloseOffTag.lean](tests/V1R/TwoSlotRDirectCloseOffTag.lean): Variant R at v1: the ideal direct close queries off the tag of the final proof's sponge
 * [TwoSlotRDirectCloseRun.lean](tests/V1R/TwoSlotRDirectCloseRun.lean): The direct close of variant R at its sizes: the honest prover, and the claims with 9 children

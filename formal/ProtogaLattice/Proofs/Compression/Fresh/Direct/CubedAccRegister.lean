@@ -211,4 +211,77 @@ theorem towerCubes_rows (k : Fin 2) (i : ℕ) :
   have column := fun e => towerCubes_column C count read L index clear ρ kn d w W A Y k e i
   exact (eval_towerCubeHi _ _ _ _ _).trans (by rw [column 0, column 1, column 3])
 
+/-- **A tower member whose two residuals vanish at a row holds its cube there**, read on the
+weights of the tower members alone. -/
+theorem towerCubes_held (Yc : Fin 3 → Fin 4 → ℕ → ℕ → E) (Yt : Fin 2 → Fin 4 → ℕ → ℕ → E)
+    (k : Fin 2) (i : ℕ)
+    (lane : ((towerCubes (E := E) C count read L index clear ρ kn).extended d).residual
+      (((towerCubes (E := E) C count read L index clear ρ kn).extended d).lane
+        (Fin.natAdd 4 (Fin.natAdd 3 k)))
+      (((towerCubes (E := E) C count read L index clear ρ kn).extended d).columns w W
+        ((towerCubes (E := E) C count read L index clear ρ kn).weights A (Fin.append Yc Yt))) i = 0)
+    (rows : ((towerCubes (E := E) C count read L index clear ρ kn).extended d).residual
+      (((towerCubes (E := E) C count read L index clear ρ kn).extended d).ccs
+        (Fin.natAdd 4 (Fin.natAdd 3 k)))
+      (((towerCubes (E := E) C count read L index clear ρ kn).extended d).columns w W
+        ((towerCubes (E := E) C count read L index clear ρ kn).weights A (Fin.append Yc Yt))) i =
+      0) :
+    (kn k (some 2) i + cubeSum w fun z => W z * Yt k 2 i z) -
+        ((kn k (some 0) i + cubeSum w fun z => W z * Yt k 0 i z) ^ 3 +
+          3 * ρ * ((kn k (some 0) i + cubeSum w fun z => W z * Yt k 0 i z) *
+            (kn k (some 1) i + cubeSum w fun z => W z * Yt k 1 i z) ^ 2)) = 0 ∧
+      (kn k (some 3) i + cubeSum w fun z => W z * Yt k 3 i z) -
+        (3 * ((kn k (some 0) i + cubeSum w fun z => W z * Yt k 0 i z) ^ 2 *
+            (kn k (some 1) i + cubeSum w fun z => W z * Yt k 1 i z)) +
+          ρ * (kn k (some 1) i + cubeSum w fun z => W z * Yt k 1 i z) ^ 3) = 0 := by
+  have first := (towerCubes_lane C count read L index clear ρ kn d w W A (Fin.append Yc Yt)
+    k i).symm.trans lane
+  have second := (towerCubes_rows C count read L index clear ρ kn d w W A (Fin.append Yc Yt)
+    k i).symm.trans rows
+  simp only [Fin.append_right] at first second
+  exact ⟨first, second⟩
+
+/-- **The new members' residuals vanish at a row** where each cube cell holds the cube of
+value `3` of its member and each tower member's columns hold its cube. -/
+theorem towerCubes_new_held (Yc : Fin 3 → Fin 4 → ℕ → ℕ → E) (Yt : Fin 2 → Fin 4 → ℕ → ℕ → E)
+    (i : ℕ)
+    (cubes : ∀ t : Fin 3, (cubeSum w fun z => W z * Yc t 0 i z) =
+      (batch (E := E) C count read L index clear).columns w W A
+        ((Fin.castLE (by norm_num) t : Fin 4), some 3) i ^ 3)
+    (towers : ∀ k : Fin 2,
+      (kn k (some 2) i + cubeSum w fun z => W z * Yt k 2 i z) -
+          ((kn k (some 0) i + cubeSum w fun z => W z * Yt k 0 i z) ^ 3 +
+            3 * ρ * ((kn k (some 0) i + cubeSum w fun z => W z * Yt k 0 i z) *
+              (kn k (some 1) i + cubeSum w fun z => W z * Yt k 1 i z) ^ 2)) = 0 ∧
+        (kn k (some 3) i + cubeSum w fun z => W z * Yt k 3 i z) -
+          (3 * ((kn k (some 0) i + cubeSum w fun z => W z * Yt k 0 i z) ^ 2 *
+              (kn k (some 1) i + cubeSum w fun z => W z * Yt k 1 i z)) +
+            ρ * (kn k (some 1) i + cubeSum w fun z => W z * Yt k 1 i z) ^ 3) = 0)
+    (t : Fin (3 + 2)) :
+    ((towerCubes (E := E) C count read L index clear ρ kn).extended d).residual
+          (((towerCubes (E := E) C count read L index clear ρ kn).extended d).lane
+            (Fin.natAdd 4 t))
+          (((towerCubes (E := E) C count read L index clear ρ kn).extended d).columns w W
+            ((towerCubes (E := E) C count read L index clear ρ kn).weights A
+              (Fin.append Yc Yt))) i = 0 ∧
+      ((towerCubes (E := E) C count read L index clear ρ kn).extended d).residual
+          (((towerCubes (E := E) C count read L index clear ρ kn).extended d).ccs
+            (Fin.natAdd 4 t))
+          (((towerCubes (E := E) C count read L index clear ρ kn).extended d).columns w W
+            ((towerCubes (E := E) C count read L index clear ρ kn).weights A
+              (Fin.append Yc Yt))) i = 0 := by
+  induction t using Fin.addCases with
+  | left t =>
+    refine towerCubes_cube_held C count read L index clear ρ kn d w W A (Fin.append Yc Yt) t i ?_
+    rw [Fin.append_left]
+    exact cubes t
+  | right k =>
+    refine ⟨(towerCubes_lane C count read L index clear ρ kn d w W A (Fin.append Yc Yt)
+      k i).trans ?_, (towerCubes_rows C count read L index clear ρ kn d w W A (Fin.append Yc Yt)
+      k i).trans ?_⟩
+    · rw [Fin.append_right]
+      exact (towers k).1
+    · rw [Fin.append_right]
+      exact (towers k).2
+
 end ProtogaLattice.Exec.IVC.DirectFresh.AccRegister

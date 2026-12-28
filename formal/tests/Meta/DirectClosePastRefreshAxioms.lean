@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubedAccRegister
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CubedBundle
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccCubedRegister
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register with cubes past the first refresh -/
@@ -20,3 +21,20 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.FqCCS.cubedBundle_rounds
 #audit_axioms ProtogaLattice.Exec.FqCCS.cubedBundle_start
 #audit_axioms ProtogaLattice.Exec.FqCCS.cubedBundle_final
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.AccRegister.towerCubes_held
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.AccRegister.towerCubes_new_held
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.kindIndex_kindAt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubesNamed_of
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubes_names
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.mle_periodic
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.mle_cubeTable
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.towerD_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accMatrix_named
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubed_rounds
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.towerWeights_cube
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.towerWeights_form
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubed_ends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubed_starts
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accCubes_towerHeld
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accReduced_lossless
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accReduced_clears

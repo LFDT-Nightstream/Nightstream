@@ -1550,6 +1550,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [BytePipelineCost.lean](ProtogaLattice/Implementation/Machines/Cost/BytePipelineCost.lean): Resource bounds for composing finite byte-stack programs
 * [Lane.lean](ProtogaLattice/Implementation/Machines/Cost/Lane.lean): Machine inputs and cost bounds for the v1 lane
 * [MapBytePrefixTime.lean](ProtogaLattice/Implementation/Machines/Cost/MapBytePrefixTime.lean): Polynomial running time for transforming a delimited byte prefix
+* [ProfileSequence.lean](ProtogaLattice/Implementation/Machines/Cost/ProfileSequence.lean): Sequential composition and pairing of machines within profiles
 * [RandomizedTime.lean](ProtogaLattice/Implementation/Machines/Cost/RandomizedTime.lean): Expected Turing-machine time on finite random tapes
 * [TM2Trace.lean](ProtogaLattice/Implementation/Machines/Cost/TM2Trace.lean): Compositional `StateTransition.EvalsToInTime` trace helpers for `FinTM2`
 
@@ -2131,6 +2132,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
+* [BitCode.lean](ProtogaLattice/Proofs/Compression/Game/BitCode.lean): Fixed-width bit codes of messages that may hold tables
+* [CanonicalCodes.lean](ProtogaLattice/Proofs/Compression/Game/CanonicalCodes.lean): Canonical codes of a game's views and moves, from a code at each node
 * [CodedSumCheck.lean](ProtogaLattice/Proofs/Compression/Game/CodedSumCheck.lean): A sum-check whose round messages are encoded
 * [CoinRestorer.lean](ProtogaLattice/Proofs/Compression/Game/CoinRestorer.lean): A state-restoration prover with coins of its own
 * [Completeness.lean](ProtogaLattice/Proofs/Compression/Game/Completeness.lean): Perfect completeness of finite public-coin verifier games
@@ -3123,6 +3126,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Advance.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Finite/Advance.lean): Finite-tape realization of an individual recursive stage
 * [Chain.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Finite/Chain.lean): A shared machine profile along a given finite extraction chain
+* [Compose.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Finite/Compose.lean): Composition of typed maps that bounded machines compute
 
 `ProtogaLattice/Proofs/History/Extraction/Stage/Indexed/`
 
@@ -3259,6 +3263,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoin.lean): Variant R: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCoinChecked.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinChecked.lean): Variant R: the compiled direct close followed by the ideal check on the same permutation
 * [TwoSlotRDirectCloseCoinClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinClear.lean): Variant R: the game with drawn positions on a setup with no hash accumulator
+* [TwoSlotRDirectCloseCoinCodes.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCodes.lean): Variant R: the canonical codes of the game with drawn positions
 * [TwoSlotRDirectCloseCoinCommitted.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCommitted.lean): Variant R: the game with drawn positions is the ideal game of a committed protocol
 * [TwoSlotRDirectCloseCoinCompiled.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge
 * [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
@@ -4038,6 +4043,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [GameCompileSimulator.lean](tests/Compression/GameCompileSimulator.lean): The simulator's bound at a game of one challenge
 * [GameCompileSimulatorRound.lean](tests/Compression/GameCompileSimulatorRound.lean): The simulator's bound at a game with a message, against an adversary that queries
 * [OpeningAssumption.lean](tests/Compression/OpeningAssumption.lean): Regressions for the assumption on the opening argument
+* [OpeningCanonicalCodes.lean](tests/Compression/OpeningCanonicalCodes.lean): Canonical codes of the committed game at the two toy protocols
 * [PrivateCoin.lean](tests/Compression/PrivateCoin.lean): A run with a coin of the experiment's own is the run of no prover without coins
 
 `tests/Exec/`
@@ -4108,6 +4114,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
+* [CanonicalCodesAxioms.lean](tests/Meta/CanonicalCodesAxioms.lean): Axiom audit for the canonical codes and the composition of bounded machines
 * [CertificateLongRunAxioms.lean](tests/Meta/CertificateLongRunAxioms.lean): Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L
 * [CloseConsistencyAxioms.lean](tests/Meta/CloseConsistencyAxioms.lean): Axiom audit for the accumulator's claims as one form in its coefficients and one opening
 * [CloseConsistencyV1Axioms.lean](tests/Meta/CloseConsistencyV1Axioms.lean): Axiom audit for the check on the two tables at v1
@@ -4305,6 +4312,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseAccLogged.lean](tests/V1R/TwoSlotRDirectCloseAccLogged.lean): Variant R at its sizes: an honest run with legal positions past the first refresh
 * [TwoSlotRDirectCloseAccOpen.lean](tests/V1R/TwoSlotRDirectCloseAccOpen.lean): Variant R at its sizes: the family of instances that a seed keys
 * [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh
+* [TwoSlotRDirectCloseCanonicalCodes.lean](tests/V1R/TwoSlotRDirectCloseCanonicalCodes.lean): Variant R at its sizes: the canonical codes of the table game of the deployed register
 * [TwoSlotRDirectCloseCoin.lean](tests/V1R/TwoSlotRDirectCloseCoin.lean): Variant R at its sizes: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCoinChecked.lean](tests/V1R/TwoSlotRDirectCloseCoinChecked.lean): Axiom audit for the compiled direct close followed by the ideal check
 * [TwoSlotRDirectCloseCoinCompiled.lean](tests/V1R/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge, at the tree's setups

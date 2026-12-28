@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 819 targets in 124 test modules.
-- 792 depend on: choice, Quot.sound, propext.
+- 820 targets in 125 test modules.
+- 793 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 1 take `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` as a hypothesis.
@@ -26,7 +26,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 25 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 4 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -269,6 +269,7 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotRDirectCloseCanonicalCodes.v1Codes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -1368,6 +1369,12 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RDirectCloseAnchoredExtractionTen` | `v1RDirectCloseAnchoredExtractionTen` | choice, Quot.sound, propext |  | `0fa3919fd32d82af` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
 | `V1RDirectCloseAnchoredExtractionTenAt` | `v1RDirectCloseAnchoredExtractionTenAt`, for its parameters | choice, Quot.sound, propext |  | `a305952345df98b2` | The statement of `V1RDirectCloseAnchoredExtractionTen` at a parameter list, a seed and any five tags. |
 
+## `tests.V1R.TwoSlotRDirectCloseCanonicalCodes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CanonicalCodes` | `v1CanonicalCodes` | choice, Quot.sound, propext | setup | `842ae19d756a9fd1` | **What makes the codes of the deployed game canonical.** At every base list, block, shape and seed, with `K` the codes of the nodes: * a sized move is read back from its code; * two lists of sized events with one view are equal; * a position's code has at most `137 (2^35 + 130) + 1` bits, an event's and a move's are that and a constant more, and a view of `n` events has at most `n` events' bits; * the view of no event is the empty string, and the view of a list is its events' codes in order, so the view holds the events and nothing of a later move; * every sized move is read by the decoder. |
+
 ## `tests.V1R.TwoSlotRDirectCloseCoin`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -1400,7 +1407,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RDirectCloseCompressedTransferGives` | `v1RDirectCloseCompressedTransferGives` | choice, Quot.sound, propext |  | `1986ba5c68fd6299` | **What the open proposition of the table game says at the deployed instance, and where it fails.** For every base list, every block that fits from row 120,278, every shape of the register, output type, codes and profile: * the setup's draws fit `2^−119` at every seed; * `V1RDirectCloseCompressedTransfer` at an error `ε` holds if and only if `ε` is not negative, the class holds an honest family (`DirectCloseCompressedHonest`) and the bound holds (`DirectCloseCompressedSound`); * where the class holds an honest family, it holds at the error 1; * at a profile with no control it is false at every error; * at an error with a negative value it is false. |
+| `V1RDirectCloseCompressedTransferGives` | `v1RDirectCloseCompressedTransferGives` | choice, Quot.sound, propext | setup | `41e8f41801170fc5` | **What the open proposition of the table game says at the deployed instance, and where it fails.** For every base list, every block that fits from row 120,278, every shape of the register and profile, at the canonical codes: * the setup's draws fit `2^−119` at every seed; * `V1RDirectCloseCompressedTransfer` at an error `ε` holds if and only if `ε` is not negative, the class holds an honest family (`DirectCloseCompressedHonest`) and the bound holds (`DirectCloseCompressedSound`); * where the class holds an honest family, it holds at the error 1; * at a profile with no control it is false at every error; * at an error with a negative value it is false; * some family of provers with no tape and one restoration is printed within no profile: one whose move the canonical decoder does not read, so its table is past the declared size. |
 | `V1RDirectCloseCompressedTransferPremises` | `v1RDirectCloseCompressedTransferPremises` | choice, Quot.sound, propext |  | `f8b9967ee233115f` | **The seven hypotheses of `OpenSecurity.two_slot_direct_close_compressed_transfer` hold together at the deployed v1 instance of variant R** with nine children, for every base list and every block that fits from row 120,278: the seed is in the parameter words, in the four tree tags `rTreeTags` and in the deciders' tags `directCloseRoot`; each kind's deployed step circuit is sound for the deployed layout with `Certified` on Poseidon2 and its layout is ranged; the compiled steps are on the deployed circuits' systems; and each decider opens 134 positions. |
 
 ## `tests.V1R.TwoSlotRDirectCloseCompression`

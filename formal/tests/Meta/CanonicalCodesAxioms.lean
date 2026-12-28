@@ -55,6 +55,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.reach_eval
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.output_length_le
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.then
+#audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.thenShort
+#audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.widen
 #audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.both
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.realizes_then
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.table_then_table

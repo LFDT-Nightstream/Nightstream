@@ -17,6 +17,11 @@ explicit profile.
 * `MachineProfile.reach`, `MachineProfile.Admits.output_length_le`: the longest output of a machine within a profile.
 * `MachineProfile.then`, `MachineProfile.Admits.then`: **the profile of one machine after
   another**, and the machine within it that computes the composition.
+* `MachineProfile.thenShort`, `MachineProfile.Admits.thenShort`: **the same when the first
+  machine prints at most `m` bits on every input**. The time is the first machine's plus a
+  constant, so the overhead does not depend on the first profile.
+* `MachineProfile.Admits.widen`: a machine with no coins within a profile is within every
+  profile of the same time and at least its control.
 * `MachineProfile.both`, `MachineProfile.Admits.both`: **the profile of two machines on one
   input**, and the machine within it that prints the two outputs framed.
 -/
@@ -45,6 +50,12 @@ first's longest output, and two passes over that output to move it. -/
 noncomputable def MachineProfile.then (P Q : MachineProfile) : MachineProfile :=
   ⟨P.control + Q.control + 43, P.tape + Q.tape,
     P.time + Q.time.comp P.reach + 2 * P.reach + 4⟩
+
+/-- **The profile of a machine within `P` that prints at most `m` bits, followed by a machine
+within `Q`.** The control is that of `MachineProfile.then`. The time is the first machine's and a
+constant: the second machine's time on `m` bits and two passes over `m` bits. -/
+noncomputable def MachineProfile.thenShort (P Q : MachineProfile) (m : ℕ) : MachineProfile :=
+  ⟨P.control + Q.control + 43, P.tape + Q.tape, P.time + C (Q.time.eval m + 2 * m + 4)⟩
 
 /-- **The profile of a machine within `P` and a machine within `Q` on one input.** The control
 is the two controls and 62 units of glue. The time is the two machines', and two passes over
@@ -118,6 +129,46 @@ theorem MachineProfile.Admits.then (first : P.Admits (fun _ => 0) f)
     omega
   · rw [PhysicalTapeSequence.control]
     exact Nat.add_le_add_right (Nat.add_le_add k₁ k₂) _
+
+/-- **Sequential composition after a machine with short outputs.** When the machine within `P`
+prints at most `m` bits on every input, the composition is within `P.thenShort Q m`, whose time
+is `P.time` plus a constant. The bound on the outputs is over all inputs, the ones that encode
+nothing included. -/
+theorem MachineProfile.Admits.thenShort {m : ℕ} (first : P.Admits (fun _ => 0) f)
+    (second : Q.Admits (fun _ => 0) g) (short : ∀ x r, (f x r).length ≤ m) :
+    (P.thenShort Q m).Admits (fun _ => 0) fun x r => g (f x r) r := by
+  obtain ⟨-, c₁, k₁⟩ := first
+  obtain ⟨-, c₂, k₂⟩ := second
+  refine ⟨fun _ => Nat.zero_le _,
+    { machine := PhysicalTapeSequence.machine c₁.machine c₂.machine
+      finiteAlphabet := PhysicalTapeSequence.finiteAlphabet c₁.machine c₂.machine
+        c₁.finiteAlphabet c₂.finiteAlphabet
+      steps := fun x r => c₁.steps x r + c₂.steps (f x r) r + 2 * (f x r).length + 4
+      computes := fun x r => ?_
+      expected := fun x => sum_coins_le fun r => ?_ }, ?_⟩
+  · obtain ⟨left⟩ := c₁.computes x r
+    obtain ⟨right⟩ := c₂.computes (f x r) r
+    have empty : List.ofFn r = [] := List.ofFn_zero
+    rw [empty] at right
+    exact PhysicalTapeSequence.outputs c₁.machine c₂.machine left right
+  · have len := short x r
+    have t₁ := steps_le_time c₁ x r
+    have t₂ := (steps_le_time c₂ (f x r) r).trans (eval_le_eval_nat Q.time len)
+    simp only [MachineProfile.thenShort, eval_add, eval_C]
+    omega
+  · rw [PhysicalTapeSequence.control]
+    exact Nat.add_le_add_right (Nat.add_le_add k₁ k₂) _
+
+/-- **A machine with no coins within a profile is within every profile of the same time and at
+least its control.** -/
+theorem MachineProfile.Admits.widen {P' : MachineProfile} (admits : P.Admits (fun _ => 0) f)
+    (control : P.control ≤ P'.control) (time : P.time = P'.time) :
+    P'.Admits (fun _ => 0) f := by
+  obtain ⟨-, cert, cost⟩ := admits
+  obtain ⟨_, _, _⟩ := P
+  obtain ⟨_, _, _⟩ := P'
+  subst time
+  exact ⟨fun _ => Nat.zero_le _, cert, cost.trans control⟩
 
 /-- **Pairing of bounded machines.** A machine within `P` that computes `f` and a machine
 within `Q` that computes `g`, each with no coins, give a machine within `P.both Q` that prints

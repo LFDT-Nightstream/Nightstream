@@ -176,8 +176,10 @@ and nothing is asked of them: a decoder chosen with the seed can read one string
 that no machine within the profile finds, so the proposition has meaning only for codes that
 one machine computes. A deployment that fixes its seed is one seed of this experiment, so the
 bound is a mean over seeds and not a statement about that deployment. No theorem proves the
-proposition at an `ε` below 1 with a profile that prints an honest family, and none proves
-that some profile prints an honest family of the deployed step circuits. -/
+proposition at an `ε` below 1 with a profile that prints an honest family. At the deployed v1
+instance at the reference block some profile prints an honest family of the deployed step
+circuits (`V1RDirectCloseCompressedHonest`, `tests.V1R.TwoSlotRDirectCloseCompressedHonest`);
+that profile is existential, and its machine is a table. -/
 def two_slot_direct_close_compressed_transfer
     (X : List UInt8 → LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t)
     (R : ∀ seed, (X seed).VariantR K cp ν lam l₂ sp tq ρ)

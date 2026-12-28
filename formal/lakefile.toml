@@ -234,6 +234,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseCanonicalCodes",
   "tests.V1R.TwoSlotRDirectCloseCompressedTransfer",
   "tests.V1R.TwoSlotRDirectCloseTableCut",
+  "tests.V1R.TwoSlotRDirectCloseCompressedHonest",
   "tests.V1R.TwoSlotRDirectCloseIdealLaneRegression",
   "tests.V1R.TwoSlotRApplicationRun",
   "tests.V1R.TwoSlotRApplicationComplete",

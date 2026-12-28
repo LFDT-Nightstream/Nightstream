@@ -27,7 +27,9 @@ there is its three conclusions and no more. It does not prove the proposition.
   `2^−119`, the proposition holds exactly when its three conclusions do, it holds at the error
   1 where the class holds an honest family, it is false at a profile with no control and at a
   negative error, every family of sized provers is in the class at some profile, and a family
-  with a table past the declared size is in it at none.
+  with a table past the declared size is in it at none. Such a family is bounded all the same
+  (`tests.V1R.TwoSlotRDirectCloseTableCut`), and the class holds an honest family at the
+  reference block (`tests.V1R.TwoSlotRDirectCloseCompressedHonest`).
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRDirectCloseCompressedTransfer
@@ -191,8 +193,12 @@ register and profile, at the canonical codes:
 * some family of provers with no tape and one restoration is printed within no profile: one
   whose move the canonical decoder does not read, so its table is past the declared size.
 
-The second is an equivalence of two unproved statements. No theorem here shows that some
-profile prints an honest family of the deployed step circuits, and no theorem assumes the
+The second is an equivalence of two unproved statements. At the reference block some profile
+prints an honest family, so the third applies there
+(`V1RDirectCloseCompressedHonest`, `tests.V1R.TwoSlotRDirectCloseCompressedHonest`); that
+profile is existential and its machine is a table. The family of the last item has the
+experiment of the family with its tables cut at `2^29`, which the proposition bounds
+(`V1RDirectCloseTableCut`, `tests.V1R.TwoSlotRDirectCloseTableCut`). No theorem assumes the
 proposition. -/
 def V1RDirectCloseCompressedTransferGives : Prop :=
   ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))

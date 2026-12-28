@@ -35,6 +35,12 @@ TwoSlotRHonest.lean, and formal/tests/V1RIdeal/RStepIdealCount.lean.
 r_ideal_calls and r_ideal_error are the Lean definitions rIdealCalls and rIdealError in exact
 rationals.
 
+The last block is the count of the final output of the direct close (DR-045 section 9, DR-051):
+the elements outside Akita's commitments and opening, as CompactShape.elements counts them in
+formal/ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactOutput.lean, and with cube
+members as TwoSlotRDirectCloseCubedOutput.lean counts them. AKITA_BYTES are measurements of a
+probe on synthetic tables (DR-045 section 9) and are inputs: no theorem states them.
+
 Two timings are inputs and not results: PERMUTATION_SECONDS and NTT_2_22_SECONDS. They come from a
 single-thread C micro-benchmark that is not in this repository (three runs on an Apple M5 Max,
 1.983 to 1.990 microseconds and 0.086 to 0.092 seconds). It timed a permutation of Poseidon2's
@@ -587,6 +593,87 @@ def r_instance(room_at_2_19):
           "parameter words end with the seed, which is non-vacuity and no proof of it" + lean("V1RTransferPremises"))
 
 
+AKITA_BYTES = {"before the first refresh, 2^28 cells": 75_800,
+               "before the first refresh, 2^29 cells": 75_400,
+               "past the first refresh": 75_400}
+OUTPUT_LIMIT_BYTES = 80_000
+
+
+def compact_elements(state, shown, accumulators, acc_shown, sum_rounds, round_elements, named,
+                     main_rounds):
+    """CompactShape.elements: elements of Z_q outside the commitments and the opening."""
+    return (1 + 2 * state + shown + accumulators * acc_shown
+            + 2 * (sum_rounds * round_elements + named + main_rounds * 2))
+
+
+def compact_before_refresh(index, main):
+    return compact_elements(4, 2, 0, 208, 26 + index, 7, 8, main)
+
+
+def acc_register(a):
+    return compact_elements(4, 2, a, 208, 33, 8, 14 + 8 * a, 29)
+
+
+def cubed_before_refresh(index, main):
+    return compact_elements(4, 2, 0, 208, 26 + index, 3, 2 * 4 + 3, main)
+
+
+def cubed_both_kinds(index, main):
+    return compact_elements(4, 2, 0, 208, 26 + index, 3, 3 * 4 + 3, main)
+
+
+def cubed_past_refresh(a):
+    return compact_elements(4, 2, a, 208, 33, 4, 3 * 4 + 3 + (4 + 1) * 2 * a, 29)
+
+
+def direct_close_output():
+    print("\nFinal output of the direct close outside Akita's commitments and opening, in bytes "
+          "at 8 an element (DR-045 section 9, DR-051)")
+    for index, main in ((0, 22), (3, 24), (7, 28), (7, 29)):
+        assert compact_before_refresh(index, main) == 391 + 14 * index + 4 * main
+        assert cubed_before_refresh(index, main) == 189 + 6 * index + 4 * main
+        assert cubed_both_kinds(index, main) == 197 + 6 * index + 4 * main
+        assert (cubed_before_refresh(index, main) + 202 + 8 * index
+                == compact_before_refresh(index, main))
+    for a in (1, 2):
+        assert acc_register(a) == 683 + 224 * a
+        assert cubed_past_refresh(a) == 421 + 228 * a
+        assert cubed_past_refresh(a) + 262 == acc_register(a) + 4 * a
+    degree_eight = [compact_before_refresh(0, 22), compact_before_refresh(3, 24),
+                    compact_before_refresh(7, 28), compact_before_refresh(7, 29),
+                    acc_register(1), acc_register(2)]
+    cubed = [cubed_before_refresh(0, 22), cubed_before_refresh(3, 24),
+             cubed_before_refresh(7, 28), cubed_before_refresh(7, 29),
+             cubed_past_refresh(1), cubed_past_refresh(2)]
+    assert [8 * e for e in degree_eight] == [3832, 4232, 4808, 4840, 7256, 9048]
+    assert [8 * e for e in cubed] == [2216, 2424, 2744, 2776, 5192, 7016]
+    assert (72, 16, 3328, 2 * 33 * 4 * 8, 2 * (15 + 20) * 8, 928) == (72, 16, 3328, 2112, 560, 928)
+    assert 72 + 16 + 3328 + 2112 + 560 + 928 == 8 * cubed_past_refresh(2)
+    names = ["one step", "up to 7 steps", "before the first refresh, 2^28 cells",
+             "before the first refresh, 2^29 cells", "past the first refresh, one accumulator",
+             "past the first refresh, both accumulators"]
+    for name, old, new in zip(names, degree_eight, cubed):
+        print(f"  {name}: degree 8 {8 * old:,}, with cube members {8 * new:,}, "
+              f"{8 * (old - new):,} fewer")
+    print("  [compactOutput_bytes, accRegisterShape_elements, compactCubed_elements, "
+          "compactCubed_bytes, compactCubed_breakdown, compactCubed_saving]")
+    print("  the rows past the first refresh with cube members count a design: no register is "
+          "constructed for them")
+    before_28 = 8 * cubed_before_refresh(7, 28) + AKITA_BYTES["before the first refresh, 2^28 cells"]
+    before_29 = 8 * cubed_before_refresh(7, 29) + AKITA_BYTES["before the first refresh, 2^29 cells"]
+    past = [8 * cubed_past_refresh(a) + AKITA_BYTES["past the first refresh"] for a in (1, 2)]
+    assert (before_28, before_29, past) == (78_544, 78_176, [80_592, 82_416])
+    assert before_28 < OUTPUT_LIMIT_BYTES and before_29 < OUTPUT_LIMIT_BYTES
+    assert all(total > OUTPUT_LIMIT_BYTES for total in past)
+    room = (OUTPUT_LIMIT_BYTES - AKITA_BYTES["past the first refresh"]) // 8
+    assert room == 575 and cubed_past_refresh(1) > room
+    print(f"  with Akita's measured part (an input): before the first refresh {before_28:,} at "
+          f"2^28 cells and {before_29:,} at 2^29; past it {past[0]:,} with one accumulator and "
+          f"{past[1]:,} with both, against {OUTPUT_LIMIT_BYTES:,} [compactCubed_against_limit]")
+    print(f"  room outside the opening past the first refresh: {room} elements; the count with "
+          f"cube members is {cubed_past_refresh(1)} and {cubed_past_refresh(2)}")
+
+
 def main():
     assert factor(Q - 1) == [2, 2, 11, 137, 547, 5594472617641]
     assert factor(Q + 1) == [2, 3, 7, 439208192231179799]
@@ -941,3 +1028,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    direct_close_output()

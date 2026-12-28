@@ -20,14 +20,20 @@ them, and the output as a function of a play's messages.
   table is zero at every other cell.
 * `rAlignedSolved_main_free`, `rAlignedSolved_unread`, `rAlignedSolved_zeroed`: **the main
   table is the prover's at every cell**, the setup's table does not read it at the cells from
-  `fbase`, and the game cannot tell a main message from the one whose main table is zero
-  there.
-* `rAlignedSolved_blocks`, `alignedValues`, `rAlignedSolved_reads`: **the last check reads one
-  value of each committed table of the map**: the main table's at the point and each aligned
-  block's table's at the point's first 25 or 26 coordinates.
+  `fbase`, and a main message has one whose main table is zero there with the same depths,
+  the same table of the setup and the same body. The two main tables differ, and so does the
+  value that the last check takes of them.
+* `rAlignedSolved_blocks`, `alignedValues`, `rAlignedSolved_reads`: **the form of the last
+  check on one value of each committed table of the map**: the main table's at a point and
+  each aligned block's table's at the point's first 25 or 26 coordinates. It is an identity at
+  any point. At the final point of a path of the game it is `Solved.gameLast_reads`.
 * `etaCoords`, `rAlignedSolvedWire`, `rAlignedSolvedWire_keeps`, `rAlignedSolved_output`:
-  **the output outside Akita's part as a function of a play's messages**, with the map's
-  number of committed tables, which loses no message and fits the map's bytes.
+  **an output outside Akita's part from messages given as arguments**, with the map's number
+  of committed tables, which fits the map's bytes. It is no function of a path of the game,
+  and it does not hold which kinds have an accumulator: two first messages that differ in
+  that alone have one output. `rAlignedFreeWire` of
+  `tests/V1R/TwoSlotRDirectCloseAlignedFree.lean` is a function of a play and holds them, in
+  one more byte.
 * `rRegister_late`: before the first refresh the table is the main message's alone.
 
 The knowledge bound, the lossless encodings and the acceptance of the honest prover of
@@ -194,9 +200,10 @@ theorem rAlignedSolved_unread (s : AccShape) {fbase tbase : ℕ}
         B T Ms lays words tags s bases cube ycube x).trans (decide_eq_true inside)))
 
 /-- **Every main message has one with a main table that is zero at the cells from `fbase`,
-which the game cannot tell from it**: the two have the same depths, the same table of the
-setup and the same body, so the same view, the same transcript and the same residuals. The
-honest prover may commit zero at those cells or anything else. -/
+with the same depths, the same table of the setup and the same body.** The theorem states
+those three equalities and no more. The two main tables differ, and the value that the last
+check of the main sum-check takes of the main table at its final point is the value of the
+one sent. The honest prover may commit zero at those cells or anything else. -/
 theorem rAlignedSolved_zeroed (s : AccShape) {fbase tbase : ℕ}
     (bases : AlignedBases s.hosted fbase tbase) (cube : Fin 3 → ℕ → ℕ → 𝐄)
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄)
@@ -352,11 +359,11 @@ noncomputable def rAlignedSolvedWire (μ : AlignedMap) (s : AccShape) (host : Ho
         named
       mainRounds := main }
 
-/-- **The output keeps every message of the play.** Two plays with one output have the same
-frame, the same messages of the two phases, the same element between them, the same message of
-values, the same messages of the main sum-check and the same values of the committed tables.
-Their statements and depths are the same in `ℤ_q`, and each hosted accumulator that both have
-has the same `η`. -/
+/-- **The output keeps the messages that it is given.** Two lists of arguments with one
+output have the same frame, the same messages of the two phases, the same element between
+them, the same message of values, the same messages of the main sum-check and the same values
+of the committed tables. Their statements and depths are the same in `ℤ_q`, and each hosted
+accumulator that both have has the same `η`. Whether a kind has an accumulator is not kept. -/
 theorem rAlignedSolvedWire_keeps (μ : AlignedMap) (s : AccShape) (host : Hosts μ s)
     (cube : Fin 3 → ℕ → ℕ → 𝐄) (ycube : CircuitKind → Fin 2 → ℕ → ℕ → 𝐄)
     (V : (𝐑).CompactView (rSpot tags) (Slots ℕ) 𝐄)

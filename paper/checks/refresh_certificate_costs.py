@@ -42,7 +42,7 @@ members as TwoSlotRDirectCloseCubedOutput.lean and TwoSlotRDirectClosePastRefres
 them. frame_bytes counts the wire items outside the game's messages, as
 CompactShape.frameBytes in TwoSlotRDirectCloseWireOutput.lean. AKITA_MEASURED are the smallest and
 largest of Akita's part (its commitments with their lengths, and its opening) that a probe measured
-on synthetic tables (DR-045 section 9, DR-051 section 5) and are inputs: the theorems state the
+on synthetic tables (DR-051 section 5, the probe at commit d82969ba) and are inputs: the theorems state the
 totals for every Akita's part in these ranges and do not state that a real table gives one.
 
 Two timings are inputs and not results: PERMUTATION_SECONDS and NTT_2_22_SECONDS. They come from a
@@ -597,9 +597,14 @@ def r_instance(room_at_2_19):
           "parameter words end with the seed, which is non-vacuity and no proof of it" + lean("V1RTransferPremises"))
 
 
-AKITA_MEASURED = {"before the first refresh, 2^28 cells": (75_273 + 479, 75_284 + 479),
-                  "before the first refresh, 2^29 cells": (74_373 + 479, 74_429 + 479),
-                  "past the first refresh": (74_463 + 2 * 479, 74_512 + 2 * 479)}
+AKITA_MEASURED = {"before the first refresh, 2^28 cells": (75_258 + 479, 75_326 + 479),
+                  "before the first refresh, 2^29 cells": (74_368 + 479, 74_438 + 479),
+                  "past the first refresh": (74_438 + 2 * 479, 74_570 + 2 * 479)}
+AKITA_MEDIAN = 74_507 + 2 * 479
+AKITA_OTHER_SHAPES = {"a precommitted table of 2^26 cells": (75_612, 75_675, 75_741, 0),
+                      "one group of two tables of 2^25": (75_585, 75_664, 75_704, 16),
+                      "a second group of 2^11": (75_898, 75_946, 76_000, 16)}
+VERIFIER_OPENING_BOUND = 77_479
 OUTPUT_LIMIT_BYTES = 80_000
 
 
@@ -682,20 +687,21 @@ def direct_close_output():
     print("  the rows past the first refresh with cube members count the first design; the "
           "constructed register's count is below")
     assert (frame_bytes(1), frame_bytes(2)) == (37, 53)
-    assert AKITA_MEASURED == {"before the first refresh, 2^28 cells": (75_752, 75_763),
-                              "before the first refresh, 2^29 cells": (74_852, 74_908),
-                              "past the first refresh": (75_421, 75_470)}
+    assert AKITA_MEASURED == {"before the first refresh, 2^28 cells": (75_737, 75_805),
+                              "before the first refresh, 2^29 cells": (74_847, 74_917),
+                              "past the first refresh": (75_396, 75_528)}
+    assert AKITA_MEDIAN == 75_465
     before = [8 * cubed_before_refresh(7, main) + frame_bytes(1) for main in (28, 29)]
     past = [8 * cubed_past_refresh(a) + frame_bytes(2) for a in (1, 2)]
     assert (before, past) == ([2781, 2813], [5245, 7069])
     assert [OUTPUT_LIMIT_BYTES - b for b in before + past] == [77_219, 77_187, 74_755, 72_931]
     before_28 = [before[0] + m for m in AKITA_MEASURED["before the first refresh, 2^28 cells"]]
     before_29 = [before[1] + m for m in AKITA_MEASURED["before the first refresh, 2^29 cells"]]
-    assert (before_28, before_29) == ([78_533, 78_544], [77_665, 77_721])
+    assert (before_28, before_29) == ([78_518, 78_586], [77_660, 77_730])
     akita_low, akita_high = AKITA_MEASURED["past the first refresh"]
     assert all(total + akita_low > OUTPUT_LIMIT_BYTES for total in past)
-    room = (OUTPUT_LIMIT_BYTES - 75_400) // 8
-    assert room == 575 and cubed_past_refresh(1) > room and akita_low > 75_400
+    room = (OUTPUT_LIMIT_BYTES - akita_low) // 8
+    assert room == 575 and cubed_past_refresh(1) > room and 75_400 < AKITA_MEDIAN
     print(f"  on the wire, with the frame of {frame_bytes(1)} bytes for one committed group and "
           f"{frame_bytes(2)} for two [frameBytes_one, frameBytes_two, wireBytes_eq]")
     print(f"  before the first refresh: {before[0]:,} + Akita's part at 2^28 cells and "
@@ -708,7 +714,7 @@ def direct_close_output():
     print(f"  past the first refresh, the first design with cube members: {past[0]:,} and "
           f"{past[1]:,} + Akita's part, over {OUTPUT_LIMIT_BYTES:,} at the measured "
           f"{akita_low:,} to {akita_high:,} [compactCubed_against_limit, pastRefresh_measured]")
-    print(f"  room outside an Akita's part of 75,400 bytes or more, before the frame: at most "
+    print(f"  room outside an Akita's part of {akita_low:,} bytes or more, before the frame: at most "
           f"{room} elements; the count with cube members is {cubed_past_refresh(1)} and "
           f"{cubed_past_refresh(2)}")
     for a in (1, 2):
@@ -727,8 +733,16 @@ def direct_close_output():
         74_691, 72_835, 76_003, 75_587]
     assert all(c + akita_low > OUTPUT_LIMIT_BYTES for c in constructed_wire)
     hidden_totals = [(h + akita_low, h + akita_high) for h in hidden_wire]
-    assert hidden_totals == [(79_418, 79_467), (79_834, 79_883)]
-    assert [OUTPUT_LIMIT_BYTES - t for t in reversed(hidden_totals[1])] == [117, 166]
+    assert hidden_totals == [(79_393, 79_525), (79_809, 79_941)]
+    assert [OUTPUT_LIMIT_BYTES - t for t in reversed(hidden_totals[1])] == [59, 191]
+    assert [h + AKITA_MEDIAN for h in hidden_wire] == [79_462, 79_878]
+    other = {name: [(h + extra + low, h + extra + high) for h in hidden_wire]
+             for name, (low, _, high, extra) in AKITA_OTHER_SHAPES.items()}
+    assert other == {"a precommitted table of 2^26 cells": [(79_609, 79_738), (80_025, 80_154)],
+                     "one group of two tables of 2^25": [(79_598, 79_717), (80_014, 80_133)],
+                     "a second group of 2^11": [(79_911, 80_013), (80_327, 80_429)]}
+    assert all(both_totals[0] > OUTPUT_LIMIT_BYTES for _, both_totals in other.values())
+    assert hidden_wire[1] + VERIFIER_OPENING_BOUND + 2 * 479 == 82_850
     for a in (1, 2):
         assert shared_points(a) == 441 + 48 * a == hidden_points(a) - 4 * a
     shared = [8 * shared_points(a) for a in (1, 2)]
@@ -736,8 +750,11 @@ def direct_close_output():
     assert (shared, shared_wire) == ([3912, 4296], [3965, 4349])
     assert [OUTPUT_LIMIT_BYTES - w for w in shared_wire] == [76_035, 75_651]
     shared_totals = [(w + akita_low, w + akita_high) for w in shared_wire]
-    assert shared_totals == [(79_386, 79_435), (79_770, 79_819)]
-    assert [OUTPUT_LIMIT_BYTES - t for t in reversed(shared_totals[1])] == [181, 230]
+    assert shared_totals == [(79_361, 79_493), (79_745, 79_877)]
+    assert [OUTPUT_LIMIT_BYTES - t for t in reversed(shared_totals[1])] == [123, 255]
+    shared_medians = [shared_wire[1] + extra + median
+                      for _, median, _, extra in AKITA_OTHER_SHAPES.values()]
+    assert shared_medians == [80_024, 80_029, 80_311]
     index_rounds, named_once, merged, eta, linear = (7 * 2 - 2) * 8, (64, 32), (64, 32), (48, 16), 80
     both = index_rounds + named_once[0] + merged[0] + eta[0] + linear
     one = index_rounds + named_once[1] + merged[1] + eta[1] + linear
@@ -745,6 +762,11 @@ def direct_close_output():
     assert both + 14 + 32 + 72 < 600
     assert (hidden_wire[1] - 398, OUTPUT_LIMIT_BYTES - (hidden_wire[1] - 398)) == (4015, 75_985)
     assert 2**29 - 310_902_784 == 225_968_128 < 3 * 103_974_891
+    designed = hidden_wire[1] - both
+    assert (designed, designed + akita_high, designed + 75_741, designed + 16 + 75_704) == (
+        4061, 79_589, 79_802, 79_781)
+    assert designed + 16 + 75_898 <= OUTPUT_LIMIT_BYTES < designed + 16 + 76_000
+    assert shared_wire[1] - index_rounds + 75_741 == 79_994
     assert all(hidden_points(a) == acc_cubed_register(a) - 204 * a + 2 * (8 + 12 * a)
                for a in (0, 1, 2))
     mix_draw, shared_draw, main_draw = 4 * 2, 26 + 7 + 4 + 17, 21 + 4 + 2
@@ -775,18 +797,28 @@ def direct_close_output():
           f"hiddenPointsShape_breakdown, pastRefresh_against_limit, pastRefresh_room]")
     print(f"  at the measured Akita's part: {hidden_totals[0][0]:,} to {hidden_totals[0][1]:,} "
           f"with one accumulator and {hidden_totals[1][0]:,} to {hidden_totals[1][1]:,} with "
-          f"both, 117 to 166 inside [pastRefresh_at_measurement]")
+          f"both, 59 to 191 inside [pastRefresh_at_measurement, pastRefresh_at_median]")
+    for name, (one_totals, both_totals) in other.items():
+        print(f"  with {name}: {one_totals[0]:,} to {one_totals[1]:,} with one accumulator and "
+              f"{both_totals[0]:,} to {both_totals[1]:,} with both, the second over {OUTPUT_LIMIT_BYTES:,} "
+              f"[pastRefresh_other_shapes]")
+    print(f"  at the verifier's bound on the opening, {VERIFIER_OPENING_BOUND:,}: 82,850 with both "
+          f"accumulators [pastRefresh_format_bound]")
     print(f"  with each accumulator's D named once: {shared[0]:,} and {shared[1]:,} in the game's "
           f"messages, {shared_wire[0]:,} and {shared_wire[1]:,} + Akita's part on the wire, at "
           f"most {OUTPUT_LIMIT_BYTES:,} for Akita's part up to "
           f"{OUTPUT_LIMIT_BYTES - shared_wire[0]:,} and {OUTPUT_LIMIT_BYTES - shared_wire[1]:,}; "
           f"at the measured Akita's part {shared_totals[0][0]:,} to {shared_totals[0][1]:,} and "
-          f"{shared_totals[1][0]:,} to {shared_totals[1][1]:,}, 181 to 230 inside "
+          f"{shared_totals[1][0]:,} to {shared_totals[1][1]:,}, 123 to 255 inside; at the medians of "
+          f"the other shapes {shared_medians[0]:,}, {shared_medians[1]:,} and "
+          f"{shared_medians[2]:,}, over "
           f"[rHiddenShared_shape, sharedPointsShape_elements, sharedPoints_against_limit, "
-          f"sharedPoints_at_measurement]")
+          f"sharedPoints_at_measurement, sharedPoints_other_shapes]")
     print(f"  the further reductions evaluated add to at most {both} bytes with both accumulators "
           f"and {one} with one, {both + 46} with the encoding and {both + 118} without the "
-          f"statement, under 600 [furtherReductions_count, degreeTwo_rows_overflow]")
+          f"statement, under 600; with the {both} the count with both accumulators would be "
+          f"{designed:,} + Akita's part [furtherReductions_count, furtherReductions_at_shapes, "
+          f"degreeTwo_rows_overflow]")
     print(f"  its largest draw has size 270 against the bound 300 [rHidden_fits]; it adds "
           f"{point_cells + tree_cells:,} cells to the main table, the last at cell "
           f"{trees_end:,} of 2^29 = {2**29:,} [rHidden_cells]")

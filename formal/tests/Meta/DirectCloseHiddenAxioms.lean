@@ -6,6 +6,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenBatch
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.TowerTieRows
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.TieMembers
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSums
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenTrees
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -100,3 +101,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.rowValue_form
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.window_value
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.split_final
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTrees_depth
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTrees_point
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTrees_coord_inside
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTrees_node_inside
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.tieNode_leaf
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTrees_tied

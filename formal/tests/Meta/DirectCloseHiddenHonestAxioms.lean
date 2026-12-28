@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenWidth
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.TieHonest
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenClears
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenTable
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the honest table of the register that keeps the points committed -/
@@ -31,3 +32,11 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenForm_of_accepts
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accRows_hide
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_clears
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accStepRead_within
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accRows_within
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenLane_depends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenWeights_free
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.tower_written
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_extended
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTable_below
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_written

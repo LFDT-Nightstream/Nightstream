@@ -27,7 +27,8 @@ namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
 
 open ProtogaLattice.Relations ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Exec.IVC
 open ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC ProtogaLattice.Math
-open ProtogaLattice.Protocols.HashAccumulation ProtogaLattice.Protocols.HashAccumulation.CompiledStep
+open ProtogaLattice.Protocols.HashAccumulation
+    ProtogaLattice.Protocols.HashAccumulation.CompiledStep
 open ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.RoK ProtogaLattice.RoK.Code
 open ProtogaLattice.RoK.HashTree ProtogaLattice.Compression ProtogaLattice.Compression.Lib
 open ProtogaLattice.Compression.Game
@@ -507,7 +508,8 @@ theorem hidden_written [CloseMode Z.acc]
     (hosted : ∀ kind, (V.accs kind).isSome → kindIndex kind < a)
     (own : 𝐇 + hiddenWidth Z cap pq hT hT2 (𝐑).scheme.key
       (accPublic G Ms lays words Z S hold pq Ds hq V) ≤ tbase)
-    (short : (hiddenLane G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase V).rows.length ≤ rows)
+    (short : (hiddenLane G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase
+        V).rows.length ≤ rows)
     (W : ℕ → ZMod Q) (fixed : ∀ x, accTable a fbase first W x = W x)
     (cleared : ∀ j,
       (∀ i < 2 ^ (hiddenBatch G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base index
@@ -535,7 +537,8 @@ theorem hidden_written [CloseMode Z.acc]
       (cubeAt (Register.cubeCell (fun kind => (𝐗).cs kind) (fun _ => cap + 1) rows cubeBase))
       (hiddenCube G Ms lays words Z cap rows cubeBase) V
       (fun x => algebraMap (ZMod Q) 𝐄
-        (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo hi
+        (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index
+            lo hi
       tbase rows cubeBase V first W x)) := by
   have wide : 𝐖 ≤ tbase := (Nat.le_add_right _ _).trans ((Nat.le_add_right _ _).trans own)
   have treeEnd := map.trees
@@ -564,7 +567,8 @@ theorem hidden_written [CloseMode Z.acc]
   have cols : (hiddenBatch G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base index
         V).columns wVars
         (fun x => algebraMap (ZMod Q) 𝐄
-          (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo hi
+          (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base
+              index lo hi
       tbase rows cubeBase V first W x))
         (hiddenWeights G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base g V) =
       (hiddenBatch G Ms lays words Z S hold cap pq Ds hq hT hT2 a fbase pbase base index
@@ -576,7 +580,8 @@ theorem hidden_written [CloseMode Z.acc]
       by_contra low
       exact differs (congrArg _ (below x (Nat.not_le.mp low)))
   have fixedT : accTable a fbase first
-      (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo hi
+      (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo
+          hi
       tbase rows cubeBase V first W) =
       hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo hi
       tbase rows cubeBase V first W :=
@@ -590,7 +595,8 @@ theorem hidden_written [CloseMode Z.acc]
   have towers : ∀ kind i, TowerHeld G Ms lays words Z S hold a wVars fbase V
       (hiddenCube G Ms lays words Z cap rows cubeBase)
       (fun x => algebraMap (ZMod Q) 𝐄
-        (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo hi
+        (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index
+            lo hi
       tbase rows cubeBase V first W x)) kind i := fun kind i => by
     refine tower_written G Ms lays words Z S hold hidden.first V first present rows cubeBase _
       fixedT kind ?_ (fun p small marked => ?_) i
@@ -631,11 +637,13 @@ theorem hidden_written [CloseMode Z.acc]
             change tbase + 4 * (8 * 2 ^ (max lo hi + 1)) ≤ _
             omega))]
   refine hidden_extended G Ms lays words Z S hold hidden trees g _ _ V _
-    (by rw [cols]; exact cleared) (fun t i => ?_) (fun k i => towers (kindAt k.val) i) (fun u tree h node => ?_)
+    (by rw [cols]; exact cleared) (fun t i => ?_) (fun k i => towers (kindAt k.val) i) (fun u
+        tree h node => ?_)
   · rw [cols]
     have same := cubeSum_congr_free wVars
       (fun z => algebraMap (ZMod Q) 𝐄
-        (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index lo hi
+        (hiddenTable G Ms lays words Z S hold cap pq Ds hq hT hT2 a wVars fbase pbase base index
+            lo hi
       tbase rows cubeBase V first W z))
       (fun z => algebraMap (ZMod Q) 𝐄
         (Register.cubeTable (fun kind => (𝐗).cs kind) (fun _ => cap + 1)

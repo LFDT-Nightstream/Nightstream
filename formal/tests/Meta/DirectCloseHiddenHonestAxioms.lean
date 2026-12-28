@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenWidth
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.TieHonest
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenClears
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenTable
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenHonest
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the honest table of the register that keeps the points committed -/
@@ -40,3 +41,10 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_extended
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTable_below
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hidden_written
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evaluation_of_claim
+#audit_axioms
+  ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sided.game_complete_coins
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTable_fixed
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_honest_at_on
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_complete_on
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRegister_complete

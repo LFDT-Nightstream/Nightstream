@@ -16,16 +16,16 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 836 targets in 132 test modules.
-- 809 depend on: choice, Quot.sound, propext.
+- 838 targets in 133 test modules.
+- 811 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.Interaction.Restores` as a hypothesis.
-- 27 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 29 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 7 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 9 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -148,6 +148,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
 - `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRDirectCloseAccCubed.RDirectCloseAccCubed` (tests.V1R.TwoSlotRDirectCloseAccCubed)
 - `TwoSlotRDirectCloseAccEvery.HonestProverCertified` (tests.V1R.TwoSlotRDirectCloseAccEvery)
 - `TwoSlotRDirectCloseAccEvery.RDirectCloseAccEveryFor` (tests.V1R.TwoSlotRDirectCloseAccEvery)
 - `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAccHonest)
@@ -229,6 +230,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
 - `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRDirectCloseAccCubed.rDirectCloseAccCubed_of` states `TwoSlotRDirectCloseAccCubed.RDirectCloseAccCubed` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseAccEvery.rAccSetup_honest_ideal` states `TwoSlotRDirectCloseAccEvery.HonestProverCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le), hbound (LE.le)`.
 - `TwoSlotRDirectCloseAccEvery.rDirectCloseAccEvery_of` states `TwoSlotRDirectCloseAccEvery.RDirectCloseAccEveryFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
 - `TwoSlotRDirectCloseAccHonest.rAccSetup_honest` states `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le)`.
@@ -283,6 +285,9 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotRDirectCloseAccCubed.rAccReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccCubed.rAccReduced_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccCubed.rAccReduced_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseCanonicalCodes.v1Codes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseCubed.rRegisterReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseCubed.rRegisterReduced_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1334,6 +1339,13 @@ These theorems state their result directly. The target counts above exclude them
 | `V1RCommitTight` | `v1RCommitTight` | choice, Quot.sound, propext |  | `ec9d2857fe8b3e4d` | **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are `k` words of `3^16` rows of the fresh tree whose commitments are computed within `k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate tags of the parameter words. |
 | `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
 | `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccCubed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccCubed` | `v1RDirectCloseAccCubed` | choice, Quot.sound, propext | Akita, setup | `6d98e45dc3a1a407` | **The second game on the constructed setup past the first refresh, with 9 children**: `RDirectCloseAccCubed` at the deployed words and tags. |
+| `V1RDirectCloseAccCubedTen` | `v1RDirectCloseAccCubedTen` | choice, Quot.sound, propext | Akita, setup | `3ee17340269e5069` | **The same with 10 children.** |
 
 ## `tests.V1R.TwoSlotRDirectCloseAccEvery`
 

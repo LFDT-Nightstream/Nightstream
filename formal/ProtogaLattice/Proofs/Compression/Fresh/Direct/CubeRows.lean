@@ -22,7 +22,9 @@ degree 3 and vanish together exactly when `y = D^3` and the first row vanishes.
 * `Extension.extended_of_cleared`: **completeness**: a table that clears the batch and the new
   members clears the extended batch.
 * `Extension.degree`: the extended batch has degree `d + 1` for rows of degree `d`.
-* `cubeRow`, `eval_cubeRow`, `cubeRow_degree`: the row `y − D^3` of a cube member.
+* `cubeRow`, `eval_cubeRow`, `cubeRow_degree`, `Extension.ofCubes`: the row `y − D^3` of a cube
+  member, and **the extension by cube members**.
+* `cubedRowGate`, `eval_cubedRowGate`, `cubedRowGate_degree`: the row `a · b − c + y · y · s`.
 * `SharedLane.cubedPoly`, `SharedLane.eval_cubedPoly`, `SharedLane.cubedPoly_degree`: a shared
   lane's row with cubes, in an extended batch's variables.
 -/
@@ -350,6 +352,56 @@ theorem cubeRow_degree {σ : Type} (y x : σ) : (cubeRow (E := E) y x).totalDegr
     norm_num
   · refine (totalDegree_pow _ _).trans ?_
     rw [totalDegree_X]
+
+/-- **The extension of a batch by cube members.** Cube `t` has no known part, no lane row, and
+the row `y − x^3` of its value `y` and the value `x` of member `src t`. The rows that replace
+the batch's agree with them where each cube's value holds the cube of its source. -/
+noncomputable def Extension.ofCubes (B : DirectBatch E k eqs) {extra : ℕ}
+    (src : Fin extra → Fin B.members) (y x : Fin eqs)
+    (ccs : Fin B.members → MvPolynomial (Fin (B.members + extra) × Option (Fin eqs)) E)
+    (agree : ∀ (j : Fin B.members) (v : Fin (B.members + extra) × Option (Fin eqs) → E),
+      (∀ t, v (Fin.natAdd B.members t, some y) = v (Fin.castAdd extra (src t), some x) ^ 3) →
+      eval v (ccs j) = eval (fun p => v (Fin.castAdd extra p.1, p.2)) (B.ccs j)) :
+    Extension B extra where
+  known _ _ _ := 0
+  lane _ := 0
+  rows t := cubeRow (Fin.natAdd B.members t, some y) (Fin.castAdd extra (src t), some x)
+  ccs := ccs
+  agree j v held := agree j v fun t =>
+    sub_eq_zero.mp ((eval_cubeRow _ _ v).symm.trans (held t).2)
+
+section RowGate
+
+variable {σ : Type}
+
+/-- **The row `a · b − c + y · y · s`** of a lane of rows with a cube: the columns `col` and the
+cube's column `y`. -/
+noncomputable def cubedRowGate (col : Fin 4 → σ) (y : σ) : MvPolynomial σ E :=
+  X (col 0) * X (col 1) - X (col 2) + X y * X y * X (col 3)
+
+/-- **Where the cube's column holds the cube of `s`, the row with the cube is the row
+`a · b − c + s^7`.** -/
+theorem eval_cubedRowGate (col : Fin 4 → σ) (y : σ) (v : σ → E) (cube : v y = v (col 3) ^ 3) :
+    eval v (cubedRowGate col y) = v (col 0) * v (col 1) - v (col 2) + v (col 3) ^ 7 := by
+  unfold cubedRowGate
+  simp only [map_add, map_sub, map_mul, eval_X, cube]
+  ring
+
+theorem cubedRowGate_degree (col : Fin 4 → σ) (y : σ) :
+    (cubedRowGate (E := E) col y).totalDegree ≤ 3 := by
+  unfold cubedRowGate
+  refine (totalDegree_add _ _).trans (max_le ?_ ?_)
+  · refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
+    · refine (totalDegree_mul _ _).trans ?_
+      rw [totalDegree_X, totalDegree_X]
+      norm_num
+    · rw [totalDegree_X]
+      norm_num
+  · refine (totalDegree_mul _ _).trans ?_
+    refine Nat.add_le_add ((totalDegree_mul _ _).trans ?_) (le_of_eq (totalDegree_X _))
+    rw [totalDegree_X]
+
+end RowGate
 
 namespace SharedLane
 

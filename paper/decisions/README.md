@@ -50,7 +50,8 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-045](DR-045-whiteout-linear.md) | Check both Akita linear evaluations for create | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-046 |
 | [DR-046](DR-046-whiteout-binding.md) | Bind the Whiteout create transcript to the registered execution | Proposed 2026-12-27. Conditional Lean result. | Amended by DR-047 |
 | [DR-047](DR-047-whiteout-setup.md) | Derive the Whiteout setup and stage weights for registered create | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-048 |
-| [DR-048](DR-048-whiteout-reliability.md) | Bound Whiteout responses and separate the two PCS claims | Proposed 2026-12-27. Experimental Lean result. | |
+| [DR-048](DR-048-whiteout-reliability.md) | Bound Whiteout responses and separate the two PCS claims | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-049 |
+| [DR-049](DR-049-whiteout-recursive.md) | Extract the weighted Whiteout opening from the recursive Akita verifier | Proposed 2026-12-28. Experimental Lean result. | |
 
 Three numbers have no file here:
 

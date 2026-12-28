@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.Compression.Commit.PublicGame
-import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.CodecExists
+import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Codable
 
 /-!
 # When the committed game of a protocol has a codec

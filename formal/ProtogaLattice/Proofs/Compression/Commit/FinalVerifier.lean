@@ -1,7 +1,6 @@
 import ProtogaLattice.Proofs.Compression.Commit.TwoCheckpoint
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.Complete
 import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.SimSound
-import ProtogaLattice.Proofs.Transcript.Duplex.GameCompile.CodecExists
 
 /-!
 # The final verifier of a committed protocol, and its Fiat-Shamir step

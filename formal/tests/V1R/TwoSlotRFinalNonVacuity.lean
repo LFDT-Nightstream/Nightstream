@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalAcceptAll
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalClear
 import tests.V1R.TwoSlotRFinalComposition
 import tests.V1R.TwoSlotRDirectCloseCompressedHonest
 import tests.Meta.AxiomAudit
@@ -23,6 +23,8 @@ theorem states the opposite of one of the facts that held of the earlier form.
 * `v1_final_parameters_inhabited`: **the parameters of `v1_final_composition` are inhabited
   together with its four statements**, at errors 1, and a machine that the profile admits
   reaches the event with probability 1 there.
+* `v1_clear_no_codec`: the committed game whose commitments are the tables has no codec at
+  the v1 sizes.
 * `v1_acceptAll_complete`, `v1_acceptAll_bound`: **the opening argument that accepts
   everything is complete, and the four statements give no bound below 1 for it.**
 -/
@@ -374,6 +376,28 @@ theorem v1_final_parameters_inhabited (hosted : 1 ≤ s.hosted)
 
 end Inhabited
 
+/-- **At the v1 sizes the committed game whose commitments are the tables has no codec.** A
+first table holds a step count in `ℕ`, so the first commitment has infinitely many values.
+So the instance of `Proofs.IVC.Scheme.TwoSlotRFinalClear` has no final verifier at the v1
+sizes, and a commitment of the two tables with finitely many values is needed there. -/
+theorem v1_clear_no_codec (seed : List UInt8)
+    (cod : Codec (ZMod Q) (((v1Setup base circuits B lays words s seed).fine v1Sized
+      (fun _ f => f) (fun _ m => m)
+      ((v1Setup base circuits B lays words s seed).clearArgue (Key := Unit))).real ())) :
+    False := by
+  let first : ℕ → (v1Setup base circuits B lays words s seed).First := fun n =>
+    ((n, fun _ => 0, fun _ => 0, fun _ => none, fun _ _ => 0) :
+      ℕ × (Fin 4 → ZMod Q) × (Fin 4 → ZMod Q) ×
+        (CircuitKind → Option (AccEntry 2 4 (6 + 20) 25 21)) ×
+        (CircuitKind → (Fin 25 → Bool) → RField))
+  have : Infinite (Option {x : (v1Scheme base circuits B lays words seed).Seen // x.Sized} ×
+      Option (v1Setup base circuits B lays words s seed).First) :=
+    Infinite.of_injective (fun n => (none, some (first n))) fun a b same =>
+      congrArg Prod.fst (Option.some.inj (congrArg Prod.snd same))
+  exact Game.not_codec_of_infinite (M := Option
+    {x : (v1Scheme base circuits B lays words seed).Seen // x.Sized} ×
+      Option (v1Setup base circuits B lays words s seed).First) cod
+
 end ProtogaLattice.Tests.TwoSlotRFinalNonVacuity
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_final_verify_accepts
@@ -385,3 +409,4 @@ end ProtogaLattice.Tests.TwoSlotRFinalNonVacuity
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_final_codable
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_final_codec_exists
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_final_parameters_inhabited
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalNonVacuity.v1_clear_no_codec

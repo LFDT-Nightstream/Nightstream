@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Compression.Commit.Extraction
+import ProtogaLattice.Proofs.Compression.Game.HonestRestoreWithin
 
 /-!
 # A protocol with a bounded number of later commitments, and what explains an accepted path
@@ -25,7 +26,7 @@ same public path, off every bad set.
   ideal check accepts.
 * `CommitProtocol.explainsWith_view`: the view of an explained path is the view that the
   committed verifier returns.
-* `Game.DrawsLe`, `Game.StageCostLe.of_density`: a game whose draws have density at most `ε`
+* `Game.StageCostLe.of_density`: a game whose draws have density at most `ε`
   and whose paths hold at most `stages` draws has the stage densities `stages` times `ε`.
 -/
 
@@ -208,44 +209,14 @@ namespace Game
 
 variable {γ : Type}
 
-/-- Every path holds at most `n` draws. -/
-def DrawsLe : Game γ → ℕ → Prop
-  | Game.pure _, _ => True
-  | Game.draw _ _ next, n => ∃ k, n = k + 1 ∧ ∀ c, DrawsLe (next c) k
-  | Game.recv _ next, n => ∀ m, DrawsLe (next m) n
-
-theorem DrawsLe.mono : ∀ {g : Game γ} {n n' : ℕ}, g.DrawsLe n → n ≤ n' → g.DrawsLe n'
-  | Game.pure _, _, _, _, _ => trivial
-  | Game.draw _ _ _, _, n', ⟨_, eq, h⟩, le => ⟨n' - 1, by omega, fun c => (h c).mono (by omega)⟩
-  | Game.recv _ _, _, _, h, le => fun m => (h m).mono le
-
-theorem DrawsLe.bind {β : Type} : ∀ {g : Game γ} {f : γ → Game β} {n k : ℕ},
-    g.DrawsLe n → (∀ a, (f a).DrawsLe k) → (g.bind f).DrawsLe (n + k)
-  | Game.pure a, _, _, _, _, hf => (hf a).mono (Nat.le_add_left _ _)
-  | Game.draw _ _ _, _, _, k, ⟨j, eq, h⟩, hf =>
-      ⟨j + k, by omega, fun c => (h c).bind hf⟩
-  | Game.recv _ _, _, _, _, h, hf => fun m => (h m).bind hf
-
-theorem DrawsLe.map {β : Type} (f : γ → β) : ∀ {g : Game γ} {n : ℕ},
-    g.DrawsLe n → (g.map f).DrawsLe n
-  | Game.pure _, _, _ => trivial
-  | Game.draw _ _ _, _, ⟨j, eq, h⟩ => ⟨j, eq, fun c => (h c).map f⟩
-  | Game.recv _ _, _, h => fun m => (h m).map f
-
-theorem DensityLe.map {β : Type} (f : γ → β) : ∀ {g : Game γ} {ε : ℝ},
-    g.DensityLe ε → (g.map f).DensityLe ε
-  | Game.pure _, _, _ => trivial
-  | Game.draw _ _ _, _, h => ⟨h.1, fun c => (h.2 c).map f⟩
-  | Game.recv _ _, _, h => fun m => (h m).map f
-
 /-- **Draws of density at most `ε`, at most `stages` on a path, have the stage densities
 `stages` times `ε`.** -/
 theorem StageCostLe.of_density : ∀ {g : Game γ} {ε : ℝ} {stages : ℕ},
     g.DensityLe ε → g.DrawsLe stages → g.StageCostLe (List.replicate stages ε)
   | Game.pure _, _, _, _, _ => trivial
-  | Game.draw _ _ _, _, _, density, ⟨_, eq, draws⟩ => by
-      subst eq
-      exact ⟨density.1, fun c => StageCostLe.of_density (density.2 c) (draws c)⟩
+  | Game.draw _ _ _, _, stages, density, draws => by
+      obtain ⟨k, rfl⟩ : ∃ k, stages = k + 1 := ⟨stages - 1, by have := draws.1; omega⟩
+      exact ⟨density.1, fun c => StageCostLe.of_density (density.2 c) (draws.2 c)⟩
   | Game.recv _ _, _, _, density, draws => fun m => StageCostLe.of_density (density m) (draws m)
 
 end Game

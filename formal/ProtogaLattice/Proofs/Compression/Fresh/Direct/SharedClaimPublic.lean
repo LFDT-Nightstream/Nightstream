@@ -17,8 +17,7 @@ the table followed by one test.
   its last test, and the test.
 * `publicSharedGame`, `sharedTest`, `sharedGame_eq_public`: **the shared sum-check is its
   public game followed by the last test.**
-* `codedSumcheck_drawsLe`, `compactMainGame_drawsLe`, `sharedGame_drawsLe`: the number of
-  draws on a path.
+* `Game.DrawsLe.of_bind_pure`: a game has no more draws than itself followed by a result.
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -28,7 +27,7 @@ variable {α β : Type}
 theorem DrawsLe.of_bind_pure (f : α → β) : ∀ {g : Game α} {n : ℕ},
     (g.bind fun a => .pure (f a)).DrawsLe n → g.DrawsLe n
   | Game.pure _, _, _ => trivial
-  | Game.draw _ _ _, _, ⟨j, eq, h⟩ => ⟨j, eq, fun c => DrawsLe.of_bind_pure f (h c)⟩
+  | Game.draw _ _ _, _, h => ⟨h.1, fun c => DrawsLe.of_bind_pure f (h.2 c)⟩
   | Game.recv _ _, _, h => fun m => DrawsLe.of_bind_pure f (h m)
 
 end ProtogaLattice.Compression.Game
@@ -64,14 +63,6 @@ theorem publicSumcheck_run {d : ℕ} (codec : RoundCodec K d) (round : Ts → Li
       exact congrArg (Game.recv codec.Msg) (funext fun m =>
         congrArg (Game.draw K _) (funext fun c => ih _ _))
 
-theorem codedSumcheck_drawsLe {d : ℕ} (codec : RoundCodec K d) (round : List K → K[X]) :
-    ∀ (rounds : ℕ) (point : List K) (claim : K),
-      (codedSumcheck codec round rounds point claim).DrawsLe rounds := by
-  intro rounds
-  induction rounds with
-  | zero => exact fun _ _ => trivial
-  | succ rounds ih => exact fun point claim m => ⟨rounds, rfl, fun c => ih _ _⟩
-
 end Sumcheck
 
 variable {E : Type} [Field E] [Fintype E] [DecidableEq E] {Ts : Type}
@@ -103,12 +94,6 @@ theorem compactMainGame_eq_public (wVars k eCount : ℕ) (W : Ts → ℕ → E)
         .pure (mainTest (W ts) G p) := by
   simp only [compactMainGame, publicMainGame, TGame.run, TGame.run_bind, publicSumcheck_run,
     Game.bind, Game.bind_assoc, mainTest]
-
-theorem compactMainGame_drawsLe (wVars k eCount : ℕ) (W : ℕ → E)
-    (G : Fin k → Fin eCount → ℕ → E) (v : Fin k → Fin eCount → E) :
-    (compactMainGame wVars k eCount W G v).DrawsLe (wVars + 2) :=
-  ⟨wVars + 1, rfl, fun _ => ⟨wVars, rfl, fun _ =>
-    (DrawsLe.bind (codedSumcheck_drawsLe _ _ wVars _ _) (k := 0) fun _ => trivial)⟩⟩
 
 end Main
 
@@ -171,18 +156,6 @@ theorem sharedGame_eq_public {D : ℕ} (codec : (Fin B.n → E) → RoundCodec E
   · simp only [ite_eq_left check, TGame.run_bind, Game.bind_assoc, compactMainGame_eq_public,
       TGame.run, Game.bind, sharedTest]
   · simp only [ite_eq_right check, TGame.run, Game.bind, sharedTest]
-
-theorem sharedGame_drawsLe {D : ℕ} (W : ℕ → E) (codec : (Fin B.n → E) → RoundCodec E D)
-    (S : SideClaim E) (G : List E → Fin k → Fin eqs → ℕ → E)
-    (finish : List E → (Fin k → Fin eqs → E) → E) (Named : Type) [Nonempty Named]
-    (named : Named → Fin k → Fin eqs → E) :
-    (sharedGame B A W w codec S G finish Named named).DrawsLe (B.n + (w + 2) + 4) :=
-  ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl, fun _ => ⟨_, rfl, fun _ =>
-    DrawsLe.bind (codedSumcheck_drawsLe _ _ B.n _ _) fun res m => by
-      beta_reduce
-      split
-      · exact compactMainGame_drawsLe w k eqs W _ _
-      · trivial⟩⟩⟩⟩
 
 end Shared
 

@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinFine
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinEvery
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinHonestWithin
 
 /-!
 # Variant R: what the opening assumption and the final verifier ask of the fine protocol
@@ -83,8 +84,8 @@ omit [DecidableEq K] in
 theorem publicArgument_drawsLe (V : R.CompactView Ds Shown E) (claimed : CircuitKind → K)
     (point : Fin ℓz → E) (batch : E) (ts : S.First × S.Main) :
     ((S.publicArgument V claimed point batch).run ts).DrawsLe
-      ((S.batch V).n + (S.wVars + 2) + 4 + 1) := by
-  refine ⟨_, rfl, fun ζ => ?_⟩
+      ((S.batch V).n + S.wVars + 7) := by
+  refine ⟨by omega, fun ζ => ?_⟩
   have shared := sharedGame_eq_public (S.batch V) (S.weights V)
     (fun ts : S.First × S.Main => S.table ts.1 ts.2) S.wVars (S.codec V) (ℓ₀ + ℓ₁)
     (S.toCompact.mix ζ claimed)
@@ -92,7 +93,7 @@ theorem publicArgument_drawsLe (V : R.CompactView Ds Shown E) (claimed : Circuit
     (fun ts => (S.toCompact.side (S.transcript ts.1 point ts.2 batch) ζ).round)
     (S.forms V) (S.finish V ζ) S.Named (S.named V) ts
   exact DrawsLe.of_bind_pure _ ((congrArg (fun g => Game.DrawsLe g _) shared).mp
-    (sharedGame_drawsLe (S.batch V) (S.weights V) S.wVars (S.table ts.1 ts.2) (S.codec V) _
+    (sharedGame_drawsLe (S.batch V) (S.weights V) (S.table ts.1 ts.2) S.wVars (S.codec V) _
       (S.forms V) (S.finish V ζ) S.Named (S.named V)))
 
 variable {Key Com₁ Com₂ : Type} [Nonempty Com₁] [Nonempty Com₂]
@@ -134,17 +135,18 @@ theorem fine_idealAt_drawsLe {rounds : ℕ} (bound : ∀ V, (S.batch V).n ≤ ro
     ((S.fine commit₁ commit₂ argue).idealAt x₁ first).DrawsLe (rounds + S.wVars + 10) := by
   rcases x₁ with _ | x₁
   · trivial
-  refine ⟨rounds + S.wVars + 9, rfl, fun x => ⟨rounds + S.wVars + 8, rfl, fun point => ?_⟩⟩
+  refine ⟨by omega, fun x => ⟨by omega, fun point => ?_⟩⟩
   rcases first with _ | f
   · exact fun m => trivial
   rintro (_ | m)
   · trivial
-  refine ⟨rounds + S.wVars + 7, rfl, fun batch => ?_⟩
-  refine (congrArg (fun g => Game.DrawsLe g (rounds + S.wVars + 7))
-    (S.fine_ideal_argument argue x₁ x point (S.shown f m) batch (some f) f m rfl)).mpr ?_
+  refine ⟨by omega, fun batch => ?_⟩
   have rounds_le := bound (x₁.view (R.placesAt Ds x.lists) (S.shown f m) point batch)
-  refine DrawsLe.mono (DrawsLe.bind (k := 0) (S.publicArgument_drawsLe _ _ point batch (f, m))
-    ?_) (by omega)
+  refine DrawsLe.mono (d := (S.batch (x₁.view (R.placesAt Ds x.lists) (S.shown f m) point
+    batch)).n + S.wVars + 7 + 0) ?_ (by omega)
+  refine (congrArg (fun g => Game.DrawsLe g _)
+    (S.fine_ideal_argument argue x₁ x point (S.shown f m) batch (some f) f m rfl)).mpr ?_
+  refine DrawsLe.bind (S.publicArgument_drawsLe _ _ point batch (f, m)) ?_
   exact fun _ => trivial
 
 /-- **The stage errors of the protocol's ideal game**: `rounds + wVars + 10` stages of error

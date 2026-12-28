@@ -2103,8 +2103,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Compression/Commit/`
 
 * [Ajtai.lean](ProtogaLattice/Proofs/Compression/Commit/Ajtai.lean): The commitment of the committed game as a function, and binding with the norm bound
+* [Checkpoints.lean](ProtogaLattice/Proofs/Compression/Commit/Checkpoints.lean): A protocol with a bounded number of later commitments, and what explains an accepted path
+* [CodableProtocol.lean](ProtogaLattice/Proofs/Compression/Commit/CodableProtocol.lean): When the committed game of a protocol has a codec
+* [Composition.lean](ProtogaLattice/Proofs/Compression/Commit/Composition.lean): From the table game to the final verifier: the lift and the composition
 * [Extraction.lean](ProtogaLattice/Proofs/Compression/Commit/Extraction.lean): The assumption on the opening argument: one named rewinding strategy, with the kernel term
+* [FinalVerifier.lean](ProtogaLattice/Proofs/Compression/Commit/FinalVerifier.lean): The final verifier of a committed protocol, and its Fiat-Shamir step
+* [PublicGame.lean](ProtogaLattice/Proofs/Compression/Commit/PublicGame.lean): Games with public messages over hidden tables, as committed protocols
 * [Rewind.lean](ProtogaLattice/Proofs/Compression/Commit/Rewind.lean): Rewinding access to a state-restoration prover
+* [TwoCheckpoint.lean](ProtogaLattice/Proofs/Compression/Commit/TwoCheckpoint.lean): The opening argument with a second commitment after the first coins: an extension, assumed
 
 `ProtogaLattice/Proofs/Compression/Files/`
 
@@ -2128,6 +2134,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
 * [SharedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaim.lean): One sum-check for a direct batch and a side claim
 * [SharedClaimComplete.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimComplete.lean): Completeness of the one sum-check for a direct batch and a side claim
+* [SharedClaimPublic.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimPublic.lean): The shared sum-check as a game with public messages
 * [SharedLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedLane.lean): A shared lane: every slot of one CCS as one lane of the direct fresh game
 * [SharedLaneForm.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedLaneForm.lean): The shared lane's forms: what the verifier evaluates
 * [SharedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedTable.lean): The shared sum-check reads its table below `2^w` alone
@@ -3279,6 +3286,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
 * [TwoSlotRDirectCloseCoinComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComposed.lean): The game with drawn positions and the ideal extractor in one experiment
 * [TwoSlotRDirectCloseCoinEvery.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinEvery.lean): The composed bound of the game with drawn positions, for every prover
+* [TwoSlotRDirectCloseCoinFine.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinFine.lean): Variant R: the committed protocol of the direct close with the argument's rounds as moves
+* [TwoSlotRDirectCloseCoinFineCodec.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinFineCodec.lean): Variant R: the committed game of the direct close has a codec
+* [TwoSlotRDirectCloseCoinFineSound.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinFineSound.lean): Variant R: what the opening assumption and the final verifier ask of the fine protocol
 * [TwoSlotRDirectCloseCoinHandles.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHandles.lean): Variant R: the direct close's game with its two messages read through handles
 * [TwoSlotRDirectCloseCoinHonestWithin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHonestWithin.lean): The honest run of the game with the list, with a stated number of restorations
 * [TwoSlotRDirectCloseCoinIdeal.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinIdeal.lean): Variant R: the ideal closing lane of the direct close
@@ -3305,6 +3315,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectClosePoseidonTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTerms.lean): The two terms on the fixed permutation at one instance: a form that one tree refutes
 * [TwoSlotRDirectCloseSimulator.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSimulator.lean): Variant R: the compiled direct close against one explicit interactive prover
 * [TwoSlotRDirectCloseTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean): The direct close of variant R: its open security obligation
+* [TwoSlotRFinalAcceptAll.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalAcceptAll.lean): Variant R: the final verifier of the direct close with an opening argument that accepts
+* [TwoSlotRFinalClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClear.lean): Variant R: the direct close with the tables as their own commitments
+* [TwoSlotRFinalComposition.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalComposition.lean): Variant R: the final verifier of the direct close and the conditional end-to-end bound
 * [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
 * [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
 * [TwoSlotRHonestExtract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonestExtract.lean): The ideal scheme's extractor returns the honest run and no collision
@@ -3688,6 +3701,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/`
 
 * [Calls.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Calls.lean): The compiled verifier's permutation calls
+* [Codable.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Codable.lean): Codable games
 * [CodecExists.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/CodecExists.lean): A game with finite messages and draws of a power size has a codec
 * [Complete.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Complete.lean): Perfect completeness of a game compiled over the duplex sponge
 * [Composed.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Composed.lean): The compiled game composed with a bound on its accepted runs
@@ -4155,6 +4169,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExistsImplicationLint.lean](tests/Meta/ExistsImplicationLint.lean): Implications under an existential
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
+* [FinalCompositionAxioms.lean](tests/Meta/FinalCompositionAxioms.lean): Axiom audit for the final verifier and the conditional end-to-end bound
 * [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
 * [GameCompileAxioms.lean](tests/Meta/GameCompileAxioms.lean): Axiom audit for the compilation of a public-coin game over the duplex sponge
 * [GameCompileSimulatorAxioms.lean](tests/Meta/GameCompileSimulatorAxioms.lean): Axiom audit for the simulator of a compiled verifier as one prover with coins
@@ -4357,6 +4372,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseTransferTen.lean](tests/V1R/TwoSlotRDirectCloseTransferTen.lean): The direct close at v1 with ten children: the hypotheses of its open proposition hold
 * [TwoSlotRDirectCloseVerifier.lean](tests/V1R/TwoSlotRDirectCloseVerifier.lean): The clear direct close of variant R at its sizes: the verifier's calls and the proof's size
 * [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
+* [TwoSlotRFinalComposition.lean](tests/V1R/TwoSlotRFinalComposition.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier
+* [TwoSlotRFinalNonVacuity.lean](tests/V1R/TwoSlotRFinalNonVacuity.lean): Variant R at its sizes: the final verifier and its bound are not empty
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme
 * [TwoSlotRHonestExact.lean](tests/V1R/TwoSlotRHonestExact.lean): Variant R at its sizes: the extractor returns the honest run
 * [TwoSlotRIdeal.lean](tests/V1R/TwoSlotRIdeal.lean): The ideal scheme of variant R at its sizes: the error in closed form

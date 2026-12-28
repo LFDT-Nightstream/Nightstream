@@ -188,6 +188,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedHonestTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
 - `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedKnowledgeSoundStatementTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
 - `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` (tests.V1R.TwoSlotRDirectCloseVerifier)
+- `TwoSlotRFinalComposition.v1Sized` (tests.V1R.TwoSlotRFinalComposition)
 - `TwoSlotRSlotCompression.RSlotCompression` (tests.V1R.TwoSlotRSlotCompression)
 - `TwoSlotRSlotCompressionRun.RSlotCompressionRun` (tests.V1R.TwoSlotRSlotCompressionRun)
 - `TwoSlotRSteps.RStepFits` (tests.V1R.TwoSlotRSteps)
@@ -281,6 +282,9 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotRDirectCloseCanonicalCodes.v1Codes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
+- `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalNonVacuity.v1_acceptAll_bound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 
 ## `tests.Compression.CheckpointRegression`
 

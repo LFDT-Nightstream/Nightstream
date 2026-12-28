@@ -15,6 +15,8 @@ The claims that the game binds are those of the one table `mergeTable early F M`
 
 * `mergeTable`, `onCells`, `offCells`: the table that the claims are about, and the two parts
   of a weight table.
+* `blockTable`, `mle_blocks`: a table that is zero outside aligned blocks is read at a point
+  through one value of each block's table.
 * `pairComb`, `pairTables`, `pair_truth_nil`, `pair_truth_final`, `pairComb_degree`: the sum
   of two products of two tables, of degree 2.
 * `pairMainGame`: **the game.** Its last check reads `mle point F` and `mle point M` and no
@@ -71,6 +73,43 @@ theorem mergeTable_late {early : ℕ → Bool} (F F' M : ℕ → E)
   cases h : early x
   · simp
   · simpa using same x h
+
+omit [Field E] in
+/-- **The table of `2^n` cells that `F` holds from cell `2^n · b`.** -/
+def blockTable (n b : ℕ) (F : ℕ → E) (y : ℕ) : E :=
+  F (y + 2 ^ n * b)
+
+/-- **A table that is zero outside `k` aligned blocks of `2^n` cells is read at a point
+through one value of each block's table**, all at the point's first `n` coordinates. The
+factor of block `b` is the value at the later coordinates of the table that is one at `b` and
+zero elsewhere, which reads no table. -/
+theorem mle_blocks {k : ℕ} (p q : List E) (F : ℕ → E) (block : Fin k → ℕ)
+    (apart : Function.Injective block)
+    (off : ∀ x, (∀ i, x / 2 ^ p.length ≠ block i) → F x = 0) :
+    mle (p ++ q) F =
+      ∑ i, mle q (fun j => if j = block i then 1 else 0) *
+        mle p (blockTable p.length (block i) F) := by
+  rw [mle_append_split]
+  have column : (fun j => mle p (fun y => F (y + 2 ^ p.length * j))) =
+      fun j => ∑ i, (if j = block i then 1 else 0) * mle p (blockTable p.length (block i) F) := by
+    funext j
+    by_cases held : ∃ i, j = block i
+    · obtain ⟨i, rfl⟩ := held
+      rw [Finset.sum_eq_single i (fun i' _ other => by
+        rw [ite_eq_right fun same => other (apart same).symm, zero_mul])
+        (fun out => absurd (Finset.mem_univ i) out), ite_eq_left rfl, one_mul]
+      rfl
+    · have none : ∀ i, j ≠ block i := fun i same => held ⟨i, same⟩
+      rw [Finset.sum_eq_zero fun i _ => by rw [ite_eq_right (none i), zero_mul], ← mle_const p 0]
+      refine mle_congr p fun y small => off _ fun i => ?_
+      rw [Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt small, zero_add]
+      exact none i
+  rw [column, mle_finset_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [show (fun j => (if j = block i then (1 : E) else 0) *
+      mle p (blockTable p.length (block i) F)) =
+    fun j => mle p (blockTable p.length (block i) F) * (if j = block i then 1 else 0) from
+      funext fun j => mul_comm _ _, mle_mul_left, mul_comm]
 
 /-- **The sum of two products of two tables.** -/
 noncomputable def pairComb : MvPolynomial (Fin 4) E :=

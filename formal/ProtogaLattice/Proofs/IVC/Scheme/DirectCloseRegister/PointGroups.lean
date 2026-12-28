@@ -15,6 +15,8 @@ the cells of the first table and of the points included: the prover chooses all 
 the coins.
 
 * `earlyCell`: **the cells read from the first message**: the first table's and the points'.
+* `earlyCell_swapped`: with the points' cells exchanged with those after the first table,
+  they are one run of cells.
 * `pointGroups`: **the two tables.**
 * `pointGroups_group_off`: the table committed with the first message is zero at every cell
   that is not read from it.
@@ -46,6 +48,18 @@ the points from `qbase`. -/
 def earlyCell (a fbase qbase m ν ℓz x : ℕ) : Bool :=
   decide (fbase ≤ x ∧ x < fbase + firstWidth ℓz a) ||
     decide (qbase ≤ x ∧ x < qbase + 2 * pointWidth m ν)
+
+/-- **With the points' cells exchanged with the cells after the first table, the cells read
+from the first message are one run**: the first table and then the points, from `fbase`. -/
+theorem earlyCell_swapped {a fbase qbase m ν ℓz : ℕ}
+    (before : qbase + 2 * pointWidth m ν ≤ fbase) (x : ℕ) :
+    earlyCell a fbase qbase m ν ℓz
+        (swapCells qbase (fbase + firstWidth ℓz a) (2 * pointWidth m ν) x) =
+      decide (fbase ≤ x ∧ x < fbase + firstWidth ℓz a + 2 * pointWidth m ν) := by
+  rw [Bool.eq_iff_iff]
+  unfold earlyCell swapCells
+  simp only [Bool.or_eq_true, decide_eq_true_eq]
+  split_ifs <;> omega
 
 variable {r M κ ℓ₀ ℓ₁ ℓz ℓ₂ t : ℕ} [Fact (NonSquare Q r)] [Fact (TowerNonSquare Q r)]
   {X : LaneTwoSlotIVC Q r 64 M κ ℓ₀ ℓ₁ ℓz 4 ℓ₂ t} {h8 : 4 + 4 < 2 ^ ℓz}

@@ -23,12 +23,14 @@ theorem states the opposite of one of the facts that held of the earlier form.
   everything.
 * `v1_rejectAll_bound`: **a bound below 1 with all four statements proved is reached by the
   opening argument that rejects everything**, so such a bound alone is no milestone.
-* `v1_final_break_occurs`: **the event of the bound happens** for that opening argument.
+* `v1_final_break_occurs`: **the event of the bound happens** for the opening argument that
+  accepts everything.
 * `v1_final_parameters_inhabited`: **the parameters of `v1_final_composition` are inhabited
   together with its four statements**, at errors 1, and a machine that the profile admits
   reaches the event with probability 1 there.
-* `v1_clear_no_codec`: the committed game whose commitments are the tables has no codec at
-  the v1 sizes.
+* `v1_clear_no_codec`: the committed game whose commitments are the untruncated tables has
+  no codec at the v1 sizes. The truncated tables have one
+  (`tests.V1R.TwoSlotRFinalWitness`).
 * `v1_acceptAll_complete`, `v1_acceptAll_bound`: **the opening argument that accepts
   everything is complete, and the four statements give no bound below 1 for it.**
 -/
@@ -462,7 +464,8 @@ end Inhabited
 /-- **At the v1 sizes the committed game whose commitments are the tables has no codec.** A
 first table holds a step count in `ℕ`, so the first commitment has infinitely many values.
 So the instance of `Proofs.IVC.Scheme.TwoSlotRFinalClear` has no final verifier at the v1
-sizes, and a commitment of the two tables with finitely many values is needed there. -/
+sizes. That is a fact of this choice of commitment: the truncated tables of
+`tests.V1R.TwoSlotRFinalWitness` have finitely many values and a codec. -/
 theorem v1_clear_no_codec (seed : List UInt8)
     (cod : Codec (ZMod Q) (((v1Setup base circuits B lays words s seed).fine v1Sized
       (fun _ f => f) (fun _ m => m)

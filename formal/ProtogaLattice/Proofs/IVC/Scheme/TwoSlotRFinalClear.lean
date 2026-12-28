@@ -14,9 +14,11 @@ two tables pass, so that completeness and the verifier's check are proved of one
 
 What is proved of it and what is not. The argument is complete, and where it accepts, the
 two commitments are tables that pass the last test at the view. The opening assumption at
-the errors 0 and the lift at the error 0 are not proved for it: see the open items of the
-decision record. At the v1 sizes a table is a function on `ℕ`, so this instance has no codec
-there (`tests.V1R.TwoSlotRFinalNonVacuity`).
+the errors 0 and the lift at the error 0 are proved for its truncated form
+(`Proofs.IVC.Scheme.TwoSlotRFinalTruncated`, `Proofs.IVC.Scheme.TwoSlotRFinalWitness`), not
+in this file. At the v1 sizes an untruncated table is a function on `ℕ`, so this instance
+has no codec there (`tests.V1R.TwoSlotRFinalNonVacuity`); the truncated form has one
+(`tests.V1R.TwoSlotRFinalWitness`).
 
 * `DirectCloseCoin.clearArgue`: **the opening argument that checks the tables in the
   clear.**

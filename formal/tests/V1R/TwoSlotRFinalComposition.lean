@@ -7,7 +7,7 @@ import tests.Meta.AxiomAudit
 
 Decision record: `paper/decisions/DR-050-final-composition.md`.
 
-`direct_close_final_composition` at the deployed v1 instance with the constructed setup
+`direct_close_final_composition` at the v1 sizes with the constructed setup
 `v1Setup`, on Poseidon2, with the table game's bound named by
 `V1RDirectCloseCompressedTransfer` at the canonical codes `v1Codes`. The setup's premises are
 theorems there: its draws fit `2^−119`, every batch has 33 rounds and the main table has 29
@@ -92,7 +92,7 @@ variable (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (
     (v1Setup base circuits B lays words s) v1Sized commit₁ commit₂ argue) key α Sol)
   (δ : MachineProfile → ℕ → ℝ) (attack attackC attackT : MachineProfile)
 
-/-- **The conditional end-to-end bound at the deployed v1 instance of variant R**, with nine
+/-- **The conditional end-to-end bound at the v1 sizes of variant R**, with nine
 children, for every base list, every block that fits from row 120,278 and every shape of the
 register, on Poseidon2.
 

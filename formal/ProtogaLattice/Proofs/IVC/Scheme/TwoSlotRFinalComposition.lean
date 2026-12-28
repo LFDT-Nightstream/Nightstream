@@ -11,7 +11,7 @@ The final output of the two-slot scheme is meant to be one proof string: the mes
 committed direct close, with every challenge read from a sponge. This file defines its
 verifier and bounds the probability that a bounded machine makes it accept a statement with
 no valid run of the application. The bound is conditional on four named statements, none of
-which is proved, and one of which is an unfinished proof.
+which is proved in general, and one of which is an unfinished proof.
 
 What is a parameter. The key, the commitments of the two tables and the opening argument
 `argue` are parameters: no commitment of the two tables and no verifier of an opening
@@ -143,8 +143,9 @@ What the four statements are worth together. Each is false at a degenerate value
 parameters (`fiat_shamir_fixed_false_of_slack`, `explained_path_lift_false_of_neg`,
 `explained_path_lift_false_of_unread`, `compressed_transfer_false_of_family`,
 `two_checkpoint_opening_assumption_false_of_unexplained`). They hold together at errors 1
-(`direct_close_final_composition_trivial`). No instance in which they hold together with a
-bound below 1 is proved.
+(`direct_close_final_composition_trivial`). For a verifier that accepts an honest proof no
+instance in which they hold together with a bound below 1 is proved; for truncated tables as
+commitments two of them are theorems (`truncated_final_composition`).
 
 The conclusion: for every machine `Adv` that `attack` admits, the probability, over a
 uniform 32-byte seed and the machine's tape, that `Adv` prints a proof string that the final

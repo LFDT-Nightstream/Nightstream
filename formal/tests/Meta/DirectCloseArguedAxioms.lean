@@ -11,7 +11,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_eq_public
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheck_drawsLe
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_drawsLe
-#audit_axioms ProtogaLattice.Compression.Game.CanEnsure.and_ends
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_ideal_argument
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_ideal_canEnsure
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_inShapeAt
@@ -48,3 +47,4 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_honest_printer_exists
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.explained_path_lift_of_direct_close_aligned
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.DirectCloseFinalMilestone.sound
+#audit_axioms ProtogaLattice.Compression.Game.canEnsure_and_ends private_in ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArgued

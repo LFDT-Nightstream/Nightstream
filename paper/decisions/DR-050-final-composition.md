@@ -1,6 +1,6 @@
 # DR-050: The final verifier of the direct close and a conditional end-to-end bound
 
-Status: **Proposed**, 2026-12-27, repaired 2026-12-28 (section "The first version was vacuous") and extended the same day after a second review (sections 4, 7 and 8) and repaired again after a third (section "The third review"), extended with the honest families of the two classes (section 7 and open item (a‴)), pending the owner's acceptance and cryptographic review. Nothing here is implemented in Rust. The record concerns the final proof of the two-slot scheme, variant R of DR-041 with the direct close of DR-044 and DR-045, which is outside deployed v1 (DR-027 governs v1).
+Status: **Proposed**, 2026-12-27, repaired 2026-12-28 (section "The first version was vacuous") and extended the same day after a second review (sections 4, 7 and 8) and repaired again after a third (section "The third review"), extended with the honest families of the two classes (section 7 and open item (a‴)), extended with the composition for the register of degree 4 (section "The register of degree 4"), pending the owner's acceptance and cryptographic review. Nothing here is implemented in Rust. The record concerns the final proof of the two-slot scheme, variant R of DR-041 with the direct close of DR-044 and DR-045, which is outside deployed v1 (DR-027 governs v1).
 
 The record marks where each claim comes from. "Lean" means the named declaration in `formal/` proves it. "Literature" means the cited paper states it and Lean does not. "Argued" means this record derives it and nothing checks it.
 
@@ -286,6 +286,31 @@ A fourth independent review, of 2026-12-28, is answered in section 9. Each of it
 4. "The following ten things", where the list had eleven. It has thirteen now and says so.
 5. "Three premises about honest machines", in the summary, in section 7 and in `TRUST.md`. At v1 they are two, `printer` and `prints`.
 6. The audit sentence did not list `tests/Meta/FinalHonestAxioms.lean` and `tests/V1R/TwoSlotRFinalHonest.lean`. It lists every audit file now.
+
+## The register of degree 4
+
+DR-051 lowers the degree of the direct close's sum-check from 8 to 4 and counts the final proof of the register `rAlignedSolved`. Every theorem of this record up to here is about the final verifier whose argument is the first register's (`DirectCloseCoin.argument`, `v1Setup`). DR-051, section 17, restates part of it for the final verifier whose argument is `rAlignedSolved`'s, and has the full list by declaration. No statement above changes.
+
+What Lean proves for that final verifier (audited in `tests/Meta/DirectCloseArguedAxioms.lean`, `tests/V1R/TwoSlotRFinalAlignedSolved.lean` and `tests/V1R/TwoSlotRFinalAlignedMilestone.lean`, on the three standard axioms):
+
+| Declaration | What it says |
+|---|---|
+| `DirectCloseCoin.Argued`, `DirectCloseCoin.own`, `Solved.argued`, `own_game`, `Solved.argued_game` | An argument with public rounds and one test. The first register's argument is one and the argument of a register with every reduction of its message is another, each with the game it had |
+| `Argued.fine`, `Argued.fine_stageCostLe`, `Argued.fine_inShapeAt`, `Argued.fine_explained_statement`, `Argued.fine_final_complete` | The committed protocol of section 1 for such an argument, with the theorems that the composition reads |
+| `Argued.direct_close_final_composition`, `Argued.direct_close_final_composition_trivial`, `Argued.direct_close_final_complete` | Sections 4 and 5 for such an argument: the bound from H1, H2, H3 and L, the four at errors 1, and completeness. H1 is `TableGameSound`, which is `DirectCloseCompressedSound` at the first register (`directCloseCompressedSound_iff`) |
+| `Argued.fineEmb`, `Argued.fine_explained_aligned`, `Argued.explained_path_lift_of_direct_close_aligned` | The map of the two trees and the reduction of L to the lift at that map |
+| `Argued.DirectCloseFinalMilestone`, `Argued.DirectCloseFinalMilestone.sound` | The milestone of section 8 as a proposition, and what it gives |
+| `v1_aligned_final_composition` | **The bound at the v1 sizes for `rAlignedSolved` on an aligned map**: `slack · ((n + 1) · (εopen + 72 · 2^−119) + δsetup + δ attackC n + ε m + lifterr) + fserr`, from the four statements for this game |
+| `v1_aligned_final_composition_trivial` | The four statements hold together at errors 1 |
+| `v1_aligned_game_canEnsure`, `v1_aligned_final_complete`, `v1_aligned_final_accepts`, `v1_aligned_final_maps` | At the reference block the table game can be won with a transcript of a valid run within the bounds, from the honest acceptance of `rAlignedSolved`, so the final verifier accepts an honest proof where the opening argument is complete; on each of the three aligned maps |
+| `v1AlignedCodes`, `V1AlignedFinalMilestone`, `V1AlignedFinalMilestone.sound`, `v1_aligned_milestone_accepting` | The milestone at the canonical codes of this game, what it gives, and three of its premises at the reference block |
+
+What is not proved for it. The open items (a) to (g) apply to it as they stand, and four more are specific to it:
+
+- **H1 has less evidence.** For the first register H1 follows from two statements about an ideal lane (`V1RDirectCloseCompressedTransferGives`). That transfer, the lift of an arbitrary prover to a run with legal positions and `every_prover_at` are not restated for `rAlignedSolved`. Its knowledge bound is proved for the game and for a run with legal positions (`v1RDirectCloseAlignedSolved`, `rAlignedSolved_restores`).
+- **No instance of the milestone.** Nothing like `v1_milestone_of_prints` is proved for `V1AlignedFinalMilestone`: the truncated instance, the honest families of the two classes and the faithfulness of the canonical codes are not restated.
+- **The sanity theorems** of sections 6 and 8 (`acceptAll`, `rejectAll`, `not_milestone_*`, `cleanCodes`, `keyedCodes`) are not restated.
+- **The codes of the table game** are a parameter of `v1_aligned_final_composition`. `V1AlignedFinalMilestone` names `v1AlignedCodes`, of which no property is proved.
 
 ## Open items
 

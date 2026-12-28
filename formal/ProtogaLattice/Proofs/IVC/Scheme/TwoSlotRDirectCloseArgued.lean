@@ -39,8 +39,7 @@ degree 4 that leaves values out of its message (`Solved.argued`,
 
 namespace ProtogaLattice.Compression.Game
 
-/-- A prover that can ensure `P` can ensure it together with what every end has. -/
-theorem CanEnsure.and_ends {α : Type} {P Q : α → Prop} :
+private theorem canEnsure_and_ends {α : Type} {P Q : α → Prop} :
     ∀ {g : Game α}, g.CanEnsure P → g.Ends Q → g.CanEnsure fun a => P a ∧ Q a := by
   intro g
   induction g with
@@ -458,7 +457,7 @@ theorem fine_final_complete {F : Type} [Add F] [Zero F] {rate cap : ℕ} (key : 
     ∃ proof v, (A.fine sized commit₁ commit₂ argue).finalResult key tag cod O' proof =
         some (v, true) ∧
       ∃ T, FineView.statement A v = some T.close.claim.statement ∧ Good T := by
-  have ideal := CanEnsure.and_ends
+  have ideal := Game.canEnsure_and_ends
     (A.fine_ideal_canEnsure sized commit₁ commit₂ argue
       (fun res => ∃ T, res = some T ∧ Good T) (by rintro ⟨T, absent, -⟩; cases absent)
       (fun f x point m batch ⟨T, same, good⟩ =>

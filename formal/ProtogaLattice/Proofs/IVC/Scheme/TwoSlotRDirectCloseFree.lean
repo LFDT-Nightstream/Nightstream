@@ -28,8 +28,9 @@ committed table and one value of the main table. What the first table holds at a
   tables with the masked weight.
 * `Free.on_cells`, `Free.off_cells`: the setup's table is the first table on `cells f` and
   does not read it elsewhere.
-* `Free.moved`, `Free.withLog`: on the setup with its cells rearranged, and with a list of
-  queries.
+* `Free.moved`, `Free.withLog`, `Free.within`, `Free.within_off`: on the setup with its cells
+  rearranged, with a list of queries, and with the table on a region alone.
+* `Free.onCells_early`: the first table's weights are the masked weights on `early`.
 * `Solved.freeArgument`, `Solved.freeGame`: **the argument and the game.**
 * `Solved.freeArgument_avoids`, `Solved.freeGame_avoids`, `Solved.freeGame_densityLe`,
   `Solved.free_sound`, `Solved.free_real_sound`: **knowledge**, `Q · ε`, for draws that fit as
@@ -158,6 +159,45 @@ def withLog : Γ.withLog.Free where
   cells f := Φ.cells f.1
   table f := Φ.table f.1
   reads f m x := Φ.reads f.1 m x
+
+/-- **The first message whose table is the cells of a region**: the table of `Φ` on the
+cells of `region` and zero outside it, for a region that holds every cell that is read. It
+is the committed table when the commitment is to the region's cells alone. -/
+def within (region : ℕ → Bool) (covers : ∀ f x, Φ.cells f x = true → region x = true) :
+    Γ.Free where
+  First := Φ.First
+  decode := Φ.decode
+  cells := Φ.cells
+  table f := onCells region (Φ.table f)
+  reads f m x := by
+    rw [Φ.reads]
+    unfold onCells
+    cases marked : Φ.cells f x
+    · rfl
+    · rw [covers f x marked]
+      rfl
+
+omit [DecidableEq K] in
+/-- **The table of a region is zero outside the region.** -/
+theorem within_off (region : ℕ → Bool) (covers : ∀ f x, Φ.cells f x = true → region x = true)
+    (f : Φ.First) {x : ℕ} (out : region x = false) : (Φ.within region covers).table f x = 0 := by
+  change onCells region (Φ.table f) x = 0
+  unfold onCells
+  rw [out]
+  rfl
+
+omit [DecidableEq K] in
+/-- **The weights of the first table are the masked weights on the cells of `early`**, when
+every cell that is read is a cell of `early`: a cell of `early` that is not read has the
+masked weight zero. -/
+theorem onCells_early (inside : ∀ f x, Φ.cells f x = true → Γ.early x = true) (f : Φ.First)
+    (G : ℕ → E) :
+    onCells (Φ.cells f) (offCells (Φ.junk f) G) = onCells Γ.early (offCells (Φ.junk f) G) := by
+  funext x
+  unfold onCells offCells junk
+  cases marked : Φ.cells f x
+  · cases Γ.early x <;> simp
+  · rw [inside f x marked]
 
 end Free
 
@@ -327,16 +367,16 @@ theorem freeGame_complete_coins (lossless : D.Lossless) (f : Φ.First)
 variable {σ : Equiv.Perm ℕ} {within : ∀ x, σ x < 2 ^ S.wVars ↔ x < 2 ^ S.wVars}
 
 /-- **The moved register's game on a first message with a table accepts a prover whose table
-clears the first register.** -/
-theorem free_moved_complete_coins (lossless : D.Lossless) (f : Φ.First)
-    (Good : R.CoinTranscript Ds E → Prop)
+clears the first register.** `Ψ` is any first message with a table of the moved register:
+`Free.moved` of one of the first register, or that with its table on a region. -/
+theorem free_moved_complete_coins (lossless : D.Lossless)
+    (Ψ : (D.moved σ within).groups.Free) (f : Ψ.First) (Good : R.CoinTranscript Ds E → Prop)
     (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m, ∀ batch,
-      D.split.base.Clears (R.placesAt Ds x.lists) (Φ.decode f) point m batch ∧
-        D.split.base.Starts (R.placesAt Ds x.lists) (Φ.decode f) point m batch ∧
-        Good ⟨S.transcript (Φ.decode f) point m batch, x, S.word (Φ.decode f)⟩) :
-    CanEnsure ((D.moved σ within).freeGame (Φ.moved σ within))
-      fun res => ∃ T, res = some T ∧ Good T :=
-  freeGame_complete_coins (D := D.moved σ within) (Φ.moved σ within) (moved_lossless lossless)
+      D.split.base.Clears (R.placesAt Ds x.lists) (Ψ.decode f) point m batch ∧
+        D.split.base.Starts (R.placesAt Ds x.lists) (Ψ.decode f) point m batch ∧
+        Good ⟨S.transcript (Ψ.decode f) point m batch, x, S.word (Ψ.decode f)⟩) :
+    CanEnsure ((D.moved σ within).freeGame Ψ) fun res => ∃ T, res = some T ∧ Good T :=
+  freeGame_complete_coins (D := D.moved σ within) Ψ (moved_lossless lossless)
     f Good fun x point => by
       obtain ⟨m, each⟩ := honest x point
       exact ⟨m, fun batch => ⟨Sided.moved_clears (each batch).1,

@@ -304,7 +304,8 @@ variable [DecidableEq (Fq4 Q r)]
 /-- **Completeness of the game of the moved register on a first message with a table, on a
 permutation `O`.** Under the hypotheses of `hiddenSolved_moved_complete_on`, let `T` be any
 table of cells of `ℤ_q` that holds, at each cell that is read, the cell of the honest first
-message's accumulators. At the other cells `T` is anything. The prover whose first message
+message's accumulators. At the other cells `T` is anything. `region` is any set of cells
+that holds the cells read, and the committed table is `T` on it. The prover whose first message
 holds `T`, the statement, the kinds of the final proof's accumulators with their `η`s, and
 the honest words is accepted at every challenge by the game of `hiddenSolved` on the moved
 setup, with the transcript of `hiddenSolved_moved_complete_on`. -/
@@ -334,7 +335,10 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
     (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
       (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
     (accepts : (𝐑).DirectCloseAccepts Ds (O) claim)
-    (fits : AccClaimFitsOn G Ms lays words Z S hold cap a O claim) (T : ℕ → ZMod Q)
+    (fits : AccClaimFitsOn G Ms lays words Z S hold cap a O claim) (region : ℕ → Bool)
+    (covers : ∀ f x, ((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν
+      hQ hleaves hS long g evaluates two few).moved σ within).cells f x = true → region x = true)
+    (T : ℕ → ZMod Q)
     (held : ∀ x, freeCell a fbase 𝐖 (ℓ₀ + ℓ₁) ν ℓz Z.acc.digest
         (fun kind => (accEntries G Ms lays words Z S hold g p.close kind).isSome) x = true →
       T x = accTable a fbase (accEntries G Ms lays words Z S hold g p.close)
@@ -343,8 +347,8 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
       hX hc hν hQ hleaves hS long g evaluates two cubed
       (cubeAt (Register.cubeCell (fun kind => (𝐗).cs kind) (fun _ => cap + 1) rows cubeBase))
       (hiddenCube G Ms lays words Z cap rows cubeBase) few).moved σ within).freeGame
-        ((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS
-          long g evaluates two few).moved σ within)) fun res =>
+        (((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS
+          long g evaluates two few).moved σ within).within region covers)) fun res =>
         ∃ T, res = some T ∧
       T.close.claim = routedClaim G Ms lays words Z S hold
         (coinClaim G Ms lays words Z S hold O T.coins.lists claim) ∧
@@ -353,7 +357,15 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
       SpotChecked T ∧ PathsHashOn O T.close ∧
       ∀ O', AccOpensOn G Ms lays words Z S hold O O' p.close → PathsHashOn O' T.close := by
   have before : 𝐖 + 2 * pointWidth (ℓ₀ + ℓ₁) ν ≤ fbase := pointBlock_eq (ℓ₀ + ℓ₁) ν ▸ hidden.apart
-  have decoded := pointFree_decode_honest G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX
+  have decoded : (((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ
+      hleaves hS long g evaluates two few).moved σ within).within region covers).decode
+        ⟨claim.steps, claim.z0, claim.zn,
+          fun kind => (accEntries G Ms lays words Z S hold g p.close kind).map fun t =>
+            t.1.claim.η,
+          accWords G Ms lays words Z S hold p.close, T⟩ =
+      (claim.steps, claim.z0, claim.zn, accEntries G Ms lays words Z S hold g p.close,
+        accWords G Ms lays words Z S hold p.close) :=
+    pointFree_decode_honest G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX
     hc hν hQ hleaves hS long g evaluates two few before claim.steps claim.z0 claim.zn
     (accEntries G Ms lays words Z S hold g p.close) (accWords G Ms lays words Z S hold p.close) 0
     T (fun kind present => by
@@ -365,10 +377,10 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
       hQ hleaves hS long g evaluates two cubed
       (cubeAt (Register.cubeCell (fun kind => (𝐗).cs kind) (fun _ => cap + 1) rows cubeBase))
       (hiddenCube G Ms lays words Z cap rows cubeBase) few)
-    (pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS long g
-      evaluates two few)
     (hiddenSolved_lossless G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX
       hc hν hQ hleaves hS long g evaluates two cubed _ _ few)
+    (((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS long
+      g evaluates two few).moved σ within).within region covers)
     ⟨claim.steps, claim.z0, claim.zn,
       fun kind => (accEntries G Ms lays words Z S hold g p.close kind).map fun t => t.1.claim.η,
       accWords G Ms lays words Z S hold p.close, T⟩

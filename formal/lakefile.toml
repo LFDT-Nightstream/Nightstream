@@ -258,6 +258,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseHiddenSplit",
   "tests.V1R.TwoSlotRDirectCloseAligned",
   "tests.V1R.TwoSlotRDirectCloseAlignedHonest",
+  "tests.V1R.TwoSlotRDirectCloseAlignedShared",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",
   "tests.V1R.TwoSlotRDirectCloseAccEvery",

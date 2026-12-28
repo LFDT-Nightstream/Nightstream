@@ -13,9 +13,7 @@
 pub mod convert;
 pub mod export;
 pub mod live;
-pub mod transaction;
 
 pub use convert::ConvertError;
 pub use export::{Form, R1csRow, Run};
 pub use live::{Fq, MemoryGeometry, OpSlot};
-pub use transaction::TransactionReject;

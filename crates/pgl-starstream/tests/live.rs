@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use pgl_starstream::{
-    Fq, Run, TransactionReject,
+    Fq, Run,
     live::{
         LiveError, RunStart, Statement, Transaction, TransactionProver, TransactionVerifier,
         application::Execution,
@@ -36,9 +36,7 @@ fn one_joint_proof_binds_the_wasm_and_interleaving_runs() {
     duplicate[1].0 = duplicate[0].0;
     assert!(matches!(
         session.push(&Transaction::new(&duplicate, &interleaving)),
-        Err(LiveError::Transaction(TransactionReject::Coroutine {
-            run: 1
-        }))
+        Err(LiveError::Input("duplicate lane role"))
     ));
     session
         .push(&Transaction::new(&wasm, &interleaving))
@@ -57,15 +55,13 @@ fn one_joint_proof_binds_the_wasm_and_interleaving_runs() {
     duplicate[1].0 = duplicate[0].0;
     assert!(matches!(
         verify(&duplicate, il_start, &proof),
-        Err(LiveError::Transaction(TransactionReject::Coroutine {
-            run: 1
-        }))
+        Err(LiveError::Input("duplicate lane role"))
     ));
 
     let refused = |starts: &[_], proof: &_| {
         assert!(matches!(
             verify(starts, il_start, proof),
-            Err(LiveError::Transaction(TransactionReject::Proof(_)))
+            Err(LiveError::Verification(_))
         ));
     };
     let mut truncated = proof.clone();

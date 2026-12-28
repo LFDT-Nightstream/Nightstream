@@ -15,7 +15,6 @@ use super::super::{
     operation,
 };
 use super::*;
-use crate::TransactionReject;
 use crate::convert::joint::JointBlock;
 
 const ONE: usize = 0;
@@ -501,10 +500,7 @@ fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
     verify(&starts, &runs).unwrap();
 
     let rejects = |starts: &[RunStart], claims: &[RunClaim]| {
-        matches!(
-            verify(starts, claims),
-            Err(LiveError::Transaction(TransactionReject::Proof(_)))
-        )
+        matches!(verify(starts, claims), Err(LiveError::Verification(_)))
     };
     let pick = |order: &[usize]| {
         (

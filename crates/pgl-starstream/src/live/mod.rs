@@ -15,14 +15,14 @@ use std::path::{Path, PathBuf};
 
 use protogalattice::compress::CompressError;
 use protogalattice::{
-    AssemblyError, IvcError, JointMemoryError, JointMemoryShape, MemoryOperation, PackageError,
-    joint,
+    AssemblyError, CompressedReject, IvcError, JointMemoryError, JointMemoryShape, MemoryOperation,
+    PackageError, joint,
 };
 
 pub use protogalattice::{Fq, MemoryGeometry, OpSlot};
 
 use crate::convert::joint::JointBlock;
-use crate::{ConvertError, Run, TransactionReject};
+use crate::{ConvertError, Run};
 
 const SEED: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
@@ -40,7 +40,7 @@ pub enum LiveError {
     Joint(JointMemoryError),
     Ivc(IvcError),
     Compression(CompressError),
-    Transaction(TransactionReject),
+    Verification(CompressedReject),
 }
 
 impl std::fmt::Display for LiveError {
@@ -63,7 +63,7 @@ impl LiveError {
             joint::Error::Assembly(err) => Self::Assembly(err),
             joint::Error::Input(reason) => Self::Input(reason),
             joint::Error::Compression(err) => Self::Compression(err),
-            joint::Error::Verification(err) => Self::Transaction(TransactionReject::Proof(err)),
+            joint::Error::Verification(err) => Self::Verification(err),
             joint::Error::Encoding(_) => {
                 Self::Input("compression kind differs from the joint step counts")
             }
@@ -270,9 +270,9 @@ impl TransactionVerifier {
         let mut seen = BTreeSet::new();
         let mut programs = Vec::new();
         let mut roles = Vec::new();
-        for (run, (role, start)) in wasm.enumerate() {
+        for (role, start) in wasm {
             if !seen.insert(role) {
-                return Err(LiveError::Transaction(TransactionReject::Coroutine { run }));
+                return Err(LiveError::Input("duplicate lane role"));
             }
             let index = (0..self.interleaving())
                 .find(|&i| self.programs[i] == start.geometry && self.shape(i).rom() == start.rom)

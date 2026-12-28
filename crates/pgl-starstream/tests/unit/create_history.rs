@@ -4,7 +4,6 @@ use super::{
     Fq, LiveError, SEED, Statement, Transaction, TransactionProof, TransactionRun,
     TransactionVerifier,
 };
-use crate::TransactionReject;
 use create::{RecordedCreate, capture, vector};
 use protogalattice::compress::VerificationKey;
 use protogalattice::{
@@ -274,7 +273,7 @@ fn verify_ordered(
     *altered.joint.last_mut().unwrap() ^= 1;
     assert!(matches!(
         verifier.verify(statements, &altered),
-        Err(LiveError::Transaction(TransactionReject::Proof(_)))
+        Err(LiveError::Verification(_))
     ));
 }
 
@@ -308,6 +307,6 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     second.swap(0, 1);
     assert!(matches!(
         verifier.verify(&statements, &reordered),
-        Err(LiveError::Transaction(TransactionReject::Proof(_)))
+        Err(LiveError::Verification(_))
     ));
 }

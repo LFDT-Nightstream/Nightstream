@@ -202,9 +202,9 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
                 let single = (!together).then(|| scope.spawn(move || crate::support::backend::with_dit(|| last_backend.reference_cpu().unwrap().commit_batch(gpu, last_setup.key(), last))));
                 let sources: Vec<_> = encoded.iter().map(|w| compress::prover::Source::Host(w)).collect();
                 let committed = compress::prover::commit(key, layout, &sources)?;
-                let mut rows = batch.join().expect("WASM commitment worker panicked").map_err(CompressError::Metal)?;
+                let mut rows = batch.join().expect("batch commitment worker panicked").map_err(CompressError::Metal)?;
                 if let Some(single) = single {
-                    rows.extend(single.join().expect("interleaving commitment worker panicked").map_err(CompressError::Metal)?);
+                    rows.extend(single.join().expect("last lane commitment worker panicked").map_err(CompressError::Metal)?);
                 }
                 Ok::<_, CompressError>((committed, rows))
             })?

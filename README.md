@@ -123,7 +123,7 @@ Read the documents in this order:
 
 ## SuperNeo
 
-This repository used to hold a different proving system. That code base is now called SuperNeo and lives in `LFDT-Nightstream/SuperNeo-deprecated`. In this repository's documents, SuperNeo means that code base. Nightstream uses some of SuperNeo's parameters and adapts some of its code. [NOTICE](NOTICE) credits each adapted file. The Starstream integration and some checks fetch SuperNeo from that repository at pinned commits.
+This repository used to hold a different proving system. That code base is now called SuperNeo and lives in `LFDT-Nightstream/SuperNeo-deprecated`. In this repository's documents, SuperNeo means that code base. Nightstream uses some of SuperNeo's parameters and adapts some of its code. [NOTICE](NOTICE) credits each adapted file. The [W24 Akita check](formal/scripts/check_fresh_akita.sh) fetches a pinned SuperNeo commit.
 
 ## Contributing
 

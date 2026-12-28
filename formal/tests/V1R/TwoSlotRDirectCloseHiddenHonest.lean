@@ -7,7 +7,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Variant R at its sizes: the register with committed points accepts the honest prover
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14.
 
 `tests/V1R/TwoSlotRDirectCloseHidden.lean` constructs the register `rHidden` for any weights of
 its cube lanes and tower members, and proves that its game accepts a table that clears it.

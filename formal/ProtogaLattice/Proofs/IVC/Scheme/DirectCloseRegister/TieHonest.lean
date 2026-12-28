@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.TieMembers
 /-!
 # The honest cells of committed trees
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14.
 `ties_tied` goes from two cleared tie members to tied trees. Here is the converse: the trees
 of the partial products of `eq` (`eqTree`), written in the nodes' cells, clear the two tie
 members at every row, and the members with no rows are cleared by every table.

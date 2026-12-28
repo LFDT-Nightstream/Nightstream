@@ -4,7 +4,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccHonestClaim
 /-!
 # The honest prover of the register that keeps each accumulator's points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14.
 
 `hiddenRegister` is accepted on a table that clears its batch of 17 members
 (`Sided.game_complete`). Here that table is built from a claim with hash accumulators that the

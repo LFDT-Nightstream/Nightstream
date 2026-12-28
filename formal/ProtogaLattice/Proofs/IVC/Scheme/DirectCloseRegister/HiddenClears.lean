@@ -6,7 +6,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenBatch
 /-!
 # A table whose cells open clears the batch that reads no point
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12.
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14.
 `hidden_binds` goes from a cleared batch to the checks of the decoded table. Here is the
 converse at the level of the cells, as `acc_clears` for the batch that reads the points: a
 table with the first message's points on their cells, whose input cells of the closing lane

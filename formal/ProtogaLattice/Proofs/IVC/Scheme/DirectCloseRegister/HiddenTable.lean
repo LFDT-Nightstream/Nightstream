@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HonestClaim
 /-!
 # The honest table of the register that keeps each accumulator's points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12. A table
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14. A table
 that clears the batch that reads no point (`hidden_clears`) is completed to a table that
 clears the register's batch of 17 members. Past the first table's cells it holds, in order:
 

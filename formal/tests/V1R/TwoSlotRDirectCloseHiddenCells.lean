@@ -6,7 +6,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Variant R past the first refresh: the cells of the register that keeps the points committed
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12. The
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14. The
 register `rHidden` reads cells of the main table of `2^29` cells in nine ranges. Here the
 ranges are listed, in the order of their cells, and they are pairwise apart and inside the
 table for a block within a stated bound.

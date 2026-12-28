@@ -6,7 +6,7 @@ import Mathlib.Data.Nat.Nth
 /-!
 # The cells of the cubes of a register with a first table
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12. The honest
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14. The honest
 table of a register of degree 4 with a first table holds, past the cells that its batch reads,
 one cell for each cube of a value of `ℤ_q` (`Register.cubeCell`) and four cells for each cube
 of a value of `F_{q^4}`: the cube of the form of the seventh power's matrix on an

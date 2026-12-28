@@ -3,7 +3,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenLane
 /-!
 # The columns of the closing lane with the points on columns
 
-Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 12. The lane
+Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 14. The lane
 of `hiddenRegisterFC` starts at the first column past its inputs and the points' columns, 408
 columns later than the lane of DR-045 at variant R's sizes, and it has as many own columns as
 that lane.

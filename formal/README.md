@@ -2158,6 +2158,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SharedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedTable.lean): The shared sum-check reads its table below `2^w` alone
 * [SolvedAffine.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedAffine.lean): Functions of the named values that are affine in some of them
 * [SolvedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaim.lean): One sum-check for a direct batch and a side claim, with named values left out of the message
+* [SolvedClaimEnds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimEnds.lean): The public result of the game on two committed tables has a point of the tables' length
 * [SolvedClaimPublic.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimPublic.lean): The sum-check in two phases with values left out, as a game with public messages
 * [SplitClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitClaim.lean): One sum-check for a direct batch and a side claim, with a shorter encoding past the side claim
 * [SplitEqRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqRounds.lean): A sum with two half tables has rounds of one degree more than its combination
@@ -3311,8 +3312,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
 * [TwoSlotRDirectCloseAlignedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAlignedOutput.lean): Variant R past the first refresh: the count of the register with every reduction of its
 * [TwoSlotRDirectCloseArgued.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArgued.lean): Variant R: the committed protocol of the game around any argument with public rounds
+* [TwoSlotRDirectCloseArguedHidden.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedHidden.lean): Variant R: the committed protocol of an argument that reads no point
 * [TwoSlotRDirectCloseArguedOwn.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedOwn.lean): Variant R: a setup's own argument is an argument with public rounds
 * [TwoSlotRDirectCloseArguedSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedSolved.lean): Variant R: the argument of a register of degree 4 is an argument with public rounds
+* [TwoSlotRDirectCloseArguedSolvedEnds.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedSolvedEnds.lean): Variant R: what the last test of a register on two committed tables reads
 * [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
 * [TwoSlotRDirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoin.lean): Variant R: the compact game of the direct close with drawn positions
 * [TwoSlotRDirectCloseCoinChecked.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinChecked.lean): Variant R: the compiled direct close followed by the ideal check on the same permutation
@@ -3375,8 +3378,21 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFinalAcceptAll.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalAcceptAll.lean): Variant R: the final verifier of the direct close with an opening argument that accepts
 * [TwoSlotRFinalAligned.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalAligned.lean): Variant R: an explained path of the fine protocol is an accepting path of the table game
 * [TwoSlotRFinalArgued.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArgued.lean): Variant R: the final verifier and the conditional bound, around any argument with public
+* [TwoSlotRFinalArguedAcceptAll.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedAcceptAll.lean): Variant R: the final verifier around any argument with public rounds, with an opening
 * [TwoSlotRFinalArguedAligned.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedAligned.lean): Variant R: an explained path of the committed protocol of any argument with public rounds
+* [TwoSlotRFinalArguedClass.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedClass.lean): Variant R: what the class of committed provers at the truncated codes leaves out, around any
+* [TwoSlotRFinalArguedClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedClear.lean): Variant R: the game around any argument with public rounds, with the tables as their own
+* [TwoSlotRFinalArguedConverse.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedConverse.lean): Variant R: a break of the table game that can be ensured is a break of the final verifier,
+* [TwoSlotRFinalArguedDegenerate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedDegenerate.lean): Variant R: degenerate parameters do not meet the milestone around any argument with public
+* [TwoSlotRFinalArguedHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedHonest.lean): Variant R: the honest families of the truncated tables around any argument with public
+* [TwoSlotRFinalArguedImage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedImage.lean): Variant R: where the map of the trees sends a kept position, around any argument with public
+* [TwoSlotRFinalArguedKeyed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedKeyed.lean): Variant R: codes that hide breaking moves behind a key, around any argument with public
+* [TwoSlotRFinalArguedLevel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedLevel.lean): Variant R: what the milestone forces on its numbers and on its level, around any argument
 * [TwoSlotRFinalArguedMilestone.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedMilestone.lean): Variant R: the milestone for the final verifier of the game around any argument with public
+* [TwoSlotRFinalArguedPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedPlan.lean): Variant R: the honest prover of the committed game of the truncated tables, as a definition,
+* [TwoSlotRFinalArguedRejecting.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedRejecting.lean): Variant R: the final verifier around any argument with public rounds, with a verifier that
+* [TwoSlotRFinalArguedTruncated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedTruncated.lean): Variant R: the game around any argument with public rounds, with truncated tables as their
+* [TwoSlotRFinalArguedWitness.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedWitness.lean): Variant R: the final composition around any argument with public rounds, for truncated
 * [TwoSlotRFinalClass.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClass.lean): Variant R: what the class of committed provers at the truncated codes leaves out
 * [TwoSlotRFinalClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClear.lean): Variant R: the direct close with the tables as their own commitments
 * [TwoSlotRFinalComposition.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalComposition.lean): Variant R: the final verifier of the direct close and the conditional end-to-end bound
@@ -4282,6 +4298,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExistsImplicationLint.lean](tests/Meta/ExistsImplicationLint.lean): Implications under an existential
 * [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
 * [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
+* [FinalArguedInstanceAxioms.lean](tests/Meta/FinalArguedInstanceAxioms.lean): Axiom audit for the truncated-table instance around any argument with public rounds
 * [FinalCompositionAxioms.lean](tests/Meta/FinalCompositionAxioms.lean): Axiom audit for the final verifier and the conditional end-to-end bound
 * [FinalHonestAxioms.lean](tests/Meta/FinalHonestAxioms.lean): Axiom audit for the honest families of the final composition
 * [FinalKeyedAxioms.lean](tests/Meta/FinalKeyedAxioms.lean): Axiom audit for the keyed codes of the table game and the codes that extend others

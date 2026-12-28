@@ -15,7 +15,7 @@ them, so its sized values are the tables that are zero from cell `n` on.
 
 * `BitCode`, `BitCode.read`, `BitCode.read_encode_append`: the code, and its read from the
   front of a string.
-* `BitCode.unit`, `BitCode.bool`, `BitCode.nat`, `BitCode.zmod`, `BitCode.prod`,
+* `BitCode.unit`, `BitCode.bool`, `BitCode.nat`, `BitCode.zmod`, `BitCode.fin`, `BitCode.prod`,
   `BitCode.option`, `BitCode.vec`, `BitCode.table`, `BitCode.retractOn`: the codes of the
   finite structure of a message.
 -/
@@ -119,6 +119,20 @@ def zmod (q w : ℕ) [NeZero q] (fits : q ≤ 2 ^ w) : BitCode (ZMod q) where
     have read := (nat w).decode_encode x.val ((ZMod.val_lt x).trans_le fits)
     rw [Option.some.inj read, ZMod.natCast_zmod_val]
 
+/-- **A number below `q` in `w` bits**, for `q ≤ 2^w`. Every one is read back. -/
+def fin (q w : ℕ) (fits : q ≤ 2 ^ w) : BitCode (Fin q) where
+  width := w
+  encode x := (nat w).encode x.val
+  decode bits := if h : bitsNat bits < q then some ⟨bitsNat bits, h⟩ else none
+  Sized _ := True
+  length_encode x := (nat w).length_encode x.val
+  decode_encode x _ := by
+    have read : bitsNat ((nat w).encode x.val) = x.val :=
+      Option.some.inj ((nat w).decode_encode x.val (x.isLt.trans_le fits))
+    have below : bitsNat ((nat w).encode x.val) < q := read.symm ▸ x.isLt
+    simp only [below, ↓reduceDIte]
+    exact congrArg some (Fin.ext read)
+
 /-- **A pair**: the first value's bits, then the second's. -/
 def prod (a : BitCode M) (b : BitCode N) : BitCode (M × N) where
   width := a.width + b.width
@@ -205,7 +219,7 @@ def table (c : BitCode A) (zero : A) (n : ℕ) : BitCode (ℕ → A) :=
       · rfl
       · exact (past i (Nat.le_of_not_lt h)).symm
 
-theorem table_width (c : BitCode A) (zero : A) (n : ℕ) : (table c zero n).width = n * c.width :=
+@[simp] theorem table_width (c : BitCode A) (zero : A) (n : ℕ) : (table c zero n).width = n * c.width :=
   rfl
 
 /-- **Two tables that agree on the first `n` cells have one code**: the code reads nothing
@@ -216,6 +230,59 @@ theorem table_encode_congr (c : BitCode A) (zero : A) (n : ℕ) {W W' : ℕ → 
   congr 1
   funext i
   exact same i i.isLt
+
+@[simp] theorem unit_width : unit.width = 0 := rfl
+
+@[simp] theorem bool_width : bool.width = 1 := rfl
+
+@[simp] theorem nat_width (w : ℕ) : (nat w).width = w := rfl
+
+@[simp] theorem zmod_width (q w : ℕ) [NeZero q] (fits : q ≤ 2 ^ w) : (zmod q w fits).width = w :=
+  rfl
+
+@[simp] theorem fin_width (q w : ℕ) (fits : q ≤ 2 ^ w) : (fin q w fits).width = w := rfl
+
+@[simp] theorem prod_width (a : BitCode M) (b : BitCode N) :
+    (prod a b).width = a.width + b.width := rfl
+
+@[simp] theorem option_width (c : BitCode M) : (option c).width = 1 + c.width := rfl
+
+@[simp] theorem vec_width (c : BitCode A) (n : ℕ) : (vec c n).width = n * c.width := rfl
+
+@[simp] theorem retractOn_width (c : BitCode N) (into : M → N) (back : N → M) (S : M → Prop)
+    (left : ∀ m, S m → back (into m) = m) : (retractOn c into back S left).width = c.width := rfl
+
+@[simp] theorem unit_sized (u : Unit) : unit.Sized u ↔ True := Iff.rfl
+
+@[simp] theorem bool_sized (b : Bool) : bool.Sized b ↔ True := Iff.rfl
+
+@[simp] theorem nat_sized (w n : ℕ) : (nat w).Sized n ↔ n < 2 ^ w := Iff.rfl
+
+@[simp] theorem zmod_sized (q w : ℕ) [NeZero q] (fits : q ≤ 2 ^ w) (x : ZMod q) :
+    (zmod q w fits).Sized x ↔ True := Iff.rfl
+
+@[simp] theorem fin_sized (q w : ℕ) (fits : q ≤ 2 ^ w) (x : Fin q) :
+    (fin q w fits).Sized x ↔ True := Iff.rfl
+
+@[simp] theorem prod_sized (a : BitCode M) (b : BitCode N) (p : M × N) :
+    (prod a b).Sized p ↔ a.Sized p.1 ∧ b.Sized p.2 := Iff.rfl
+
+@[simp] theorem option_sized (c : BitCode M) (o : Option M) :
+    (option c).Sized o ↔ ∀ m, o = some m → c.Sized m := by
+  cases o with
+  | none => exact ⟨fun _ _ h => absurd h (Option.some_ne_none _).symm, fun _ => trivial⟩
+  | some m => exact ⟨fun sized _ h => Option.some.inj h ▸ sized, fun h => h m rfl⟩
+
+@[simp] theorem vec_sized (c : BitCode A) (n : ℕ) (f : Fin n → A) :
+    (vec c n).Sized f ↔ ∀ i, c.Sized (f i) := Iff.rfl
+
+@[simp] theorem retractOn_sized (c : BitCode N) (into : M → N) (back : N → M) (S : M → Prop)
+    (left : ∀ m, S m → back (into m) = m) (m : M) :
+    (retractOn c into back S left).Sized m ↔ S m ∧ c.Sized (into m) := Iff.rfl
+
+/-- **The sized tables** are those with sized cells below `n` and `zero` from cell `n` on. -/
+@[simp] theorem table_sized (c : BitCode A) (zero : A) (n : ℕ) (W : ℕ → A) :
+    (table c zero n).Sized W ↔ (∀ i, n ≤ i → W i = zero) ∧ ∀ i : Fin n, c.Sized (W i) := Iff.rfl
 
 end BitCode
 

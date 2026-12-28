@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSided
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenLane
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.PointTable
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitEqSums
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register that keeps each accumulator's points committed -/
@@ -37,3 +38,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cellK_tau
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accTable_apart
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accTable_point
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTied_eqAt
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.eqTied_split
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.mle_window
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitBundle_start
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitBundle_rounds
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitBundle_final
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.padded_point
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.mle_geomWord
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.tied_evaluation

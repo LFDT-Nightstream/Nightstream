@@ -141,10 +141,10 @@ end Refresh
 
 /-! ## The cube cells of a register and the room for them -/
 
-/-- **An upper bound on the closing lane's rows** in a register of `cap` places a kind: its
-`56,613 + 610 cap` rows and the `cap + 1` rows of the register of the light kind alone. -/
+/-- **The closing lane's rows** in a register of `cap` places a kind: its `56,602 + 610 cap`
+rows and the `cap + 1` rows of the register of the light kind alone. -/
 def rLaneRows (cap : ℕ) : ℕ :=
-  56614 + 611 * cap
+  56603 + 611 * cap
 
 /-- **A run of one step in a table of `2^23` cells.** -/
 def oneStepWideShape : RegisterShape :=

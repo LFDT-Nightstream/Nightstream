@@ -30,8 +30,9 @@ rows has one cell a row up to a bound on its rows.
 * `Register.cubes_table`: **`Extension.ofCubes_table` for the register's batch and this
   layout**, with its four hypotheses on the cells discharged.
 * `Register.cubeTable`, `Register.cubeTable_outside`, `Register.cubeTable_columns`,
-  `Register.cubeTable_cleared`, `Register.cubeTable_cubes`: **the table with the cubes written, in base-field cells**: it
-  has the columns of the table it is written on, and it holds the cubes against `cubeAt`.
+  `Register.cubeTable_cleared`, `Register.cubeTable_cubes`: **the table with the cubes
+  written, in base-field cells**: it has the columns of the table it is written on, it clears
+  what that table clears, and it holds the cubes against `cubeAt`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh

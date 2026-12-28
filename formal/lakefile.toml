@@ -235,6 +235,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseSetup",
   "tests.V1R.TwoSlotRDirectCloseCubed",
   "tests.V1R.TwoSlotRCubeCount",
+  "tests.V1R.TwoSlotRDirectCloseCubedHonest",
   "tests.V1R.TwoSlotRDirectCloseHonest",
   "tests.V1R.TwoSlotRDirectCloseAccSetup",
   "tests.V1R.TwoSlotRDirectCloseAccCubed",

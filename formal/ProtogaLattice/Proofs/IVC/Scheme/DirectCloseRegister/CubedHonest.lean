@@ -28,7 +28,8 @@ namespace ProtogaLattice.Exec.Circuit.TwoSlotStep
 
 open ProtogaLattice.Relations ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Exec.IVC
 open ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC ProtogaLattice.Math
-open ProtogaLattice.Protocols.HashAccumulation ProtogaLattice.Protocols.HashAccumulation.CompiledStep
+open ProtogaLattice.Protocols.HashAccumulation
+open ProtogaLattice.Protocols.HashAccumulation.CompiledStep
 open ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.RoK ProtogaLattice.RoK.Code
 open ProtogaLattice.RoK.HashTree ProtogaLattice.Compression ProtogaLattice.Compression.Lib
 open ProtogaLattice.Compression.Game

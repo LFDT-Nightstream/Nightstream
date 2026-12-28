@@ -217,6 +217,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectClosePoseidonTerms
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccSetupIdeal
 import ProtogaLattice.Proofs.Compression.Game.RestorerMachine
+import ProtogaLattice.Proofs.Compression.Game.BitCode
+import ProtogaLattice.Proofs.Compression.Game.CanonicalCodes
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotIdealHonest
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRHonestExtract
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRProverExplicit

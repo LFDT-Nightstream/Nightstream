@@ -197,6 +197,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedKnowledgeSoundStatementTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
 - `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` (tests.V1R.TwoSlotRDirectCloseVerifier)
 - `TwoSlotRFinalComposition.v1Sized` (tests.V1R.TwoSlotRFinalComposition)
+- `TwoSlotRFinalHonest.V1FinalMilestone` (tests.V1R.TwoSlotRFinalHonest)
 - `TwoSlotRFinalHonest.V1Good` (tests.V1R.TwoSlotRFinalHonest)
 - `TwoSlotRSizeChain.treeCell` (tests.V1R.TwoSlotRSizeChain)
 - `TwoSlotRSlotCompression.RSlotCompression` (tests.V1R.TwoSlotRSlotCompression)
@@ -287,6 +288,8 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseSetup.rDirectCloseSetup_of` states `TwoSlotRDirectCloseSetup.RDirectCloseSetup` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseSimulator.rDirectCloseSimulator_of` states `TwoSlotRDirectCloseSimulator.RDirectCloseSimulatorFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
 - `TwoSlotRDirectCloseVerifier.rDirectCloseVerifier_of` states `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` given `hK (LT.lt)`.
+- `TwoSlotRFinalExplicit.v1_milestone_of_honest` states `TwoSlotRFinalHonest.V1FinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), run.* (ProtogaLattice.Tests.TwoSlotRFinalExplicit.V1Run), hosted (LE.le), early (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
+- `TwoSlotRFinalHonest.v1_milestone_of_prints` states `TwoSlotRFinalHonest.V1FinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), prover.* (ProtogaLattice.Compression.Game.Restorer), atMost (ProtogaLattice.Compression.Game.Restorer.AtMost), unseen (ProtogaLattice.Compression.Game.Restorer.Fresh), names (ProtogaLattice.Compression.Game.Restorer.Names), accepted (Eq), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
 - `TwoSlotRSlotCompression.rSlotCompression_of` states `TwoSlotRSlotCompression.RSlotCompression` given `hK (LT.lt), few (LE.le), hbound (Eq)`.
 - `TwoSlotRSlotCompressionRun.rSlotCompressionRun_of` states `TwoSlotRSlotCompressionRun.RSlotCompressionRun` given `hK (LT.lt)`.
 - `TwoSlotRBlockFit.ShapeFits.rStepFits` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRBlockFit.ShapeFits), hrows (Eq), hk (Eq), hlen (Eq), hlane (Eq), hfield (Eq), hS (ProtogaLattice.Exec.Circuit.Block.FitsSpans)`.
@@ -329,10 +332,12 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseHiddenShared.rHiddenShared_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalExplicit.v1Honest_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.V1FinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_milestone_of_prints_ge` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalHonest.v1_truncated_classes_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalHonest.v1_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalHonest.v1_truncated_milestone_committed` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotRFinalHonest.v1_truncated_milestone_of_prints` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalNonVacuity.v1_acceptAll_bound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalWitness.v1_truncated_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
 - `TwoSlotRFinalWitness.v1_truncated_honest_printer_exists` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.

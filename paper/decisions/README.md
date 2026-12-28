@@ -43,6 +43,21 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-038](DR-038-incremental-memory.md) | Fold computation and memory together | Decided 2026-12-11 | DR-040 changes the boundary digest for independent runs |
 | [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Implemented 2026-12-13. No acceptance recorded |  |
 | [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented 2026-12-14. No acceptance recorded |  |
+| [DR-041](DR-041-whiteout-create.md) | Check Whiteout on one Starstream create | Proposed 2026-12-27. Internal experiment only. | Amended by DR-042 |
+| [DR-042](DR-042-whiteout-fork.md) | Obtain three Whiteout responses from a prover that emits one packet | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-043 |
+| [DR-043](DR-043-whiteout-native.md) | Relate the native Whiteout response to a registered create | Proposed 2026-12-27. Conditional Lean result. | Amended by DR-044 |
+| [DR-044](DR-044-whiteout-auth.md) | Derive the Whiteout response equations from the verifier rows | Proposed 2026-12-27. Conditional Lean result. | Amended by DR-045 |
+| [DR-045](DR-045-whiteout-linear.md) | Check both Akita linear evaluations for create | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-046 |
+| [DR-046](DR-046-whiteout-binding.md) | Bind the Whiteout create transcript to the registered execution | Proposed 2026-12-27. Conditional Lean result. | Amended by DR-047 |
+| [DR-047](DR-047-whiteout-setup.md) | Derive the Whiteout setup and stage weights for registered create | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-048 |
+| [DR-048](DR-048-whiteout-reliability.md) | Bound Whiteout responses and separate the two PCS claims | Proposed 2026-12-27. Experimental Lean result. | Amended by DR-049 |
+| [DR-049](DR-049-whiteout-recursive.md) | Extract the weighted Whiteout opening from the recursive Akita verifier | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-050](DR-050-whiteout-packet-privacy.md) | Simulate the inputs to Whiteout completion for direct create | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-051](DR-051-whiteout-joint-laws.md) | Bound the joint salt images and selected Whiteout response | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-052](DR-052-whiteout-coins.md) | Bound finite-word sampling and shared oracle searches in Whiteout | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-053](DR-053-whiteout-stages.md) | Match Whiteout transport and the selected create query to Akita | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-054](DR-054-whiteout-salted.md) | Derive the pad and quadratic corrections for every Whiteout create salt | Proposed 2026-12-28. Experimental Lean result. | |
+| [DR-055](DR-055-whiteout-honest.md) | Derive all four reference conditions for successful Whiteout creates | Proposed 2026-12-28. Experimental Lean result. | |
 
 Three numbers have no file here:
 

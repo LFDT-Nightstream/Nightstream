@@ -3051,6 +3051,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Digits.lean](PGLToMathlib/Data/Int/Digits.lean): Signed and balanced digits of integers
 
+`tests/`
+
+* [Whiteout.lean](tests/Whiteout.lean): Whiteout experimental theorem audits
+
 `tests/Compression/`
 
 * [CheckpointRegression.lean](tests/Compression/CheckpointRegression.lean): Checkpoint loss and rejection boundaries of the registered kind-15 verifier
@@ -3155,3 +3159,308 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+
+`tests/Whiteout/`
+
+* [Adapter.lean](tests/Whiteout/Adapter.lean): Public inputs and executable row checks for a masked create
+* [AdaptiveFork.lean](tests/Whiteout/AdaptiveFork.lean): Replay failure bounds at adaptively selected oracle addresses
+* [AdaptivePrivacy.lean](tests/Whiteout/AdaptivePrivacy.lean): Uniform masking of an adaptive message sequence
+* [Application.lean](tests/Whiteout/Application.lean): Registered application rows and their initial claims
+* [Authentication.lean](tests/Whiteout/Authentication.lean): Deriving the native response equations from the create verifier rows
+* [Batching.lean](tests/Whiteout/Batching.lean): Error bounds for random linear and multilinear checks
+* [BindingLift.lean](tests/Whiteout/BindingLift.lean): The signed lift and the fixed-point Whiteout challenge check
+* [BindingMasked.lean](tests/Whiteout/BindingMasked.lean): Public messages, canonical work nonces and the three masked layers at cut two
+* [BindingOpenings.lean](tests/Whiteout/BindingOpenings.lean): All five evaluations for a single accepted registered replay
+* [BindingPCS.lean](tests/Whiteout/BindingPCS.lean): Two singleton completion commitments at the shared fused point
+* [BindingPrefix.lean](tests/Whiteout/BindingPrefix.lean): Rebuilding the Whiteout setup from the registered application and masked prefix
+* [BindingProjection.lean](tests/Whiteout/BindingProjection.lean): The Akita projection transpose at the registered create's fused point
+* [BindingRecord.lean](tests/Whiteout/BindingRecord.lean): Constructing the 241 verifier fields from recomputed challenges
+* [BindingReplay.lean](tests/Whiteout/BindingReplay.lean): Replaying the product, batching and fused challenges on the same channel
+* [BindingResponse.lean](tests/Whiteout/BindingResponse.lean): Response equations and three accepted runs with the same setup
+* [BindingSponge.lean](tests/Whiteout/BindingSponge.lean): The Akita verifier's Keccak transcript and Q64 challenge tape
+* [BindingVerifier.lean](tests/Whiteout/BindingVerifier.lean): Registered local verification with a single runChannel and two committed sources
+* [Blake3.lean](tests/Whiteout/Blake3.lean): Output lengths and prefix consistency of the BLAKE3 implementation
+* [BoundAdaptive.lean](tests/Whiteout/BoundAdaptive.lean): Adaptive selection of a transcript with the original PCS extractor
+* [BoundDraw.lean](tests/Whiteout/BoundDraw.lean): The six row words after the root nonce gate
+* [BoundExecution.lean](tests/Whiteout/BoundExecution.lean): Concrete response and two-row opening bounds for registered create
+* [BoundFrame.lean](tests/Whiteout/BoundFrame.lean): Rounding at each frequency and across the integer frame
+* [BoundLag.lean](tests/Whiteout/BoundLag.lean): The autocorrelation check bounds the energy at each odd frequency
+* [BoundOpening.lean](tests/Whiteout/BoundOpening.lean): Recovering the two singleton openings from an Akita root trace
+* [BoundPolicy.lean](tests/Whiteout/BoundPolicy.lean): Centered Euclidean bounds for Whiteout responses
+* [BoundProduct.lean](tests/Whiteout/BoundProduct.lean): Negacyclic multiplication in the high precision frame
+* [BoundProjection.lean](tests/Whiteout/BoundProjection.lean): The registered projection and the integer lift of the response norm
+* [BoundResult.lean](tests/Whiteout/BoundResult.lean): Accepted packets with the original PCS and an optional digit range guarantee
+* [BoundRoots.lean](tests/Whiteout/BoundRoots.lean): Integer frame certificate for the Whiteout lift check
+* [BoundSampler.lean](tests/Whiteout/BoundSampler.lean): Equal preimage counts for the six-word PCS sampler
+* [BoundSpectral.lean](tests/Whiteout/BoundSpectral.lean): From the checked integer margins to the response policy
+* [BoundTransport.lean](tests/Whiteout/BoundTransport.lean): Response bounds for the registered create transport
+* [BridgeAgreement.lean](tests/Whiteout/BridgeAgreement.lean): Agreement between public verifier responses and the modeled packet check
+* [Canonical.lean](tests/Whiteout/Canonical.lean): Canonical sumcheck messages for a registered create
+* [Challenge.lean](tests/Whiteout/Challenge.lean): Three accepted scalar challenges at a fixed prefix
+* [Checkpoint.lean](tests/Whiteout/Checkpoint.lean): Restoring a registered attempt from a verified opening certificate
+* [CoinAddress.lean](tests/Whiteout/CoinAddress.lean): Shared Sigma table at the typed packet prefix
+* [CoinAudit.lean](tests/Whiteout/CoinAudit.lean): Finite sampling and shared oracle theorem audits
+* [CoinBand.lean](tests/Whiteout/CoinBand.lean): Ambiguous high words and Gaussian fallback capacity
+* [CoinBudget.lean](tests/Whiteout/CoinBudget.lean): Finite precision budget for the counted joint Sigma response
+* [CoinCdt.lean](tests/Whiteout/CoinCdt.lean): Cumulative threshold scans and variation of their output laws
+* [CoinCoefficients.lean](tests/Whiteout/CoinCoefficients.lean): Curvature, signed linear coefficient and the integer peak
+* [CoinCombined.lean](tests/Whiteout/CoinCombined.lean): Propagating finite precision through the full salted response game
+* [CoinCoset.lean](tests/Whiteout/CoinCoset.lean): Payload cosets, acceptance probability and conditioning
+* [CoinCreate.lean](tests/Whiteout/CoinCreate.lean): Salted create with a fixed challenge-independent reference sampler
+* [CoinDummy.lean](tests/Whiteout/CoinDummy.lean): Certified Q192 rounding of the four dummy accept probabilities
+* [CoinErase.lean](tests/Whiteout/CoinErase.lean): Releasing only the selected work reply to a bounded continuation
+* [CoinExact.lean](tests/Whiteout/CoinExact.lean): Integer certificates for the truncated starting Gaussian CDF
+* [CoinExp.lean](tests/Whiteout/CoinExp.lean): Reference exponential on every nonnegative Q192 input
+* [CoinExponent.lean](tests/Whiteout/CoinExponent.lean): Fixed-point payload exponent and clamped acceptance
+* [CoinFactors.lean](tests/Whiteout/CoinFactors.lean): Q256 coarse and fine exponential table certificates
+* [CoinFast.lean](tests/Whiteout/CoinFast.lean): The Q64 exponential threshold for a Q192 input
+* [CoinForget.lean](tests/Whiteout/CoinForget.lean): Retaining only the accepted ticket after counted retries
+* [CoinGate.lean](tests/Whiteout/CoinGate.lean): Coupled shift and acceptance cuts with an independent dummy word
+* [CoinGrid.lean](tests/Whiteout/CoinGrid.lean): Sixteen subtract-and-select steps of the Q256 range reduction
+* [CoinHistory.lean](tests/Whiteout/CoinHistory.lean): Adaptive nonce-bearing histories with one shared oracle table
+* [CoinHorner.lean](tests/Whiteout/CoinHorner.lean): Fixed-point error for the degree-17 exponential in exp_neg_mantissa_shift_ct
+* [CoinKernel.lean](tests/Whiteout/CoinKernel.lean): Public response and bounded observation on the same oracle table
+* [CoinLedger.lean](tests/Whiteout/CoinLedger.lean): Create precision, both directions and the three-run oracle budget
+* [CoinLine.lean](tests/Whiteout/CoinLine.lean): Transport classes from integer curvature and linear coefficients
+* [CoinLog.lean](tests/Whiteout/CoinLog.lean): Directed exponential certificate for the range reduction logarithm
+* [CoinOracle.lean](tests/Whiteout/CoinOracle.lean): Fresh replies at adaptively selected oracle addresses
+* [CoinPacked.lean](tests/Whiteout/CoinPacked.lean): Little-endian limbs and the packed Bernoulli decision
+* [CoinPayload.lean](tests/Whiteout/CoinPayload.lean): A Gaussian proposal through rejection, normalization and independent outputs
+* [CoinPeak.lean](tests/Whiteout/CoinPeak.lean): Fixed-point Newton inversion and integer peak selection for create
+* [CoinProgress.lean](tests/Whiteout/CoinProgress.lean): Expected rejection work and the first exhausted fallback reserve
+* [CoinProposal.lean](tests/Whiteout/CoinProposal.lean): CDF_620 proposal law for a payload coordinate
+* [CoinRayTail.lean](tests/Whiteout/CoinRayTail.lean): Full and one-sided Gaussian sums behind transport rays
+* [CoinRays.lean](tests/Whiteout/CoinRays.lean): Q192 product, ray and clipped transport threshold errors
+* [CoinRepeat.lean](tests/Whiteout/CoinRepeat.lean): Adaptive stopping loops with one selected reply per search on a shared table
+* [CoinReserve.lean](tests/Whiteout/CoinReserve.lean): Fast and packed acceptance with the implemented exponential thresholds
+* [CoinRows.lean](tests/Whiteout/CoinRows.lean): Generating the coupled transport gates for every reachable line
+* [CoinScale.lean](tests/Whiteout/CoinScale.lean): From the two rescaled tail formulas to the Q192 movement gates
+* [CoinSearch.lean](tests/Whiteout/CoinSearch.lean): First passing work reply on a shared oracle table
+* [CoinSeed.lean](tests/Whiteout/CoinSeed.lean): Transport seeds from the clipped public reciprocal and exponential
+* [CoinSelected.lean](tests/Whiteout/CoinSelected.lean): Finite word attempts compared on all capped results and retry counts
+* [CoinShared.lean](tests/Whiteout/CoinShared.lean): Finite create responses on one oracle, including the failure continuation
+* [CoinSlots.lean](tests/Whiteout/CoinSlots.lean): Conditional law of the four reserved fallback slots
+* [CoinStage.lean](tests/Whiteout/CoinStage.lean): One finite transport step relative to the exact down and stay masses
+* [CoinSystem.lean](tests/Whiteout/CoinSystem.lean): One salted create run through finite transport and shared-table verification
+* [CoinTail.lean](tests/Whiteout/CoinTail.lean): Full integer Gaussian comparison for a starting lift
+* [CoinTape.lean](tests/Whiteout/CoinTape.lean): One starting pair and a fixed transport tape before the nonce search
+* [CoinTransport.lean](tests/Whiteout/CoinTransport.lean): Accumulated transport error against the countable ideal density
+* [CoinVector.lean](tests/Whiteout/CoinVector.lean): Independent starting pair for a create attempt and its countable target
+* [CoinWord.lean](tests/Whiteout/CoinWord.lean): A single scaled Q192 word for movement and survival
+* [Completeness.lean](tests/Whiteout/Completeness.lean): Existence of honest messages for registered inputs
+* [Completion.lean](tests/Whiteout/Completion.lean): Product and fused sumcheck verification
+* [CompletionPadding.lean](tests/Whiteout/CompletionPadding.lean): Opening identities at the padded completion points
+* [CompletionProof.lean](tests/Whiteout/CompletionProof.lean): Cubic interpolation and replay of completion checks
+* [CreateRegistration.lean](tests/Whiteout/CreateRegistration.lean): Layout and challenge path for the three registered runs
+* [DrawBudget.lean](tests/Whiteout/DrawBudget.lean): Exhaustion of bounded transcript sampling
+* [Envelope.lean](tests/Whiteout/Envelope.lean): Agreement of outer and inner copies in the opening
+* [Executable.lean](tests/Whiteout/Executable.lean): Evaluation of fresh and main sumcheck messages
+* [Execution.lean](tests/Whiteout/Execution.lean): Registration of application queries and execution extraction
+* [ForkAverage.lean](tests/Whiteout/ForkAverage.lean): Averaging the three-response bound over prover coins
+* [ForkCounting.lean](tests/Whiteout/ForkCounting.lean): Unique and repeated labels in unsuccessful replay samples
+* [ForkCubic.lean](tests/Whiteout/ForkCubic.lean): Probability of three distinct responses at one address
+* [ForkEvidence.lean](tests/Whiteout/ForkEvidence.lean): Building registered extraction evidence from local packet checks
+* [ForkPacket.lean](tests/Whiteout/ForkPacket.lean): Typed challenge addresses and acceptance of a single packet
+* [ForkProcedure.lean](tests/Whiteout/ForkProcedure.lean): Returning three packets with a bounded oracle computation
+* [ForkRegistered.lean](tests/Whiteout/ForkRegistered.lean): From randomized replay to a registered execution certificate
+* [ForkRing.lean](tests/Whiteout/ForkRing.lean): Invertible challenge differences and extraction in the v1 ring
+* [ForkSearch.lean](tests/Whiteout/ForkSearch.lean): Searching a finite replay schedule for two fresh labels
+* [ForkSuccess.lean](tests/Whiteout/ForkSuccess.lean): Two-rerun success for randomized provers
+* [ForkTranscript.lean](tests/Whiteout/ForkTranscript.lean): Accepted reruns with the same prefix and distinct challenges
+* [ForkTwo.lean](tests/Whiteout/ForkTwo.lean): Charging two reruns to the distinct addresses queried
+* [Gadget.lean](tests/Whiteout/Gadget.lean): Bit-plane transpose at a little-endian evaluation point
+* [Gate.lean](tests/Whiteout/Gate.lean): Completion checks at the verifier boundary
+* [Generate.lean](tests/Whiteout/Generate.lean): Construction of honest fresh and main round messages
+* [HistoryPrivacy.lean](tests/Whiteout/HistoryPrivacy.lean): Composition of privacy across commands and observed retries
+* [Honest.lean](tests/Whiteout/Honest.lean): Recovery of honest sumcheck values from their coefficients
+* [IntegerNorm.lean](tests/Whiteout/IntegerNorm.lean): Integer interpretation of the opened squared response length
+* [InteractiveBatches.lean](tests/Whiteout/InteractiveBatches.lean): Challenge error bounds for interactive batches
+* [InteractiveCreate.lean](tests/Whiteout/InteractiveCreate.lean): Interactive create attempts and the masked wire
+* [InteractiveRounds.lean](tests/Whiteout/InteractiveRounds.lean): Accounting for errors across adaptive rounds
+* [InteractiveSoundness.lean](tests/Whiteout/InteractiveSoundness.lean): Soundness of the ideal interactive create game
+* [JointPrivacy.lean](tests/Whiteout/JointPrivacy.lean): Joint simulation of commitments, masked rounds and retries
+* [Labels.lean](tests/Whiteout/Labels.lean): Adaptive residue labels in the transport sampler
+* [Lane.lean](tests/Whiteout/Lane.lean): Lane validity and residual auxiliary checks
+* [LawCombined.lean](tests/Whiteout/LawCombined.lean): From the salted schedule to a public response kernel
+* [LawCreate.lean](tests/Whiteout/LawCreate.lean): The twelve salt draws of the direct create profile
+* [LawGeometry.lean](tests/Whiteout/LawGeometry.lean): Outer, residual and joint pad image bounds for direct create
+* [LawHash.lean](tests/Whiteout/LawHash.lean): Finite leftover hash bound for joint image laws
+* [LawJoint.lean](tests/Whiteout/LawJoint.lean): Accepted joint response, counted retries and the programmed Sigma view
+* [LawNonce.lean](tests/Whiteout/LawNonce.lean): First passing fresh challenge and its programmed reply
+* [LawOrdered.lean](tests/Whiteout/LawOrdered.lean): Retaining the pad image from the header through all masked rounds
+* [LawPad.lean](tests/Whiteout/LawPad.lean): Joint uniform pad image and mixed coefficient after selection
+* [LawSalt.lean](tests/Whiteout/LawSalt.lean): Balanced salt differences and collisions under uniformly sampled ring matrices
+* [LawSchedule.lean](tests/Whiteout/LawSchedule.lean): Adaptive commitment games under one public setup
+* [LawTransport.lean](tests/Whiteout/LawTransport.lean): Joint label and capped response law for exact transport
+* [LinearAux.lean](tests/Whiteout/LinearAux.lean): The eight bit-plane contractions in the auxiliary evaluation
+* [LinearCut.lean](tests/Whiteout/LinearCut.lean): The low lanes, slot weights and final partial ring of the residual adjoint
+* [LinearEvaluation.lean](tests/Whiteout/LinearEvaluation.lean): Equality of the optimized and padded Whiteout evaluation pairs
+* [LinearForms.lean](tests/Whiteout/LinearForms.lean): Compiling the lambda and product rows to pad and residual tensors
+* [LinearMatrix.lean](tests/Whiteout/LinearMatrix.lean): Sliced first messages and the create setup rectangles
+* [LinearOpening.lean](tests/Whiteout/LinearOpening.lean): A shared opening of the pads and witness table
+* [LinearOuter.lean](tests/Whiteout/LinearOuter.lean): Outer residual transpose on the live create blocks
+* [LinearPad.lean](tests/Whiteout/LinearPad.lean): Contraction of native pad columns, slots and lanes
+* [LinearResponse.lean](tests/Whiteout/LinearResponse.lean): Supplying both authenticated linear fields to the response proof
+* [LinearRows.lean](tests/Whiteout/LinearRows.lean): Separating the eight gadget planes from the shared matrix rows
+* [LinearStream.lean](tests/Whiteout/LinearStream.lean): The tiled verifier against dense forward columns from the same coefficient stream
+* [LinearTensor.lean](tests/Whiteout/LinearTensor.lean): Contracting the two padded Whiteout columns at independent points
+* [NativeBase.lean](tests/Whiteout/NativeBase.lean): Base-ring scalars and coordinates of extension-ring outputs
+* [NativeBatch.lean](tests/Whiteout/NativeBatch.lean): Constant coefficient of the aggregated native quadratic
+* [NativeCompiled.lean](tests/Whiteout/NativeCompiled.lean): The compressed scalarity term agrees at every homogeneous input
+* [NativeCompleteness.lean](tests/Whiteout/NativeCompleteness.lean): Equivalence of decoded residual validity and all native coefficient equations
+* [NativeCut.lean](tests/Whiteout/NativeCut.lean): Constant coefficient of the native residual witness evaluation
+* [NativeEndpoint.lean](tests/Whiteout/NativeEndpoint.lean): Evaluation of the live cut coordinates of the extracted vector
+* [NativeExecution.lean](tests/Whiteout/NativeExecution.lean): Registered execution from the native ring correspondence
+* [NativeFrame.lean](tests/Whiteout/NativeFrame.lean): The 454 masked field elements in their recorded prefix windows
+* [NativeGroup.lean](tests/Whiteout/NativeGroup.lean): Canonical encoding of the 32 compressed commitment coefficients
+* [NativeHints.lean](tests/Whiteout/NativeHints.lean): Decoding a masked cubic transcript commutes with affine lowering
+* [NativeLayout.lean](tests/Whiteout/NativeLayout.lean): The registered create layout in setup order
+* [NativeLinear.lean](tests/Whiteout/NativeLinear.lean): Native ring linear forms on the homogeneous Group 0 witness
+* [NativePacket.lean](tests/Whiteout/NativePacket.lean): Decoding three checked responses with the original registered rows
+* [NativePacking.lean](tests/Whiteout/NativePacking.lean): Transposing the opening contribution of a packed table
+* [NativePads.lean](tests/Whiteout/NativePads.lean): Stride-four projection of balanced radix-16 pads and the mask polynomial
+* [NativePath.lean](tests/Whiteout/NativePath.lean): The cut-two chain back to the registered 22-variable query
+* [NativeRange.lean](tests/Whiteout/NativeRange.lean): The normalized degree-four round in a masked range check
+* [NativeRecovery.lean](tests/Whiteout/NativeRecovery.lean): Completeness and decoding for native extension-ring responses
+* [NativeRelation.lean](tests/Whiteout/NativeRelation.lean): Label assignment and joint decoding of a create residual
+* [NativeReplay.lean](tests/Whiteout/NativeReplay.lean): Reverse transfer through a masked coefficient-packing sumcheck
+* [NativeRows.lean](tests/Whiteout/NativeRows.lean): Projection of application products with scalar left operands
+* [NativeScalarity.lean](tests/Whiteout/NativeScalarity.lean): Factoring aligned scalarity weights through the negacyclic involution
+* [NativeSigma.lean](tests/Whiteout/NativeSigma.lean): Three-response extraction with extension-ring quadratic outputs
+* [NativeStage.lean](tests/Whiteout/NativeStage.lean): Range and stage-two oracle checks of the three masked levels
+* [NativeUnique.lean](tests/Whiteout/NativeUnique.lean): Binding fixes the short scaled witness before aggregation
+* [NativeVector.lean](tests/Whiteout/NativeVector.lean): The signed completion column determines the base-ring response
+* [NativeWeights.lean](tests/Whiteout/NativeWeights.lean): Squarefree aggregation labels for the native residual relation
+* [Online.lean](tests/Whiteout/Online.lean): Dependence of canonical messages on earlier rounds
+* [OnlineMask.lean](tests/Whiteout/OnlineMask.lean): Causality and correctness of the masked issuance schedule
+* [Opening.lean](tests/Whiteout/Opening.lean): Parsing and framing the Akita opening
+* [OracleLabel.lean](tests/Whiteout/OracleLabel.lean): Work bit, residue label and signed lift decoding
+* [OracleTree.lean](tests/Whiteout/OracleTree.lean): First visits and the final verifier query in an adaptive oracle run
+* [Packet.lean](tests/Whiteout/Packet.lean): Parsing a joint proof and preparing the registered query
+* [PacketCompleteness.lean](tests/Whiteout/PacketCompleteness.lean): Honest packet verification across three attempts
+* [Paths.lean](tests/Whiteout/Paths.lean): Reaching and clearing the joint application checks
+* [Privacy.lean](tests/Whiteout/Privacy.lean): Statistical distance and finite simulation games
+* [PrivacyMargin.lean](tests/Whiteout/PrivacyMargin.lean): Error budget for the simulated view
+* [PrivateAttempts.lean](tests/Whiteout/PrivateAttempts.lean): Bounded rejection with a hidden state shared across Sigma attempts
+* [PrivateAux.lean](tests/Whiteout/PrivateAux.lean): Encoding the first message and the auxiliary witness
+* [PrivateBoundary.lean](tests/Whiteout/PrivateBoundary.lean): Completeness and conditional privacy for the same registered verifier
+* [PrivateCompletion.lean](tests/Whiteout/PrivateCompletion.lean): A common completion procedure on correlated simulation inputs
+* [PrivateFrame.lean](tests/Whiteout/PrivateFrame.lean): Reconstructing the complete packet from the public view
+* [PrivateInput.lean](tests/Whiteout/PrivateInput.lean): Compression witnesses and tables supplied to the joint opening
+* [PrivateLaw.lean](tests/Whiteout/PrivateLaw.lean): Joint mass deficits and adaptive masking of the three opening layers
+* [PrivateLedger.lean](tests/Whiteout/PrivateLedger.lean): Privacy of retries, failure and the successful ledger packet
+* [PrivateRing.lean](tests/Whiteout/PrivateRing.lean): Uniformity of the native quadratic coefficient under a fresh packed mask
+* [PrivateSigma.lean](tests/Whiteout/PrivateSigma.lean): Reconstructing the first message and completion products from an accepted response
+* [PrivateTrial.lean](tests/Whiteout/PrivateTrial.lean): Replacing the joint image distribution and the accepted response law
+* [Prover.lean](tests/Whiteout/Prover.lean): Correctness and distribution of honest issuance
+* [ProverLayout.lean](tests/Whiteout/ProverLayout.lean): Layout of the honest registered prover
+* [Public.lean](tests/Whiteout/Public.lean): Public columns and terminal sums for the three runs
+* [Receipt.lean](tests/Whiteout/Receipt.lean): Exact bytes of successful prover and verifier checks
+* [RefActual.lean](tests/Whiteout/RefActual.lean): Keeping the residual and pad draws private on each execution tape
+* [RefApp.lean](tests/Whiteout/RefApp.lean): The registered create prover issues an aligned and satisfied application
+* [RefAudit.lean](tests/Whiteout/RefAudit.lean): Reference honesty audits
+* [RefBinary.lean](tests/Whiteout/RefBinary.lean): Binary stage weights at the three physical witness layouts
+* [RefCPU.lean](tests/Whiteout/RefCPU.lean): Computing the cut value from compact stages and replaying the masked prefix
+* [RefChain.lean](tests/Whiteout/RefChain.lean): Chaining the three successful sessions at the actual masked parent slots
+* [RefClosed.lean](tests/Whiteout/RefClosed.lean): Whole-program comparison for histories produced by the direct CPU path
+* [RefCompare.lean](tests/Whiteout/RefCompare.lean): Simulator comparison integrating over both original draws
+* [RefCut.lean](tests/Whiteout/RefCut.lean): Folding the same zero-extended cut used by the residual commitment
+* [RefDirect.lean](tests/Whiteout/RefDirect.lean): Direct create with independent prover and replay weight calculations
+* [RefEntry.lean](tests/Whiteout/RefEntry.lean): From packed fields and sampled salts to a complete reference and honest statement
+* [RefFinish.lean](tests/Whiteout/RefFinish.lean): Successful range and relation session exits imply the native stage equations
+* [RefFold.lean](tests/Whiteout/RefFold.lean): The live cut suffix folds to one element in transcript order
+* [RefLayer.lean](tests/Whiteout/RefLayer.lean): Unmasking the two generated sumchecks at one recursive level
+* [RefLevel.lean](tests/Whiteout/RefLevel.lean): Generated masked stages satisfy their three native equations
+* [RefMessages.lean](tests/Whiteout/RefMessages.lean): Producing the masked layer messages from the two honest round polynomials
+* [RefPad.lean](tests/Whiteout/RefPad.lean): Unpacking all regular, operand and stage pad positions
+* [RefPadRadix.lean](tests/Whiteout/RefPadRadix.lean): Balanced decomposition of the two pad field coordinates
+* [RefPadScatter.lean](tests/Whiteout/RefPadScatter.lean): Scattering pad digits in setup order recovers every sampled pad
+* [RefPhysical.lean](tests/Whiteout/RefPhysical.lean): Prover commitment evaluations and the independently replayed stage weights
+* [RefProduce.lean](tests/Whiteout/RefProduce.lean): The assembled direct create satisfies all four reference conditions
+* [RefReach.lean](tests/Whiteout/RefReach.lean): Reachability for histories carrying the matching producer witness
+* [RefRes.lean](tests/Whiteout/RefRes.lean): Constructing and opening the cut residual from the signed witness and outer randomness
+* [RefResFixed.lean](tests/Whiteout/RefResFixed.lean): Changing residual randomness preserves both arguments of the quadratic form
+* [RefResHash.lean](tests/Whiteout/RefResHash.lean): The outer residual image splits as the scheduled shift and an independent salt image
+* [RefResHex.lean](tests/Whiteout/RefResHex.lean): Asymmetric radix-16 decomposition for the residual commitment
+* [RefRounds.lean](tests/Whiteout/RefRounds.lean): Honest quartic and cubic messages under arbitrary challenges
+* [RefSquare.lean](tests/Whiteout/RefSquare.lean): The thirty product evaluations and the affine contribution to the first message
+* [RefTape.lean](tests/Whiteout/RefTape.lean): Reading clear prover polynomials back through masked wire slots
+* [RefWitness.lean](tests/Whiteout/RefWitness.lean): Honesty at the sampled salts and a common reference for the correction
+* [Registered.lean](tests/Whiteout/Registered.lean): From the registered lane checks to execution extraction
+* [RegisteredColumns.lean](tests/Whiteout/RegisteredColumns.lean): Public and private columns of the registered circuits
+* [RegisteredLayout.lean](tests/Whiteout/RegisteredLayout.lean): Output points and the layout of private lanes
+* [Residual.lean](tests/Whiteout/Residual.lean): Construction of the residual relation
+* [ResidualForms.lean](tests/Whiteout/ResidualForms.lean): Bilinear representation of the residual rows
+* [ResidualLabels.lean](tests/Whiteout/ResidualLabels.lean): Cancellation probability for a fixed residual input
+* [ResidualProof.lean](tests/Whiteout/ResidualProof.lean): Evaluation of the compiled residual relation
+* [ResidualShape.lean](tests/Whiteout/ResidualShape.lean): Indices and sizes of the residual rows
+* [Retry.lean](tests/Whiteout/Retry.lean): Failure accounting for bounded issuance attempts
+* [Rounds.lean](tests/Whiteout/Rounds.lean): Degrees, sums and evaluations of the application rounds
+* [RunPrivacy.lean](tests/Whiteout/RunPrivacy.lean): Simulation across successive protocol steps
+* [SaltAudit.lean](tests/Whiteout/SaltAudit.lean): Reachable pad and quadratic correction audits
+* [SaltBlind.lean](tests/Whiteout/SaltBlind.lean): The two blinding rows yield exactly the hidden pad element
+* [SaltBytes.lean](tests/Whiteout/SaltBytes.lean): Low nibble first with two centered pad digits per byte
+* [SaltCreate.lean](tests/Whiteout/SaltCreate.lean): Comparison with the simulator while retaining the original salt bytes
+* [SaltDigits.lean](tests/Whiteout/SaltDigits.lean): The create witness before and after filling the final 89 columns
+* [SaltImage.lean](tests/Whiteout/SaltImage.lean): Compatibility with the interface that keeps only the pad image
+* [SaltKernel.lean](tests/Whiteout/SaltKernel.lean): A reference independent of the private draw at a fixed public history
+* [SaltKey.lean](tests/Whiteout/SaltKey.lean): Visible and stride-zero coordinates of the joint pad image
+* [SaltMatrix.lean](tests/Whiteout/SaltMatrix.lean): The pad update leaves all residual rows unchanged
+* [SaltRadical.lean](tests/Whiteout/SaltRadical.lean): The blinding tail vanishes in both arguments of the compiled quadratic form
+* [SaltReach.lean](tests/Whiteout/SaltReach.lean): Pad and correction identities on every real execution tape
+* [SaltRow.lean](tests/Whiteout/SaltRow.lean): Native response rows as products in the degree 256 ring
+* [SaltSchedule.lean](tests/Whiteout/SaltSchedule.lean): Preserving the pad message while the public history advances
+* [SaltSize.lean](tests/Whiteout/SaltSize.lean): Squared length of the salted create witness
+* [SaltUnit.lean](tests/Whiteout/SaltUnit.lean): Actual pad and quadratic identities for one assembled create witness
+* [SaltVisible.lean](tests/Whiteout/SaltVisible.lean): The last twenty native output lanes encode the public pad image
+* [Sampler.lean](tests/Whiteout/Sampler.lean): Gaussian moves and success over 64 stages
+* [Scan.lean](tests/Whiteout/Scan.lean): Negacyclic adjoints for the shared setup matrix scan
+* [SetupAux.lean](tests/Whiteout/SetupAux.lean): The sliced first-message commitment and the six compression maps
+* [SetupChain.lean](tests/Whiteout/SetupChain.lean): The three physical oracle tables of an accepted masked prefix
+* [SetupExecution.lean](tests/Whiteout/SetupExecution.lean): Registered verification with derived setup and three derived stages
+* [SetupLayout.lean](tests/Whiteout/SetupLayout.lean): The three registered single-group Whiteout folds
+* [SetupPacking.lean](tests/Whiteout/SetupPacking.lean): Packing and compression on the 128-coefficient opening ring
+* [SetupPages.lean](tests/Whiteout/SetupPages.lean): The shared setup stream for Whiteout create
+* [SetupProfile.lean](tests/Whiteout/SetupProfile.lean): A single loaded setup for stage weights and both linear maps
+* [SetupRelation.lean](tests/Whiteout/SetupRelation.lean): Direct quotient-lift matrix weights for the three masked levels
+* [SetupWeights.lean](tests/Whiteout/SetupWeights.lean): Stage weights from the masked prefix and public coefficient table
+* [SetupZ.lean](tests/Whiteout/SetupZ.lean): The response matrix and blinding functional over the challenge ring
+* [Sigma.lean](tests/Whiteout/Sigma.lean): Quadratic response equations and three-response extraction
+* [Slots.lean](tests/Whiteout/Slots.lean): Packing and decoding the masked application slots
+* [SparseRows.lean](tests/Whiteout/SparseRows.lean): Evaluation of sparse affine rows and products
+* [StepAccess.lean](tests/Whiteout/StepAccess.lean): Agreement of the quadratic cross term after changing only blinding coordinates
+* [StepAudit.lean](tests/Whiteout/StepAudit.lean): Transport and byte-level query theorem audits
+* [StepBinding.lean](tests/Whiteout/StepBinding.lean): The concrete accepted address and the two Whiteout run interfaces
+* [StepBytes.lean](tests/Whiteout/StepBytes.lean): The sigma oracle's commitment and nonce bytes
+* [StepCap.lean](tests/Whiteout/StepCap.lean): Admissible create responses and packed challenge lifts
+* [StepChart.lean](tests/Whiteout/StepChart.lean): A lift coordinate and a translated integer payload on each transport line
+* [StepCheck.lean](tests/Whiteout/StepCheck.lean): Equality of the word-sized acceptance filter and the finite public cap
+* [StepCuts.lean](tests/Whiteout/StepCuts.lean): Integer Q192 thresholds for a transport step
+* [StepEnd.lean](tests/Whiteout/StepEnd.lean): A successful filtered response fixes the decoded query and native equation
+* [StepEnvelope.lean](tests/Whiteout/StepEnvelope.lean): Uniform Gaussian mass bounds for moves and dummy corrections
+* [StepFactor.lean](tests/Whiteout/StepFactor.lean): Disintegration of the product Gaussian on a single moving line
+* [StepFrame.lean](tests/Whiteout/StepFrame.lean): Recovering the oracle address from the serialized packet
+* [StepFused.lean](tests/Whiteout/StepFused.lean): Fused integer thresholds and the running response after a prefix of shifts
+* [StepGram.lean](tests/Whiteout/StepGram.lean): The stored Gram row and the incremental numerator of the fused passes
+* [StepIssue.lean](tests/Whiteout/StepIssue.lean): From a passing Rust work probe to the completion request and its replay state
+* [StepKernel.lean](tests/Whiteout/StepKernel.lean): Pointwise comparison for the concrete integer loop on one shared oracle
+* [StepLoad.lean](tests/Whiteout/StepLoad.lean): Registered setup, statement rows and compressed images at the selected address
+* [StepLoop.lean](tests/Whiteout/StepLoop.lean): A constant-length shift loop with an accumulated survival bit
+* [StepMass.lean](tests/Whiteout/StepMass.lean): Joint lift and payload density for the starting pair
+* [StepMessage.lean](tests/Whiteout/StepMessage.lean): Reconstruction of all compressed first message words for an honest create
+* [StepMove.lean](tests/Whiteout/StepMove.lean): Both integer shifts preserve the running mask at the pivot
+* [StepNorm.lean](tests/Whiteout/StepNorm.lean): Word-sized response norms and the create acceptance test
+* [StepPacket.lean](tests/Whiteout/StepPacket.lean): The decoded proof replays the selected address, setup, challenge and opening inputs
+* [StepPlan.lean](tests/Whiteout/StepPlan.lean): The exact normalized plan for all sixty-four create rotations
+* [StepRange.lean](tests/Whiteout/StepRange.lean): No extension of the peak calculation on reachable transport inputs
+* [StepResponse.lean](tests/Whiteout/StepResponse.lean): Accepted transport reconstructs the native mask and challenge on the same tape
+* [StepSalt.lean](tests/Whiteout/StepSalt.lean): Composition over the reachable salted histories of a create call
+* [StepSearch.lean](tests/Whiteout/StepSearch.lean): The first passing byte probe and exhaustion on the same table
+* [StepSpin.lean](tests/Whiteout/StepSpin.lean): Signed rotation windows in the native create layout
+* [StepSupport.lean](tests/Whiteout/StepSupport.lean): Support of the initial pair and the transport tape
+* [StepWords.lean](tests/Whiteout/StepWords.lean): Little-endian move and dummy draws in the order consumed by Rust
+* [Transcript.lean](tests/Whiteout/Transcript.lean): Sampling and prefix agreement in the masked transcript
+* [Transfer.lean](tests/Whiteout/Transfer.lean): Soundness of the application round transitions
+* [Transport.lean](tests/Whiteout/Transport.lean): Exact density transport over a sequence of stages
+* [Unbatch.lean](tests/Whiteout/Unbatch.lean): Separation of the fused completion equation
+* [Verification.lean](tests/Whiteout/Verification.lean): Verification of registered packets and response evidence

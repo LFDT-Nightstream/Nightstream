@@ -5,6 +5,9 @@ This product includes code adapted from the following projects. Each adapted fil
 in its header or module docstring.
 
 SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache License 2.0
+  formal/whiteout296/
+      the direct create schedule and checkpoint chain adapted from SuperNeo #296 at 68b0b0d,
+      formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita
   formal/akita296/
       checkpoint extraction stages and the schedule comparison adapted from SuperNeo #296 at 68b0b0d,
       formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita

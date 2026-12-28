@@ -1,0 +1,186 @@
+--- a/adapter/Cargo.toml
++++ b/adapter/Cargo.toml
+@@ -11,22 +11,22 @@
+ rayon="1"
+ spongefish={version="=0.8.0", default-features=false}
+ pgl-arith={path="../Nightstream/crates/pgl-arith"}
+-akita-config={path="../../upstream/crates/akita-config",default-features=false}
+-akita-cpu-backend={path="../../upstream/crates/akita-cpu-backend",default-features=false}
+-akita-challenges={path="../../upstream/crates/akita-challenges",default-features=false}
+-akita-error={path="../../upstream/crates/akita-error",default-features=false}
+-akita-params={path="../../upstream/crates/akita-params",default-features=false}
+-akita-pcs={path="../../upstream/crates/akita-pcs",default-features=false,features=["parallel"]}
+-akita-planner={path="../../upstream/crates/akita-planner",default-features=false}
+-akita-prover={path="../../upstream/crates/akita-prover",default-features=false}
+-akita-verifier={path="../../upstream/crates/akita-verifier",default-features=false}
+-akita-serialization={path="../../upstream/crates/akita-serialization",default-features=false}
+-akita-types={path="../../upstream/crates/akita-types",default-features=false}
+-akita-transcript={path="../../upstream/crates/akita-transcript",default-features=false}
+-akita-zk-common={path="../../upstream/crates/akita-zk-common",default-features=false}
+-akita-zk-prover={path="../../upstream/crates/akita-zk-prover",default-features=false}
+-akita-zk-verifier={path="../../upstream/crates/akita-zk-verifier",default-features=false}
+-akita-zk={path="../../upstream/crates/akita-zk",default-features=true}
++akita-config={path="../observed-akita/crates/akita-config",default-features=false}
++akita-cpu-backend={path="../observed-akita/crates/akita-cpu-backend",default-features=false}
++akita-challenges={path="../observed-akita/crates/akita-challenges",default-features=false}
++akita-error={path="../observed-akita/crates/akita-error",default-features=false}
++akita-params={path="../observed-akita/crates/akita-params",default-features=false}
++akita-pcs={path="../observed-akita/crates/akita-pcs",default-features=false,features=["parallel"]}
++akita-planner={path="../observed-akita/crates/akita-planner",default-features=false}
++akita-prover={path="../observed-akita/crates/akita-prover",default-features=false}
++akita-verifier={path="../observed-akita/crates/akita-verifier",default-features=false}
++akita-serialization={path="../observed-akita/crates/akita-serialization",default-features=false}
++akita-types={path="../observed-akita/crates/akita-types",default-features=false}
++akita-transcript={path="../observed-akita/crates/akita-transcript",default-features=false}
++akita-zk-common={path="../observed-akita/crates/akita-zk-common",default-features=false}
++akita-zk-prover={path="../observed-akita/crates/akita-zk-prover",default-features=false}
++akita-zk-verifier={path="../observed-akita/crates/akita-zk-verifier",default-features=false}
++akita-zk={path="../observed-akita/crates/akita-zk",default-features=true}
+ jolt-field={git="https://github.com/a16z/jolt",rev="b30f2fe485b0fa5a581363569b4272229729a257",default-features=false, features=["asm","solinas"]}
+ jolt-zk={git="https://github.com/a16z/jolt",rev="b30f2fe485b0fa5a581363569b4272229729a257",default-features=false}
+ jolt-transcript={git="https://github.com/a16z/jolt",rev="b30f2fe485b0fa5a581363569b4272229729a257",default-features=false}
+--- a/adapter/src/lib.rs
++++ b/adapter/src/lib.rs
+@@ -1,3 +1,4 @@
++mod bridge;
+ mod relation;
+ mod setup;
+ mod tail;
+@@ -158,6 +159,7 @@
+     inner: tail::Start,
+     trace: Trace,
+     domain: [u8; 32],
++    registration: bridge::Registration,
+     named_clear: Vec<F>,
+ }
+ impl Proving {
+@@ -176,6 +178,7 @@
+                 masked: vec![],
+             },
+             domain,
++            registration: bridge::registration(key, runs),
+             named_clear: vec![],
+         })
+     }
+@@ -242,6 +245,17 @@
+         {
+             return Err((false, format!("invalid application equation {row}")));
+         }
++        let ctx = bridge::Context {
++            registration: self.registration,
++            domain: &self.domain,
++            hash: &hash,
++            commitment: &commitment,
++            pad_bytes: config()
++                .serialize(&self.inner.pad_commitment)
++                .map_err(|e| (false, e.to_string()))?,
++            trace: &t,
++            public: &public,
++        };
+         let proof = tail::finish(
+             get(),
+             self.inner,
+@@ -249,7 +263,7 @@
+             &hash,
+             pt,
+             ext(y),
+-            |rel, slot| relation::append(rel, &t, &public, slot),
++            |rel, slot| ctx.rows(rel, slot)?.prover(),
+         )
+         .map_err(|e| (e.is_rerunnable(), format!("{e:?}")))?;
+         let masked_y = field(proof.masked_evals[0]);
+@@ -321,6 +335,19 @@
+     let hash = t.aux(&payload.aux.map(field));
+     let pt = t.draws.rho.iter().copied().map(ext).collect();
+     let public = public(&t.draws);
++    let ctx = bridge::Context {
++        registration: bridge::registration(key, runs),
++        domain: &domain,
++        hash: &hash,
++        commitment,
++        pad_bytes: config()
++            .serialize(&payload.proof.pad_commitment)
++            .map_err(|e| e.to_string())?,
++        trace: &t,
++        public: &public,
++    };
++    let mut comparison = None;
++    drop(akita_zk_verifier::take_whiteout_checks());
+     tail::verify(
+         get(),
+         commitment,
+@@ -328,7 +355,15 @@
+         &hash,
+         pt,
+         &payload.proof,
+-        |rel, slot| relation::append(rel, &t, &public, slot),
++        |rel, slot| {
++            comparison = Some(ctx.rows(rel, slot)?);
++            Ok(())
++        },
+     )
+-    .map_err(|e| format!("{e:?}"))
++    .map_err(|e| format!("{e:?}"))?;
++    let challenges = akita_zk_verifier::take_whiteout_checks();
++    comparison
++        .ok_or("no application rows")?
++        .verifier(challenges, bytes)
++        .map_err(|e| format!("{e:?}"))
+ }
+diff --git a/observed-akita/crates/akita-zk-verifier/src/lib.rs b/observed-akita/crates/akita-zk-verifier/src/lib.rs
+index ee015da..8dbcc73 100644
+--- a/observed-akita/crates/akita-zk-verifier/src/lib.rs
++++ b/observed-akita/crates/akita-zk-verifier/src/lib.rs
+@@ -13,3 +13,19 @@ pub use completion::*;
+ pub use pad_commit::*;
+ pub use sigma::*;
+ pub use sumcheck::*;
++
++std::thread_local! {
++    static WHITEOUT_CHECKS: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
++}
++
++pub fn take_whiteout_checks() -> Vec<u8> {
++    WHITEOUT_CHECKS.take()
++}
++
++pub(crate) fn whiteout_values<F: spongefish::Encoding>(xs: &[F]) {
++    WHITEOUT_CHECKS.with_borrow_mut(|buf| {
++        for x in xs {
++            buf.extend_from_slice(x.encode().as_ref());
++        }
++    });
++}
+diff --git a/observed-akita/crates/akita-zk-verifier/src/sumcheck/fused.rs b/observed-akita/crates/akita-zk-verifier/src/sumcheck/fused.rs
+index 79b4222..03a647a 100644
+--- a/observed-akita/crates/akita-zk-verifier/src/sumcheck/fused.rs
++++ b/observed-akita/crates/akita-zk-verifier/src/sumcheck/fused.rs
+@@ -114,6 +114,15 @@ where
+         return Err(AkitaError::InvalidProof);
+     }
+
++    crate::whiteout_values(&r_full);
++    crate::whiteout_values(&instance.lambda);
++    crate::whiteout_values(&instance.tau_pad);
++    crate::whiteout_values(&instance.tau_aux);
++    crate::whiteout_values(&[
++        instance.b_eta, instance.gamma_lin, instance.zeta, instance.tau_grp,
++        pi_tilde, a_z_lin_at_rz, a_aux_lin_at_raux, instance.input_claim(),
++        a_z_pad, a_aux_pad, eq_aux_at_raux, cur_claim,
++    ]);
+     Ok(FusedSumcheckVerification {
+         r_z: r_z.to_vec(),
+         r_aux: r_aux.to_vec(),
+diff --git a/observed-akita/crates/akita-zk-verifier/src/sumcheck/product.rs b/observed-akita/crates/akita-zk-verifier/src/sumcheck/product.rs
+index d4671f2..fb53314 100644
+--- a/observed-akita/crates/akita-zk-verifier/src/sumcheck/product.rs
++++ b/observed-akita/crates/akita-zk-verifier/src/sumcheck/product.rs
+@@ -52,6 +52,8 @@ where
+         return Err(AkitaError::InvalidProof);
+     }
+
++    crate::whiteout_values(&r_prod);
++    crate::whiteout_values(&[cur_claim]);
+     Ok(ProductSumcheckVerification {
+         r_prod,
+         v_u: proof.v_u,

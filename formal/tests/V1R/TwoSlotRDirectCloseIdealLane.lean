@@ -25,6 +25,8 @@ uniform permutation.
   uniform permutation.**
 * `V1RDirectCloseIdealLane`, `V1RDirectCloseIdealLaneTen`: the bound at the ideal step
   circuits with 9 and 10 children.
+* `rAccSetupIdeal_honest_prover_on`: the honest prover of one permutation is accepted on every
+  permutation on which its paths open and its certificates verify.
 * `rAccSetupIdeal_honest_prover`, `IdealLaneHonestCertified`, `rAccSetupIdeal_honest_ideal`:
   **an honest prover on every permutation.**
 * `V1RDirectCloseIdealLaneHonest`, `V1RDirectCloseIdealLaneHonestTen`: the bound and the honest
@@ -414,6 +416,69 @@ theorem routedCoinClaim_proof_on (O : RoK.Block (ZMod Q) 12 4 → RoK.Block (ZMo
   obtain rfl : held = some p := proof
   exact ⟨_, rfl, rfl, fun kind present absent => present (Option.map_eq_none_iff.mp absent)⟩
 
+/-- **The honest prover of one permutation is accepted on every permutation on which its
+paths open.** Take a permutation `τ`, a claim that the clear final verifier accepts on `τ` and
+that fits the shape on `τ` (`AccClaimFitsOn`), and certificates within the bound whose
+statements open the export digests of the claim's last running instance. Some prover of
+`(rAccSetupIdeal …).game` with its positions as data asks no query and has 72 restorations on
+every path. On every permutation `σ` such that the honest paths on `τ` of the claim's
+accumulators open on `σ` (`AccOpensOn`) and the compiled verifier accepts the certificates on
+`σ`, queried forwards and backwards, with probability 1 the game accepts the prover on a
+transcript whose paths hash on `σ`, with valid certificates on `σ` (`IdealLaneCertified`) for
+the ideal claim `rHonestClaimOf` of its output, whose clear claim is the claim with the honest
+openings on `τ` at the drawn elements. The prover is built with `τ` and does not depend on
+`σ`. -/
+theorem rAccSetupIdeal_honest_prover_on (s : AccShape) (τ : Perm (RoK.Block (ZMod Q) 12 4))
+    (claim : (𝐑).DirectCloseClaim (rSpot params))
+    {p : DirectCloseProof (𝐑).types (𝐑).shape (SpotOpenings (𝐑).steps (rSpot params))}
+    (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts (rSpot params) τ claim)
+    (fits : AccClaimFitsOn 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos 64 s.hosted τ claim)
+    (bound : CircuitKind → ℕ) (E : ∀ kind, List ((𝐑).Cert kind))
+    (short : ∀ kind, (E kind).length ≤ bound kind)
+    (opens : ∀ kind, chainDigest ((𝐑).expHash kind) ((E kind).map (𝐑).stmt) =
+      p.running.2.exp.get kind) :
+    ∃ prover : Restorer (PermQuery (RoK.Block (ZMod Q) 12 4)) (RoK.Block (ZMod Q) 12 4)
+        (rAccSetupIdeal children hK params seed circuits B T Ms lays words params s).game
+        (Option ((𝐑).CoinTranscript (rSpot params) (Fq2 Q 2))),
+      prover.Rounds 72 ∧ prover.Asks 0 ∧ ∀ σ : Perm (RoK.Block (ZMod Q) 12 4),
+        AccOpensOn 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos τ σ p.close →
+        (∀ kind, ∀ C ∈ E kind, (𝐑).Verified σ kind C) →
+        prob (PermQuery.answer σ) (prover.erase [])
+          (fun _ y => (𝐑).IdealLaneCertified (rSpot params) bound Prod.snd
+              (rHonestClaimOf children hK params seed circuits B T Ms lays words claim E ∘
+                Prod.fst) σ y ∧
+            ∃ t, y.1 = some t ∧ t.close.claim = routedClaim 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos
+              (coinClaim 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos τ t.coins.lists claim)) = 1 := by
+  have ensure := accSetupIdeal_complete 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos
+    (rAccSizesIdeal children hK params seed circuits B T Ms lays words s)
+    rfl (rCompiled_towerCoords _ _) (by norm_num) (rAcc_leaves_lt T) (rCompiled_accLeaves _ _)
+    (fun _ => rfl)
+    (fun kind => (rSharedLongest children hK params seed T circuits B Ms lays words kind).le)
+    (algebraMap (ZMod Q) RField 2)
+    (rCompactField children hK params seed T circuits B Ms lays words).1
+    (rCompactField children hK params seed T circuits B Ms lays words).2.2
+    rAccNodes_injective
+    (fun P => rAccLaneIdeal_inside children hK params seed circuits B T Ms lays words P)
+    (by norm_num) (by norm_num)
+    (rSharedTerms children hK params seed T circuits B Ms lays words) (Ds := rSpot params)
+    (hq := rSpot_queries params) τ claim proof accepts fits
+  obtain ⟨prover, rounds, asks, sure⟩ :=
+    (rAccSetupIdeal children hK params seed circuits B T Ms lays words params
+      s).honest_prover_within (rounds := 33) (fun _ => le_rfl) _ ensure
+  refine ⟨prover, rounds, asks, fun σ opened verified =>
+    le_antisymm (Interaction.prob_le_one _ _ _) ?_⟩
+  rw [← sure (PermQuery.answer σ)]
+  refine Interaction.prob_mono _ _ ?_
+  rintro _ ⟨a, result⟩ ⟨named, t, rfl, routed, -, -, -, -, hashed⟩
+  refine ⟨⟨⟨t, named, rfl, fun p' held => ?_⟩, fun t' same => ?_⟩, t, rfl, routed⟩
+  · obtain ⟨p'', same, running, -⟩ := routedCoinClaim_proof_on children hK params seed circuits
+      B T Ms lays words τ t.coins.lists claim proof
+    obtain rfl : p'' = p' := Option.some.inj (same.symm.trans (routed ▸ held))
+    exact ⟨short, verified, fun kind => (opens kind).trans (by rw [running])⟩
+  · obtain rfl : t = t' := Option.some.inj (Option.some.inj (named.symm.trans same))
+    exact hashed σ opened
+
 /-- **An honest state-restoration prover of the ideal lane's game past the first refresh, on
 every permutation.** Take a permutation `σ`, a claim that the clear final verifier accepts on
 `σ` and that fits the shape on `σ` (`AccClaimFitsOn`), and certificates within the bound that
@@ -445,33 +510,11 @@ theorem rAccSetupIdeal_honest_prover (s : AccShape) (σ : Perm (RoK.Block (ZMod 
                 Prod.fst) σ y ∧
             ∃ t, y.1 = some t ∧ t.close.claim = routedClaim 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos
               (coinClaim 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos σ t.coins.lists claim)) = 1 := by
-  have ensure := accSetupIdeal_complete 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos
-    (rAccSizesIdeal children hK params seed circuits B T Ms lays words s)
-    rfl (rCompiled_towerCoords _ _) (by norm_num) (rAcc_leaves_lt T) (rCompiled_accLeaves _ _)
-    (fun _ => rfl)
-    (fun kind => (rSharedLongest children hK params seed T circuits B Ms lays words kind).le)
-    (algebraMap (ZMod Q) RField 2)
-    (rCompactField children hK params seed T circuits B Ms lays words).1
-    (rCompactField children hK params seed T circuits B Ms lays words).2.2
-    rAccNodes_injective
-    (fun P => rAccLaneIdeal_inside children hK params seed circuits B T Ms lays words P)
-    (by norm_num) (by norm_num)
-    (rSharedTerms children hK params seed T circuits B Ms lays words) (Ds := rSpot params)
-    (hq := rSpot_queries params) σ claim proof accepts fits
-  obtain ⟨prover, rounds, asks, sure⟩ :=
-    (rAccSetupIdeal children hK params seed circuits B T Ms lays words params
-      s).honest_prover_within (rounds := 33) (fun _ => le_rfl) _ ensure
-  refine ⟨prover, rounds, asks, le_antisymm (Interaction.prob_le_one _ _ _) ?_⟩
-  rw [← sure (PermQuery.answer σ)]
-  refine Interaction.prob_mono _ _ ?_
-  rintro _ ⟨a, result⟩ ⟨named, t, rfl, routed, -, -, -, hashed, -⟩
-  refine ⟨⟨⟨t, named, rfl, fun p' held => ?_⟩, fun t' same => ?_⟩, t, rfl, routed⟩
-  · obtain ⟨p'', same, running, -⟩ := routedCoinClaim_proof_on children hK params seed circuits
-      B T Ms lays words σ t.coins.lists claim proof
-    obtain rfl : p'' = p' := Option.some.inj (same.symm.trans (routed ▸ held))
-    exact ⟨short, verified, fun kind => (opens kind).trans (by rw [running])⟩
-  · obtain rfl : t = t' := Option.some.inj (Option.some.inj (named.symm.trans same))
-    exact hashed
+  obtain ⟨prover, rounds, asks, sure⟩ := rAccSetupIdeal_honest_prover_on children hK params seed
+    circuits B T Ms lays words s σ claim proof accepts fits bound E short opens
+  exact ⟨prover, rounds, asks, sure σ
+    (accOpensOn_self 𝐆 Ms lays words 𝐙 𝐒 Nat.one_pos (rCompiled_accLeaves _ _) σ p.close
+      (fits p proof).2.2) verified⟩
 
 end Bound
 
@@ -871,6 +914,7 @@ end ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rAccSetupIdeal_lossless
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rDirectCloseIdealLane_of
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.routedCoinClaim_proof_on
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rAccSetupIdeal_honest_prover_on
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.rAccSetupIdeal_honest_prover
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLaneAt
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.v1RDirectCloseIdealLane

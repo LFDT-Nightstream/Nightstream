@@ -35,8 +35,11 @@ committed table and one value of the main table. What the first table holds at a
 * `Solved.freeArgument_avoids`, `Solved.freeGame_avoids`, `Solved.freeGame_densityLe`,
   `Solved.free_sound`, `Solved.free_real_sound`: **knowledge**, `Q · ε`, for draws that fit as
   `split`'s do.
-* `Solved.freeArgument_complete`, `Solved.freeGame_complete_coins`,
-  `Solved.free_moved_complete_coins`: **the game accepts.**
+* `Solved.freeAfter`, `Solved.freeGame_first`: the game after a first message.
+* `Solved.freeArgument_complete`, `Solved.freeAfter_complete_coins`,
+  `Solved.freeGame_complete_coins`, `Solved.free_moved_after_complete_coins`,
+  `Solved.free_moved_complete_coins`: **the game accepts, after the first message that holds
+  the table.**
 * `Solved.freeGame_order`, `Solved.game_order`: **the order of the moves.**
 * `Solved.FreePlay`, `Solved.freePlay`, `Solved.freePlay_accepted`: **the moves of a path of the
   game.**
@@ -368,20 +371,56 @@ theorem freeArgument_complete (lossless : D.Lossless)
     (lossless.split.tails pl (Φ.decode f) point m batch ζ)
     (lossless.sends pl (Φ.decode f) point m batch)
 
-/-- **The game accepts a prover whose table clears the register, on a transcript with a
-property of the drawn elements.** The prover names the first message `f`, with any table
-whose cells of `cells f` are those of the setup's. At each draw `x` of the positions and each
-consistency point it has a main message that clears the register at the decoded message at
-every batching challenge, with every sum at its claimed value and a property `Good` of the
-transcript. Then the game accepts at every challenge and the accepted transcript has `Good`. -/
-theorem freeGame_complete_coins (lossless : D.Lossless) (f : Φ.First)
+variable (D) in
+/-- **The game after the first message `f`**: the positions, the consistency point, the main
+message, the batching challenge and the argument. -/
+noncomputable def freeAfter (f : Φ.First) : Game (Option (R.CoinTranscript Ds E)) :=
+  .draw (SpotCoins Ds) (S.spotExceptions (Φ.decode f)) fun x =>
+    .draw (Fin ℓz → E) (pointExceptions S.generator (S.opening (Φ.decode f))) fun point =>
+      .recv (Option S.Main) fun
+        | none => .pure none
+        | some m =>
+          .draw E (batchExceptionsAt S.generator (R.placesAt Ds x.lists) (S.opening (Φ.decode f))
+              point (S.body (Φ.decode f) m)) fun batch =>
+            Game.bind (D.freeArgument Φ (R.placesAt Ds x.lists) f point m batch) fun ok =>
+              .pure (if ok then some ⟨S.transcript (Φ.decode f) point m batch, x,
+                S.word (Φ.decode f)⟩ else none)
+
+variable (D) in
+/-- **The game is the first message and then `freeAfter`.** -/
+theorem freeGame_first : D.freeGame Φ =
+    .recv (Option Φ.First) fun
+      | none => .pure none
+      | some f => D.freeAfter Φ f := by
+  unfold freeGame gameWith freeAfter
+  congr 1
+  funext first
+  cases first
+  · rfl
+  dsimp only
+  congr 1
+  funext x
+  congr 1
+  funext point
+  congr 1
+  funext main
+  cases main <;> rfl
+
+/-- **After the first message `f`, the game accepts a prover whose table clears the register,
+on a transcript with a property of the drawn elements.** `f` holds any table whose cells of
+`cells f` are those of the setup's. At each draw `x` of the positions and each consistency
+point the prover has a main message that clears the register at the decoded message at every
+batching challenge, with every sum at its claimed value and a property `Good` of the
+transcript. Then the game after `f` accepts at every challenge and the accepted transcript has
+`Good`. -/
+theorem freeAfter_complete_coins (lossless : D.Lossless) (f : Φ.First)
     (Good : R.CoinTranscript Ds E → Prop)
     (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m, ∀ batch,
       D.split.base.Clears (R.placesAt Ds x.lists) (Φ.decode f) point m batch ∧
         D.split.base.Starts (R.placesAt Ds x.lists) (Φ.decode f) point m batch ∧
         Good ⟨S.transcript (Φ.decode f) point m batch, x, S.word (Φ.decode f)⟩) :
-    CanEnsure (D.freeGame Φ) fun res => ∃ T, res = some T ∧ Good T := by
-  refine ⟨some f, fun x point => ?_⟩
+    CanEnsure (D.freeAfter Φ f) fun res => ∃ T, res = some T ∧ Good T := by
+  intro x point
   obtain ⟨m, each⟩ := honest x point
   refine ⟨some m, fun batch => ?_⟩
   obtain ⟨cleared, starts, good⟩ := each batch
@@ -389,23 +428,46 @@ theorem freeGame_complete_coins (lossless : D.Lossless) (f : Φ.First)
   rintro _ rfl
   exact ⟨_, rfl, good⟩
 
+/-- **The game accepts that prover**, who names the first message `f`. -/
+theorem freeGame_complete_coins (lossless : D.Lossless) (f : Φ.First)
+    (Good : R.CoinTranscript Ds E → Prop)
+    (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m, ∀ batch,
+      D.split.base.Clears (R.placesAt Ds x.lists) (Φ.decode f) point m batch ∧
+        D.split.base.Starts (R.placesAt Ds x.lists) (Φ.decode f) point m batch ∧
+        Good ⟨S.transcript (Φ.decode f) point m batch, x, S.word (Φ.decode f)⟩) :
+    CanEnsure (D.freeGame Φ) fun res => ∃ T, res = some T ∧ Good T := by
+  rw [freeGame_first]
+  exact ⟨some f, freeAfter_complete_coins Φ lossless f Good honest⟩
+
 variable {σ : Equiv.Perm ℕ} {within : ∀ x, σ x < 2 ^ S.wVars ↔ x < 2 ^ S.wVars}
 
-/-- **The moved register's game on a first message with a table accepts a prover whose table
-clears the first register.** `Ψ` is any first message with a table of the moved register:
-`Free.moved` of one of the first register, or that with its table on a region. -/
+/-- **After the first message `f`, the moved register's game on a first message with a table
+accepts a prover whose table clears the first register.** `Ψ` is any first message with a
+table of the moved register: `Free.moved` of one of the first register, or that with its
+table on a region. -/
+theorem free_moved_after_complete_coins (lossless : D.Lossless)
+    (Ψ : (D.moved σ within).groups.Free) (f : Ψ.First) (Good : R.CoinTranscript Ds E → Prop)
+    (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m, ∀ batch,
+      D.split.base.Clears (R.placesAt Ds x.lists) (Ψ.decode f) point m batch ∧
+        D.split.base.Starts (R.placesAt Ds x.lists) (Ψ.decode f) point m batch ∧
+        Good ⟨S.transcript (Ψ.decode f) point m batch, x, S.word (Ψ.decode f)⟩) :
+    CanEnsure ((D.moved σ within).freeAfter Ψ f) fun res => ∃ T, res = some T ∧ Good T :=
+  freeAfter_complete_coins (D := D.moved σ within) Ψ (moved_lossless lossless)
+    f Good fun x point => by
+      obtain ⟨m, each⟩ := honest x point
+      exact ⟨m, fun batch => ⟨Sided.moved_clears (each batch).1,
+        Sided.moved_starts (each batch).2.1, (each batch).2.2⟩⟩
+
+/-- **The moved register's game accepts that prover**, who names the first message `f`. -/
 theorem free_moved_complete_coins (lossless : D.Lossless)
     (Ψ : (D.moved σ within).groups.Free) (f : Ψ.First) (Good : R.CoinTranscript Ds E → Prop)
     (honest : ∀ (x : SpotCoins Ds) (point : Fin ℓz → E), ∃ m, ∀ batch,
       D.split.base.Clears (R.placesAt Ds x.lists) (Ψ.decode f) point m batch ∧
         D.split.base.Starts (R.placesAt Ds x.lists) (Ψ.decode f) point m batch ∧
         Good ⟨S.transcript (Ψ.decode f) point m batch, x, S.word (Ψ.decode f)⟩) :
-    CanEnsure ((D.moved σ within).freeGame Ψ) fun res => ∃ T, res = some T ∧ Good T :=
-  freeGame_complete_coins (D := D.moved σ within) Ψ (moved_lossless lossless)
-    f Good fun x point => by
-      obtain ⟨m, each⟩ := honest x point
-      exact ⟨m, fun batch => ⟨Sided.moved_clears (each batch).1,
-        Sided.moved_starts (each batch).2.1, (each batch).2.2⟩⟩
+    CanEnsure ((D.moved σ within).freeGame Ψ) fun res => ∃ T, res = some T ∧ Good T := by
+  rw [freeGame_first]
+  exact ⟨some f, free_moved_after_complete_coins lossless Ψ f Good honest⟩
 
 variable (D)
 

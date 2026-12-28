@@ -305,10 +305,10 @@ variable [DecidableEq (Fq4 Q r)]
 permutation `O`.** Under the hypotheses of `hiddenSolved_moved_complete_on`, let `T` be any
 table of cells of `ℤ_q` that holds, at each cell that is read, the cell of the honest first
 message's accumulators. At the other cells `T` is anything. `region` is any set of cells
-that holds the cells read, and the committed table is `T` on it. The prover whose first message
+that holds the cells read, and the committed table is `T` on it. After the first message that
 holds `T`, the statement, the kinds of the final proof's accumulators with their `η`s, and
-the honest words is accepted at every challenge by the game of `hiddenSolved` on the moved
-setup, with the transcript of `hiddenSolved_moved_complete_on`. -/
+the honest words, the prover is accepted at every challenge by the game of `hiddenSolved` on
+the moved setup, with the transcript of `hiddenSolved_moved_complete_on`. -/
 theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
     {a wVars fbase pbase base index lo hi tbase rows cubeBase : ℕ}
     (sizes : AccSizes G Ms lays words Z S hold cap pq hT hT2 a wVars fbase pbase base index)
@@ -346,9 +346,14 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
     CanEnsure (((hiddenSolved G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees
       hX hc hν hQ hleaves hS long g evaluates two cubed
       (cubeAt (Register.cubeCell (fun kind => (𝐗).cs kind) (fun _ => cap + 1) rows cubeBase))
-      (hiddenCube G Ms lays words Z cap rows cubeBase) few).moved σ within).freeGame
+      (hiddenCube G Ms lays words Z cap rows cubeBase) few).moved σ within).freeAfter
         (((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS
-          long g evaluates two few).moved σ within).within region covers)) fun res =>
+          long g evaluates two few).moved σ within).within region covers)
+        (⟨claim.steps, claim.z0, claim.zn,
+          fun kind => (accEntries G Ms lays words Z S hold g p.close kind).map fun t =>
+            t.1.claim.η,
+          accWords G Ms lays words Z S hold p.close, T⟩ : TableFirst (𝐑).types.State r ν))
+        fun res =>
         ∃ T, res = some T ∧
       T.close.claim = routedClaim G Ms lays words Z S hold
         (coinClaim G Ms lays words Z S hold O T.coins.lists claim) ∧
@@ -372,7 +377,7 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
       by_contra out
       rw [accEntries, (fits p proof).2.1 kind out] at present
       cases present) held
-  refine DirectCloseCoin.Solved.free_moved_complete_coins
+  refine (DirectCloseCoin.Solved.free_moved_after_complete_coins
     (D := hiddenSolved G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hidden trees hX hc hν
       hQ hleaves hS long g evaluates two cubed
       (cubeAt (Register.cubeCell (fun kind => (𝐗).cs kind) (fun _ => cap + 1) rows cubeBase))
@@ -381,16 +386,16 @@ theorem hiddenSolved_free_moved_complete_on [CloseMode Z.acc]
       hc hν hQ hleaves hS long g evaluates two cubed _ _ few)
     (((pointFree G Ms lays words Z S hold (Ds := Ds) (hq := hq) sizes hX hc hν hQ hleaves hS long
       g evaluates two few).moved σ within).within region covers)
-    ⟨claim.steps, claim.z0, claim.zn,
+    (⟨claim.steps, claim.z0, claim.zn,
       fun kind => (accEntries G Ms lays words Z S hold g p.close kind).map fun t => t.1.claim.η,
-      accWords G Ms lays words Z S hold p.close, T⟩
+      accWords G Ms lays words Z S hold p.close, T⟩ : TableFirst (𝐑).types.State r ν)
     (fun T => T.close.claim = routedClaim G Ms lays words Z S hold
         (coinClaim G Ms lays words Z S hold O T.coins.lists claim) ∧
       T.word = accWords G Ms lays words Z S hold p.close ∧
       (𝐑).DirectCloseRelaxed Ds O T.coins.lists T.close.claim ∧
       SpotChecked T ∧ PathsHashOn O T.close ∧
       ∀ O', AccOpensOn G Ms lays words Z S hold O O' p.close → PathsHashOn O' T.close)
-    ?_
+    ?_ :)
   rw [decoded]
   intro x point
   obtain ⟨m, each⟩ := hiddenRegister_honest_at_on G Ms lays words Z S hold sizes hidden trees map

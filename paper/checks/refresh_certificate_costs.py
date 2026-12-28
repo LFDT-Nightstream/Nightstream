@@ -38,7 +38,8 @@ rationals.
 The last block is the count of the final output of the direct close (DR-045 section 9, DR-051):
 the elements outside Akita's commitments and opening, as CompactShape.elements counts them in
 formal/ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactOutput.lean, and with cube
-members as TwoSlotRDirectCloseCubedOutput.lean counts them. AKITA_BYTES are measurements of a
+members as TwoSlotRDirectCloseCubedOutput.lean and TwoSlotRDirectClosePastRefreshOutput.lean count
+them. AKITA_BYTES are measurements of a
 probe on synthetic tables (DR-045 section 9) and are inputs: no theorem states them.
 
 Two timings are inputs and not results: PERMUTATION_SECONDS and NTT_2_22_SECONDS. They come from a
@@ -626,6 +627,14 @@ def cubed_past_refresh(a):
     return compact_elements(4, 2, a, 208, 33, 4, 3 * 4 + 3 + (4 + 1) * 2 * a, 29)
 
 
+def acc_cubed_register(a):
+    return compact_elements(4, 2, a, 208, 33, 4, 14 + 8 * a + 3 + 4 * a, 29)
+
+
+def hidden_points(a):
+    return compact_elements(4, 2, a, 4, 33, 4, 17 + 12 * a + 2 * 4 + (4 + 1 + 1) * 2 * a, 29)
+
+
 def direct_close_output():
     print("\nFinal output of the direct close outside Akita's commitments and opening, in bytes "
           "at 8 an element (DR-045 section 9, DR-051)")
@@ -657,8 +666,8 @@ def direct_close_output():
               f"{8 * (old - new):,} fewer")
     print("  [compactOutput_bytes, accRegisterShape_elements, compactCubed_elements, "
           "compactCubed_bytes, compactCubed_breakdown, compactCubed_saving]")
-    print("  the rows past the first refresh with cube members count a design: no register is "
-          "constructed for them")
+    print("  the rows past the first refresh with cube members count the first design; the "
+          "constructed register's count is below")
     before_28 = 8 * cubed_before_refresh(7, 28) + AKITA_BYTES["before the first refresh, 2^28 cells"]
     before_29 = 8 * cubed_before_refresh(7, 29) + AKITA_BYTES["before the first refresh, 2^29 cells"]
     past = [8 * cubed_past_refresh(a) + AKITA_BYTES["past the first refresh"] for a in (1, 2)]
@@ -672,6 +681,34 @@ def direct_close_output():
           f"{past[1]:,} with both, against {OUTPUT_LIMIT_BYTES:,} [compactCubed_against_limit]")
     print(f"  room outside the opening past the first refresh: {room} elements; the count with "
           f"cube members is {cubed_past_refresh(1)} and {cubed_past_refresh(2)}")
+    akita = AKITA_BYTES["past the first refresh"]
+    for a in (1, 2):
+        assert acc_cubed_register(a) == 425 + 232 * a
+        assert acc_cubed_register(a) == cubed_past_refresh(a) + 4 + 4 * a
+        assert acc_cubed_register(a) + 258 == acc_register(a) + 8 * a
+        assert hidden_points(a) == 441 + 52 * a
+        assert hidden_points(a) + 180 * a == acc_cubed_register(a) + 16
+    constructed = [8 * acc_cubed_register(a) for a in (1, 2)]
+    hidden = [8 * hidden_points(a) for a in (1, 2)]
+    assert constructed == [5256, 7112] and hidden == [3944, 4360]
+    assert [c + akita for c in constructed] == [80_656, 82_512]
+    assert [h + akita for h in hidden] == [79_344, 79_760]
+    assert all(c + akita > OUTPUT_LIMIT_BYTES for c in constructed)
+    assert all(h + akita <= OUTPUT_LIMIT_BYTES for h in hidden)
+    assert all(8 * hidden_points(a) + 75_640 <= OUTPUT_LIMIT_BYTES for a in (0, 1, 2))
+    assert (72, 16, 64, 2112, 2 * (17 + 24 + 8 + 24) * 8, 928) == (72, 16, 64, 2112, 1168, 928)
+    assert 72 + 16 + 64 + 2112 + 1168 + 928 == hidden[1]
+    assert 1 + 2 * 4 + 2 + 2 * 204 + 2 * (29 * 2) == 535 and room - 535 < 2 * 33
+    assert 1 + 2 * 4 + 2 + 2 * 104 + 2 * (29 * 2) == 335 and 335 + 2 * (33 * 4) > room
+    print(f"  past the first refresh, the constructed register with cube and tower members: "
+          f"{constructed[0]:,} and {constructed[1]:,} outside the opening, "
+          f"{constructed[0] + akita:,} and {constructed[1] + akita:,} with Akita's part, over "
+          f"{OUTPUT_LIMIT_BYTES:,} [accCubedRegisterShape_elements, pastRefresh_against_limit]")
+    print(f"  past the first refresh, the design with hidden points (no register is constructed): "
+          f"{hidden[0]:,} and {hidden[1]:,} outside the opening, {hidden[0] + akita:,} and "
+          f"{hidden[1] + akita:,} with Akita's part "
+          f"[hiddenPointsShape_elements, hiddenPointsShape_breakdown, pastRefresh_against_limit, "
+          f"pastRefresh_room]")
 
 
 def main():

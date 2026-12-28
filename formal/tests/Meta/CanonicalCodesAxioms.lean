@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Game.CanonicalCodes
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCodes
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the canonical codes and the composition of bounded machines -/
@@ -24,3 +24,10 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Compression.Game.BitCodes.moveBits_length_le
 #audit_axioms ProtogaLattice.Compression.Game.BitCodes.exists_prints_of_sized
 #audit_axioms ProtogaLattice.Compression.Game.BitCodes.Within.bind
+#audit_axioms ProtogaLattice.Compression.Game.BitCodes.Within.ofDraw
+#audit_axioms ProtogaLattice.Compression.Game.BitCodes.Within.ofRecv
+#audit_axioms ProtogaLattice.Compression.Game.BitCodes.Within.ite
+#audit_axioms ProtogaLattice.Compression.Game.codedSumcheckCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.compactMainCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.sharedCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.bitCodes_within

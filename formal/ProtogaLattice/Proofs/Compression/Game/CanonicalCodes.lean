@@ -28,8 +28,9 @@ game, and proves what makes that value a code and not a device.
   within some profile. The view of no event is the empty string and the view of a list is its
   events' codes in order, each a function of that event alone, so the view holds the events
   and no move.
-* `BitCodes.bind`, `BitCodes.Within.bind`, `BitCodes.Within.mono`: the codes of a game
-  followed by another.
+* `BitCodes.bind`, `BitCodes.Within.bind`, `BitCodes.Within.mono`, `BitCodes.ite`,
+  `BitCodes.Within.ite`: the codes of a game followed by another, and of a game chosen by a
+  condition.
 -/
 
 namespace ProtogaLattice.Compression.Game
@@ -393,6 +394,42 @@ theorem Within.bind : ∀ (g : Game β) (K : BitCodes g) (f : β → Game γ)
     ⟨within.1, Nat.add_pos_left within.2.1 e, fun m => by
       have rest := Within.bind (next m) (K.2 m) f L (within.2.2 m) after
       rwa [show d + e - 1 = d - 1 + e from by have := within.2.1; omega]⟩
+
+/-- The codes of a draw from the coins' code and the codes after each coin. -/
+def ofDraw {C : Type} [Fintype C] [Nonempty C] {bad : Finset C} {next : C → Game β}
+    (c : BitCode C) (K : ∀ x, BitCodes (next x)) : BitCodes (Game.draw C bad next) :=
+  ⟨c, K⟩
+
+/-- The codes of a receive from the message's code and the codes after each message. -/
+def ofRecv {M : Type} [Nonempty M] {next : M → Game β} (c : BitCode M)
+    (K : ∀ m, BitCodes (next m)) : BitCodes (Game.recv M next) :=
+  ⟨c, K⟩
+
+theorem Within.ofDraw {C : Type} [Fintype C] [Nonempty C] {bad : Finset C} {next : C → Game β}
+    {c : BitCode C} {K : ∀ x, BitCodes (next x)} {w d : ℕ} (narrow : c.width ≤ w)
+    (after : ∀ x, Within (next x) (K x) w d) :
+    Within (Game.draw C bad next) (BitCodes.ofDraw c K) w (d + 1) :=
+  ⟨narrow, Nat.succ_pos d, after⟩
+
+theorem Within.ofRecv {M : Type} [Nonempty M] {next : M → Game β} {c : BitCode M}
+    {K : ∀ m, BitCodes (next m)} {w d : ℕ} (narrow : c.width ≤ w)
+    (after : ∀ m, Within (next m) (K m) w d) :
+    Within (Game.recv M next) (BitCodes.ofRecv c K) w (d + 1) :=
+  ⟨narrow, Nat.succ_pos d, after⟩
+
+/-- The codes of a game chosen by a decided condition. -/
+def ite (c : Prop) [inst : Decidable c] {g h : Game β} (K : BitCodes g) (L : BitCodes h) :
+    BitCodes (if c then g else h) :=
+  match inst with
+  | isTrue _ => K
+  | isFalse _ => L
+
+theorem Within.ite (c : Prop) [inst : Decidable c] {g h : Game β} {K : BitCodes g}
+    {L : BitCodes h} {w d : ℕ} (left : Within g K w d) (right : Within h L w d) :
+    Within _ (BitCodes.ite c K L) w d := by
+  cases inst with
+  | isTrue _ => exact left
+  | isFalse _ => exact right
 
 end BitCodes
 

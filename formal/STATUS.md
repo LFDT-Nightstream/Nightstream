@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 856 targets in 136 test modules.
-- 829 depend on: choice, Quot.sound, propext.
+- 864 targets in 137 test modules.
+- 837 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -25,7 +25,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 33 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 27 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 35 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -173,6 +173,8 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRDirectCloseCubedHonest.RDirectCloseCubedComplete` (tests.V1R.TwoSlotRDirectCloseCubedHonest)
 - `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` (tests.V1R.TwoSlotRDirectCloseGameComplete)
 - `TwoSlotRDirectCloseHidden.RDirectCloseHidden` (tests.V1R.TwoSlotRDirectCloseHidden)
+- `TwoSlotRDirectCloseHiddenHonest.HiddenAcceptsRun` (tests.V1R.TwoSlotRDirectCloseHiddenHonest)
+- `TwoSlotRDirectCloseHiddenHonest.HiddenRoom` (tests.V1R.TwoSlotRDirectCloseHiddenHonest)
 - `TwoSlotRDirectCloseHiddenShared.RDirectCloseHiddenShared` (tests.V1R.TwoSlotRDirectCloseHiddenShared)
 - `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` (tests.V1R.TwoSlotRDirectCloseHonest)
 - `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` (tests.V1R.TwoSlotRDirectCloseHonest)
@@ -270,6 +272,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `TwoSlotRDirectCloseCubedHonest.rDirectCloseCubedComplete_of` states `TwoSlotRDirectCloseCubedHonest.RDirectCloseCubedComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseGameComplete.rDirectCloseGameComplete_of` states `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHidden.rDirectCloseHidden_of` states `TwoSlotRDirectCloseHidden.RDirectCloseHidden` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHiddenHonest.rHidden_honest` states `TwoSlotRDirectCloseHiddenHonest.HiddenAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenHonest.HiddenRoom)`.
 - `TwoSlotRDirectCloseHiddenShared.rDirectCloseHiddenShared_of` states `TwoSlotRDirectCloseHiddenShared.RDirectCloseHiddenShared` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHonest.rDirectCloseSetupComplete_of` states `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` given `hK (LT.lt)`.
 - `TwoSlotRDirectCloseHonest.rRegisterSetup_honest` states `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape), early (LE.le)`.
@@ -324,6 +327,7 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRDirectCloseHidden.rHidden_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHidden.rHidden_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHidden.rHidden_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenHonest.rHidden_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenShared.rHiddenShared_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenShared.rHiddenShared_checks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRDirectCloseHiddenShared.rHiddenShared_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1545,6 +1549,19 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `V1RDirectCloseHidden` | `v1RDirectCloseHidden` | choice, Quot.sound, propext | Akita, setup | `191758d5c5243cd8` | **The game past the first refresh with the points committed, with 9 children**: `RDirectCloseHidden` at the deployed words and tags. |
 | `V1RDirectCloseHiddenTen` | `v1RDirectCloseHiddenTen` | choice, Quot.sound, propext | Akita, setup | `1e81dd1e3effbc13` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseHiddenHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseHiddenHonest` | `v1RDirectCloseHiddenHonest` | choice, Quot.sound, propext | setup | `3039bf12523eaf34` | **The game of the register with committed points accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseHiddenHonestAt` | `v1RDirectCloseHiddenHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `266c6ee5fd6266ab` | The statement of `V1RDirectCloseHiddenHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseHiddenHonestTen` | `v1RDirectCloseHiddenHonestTen` | choice, Quot.sound, propext | setup | `4fcd223bef923e6a` | **The same with 10 children**, for a block with at most 1,749,425 rows whose seventh form is written. |
+| `V1RDirectCloseHiddenHonestTenAt` | `v1RDirectCloseHiddenHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `4fb6f238e1f89c95` | The statement of `V1RDirectCloseHiddenHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseHiddenNonVacuous` | `v1RDirectCloseHiddenNonVacuous` | choice, Quot.sound, propext | setup | `007676dd0c835414` | **The register with committed points is cleared, and the game's verifier accepts**: `V1RDirectCloseHiddenHonest` is not empty. |
+| `V1RDirectCloseHiddenNonVacuousAt` | `v1RDirectCloseHiddenNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `bb828ae153b75e2e` | The statement of `V1RDirectCloseHiddenNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseHiddenNonVacuousTen` | `v1RDirectCloseHiddenNonVacuousTen` | choice, Quot.sound, propext | setup | `a8c7dbe145ab11e3` | **The same with 10 children.** |
+| `V1RDirectCloseHiddenNonVacuousTenAt` | `v1RDirectCloseHiddenNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `7556bd4861299a3f` | The statement of `V1RDirectCloseHiddenNonVacuousTen` at a parameter list, a seed and any five tags. |
 
 ## `tests.V1R.TwoSlotRDirectCloseHiddenShared`
 

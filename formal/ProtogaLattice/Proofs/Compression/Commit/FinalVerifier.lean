@@ -18,7 +18,7 @@ names. So the codec `cod` of the committed game is a parameter with them: it enc
 moves of `argue` and the commitments, and no definition of either is in the tree. The tag,
 and the function in place of the permutation, are parameters as well.
 
-* `Committed.finalResult`, `finalVerify`: **the final verifier**: a function from the seed,
+* `Committed.finalResult`, `finalVerify`, `finalVerify_eq_true_iff`: **the final verifier**: a function from the seed,
   the statement and the proof string to a verdict.
 * `CommitProtocol.ArgueComplete`, `CommitProtocol.real_canEnsure`,
   `Committed.final_complete`: **completeness given a complete opening argument**: if the
@@ -70,6 +70,19 @@ noncomputable def finalVerify {V A St : List UInt8 → Type}
     (seed : List UInt8) (stmt : St seed) (proof : List F) : Bool :=
   decide (∃ v, (S seed).finalResult (key seed) (tag seed) (cod seed) O proof = some (v, true) ∧
     statement seed v = stmt)
+
+/-- The final verifier accepts exactly when the compiled verifier returns an accepting bit
+with a view that has the statement. -/
+theorem finalVerify_eq_true_iff {V A St : List UInt8 → Type}
+    (S : ∀ seed, Committed Key (V seed) (A seed)) (key : List UInt8 → Key)
+    (tag : List UInt8 → Fin c → F) (cod : ∀ seed, Codec F ((S seed).real (key seed)))
+    (O : PermQuery (Block F r c) → Block F r c) (statement : ∀ seed, V seed → St seed)
+    (seed : List UInt8) (stmt : St seed) (proof : List F) :
+    finalVerify S key tag cod O statement seed stmt proof = true ↔
+      ∃ v, (S seed).finalResult (key seed) (tag seed) (cod seed) O proof = some (v, true) ∧
+        statement seed v = stmt := by
+  classical
+  exact decide_eq_true_iff
 
 private theorem canEnsure_of_bind_pure {α β : Type} (f : α → β) (R : β → Prop) :
     ∀ {g : Game α}, (g.bind fun a => .pure (f a)).CanEnsure R → g.CanEnsure fun a => R (f a) := by

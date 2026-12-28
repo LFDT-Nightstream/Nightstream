@@ -12,8 +12,8 @@ accumulator is shown to be such a table when the clear final verifier accepts th
 decode to the claim with each step's witness as its slot reads it (`routedClaim`).
 
 * `HonestReads`: **what a table holds of a claim's parts**, cell by cell.
-* `honestTable_reads`: a table that agrees with `honestTable` on the closing lane's input
-  columns and from `base` on has `HonestReads`.
+* `slotBlock_hosted`, `honestTable_reads`: a table that agrees with `honestTable` on the
+  closing lane's input columns and on the `cap + 1` slots from `base` has `HonestReads`.
 * `honest_running`, `honest_body`: **the table decodes to the claim's main table.**
 * `honest_opens`, `honest_lightOnly`, `honest_slots`: **the hypotheses of `register_clears`.**
 * `routedClaim`, `routedClaim_accepts`: a claim with each witness as its slot reads it, which
@@ -22,6 +22,9 @@ decode to the claim with each step's witness as its slot reads it (`routedClaim`
 * `ClaimFits`: what a register asks of a claim: at most `cap` pending steps a kind, and in the
   register of the light kind alone a last step of the light kind and no pending step of the
   refresh kind.
+* `registerSetup_honest_table`: **the honest table clears the batch** at each draw, and every
+  table that agrees with it on the closing lane's input columns and on the hosted slots has
+  the same clear claim.
 * `registerSetup_honest_clears`: **the honest main message clears the batch** at each draw.
 * `registerSetup_complete`: **completeness.** The game of `registerSetup` accepts, with
   probability 1, a claim with no hash accumulator that the clear final verifier accepts and
@@ -105,7 +108,7 @@ variable (X h8 cap) in
 `prev` that ran last, both running accumulators `accs` on their coordinates, the side state
 `side`, each kind's pending steps `pending` on its first places and zeros after, the last step
 `last` in the place `cap` of the kind that ran last, and each step's witness on its slot's
-block. -/
+block, for the `cap + 1` slots that the register hosts. -/
 structure HonestReads (wVars base : ℕ) (both : Bool) (W : ℕ → ZMod Q) (hash : Fin 4 → Fin Q)
     (prev : CircuitKind) (accs : Slots (LaneAccC (RqC Q 64) (Fq2 Q r) κ ℓ₀ ℓ₁ 4 ℓ₂ t 64))
     (side : RState Q)
@@ -127,7 +130,7 @@ structure HonestReads (wVars base : ℕ) (both : Bool) (W : ℕ → ZMod Q) (has
   lastPub : ∀ kind c, tableEnv wVars W (𝐂.lastPub kind c) =
     if kind = prev then ofZ (last.1 c) else 0
   cell : ∀ c < 𝐖, W c = toZ (tableEnv wVars W c)
-  block : ∀ kind, both = true ∨ kind = .light → ∀ s c,
+  block : ∀ kind, both = true ∨ kind = .light → ∀ s, s ≤ cap → ∀ c,
     W (slotBlock ℓz base (registerStride both) kind s c) =
       stepWitCell cap prev (fun kind => (pending kind).map Prod.snd) last.2 kind s c
 
@@ -139,15 +142,41 @@ theorem closeSideBase_lt (r κ ℓ₀ ℓ₁ ℓ₂ t : ℕ) (T : SpongeTree (ZM
   unfold closeInputWidth closeLastBase closeSideBase
   omega
 
-/-- **A table that agrees with `honestTable` on the closing lane's input columns and from
-`base` on holds the claim's parts.** -/
+/-- **A hosted slot's block is inside the `cap + 1` slots from `base`.** -/
+theorem slotBlock_hosted (ℓz base : ℕ) {both : Bool} {kind : CircuitKind}
+    (slots : both = true ∨ kind = .light) {cap s : ℕ} (hosted : s ≤ cap) (c : Fin (2 ^ ℓz)) :
+    base ≤ slotBlock ℓz base (registerStride both) kind s c ∧
+      slotBlock ℓz base (registerStride both) kind s c <
+        base + registerStride both * (cap + 1) * 2 ^ ℓz := by
+  have column := c.isLt
+  have positive : 0 < registerStride both := by cases both <;> decide
+  have paired : kind = .refresh → registerStride both = 2 := fun refresh => by
+    rcases slots with rfl | light
+    · rfl
+    · rw [light] at refresh
+      cases refresh
+  have next : registerStride both * s * 2 ^ ℓz + registerStride both * 2 ^ ℓz ≤
+      registerStride both * (cap + 1) * 2 ^ ℓz := by
+    rw [← Nat.add_mul, ← Nat.mul_succ]
+    exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.succ_le_succ hosted))
+  have one : 2 ^ ℓz ≤ registerStride both * 2 ^ ℓz := Nat.le_mul_of_pos_left _ positive
+  unfold slotBlock
+  cases kind
+  · simp only [Nat.add_zero]
+    omega
+  · simp only [paired rfl, Nat.add_mul] at next ⊢
+    omega
+
+/-- **A table that agrees with `honestTable` on the closing lane's input columns and on the
+`cap + 1` slots from `base` holds the claim's parts.** -/
 theorem honestTable_reads {wVars base : ℕ} {both : Bool} {W : ℕ → ZMod Q}
     (hash : Fin 4 → Fin Q) (prev : CircuitKind)
     (accs : Slots (LaneAccC (RqC Q 64) (Fq2 Q r) κ ℓ₀ ℓ₁ 4 ℓ₂ t 64)) (side : RState Q)
     (pending : CircuitKind → List ((Fin (4 + 4) → ZMod Q) × (Fin (2 ^ ℓz) → ZMod Q)))
     (last : (Fin (4 + 4) → ZMod Q) × (Fin (2 ^ ℓz) → ZMod Q))
     (inputs : 𝐖 ≤ base) (fits : base ≤ 2 ^ wVars)
-    (agrees : ∀ x, x < 𝐖 ∨ base ≤ x → W x = honestTable both cap base
+    (agrees : ∀ x, x < 𝐖 ∨ base ≤ x ∧ x < base + registerStride both * (cap + 1) * 2 ^ ℓz →
+      W x = honestTable both cap base
       (honestEnv r κ ℓ₀ ℓ₁ ℓ₂ t Z.acc 𝐁.w cap Z.accHeight 0 hash prev accs side
         (fun kind => (pending kind).map Prod.fst) last.1)
       prev (fun kind => (pending kind).map Prod.snd) last.2 x) :
@@ -168,7 +197,7 @@ theorem honestTable_reads {wVars base : ℕ} {both : Bool} {W : ℕ → ZMod Q}
   refine ⟨fun j => (env _ ((below .light).2.2.2.2 j)).trans (honestEnv_hash j),
     (env _ (below .refresh).2.2.1).trans (honestEnv_bit wide), fun kind j inside => ?_,
     fun kind j => ?_, fun kind j => ?_, fun kind j c => ?_, fun kind => ?_, fun kind c => ?_,
-    fun c input => ?_, fun kind slots s c => ?_⟩
+    fun c input => ?_, fun kind slots s hosted c => ?_⟩
   · refine (env _ ?_).trans (honestEnv_acc wide kind inside)
     change 4 + 1 + _ + j < 𝐖
     cases kind <;> dsimp only <;> omega
@@ -190,7 +219,7 @@ theorem honestTable_reads {wVars base : ℕ} {both : Bool} {W : ℕ → ZMod Q}
   · refine ((env _ ((below kind).2.2.2.1 c)).trans (honestEnv_lastPub wide kind c)).trans ?_
     exact if_congr eq_comm rfl rfl
   · rw [env c input, agrees c (Or.inl input), honestTable_low _ _ _ _ _ _ (by omega)]
-  · exact (agrees _ (Or.inr (Nat.le_add_right _ _))).trans
+  · exact (agrees _ (Or.inr (slotBlock_hosted ℓz base slots hosted c))).trans
       (honestTable_block both cap base _ prev _ last.2 kind slots s c)
 
 /-! ## What a slot reads -/
@@ -303,7 +332,7 @@ theorem HonestReads.pendingSlot
     unfold stepCell
     rw [dite_eq_left place, reads.pubCell Z kind ⟨s, place⟩ a, dite_eq_left at_]
   refine ⟨gate, pub, slotWit_routed Z gate pub fun c => ?_⟩
-  rw [reads.block kind slots s c]
+  rw [reads.block kind slots s place.le c]
   unfold stepWitCell
   rw [dite_eq_left (by rwa [List.length_map]), List.getElem_map]
 
@@ -325,7 +354,7 @@ theorem HonestReads.lastSlot
     unfold stepCell
     rw [dite_eq_right (lt_irrefl cap), reads.lastPubCell Z prev a, ite_eq_left rfl]
   refine ⟨gate, pub, slotWit_routed Z gate pub fun c => ?_⟩
-  rw [reads.block prev slots cap c]
+  rw [reads.block prev slots cap le_rfl c]
   unfold stepWitCell
   rw [dite_eq_right (by rw [List.length_map]; exact Nat.not_lt.mpr (short prev)),
     ite_eq_left ⟨rfl, rfl⟩]
@@ -522,7 +551,7 @@ theorem honest_slots
       rw [ite_eq_left rfl]
       exact List.mem_singleton.mpr rfl
     · have blocks : ∀ c, W (slotBlock ℓz base (registerStride both) kind s c) = 0 := fun c => by
-        rw [reads.block kind slots s c]
+        rw [reads.block kind slots s within c]
         unfold stepWitCell
         rw [dite_eq_right (by rwa [List.length_map]), ite_eq_right final]
       by_cases place : s < cap
@@ -622,14 +651,15 @@ def ClaimFits (cap : ℕ) (both : Bool) (claim : (𝐑).DirectCloseClaim Ds) : P
 variable {hT : 0 < Z.acc.arity} {hT2 : 2 * Z.acc.arity ≤ Q} {both : Bool}
 
 omit [DecidableEq (Fq4 Q r)] in
-/-- **The honest prover's main message clears the register.** Take a claim with a final proof
+/-- **The honest prover's table, and what may change in it.** Take a claim with a final proof
 and no hash accumulator that the clear final verifier accepts on `O` and that fits the register
 (`ClaimFits`), where the closing lane's columns end before the step slots and no term of a
-kind's CCS is empty. Then at each draw of the positions and the consistency point the prover
-of `registerSetup` has a main message, both depths and a table of cells of `ℤ_q`, that clears
-the batch at every batching challenge, with a transcript that has true bundled claims and
-whose clear claim is the claim with each step's witness as its slot reads it. -/
-theorem registerSetup_honest_clears {rt wVars base index : ℕ}
+kind's CCS is empty. Then at each draw of the positions and the consistency point there are
+both depths and a table of cells of `ℤ_q` that clears the batch at every batching challenge.
+Every table that agrees with it on the closing lane's input columns and on the `cap + 1` slots
+from `base` has a transcript whose clear claim is the claim with each step's witness as its
+slot reads it. -/
+theorem registerSetup_honest_table {rt wVars base index : ℕ}
     (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
     (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
     (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
@@ -648,12 +678,14 @@ theorem registerSetup_honest_clears {rt wVars base index : ℕ}
     (fits : ClaimFits G Ms lays words Z S hold cap both claim) :
     let setup := registerSetup G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS
       long g evaluates coords coord faithful two O
-    ∀ (x : SpotCoins Ds) (point : Fin ℓz → 𝐄), ∃ m, ∀ batch,
-      setup.Clears ((𝐑).placesAt Ds x.lists) (claim.steps, claim.z0, claim.zn) point m batch ∧
-        Bundled (setup.transcript (claim.steps, claim.z0, claim.zn) point m
-          batch) ∧
-        (setup.transcript (claim.steps, claim.z0, claim.zn) point m batch).claim =
-          routedClaim G Ms lays words Z S hold claim := by
+    ∀ (x : SpotCoins Ds) (point : Fin ℓz → 𝐄), ∃ (depths : Slots ℕ) (W : ℕ → ZMod Q),
+      (∀ batch, setup.Clears ((𝐑).placesAt Ds x.lists) (claim.steps, claim.z0, claim.zn) point
+        (depths, W) batch) ∧
+      ∀ W' : ℕ → ZMod Q,
+        (∀ c, c < 𝐖 ∨ base ≤ c ∧ c < base + registerStride both * (cap + 1) * 2 ^ ℓz →
+          W' c = W c) →
+        ∀ batch, (setup.transcript (claim.steps, claim.z0, claim.zn) point (depths, W')
+          batch).claim = routedClaim G Ms lays words Z S hold claim := by
   obtain ⟨n, z0, zn, held⟩ := claim
   obtain rfl : held = some p := proof
   obtain ⟨U, ⟨pending, last, acc⟩⟩ := p
@@ -669,7 +701,9 @@ theorem registerSetup_honest_clears {rt wVars base index : ℕ}
     · rfl
     · obtain ⟨a, W, some, -⟩ := opens.acc kind d digest
       cases some
-  have readsOf : ∀ W' : ℕ → ZMod Q, (∀ x, x < 𝐖 ∨ base ≤ x → W' x = honestTable both cap base
+  have readsOf : ∀ W' : ℕ → ZMod Q, (∀ x,
+      x < 𝐖 ∨ base ≤ x ∧ x < base + registerStride both * (cap + 1) * 2 ^ ℓz →
+      W' x = honestTable both cap base
         (honestEnv r κ ℓ₀ ℓ₁ ℓ₂ t Z.acc 𝐁.w cap Z.accHeight 0
           ((𝐑).scheme.hash ⟨(𝐑).scheme.key, n, z0, zn, U⟩) U.1.schedule.previous U.1.slots U.2
           (fun kind => (pending kind).map Prod.fst) last.1)
@@ -702,17 +736,57 @@ theorem registerSetup_honest_clears {rt wVars base index : ℕ}
     (honest_opens G Ms lays words Z S hold reads short out opens.pending noDigest _)
     (fun single => honest_lightOnly Z reads (light single).1 (light single).2)
     (honest_slots G Ms lays words Z reads short sats)
-  refine ⟨(U.1.schedule.depths, W'), fun batch => ⟨cleared batch, ?_, ?_⟩⟩
-  · intro kind a w c h
-    cases h
-  have body := honest_body G Ms lays words Z S hold (Ds := Ds) (readsOf W' same) short slots ran
-    (fun _ _ => []) fun _ _ => 0
+  refine ⟨U.1.schedule.depths, W', cleared, fun W'' agrees batch => ?_⟩
+  have body := honest_body G Ms lays words Z S hold (Ds := Ds)
+    (readsOf W'' fun c place => (agrees c place).trans (same c (place.imp id And.left)))
+    short slots ran (fun _ _ => []) fun _ _ => 0
   change (⟨⟨n, z0, zn, fun _ => none⟩, point,
     registerBody G Ms lays words Z S hold cap 0 Ds base (registerStride both)
-      U.1.schedule.depths (tableEnv wVars W') W' (fun _ _ => []) fun _ _ => 0, batch⟩ :
+      U.1.schedule.depths (tableEnv wVars W'') W'' (fun _ _ => []) fun _ _ => 0, batch⟩ :
     (𝐑).CloseTranscript Ds 𝐄).claim = _
   rw [body]
   rfl
+
+omit [DecidableEq (Fq4 Q r)] in
+/-- **The honest prover's main message clears the register.** Take a claim with a final proof
+and no hash accumulator that the clear final verifier accepts on `O` and that fits the register
+(`ClaimFits`), where the closing lane's columns end before the step slots and no term of a
+kind's CCS is empty. Then at each draw of the positions and the consistency point the prover
+of `registerSetup` has a main message, both depths and a table of cells of `ℤ_q`, that clears
+the batch at every batching challenge, with a transcript that has true bundled claims and
+whose clear claim is the claim with each step's witness as its slot reads it. -/
+theorem registerSetup_honest_clears {rt wVars base index : ℕ}
+    (sizes : RegisterSizes G Ms lays words Z S hold cap hT hT2 both wVars base index)
+    (hX : X.sponge = Duplex.v1) (hc : TowerCoords Z) (hν : ν ≤ 64)
+    (hQ : Z.acc.arity ^ Z.accHeight < Q) (hleaves : 2 ^ ν ≤ Z.acc.arity ^ Z.accHeight)
+    (hS : ∀ kind, S kind = ((𝐗).cs kind).toSystem)
+    (long : ∀ kind, ((𝐗).cs kind).longest ≤ 7) (g : Fq4 Q r)
+    (evaluates : ∀ kind, EvaluatesOn g ((𝐑).steps kind).step.code) (coords : ℕ)
+    (coord : Fin coords → Fq4 Q r →ₗ[𝐄] 𝐄)
+    (faithful : ∀ x : Fq4 Q r, (∀ i, coord i x = 0) → x = 0) (two : (2 : 𝐄) ≠ 0)
+    (O : RoK.Block (ZMod Q) rt 4 → RoK.Block (ZMod Q) rt 4)
+    (own : ∀ P : ClosePublic (Fq4 Q r) 𝐁.zw (ℓ₀ + ℓ₁) ν 0,
+      𝐖 + closeWidth (cap := cap) (h := Z.accHeight) 𝐁 𝐓 Z.acc hT hT2 (𝐑).scheme.key P ≤ base)
+    (terms : ∀ kind, ∀ T ∈ ((𝐗).cs kind).terms, T.2 ≠ [])
+    (claim : (𝐑).DirectCloseClaim Ds) {p : DirectCloseProof (𝐑).types (𝐑).shape
+      (SpotOpenings (𝐑).steps Ds)} (proof : claim.proof = some p)
+    (accepts : (𝐑).DirectCloseAccepts Ds O claim)
+    (fits : ClaimFits G Ms lays words Z S hold cap both claim) :
+    let setup := registerSetup G Ms lays words Z S hold (Ds := Ds) sizes hX hc hν hQ hleaves hS
+      long g evaluates coords coord faithful two O
+    ∀ (x : SpotCoins Ds) (point : Fin ℓz → 𝐄), ∃ m, ∀ batch,
+      setup.Clears ((𝐑).placesAt Ds x.lists) (claim.steps, claim.z0, claim.zn) point m batch ∧
+        Bundled (setup.transcript (claim.steps, claim.z0, claim.zn) point m
+          batch) ∧
+        (setup.transcript (claim.steps, claim.z0, claim.zn) point m batch).claim =
+          routedClaim G Ms lays words Z S hold claim := by
+  intro setup x point
+  obtain ⟨depths, W, cleared, claimOf⟩ := registerSetup_honest_table G Ms lays words Z S hold
+    sizes hX hc hν hQ hleaves hS long g evaluates coords coord faithful two O own terms claim
+    proof accepts fits x point
+  refine ⟨(depths, W), fun batch => ⟨cleared batch, ?_, claimOf W (fun _ _ => rfl) batch⟩⟩
+  intro kind a w c h
+  cases h
 
 /-- **Completeness of the game on the constructed setup.** Take a claim with a final proof and
 no hash accumulator that the clear final verifier accepts on `O` and that fits the register

@@ -129,3 +129,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_assemble_le
 #audit_axioms ProtogaLattice.Exec.Circuit.seventhRows_rest
 #audit_axioms ProtogaLattice.Exec.Circuit.sevenths_congr
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_outside
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_columns
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Register.cubeTable_cubes

@@ -20,6 +20,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.honestTable_block
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.filter_prefix
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.closeSideBase_lt
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.slotBlock_hosted
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.honestTable_reads
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.slotWit_routed
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.slotVal_idle
@@ -36,6 +37,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.honest_slots
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.routedClaim_accepts
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.routedClaim_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerSetup_honest_table
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerSetup_honest_clears
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.registerSetup_complete
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.afterFolds_early

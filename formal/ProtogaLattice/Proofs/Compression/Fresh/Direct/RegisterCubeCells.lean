@@ -29,6 +29,9 @@ rows has one cell a row up to a bound on its rows.
 * `DirectBatch.columns_congr`: tables that differ on unread cells alone have the same columns.
 * `Register.cubes_table`: **`Extension.ofCubes_table` for the register's batch and this
   layout**, with its four hypotheses on the cells discharged.
+* `Register.cubeTable`, `Register.cubeTable_outside`, `Register.cubeTable_columns`,
+  `Register.cubeTable_cubes`: **the table with the cubes written, in base-field cells**: it
+  has the columns of the table it is written on, and it holds the cubes against `cubeAt`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh
@@ -476,5 +479,64 @@ theorem cubes_table {rows base m : ℕ} (short : L.rows.length ≤ rows) (addr :
     omega
   · intro t i _ absent
     exact column_idle C count read L index clear short w W absent
+
+/-- **The table with the register's cubes written**: the cell of member `t` at row `i` holds
+the cube of value `3` of member `t` at row `i` over the table `W`, and every other cell is
+`W`'s. -/
+noncomputable def cubeTable (rows base w : ℕ) (W : ℕ → ZMod q) : ℕ → ZMod q :=
+  withCubes (cubeCell C count rows base)
+    (fun t i => baseColumn C count read L index clear w W (t, some 3) i) W
+
+theorem cubeTable_outside (rows base w : ℕ) (W : ℕ → ZMod q) {z : ℕ}
+    (outside : z < base ∨ base + cubeCount C count rows ≤ z) :
+    cubeTable C count read L index clear rows base w W z = W z :=
+  withCubes_outside _ W fun t i held => by
+    have range := cubeCell_range C count held
+    omega
+
+/-- **Writing the cubes changes no column**: the cube cells are cells that no slot reads, past
+the columns of the lane of rows. -/
+theorem cubeTable_columns {rows base m : ℕ} (addr : ∀ c, L.addr c = c)
+    (depends : ∀ r ∈ L.rows, r.DependsBelow m) (past : m ≤ base) (w : ℕ)
+    (unread : ∀ kind, ∀ t < count kind, ∀ c x, read kind t c = some x →
+      x < base ∨ base + cubeCount C count rows ≤ x)
+    (W : ℕ → ZMod q) :
+    (batch (E := E) C count read L index clear).columns w
+        (fun x => algebraMap (ZMod q) E (cubeTable C count read L index clear rows base w W x))
+        (weights C count read L) =
+      (batch (E := E) C count read L index clear).columns w
+        (fun x => algebraMap (ZMod q) E (W x)) (weights C count read L) := by
+  refine DirectBatch.columns_congr _ w _ _ _ fun x differs j e i => ?_
+  have inside : base ≤ x ∧ x < base + cubeCount C count rows := by
+    by_contra out
+    exact differs (congrArg _ (cubeTable_outside C count read L index clear rows base w W
+      (by omega)))
+  refine weights_free C count read L addr depends (Nat.le_trans past inside.1)
+    (fun kind s real col reads => ?_) j e i
+  have place := unread kind s real col x reads
+  omega
+
+/-- **The table with the cubes written holds the cubes**: at every row, the table against the
+layout's weights `cubeAt` is the cube of value `3` of the member over that table. -/
+theorem cubeTable_cubes {rows base m : ℕ} (short : L.rows.length ≤ rows)
+    (addr : ∀ c, L.addr c = c) (depends : ∀ r ∈ L.rows, r.DependsBelow m) (past : m ≤ base)
+    (w : ℕ) (inside : base + cubeCount C count rows ≤ 2 ^ w)
+    (unread : ∀ kind, ∀ t < count kind, ∀ c x, read kind t c = some x →
+      x < base ∨ base + cubeCount C count rows ≤ x)
+    (W : ℕ → ZMod q) (t : Fin 3) (i : ℕ) :
+    (cubeSum w fun z =>
+        algebraMap (ZMod q) E (cubeTable C count read L index clear rows base w W z) *
+          cubeAt (cubeCell C count rows base) t i z) =
+      (batch (E := E) C count read L index clear).columns w
+        (fun x => algebraMap (ZMod q) E (cubeTable C count read L index clear rows base w W x))
+        (weights C count read L) (t, some 3) i ^ 3 := by
+  rw [cubeTable_columns C count read L index clear addr depends past w unread W]
+  rcases held : cubeCell C count rows base t i with _ | c
+  · rw [cubeSum_withCubes_none w _ held,
+      column_idle C count read L index clear short w _ held, zero_pow (by norm_num)]
+  · exact (cubeSum_withCubes_cell w _ W
+      (fun _ _ _ _ _ first second => cubeCell_apart C count first second) held
+      (Nat.lt_of_lt_of_le (cubeCell_range C count held).2 inside)).trans
+      (congrArg (· ^ 3) (baseColumn_map (E := E) C count read L index clear w W (t, some 3) i))
 
 end ProtogaLattice.Exec.IVC.DirectFresh.Register

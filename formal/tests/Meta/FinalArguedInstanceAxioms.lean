@@ -4,6 +4,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedTruncated
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedWitness
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedClass
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedHonest
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedImage
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedPlan
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the truncated-table instance around any argument with public rounds -/
@@ -62,3 +64,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_honest_of_prints
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_compressed_of_committed
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_milestone_of_committed
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.PosOn.mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.Truncation.fine_pos_on
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_argueQuiet
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.Truncation.fine_argueQuiet
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncatedHonest_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncatedHonest_of_prints

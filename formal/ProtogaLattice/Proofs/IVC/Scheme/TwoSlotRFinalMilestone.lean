@@ -15,8 +15,8 @@ about one opening argument, with the commitments, the bound `sized` and the code
 games fixed: the argument is complete, the final verifier accepts a proof for a statement
 with a valid run at every seed, one machine that `attack` admits prints such a proof, the
 codes of the table game read every prover within the bounds of the final verifier, the
-class of the table game's provers holds an honest family, the four statements hold, and
-their bound is below 1.
+class of each game's provers holds an honest family, the four statements hold, with the
+lift at the map of the two trees, and their bound is below 1.
 
 What each premise beside the four statements excludes.
 
@@ -43,6 +43,11 @@ At the v1 sizes the codes of the table game are the canonical `v1Codes`, which a
   machine's output is an accepted proof of a statement with a valid run, and some profile
   admits a machine that prints one at every seed.
 * `FinalWithin`: the positions of the table game within the bounds of the final verifier.
+* `DirectCloseCommittedHonest`: the class of the committed game holds an accepted honest
+  family.
+* `direct_close_aligned_lift`, `explained_path_lift_of_direct_close_aligned`: **the lift at
+  the map of the two trees**, which gives the lift of the composition. The milestone asks it
+  there, because at maps that keep nothing its open part is free (`aligned_path_lift_cut`).
 * `DirectCloseFinalMilestone`: **the milestone, as a proposition.**
 * `DirectCloseFinalMilestone.sound`: what it gives: the bound of the composition, below 1.
 * `not_milestone_of_rejecting`, `not_milestone_rejectAll`, `not_milestone_of_sized`,

@@ -26,12 +26,19 @@ With the truncated tables as commitments and the clear check as the opening argu
   the lift at the error 0 are theorems.**
 * `v1_truncated_final_composition`: **the bound from the open proposition of the table game
   and the Fiat-Shamir step.**
-* `v1_truncated_milestone`: **the milestone from those two**, an honest family in the class
-  and an admitted machine.
+* `v1Codes_faithful`: **the canonical codes of the table game read every prover within the
+  bounds of the final verifier.**
+* `v1_truncated_milestone`: **the milestone from those two**, a machine that prints an
+  accepted honest proof and an honest family in the class of each game.
+* `v1_truncated_honest_printer_exists`: some profile admits a machine that prints an
+  accepted honest proof, a table of one proof string for each seed.
 
 The instance is not succinct and is no candidate for the final output. The codes of the
 committed games are those of the table games read through the map of the trees, so the
-Fiat-Shamir step is taken at those codes.
+Fiat-Shamir step is taken at those codes. Its whole soundness error is the bound on the
+table game, so it has no security content beyond that bound and the Fiat-Shamir step. The
+proof string that the final verifier accepts comes from an existence statement and is not
+written out.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotRFinalWitness

@@ -17,6 +17,15 @@ The instance is not succinct: a commitment is a table. It is no candidate for th
 output. It is the instance in which one opening argument is complete, makes the final
 verifier accept an honest proof, and has two of the four statements proved.
 
+What it is worth. The commitments are the tables, so the whole soundness error of the
+instance is the bound on the table game: the full soundness of the interactive final proof
+at the fixed permutation, for a machine profile that is not named. The instance has no
+security content beyond that bound and the Fiat-Shamir step, which is a heuristic at a
+fixed permutation. Its value is that the composition is consistent in form for one complete
+verifier. Of the opening argument only completeness and `CommitProtocol.Reads` are proved.
+The honest proof string that the final verifier accepts, and the initial state of its
+statement, come from existence statements and are not explicit objects.
+
 The codes of the committed games are not free here. They are the codes of the table games
 read through the map of the trees (`truncatedCodes`), so the Fiat-Shamir step is taken at
 those codes, and the two games are charged to one profile `attackC` with one number `n` of
@@ -29,8 +38,8 @@ restorations.
   trees and at the error 0, where the class holds a family.
 * `truncated_final_composition`: **the bound from the table game's bound and the
   Fiat-Shamir step.**
-* `truncated_milestone`: **the milestone from those two**, an honest family, an accepted
-  proof and an admitted machine.
+* `truncated_milestone`: **the milestone from those two**, an accepted proof, a machine that
+  prints one, faithful codes of the table game and an honest family in each class.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

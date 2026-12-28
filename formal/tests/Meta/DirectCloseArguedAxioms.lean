@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedOwn
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedSolved
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArgued
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedMilestone
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the final composition around any argument with public rounds -/
@@ -36,3 +37,14 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_final_composition
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_final_composition_trivial
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_final_complete
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.game_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fineRest_some
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.argument_bind_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.tailEmb_explained
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.mainEmb_explained
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.restEmb_explained
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_explained_aligned
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.finalHonest_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.direct_close_honest_printer_exists
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.explained_path_lift_of_direct_close_aligned
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.DirectCloseFinalMilestone.sound

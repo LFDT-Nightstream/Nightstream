@@ -1,6 +1,7 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SeventhCount
 import tests.V1R.TwoSlotRDirectCloseCubed
 import tests.V1R.TwoSlotRBlockFit
+import tests.V1R.TwoSlotRDirectCloseAccSetup
 import tests.Meta.AxiomAudit
 
 /-!
@@ -30,6 +31,13 @@ is any, so its rows are a parameter: `seventhRows B.rows`, at most `B.rows.lengt
 * `oneStepWideShape`, `sevenStepWideShape`, `rCubes_oneStepWide`, `rCubes_sevenStepWide`: with
   one more variable, one step holds a block of 4,017,420 such rows and 7 steps one of
   2,267,863.
+* `rAccLaneRows`, `rAccLane_rows`, `rAccCubeCells`, `rAccCubeCells_le`, `AccCubesFit`: **the
+  cube cells past the first refresh**, with four cells of `ℤ_q` for each row with a seventh
+  power of each hosted accumulator's circuit.
+* `rAccCubes_one`, `rAccCubes_both`, `rAccCubes_one_ten`, `rAccCubes_both_ten`: **they fit
+  the `2^29` cells**, for a block with at most 2,128,810, 1,806,006, 2,111,296 and 1,787,414
+  rows whose seventh form is written. `acc_table_needs_29`: no smaller table holds the
+  register there.
 * `measured_rows`: the measured blocks' rows are within every bound but that of 7 steps in
   `2^24` cells.
 -/
@@ -62,6 +70,7 @@ open Finset Equiv ProtogaLattice ProtogaLattice.Math ProtogaLattice.Protocols
 open ProtogaLattice.RoK.PermQuery
 open ProtogaLattice.Exec.IVC.DirectFresh ProtogaLattice.Exec.IVC.DirectFresh.SharedLane
   ProtogaLattice.Tests.TwoSlotRBlockFit ProtogaLattice.Tests.TwoSlotRDirectCloseCubed
+  ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup
 
 attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
 attribute [local instance high] neZero_64
@@ -288,13 +297,154 @@ theorem rCubes_bothKinds_ten (block : seventhRows B.rows ≤ 2518607) :
 
 end Both
 
+/-! ## Past the first refresh -/
+
+/-- **The closing lane's rows past the first refresh**: its 866,946 rows at 134 openings a
+kind and the 348 added rows. -/
+def rAccLaneRows : ℕ :=
+  867294
+
+/-- **The cube cells from `cubeBase` fit the main table past the first refresh**, with `a`
+hosted accumulators: they are past the first message's cells, which end at
+`131 · 2^21 + firstWidth 21 a`, and inside the `2^29` cells. -/
+def AccCubesFit (a cubeBase cells : ℕ) : Prop :=
+  131 * 2 ^ 21 + firstWidth 21 a ≤ cubeBase ∧ cubeBase + cells ≤ 2 ^ 29
+
+section Acc
+
+variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed : List UInt8)
+  (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4) (T : V1Tags)
+  (Ms : CircuitKind → SideGadget) (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64))
+  (words : Slots (List ℕ))
+
+/-- **The closing lane's rows and its added rows past the first refresh are
+`rAccLaneRows`.** -/
+theorem rAccLane_rows
+    (P : ClosePublic RField (stepShape (rTwoSlot children params seed circuits B) rColumns).zw
+      (6 + 20) 25 134) :
+    (closeRows (cap := 64) (h := 16)
+        (stepShape (rTwoSlot children params seed circuits B) rColumns)
+        (rTags children params seed circuits B T) (rVerifierStep T).acc (rAcc_arity_pos T)
+        (rAcc_arity_two T)
+        (rScheme children hK params seed circuits B T Ms lays words).scheme.key P).length +
+      (2 * 134 + 2 * (4 + 36)) = rAccLaneRows := by
+  rw [closeRows_length]
+  change closeLaneHeight (rVerifierStep T).acc 64 17 6 20 4 3 1 4 4 64 8 26 8 25 16 134 + 11 +
+    (2 * 134 + 2 * (4 + 36)) = _
+  rw [(closeLane_r_134 _ rfl rfl rfl).2.1]
+  rfl
+
+/-- **The cube cells of the deployed register past the first refresh**, with `a` hosted
+accumulators: the cells of both kinds' 65 slots and of the closing lane's `rAccLaneRows` rows
+(`Register.cubeCount`), and for each hosted accumulator four cells of `ℤ_q` for each row with
+a seventh power of its kind's circuit, the two coordinates over `F_{q^2}` of the cube in
+`F_{q^4}` (`towerWeights`). -/
+noncomputable def rAccCubeCells (a : ℕ) : ℕ :=
+  Register.cubeCount (fun kind : CircuitKind =>
+    (rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).cs kind)
+    (fun _ => 64 + 1) rAccLaneRows +
+  4 * ((if 0 < a then sevenths ((rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).cs .light) else 0) +
+    if 1 < a then sevenths ((rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).cs .refresh) else 0)
+
+/-- **The cube cells past the first refresh are at most `69 (120,270 + b + R) + 867,294`**,
+for a block with at most `b` rows whose seventh form is written and a refresh circuit with at
+most `R` rows with a seventh power. -/
+theorem rAccCubeCells_le (a b R : ℕ) (block : seventhRows B.rows ≤ b)
+    (refresh : sevenths ((rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).cs .refresh) ≤ R) :
+    rAccCubeCells children hK params seed circuits B T lays words a ≤
+      65 * (120270 + b) + 65 * R + 867294 +
+        4 * ((if 0 < a then 120270 + b else 0) + if 1 < a then R else 0) := by
+  unfold rAccCubeCells Register.cubeCount rAccLaneRows
+  have light := (rLight_sevenths children hK params seed circuits B T lays words).trans
+    (Nat.add_le_add_left block _)
+  have first : (if 0 < a then sevenths ((rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).cs .light) else 0) ≤
+      if 0 < a then 120270 + b else 0 := by
+    split_ifs
+    · exact light
+    · exact le_rfl
+  have second : (if 1 < a then sevenths ((rSteps children hK params seed circuits B T
+      (rSideGadgets children params seed circuits B T) lays words).cs .refresh) else 0) ≤
+      if 1 < a then R else 0 := by
+    split_ifs
+    · exact refresh
+    · exact le_rfl
+  exact Nat.add_le_add (Nat.add_le_add_right (Nat.add_le_add (Nat.mul_le_mul_left _ light)
+    (Nat.mul_le_mul_left _ refresh)) _) (Nat.mul_le_mul_left _ (Nat.add_le_add first second))
+
+end Acc
+
+section AccFits
+
+variable (params : List ℕ) (seed : List UInt8)
+  (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4) (T : V1Tags)
+  (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ))
+
+/-- **Past the first refresh with the light kind's accumulator, `2^29` cells, 9 children.**
+The cubes fit past the first message's cells, for a block with at most 2,128,810 rows whose
+seventh form is written. -/
+theorem rAccCubes_one (block : seventhRows B.rows ≤ 2128810) :
+    AccCubesFit 1 (139 * 2 ^ 21 + 128)
+      (rAccCubeCells 9 nine_children params seed circuits B T lays words 1) := by
+  have count := rAccCubeCells_le 9 nine_children params seed circuits B T lays words 1 _ _
+    block (rRefresh_sevenths params seed circuits B T lays words)
+  norm_num at count
+  norm_num [AccCubesFit, firstWidth]
+  omega
+
+/-- **With both accumulators**, for a block with at most 1,806,006 such rows. -/
+theorem rAccCubes_both (block : seventhRows B.rows ≤ 1806006) :
+    AccCubesFit 2 (147 * 2 ^ 21 + 256)
+      (rAccCubeCells 9 nine_children params seed circuits B T lays words 2) := by
+  have count := rAccCubeCells_le 9 nine_children params seed circuits B T lays words 2 _ _
+    block (rRefresh_sevenths params seed circuits B T lays words)
+  norm_num at count
+  norm_num [AccCubesFit, firstWidth]
+  omega
+
+/-- **With 10 children and the light kind's accumulator**, for a block with at most 2,111,296
+such rows. -/
+theorem rAccCubes_one_ten (block : seventhRows B.rows ≤ 2111296) :
+    AccCubesFit 1 (139 * 2 ^ 21 + 128)
+      (rAccCubeCells 10 ten_children params seed circuits B T lays words 1) := by
+  have count := rAccCubeCells_le 10 ten_children params seed circuits B T lays words 1 _ _
+    block (rRefresh_sevenths_ten params seed circuits B T lays words)
+  norm_num at count
+  norm_num [AccCubesFit, firstWidth]
+  omega
+
+/-- **With 10 children and both accumulators**, for a block with at most 1,787,414 such
+rows. -/
+theorem rAccCubes_both_ten (block : seventhRows B.rows ≤ 1787414) :
+    AccCubesFit 2 (147 * 2 ^ 21 + 256)
+      (rAccCubeCells 10 ten_children params seed circuits B T lays words 2) := by
+  have count := rAccCubeCells_le 10 ten_children params seed circuits B T lays words 2 _ _
+    block (rRefresh_sevenths_ten params seed circuits B T lays words)
+  norm_num at count
+  norm_num [AccCubesFit, firstWidth]
+  omega
+
+end AccFits
+
+/-- **A table of `2^28` cells does not hold the register past the first refresh**: the first
+message's cells alone end past it. So the cube cells neither force nor allow another size
+than `2^29` there. -/
+theorem acc_table_needs_29 (a : ℕ) : 2 ^ 28 < 131 * 2 ^ 21 + firstWidth 21 a := by
+  unfold firstWidth
+  omega
+
 /-- **The measured blocks' rows against the bounds.** The joint shape's 1,739,022 rows, and
 so each measured block's, are within the bound of every case but that of 7 steps in `2^24`
 cells, which holds 161,511; they are within the bound of 7 steps in `2^25` cells. -/
 theorem measured_rows :
     wasmShape.rows ≤ jointShape.rows ∧ interleavingShape.rows ≤ jointShape.rows ∧
       jointShape.rows ≤ 1859620 ∧ jointShape.rows ≤ 1878617 ∧ jointShape.rows ≤ 2518607 ∧
-      jointShape.rows ≤ 2267863 ∧ 161511 < interleavingShape.rows := by
+      jointShape.rows ≤ 2267863 ∧ jointShape.rows ≤ 1787414 ∧
+      161511 < interleavingShape.rows := by
   norm_num [wasmShape, interleavingShape, jointShape]
 
 end ProtogaLattice.Tests.TwoSlotRCubeCount
@@ -313,4 +463,11 @@ end ProtogaLattice.Tests.TwoSlotRCubeCount
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rCubes_beforeRefresh
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rCubes_bothKinds
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rCubes_bothKinds_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccLane_rows
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccCubeCells_le
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccCubes_one
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccCubes_both
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccCubes_one_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.rAccCubes_both_ten
+#audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.acc_table_needs_29
 #audit_axioms ProtogaLattice.Tests.TwoSlotRCubeCount.measured_rows

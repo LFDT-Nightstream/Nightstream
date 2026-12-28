@@ -15,7 +15,8 @@ v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
 run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
 has no refresh and no boot. v1's families are `rq/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
 (the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
-`compressed/`, `starstream/` and `params/`.
+`compressed/`, [committed boundaries and ordered links](#committed-boundaries-and-ordered-links-dr-041),
+[`starstream/ordered_create/`](#dr-041-ordered-create-proofs) and `params/`.
 DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
 ([their section](#lane_package_v2-and-lane_fscompact_v2json-the-compact-f-dr-035)).
 
@@ -107,7 +108,9 @@ lake exe pgl-lane-golden
 
 ```bash
 lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
-python3 -B ../vectors/starstream_check.py
+lake env lean --run scripts/joint_memory_vectors.lean
+python3 -B ../vectors/joint_memory_check.py
+python3 -B ../vectors/create_history_check.py --emit
 ```
 
 ```bash
@@ -1457,20 +1460,23 @@ the reasons of 30 of the 51 cases. The other 21, such as `other_final_state`, pa
 here, and their reasons come from the transcript's checks, the argument and Akita, which only
 Rust's test checks.
 
-## Joint application and memory boundaries (DR-038)
+## Committed boundaries and ordered links (DR-041)
 
-`joint_memory.json` holds 65 four-word digests, starting with ROM [1, 0], RAM
-[10, 20] and application state [0, 0]. Each step uses a ROM lookup to select a RAM
-counter, increments it, skips a padding slot and reads both counters. The application
-toggles its selector and adds their sum to its total. Lean uses `accessAll` and
-`Exec.Memory.Joint.boundary`. The Python check derives both counters and the total
-from the step number, then recomputes the digests. `joint_committed.json`
-records the same run with DR-040's inner RAM commitment at each boundary.
-Each entry in `joint_ordered.json` pairs a list of lengths with the DR-041
-link after each execution. The counters reset at each start. The first two
-entries give lanes of total lengths five and four. The third changes the
-split of the five steps and the last checks the upper bound. These are
-boundary vectors for the ordered circuit. They contain no proof bytes.
+[`joint_committed.json`](joint_committed.json) holds the initial four-word
+digest and the digest after each of 64 steps. The initial ROM is `[1, 0]`,
+RAM is `[10, 20]` and application state is `[0, 0]`. Each step uses a ROM
+lookup to select a RAM counter, increments it, skips a padding slot and reads
+both counters. The application toggles its selector and adds their sum to
+its total. [Lean](../formal/scripts/joint_memory_vectors.lean) runs `accessAll`
+and computes each boundary with `Joint.Committed.commit`. The [Python
+checker](joint_memory_check.py) derives both counters and the total from
+the step number and recomputes the RAM commitment and boundary.
+
+Each entry in [`joint_ordered.json`](joint_ordered.json) pairs a list of
+execution lengths with the result of `Joint.Ordered.link` after each
+execution. The counters reset at each start. The cases cover lengths
+`[4, 1]`, `[2, 2]`, `[3, 2]` and `[64]`. The first and third cases split the
+same five steps at different positions. The last checks the upper bound.
 Run from the repository root.
 
 ```sh
@@ -1497,68 +1503,6 @@ boundaries and all 64 witnesses independently.
 set -o pipefail
 cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory::public_counter_witnesses -- --ignored --exact --nocapture |
   (cd formal && lake env lean --run scripts/check_joint_witness.lean)
-```
-
-## Starstream create golden transcript (DR-038)
-
-[`starstream/create.bin`](starstream/create.bin) is the public transaction from
-the [archived Automatic benchmark](https://github.com/LFDT-Nightstream/Nightstream/blob/b25ecf4747a047b8c0e597a1b2ba7291ac46e8e4bfee2ce54b956051f0f9f24b/crates/pgl-starstream/live/README.md) at Starstream
-`dd77197`. The coordinator, UTXO and interleaving each take one step.
-Each starts with the zero accumulator. Repeated benchmark calls produce
-independent proofs of this transaction in the original implementation.
-The [archive checker](starstream_check.py) pins the original byte counts
-and SHA-256 digests separately from the live DR-041 benchmark. It extracts the 75,392-byte kind-17
-joint proof from the ledger envelope.
-
-[`registration.json`](starstream/registration.json) and
-[`golden.json`](starstream/golden.json) preserve the historical public
-parameters, endpoints and transcript. The archive checker verifies their
-consistency with the pinned SHA-256 and recomputes the state hashes.
-The current [submitted-file verifier](../tools/joint/README.md#checking-submitted-files)
-uses the [native DR-041 capture](#dr-041-ordered-create-proofs).
-
-```sh
-python3 -B vectors/starstream_check.py
-python3 vectors/manifest.py
-```
-
-## Three Starstream creates with two folds
-
-[This vector](starstream/create_history/) uses three captures of the Automatic
-benchmark's `authorized_amount.create()`. The capture test requires identical
-proofless transactions, application witnesses and constraints, so we store
-them once. Each call starts with its own initial memory. All three calls have
-the same transaction ID. For distinct ledger outpoints, see the
-[change fixture](#three-starstream-change-spends-dr-039).
-
-The coordinator, UTXO and interleaving each start with zero history. The
-second call folds the first assignment in each lane. The third folds the
-second assignment. One kind-15 proof covers the three running accumulators
-and the three final fresh assignments.
-
-| Artifact | Producer | Contents |
-| --- | --- | --- |
-| [create.cbor](starstream/create_history/create.cbor) | Starstream | Transaction with an empty proof |
-| `input.json.xz` | Starstream adapter | Digest, statement, geometry, layout, images, witness columns and operation slots in lane order |
-| `rows.json.xz` | Starstream adapter | Shared WASM and interleaving constraints. Each row contains three affine forms. |
-| `parameters.json` | Lean | History circuit parameter digests and application widths |
-| `history.json.xz` | Lean | Replayed memory operations, terminal RAM and application words, boundary roots and nine history states |
-| `messages.bin` | Lean | Per lane, two pairs of an 8,704-byte commitment and a 5,952-byte fold proof, then the last fresh commitment |
-| `folds.json.xz` | Lean | State hashes, challenges, all 1,978 accumulator words and their digest at each fold, final fresh output hashes and opening session |
-| `witnesses.json` | Python | SHA-256 of each of Lean's six running witnesses, in lane order and then fold order |
-| `joint.bin` | Lean | Complete 195,702-byte joint proof, including the 76,411-byte Akita opening |
-
-These files preserve the DR-039 inputs and circuit output. The Rust test
-rejects the archived proof under the DR-041 registration.
-
-To reproduce the inputs, use the [archived checkouts and capture procedure](https://github.com/LFDT-Nightstream/Nightstream/blob/b25ecf4747a047b8c0e597a1b2ba7291ac46e8e4bfee2ce54b956051f0f9f24b/crates/pgl-starstream/live/README.md#build-the-integration) from Nightstream `b25ecf47`.
-The capture refuses to overwrite existing files. From the parent of the
-two repositories, run
-
-```sh
-(cd Starstream && cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::history::emit_create_history -- --ignored --exact)
-(cd Starstream/starstream-ledger && xz -k -6 input.json rows.json)
-cp Starstream/starstream-ledger/{create.cbor,input.json.xz,rows.json.xz} Nightstream/vectors/starstream/create_history/
 ```
 
 ## DR-041 ordered create proofs
@@ -1590,27 +1534,40 @@ batches (22 and 21 rounds) and main sum-check, and generates the
 The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays the
 transcript, checks the fresh and main terminal equations, and verifies the
 [W23 opening](../formal/scripts/Create/W23.lean) through the end of the file.
-[DirectCheck.submitted](../formal/scripts/Create/DirectProof.lean#L823)
+[DirectCheck.submitted](../formal/scripts/Create/DirectProof.lean#L824)
 recovers the accepted bytes and replay. For [linked registrations](../TRUST.md#submitted-proofs)
 it also proves acceptance against the ordered lane matrices.
 
 For three creates Lean replays the same capture three times, carrying
 each lane's ordered root forward and resetting memory on every call.
 The [folded prover](../formal/scripts/Create.lean) emits one argument.
-The other five outputs have the same layout as the DR-039 history vector.
-Their parameters, roots, messages and witnesses belong to DR-041.
+The following files let the checkers compare intermediate results.
+
+| File | Contents |
+| --- | --- |
+| `parameters.json` | Parameter digests and application input widths for the three registered lanes |
+| `history.json.xz` | Replayed operations, terminal RAM and application words, boundary roots and nine ordered roots |
+| `messages.bin` | Per lane, two pairs of an 8,704-byte commitment and a 5,952-byte fold proof, then the final fresh commitment |
+| `folds.json.xz` | State hashes, challenges, accumulator words and digests at each fold, final fresh output hashes and opening session |
+| `witnesses.json` | SHA-256 digests of Lean’s six running witnesses in lane order, then fold order |
 
 [Python](create_history_check.py) reconstructs the boundaries, nine ordered
 roots, six fold transcripts and both proof prefixes. The [Rust release test](../crates/pgl-starstream/tests/unit/create_history.rs)
 verifies both complete proofs, checks every byte including the openings,
 compares the fold messages and six witness hashes, and requires rejection
-after changing the last byte of either proof. Run from Nightstream.
+after changing the last byte of either proof. It also swaps the coordinator
+and UTXO claims of the second create and requires the public verifier to
+reject the folded proof. Run from Nightstream.
 
 ```sh
 python3 -B vectors/create_history_check.py
 python3 -B vectors/manifest.py
 cargo test --locked --release -p pgl-starstream --lib ordered_create_matches_lean -- --ignored
 ```
+
+The [submitted-file checks](../tools/joint/README.md#checking-submitted-files)
+run Lean’s direct and folded verifiers against the same native proofs.
+They also run the folded verifier on the 64-step reference proof.
 
 Starstream's native test makes three fresh captures. It compares the
 runtime's single-create proof and the adapter's three-create proof against
@@ -1635,47 +1592,4 @@ cp "$src/authorized-amount.wasm" "$dst/"
 for file in input.json rows.json; do xz -6 -c "$src/$file" > "$dst/$file.xz"; done
 (cd Nightstream && python3 -B vectors/create_history_check.py --emit)
 (cd Nightstream && python3 -B vectors/manifest.py --write)
-```
-
-## Three Starstream change spends (DR-039)
-
-The [change directory](starstream/change/) preserves the DR-039 output
-from Starstream `dd77197`. The [live workload](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
-now generates one native DR-041 proof per spend in that sequence.
-
-| File | Meaning |
-| --- | --- |
-| `tx0.bin` | Trusted starting issuance of 100, outside the proof |
-| `tx1.bin` through `tx3.bin` | Canonical CBOR. Each consumes output 0 of its predecessor. Output 0 carries 90, 80 and 70 in sequence. Output 1 pays 10 each time. |
-| [coin.wasm](starstream/change/coin.wasm) | Registered program authenticated against the issuance |
-| `joint.bin` | One 234,176-byte kind-15 proof for the three spends |
-| [openings.cbor](starstream/change/openings.cbor) | 15,118 bytes of public step counts, terminal application states and terminal RAM, ordered by transaction then lane |
-| [layouts.cbor](starstream/change/layouts.cbor) | WASM and interleaving slot counts, application widths and ROM images for independent replay |
-| `frames.json` | For each lane and spend, initial root, terminal root and updated history |
-| `pp.json` | Registered parameter digests from the Rust verifier, in lane order |
-| `histories.json` | Lean's twelve history updates and four opening-session words |
-
-Lane order is coordinator, loaded Coin, payment Coin, interleaving. The
-[Python checker](change_check.py) and [Lean replay](../formal/scripts/change_histories.lean)
-each read the four raw transactions and the Coin program. They hash each
-parent, resolve the outpoint, check the encoded storage and module snapshots,
-and recompute terminal roots from the layouts and public openings. The Lean
-decoder accepts the specific Coin fixture format. Given successful replay,
-distinct IDs, issuance of 100 and payments of 10,
-[ExecChange.v1CoinPayments](../formal/tests/Exec/ExecChange.lean) proves
-distinct spent outpoints and remaining balances of 90, 80 and 70.
-Lean checks all twelve history updates using the recorded start roots. It re-encodes the joint proof and
-replays the transcript with the registered parameters and pinned key.
-Both checker modes pin the complete proof against the manifest and compare
-the replay with the four Rust session words. Only `--emit` writes the replay. The original Rust verifier checked the
-terminal equations and Akita opening. See the [trust boundary](../TRUST.md#starstream-change-dr-039).
-
-From the repository root, regenerate and check the Lean vector with
-
-```sh
-(cd formal && lake build --wfail +tests.Exec.ExecChange +VCVio.Algorithms.Sha2 +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes)
-python3 -B vectors/change_check.py --emit
-python3 -B vectors/change_check.py
-python3 -B vectors/test_change_check.py
-python3 -B vectors/manifest.py
 ```

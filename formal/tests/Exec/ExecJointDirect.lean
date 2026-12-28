@@ -4,7 +4,7 @@ import tests.Meta.AxiomAudit
 /-!
 # Joint execution from the direct opening
 
-DR-034 and DR-038. A prover may select any registered batch subject to
+DR-034 and DR-041. A prover may select any registered batch subject to
 a common limit on the number of draws per group and in the main game.
 -/
 
@@ -17,7 +17,7 @@ attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "Q" => Params.v1Modulus
 local notation "E" => Fq2 Q 2
 
-/-- DR-038. For a fitting, registered one-step batch, clearing the direct
+/-- DR-041. For a fitting, registered one-step batch, clearing the direct
 rows extracts joined evidence. Any lane without an execution gives a joint
 digest or IVC state hash collision from that same packed table. -/
 def V1JointDirectExecution : Prop :=
@@ -30,7 +30,7 @@ theorem v1JointDirectExecution : V1JointDirectExecution := by
   have found := r.extracted W clear
   exact ⟨found, fun h => r.collision h found⟩
 
-/-- DR-034 and DR-038. For prover-selected registered one-step batches under
+/-- DR-034 and DR-041. For prover-selected registered one-step batches under
 the Akita checkpoint coupling, the probability of a false execution is at most
 the restoration loss plus the accepted miss, returned break and extracted
 hash collision probabilities. -/

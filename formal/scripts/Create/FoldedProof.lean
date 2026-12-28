@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.Compression.History.JointRegistration
 import tests.Meta.AxiomAudit
 import scripts.Create.FoldedCheck
 import ProtogaLattice.Proofs.Compression.Akita.Registered.Join
@@ -637,7 +638,32 @@ theorem verify_runs_iff (key : Key) (pinned : key.bytes = key30Bytes) (bytes : B
   · rintro ⟨f,_,accepted⟩
     exact Option.isSome_of_eq_some accepted
 
+
+section
+variable (jobs : Fin k → JointHistory.Instance)
+local notation "blocks" => (fun i => JointHistory.Instance.circuit (jobs i))
+local notation "claims" => (fun i => JointHistory.Instance.publicInputs (jobs i))
+
+private noncomputable def orderedBatch
+    (setup : CompressSetup (v1Runs h8 seed blocks spans)) (key : Key) : JointHistory.Batch e k :=
+  ⟨h8, seed, jobs, spans, standard setup, rfl, rfl, rfl, key,
+    AkitaRegisteredCubic.verify false
+      (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity - 1)) 0 AkitaSetupPage.pageSize⟩
+
+theorem ordered_iff (setup : CompressSetup (v1Runs h8 seed blocks spans))
+    (key : Key) (pinned : key.bytes = key30Bytes) (bytes : Bytes)
+    (r : Registered h8 blocks spans lanes) (aligned : st = claims) :
+    verify lanes bytes = .ok () ↔
+      (JointHistory.verify (orderedBatch h8 spans jobs setup key).registry bytes).isSome := by
+  rw [verify_iff h8 blocks spans setup lanes key pinned bytes r]
+  unfold AkitaRegisteredJoin.verifyRegisteredBits
+  rw [ite_eq_left pinned, readOctets_seedBits, Option.bind, Option.isSome_map, aligned]
+  rfl
+
+end
+
 end CreateHistory.Folded
 
 #audit_axioms CreateHistory.Folded.verify_iff
 #audit_axioms CreateHistory.Folded.verify_runs_iff
+#audit_axioms CreateHistory.Folded.ordered_iff

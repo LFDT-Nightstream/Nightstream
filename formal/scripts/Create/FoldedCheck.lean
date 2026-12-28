@@ -31,33 +31,6 @@ private def registration (dir : System.FilePath) : IO (Fin 3 → LaneData) := do
   let #[a,b,c] := lanes | throw (IO.userError "incomplete registration")
   return ![a,b,c]
 
-private def change (dir : System.FilePath) : IO (Fin 4 → LaneData) := do
-  let fixture : System.FilePath := "../vectors/starstream/change"
-  let read := fun name => do
-    IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (fixture / (name : String))))
-  let digests ← IO.ofExcept (Lean.fromJson? (α := Array (Array Nat)) (← read "pp.json"))
-  let histories ← IO.ofExcept ((← read "histories.json").getObjValAs?
-    (Array (Array (Array Nat))) "histories")
-  let #[wasm,b,c,interleaving] := digests | throw (IO.userError "expected four registered digests")
-  unless b == wasm && c == wasm && histories.size == 4 do
-    throw (IO.userError "expected three Coin lanes and one interleaving lane")
-  let load := fun (digest : Array Nat) => do
-    let pp ← state digest
-    let path := dir / s!"{digest[0]!}.bin"
-    let a ← IO.ofExcept (decode (← IO.FS.readBinFile path))
-    unless (← CreateHistory.parameterDigest a.cells a.spans) == digest do
-      throw (IO.userError "change circuit differs from the registered parameters")
-    return (a,pp)
-  let coin ← load wasm
-  let joint ← load interleaving
-  let mut lanes := #[]
-  for history in histories, i in [:4] do
-    let #[_,_,last] := history | throw (IO.userError "expected three spends")
-    let (a,pp) := if i == 3 then joint else coin
-    lanes := lanes.push (⟨a,pp,⟨3,0,← state last⟩⟩ : LaneData)
-  let #[a,b,c,d] := lanes | throw (IO.userError "incomplete change registration")
-  return ![a,b,c,d]
-
 private abbrev Named := Fin 5 → Chunk 64
 
 private def runningCheck (acc : Running) (constants : Fin 4 → E) (v : Named) : Bool :=
@@ -323,8 +296,6 @@ private def checkFile {k : Nat} (lanes : Fin k → LaneData) (path : String) (te
 def CreateHistory.verifyCreateFile (args : List String) : IO Unit := do
   let test := args.head? == some "--test"
   let args := if test then args.drop 1 else args
-  if let ["--change",dir,path] := args then
-    return ← checkFile (← change dir) path test
   let [dir,path] := args
     | throw (IO.userError "expected [--test] (public directory or --reference) proof.bin")
   if dir == "--reference" then checkFile (← reference ()) path test

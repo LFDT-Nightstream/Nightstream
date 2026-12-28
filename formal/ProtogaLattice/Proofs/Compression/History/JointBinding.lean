@@ -1,7 +1,7 @@
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
 import ProtogaLattice.Proofs.History.Extraction.Fold.Binding
 
-/-! # DR-038. Comparing certified extractions at a fixed registered lane prefix -/
+/-! # DR-041. Comparing certified extractions at a fixed registered lane prefix -/
 
 namespace ProtogaLattice.Exec.IVC.Lane.JointHistory
 

@@ -302,8 +302,12 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     verify_ordered(verifier, &statements, &folded);
     assert_eq!(direct.runs, folded.runs[..3]);
     check_folds(&tx, &session, prefixes, &folded);
-    let mut historical = folded;
-    historical.joint =
-        include_bytes!("../../../../vectors/starstream/create_history/joint.bin").to_vec();
-    assert!(verifier.verify(&statements, &historical).is_err());
+    let mut reordered = folded;
+    let second = &mut reordered.runs[3..6];
+    assert_ne!(second[0], second[1]);
+    second.swap(0, 1);
+    assert!(matches!(
+        verifier.verify(&statements, &reordered),
+        Err(LiveError::Transaction(TransactionReject::Proof(_)))
+    ));
 }

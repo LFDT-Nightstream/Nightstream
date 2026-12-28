@@ -110,5 +110,4 @@ for the theorem hypotheses and the caller's obligations.
 ## Three linked Coin spends
 
 Run the [live DR-041 workload](../../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
-to prove and verify each spend against the previous change. The [archive checker](../../vectors/README.md#three-starstream-change-spends-dr-039)
-replays the historical fixture independently.
+to prove and verify each spend against the previous change.

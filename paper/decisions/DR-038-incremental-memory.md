@@ -6,6 +6,11 @@ can compress the current prefix and keep stepping without knowing future operati
 The limit is 64 steps, or 65 boundaries counting the initial state. The 65th step
 returns Rust’s `IvcError::Full`. Lifting the folding limit is a separate protocol decision.
 
+[DR-041](DR-041-ordered-executions.md) keeps this memory check and
+replaces the full-RAM boundary and the historical scheduler. The original
+[block and scheduler proofs](https://github.com/LFDT-Nightstream/Nightstream/blob/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/formal/tests/Exec/ExecJointBlock.lean)
+are available with the implementation that used them.
+
 ## What a step proves
 
 The verifier fixes the circuit, key, count and initial image. A step opens the incoming
@@ -97,7 +102,7 @@ joint packing for up to 14 ROM address bits, 12 RAM address bits and
 
 Given the compiled regression block's 3,310,115 rows and 2,775,436 own
 columns, one span per column with 2,187,148 lane spans and 588,288 field
-spans, `v1LargeWasmKeyFit` proves it fits the 22-bit column domain and uses
+spans, the original key fit calculation placed it within the 22-bit column domain and uses
 473,593 key elements. These counts come from Rust assembly. The ledger
 test checks the actual circuit by proving and verifying the transaction.
 
@@ -113,7 +118,7 @@ one step after checking the submitted schedule. Given positive widths and minima
 For creates with eight such lanes, the interleaving step holds 64 rows. Otherwise
 it holds 16. This choice precedes key selection and compression. For
 one to 64 occupied rows and at most eight running WASM claims,
-`v1InterleavingSchedule` proves ordered placement, local memory packing
+the original scheduler proof established ordered placement, local memory packing
 bounds and at most eight running claims in total. A ninth running claim
 still fails the existing layout check. The limit on total claims and key
 fit also still apply.
@@ -123,7 +128,7 @@ coordinator could therefore use a running claim for padding alone.
 Medium now shares Large's 32 steps of 498 rows while retaining the
 Medium source image and memory widths. For the measured 338-row
 coordinator, eight 1,260-row constructors and 61 interleaving rows,
-`v1EightUtxoSchedule` proves the step counts and the claim budget for
+the eight-UTXO regression established the step counts and claim budget for
 WASM widths from 498 to 512. The release test checks the compiled circuit
 and verifies the resulting joint proof with a fresh ledger.
 
@@ -167,11 +172,9 @@ Verification rejects a different kind and never retries another encoding.
   claimed digest or two distinct openings at an actual boundary.
   `v1JointMemoryComplete` uses `v1Lane_complete` for a fitting block and spans,
   `Unified.RealizesStep`, a well-sized sequential trace and the 64-step bound.
-  Both use `Exec.Memory.Joint.boundary`. See `TRUST.md` for the remaining assumptions.
-- For the compiled Lean block, `v1JointBlockRefines` proves refinement for bounded
-  geometry and `v1JointBlockRealizes` proves realization when packing fits and
-  the input memory matches the compiled ROM.
-  `v1JointBlockSound` and `v1JointBlockComplete` specialize the run results above.
+  Both results now quantify over the boundary function. The compiled
+  [ordered block](DR-041-ordered-executions.md#formal-specification-and-interoperability)
+  uses committed RAM and recovers each execution at its claimed length.
 - Under the lane and compression bounds, `v1JointRegistration` registers the
   compiled programs and both endpoints. With folding Assumption 1, closure and
   admission, `v1JointCompiledSound` bounds false execution claims accepted by
@@ -186,7 +189,7 @@ Verification rejects a different kind and never retries another encoding.
   Module-SIS solution. This comparison includes the split decider's pair.
 - For the one-step base case, `v1JointDirectExecution` derives execution or
   collision evidence from cleared registered rows. `v1JointDirectFile` checks
-  the encoding and replay at the automatic layout given the terminal check.
+  the encoding and replay at the native W23 layout given the terminal check.
   `v1JointDirectCheckpoint` assumes a coupling to the Akita opening game.
   `v1JointLiveSound` combines the checkpoint and reverse extraction bounds for
   a submission that selects the counts and bytes on the same tape. It assumes

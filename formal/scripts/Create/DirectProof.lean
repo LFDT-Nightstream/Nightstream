@@ -1,3 +1,4 @@
+import tests.Exec.ExecJointLive
 import scripts.Create.DirectReplayProof
 import scripts.Create.DirectCheck
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
@@ -844,8 +845,85 @@ theorem submitted (bytes : Bytes) (ok : checkWithOpening ls bytes verifyOpening 
     obtain ⟨encoded,⟨_,one⟩,_⟩ := (DirectFile.canonical ..).mp decoded
     exact ⟨key,f,d,response,rfl,encoded,one,replayed,verified,(W23.verified verified).2.2.2.1⟩
 
+
+open ProtogaLattice.Tests.ExecJointLive
+
+section
+variable {e : ℕ} (b : JointHistory.Batch e 3) (fit : b.Fits)
+
+private def orderedBatch : BatchRegistration where
+  jobs i := ⟨(b.jobs i).geometry, (b.jobs i).program, (b.jobs i).rom, (b.jobs i).finish⟩
+  cols := e
+  h8 := b.h8
+  seed := b.seed
+  spans := b.spans
+  fits := fit.layout
+  key := b.key
+
+variable (one : ∀ i, b.counts i = 1) (profile : Profile (orderedBatch b fit).circuits)
+  (width23 : profile.wVars = 23)
+  (packed : ∀ i, profile.chunkOffset i * 2 ^ profile.chunkVars + profile.directCols i ≤ 2 ^ profile.wVars)
+  (support : DirectFresh.RegisteredLanes.Supports (orderedBatch b fit).circuits profile grouping)
+
+private def orderedRegistration : Registration := ⟨orderedBatch b fit, profile, width23, packed, support⟩
+
+private noncomputable def checkpointBase : Base 32 where
+  reg := {
+    e := e
+    k := 3
+    batch := b
+    fits := fit
+    one := one
+    profile := profile
+    header := (orderedRegistration b fit profile width23 packed support).header
+    aligned := fun _ => ⟨rfl, rfl⟩
+    groups := 2
+    split := grouping
+    degree := fun _ => rfl
+    size := by decide
+    width := by decide
+    packed := packed
+    support := support }
+  commitmentBytes := 471
+  valid := valid23
+  opening := fun _ _ cm point value data session => verifyOpening session cm point value data
+
+theorem ordered_iff
+    (linked : Linked ls (orderedRegistration b fit profile width23 packed support)) (bytes : Bytes) :
+    checkWithOpening ls bytes verifyOpening = .ok () ↔
+      (checkpointBase b fit one profile width23 packed support).accepts bytes := by
+  have tag : kind b.counts = 17 := (kind_iff _ _).mpr (.inl ⟨rfl,one⟩)
+  have st : b.registry.statements = (orderedBatch b fit).statements := by
+    funext i
+    exact congrArg (fun n => Statement.mk n 0 (b.jobs i).finish) (one i)
+  constructor
+  · intro ok
+    have accepted := (direct_iff ls _ linked bytes).mp ok
+    obtain ⟨_, f, _, _, _, encoded, _⟩ := (submitted ls bytes ok).2
+    refine ⟨?_,?_⟩
+    · change bytes[3]? = some (kind b.counts)
+      rw [tag, encoded]
+      rfl
+    · cases profile
+      simp only at width23
+      subst_vars
+      unfold Registration.accepts orderedRegistration at accepted
+      erw [← st] at accepted
+      exact accepted
+  · intro ok
+    apply (direct_iff ls _ linked bytes).mpr
+    cases profile
+    simp only at width23
+    subst_vars
+    unfold Registration.accepts orderedRegistration
+    erw [← st]
+    exact ok.2
+
+end
+
 end CreateHistory.DirectCheck
 
 #audit_axioms CreateHistory.DirectCheck.checkWithOpening_iff
 #audit_axioms CreateHistory.DirectCheck.direct_iff
 #audit_axioms CreateHistory.DirectCheck.submitted
+#audit_axioms CreateHistory.DirectCheck.ordered_iff

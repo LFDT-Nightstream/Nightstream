@@ -711,8 +711,8 @@ protect confidentiality. A checkpoint cannot replace proof verification.
 
 The [live change workload](pgl-starstream/live/README.md#prove-three-spends-of-change)
 uses three separate ledger submissions. Starstream verifies the proof for
-each spend against its predecessor. The aggregate DR-039 files remain
-historical fixtures.
+each spend against its predecessor. The ledger checks the outpoints and
+authorization for each submission.
 
 The [create test](pgl-starstream/tests/unit/create_history.rs) compares
 the [Lean vectors](../vectors/README.md#dr-041-ordered-create-proofs) with

@@ -325,7 +325,7 @@ python3 -B vectors/joint_memory_check.py
 ### Formal specification and interoperability
 
 The [Lean audit](../../formal/tests/Exec/ExecJointEndpoints.lean)
-has three results for this proposal.
+covers the step and the lane in both directions.
 
 - `v1OrderedStep` assumes bounded geometry and a valid witness. It checks
   the memory step with the registered ROM and links the actual boundaries
@@ -358,14 +358,27 @@ Akita openings. This is evidence for the recorded workload. The theorem
 above concerns one step and its field assignments. The [counter vectors](../../vectors/joint_ordered.json)
 also exercise links for executions of different lengths.
 
-For a one-step native Small batch, [DirectCheck.direct_iff](../../formal/scripts/Create/DirectProof.lean#L815)
+For a one-step native Small batch, [DirectCheck.direct_iff](../../formal/scripts/Create/DirectProof.lean#L816)
 equates the kind-17 checker with registered acceptance for every byte
-string under [the registration hypotheses](../../TRUST.md#submitted-proofs). [DirectCheck.submitted](../../formal/scripts/Create/DirectProof.lean#L823)
+string under [the registration hypotheses](../../TRUST.md#submitted-proofs). [DirectCheck.submitted](../../formal/scripts/Create/DirectProof.lean#L824)
 recovers the canonical bytes and replay and shows that the W23 verifier
 consumed the entire opening whenever the checker succeeds.
-The folded case uses [Folded.verify_iff](../../formal/scripts/Create/FoldedProof.lean#L581)
+The folded case uses [Folded.verify_iff](../../formal/scripts/Create/FoldedProof.lean#L582)
 under its own registration hypotheses. Starstream authenticates the inputs
 to both checkers.
+
+The [direct](../../formal/scripts/Create/DirectProof.lean) and
+[folded](../../formal/scripts/Create/FoldedProof.lean) ordered equivalences
+identify these checks with the registrations used by the
+[combined submission bound](../../formal/tests/Exec/ExecJointLive.lean).
+The ordered [extraction proof](../../formal/ProtogaLattice/Proofs/Compression/History/Joint.lean)
+uses the actual witness list. It recovers each execution at its claimed
+count or identifies a link or committed boundary collision. The combined
+bound retains the direct checkpoint coupling, the per-file opening and
+replay terms, and each lane's reverse extraction loss and evidence.
+See the [assumptions on submissions](../../TRUST.md#submitted-proofs).
+The archived transaction model, automatic scheduler and public-RAM
+fixture are outside this registration.
 
 ## Estimated cost per step
 
@@ -445,7 +458,7 @@ relative to the native committed boundary. Three successive executions
 of the same shape use nine steps, six recursive folds and one compression.
 The corresponding increase is 5,535 logical rows.
 
-For the [pinned capture](../../vectors/starstream/create_history/input.json.xz)
+For the [pinned capture](https://github.com/LFDT-Nightstream/Nightstream/blob/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/vectors/starstream/create_history/input.json.xz)
 at `04d19f7c`, the release build of the current committed circuit gives
 the following unpadded counts. Add the [occupied package rows](../../crates/protogalattice/src/circuit/fprime/package/mod.rs#L189)
 to the step's rows as [assembly](../../crates/protogalattice/src/circuit/fprime/assembly.rs#L209)
@@ -475,7 +488,7 @@ shipped v1 package. The table describes the archived Automatic capture.
 | Interleaving | 682,838 | 683,457 | 21 | 4,671 |
 
 To reproduce the estimate, start at [column 97,635](../../vectors/lane_package/fprime_v1.json).
-Add memory bits, application state, [application inputs](../../vectors/starstream/create_history/parameters.json),
+Add memory bits, application state, [application inputs](https://github.com/LFDT-Nightstream/Nightstream/blob/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/vectors/starstream/create_history/parameters.json),
 one input per switch, one column per source wire, materialized routing
 sums, `S−1` running access counts and both boundary hashes. The
 [pruned network](../../crates/protogalattice/src/circuit/memory/joint/waksman.rs)

@@ -1,15 +1,9 @@
-import ProtogaLattice.Implementation.Nebula.Circuit.Joint
 import ProtogaLattice.Proofs.IVC.Scheme.Complete
 import ProtogaLattice.Proofs.Nebula.Memory.Determinism
 import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 import tests.Meta.AxiomAudit
 
-/-!
-# Exact memory in one bounded application run
-
-DR-038. The routing statements quantify over all widths. The run statements use the
-same scheme for every prefix and require the application's step to use the routed ports.
--/
+/-! # Exact memory in one bounded application run -/
 
 namespace ProtogaLattice.Tests.ExecJointMemory
 
@@ -26,10 +20,10 @@ def V1JointMemoryComplete : Prop :=
   ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     V1LaneFits h8 B spans → B.FitsSpans spans →
     let X := v1LaneIVC h8 seed B spans
-    ∀ (a aux : ℕ) (p : Geometry),
+    ∀ (a : ℕ) (p : Geometry),
     let σ := Fin a → Fin Q
-    let commit : σ × Unified.Image p → X.types.State := Exec.Memory.Joint.boundary p aux
-    ∀ (app : Unified.Transition σ) (read : X.types.Witness → Unified.Step σ)
+    ∀ (commit : σ × Unified.Image p → X.types.State) (app : Unified.Transition σ)
+      (read : X.types.Witness → Unified.Step σ)
       (s t : σ) (m n : Machine) (trace : List (List (Option PortAccess))),
       p.bOps < 2^p.wTs → Unified.RealizesStep X.scheme commit read (ZMod Q) app →
       (∀ i < p.cells, (m.memory i).value < 2^32) →
@@ -41,7 +35,7 @@ def V1JointMemoryComplete : Prop :=
           X.prove (v1LaneLayout h8 seed B spans) (commit (s, Unified.image p m)) ws⟩
 
 theorem v1JointMemoryComplete : V1JointMemoryComplete := by
-  intro ℓz h8 seed B spans hB hS X a aux p σ commit app read s t m n trace room realizes initial width exec bound
+  intro ℓz h8 seed B spans hB hS X a p σ commit app read s t m n trace room realizes initial width exec bound
   exact Unified.accepted_prefix X.scheme commit read
     (v1Lane_complete h8 seed B spans hB hS).1 room realizes (fun _ _ => trivial) initial trivial
     width exec bound
@@ -51,10 +45,10 @@ when packing fits the field and the v1 block refines the joint relation. -/
 def V1JointMemorySound : Prop :=
   ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     let X := v1LaneIVC h8 seed B spans
-    ∀ (a aux : ℕ) (p : Geometry),
+    ∀ (a : ℕ) (p : Geometry),
     let σ := Fin a → Fin Q
-    let commit : σ × Unified.Image p → X.types.State := Exec.Memory.Joint.boundary p aux
-    ∀ (app : Unified.Transition σ) (read : X.types.Witness → Unified.Step σ) (s : σ) (m : Machine) (ws : List X.types.Witness),
+    ∀ (commit : σ × Unified.Image p → X.types.State) (app : Unified.Transition σ)
+      (read : X.types.Witness → Unified.Step σ) (s : σ) (m : Machine) (ws : List X.types.Witness),
       p.FitsWord Q → Unified.RefinesStep X.scheme commit read (ZMod Q) app →
       X.scheme.ValidRun (commit (s, Unified.image p m)) ws →
       (∃ t n, Unified.Run p app s m (ws.map fun a => (read a).ports) t n ∧
@@ -62,7 +56,7 @@ def V1JointMemorySound : Prop :=
       Unified.LinkCollision commit read app s m ws
 
 theorem v1JointMemorySound : V1JointMemorySound := by
-  intro ℓz h8 seed B spans X a aux p σ commit app read s m ws fits refines run
+  intro ℓz h8 seed B spans X a p σ commit app read s m ws fits refines run
   exact Unified.run_sound X.scheme commit read fits refines run
 
 /-- From one initial machine the same ordered requests in each step fix all active

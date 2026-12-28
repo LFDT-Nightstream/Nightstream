@@ -40,9 +40,9 @@ The status column gives what each record states. "No acceptance recorded" means 
 | [DR-034](DR-034-direct-fresh-compression.md) | Direct-assignment compression when every run has one step | Implemented. No acceptance recorded |  |
 | [DR-035](DR-035-compact-lane.md) | Compact lane accumulator, version 2 of the lane protocol | Implemented beside version 1. No acceptance recorded |  |
 | [DR-037](DR-037-whole-run-memory.md) | Whole-run memory check without segments | Accepted 2026-12-06 | DR-038 replaces it in Rust. The Lean theorems stay |
-| [DR-038](DR-038-incremental-memory.md) | Fold computation and memory together | Decided 2026-12-11 | DR-040 changes the boundary digest for independent runs |
-| [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Implemented 2026-12-13. No acceptance recorded |  |
-| [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented 2026-12-14. No acceptance recorded |  |
+| [DR-038](DR-038-incremental-memory.md) | Fold computation and memory together | Decided 2026-12-11 | DR-041 retains the memory check with committed boundaries |
+| [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Implemented 2026-12-13. No acceptance recorded | Retired by DR-041 |
+| [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented 2026-12-14. No acceptance recorded | DR-041 uses the committed boundary internally |
 | [DR-041](DR-041-ordered-executions.md) | Prove ordered executions of one or more circuits | Implemented 2026-12-27. Whole and segmented executions share the public lifecycle |  |
 
 Three numbers have no file here:

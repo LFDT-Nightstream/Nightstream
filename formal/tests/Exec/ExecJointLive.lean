@@ -4,7 +4,7 @@ import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 
 /-! # One registered compression format per vector of joint step counts
 
-DR-038. A submission can select the statement on the same tape as the file.
+DR-041. A submission can select the statement on the same tape as the file.
 The opening checkpoint must cover the actual accepted direct registration.
 The other registrations use reverse extraction on their restricted submissions.
 -/
@@ -168,10 +168,10 @@ def acceptedFalseClaim (b : ∀ j, Batch (e j) k) (bs : Bytes) : Selection draws
   | some (.inl r) => r.accepts bs ∧ r.reg.FalseClaim
   | some (.inr j) =>
     kind (b j).counts = 15 ∧ bs[3]? = some 15 ∧ (verify (b j).registry bs).isSome ∧
-      ∃ i, ¬ ∃ trace, ((b j).jobs i).statement.Executes trace
+      ∃ i, ¬ ∃ trace, ((b j).jobs i).Executes trace
   | none => False
 
-/-- DR-038. For proof-selected registrations, a false execution accepted by the
+/-- DR-041. For proof-selected registrations, a false execution accepted by the
 unique count-selected encoding costs at most the base checkpoint bound plus
 the sum of the folded bounds. The checkpoint must return the same direct
 registration for every accepted base file. Each folded restriction requires

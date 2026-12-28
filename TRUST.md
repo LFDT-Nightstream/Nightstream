@@ -265,9 +265,9 @@ emitter and `lane_fs_check.py` both check this. Rust writes `vectors/ivc/` after
 `lane_ivc::verify_lane_ivc` gives each case its reason, and `vectors/ivc_check.py`, a second IVC verifier
 in Python, checks them (DR-018, Phase 7c; DR-030, unit H6d). Lean emits `F'`'s package and its
 golden base step's assignment (`vectors/lane_package/`), and Rust reproduces the assignment word
-for word. Rust reproduces the 65 boundary digests of DR-038's counter run that Lean emits
-(`vectors/joint_memory.json`, `vectors/joint_committed.json`), and `vectors/joint_memory_check.py`
-recomputes them. Lean proves, at v1, what Rust's assembler must compute. For every
+for word. Rust checks Lean's 65 committed counter boundaries and four ordered
+histories (`vectors/joint_committed.json` and `vectors/joint_ordered.json`).
+`vectors/joint_memory_check.py` independently recomputes both. Lean proves, at v1, what Rust's assembler must compute. For every
 block of cells that meets `StepBuilder`'s invariants and fits, the assembly on cells of `F'` alone
 is the CCS of the IVC with that block (`V1LaneAssembly`, from `v1_laneAssembleCells`), whose
 validity is the block's cells holding (`Block.valid_ofCells`), and `ccs.bin` holds `F'` alone
@@ -325,21 +325,17 @@ the initial RAM and application state and check the claimed count and terminal s
 The application must constrain every computation rule and every active port.
 A valid execution is relative to those constraints.
 
-For the Lean compiler, `v1JointBlockRefines` uses bounded geometry and
-`v1JointBlockRealizes` requires injective packing and a step whose initial
-memory matches the registered ROM. For bounded geometry and injective packing,
-`v1JointBlockSound` turns a valid witness run from the trusted opening into a
-sequential execution or a joint digest collision at a boundary.
-`Unified.RefinesStep` now requires `Unified.Covered`. In addition to local step
+The [committed memory block](formal/ProtogaLattice/Implementation/Nebula/Circuit/JointCommitted.lean)
+checks the incoming and outgoing openings. `Committed.block_sound` requires
+bounded geometry. `Committed.block_complete` also requires packing that
+fits the field and a step satisfying `Unified.Holds` with the registered ROM.
+`Unified.RefinesStep` requires `Unified.Covered`. In addition to local step
 constraints, this requires unchanged ROM values and exact multiset inclusion of
 consumed records and final RAM versions in the initial and produced records.
 `Unified.covered_step_sound` uses packing that fits the field and a matching
 initial image. It makes no claim about terminal ROM stamps. Routing uses no
-random memory challenge. With fitting spans and layout,
-`v1JointBlockComplete` constructs an accepted IVC proof for a sequential trace of
-up to 64 steps from 32-bit memory matching the registered ROM. This completeness
-claim concerns the IVC. For a registered batch, `Batch.project_rom` identifies
-each decoded input ROM word with the corresponding initial word for any witness.
+random memory challenge. `Batch.project_rom` identifies every decoded input
+ROM word with the corresponding registered word for any ordered witness.
 
 `v1JointMemoryDeterministic` fixes the initial machine and the ordered active
 requests at each step of two sequential runs. This fixes every read and the
@@ -347,15 +343,24 @@ final machine. Equality of digests alone does not supply these hypotheses.
 
 For a folded file, `v1JointRegistration` requires the geometry, packing,
 span, lane and compression bounds in `Batch.Fits`. The registered statement
-binds both openings and the count. `v1JointFileSteps` enforces 1 to 64 steps.
+binds zero, the total step count and the final history. Each
+[instance](formal/ProtogaLattice/Proofs/Compression/History/Joint.lean)
+supplies the fixed ROM and ordered list of trusted starts, step counts,
+terminal states and RAM commitments. Each start must be bounded and
+match that ROM. Each count must be in 1 through 64.
+`Instance.sound` applies `Ordered.sound` to the actual extracted witnesses
+under the geometry and packing bounds. Recovered traces have the claimed
+lengths and order. Collision evidence identifies either two distinct link
+messages or a committed boundary in the corresponding part of that same run.
+`v1JointFileSteps` enforces 1 to 64 steps per lane.
 For a fixed fitting batch, `v1JointCompiledSound` bounds the chance that Lean's
-kind-15 v1 verifier accepts bytes for which any lane lacks a sequential execution.
+kind-15 v1 verifier accepts bytes for which a lane lacks its ordered executions.
 The bound adds the following terms.
 
 - Once per file, the chance that the supplied tables disagree with the verified
   openings and the chance of bad replay draws on accepted submissions.
 - For each lane of n steps, (n − 1) times its Assumption 1 loss plus the chance
-  that its extractor produces evidence of a joint digest collision, an in-range
+  that its extractor produces evidence of a link or committed boundary collision, an in-range
   IVC hash collision or a Module-SIS solution.
 
 `v1JointPrefixBinding` compares two accepted kind-15 files for one registered
@@ -380,7 +385,7 @@ hypotheses for each restricted submission. This sum can be vacuous. These
 theorems give no numerical security level for the deployed adapter.
 
 When all registered counts are one, `v1JointDirectExecution` recovers the
-one-step execution or explicit collision evidence under the layout, support,
+one-step execution or explicit collision evidence from cleared rows under the layout, support,
 packing and header conditions of the registered direct assignment.
 `v1JointDirectFile` checks canonical framing at the native Small W23 profile and
 replays the transcript given a terminal checker. The combined model checks the
@@ -505,18 +510,18 @@ Starstream templates.
 
 #### Submitted proofs
 
-[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L815)
-equates the executable checker with [registered verification](formal/scripts/Create/DirectProof.lean#L699)
-for every byte string at the native Small profile. The [lane frame](formal/scripts/Create/DirectProof.lean#L649)
+[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L816)
+equates the executable checker with [registered verification](formal/scripts/Create/DirectProof.lean#L700)
+for every byte string at the native Small profile. The [lane frame](formal/scripts/Create/DirectProof.lean#L650)
 builds each circuit with `Joint.Ordered.block` and binds one step from zero
 to its registered history. The two WASM lanes share a 22-round batch.
 Interleaving takes 21 rounds and the packed witness uses 23 variables.
 The theorem requires a fitting one-step batch, valid packing and support,
-and [Linked](formal/scripts/Create/DirectProof.lean#L707) agreement on the
+and [Linked](formal/scripts/Create/DirectProof.lean#L708) agreement on the
 seed, key, statements, parameter words, geometry, matrix entries, lane
 selectors and column offsets.
 
-[DirectCheck.submitted](formal/scripts/Create/DirectProof.lean#L823)
+[DirectCheck.submitted](formal/scripts/Create/DirectProof.lean#L824)
 recovers the pinned key, canonical encoding, one-step counts and replay
 from a successful check. It gives a W23 response with no unread bytes for
 the replayed session, commitment, point, value and opening. These conclusions
@@ -530,18 +535,27 @@ through seven reuse the corresponding stages of row `(26,27)`.
 Lean uses the fixed setup seed and descriptor digests for the W23 row of
 [key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks).
 The constants and agreement with upstream Akita remain conformance
-assumptions. The ideal opening-game coupling above is still required.
+assumptions. [DirectCheck.ordered_iff](formal/scripts/Create/DirectProof.lean) builds
+the direct registration for a fitting three-lane batch with one step
+per lane and the linked W23 profile. It equates checker acceptance with
+`Base.accepts` for that registration and a draw bound of 32.
+The ideal opening-game coupling above is still required.
 
-[Folded.verify_iff](formal/scripts/Create/FoldedProof.lean#L581) relates the folded
+[Folded.verify_iff](formal/scripts/Create/FoldedProof.lean#L582) relates the folded
 reader to `AkitaRegisteredJoin.verifyRegisteredBits` on every byte string.
-It assumes `4 + 4 < 2^e`, a [`CompressSetup` for the runs built with the pinned seed](formal/scripts/Create/FoldedProof.lean#L313),
+It assumes `4 + 4 < 2^e`, a [`CompressSetup` for the runs built with the pinned seed](formal/scripts/Create/FoldedProof.lean#L314),
 a key whose bytes equal `key30Bytes`, and
-[Registered](formal/scripts/Create/FoldedProof.lean#L524) agreement on parameter
+[Registered](formal/scripts/Create/FoldedProof.lean#L525) agreement on parameter
 words, row bounds, factored private matrices and public row coefficients.
-The [standard setup](formal/scripts/Create/FoldedProof.lean#L318) fixes the
+The [standard setup](formal/scripts/Create/FoldedProof.lean#L319) fixes the
 layout internally.
-[verify_runs_iff](formal/scripts/Create/FoldedProof.lean#L611) identifies
+[verify_runs_iff](formal/scripts/Create/FoldedProof.lean#L612) identifies
 the returned public runs with those decoded from the same file.
+[Folded.ordered_iff](formal/scripts/Create/FoldedProof.lean) specializes
+this result to the ordered blocks. When the reader's statements agree with
+the computed histories and counts, its acceptance is exactly the check used
+by `v1JointCompiledSound`. Applying that bound still requires `Batch.Fits`
+and the folding hypotheses above.
 Both file results require trusted registration
 data supplied independently of the proof. The theorems do not authenticate
 the registration directory or establish the ledger's choice of statement.
@@ -555,27 +569,25 @@ If the proof selects the method dictionary or step counts, only the bound for
 proof-selected statements above applies. Starstream requires a strictly
 increasing dictionary, and its circuit rejects a lookup past the end.
 
-## Committed Starstream memory (DR-040)
+## Committed memory in ordered lanes
 
-DR-041 reuses these boundary hashes. The standalone transition is historical.
-
-The verifier chooses the circuit and initial image. It reconstructs the
-terminal boundary from the final application state and RAM commitment,
-then checks that boundary against the compressed proof. Binding relies on
-collision resistance of both hashes. The commitment permits offline
-guesses. The proof omits the raw final RAM image but provides no
-zero-knowledge guarantee. For the [committed block](formal/tests/Exec/ExecJointEndpoints.lean),
-`v1CommittedSound` assumes bounded geometry, injective packing, a trusted
-bounded starting machine matching the ROM, a valid witness run and the
-claimed final opening. It yields sequential execution with that commitment
-or an inner or outer digest collision. `v1CommittedComplete` also requires
-fitting spans and layout and covers at most 64 steps. The soundness result
-starts with witnesses. Extracting them from submitted files is separate.
+For each execution the verifier reconstructs the initial boundary from
+trusted inputs and the terminal boundary from the claimed final state and
+RAM commitment. Both enter the ordered history. The deterministic digest
+permits offline guesses. [Committed.sound](formal/ProtogaLattice/Proofs/Nebula/Circuit/JointCommittedLane.lean)
+requires bounded geometry, injective packing, a trusted bounded starting
+machine matching the ROM, a valid run of committed steps and the claimed
+final opening. It yields sequential execution with that commitment or an
+inner or outer digest collision. `Ordered.sound` uses this result for each
+recovered part.
 
 For native executions, Starstream must also check that the authenticated
 programs, method and token bindings, terminal words and transaction
 commitment agree with the ledger. The joint proof alone does not check
-those ledger rules.
+those ledger rules. For [successive spends](crates/pgl-starstream/live/README.md#prove-three-spends-of-change),
+the ledger authenticates the spent output, checks authorization and asset
+conservation and prevents competing spends. The archived DR-039 Coin model
+does not establish these properties for the native ledger.
 
 ## Ordered executions (DR-041)
 
@@ -659,44 +671,3 @@ The checksum detects accidental corruption. Anyone who can replace a
 checkpoint can also replace its checksum. Resume restores local progress
 and confers no verification result. Verify the compressed proof against
 independently authenticated statements as usual.
-
-## Starstream change (DR-039)
-
-The [three-spend fixture](paper/decisions/DR-039-starstream-change.md)
-starts from a trusted unspent output. The ledger must authenticate that
-output, prevent competing spends, check authorization and enforce its
-asset rules. The example Coin models a balance. It has no owner signature.
-
-The archived ledger fixture pins the issuance digest, checks each canonical CBOR
-transaction and resolves its input by digest and index. It checks the Coin
-storage against the globals and memory segments of the module snapshot,
-including the final outputs. It hashes the supplied program and checks the
-contract ID against the trusted issuance. Starstream statically instruments
-the program and the three input images to derive the registered entry states
-and initial RAM. These steps require no WASM execution or execution traces.
-
-The archived DR-039 openings disclose all terminal RAM. The live
-[Rust verifier](crates/pgl-starstream/src/live/verify.rs) now uses DR-041
-commitments and ordered links. The ledger supplies independently authenticated
-templates, starts and statements. It checks the transaction identities
-and the links between spent and created outputs.
-
-In the [history block](formal/tests/Exec/ExecJointEndpoints.lean),
-`v1HistoryStep` uses bounded geometry and injective packing to obtain one
-legal invocation from a valid witness. `v1OrderedHistory` also requires the
-trusted count, start and final digest. It yields the ordered transaction
-words and roots or a history collision. `transactionWords_injective` covers
-the little-endian encoding of a 32-byte digest. The ledger still has to
-authenticate the bytes. `v1HistoryComplete` requires fitting spans and layout
-and covers up to 64 invocations. These logical blocks have different auxiliary
-columns from the physical registrations.
-
-The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
-and resolving outpoints. The public soundness theorem assumes extraction
-of executions for accepted histories and treats static initialization and
-public statement checks as parameters. It transfers those checks to the
-recovered executions unless the compared histories or endpoints collide.
-Public completeness assumes successful statement checks and a proof accepted
-for the honest lane ends. The results leave the Starstream compiler, CBOR,
-SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
-base. The v1 folding, compression and Akita assumptions still apply.

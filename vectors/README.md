@@ -1590,9 +1590,9 @@ batches (22 and 21 rounds) and main sum-check, and generates the
 The [direct checker](../formal/scripts/Create/DirectCheck.lean) replays the
 transcript, checks the fresh and main terminal equations, and verifies the
 [W23 opening](../formal/scripts/Create/W23.lean) through the end of the file.
-[DirectCheck.submitted](../formal/scripts/Create/DirectProof.lean#L818)
-relates the accepted bytes to the registered checker and its replay under
-[the registration hypotheses](../TRUST.md#submitted-proofs).
+[DirectCheck.submitted](../formal/scripts/Create/DirectProof.lean#L823)
+recovers the accepted bytes and replay. For [linked registrations](../TRUST.md#submitted-proofs)
+it also proves acceptance against the ordered lane matrices.
 
 For three creates Lean replays the same capture three times, carrying
 each lane's ordered root forward and resetting memory on every call.

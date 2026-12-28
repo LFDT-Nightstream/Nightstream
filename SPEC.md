@@ -712,9 +712,12 @@ A lane with `n` steps has `n − 1` recursive folds and one fresh assignment.
 
 For the native Small three-lane create, `V1JointDirectFile` (`e9f42d23863b663a`)
 checks canonical encoding, the W23 commitment and transcript replay with a
-supplied terminal verifier. [DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L814)
-uses the W23 verifier for both sides of the equivalence under
-[registration and layout agreement](TRUST.md#submitted-proofs). `V1JointDirectExecution` (`2ec8845d28e271ab`) gives
+supplied terminal verifier. [DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L815)
+uses the W23 verifier with [ordered lanes and linked registrations](TRUST.md#submitted-proofs).
+[DirectCheck.submitted](formal/scripts/Create/DirectProof.lean#L823)
+recovers the canonical file and complete W23 replay from checker success.
+
+For the historical DR-038 registration, `V1JointDirectExecution` (`2ec8845d28e271ab`) gives
 execution or collision evidence from cleared registered rows under the direct
 layout, header and support bounds. `V1JointDirectCheckpoint` (`e11070a755fd6398`)
 bounds false execution under the Akita checkpoint coupling. The combined

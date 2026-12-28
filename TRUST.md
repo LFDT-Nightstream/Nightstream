@@ -505,18 +505,24 @@ Starstream templates.
 
 #### Submitted proofs
 
-[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L814)
-relates the executable verifier to `Base.accepts` on every kind-17 submission
-for the native Small profile. The two WASM lanes share a 22-round batch.
+[DirectCheck.direct_iff](formal/scripts/Create/DirectProof.lean#L815)
+equates the executable checker with [registered verification](formal/scripts/Create/DirectProof.lean#L699)
+for every byte string at the native Small profile. The [lane frame](formal/scripts/Create/DirectProof.lean#L649)
+builds each circuit with `Joint.Ordered.block` and binds one step from zero
+to its registered history. The two WASM lanes share a 22-round batch.
 Interleaving takes 21 rounds and the packed witness uses 23 variables.
 The theorem requires a fitting one-step batch, valid packing and support,
-and [Linked](formal/scripts/Create/DirectProof.lean#L692) agreement on the
+and [Linked](formal/scripts/Create/DirectProof.lean#L707) agreement on the
 seed, key, statements, parameter words, geometry, matrix entries, lane
 selectors and column offsets.
 
-[DirectCheck.submitted](formal/scripts/Create/DirectProof.lean#L818)
-also links acceptance to the canonical encoding and the W23 response
-on the replayed session, commitment, point, value and opening bytes.
+[DirectCheck.submitted](formal/scripts/Create/DirectProof.lean#L823)
+recovers the pinned key, canonical encoding, one-step counts and replay
+from a successful check. It gives a W23 response with no unread bytes for
+the replayed session, commitment, point, value and opening. These conclusions
+only require checker success. For each linked registration it also establishes
+acceptance and row binding. The caller must supply the registration and
+justify the correspondence between its logical and physical matrices.
 [W23.verify_iff and W23.verified](formal/scripts/Create/W23.lean)
 relate successful replay to the terminal equations, norm bound and exact
 end of input. The first two levels use the W23 geometry. Levels three

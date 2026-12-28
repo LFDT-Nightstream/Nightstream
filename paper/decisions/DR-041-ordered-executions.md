@@ -358,11 +358,11 @@ Akita openings. This is evidence for the recorded workload. The theorem
 above concerns one step and its field assignments. The [counter vectors](../../vectors/joint_ordered.json)
 also exercise links for executions of different lengths.
 
-For a one-step native Small batch, [DirectCheck.direct_iff](../../formal/scripts/Create/DirectProof.lean#L814)
+For a one-step native Small batch, [DirectCheck.direct_iff](../../formal/scripts/Create/DirectProof.lean#L815)
 equates the kind-17 checker with registered acceptance for every byte
-string. [DirectCheck.submitted](../../formal/scripts/Create/DirectProof.lean#L818)
+string under [the registration hypotheses](../../TRUST.md#submitted-proofs). [DirectCheck.submitted](../../formal/scripts/Create/DirectProof.lean#L823)
 recovers the canonical bytes and replay and shows that the W23 verifier
-consumed the entire opening. These results assume a [linked registration](../../TRUST.md#submitted-proofs).
+consumed the entire opening whenever the checker succeeds.
 The folded case uses [Folded.verify_iff](../../formal/scripts/Create/FoldedProof.lean#L581)
 under its own registration hypotheses. Starstream authenticates the inputs
 to both checkers.

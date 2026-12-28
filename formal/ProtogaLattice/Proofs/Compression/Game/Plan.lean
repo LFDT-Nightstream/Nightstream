@@ -51,6 +51,9 @@ def Plan.done {P : β → Prop} {b : β} (holds : P b) : Plan (pure b) P := ⟨h
 def Plan.send {M : Type} [Nonempty M] {next : M → Game β} {P : β → Prop} (m : M)
     (after : Plan (next m) P) : Plan (recv M next) P := ⟨m, after⟩
 
+/-- An end with a plan is in `P`. -/
+theorem Plan.holds {P : β → Prop} {b : β} (w : Plan (pure b) P) : P b := w.down
+
 theorem Plan.canEnsure {P : β → Prop} : ∀ {g : Game β}, Plan g P → CanEnsure g P
   | pure _, w => w.down
   | draw _ _ _, w => fun c => (w c).canEnsure

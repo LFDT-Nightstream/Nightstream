@@ -11,6 +11,7 @@ a permutation `σ` (section 15). The registers `Split` and `Solved` (section 13)
 register `Sided` and change the encoding of its rounds and its message of values, not its
 batch, weights or forms. So each of them moves with the register that it wraps.
 
+* `Sided.moved_cleared`: a main message that clears a moved register clears the first.
 * `Split.moved`, `Solved.moved`: **the moved registers.** The register that they wrap is
   `Sided.moved` of the first's. The second encoding, the values left out, the message and its
   values are the first's.
@@ -46,6 +47,17 @@ namespace DirectCloseCoin
 variable {Shown : Type} {O : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
   {Paths : (∀ kind, Fin (Ds kind).queries → Fin ν → Bool) → R.CloseTranscript Ds E → Prop}
   {S : R.DirectCloseCoin Ds Shown O E Paths}
+
+omit [DecidableEq K] in
+/-- **A main message that clears the moved register clears the first register**: the converse
+of `Sided.moved_clears`. -/
+theorem Sided.moved_cleared {D : S.Sided} {σ : Equiv.Perm ℕ}
+    {within : ∀ x, σ x < 2 ^ S.wVars ↔ x < 2 ^ S.wVars}
+    {pl : ∀ kind, Fin (Ds kind).queries → Fin ν → Bool} {f : S.First} {point : Fin ℓz → E}
+    {m : S.Main} {batch' : E} (cleared : (D.moved σ within).Clears pl f point m batch') :
+    D.Clears pl f point m batch' :=
+  (cleared_moved (D.batch (S.view pl f point m batch')) S.wVars σ within (S.table f m)
+    (D.weights (S.view pl f point m batch'))).mp cleared
 
 namespace Split
 

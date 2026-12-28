@@ -1,6 +1,6 @@
 # DR-051: A smaller final proof: cube members and a sum-check of degree 4
 
-Status: **Proposed**, 2026-12-28, pending the owner's acceptance and cryptographic review. Nothing here is implemented in Rust. Lean has the reduced protocol with knowledge and conditional acceptance, for a run with no hash accumulator and, since section 8, for a run past its first refresh, and the counts. **The target of this record, a final proof under 80 KB past the first refresh, is not reached by what is constructed**: the constructed register past the first refresh counts about 80.7 KB with one accumulator and 82.5 KB with both. Section 9 has a design that counts 79.3 and 79.8 KB, with two of its lemmas proved and no register.
+Status: **Proposed**, 2026-12-28, pending the owner's acceptance and cryptographic review. Nothing here is implemented in Rust. Lean has the reduced protocol with knowledge, for a run with no hash accumulator and, since section 8, for a run past its first refresh, and the counts. Since section 10 it has acceptance of the honest prover with no hash accumulator, with the cubes inside the main table. Past the first refresh acceptance is still conditional on a table that holds the cubes. **The target of this record, a final proof under 80 KB past the first refresh, is not reached by what is constructed**: the constructed register past the first refresh counts about 80.7 KB with one accumulator and 82.5 KB with both. Section 9 has a design that counts 79.3 and 79.8 KB, with two of its lemmas proved and no register.
 
 The record marks where each claim comes from. "Lean" means the named declaration in `formal/` proves it. "Computed" means arithmetic on stated numbers. "Measured" means a run that another record reports. "Inferred" means this record derives it and nothing checks it.
 
@@ -15,7 +15,8 @@ This record lowers the degree of that sum-check from 8 to 4. The prover commits 
 | What changes | Three more members of the batch hold cubes. A round's message is 3 elements of `E` with no hash accumulator, where it was 7 |
 | What is proved | The rows with cubes agree with the rows of degree 7 wherever the cube rows vanish, so a table that clears the new batch clears the old one. The game around the new argument has the first game's knowledge bound, `queries / 2^119`, for the same event |
 | What is built | The reduced protocol on the constructed setups of DR-045 section 11: for a run with no hash accumulator (section 4) and for a run past its first refresh (section 8) |
-| What is not built | A register with each accumulator's points `α` and `τ` out of the clear (section 9), and an honest table with cubes at v1's sizes (section 6) |
+| What is not built | A register with each accumulator's points `α` and `τ` out of the clear (section 9), and an honest table with cubes past the first refresh (section 10) |
+| Do the cubes fit the table | Yes, by a proved upper bound on the rows with a seventh power, for a block with at most about 1.8 million such rows. No table grows at `2^28` or `2^29` cells (section 10) |
 | Bytes outside the opening | Before the first refresh: 2,744 where there were 4,808. Past it, constructed: 5,256 and 7,112 where there were 7,256 and 9,048 |
 | Against 80 KB | Before the first refresh: about 78.5 KB, inside. Past it, constructed: about 80.7 and 82.5 KB, outside by 0.7 and 2.5 KB |
 | What would close the gap | Keeping `α` and `τ` of each accumulator committed (section 9): 3,944 and 4,360 B outside the opening, about 79.3 and 79.8 KB by count. The register is not built |
@@ -71,7 +72,7 @@ The setup of DR-045's game, `DirectCloseCoin`, cannot hold the smaller degree as
 - **Lossless encodings** (Lean, `registerReduced_lossless`).
 - **Acceptance.** A prover whose table clears the first register and, at every row, holds against `cube t` the cube of value 3 of member `t`, is accepted with probability 1 (Lean, `registerReduced_clears`).
 
-Knowledge holds for every `cube`. Acceptance is conditional on a table that holds the cubes. See limitation 2.
+Knowledge holds for every `cube`. This statement's acceptance is conditional on a table that holds the cubes. Section 10 builds that table for the honest prover and removes the condition.
 
 ## 5. The count
 
@@ -97,8 +98,8 @@ The rows marked constructed, and those with no hash accumulator, count the messa
 ## 6. Limitations
 
 1. **Past the first refresh the constructed register is over 80 KB.** Section 8 constructs it at degree 4. Its count with Akita's measured part is 80,656 B with one accumulator and 82,512 B with both. The register that would fit, section 9, is a design.
-2. **No honest table with cubes is shown at variant R's sizes.** `Extension.ofCubes_table` gives one from cells that are inside the table, distinct and unread. At v1 the batch has `2^33` rows and the main table `2^29` cells, so a cube lane cannot have a cell a row. It needs a cell only at a row whose source value is not zero, so it needs a bound on the rows of a step circuit that hold a seventh power. `RDirectCloseCubed` takes any circuits and has no such bound, and the table of DR-045 section 11 has cells of `ℤ_q`, which the cubes are but which is not proved here. So acceptance at v1 is conditional on a table that holds the cubes.
-3. **The cube cells may need a larger table.** They are more cells of the main table. If they push it from `2^29` to `2^30` cells, the opening is about 8.6 KB larger (measured, DR-045 section 6), more than the cubes save. The number of rows with a seventh power in the deployed circuits is not measured here.
+2. **Past the first refresh no honest table with cubes is shown.** With no hash accumulator the table is built and the honest prover is accepted (section 10). Past the first refresh the cube cells are counted and fit the `2^29` cells, but the layout of the cubes in `F_{q^4}` and the honest table are not built, so acceptance of `accReduced` stays conditional on a table that holds the cubes.
+3. **The fit depends on the block, and the opening is not measured again.** The block of the light circuit is any, and a block may have up to `2^26 − 120,278` rows. The cubes fit for a block with at most about 1.8 million rows whose seventh form is written (section 10 has each bound). The three measured blocks are within every bound but one: a run of 2 to 7 steps needs `2^25` cells where it had `2^24`. The opening's size with the cube cells in the table is not measured.
 4. **The limits of DR-045 stand**: interactive coins, ideal openings or an opening knowledge with no number, counts in place of measurements outside Akita's part, and no Rust.
 
 ## 7. Other reductions, as first estimated
@@ -130,7 +131,7 @@ Past the first refresh the one sum-check carries, beside the batch, one bundled 
 
 **Where the cubes are.** A first message of the setup is typed by the setup, which this record does not change, so the cubes' cells are cells of the main table, read through weights that the statement takes as any. The brief for this work placed them in the first table. That would change the first message's type.
 
-**What is not shown.** That an honest run has a table that holds the cubes inside `2^29` cells. Limitation 2 of section 6 stands for both registers.
+**What is not shown.** That an honest run past its first refresh has a table that holds the cubes. Section 10 counts the cells and shows that they fit the `2^29` cells. The cells' layout and the table are not built for this register. Limitation 2 of section 6 stands for it.
 
 ## 9. Hidden points: the design that fits
 
@@ -153,7 +154,65 @@ Past the first refresh the one sum-check carries, beside the batch, one bundled 
 
 **Counted and measured.** Every number of bytes outside the opening in this record is a count of a message type that Lean states. Akita's part, 75,400 B at `2^29` cells, is one measurement on synthetic tables (DR-045 section 9). The trees add `2^17` cells of `ℤ_q` for an accumulator, far below the table's `2^29`, and no measurement here checks that the opening stays at 75,400 B with them and with the cube cells.
 
+## 10. The rows with a seventh power, and where the cubes go
+
+This section answers limitations 2 and 3 as they stood: how many cube cells the deployed circuits need, whether they fit the main table without growing it, and whether the honest prover is accepted.
+
+**What is counted.** A step circuit is a list of rows `a · b + s^7 = c`. A row of the compiled CCS has a cell in the fourth matrix only if the row's form `s` is written with a constant or a term (Lean, `rowUsed_compile`). So the rows of a circuit with a seventh power are at most the rows of its list with such a form (Lean, `sevenths_linkedCCS_le`). The 8 link rows have none (Lean, `seventhRows_linkRows`), and the rest block of the refresh circuit has none (Lean, `seventhRows_rest`).
+
+**The counts are upper bounds.** Every row of variant R is counted as if it had a seventh power: this record does not count the S-box rows of the verifier inside the step circuit. The exact number is smaller. The bounds are enough for the fit.
+
+| Circuit | Rows with a seventh power, at most | Lean |
+|---|---|---|
+| Light step, any number of children | 120,270 and the block's rows whose seventh form is written | `rLight_sevenths` |
+| Refresh step, 9 children | 1,374,043, whatever the block | `rRefresh_sevenths` |
+| Refresh step, 10 children | 1,392,635 | `rRefresh_sevenths_ten` |
+| Closing lane with no hash accumulator, `cap` places | `56,603 + 611 cap`: every row | `rRegisterLane_rows` |
+| Closing lane past the first refresh | 867,294: every row | `rAccLane_rows` |
+
+**The layout** (Lean, `slotCell`, `Register.cubeCell`, `rCubeLayout`). A hosted slot of a kind gets one cell for each row of that kind's circuit with a seventh power, in the order of the rows. The closing lane gets one cell a row. No two rows share a cell, and the cells are one run of `Register.cubeCount` cells from a first cell (Lean, `Register.cubeCell_range`, `Register.cubeCell_apart`). The cube lanes' weights read that one cell (Lean, `cubeAt`, `rCubeWeights`). With these the hypotheses of `Extension.ofCubes_table` hold for the register's batch (Lean, `Register.cubes_table`).
+
+**The cubes are cells of `ℤ_q`.** A column of the batch over a table of cells of `ℤ_q` is a value of `ℤ_q` (Lean, `Register.baseColumn_map`), so its cube is one. The table with the cubes written has the columns of the table it is written on and holds each cube against the layout's weights (Lean, `Register.cubeTable_columns`, `Register.cubeTable_cubes`).
+
+**The room, case by case.** `b` is the number of rows of the block whose seventh form is written, at most the block's rows. Each line is a theorem: for a block within the bound, the cells are inside the table and touch no cell that the batch reads (Lean, `CubesFit`, `AccCubesFit`). The bounds are sufficient, not exact.
+
+| Case | Table | Free cells used | Cube cells, at most | Fits for `b` up to | Lean |
+|---|---|---|---|---|---|
+| One step | `2^22` | 2,036,504 between the closing lane's 60,648 columns and the slot | `176,873 + b` | 1,859,620 | `rCubes_oneStep` |
+| Up to 7 steps | `2^24` | 2,032,748 between the closing lane's 64,404 columns and the slots | `902,159 + 7 b` | 161,511 | `rCubes_sevenStep` |
+| Up to 7 steps, one more variable | `2^25` | 16,777,216 past the slots | `902,159 + 7 b` | 2,267,863 | `rCubes_sevenStepWide` |
+| Before the first refresh, 65 slots | `2^28` | 130,023,424 past the slots | `7,913,257 + 65 b` | 1,878,617 | `rCubes_beforeRefresh` |
+| Both kinds, no hash accumulator, 9 children | `2^29` | 262,144,000 past the slots | `97,226,052 + 65 b` | 2,537,199 | `rCubes_bothKinds` |
+| The same, 10 children | `2^29` | 262,144,000 | `98,434,532 + 65 b` | 2,518,607 | `rCubes_bothKinds_ten` |
+| Past the first refresh, one accumulator, 9 children | `2^29` | 245,366,656 past the first message's cells | `98,478,719 + 69 b` | 2,128,810 | `rAccCubes_one` |
+| Past the first refresh, both accumulators, 9 children | `2^29` | 228,589,312 | `103,974,891 + 69 b` | 1,806,006 | `rAccCubes_both` |
+| One accumulator, 10 children | `2^29` | 245,366,656 | `99,687,199 + 69 b` | 2,111,296 | `rAccCubes_one_ten` |
+| Both accumulators, 10 children | `2^29` | 228,589,312 | `105,257,739 + 69 b` | 1,787,414 | `rAccCubes_both_ten` |
+
+Past the first refresh the count has four more cells of `ℤ_q` for each row with a seventh power of each hosted accumulator's circuit: the cube of a value of `F_{q^4}` is two coordinates over `F_{q^2}` (section 8), each two cells (Lean, `rAccCubeCells`). That layout is counted and not built.
+
+**What does not fit, and what does.**
+
+- The tables of `2^22` and `2^24` cells have no cell past their slots (Lean, `smallest_tables_full`). Their cubes go in the unused cells of the closing lane's block, which holds a block of 1,859,620 such rows for one step and of 161,511 for 7 steps.
+- The measured blocks have 1,132,258, 606,748 and, side by side, 1,739,022 rows (DR-046; they are numbers in Lean, `wasmShape`, `interleavingShape`, `jointShape`, and no block with them is defined). Counting every one of their rows, each is within every bound above but that of 7 steps in `2^24` cells (Lean, `measured_rows`). So a run of 2 to 7 steps of a measured block needs `2^25` cells. This does not touch the size limit, which is set by the tables of `2^29` cells.
+- With the joint block and both accumulators the cubes take at most 223,967,409 of the 228,589,312 free cells (computed). It fits with about 2% to spare, on an upper bound.
+- A block is any list of rows that fits the light circuit, up to `2^26 − 120,278` rows. A block with more rows of a seventh power than a bound above does not fit that case by this layout. No theorem here says that it cannot fit by another: the counts are upper bounds.
+- No table of `2^28` cells holds the register past the first refresh, with or without cubes (Lean, `acc_table_needs_29`).
+
+**The honest prover is accepted, with no hash accumulator.** The honest table of DR-045 section 11 with the cubes written is a main message that clears the second register, of degree 4, with the layout's weights (Lean, `registerReduced_honest_clears`, `registerReduced_complete`). For this the honest table's claim is shown to read the closing lane's input columns and the hosted slots alone (Lean, `registerSetup_honest_table`), so cells past the slots are free. At v1's sizes:
+
+- Every claim with no hash accumulator that the clear final verifier accepts and that fits the shape, the second game accepts with probability 1, at every shape whose table the cube cells fit (Lean, `RDirectCloseCubedComplete`, `v1RDirectCloseCubedComplete`, `v1RDirectCloseCubedCompleteTen`).
+- The honest prover of a valid run of at most 65 steps is accepted with probability 1 on Poseidon2, for a block that fits the light circuit, with 9 and 10 children (Lean, `V1RDirectCloseCubedHonest`, `V1RDirectCloseCubedHonestTen`), and at each shape of the table above under its bound on the block (Lean, `V1RDirectCloseCubedShapes`, `V1RDirectCloseCubedShapesTen`).
+- For every `1 ≤ n ≤ 65` a run of `n` steps of the reference block, which has 154 rows, is accepted at each of the four shapes that hosts it (Lean, `V1RDirectCloseCubedNonVacuous`, `V1RDirectCloseCubedNonVacuousTen`). So the statements are not empty.
+
+No table is a hypothesis in these statements.
+
+**What is not built.** Past the first refresh: the cells of the tower cubes, the table, and acceptance of `accReduced` by the honest prover. The count above says that the cells fit. The pieces that remain are the layout of four cells a tower row with weights for the two coordinates, the columns of the batch with a first table left unchanged by the cube cells, and the honest table of DR-045 section 11 past the first refresh with cells free past the first message's cells.
+
+**The effect on the opening** (inferred, not measured). The cubes add no variable to a table of `2^28` or `2^29` cells, so the opening argument has the same number of rounds and the same commitments by count. They add at most about 121 million cells of `ℤ_q` before the first refresh and about 224 million past it with the joint block, to tables that had those cells at zero. Akita's 75,400 B is one earlier measurement on synthetic dense tables of `2^29` cells (DR-045 section 9). The opening was not measured again with the cube cells, so the totals of section 5 keep that number as it was.
+
 ## Changelog
 
+- **The count and the honest table, 2026-12-28.** Section 10: the rows with a seventh power of the deployed circuits are bounded, the cube cells fit every table of `2^28` and `2^29` cells for a block within a stated bound, and with no hash accumulator the honest prover of the register of degree 4 is accepted with the cubes inside the table. Limitations 2 and 3 are rewritten. Past the first refresh the cells are counted and the table is not built.
 - **Past the first refresh, 2026-12-28.** Section 8: the reduced protocol past the first refresh is constructed at degree 4, with the bound of the setup, and counts 5,256 and 7,112 B outside the opening, over the limit. Section 9: the sponge derivation is withdrawn, the design with hidden points counts 3,944 and 4,360 B, and its tie rows and its degree are proved. No register with hidden points is built.
 - **Cube members and the second register, 2026-12-28.** First version. The reduced protocol is constructed with no hash accumulator, the count past the first refresh is of a design, and the target under 80 KB past the first refresh is not reached.

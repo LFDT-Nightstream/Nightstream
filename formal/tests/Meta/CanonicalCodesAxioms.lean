@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinCodes
+import ProtogaLattice.Proofs.History.Extraction.Stage.Finite.Compose
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the canonical codes and the composition of bounded machines -/
@@ -31,3 +32,31 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.compactMainCodes_within
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.sharedCodes_within
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.bitCodes_within
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.unit_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.bool_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.nat_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.zmod_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.fin_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.prod_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.option_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.vec_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.retractOn_width
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.unit_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.bool_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.nat_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.zmod_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.fin_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.prod_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.option_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.vec_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.retractOn_sized
+#audit_axioms ProtogaLattice.Compression.Game.BitCode.table_sized
+#audit_axioms ProtogaLattice.Protocols.IVC.eval_le_eval_nat
+#audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.reach_eval
+#audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.output_length_le
+#audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.then
+#audit_axioms ProtogaLattice.Protocols.IVC.MachineProfile.Admits.both
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.realizes_then
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.table_then_table
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.tableThen_profile
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.FiniteStageAdvance.table_both_table

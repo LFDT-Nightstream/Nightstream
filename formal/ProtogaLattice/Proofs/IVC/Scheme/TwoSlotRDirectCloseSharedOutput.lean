@@ -21,6 +21,8 @@ The other statements are arithmetic on reductions that are designs and not const
 * `degreeTwo_rows_overflow`: rows of degree 2 need more cube cells than the table has, by
   the recorded bound.
 * `furtherReductions_count`: the sum of the reductions found is under 600 bytes.
+* `sharedPoints_other_shapes`, `furtherReductions_at_shapes`: the measured shapes of the
+  precommitted group at which the total with both accumulators is at most 80,000 bytes.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -58,21 +60,36 @@ theorem sharedPoints_against_limit (akita : ℕ) :
   rw [one, two]
   omega
 
-/-- **The totals at the measured Akita's part**, 75,421 to 75,470 bytes
-(`pastRefresh_measured`): 79,386 to 79,435 bytes with one accumulator and 79,770 to 79,819
-with both, which leaves 181 to 230 bytes under 80,000. They are counts beside a measurement
-of synthetic tables at another precommitted shape. -/
-theorem sharedPoints_at_measurement (akita : ℕ) (lo : 75421 ≤ akita) (hi : akita ≤ 75470) :
-    (79386 ≤ (sharedPointsShape 1).wireBytes + akita ∧
-        (sharedPointsShape 1).wireBytes + akita ≤ 79435) ∧
-      (79770 ≤ (sharedPointsShape 2).wireBytes + akita ∧
-        (sharedPointsShape 2).wireBytes + akita ≤ 79819) ∧
-      181 ≤ 80000 - ((sharedPointsShape 2).wireBytes + akita) ∧
-      80000 - ((sharedPointsShape 2).wireBytes + akita) ≤ 230 := by
+/-- **The totals at the measured Akita's part**, 75,396 to 75,528 bytes with median 75,465
+(`pastRefresh_measured`): 79,361 to 79,493 bytes with one accumulator and 79,745 to 79,877
+with both, which leaves 123 to 255 bytes under 80,000; 79,814 with both at the median. They
+are counts beside a measurement of synthetic tables with a precommitted table of `2^25`
+cells. -/
+theorem sharedPoints_at_measurement (akita : ℕ) (lo : 75396 ≤ akita) (hi : akita ≤ 75528) :
+    (79361 ≤ (sharedPointsShape 1).wireBytes + akita ∧
+        (sharedPointsShape 1).wireBytes + akita ≤ 79493) ∧
+      (79745 ≤ (sharedPointsShape 2).wireBytes + akita ∧
+        (sharedPointsShape 2).wireBytes + akita ≤ 79877) ∧
+      123 ≤ 80000 - ((sharedPointsShape 2).wireBytes + akita) ∧
+      80000 - ((sharedPointsShape 2).wireBytes + akita) ≤ 255 ∧
+      (sharedPointsShape 2).wireBytes + 75465 = 79814 := by
   have one : (sharedPointsShape 1).wireBytes = 3965 := by decide
   have two : (sharedPointsShape 2).wireBytes = 4349 := by decide
   rw [one, two]
   omega
+
+/-- **With each `D` named once the other measured shapes are still over at their medians.**
+With both accumulators the total is over 80,000 bytes at the median Akita's part of 75,675
+bytes with a precommitted table of `2^26` cells, at the median 75,664 with one group of two
+tables of `2^25` and 16 bytes more of frame, and at every sample of 75,898 or more with a
+second group of `2^11`. -/
+theorem sharedPoints_other_shapes :
+    80000 < (sharedPointsShape 2).wireBytes + 75675 ∧
+      80000 < (sharedPointsShape 2).wireBytes + 16 + 75664 ∧
+      ∀ akita, 75898 ≤ akita → 80000 < (sharedPointsShape 2).wireBytes + 16 + akita := by
+  have two : (sharedPointsShape 2).wireBytes = 4349 := by decide
+  rw [two]
+  refine ⟨by norm_num, by norm_num, fun akita lo => by omega⟩
 
 /-- **Three elements cannot hold four.** No map from four elements of a field with more than
 one element to three is injective. The round polynomials of degree at most 4 with a given sum
@@ -121,6 +138,18 @@ theorem furtherReductions_count :
       1 * 4 * 8 - 2 * 8 = 16 ∧ 5 * 2 * 8 = 80 ∧ 96 + 64 + 64 + 48 + 80 = 352 ∧
       96 + 32 + 32 + 16 + 80 = 256 ∧ 352 + 14 + 32 = 398 ∧ 398 + 72 = 470 ∧ 470 < 600 ∧
       (hiddenPointsShape 2).wireBytes - 398 = 4015 ∧ 80000 - 4015 = 75985 := by
+  decide
+
+/-- **What the reductions of the protocol would reach, by count.** With the 352 bytes of the
+reductions of the protocol, of which 64 are constructed, the bytes outside Akita's part with
+both accumulators would be 4,061. The total would then be at most 79,589 at the baseline
+shape, at most 79,802 with a precommitted table of `2^26` cells and at most 79,781 with one
+group of two tables of `2^25`, and over 80,000 at the largest sample with a second group of
+`2^11`, 76,000 bytes. -/
+theorem furtherReductions_at_shapes :
+    (hiddenPointsShape 2).wireBytes - 352 = 4061 ∧ 4061 + 75528 = 79589 ∧
+      4061 + 75741 = 79802 ∧ 4061 + 16 + 75704 = 79781 ∧ 80000 < 4061 + 16 + 76000 ∧
+      4061 + 16 + 75898 ≤ 80000 := by
   decide
 
 end ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR

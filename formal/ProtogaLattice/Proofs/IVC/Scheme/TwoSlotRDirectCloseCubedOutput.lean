@@ -120,20 +120,20 @@ theorem compactCubed_against_limit (akita : ℕ) :
   omega
 
 /-- **The totals before the first refresh at the measured Akita's part.** The size probe at
-commit a4b07cc8 (`direct_close_size_probe.md`, section B) measured, on synthetic dense tables
-with one committed group, an opening of 75,273 and 75,284 bytes at `2^28` cells and of 74,373
-and 74,429 at `2^29`, and a commitment of 471 bytes, sent with its length of 8. Akita's part is
-then 75,752 to 75,763 bytes and 74,852 to 74,908. The totals are 78,533 to 78,544 bytes at
-`2^28` cells and 77,665 to 77,721 at `2^29`. -/
+commit d82969ba (`size-measure/REPORT.md`, the rows of a final table alone) measured, on
+synthetic dense tables with one committed group, ten openings of 75,258 to 75,326 bytes at
+`2^28` cells and ten of 74,368 to 74,438 at `2^29`, and a commitment of 471 bytes, sent with
+its length of 8. Akita's part is then 75,737 to 75,805 bytes and 74,847 to 74,917. The totals
+are 78,518 to 78,586 bytes at `2^28` cells and 77,660 to 77,730 at `2^29`. -/
 theorem compactCubed_at_measurement :
-    75273 + (471 + 8) = 75752 ∧ 75284 + (471 + 8) = 75763 ∧
-      74373 + (471 + 8) = 74852 ∧ 74429 + (471 + 8) = 74908 ∧
-      (∀ akita, 75752 ≤ akita → akita ≤ 75763 →
-        78533 ≤ (compactCubedBeforeRefresh 7 28).wireBytes + akita ∧
-          (compactCubedBeforeRefresh 7 28).wireBytes + akita ≤ 78544) ∧
-      ∀ akita, 74852 ≤ akita → akita ≤ 74908 →
-        77665 ≤ (compactCubedBeforeRefresh 7 29).wireBytes + akita ∧
-          (compactCubedBeforeRefresh 7 29).wireBytes + akita ≤ 77721 := by
+    75258 + (471 + 8) = 75737 ∧ 75326 + (471 + 8) = 75805 ∧
+      74368 + (471 + 8) = 74847 ∧ 74438 + (471 + 8) = 74917 ∧
+      (∀ akita, 75737 ≤ akita → akita ≤ 75805 →
+        78518 ≤ (compactCubedBeforeRefresh 7 28).wireBytes + akita ∧
+          (compactCubedBeforeRefresh 7 28).wireBytes + akita ≤ 78586) ∧
+      ∀ akita, 74847 ≤ akita → akita ≤ 74917 →
+        77660 ≤ (compactCubedBeforeRefresh 7 29).wireBytes + akita ∧
+          (compactCubedBeforeRefresh 7 29).wireBytes + akita ≤ 77730 := by
   have early : (compactCubedBeforeRefresh 7 28).wireBytes = 2781 := by decide
   have late : (compactCubedBeforeRefresh 7 29).wireBytes = 2813 := by decide
   rw [early, late]

@@ -48,6 +48,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_against_limit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_measured
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_at_measurement
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_at_median
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_other_shapes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_format_bound
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.pastRefresh_room
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactFrame.card
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.CompactWire.card_le

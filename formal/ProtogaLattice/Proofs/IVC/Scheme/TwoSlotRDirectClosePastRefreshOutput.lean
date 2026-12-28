@@ -21,10 +21,15 @@ half tables to the committed points.
 * `hiddenPointsShape_fields`: the count field by field. No field is a wire item of the frame.
 * `pastRefresh_against_limit`: **each total on the wire as a function of Akita's part**, and
   the largest Akita's part for which it is at most 80,000 bytes.
-* `pastRefresh_measured`, `pastRefresh_at_measurement`: the measured Akita's part is above
-  75,400 bytes, and **the totals at the measurement.**
+* `pastRefresh_measured`: the measured Akita's part at the baseline shape, 75,396 to 75,528
+  bytes with median 75,465. The 75,400 bytes of earlier versions are below its median.
+* `pastRefresh_at_measurement`, `pastRefresh_at_median`: **the totals at the measurement.**
+* `pastRefresh_other_shapes`: at the other measured shapes of the precommitted group the total
+  with both accumulators is over 80,000 bytes.
+* `pastRefresh_format_bound`: the verifier accepts openings with which the total is over
+  80,000 bytes.
 * `pastRefresh_room`: with both points of an accumulator in the clear, no count of this family
-  fits beside an Akita's part of 75,400 bytes or more with both accumulators.
+  fits beside an Akita's part of 75,396 bytes or more with both accumulators.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
@@ -110,29 +115,32 @@ theorem pastRefresh_against_limit (akita : ℕ) :
   rw [shownOne, shownTwo, one, two]
   omega
 
-/-- **The measured Akita's part past the first refresh is above 75,400 bytes.** The size probe
-at commit a4b07cc8 (`direct_close_size_probe.md`, section D and "The direct close") measured,
-on synthetic dense tables, an opening of 74,463 and 74,512 bytes at a final table of `2^29`
-cells with one precommitted table of `2^25`, and two commitments of 471 bytes, each sent with
-its length of 8. Akita's part is 75,421 and 75,470 bytes. -/
+/-- **The measured Akita's part past the first refresh.** The size probe at commit d82969ba
+(`size-measure/REPORT.md`, "Results at a final table of `2^29` cells", rows 1 and 5a to 5d)
+measured, on synthetic tables at a final table of `2^29` cells with one precommitted table of
+`2^25`, 110 openings of 74,438 to 74,570 bytes with median 74,507, and two commitments of 471
+bytes, each sent with its length of 8. Akita's part is 75,396 to 75,528 bytes with median
+75,465. The 60 dense samples are 75,402 to 75,512. The 75,400 bytes of earlier versions are
+below the median and below every dense sample. -/
 theorem pastRefresh_measured :
-    74463 + 2 * (471 + 8) = 75421 ∧ 74512 + 2 * (471 + 8) = 75470 ∧ 75400 < 75421 ∧
-      75400 < 75470 := by
+    74438 + 2 * (471 + 8) = 75396 ∧ 74507 + 2 * (471 + 8) = 75465 ∧
+      74570 + 2 * (471 + 8) = 75528 ∧ 74444 + 2 * (471 + 8) = 75402 ∧
+      74554 + 2 * (471 + 8) = 75512 ∧ 75400 < 75402 ∧ 75400 < 75465 := by
   norm_num
 
-/-- **The totals on the wire at the measured Akita's part**, 75,421 to 75,470 bytes
-(`pastRefresh_measured`). With the points committed the total is 79,418 to 79,467 bytes with
-one accumulator and 79,834 to 79,883 with both, which leaves 117 to 166 bytes under 80,000.
-With shown points the total is over 80,000 bytes. The measurement is of synthetic tables at
-another precommitted shape, so these are counts beside a measurement and no measured
+/-- **The totals on the wire at the measured Akita's part**, 75,396 to 75,528 bytes
+(`pastRefresh_measured`). With the points committed the total is 79,393 to 79,525 bytes with
+one accumulator and 79,809 to 79,941 with both, which leaves 59 to 191 bytes under 80,000.
+With shown points the total is over 80,000 bytes. The measurement is of synthetic tables with
+a precommitted table of `2^25` cells, so these are counts beside a measurement and no measured
 argument. -/
-theorem pastRefresh_at_measurement (akita : ℕ) (lo : 75421 ≤ akita) (hi : akita ≤ 75470) :
-    (79418 ≤ (hiddenPointsShape 1).wireBytes + akita ∧
-        (hiddenPointsShape 1).wireBytes + akita ≤ 79467) ∧
-      (79834 ≤ (hiddenPointsShape 2).wireBytes + akita ∧
-        (hiddenPointsShape 2).wireBytes + akita ≤ 79883) ∧
-      (117 ≤ 80000 - ((hiddenPointsShape 2).wireBytes + akita) ∧
-        80000 - ((hiddenPointsShape 2).wireBytes + akita) ≤ 166) ∧
+theorem pastRefresh_at_measurement (akita : ℕ) (lo : 75396 ≤ akita) (hi : akita ≤ 75528) :
+    (79393 ≤ (hiddenPointsShape 1).wireBytes + akita ∧
+        (hiddenPointsShape 1).wireBytes + akita ≤ 79525) ∧
+      (79809 ≤ (hiddenPointsShape 2).wireBytes + akita ∧
+        (hiddenPointsShape 2).wireBytes + akita ≤ 79941) ∧
+      (59 ≤ 80000 - ((hiddenPointsShape 2).wireBytes + akita) ∧
+        80000 - ((hiddenPointsShape 2).wireBytes + akita) ≤ 191) ∧
       80000 < (accCubedRegisterShape 1).wireBytes + akita ∧
       80000 < (accCubedRegisterShape 2).wireBytes + akita := by
   have shownOne : (accCubedRegisterShape 1).wireBytes = 5309 := by decide
@@ -142,14 +150,53 @@ theorem pastRefresh_at_measurement (akita : ℕ) (lo : 75421 ≤ akita) (hi : ak
   rw [shownOne, shownTwo, one, two]
   omega
 
+/-- **The totals at the median of the measured Akita's part**, 75,465 bytes: 79,462 with one
+accumulator and 79,878 with both. -/
+theorem pastRefresh_at_median :
+    (hiddenPointsShape 1).wireBytes + 75465 = 79462 ∧
+      (hiddenPointsShape 2).wireBytes + 75465 = 79878 := by
+  decide
+
+/-- **At the other measured shapes the total with both accumulators is over 80,000 bytes.**
+The same probe measured Akita's part at 75,612 to 75,741 bytes with a precommitted table of
+`2^26` cells; at 75,585 to 75,704 with one precommitted group of two tables of `2^25`, where a
+third table's value adds 16 bytes to the frame; and at 75,898 to 76,000 with a second
+precommitted group of `2^11`, with the same 16. With both accumulators every such total is over
+80,000 bytes. With one accumulator the first two are at most 79,738 and 79,717, and the third
+is over at its largest. -/
+theorem pastRefresh_other_shapes :
+    (∀ akita, 75612 ≤ akita → akita ≤ 75741 →
+        80000 < (hiddenPointsShape 2).wireBytes + akita ∧
+          (hiddenPointsShape 1).wireBytes + akita ≤ 79738) ∧
+      (∀ akita, 75585 ≤ akita → akita ≤ 75704 →
+        80000 < (hiddenPointsShape 2).wireBytes + 16 + akita ∧
+          (hiddenPointsShape 1).wireBytes + 16 + akita ≤ 79717) ∧
+      (∀ akita, 75898 ≤ akita → akita ≤ 76000 →
+        80000 < (hiddenPointsShape 2).wireBytes + 16 + akita) ∧
+      80000 < (hiddenPointsShape 1).wireBytes + 16 + 76000 := by
+  have one : (hiddenPointsShape 1).wireBytes = 3997 := by decide
+  have two : (hiddenPointsShape 2).wireBytes = 4413 := by decide
+  rw [one, two]
+  refine ⟨fun akita lo hi => by omega, fun akita lo hi => by omega,
+    fun akita lo hi => by omega, by norm_num⟩
+
+/-- **The format does not keep the total under 80,000 bytes.** On the baseline row the verifier
+accepts an opening of up to 77,479 bytes (the same report, computed from the schedule row).
+With two commitments that is an Akita's part of 78,437 bytes and a total of 82,850 with both
+accumulators. The totals at the measurement are of honest proofs. -/
+theorem pastRefresh_format_bound :
+    77479 + 2 * (471 + 8) = 78437 ∧ (hiddenPointsShape 2).wireBytes + 78437 = 82850 ∧
+      80000 < (hiddenPointsShape 1).wireBytes + 78437 := by
+  decide
+
 /-- **With an accumulator's two points in the clear the count with both accumulators cannot
-fit.** Beside an Akita's part of 75,400 bytes or more there is room for at most 575 elements,
+fit.** Beside an Akita's part of 75,396 bytes or more there is room for at most 575 elements,
 before the frame. The statement, the depths, two accumulators' points of 204 elements each and
 the main sum-check's 116 are already 535, so the one sum-check and the named values would
 have 40 elements, and 33 rounds of one element of `E` are 66. With `τ` alone hidden the same
 parts are 335, and with the 264 elements of 33 rounds of degree 4 they are over 575 before
 any named value. -/
-theorem pastRefresh_room (akita : ℕ) (measured : 75400 ≤ akita) :
+theorem pastRefresh_room (akita : ℕ) (measured : 75396 ≤ akita) :
     (80000 - akita) / 8 ≤ 575 ∧ 1 + 2 * 4 + 2 + 2 * 204 + 2 * (29 * 2) = 535 ∧
       575 - 535 < 2 * 33 ∧ 1 + 2 * 4 + 2 + 2 * 104 + 2 * (29 * 2) = 335 ∧
       575 < 335 + 2 * (33 * 4) := by

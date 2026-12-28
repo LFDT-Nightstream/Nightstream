@@ -17,6 +17,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.sharedPointsShape_elements
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.sharedPoints_against_limit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.sharedPoints_at_measurement
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.sharedPoints_other_shapes
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.furtherReductions_at_shapes
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.threeElements_lose
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.degreeFour_same_start
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.degreeTwo_rows_overflow

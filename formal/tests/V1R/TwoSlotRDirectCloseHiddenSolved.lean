@@ -4,20 +4,20 @@ import tests.V1R.TwoSlotRDirectCloseHiddenSplit
 import tests.Meta.AxiomAudit
 
 /-!
-# Variant R past the first refresh: the register whose message leaves out each word's value
-less its `µ`
+# Variant R past the first refresh: the register whose message leaves out two values of each
+kind
 
 Decision record: `paper/decisions/DR-051-final-proof-size-reduction.md`, section 13.
 `tests/V1R/TwoSlotRDirectCloseHiddenSolved.lean` has the register `rHiddenSolved`. Here is
 `hiddenSolved` at variant R's sizes: the same batch, sums, rounds and last check's function,
-with a message that leaves out the two coordinates of each word's value less its `µ`'s. The
-main sum-check binds their combination with the last check's coefficients as one form of the
-table.
+with a message that leaves out the two coordinates of each kind's first leaf value of `τ` and
+of its word's value less its `µ`'s. The main sum-check binds their combination with the last
+check's coefficients as one form of the table.
 
 * `rHiddenSolved`: **the register at variant R's sizes**, on the setup `rPointSetup`.
 * `rHiddenSolved_checks`: its batch, round encodings, sums' claimed values and ends are those
   of `rHiddenSolved`, and the values that it leaves out.
-* `rHiddenSolved_shape`: its messages, `429 + 40 a` elements.
+* `rHiddenSolved_shape`: its messages, `429 + 36 a` elements.
 * `rHiddenSolved_blind`: the verifier's parts are the same at two views that differ in the
   points alone.
 * `rHiddenSolved_fits`, `rHiddenSolved_restores`: its draws fit with error at most `2^−119`,
@@ -73,8 +73,8 @@ variable (children : ℕ) (hK : children + 1 < 2 ^ 32) (params : List ℕ) (seed
 
 local notation "𝐑" => rScheme children hK params seed circuits B T Ms lays words
 
-/-- **The register with committed points whose message leaves out each word's value less its
-`µ`, at variant R's sizes**: `hiddenSolved` on `rPointSetup`, at a shape, for any weights
+/-- **The register with committed points whose message leaves out two values of each kind, at
+variant R's sizes**: `hiddenSolved` on `rPointSetup`, at a shape, for any weights
 `cube` of the cube lanes and `ycube` of the towers' cubes. -/
 noncomputable def rHiddenSolved (s : AccShape) (cube : Fin 3 → ℕ → ℕ → Fq2 Q 2)
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → Fq2 Q 2) :
@@ -95,21 +95,25 @@ noncomputable def rHiddenSolved (s : AccShape) (cube : Fin 3 → ℕ → ℕ →
 
 /-- **The register's checks are those of `rHiddenSplit`**: the same register `split`, so the
 same batch, weights, forms, round encodings, sums and ends. Its message leaves out the first
-two values of each lane of a word and its `µ` (`muFree`), and the main sum-check takes their
-combination at the first of them. -/
+two values of each lane of the leaf tables of `τ` and of each lane of a word and its `µ`
+(`leafFree`), and no last two values. The main sum-check takes their combination at one of
+them. -/
 theorem rHiddenSolved_checks (s : AccShape) (cube : Fin 3 → ℕ → ℕ → Fq2 Q 2)
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → Fq2 Q 2) :
     let D := rHiddenSolved children hK params seed circuits B T Ms lays words tags s cube ycube
     D.split = rHiddenSplit children hK params seed circuits B T Ms lays words tags s cube ycube ∧
-      D.free = muFree ∧ D.pivot = (leafLane .light 2, Fin.castAdd 2 0) ∧
-      (∀ (kind : CircuitKind) (e : Fin 2), muFree (leafLane kind 2) (Fin.castAdd 2 e) = true) ∧
-      ∀ (c : Fin (8 + (3 + 2) + (2 + (3 + 3)))) (e : Fin 2), muFree c (Fin.natAdd 2 e) = false :=
-  ⟨rfl, rfl, rfl, muFree_word, muFree_mu⟩
+      D.free = leafFree ∧ D.pivot = (leafLane .light 2, Fin.castAdd 2 0) ∧
+      (∀ (kind : CircuitKind) (e : Fin 2), leafFree (leafLane kind 0) (Fin.castAdd 2 e) = true) ∧
+      (∀ (kind : CircuitKind) (e : Fin 2), leafFree (leafLane kind 2) (Fin.castAdd 2 e) = true) ∧
+      ∀ (c : Fin (8 + (3 + 2) + (2 + (3 + 3)))) (e : Fin 2), leafFree c (Fin.natAdd 2 e) = false :=
+  ⟨rfl, rfl, rfl, leafFree_tau, leafFree_word, leafFree_last⟩
 
 /-- **The register's messages are those that `solvedPointsShape` counts.** The rounds are
-those of `rHiddenSplit`. The message of values is that of `rHiddenSplit` without the two
-coordinates of each hosted kind's word less its `µ`. So the game's messages outside the two
-tables, with `η` alone of each accumulator's instance, are `429 + 40 a` elements of `ℤ_q`. -/
+those of `rHiddenSplit`. The message of values is that of `rHiddenSplit` with, for each hosted
+kind, the two coordinates of the second leaf value of `τ` and the four values of the leaf
+tables of `α`, where `rHiddenSplit` has those eight values and the two coordinates of the word
+less its `µ`. So the game's messages outside the two tables, with `η` alone of each
+accumulator's instance, are `429 + 36 a` elements of `ℤ_q`. -/
 theorem rHiddenSolved_shape (s : AccShape) (cube : Fin 3 → ℕ → ℕ → Fq2 Q 2)
     (ycube : CircuitKind → Fin 2 → ℕ → ℕ → Fq2 Q 2) :
     let S := rPointSetup children hK params seed circuits B T Ms lays words tags s
@@ -122,13 +126,14 @@ theorem rHiddenSolved_shape (s : AccShape) (cube : Fin 3 → ℕ → ℕ → Fq2
       D.Sent = (((Fin 3 → Fin 4 → Fq2 Q 2) × (Fin 2 → Fq2 Q 2) ×
           (Fin s.hosted → Fin 2 → Fin 4 → Fq2 Q 2)) ×
         ((Fin 3 → Fq2 Q 2) × (Fin s.hosted → Fin 2 → Fq2 Q 2)) ×
-        ((Fin 2 → Fin 4 → Fq2 Q 2) × (Fin s.hosted → Fin 2 → Fin 4 → Fq2 Q 2))) ∧
+        ((Fin 2 → Fin 4 → Fq2 Q 2) × (Fin s.hosted → Fin 2 → Fq2 Q 2) ×
+          (Fin s.hosted → Fin 4 → Fq2 Q 2))) ∧
       shape.named = (3 * 4 + 2 + s.hosted * (2 * 4)) + (3 + s.hosted * 2) +
-        (2 * 4 + s.hosted * (2 * 4)) ∧
+        (2 * 4 + s.hosted * 2 + s.hosted * 4) ∧
       S.wVars = shape.mainRounds ∧ shape.accumulators = s.hosted ∧ shape.accShown = 4 ∧
-      shape.elements = 429 + 40 * s.hosted :=
+      shape.elements = 429 + 36 * s.hosted :=
   ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, rfl, rfl, by
-    change 14 + 8 * s.hosted + 3 + 2 * s.hosted + 2 * 4 + 2 * 4 * s.hosted = _
+    change 14 + 8 * s.hosted + 3 + 2 * s.hosted + 2 * 4 + (2 + 4) * s.hosted = _
     ring, rfl, rfl, rfl, (solvedPointsShape_elements s.hosted).1⟩
 
 /-- **The verifier's parts of the register read no point.** Two views with the same statement,
@@ -197,9 +202,9 @@ theorem rHiddenSolved_restores (s : AccShape) (cube : Fin 3 → ℕ → ℕ → 
       rw [card_v1Field]
       exact ZMod.val_lt x) res run Fails
 
-/-- **The game past the first refresh with the points committed, whose message leaves out each
-word's value less its `µ`**, at `children` children. At a
-parameter list, a seed and five tags, take any circuits, block, side gadgets, lane layouts and
+/-- **The game past the first refresh with the points committed, whose message leaves out two
+values of each kind**, at `children` children. At a parameter list, a seed and five tags, take
+any circuits, block, side gadgets, lane layouts and
 lane words, a shape of the register, and any weights `cube` of the three cube lanes and
 `ycube` of the towers' cubes. The setup is `rPointSetup` and the register is `rHiddenSolved`.
 
@@ -293,8 +298,8 @@ theorem rDirectCloseHiddenSolved_of (T : V1Tags) :
 
 end Scheme
 
-/-- **The game past the first refresh whose message leaves out each word's value less its `µ`,
-with 9 children**: `RDirectCloseHiddenSolved` at the
+/-- **The game past the first refresh whose message leaves out two values of each kind, with 9
+children**: `RDirectCloseHiddenSolved` at the
 deployed words and tags. -/
 def V1RDirectCloseHiddenSolved : Prop :=
   AtDeployed (RDirectCloseHiddenSolved 9 nine_children)

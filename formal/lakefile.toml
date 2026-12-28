@@ -111,6 +111,7 @@ roots = [
   "tests.Meta.DirectCloseArguedAxioms",
   "tests.Meta.FinalArguedInstanceAxioms",
   "tests.Meta.DirectCloseSolvedEveryAxioms",
+  "tests.Meta.FinalAlignedInstanceAxioms",
   "tests.Meta.DirectClosePairMainAxioms",
   "tests.Meta.DirectCloseHonestAxioms",
   "tests.Meta.DirectCloseAccSetupAxioms",

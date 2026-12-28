@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSolvedMoved
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseAlignedOutput
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the register with every reduction of its message on a rearranged table -/
@@ -13,3 +14,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenSolved_clears
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenSolved_moved_complete_on
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenSolved_moved_complete
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.AlignedWire.card_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.alignedWireBytes_frame
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.alignedSolved_against_limit
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.alignedSolved_at_measurement

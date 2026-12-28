@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSolvedMoved
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseAlignedOutput
 import tests.V1R.TwoSlotRDirectCloseAlignedShared
 import tests.V1R.TwoSlotRDirectCloseHiddenSolved
 import tests.Meta.AxiomAudit
@@ -19,6 +20,7 @@ committed before the challenges are in aligned blocks. Here is one register with
   forms from those of `rAlignedShared`.
 * `rAlignedSolved_shape`: **its messages are those that `solvedPointsShape` counts**,
   `429 + 36 a` elements, and its message of values is a type of `|E|^(25 + 16 a)` elements.
+* `rAlignedSolved_wire`: the output outside Akita's part fits `alignedWireBytes` bytes.
 * `rAlignedSolved_blind`: the verifier's parts are the same at two views that differ in the
   points alone.
 * `rAlignedSolved_fits`, `rAlignedSolved_lossless`, `rAlignedSolved_restores`: its draws fit
@@ -74,6 +76,25 @@ open Finset Equiv ProtogaLattice ProtogaLattice.Math ProtogaLattice.Protocols
 attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt_v1
 attribute [local instance high] neZero_64
 local notation "Q" => Params.v1Modulus
+
+/-- **The output of the register outside Akita's part fits its bytes**, with `a` accumulators
+and `tables` committed tables. The game's messages outside the tables, as the type
+`SplitOutside` at the shape `solvedPointsShape a` that `rAlignedSolved_shape` ties to the
+register's message types, number `q^(429 + 36 a)`. With the frame's items they number at most
+`256 ^ alignedWireBytes`, which is `(429 + 36 a) · 8 + 21 + 16 · tables` bytes. -/
+theorem rAlignedSolved_wire (a tables : ℕ) :
+    Fintype.card (SplitOutside (ZMod Q) (Fq2 Q 2) (solvedPointsShape a)) =
+        Q ^ (429 + 36 * a) ∧
+      Fintype.card (AlignedWire (ZMod Q) (Fq2 Q 2) (solvedPointsShape a) tables) ≤
+        256 ^ alignedWireBytes (solvedPointsShape a) tables ∧
+      alignedWireBytes (solvedPointsShape a) tables =
+        (429 + 36 * a) * 8 + (21 + 16 * tables) := by
+  have field : Fintype.card (Fq2 Q 2) = Fintype.card (ZMod Q) ^ 2 :=
+    (Fq2.card _ _).trans (congrArg (fun x => x ^ 2) card_v1Field.symm)
+  refine ⟨?_, AlignedWire.card_le _ tables field (card_v1Field.trans_le (by decide)), ?_⟩
+  · rw [SplitOutside.card _ field, card_v1Field, (solvedPointsShape_elements a).1]
+  · rw [alignedWireBytes, (solvedPointsShape_elements a).1]
+    omega
 
 section Scheme
 
@@ -386,6 +407,7 @@ theorem v1RDirectCloseAlignedSolvedTen : V1RDirectCloseAlignedSolvedTen :=
 
 end ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved
 
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_wire
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_checks
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_shape
 #audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_blind

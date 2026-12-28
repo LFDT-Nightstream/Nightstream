@@ -37,8 +37,9 @@ What is not shown. The profile at which the image is printed is the one of
 seed, and no bound on its control is stated. It is no profile of an honest prover that
 computes its messages, and none is built: the machines of the tree
 (`ProtogaLattice/Implementation/Machines`) hold no multiplication in the field, no
-Poseidon2 and no sum-check prover, and the honest messages come from an existence
-statement (`v1RDirectCloseAccSetupNonVacuous`). At a profile wide enough to hold the table
+Poseidon2 and no sum-check prover. The family of `v1_truncated_honest` comes from an
+existence statement; `tests/V1R/TwoSlotRFinalExplicit.lean` has the honest family as a
+definition (`v1Honest`) and the milestone at it (`v1_milestone_of_honest`). At a profile wide enough to hold the table
 the two unproved statements of the milestone are as strong as the absence of any break at
 that size. So `printer` and the machine that prints the image stay hypotheses of the
 milestone at the profiles `attack` and `attackC` of the statement.

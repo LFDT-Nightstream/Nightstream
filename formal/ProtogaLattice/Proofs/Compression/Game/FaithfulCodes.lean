@@ -11,7 +11,9 @@ chosen to leave out the provers that matter: from any codes, drop the reading of
 move at a path that some log walks to a result in `Bad`. At the codes that are left no
 printed family has a result in `Bad`, whatever the game.
 
-`Codes.Faithful` is what excludes such codes. For a predicate `Q` of the positions, the codes
+`Codes.Faithful` excludes such codes. It constrains the decoder alone: codes that read every
+move within `Q`, and read some moves from a string with a key only, are faithful
+(`Codes.Faithful.keyed`, in `TwoSlotRFinalKeyed`). For a predicate `Q` of the positions, the codes
 are faithful when some relabelling of the messages that keeps the game below (`Relabel`)
 has two properties: every move at a position in `Q` is read after it, and two views of
 events at relabelled positions of `Q` are different. Every family of provers that restores

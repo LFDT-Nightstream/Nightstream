@@ -28,13 +28,17 @@ What each premise beside the four statements excludes.
   profile with no control the Fiat-Shamir step holds outright
   (`fiat_shamir_fixed_of_no_control`), and an earlier form of the milestone followed there
   with no Fiat-Shamir content.
-* `Restorer.Codes.Faithful` excludes codes of the table game that leave provers out. Codes
-  that read no final move at a path to an accepted transcript with no valid run make the
+* `Restorer.Codes.Faithful` asks that the decoder of the table game's codes reads every
+  move within the bounds. It constrains the decoder alone. Codes that read no final move at a path to an accepted transcript with no valid run make the
   bound on the table game hold at 0 with no property of the game
   (`direct_close_table_zero_of_cleanCodes`), and they pass every premise about acceptance.
   They are not faithful where such a path exists within the bounds
   (`not_faithful_cleanCodes`), and where none exists they are the codes they were cut from
-  (`cleanCodes_eq`).
+  (`cleanCodes_eq`). Codes that read a breaking move from a string with a key alone are
+  faithful, and the bound on the table game at them is a bound on printing the key
+  (`keyedCodes_faithful`, `keyed_table_zero`, in `TwoSlotRFinalKeyed`). So this proposition
+  is a statement about the game only at codes that are named, and at the v1 sizes
+  `V1FinalMilestone` fixes them to the canonical codes.
 * The honest family excludes the one code that reads a single move
   (`not_milestone_of_onlyName`). It excludes no other code.
 
@@ -228,7 +232,9 @@ games fixed, for which all of the following hold.
   valid run of the application.
 * One machine that `attack` admits prints, at every 32-byte seed and on every tape, a proof
   string that the final verifier accepts for a statement with a valid run (`FinalHonest`).
-  So the class of the bound holds the honest prover of the proof string.
+  So the class `attack` holds one machine that prints an accepted honest proof. The classes
+  of the two games are other classes, and their honest families are the two premises
+  below.
 * The codes of the table game read every prover within the bounds of the final verifier,
   at every seed (`Restorer.Codes.Faithful` at `FinalWithin`).
 * One machine within `attackT` prints, at the codes of the table game, a family that the

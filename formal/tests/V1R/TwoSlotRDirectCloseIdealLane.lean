@@ -277,8 +277,9 @@ theorem rDirectCloseIdealLane_of (L : ∀ kind, (𝐑).Layout kind)
     lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh) (Nat.add_le_add hn hcalls))
       rCoinError_values.1⟩
 
-/-- **Knowledge soundness past the first refresh for every prover of the ideal lane's game,
-over a uniform permutation, with no term left.** For variant R at its sizes with 134 positions
+/-- **Knowledge soundness, or a collision of the fixed sponges, past the first refresh for
+every prover of the ideal lane's game, over a uniform permutation, with no term left.** For
+variant R at its sizes with 134 positions
 a kind, the layouts `L`, a shape, and the setup `rAccSetupIdeal`: take any state-restoration
 prover of the game, with any output type and any map from outputs to ideal claims, with at
 most `m` queries of the permutation, forwards and backwards, and at most `n` restorations,
@@ -291,10 +292,16 @@ be the lift of the prover padded to `n` restorations.
   `I` and the ideal verifier's calls, returns neither the witnesses of a run on the schedule
   from `z_0` to `z_n` nor a collision of one of the instance's sponges
   (`IdealLaneExtractionFails`), is at most `n / 2^119` plus `rCoinError`.
-* The probability that the ideal final verifier accepts the prover itself with valid
-  certificates (`IdealLaneCertified`) is at most that number plus the probability that the
-  extractor succeeds on the queries of `I` (`CoinExtracted`).
+* For every property `P` of the prover's output, the probability that the ideal final
+  verifier accepts the prover itself with valid certificates (`IdealLaneCertified`) on an
+  output with `P` is at most that number plus the probability that the extractor succeeds on
+  the queries of `I` (`CoinExtracted`) on an output with `P`. The lift keeps the prover's
+  output, so `P` ties the extraction to the output that was accepted.
 * The number is below `2^−53`.
+
+The extractor succeeds when it returns a run on the schedule or a collision of a fixed sponge,
+so what is below `2^−53` is the failure of knowledge soundness or a collision of the fixed
+sponges, and not the failure of knowledge soundness alone.
 
 The extractor's two outcomes are not alike. A run on the schedule is a witness. A collision is
 of the instance's own sponge, which is the fixed Poseidon2 sponge and not the sampled
@@ -323,16 +330,17 @@ def RDirectCloseIdealLaneKnowledgeFor {children : ℕ} {hK : children + 1 < 2 ^ 
         n * (1 / 2 ^ 119) +
           ((rCoinError (bound .light) (bound .refresh)
             (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) ∧
-      share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ) (prover.erase [])
-          (fun σ _ y => R.IdealLaneCertified (rSpot params) bound Prod.snd (claimOf ∘ Prod.fst)
-            σ y) ≤
-        n * (1 / 2 ^ 119) +
-          ((rCoinError (bound .light) (bound .refresh)
-            (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) +
-          share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ)
-            ((S.lift (prover.padTo n)).erase [])
-            (R.CoinExtracted (rSpot params) L rStepCode (rStepCorrector RField) bound
-              Prod.snd (claimOf ∘ Prod.fst)) ∧
+      (∀ P : α → Prop,
+        share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ) (prover.erase [])
+            (fun σ _ y => R.IdealLaneCertified (rSpot params) bound Prod.snd
+              (claimOf ∘ Prod.fst) σ y ∧ P y.1) ≤
+          n * (1 / 2 ^ 119) +
+            ((rCoinError (bound .light) (bound .refresh)
+              (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) +
+            share (fun σ : Perm (RoK.Block (ZMod Q) 12 4) => PermQuery.answer σ)
+              ((S.lift (prover.padTo n)).erase [])
+              (fun σ tr y => R.CoinExtracted (rSpot params) L rStepCode (rStepCorrector RField)
+                bound Prod.snd (claimOf ∘ Prod.fst) σ tr y ∧ P y.1)) ∧
       (n : ℝ) * (1 / 2 ^ 119) +
           ((rCoinError (bound .light) (bound .refresh)
             (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) : ℚ) : ℝ) <
@@ -368,12 +376,12 @@ theorem rDirectCloseIdealLaneKnowledge_of (L : ∀ kind, (𝐑).Layout kind)
     (rAccSetupIdeal_shape children hK params seed circuits B T Ms lays words params s)
     (rAccSetupIdeal_fits children hK params seed circuits B T Ms lays words s) hval hlt har
     hary claimOf (Restorer.asks_padTo asks n) rounds
-  have certified := DirectCloseCoin.composed_certified_ideal (lay := L) (C₀ := rStepCode)
-    (ec := rStepCorrector RField) bound ideal S
+  have certified (P : α → Prop) := DirectCloseCoin.composed_certified_ideal (lay := L)
+    (C₀ := rStepCode) (ec := rStepCorrector RField) bound ideal S
     (rAccSetupIdeal_shape children hK params seed circuits B T Ms lays words params s)
     (rAccSetupIdeal_fits children hK params seed circuits B T Ms lays words s) hval hlt har
-    hary claimOf (fun _ => True) (Restorer.asks_padTo asks n) rounds
-  rw [Restorer.erase_padTo] at certified
+    hary claimOf P (Restorer.asks_padTo asks n) rounds
+  simp only [Restorer.erase_padTo] at certified
   have small : rCoinError (bound .light) (bound .refresh)
       (m + 2 * (n + 1) + rCoinCalls 134 (bound .light) (bound .refresh)) < 1 / 2 ^ 54 :=
     lt_of_le_of_lt (rCoinError_mono (hb .light) (hb .refresh) (Nat.add_le_add hn hcalls))
@@ -387,10 +395,7 @@ theorem rDirectCloseIdealLaneKnowledge_of (L : ∀ kind, (𝐑).Layout kind)
   have restorations : (n : ℝ) ≤ 2 ^ 63 := by
     have : n ≤ 2 ^ 63 := by omega
     exact_mod_cast this
-  refine ⟨extraction,
-    (share_mono_event _ _ fun _ _ _ accepted => ⟨accepted, trivial⟩).trans
-      (certified.trans (add_le_add_right
-        (share_mono_event _ _ fun _ _ _ both => both.1) _)), ?_⟩
+  refine ⟨extraction, certified, ?_⟩
   have scaled : (n : ℝ) * (1 / 2 ^ 119) ≤ 2 ^ 63 * (1 / 2 ^ 119) :=
     mul_le_mul_of_nonneg_right restorations (by positivity)
   have value : (2 : ℝ) ^ 63 * (1 / 2 ^ 119) + 1 / 2 ^ 54 < 1 / 2 ^ 53 := by norm_num
@@ -551,9 +556,10 @@ theorem v1RDirectCloseIdealLaneKnowledgeAt (params : List ℕ) (seed : List UInt
       (rIdeal_refresh params seed circuits B T).2 (by norm_num) (by omega) kind)
     (rIdealStep_ranged 9 nine_children params seed circuits B T lays words) s
 
-/-- **Knowledge soundness of the ideal lane's game past the first refresh, for every prover,
-over a uniform permutation, with 9 children: at most `n / 2^119 + rCoinError`, below
-`2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`,
+/-- **Knowledge soundness, or a collision of the fixed sponges, of the ideal lane's game past
+the first refresh, for every prover, over a uniform permutation, with 9 children: the
+extractor returns neither with probability at most `n / 2^119 + rCoinError`, below `2^−53`.**
+At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`,
 the setup `rAccSetupIdeal` at those circuits' side gadgets, and a block whose rows from row
 120,278 end within `2^26`: `RDirectCloseIdealLaneKnowledgeFor` at the ideal layouts.
 
@@ -561,7 +567,11 @@ For any state-restoration prover of the game with at most `m` queries and `n` re
 `m + 2 · (n + 1) ≤ 2^64`: over a uniform permutation, the probability that the ideal final
 verifier accepts the lift of the prover with valid certificates and the extractor returns
 neither a run on the schedule from `z_0` to `z_n` nor a collision of one of the instance's
-sponges is at most `n / 2^119 + rCoinError`, which is below `2^−53`. No term is left.
+sponges is at most `n / 2^119 + rCoinError`, which is below `2^−53`. No term is left. So the
+bound is on the failure of knowledge soundness or a collision of the fixed sponges: an
+extractor that returns a collision counts as a success. For every property of the prover's
+output, the prover is accepted on an output with it at most that number more often than the
+extractor succeeds on the lift on an output with it.
 
 A collision is of the fixed Poseidon2 sponge of the instance, which the step circuits compute
 by rows, and is an outcome of the extractor that this bound does not exclude. The step

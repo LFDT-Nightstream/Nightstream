@@ -15,6 +15,9 @@ that the class has a machine (`MachineProfile.HasMachine`) and that the error is
   transitions at every input length `n` has the machine that writes nothing.
 * `advantage_nonneg`, `advantage_le_one`, `evidenceChance_nonneg`, `evidenceChance_le_one`: both
   chances are in the unit interval.
+* `HonestWithin`, `HonestWithin.hasMachine`, `not_honestWithin_of_no_control`: one machine
+  within a profile whose output is good at every 32-byte seed and every tape, which a profile
+  with no control does not have.
 -/
 
 namespace ProtogaLattice.Protocols.IVC
@@ -52,6 +55,27 @@ theorem _root_.ProtogaLattice.Protocols.IVC.MachineProfile.hasMachine_of_budget
     (p : MachineProfile) (space : 14 ≤ p.control) (time : ∀ n, n + 2 ≤ p.time.eval n) :
     p.HasMachine :=
   ⟨fun _ => 0, fun _ _ => [], ConstantOutput.admitted_within [] p (by simpa using space) time⟩
+
+/-- **A profile's class holds a machine whose every output is good.** One machine within `p`
+writes, on every 32-byte seed and every tape, an output of which `good` holds at that seed. The
+open propositions on a prover's class take it with `good` the outputs that their verifier
+accepts and that have what their extractor is asked to return, so the class holds an honest
+prover. A profile with no control has no such machine (`not_honestWithin_of_no_control`), and
+neither has a `good` that holds of no output at some seed. -/
+def HonestWithin (p : MachineProfile) (good : List UInt8 → List Bool → Prop) : Prop :=
+  ∃ (bits : ℕ → ℕ) (A : Run bits), p.Admits bits A ∧
+    ∀ (z : Fin 32 → UInt8) (r : Fin (bits (seedBits (List.ofFn z)).length) → Bool),
+      good (List.ofFn z) (A (seedBits (List.ofFn z)) r)
+
+theorem HonestWithin.hasMachine {p : MachineProfile} {good : List UInt8 → List Bool → Prop}
+    (honest : HonestWithin p good) : p.HasMachine :=
+  let ⟨bits, A, admits, _⟩ := honest
+  ⟨bits, A, admits⟩
+
+/-- A profile with no control has no honest machine, whatever is good. -/
+theorem not_honestWithin_of_no_control (tape time : Polynomial ℕ)
+    (good : List UInt8 → List Bool → Prop) : ¬ HonestWithin ⟨0, tape, time⟩ good :=
+  fun honest => MachineProfile.not_hasMachine_of_no_control tape time honest.hasMachine
 
 theorem loss_nonneg {aBits eBits : ℕ → ℕ} (event : List UInt8 → List Bool → List Bool → Prop)
     (A : Run aBits) (E : Run eBits) (seed : List UInt8)

@@ -210,6 +210,8 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseVerifier",
   "tests.V1R.TwoSlotRDirectCloseTransfer",
   "tests.V1R.TwoSlotRDirectCloseTransferTen",
+  "tests.V1R.TwoSlotRTransferHonest",
+  "tests.V1R.TwoSlotROpenAttacks",
   "tests.V1R.TwoSlotRDirectCloseCompression",
   "tests.V1R.TwoSlotRDirectCloseGameComplete",
   "tests.V1R.TwoSlotRDirectCloseComposed",

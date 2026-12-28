@@ -153,8 +153,8 @@ def V1RTransferGivesApplication : Prop :=
 
 theorem v1RTransferGivesApplication : V1RTransferGivesApplication := by
   intro base circuits B lays words hR claim depth attackCost extractCost ε open_ aBits A admitsA
-  obtain ⟨eBits, E, admitsE, le⟩ := (v1RTransferGives base circuits B lays words hR claim depth
-    attackCost extractCost ε).mp open_ aBits A admitsA
+  obtain ⟨eBits, E, admitsE, le⟩ := ((v1RTransferGives base circuits B lays words hR claim depth
+    attackCost extractCost ε).mp open_).2.2 aBits A admitsA
   refine ⟨eBits, E, admitsE, (advantage_mono 32 A E fun seed _ _ => ?_).trans le⟩
   rintro ⟨c, decoded, short, accepts, neither⟩
   exact ⟨c, decoded, short, accepts, fun either => neither (either.imp
@@ -210,8 +210,8 @@ def V1RDirectCloseTransferGivesApplication : Prop :=
 
 theorem v1RDirectCloseTransferGivesApplication : V1RDirectCloseTransferGivesApplication := by
   intro base circuits B lays words hR claim depth attackCost extractCost ε open_ aBits A admitsA
-  obtain ⟨eBits, E, admitsE, le⟩ := (v1RDirectCloseTransferGives base circuits B lays words hR
-    claim depth attackCost extractCost ε).mp open_ aBits A admitsA
+  obtain ⟨eBits, E, admitsE, le⟩ := ((v1RDirectCloseTransferGives base circuits B lays words hR
+    claim depth attackCost extractCost ε).mp open_).2.2 aBits A admitsA
   refine ⟨eBits, E, admitsE, (advantage_mono 32 A E fun seed _ _ => ?_).trans le⟩
   rintro ⟨c, decoded, short, accepts, neither⟩
   exact ⟨c, decoded, short, accepts, fun either => neither (either.imp
@@ -267,8 +267,8 @@ def V1RDirectCloseTransferGivesApplicationTen : Prop :=
 
 theorem v1RDirectCloseTransferGivesApplicationTen : V1RDirectCloseTransferGivesApplicationTen := by
   intro base circuits B lays words hR claim depth attackCost extractCost ε open_ aBits A admitsA
-  obtain ⟨eBits, E, admitsE, le⟩ := (v1RDirectCloseTransferGivesTen base circuits B lays words hR
-    claim depth attackCost extractCost ε).mp open_ aBits A admitsA
+  obtain ⟨eBits, E, admitsE, le⟩ := ((v1RDirectCloseTransferGivesTen base circuits B lays words hR
+    claim depth attackCost extractCost ε).mp open_).2.2 aBits A admitsA
   refine ⟨eBits, E, admitsE, (advantage_mono 32 A E fun seed _ _ => ?_).trans le⟩
   rintro ⟨c, decoded, short, accepts, neither⟩
   exact ⟨c, decoded, short, accepts, fun either => neither (either.imp

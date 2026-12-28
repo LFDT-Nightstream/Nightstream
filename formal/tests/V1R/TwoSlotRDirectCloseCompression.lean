@@ -243,8 +243,8 @@ def V1RDirectCloseCompressionDeployed : Prop :=
 
 theorem v1RDirectCloseCompressionDeployed : V1RDirectCloseCompressionDeployed := by
   intro base circuits B lays words hR claim depth attackCost extractCost εTransfer transfer
-  refine ⟨(v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
-    extractCost εTransfer).mp transfer, fun seed S bundle fresh main => ?_⟩
+  refine ⟨((v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
+    extractCost εTransfer).mp transfer).2.2, fun seed S bundle fresh main => ?_⟩
   exact ((v1RDirectCloseCompression base seed circuits B _ lays words).2.2
     (Duplex.poseidonZ Q) S bundle fresh main).2.2.1
 

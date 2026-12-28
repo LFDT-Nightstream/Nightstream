@@ -7,6 +7,8 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.Predecessor
 import ProtogaLattice.Proofs.Folding.TwoSlot.Products
 import ProtogaLattice.Proofs.Folding.TwoSlot.Reference
 import ProtogaLattice.Proofs.Folding.TwoSlot.Restore
+import ProtogaLattice.Proofs.History.Recovery.Terminal.Table.HonestMachine
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the two-slot schedule, reader and reverse walk -/
@@ -114,6 +116,15 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.advantage_le_one
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidenceChance_nonneg
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidenceChance_le_one
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.HonestWithin.hasMachine
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.not_honestWithin_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.length_le_sup private_in ProtogaLattice.Proofs.History.Recovery.Terminal.Table.HonestMachine
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.exists_honestWithin
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.not_soundWithin_of_neg
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_transfer_one
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_transfer_false_of_no_control
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_transfer_false_of_neg
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.direct_close_transfer_false_of_unsound
 #audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.empty_run_scheduled
 #audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.average
 #audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.experiment_mass

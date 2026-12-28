@@ -15,6 +15,7 @@ import ProtogaLattice.Claims.TwoAccumulator.DirectCloseCompression
 import ProtogaLattice.Claims.TwoAccumulator.FoldKnowledge
 import ProtogaLattice.Claims.TwoAccumulator.Instance
 import ProtogaLattice.Claims.TwoAccumulator.LongRun
+import ProtogaLattice.Claims.TwoAccumulator.OpenLimits
 import ProtogaLattice.Claims.TwoAccumulator.Parameters
 import ProtogaLattice.Claims.TwoAccumulator.Reader
 import ProtogaLattice.Claims.TwoAccumulator.Refresh

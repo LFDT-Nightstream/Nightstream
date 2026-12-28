@@ -725,8 +725,8 @@ def V1RDirectCloseSetupDeployed : Prop :=
 
 theorem v1RDirectCloseSetupDeployed : V1RDirectCloseSetupDeployed := by
   intro base circuits B lays words hR claim depth attackCost extractCost εTransfer transfer
-  refine ⟨(v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
-    extractCost εTransfer).mp transfer, fun seed s => ?_⟩
+  refine ⟨((v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
+    extractCost εTransfer).mp transfer).2.2, fun seed s => ?_⟩
   exact (rDirectCloseSetup_of 9 nine_children (rWords base seed) seed
     (rCertTags (rWords base seed)) circuits B _ lays words s (Duplex.poseidonZ Q)).2.2.2.1
 
@@ -770,8 +770,8 @@ def V1RDirectCloseSetupDeployedTen : Prop :=
 
 theorem v1RDirectCloseSetupDeployedTen : V1RDirectCloseSetupDeployedTen := by
   intro base circuits B lays words hR claim depth attackCost extractCost εTransfer transfer
-  refine ⟨(v1RDirectCloseTransferGivesTen base circuits B lays words hR claim depth attackCost
-    extractCost εTransfer).mp transfer, fun seed s => ?_⟩
+  refine ⟨((v1RDirectCloseTransferGivesTen base circuits B lays words hR claim depth attackCost
+    extractCost εTransfer).mp transfer).2.2, fun seed s => ?_⟩
   exact (rDirectCloseSetup_of 10 ten_children (rWords base seed) seed
     (rCertTags (rWords base seed)) circuits B _ lays words s (Duplex.poseidonZ Q)).2.2.2.1
 

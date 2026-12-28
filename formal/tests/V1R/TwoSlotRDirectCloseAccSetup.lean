@@ -801,8 +801,8 @@ def V1RDirectCloseAccSetupDeployed : Prop :=
 
 theorem v1RDirectCloseAccSetupDeployed : V1RDirectCloseAccSetupDeployed := by
   intro base circuits B lays words hR claim depth attackCost extractCost εTransfer transfer
-  refine ⟨(v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
-    extractCost εTransfer).mp transfer, fun seed s => ?_⟩
+  refine ⟨((v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
+    extractCost εTransfer).mp transfer).2.2, fun seed s => ?_⟩
   exact (rDirectCloseAccSetup_of 9 nine_children (rWords base seed) seed
     (rCertTags (rWords base seed)) circuits B _ lays words s).2.2.2.1
 

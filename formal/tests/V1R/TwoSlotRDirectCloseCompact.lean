@@ -276,8 +276,8 @@ def V1RDirectCloseCompactDeployed : Prop :=
 
 theorem v1RDirectCloseCompactDeployed : V1RDirectCloseCompactDeployed := by
   intro base circuits B lays words hR claim depth attackCost extractCost εTransfer transfer
-  refine ⟨(v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
-    extractCost εTransfer).mp transfer, fun seed Shown S coords shared main => ?_⟩
+  refine ⟨((v1RDirectCloseTransferGives base circuits B lays words hR claim depth attackCost
+    extractCost εTransfer).mp transfer).2.2, fun seed Shown S coords shared main => ?_⟩
   exact ((v1RDirectCloseCompact base seed circuits B _ lays words).2.2 Shown
     (Duplex.poseidonZ Q) S coords shared main).2.2.1
 

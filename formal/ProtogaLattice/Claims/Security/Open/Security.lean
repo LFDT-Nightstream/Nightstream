@@ -13,6 +13,7 @@ import ProtogaLattice.Implementation.Circuits.Gadgets.SpongeGen
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseIdealLaneTransfer
 import ProtogaLattice.Proofs.Compression.Commit.Extraction
+import ProtogaLattice.Proofs.History.Extraction.Adaptive.Fold.ClassLimits
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -45,6 +46,9 @@ here for any other verifier of frames. `two_slot_trace_coverage` is unproved for
 verifier. Coverage counts only claims on the deterministic schedule.
 `TwoAccumulator.coverage_needs_verifier` and `TwoAccumulator.empty_run_covered` show that it
 fails for a verifier that accepts everything and holds for one that accepts only the empty run.
+It states that its error is not negative and that the prover's profile has a machine, so it is
+false at a profile with no control and at a negative error
+(`TwoAccumulator.trace_coverage_false_of_no_control`, `trace_coverage_false_of_neg`).
 
 `two_slot_fold_tree_coverage` and `two_slot_additive_fold_knowledge` are the obligations on one
 fold of `LaneTwoSlotIVC`. Both take the instance, its relations' bounds and the machine classes
@@ -58,12 +62,19 @@ extractor that has to find its output. `TwoAccumulator.tree_coverage_of_kernel` 
 budget pays for one hardwired kernel vector of the key. The class of
 `two_slot_additive_fold_knowledge` is over profiles and stages, and
 `TwoAccumulator.additive_fold_classes` proves the assumption at such a class that holds any
-given stage, through that kernel vector.
+given stage, through that kernel vector. Each of the two states that its error is not negative
+and that its class has a member, an admitted fold adversary or a stage that one machine
+computes, so each is false at the empty class and at a negative error
+(`TwoAccumulator.tree_coverage_false_of_empty`, `tree_coverage_false_of_neg`,
+`additive_fold_false_of_empty`, `additive_fold_false_of_neg`).
 
 `TwoAccumulator.certificate_knowledge_sound` takes neither of the two. Its open cost obligation
 is `OpenCost.two_slot_certificate_extractor`. `two_slot_sponge_collision` bounds the chance that
 a machine within a profile outputs its collision outcome, `LaneTwoSlotIVC.SpongeCollision`, for a
-fixed instance. It is unproved for every profile and every bound below one.
+fixed instance. No theorem proves it at a bound below one. It states that the bound is not
+negative and that the profile has a machine, so it is false at a profile with no control and at
+a negative bound (`TwoAccumulator.sponge_collision_false_of_no_control`,
+`sponge_collision_false_of_neg`).
 `TwoAccumulator.certificate_history_sound` is conditional on a bound of that kind for the
 adversary followed by the extractor, and no theorem derives that bound from
 `two_slot_sponge_collision`. No proposition here states a succinct final verifier.
@@ -77,11 +88,17 @@ refresh circuit computes Poseidon2 and whose final verifier reads no exported ce
 `two_slot_recursion_transfer` states the deployed scheme's knowledge soundness up to collisions
 of its fixed sponges, with a free error. It transfers nothing by its statement: the ideal
 theorem is evidence for it and not a premise. It is the heuristic step of recursive proof
-composition and is unproved for every error below one. `two_slot_ideal_sponge_collision` bounds
+composition, and no theorem proves it at an error below one at an instance that meets its
+hypotheses. It states four things after its six hypotheses: the compiled steps are sound within
+the named error on a random permutation, its own error is not negative, the adversary's profile
+has an honest machine, and the bound. So it is false at a profile with no control, at a negative
+error and at a step error that the compiled steps do not meet, a negative one among them
+(`TwoAccumulator.recursion_transfer_false_of_no_control`, `recursion_transfer_false_of_neg`,
+`recursion_transfer_false_of_unsound`). `two_slot_ideal_sponge_collision` bounds
 the chance that a machine within a profile outputs one of those collisions.
 `two_slot_sponge_collision` does not state it: variant R hashes a larger state and has three
-more digests. It is unproved, and no theorem derives from it the hypothesis of
-`VariantR.ideal_history_trace`. Both sample a 32-byte seed that is in the parameter words of
+more digests. No theorem proves it at a bound below one, and no theorem derives from it the
+hypothesis of `VariantR.ideal_history_trace`. Both sample a 32-byte seed that is in the parameter words of
 every tag, as `adaptive_ivc` samples its seed, and both read a machine's output by one fixed
 code: for a fixed instance a machine that holds one collision in its control would meet the
 first with no error and break the second with certainty, and so would a decoder that returns a
@@ -97,9 +114,12 @@ The cost of the ideal scheme's extractor is `OpenCost.two_slot_ideal_extractor`.
 
 `two_slot_direct_close_transfer` is the sibling of `two_slot_recursion_transfer` for DR-044's
 direct close, the final verifier with no tail certificate and no lattice witness. It is stated
-in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same seven hypotheses, an eighth
-that each spot-check decider opens at least 134 positions, and the same experiment, and is
-unproved for every error below one.
+in `Proofs.IVC.Scheme.TwoSlotRDirectCloseTransfer`, with the same six hypotheses, a seventh
+that each spot-check decider opens at least 134 positions, the same four conclusions and the
+same experiment. No theorem proves it at an error below one at an instance that meets its
+hypotheses, and it is false at the same three places
+(`LaneTwoSlotIVC.direct_close_transfer_false_of_no_control`,
+`direct_close_transfer_false_of_neg`, `direct_close_transfer_false_of_unsound`).
 
 No proposition on the two terms of DR-045's game with drawn positions is exported. The form
 at one instance, `two_slot_direct_close_poseidon_terms`, is refuted by one tree that holds a
@@ -195,17 +215,24 @@ def state_hash_advantage (wire : Wire) (attackCost : MachineProfile)
 machines within `attackCost`. The machine runs on the empty input with a uniform tape and wins
 when its output decodes under `pair` to two hash inputs that are a
 `LaneTwoSlotIVC.SpongeCollision`: both in range, with one state hash, and with one output of the
-state sponge or of the digest sponge on two different element lists. Every admitted machine wins
-with probability at most `δ`. The instance is fixed and there is no seed. A machine that holds a
-collision in its control would win on every tape, and no theorem here says which profiles allow
-such a machine. The proposition is unproved. -/
+state sponge or of the digest sponge on two different element lists. Three statements: `δ` is
+not negative, some machine is within `attackCost` (`MachineProfile.HasMachine`), and every
+admitted machine wins with probability at most `δ`. Without the first two the third holds at
+every `δ`, a negative one included, at a profile that admits no machine
+(`TwoAccumulator.sponge_collision_false_of_no_control`, `sponge_collision_false_of_neg`). The
+class is asked to hold a machine and nothing of it: the machines of this class are the
+adversaries, and none of them is honest. The instance is fixed and there is no seed. A machine
+that holds a collision in its control would win on every tape, and no theorem here says which
+profiles allow such a machine. No theorem proves the proposition at a `δ` below one. It holds at
+`δ = 1` at a profile with a machine (`TwoAccumulator.sponge_collision_one`). -/
 def two_slot_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     (X : Exec.IVC.LaneTwoSlotIVC q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) [Fact (Exec.NonSquare q r)] [NeZero N]
     (pair : Encoding (HashInput X.types × HashInput X.types)) (attackCost : MachineProfile)
     (δ : ℚ) : Prop :=
-  ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
-    evidenceChance 0 A (fun _ output =>
-      ∃ a b, pair.decode output = some (a, b) ∧ X.SpongeCollision a b) ≤ δ
+  0 ≤ δ ∧ attackCost.HasMachine ∧
+    ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
+      evidenceChance 0 A (fun _ output =>
+        ∃ a b, pair.decode output = some (a, b) ∧ X.SpongeCollision a b) ≤ δ
 
 /-- Collision resistance of the fixed sponges of variant R, for machines within `attackCost`,
 over a family of instances that a sampled seed keys.
@@ -221,8 +248,13 @@ of field elements of one length that one of the scheme's sponges absorbs and on 
 one output: the state sponge at `stateTag` with `w` output elements on the `stateElems` of two
 hash inputs, the lattice accumulator's digest sponge on two `digestInput`s, the pending sponge
 on two `pendInput`s, a kind's accumulator sponge on two `accInput`s of that kind, or the export
-sponge on two `expInput`s, each of the last four with 4 output elements. Every admitted machine
-wins with probability at most `δ`.
+sponge on two `expInput`s, each of the last four with 4 output elements. The proposition states three
+things under the three hypotheses: `δ` is not negative, some machine is within `attackCost`
+(`MachineProfile.HasMachine`), and every admitted machine wins with probability at most `δ`.
+Without the first two the third holds at every `δ`, a negative one included, at a profile that
+admits no machine (`TwoAccumulator.ideal_sponge_collision_false_of_no_control`,
+`ideal_sponge_collision_false_of_neg`). The class is asked to hold a machine and nothing of it:
+its machines are the adversaries, and none of them is honest.
 
 Why the last two hypotheses. With `w = 0` the state hash has no output, every two different
 lists have one hash, and the proposition would be false for every `δ` below one. With
@@ -247,8 +279,9 @@ seed. The deployed v1 instance is a family of this form: its parameter words are
 and then its seed's bytes (`v1Instance_params` and `V1RTransferPremises` in
 `tests/V1R/TwoSlotRTransferPremises.lean`). A deployment that fixes
 its seed is one seed of this experiment, so the bound is an average over seeds and not a
-statement about that deployment. The proposition is unproved for every profile
-and every `δ` below one, and no theorem derives from it the hypothesis of
+statement about that deployment. No theorem proves the proposition at a `δ` below one for a
+family that meets its hypotheses, it holds at `δ = 1` at a profile with a machine
+(`TwoAccumulator.ideal_sponge_collision_one`), and no theorem derives from it the hypothesis of
 `VariantR.ideal_history_trace`. -/
 def two_slot_ideal_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     [Fact (Exec.NonSquare q r)] [NeZero N] {K : Type} [Field K] [Algebra (ZMod q) K]
@@ -258,6 +291,7 @@ def two_slot_ideal_sponge_collision {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : 
     (attackCost : MachineProfile) (δ : ℚ) : Prop :=
   (∀ seed, (X seed).params = base ++ seed.map UInt8.toNat) → (∀ seed, 0 < (X seed).w) →
     q ≤ 2 ^ 64 →
+    0 ≤ δ ∧ attackCost.HasMachine ∧
     ∀ (bits : ℕ → ℕ) (A : Run bits), attackCost.Admits bits A →
       evidenceChance 32 A (fun seed output =>
         ∃ a b : List (Fin q), output = seedBits (Exec.Duplex.bytesOfElems (a ++ b)) ∧
@@ -281,17 +315,27 @@ transfers nothing: it states the deployed scheme's knowledge soundness outright 
 `VariantR.ideal_knowledgeSound_trace` is evidence for it and not a premise.
 
 `X` and `R` give a two-slot instance and variant R's parameters for each seed, and each `R seed`
-is the deployed scheme. The seven hypotheses, the first two and the last four for every seed:
+is the deployed scheme. The six hypotheses, the first two and the last three for every seed:
 the instance's parameter words are `base` and then the seed's bytes, so the seed is in the input
 of every tag of a fixed sponge; the state hash has at least one output element, `0 < w`;
 `q ≤ 2^64`, so an element fits one 8-byte word and the fixed code below determines the lists it
 writes; each kind's step circuit is sound for its layout with `VariantR.Certified` on Poseidon2, so a
 satisfying assignment of the refresh circuit holds a certificate that the compiled verifier
 accepts on DR-008's Poseidon2 `Duplex.poseidonZ q`, a function on the sponge's states that is a
-permutation at v1's `q`; the layouts read depths below `q`; each kind's compiled step is on the
-equation system of that kind's deployed circuit (`Compiles`); and each kind's compiled step is
-sound within `err kind` on a random permutation (`SoundWithin`), as
-`VariantR.ideal_knowledgeSound_trace` assumes.
+permutation at v1's `q`; the layouts read depths below `q`; and each kind's compiled step is on
+the equation system of that kind's deployed circuit (`Compiles`).
+
+The four conclusions. Each kind's compiled step is sound within `err kind` on a random
+permutation (`SoundWithin`), at every seed, as `VariantR.ideal_knowledgeSound_trace` assumes.
+`ε` is not negative. The class of `attackCost` holds an honest machine (`HonestWithin` at
+`VariantR.HonestOutput`): one machine within the profile whose output, at every seed and tape,
+decodes to a claim of at most `depth` steps that the deployed final verifier accepts on
+Poseidon2 and that has a run on the schedule. And the bound of the experiment below.
+`SoundWithin` was a seventh hypothesis: at an `err` with a negative value it is false
+(`CompiledStep.not_soundWithin_of_neg`), so the proposition held there at every `ε`. Without
+the second and the third the bound holds at every `ε`, a negative one included, at a profile
+that admits no machine (`TwoAccumulator.recursion_transfer_false_of_no_control`,
+`recursion_transfer_false_of_neg`, `recursion_transfer_false_of_unsound`).
 
 The experiment. Fixed before the adversary: the family, `base`, the encodings of claims,
 `depth`, both profiles and the Poseidon2 permutation, which is never sampled. Sampled: a uniform
@@ -310,11 +354,11 @@ at the seed's tags.
 Without the second hypothesis the proposition would hold for a reason that is no extraction:
 with `w = 0` every two different inputs of the state hash collide, and an extractor that
 prints two of them is right on every seed. `V1RTransferPremises`
-(`tests/V1R/TwoSlotRTransferPremises.lean`) proves that the seven hypotheses hold together at
-the deployed v1 instance, which its seed keys, with one `err` for all seeds, so the proposition
-is not empty there. `V1RTransferGives` in the same file adds that at that instance the
-proposition holds exactly when its conclusion does, and writes the conclusion out as
-`V1RDeployedKnowledgeSound`.
+(`tests/V1R/TwoSlotRTransferPremises.lean`) proves that the six hypotheses and the soundness of
+the compiled steps hold together at the deployed v1 instance, which its seed keys, with one
+`err` for all seeds, so the proposition is not empty there. `V1RTransferGives` in the same file
+adds that at that instance the proposition holds exactly when its last three conclusions do,
+and writes the bound out as `V1RDeployedKnowledgeSound`.
 That is a fact about the hypotheses. It does not prove the proposition and nothing assumes it.
 
 This is the standard heuristic step of recursive proof composition. It cannot be proved in the
@@ -339,10 +383,10 @@ pay for. `ε = 0` needs an extractor that finds a run or a collision at every se
 accepted claims with neither, so no counting argument forces `ε` to `0` or to `1`. The bound on
 the steps is needed: an accepted deployed claim exists for every number of steps below `q` at
 v1's sizes (`V1RCompleteNonVacuous`), the first string holds one witness a step, and the
-extractor's budget is fixed. The hypothesis `SoundWithin` keeps the proposition from being
-asserted of a compiled verifier that accepts everything, but `err` is free and no `ε` is tied
-to it: at an `err` of one or more it holds of every compiled step, so the content is in an
-`err` and an `ε` stated together. The encodings `claim` are parameters and nothing is asked of
+extractor's budget is fixed. The conclusion `SoundWithin` makes the proposition false of a
+compiled step that is not sound within `err`. `err` is still free and no `ε` is tied
+to it: at an `err` of one or more `SoundWithin` holds of every compiled step, so the content is
+in an `err` and an `ε` stated together. The encodings `claim` are parameters and nothing is asked of
 them: a decoder chosen with the seed can read one string as an accepted claim with no valid
 run wherever one exists, so the proposition has meaning only for encodings that one machine
 computes. For a family that does not meet the first hypothesis the proposition says nothing.
@@ -351,7 +395,12 @@ experiment.
 
 The proposition is a knowledge assumption and not a falsifiable one: it asserts an extractor
 for every machine. The hypotheses on sizes of `VariantR.ideal_knowledgeSound_trace` are not
-repeated here. The proposition is unproved for every `ε` below one. -/
+repeated here. No theorem proves the proposition at an `ε` below one at an instance that meets
+its six hypotheses. It holds at `ε = 1` where the compiled steps are sound within `err`, the
+class holds an honest machine and `extractCost` has a machine
+(`TwoAccumulator.recursion_transfer_one`). The honest machine is asked of the named profile: for
+every family of accepted claims with runs some profile has one (`exists_honestWithin`), and
+that profile's control holds a table over the seeds. -/
 def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [NeZero q] [Fact q.Prime]
     [Fact (Exec.NonSquare q r)] [NeZero N] {K : Type} [Field K] [Fintype K] [DecidableEq K]
     [Algebra (ZMod q) K] {ν lam l₂ sp tq ρ : ℕ}
@@ -370,7 +419,9 @@ def two_slot_recursion_transfer {q r N M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
       (R seed).StepSound kind (lay seed kind) ((R seed).Certified (Exec.Duplex.poseidonZ q))) →
     (∀ seed kind, (R seed).StepRanged kind (lay seed kind)) →
     (∀ seed, (X seed).Compiles (R seed).steps) →
-    (∀ seed kind, ((R seed).steps kind).SoundWithin C₀ ec 12 (err kind)) →
+    (∀ seed kind, ((R seed).steps kind).SoundWithin C₀ ec 12 (err kind)) ∧ 0 ≤ ε ∧
+    HonestWithin attackCost
+      (fun seed output => (R seed).HonestOutput (claim seed) depth output) ∧
     ∀ (aBits : ℕ → ℕ) (A : Run aBits), attackCost.Admits aBits A →
       ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
         advantage 32 (fun seed attackOutput extracted =>

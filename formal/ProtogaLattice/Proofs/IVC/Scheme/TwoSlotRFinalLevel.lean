@@ -274,7 +274,7 @@ theorem sound_envelope (table : DirectCloseCompressedSound S codesT attackT ε) 
 /-- **A machine within `attack` that breaks the final verifier with probability 1 refutes
 the milestone.** The converse `direct_close_final_breaker_of_ensure` gives such a machine
 within a profile that it does not name, so it refutes the milestone only at profiles that
-admit that machine. -/
+hold that machine. -/
 theorem not_milestone_of_breaker {rounds wVars : ℕ}
     (fits : ∀ seed, (S seed).Fits ε₀)
     (hval : ∀ seed kind, Function.Injective ((R seed).steps kind).val)

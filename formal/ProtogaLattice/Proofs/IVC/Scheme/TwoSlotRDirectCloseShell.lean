@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinClear
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseCoinComplete
 
 /-!
@@ -14,6 +15,8 @@ argument alone shows.
 * `DirectCloseCoin.ShellFits`, `Fits.shell`: the sizes of the three draws outside the argument.
 * `DirectCloseCoin.gameWith_avoids`: an accepted transcript off the bad sets has the relaxed
   predicate and the spot check when the argument shows the four parts.
+* `DirectCloseCoin.gameWith_avoids_clear`: on a setup with no hash accumulator, the clear final
+  verifier accepts the accepted transcript's clear claim.
 * `DirectCloseCoin.gameWith_densityLe`, `gameWith_sound`: the draws' sizes and **knowledge with
   ideal openings**, `Q · ε` in the state-restoration experiment.
 * `DirectCloseCoin.gameWith_complete`, `gameWith_complete_prob`: **the game accepts** a prover
@@ -150,6 +153,41 @@ theorem gameWith_avoids {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp} {ar
     cases kind
     · exact Or.inl member
     · exact Or.inr member
+
+/-- **On a setup with no hash accumulator, the game around an argument that shows the checks
+accepts only clear claims that the clear final verifier accepts** on `σ`, on each path that
+avoids the bad sets. -/
+theorem gameWith_avoids_clear {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    {arg : S.Argument} (absent : ∀ f kind, (S.opening f).first kind = none)
+    (shows : ∀ pl f point m batch, (arg pl f point m batch).Avoids fun ok => ok = true →
+      LaneChecked (S.transcript f point m batch) ∧
+        PathsOpenAt σ pl (S.transcript f point m batch) ∧
+        JointAcceptedAt S.generator pl (S.transcript f point m batch) ∧
+        Bundled (S.transcript f point m batch)) :
+    (S.gameWith arg).Avoids fun res => ∀ T, res = some T →
+      R.DirectCloseAccepts Ds σ T.close.claim := by
+  classical
+  rintro (_ | f)
+  · intro T h
+    cases h
+  intro x _ point _
+  rintro (_ | m)
+  · intro T h
+    cases h
+  intro batch _
+  dsimp only
+  rw [avoids_bind]
+  refine (shows (R.placesAt Ds x.lists) f point m batch).mono fun ok shown T hT => ?_
+  split_ifs at hT with accepted
+  obtain rfl := Option.some.inj hT
+  obtain ⟨lanes, paths, -, bundled⟩ := shown accepted
+  refine directCloseAccepts_of_relaxed (absent f)
+    (directCloseRelaxed_of_checks (g := S.generator) (l := x.lists) lanes paths bundled
+      fun kind a w c h => ?_)
+  have none := absent f kind
+  change (S.opening f).first kind = some (a, w, c) at h
+  rw [none] at h
+  cases h
 
 /-- **Each draw of the game around an argument has density at most `ε`**, for values that are
 distinct and below `q`, when the three draws outside the argument and each draw of the

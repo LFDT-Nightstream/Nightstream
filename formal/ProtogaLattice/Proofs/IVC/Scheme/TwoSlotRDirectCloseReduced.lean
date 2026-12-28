@@ -24,6 +24,9 @@ Against the fields of `DirectCloseCoin`:
   the relaxed predicate `DirectCloseRelaxed` and the spot check, as the first game.
 * `Reduced.Fits`, `Reduced.Fits.of_sizes`, `Reduced.game_densityLe`, `Reduced.sound`: the
   draws' sizes and **knowledge with ideal openings**, `Q · ε`.
+* `Reduced.game_avoids_clear`, `Reduced.sound_clear`, `Reduced.real_sound_clear`: on a setup
+  with no hash accumulator, **knowledge for the clear final verifier**, with ideal openings and
+  with Akita's.
 * `Reduced.Clears`, `Reduced.Lossless`, `Reduced.argument_complete`, `Reduced.game_complete`,
   `Reduced.game_complete_prob`: **the game accepts** a prover whose table clears the second
   register.
@@ -345,6 +348,50 @@ theorem sound {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
   restore_sound D.game st (fun res => ∀ T, res = some T →
       R.DirectCloseRelaxed Ds σ T.coins.lists T.close.claim ∧ SpotChecked T) ε
     (D.game_avoids opens) (D.game_densityLe fits hval hlt) fits.shell.nonneg Q
+
+/-- **On a setup with no hash accumulator, the second game accepts only clear claims that the
+clear final verifier accepts** on `σ`, on each path that avoids the bad sets. -/
+theorem game_avoids_clear {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (opens : ∀ pl T, Paths pl T → PathsOpenAt σ pl T)
+    (absent : ∀ f kind, (S.opening f).first kind = none) :
+    D.game.Avoids fun res => ∀ T, res = some T → R.DirectCloseAccepts Ds σ T.close.claim :=
+  S.gameWith_avoids_clear absent fun pl f point m batch =>
+    (D.argument_avoids pl f point m batch).mono fun _ shown accept =>
+      ⟨(shown accept).1, opens _ _ (shown accept).2.1, (shown accept).2.2⟩
+
+/-- **Knowledge of the second game for the clear final verifier, with ideal openings**, on a
+setup with no hash accumulator. In the state-restoration experiment with `Q` queries, against
+every strategy of the prover, the verifier accepts two tables whose clear claim the clear final
+verifier rejects on `σ` with probability at most `Q · ε`. The event is that of
+`DirectCloseCoin.sound_clear` for the first game. -/
+theorem sound_clear {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (opens : ∀ pl T, Paths pl T → PathsOpenAt σ pl T)
+    (absent : ∀ f kind, (S.opening f).first kind = none) {ε : ℝ} (fits : D.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q))
+    (st : Strategy (Option (Option (R.CoinTranscript Ds E)))) (Q : ℕ) :
+    prob st (restore D.game Q [])
+        (fun res => ¬ ∀ a, res = some a → ∀ T, a = some T →
+          R.DirectCloseAccepts Ds σ T.close.claim) ≤ Q * ε :=
+  restore_sound D.game st (fun res => ∀ T, res = some T →
+      R.DirectCloseAccepts Ds σ T.close.claim) ε
+    (D.game_avoids_clear opens absent) (D.game_densityLe fits hval hlt) fits.shell.nonneg Q
+
+/-- **Knowledge of the second game for the clear final verifier, with Akita's openings.**
+Under `OpeningKnowledge` for the second game and that event with the error `εAkita`, each real
+prover wins with probability at most `Q · ε + εAkita`. -/
+theorem real_sound_clear {σ : Block (ZMod q) rt cp → Block (ZMod q) rt cp}
+    (opens : ∀ pl T, Paths pl T → PathsOpenAt σ pl T)
+    (absent : ∀ f kind, (S.opening f).first kind = none) {ε : ℝ} (fits : D.Fits ε)
+    (hval : ∀ kind, Function.Injective (R.steps kind).val)
+    (hlt : ∀ kind x, (R.steps kind).val x < Fintype.card (ZMod q)) {Real : Type}
+    (winsOf : Real → ℝ) (Q : ℕ) (εAkita : ℝ)
+    (akita : OpeningKnowledge D.game winsOf
+      (fun res => ¬ ∀ a, res = some a → ∀ T, a = some T →
+        R.DirectCloseAccepts Ds σ T.close.claim) Q εAkita)
+    (real : Real) : winsOf real ≤ Q * ε + εAkita :=
+  OpeningKnowledge.transfer akita
+    (fun st => D.sound_clear opens absent fits hval hlt st Q) real
 
 /-- **A main message's table clears the second register** at the positions `pl` and the two
 challenges: every residual of every member of its batch vanishes on the packed table. -/

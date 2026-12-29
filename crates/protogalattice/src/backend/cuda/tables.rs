@@ -171,7 +171,17 @@ impl Tables {
             .zip(summary.public_cells())
             .flat_map(|(matrix, cells)| cells.iter().map(move |cell| PublicCell { matrix, row: cell.row, column: cell.col, value: cell.val.get() }))
             .collect();
-        let ((rows, by_column), lanes) = rayon::join(|| rayon::join(|| by_row(setup, row_rings * D), || by_column(setup)), || Lanes::new(setup.owners(), columns, elements));
+        let ((rows, by_column), lanes) = par::run_without_stealing(|| {
+            par::on_large_stacks(|| {
+                let rows = || by_row(setup, row_rings * D);
+                let cols = || by_column(setup);
+                let lanes = || Lanes::new(setup.owners(), columns, elements);
+                if rayon::current_thread_index().is_none() {
+                    return ((rows(), cols()), lanes());
+                }
+                rayon::join(|| rayon::join(rows, cols), lanes)
+            })
+        });
         let circuit = Circuit::new(
             cuda,
             CircuitParts {

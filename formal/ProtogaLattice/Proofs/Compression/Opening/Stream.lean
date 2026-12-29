@@ -51,6 +51,7 @@ inductive Slot where
   | bytes (length : ℕ)
   | bounded (max : ℕ) (fits : max < 2 ^ 32)
   | nonce (width bound : ℕ) (wide : 0 < width) (positive : 0 < bound) (fits : bound ≤ 128 ^ width)
+  deriving DecidableEq
 
 /-- The decoded value of a slot. -/
 def Slot.Val : Slot → Type

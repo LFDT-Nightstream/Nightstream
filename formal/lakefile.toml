@@ -114,6 +114,7 @@ roots = [
   "tests.Meta.FinalAlignedInstanceAxioms",
   "tests.Meta.DirectClosePairMainAxioms",
   "tests.Meta.DirectCloseFreeAxioms",
+  "tests.Meta.DirectCloseAccumulatedAxioms",
   "tests.Meta.DirectCloseHonestAxioms",
   "tests.Meta.DirectCloseAccSetupAxioms",
   "tests.Meta.DirectCloseAccHonestAxioms",

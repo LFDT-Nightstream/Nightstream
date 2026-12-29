@@ -19,7 +19,7 @@ The counter increments four values three times. The example proves the run and v
 
 ## Where to go next
 
-- [Build a Rust application](crates/DESIGN.md), [prove ordered executions](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) or [prove a live Starstream transaction](crates/pgl-starstream/live/README.md).
+- [Read the Rust design](crates/DESIGN.md), [prove ordered executions](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) or [prove a live Starstream transaction](crates/pgl-starstream/live/README.md).
 - [Implement the v1 protocol](SPEC.md) or [read the design decisions](paper/decisions/README.md).
 - [Plan an audit](AUDIT.md), [inspect the trust assumptions](TRUST.md) or [reproduce the checks](VERIFY.md).
 

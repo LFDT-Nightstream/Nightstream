@@ -221,6 +221,20 @@ These are not assumptions of the theorem. All are measured on synthetic tables, 
 
 The worst margin with both accumulators is 197 B. The seed-to-seed standard deviation is about 28 B. No tail was sampled and no retry was tested.
 
+**A later measurement with a real witness, 2026-12-29** (measured, on the throwaway branches `nico/real-final-proof-probe` at `20347687` and `nico/real-final-proof-export` at `fed43c79`; the report is not in this repository). The opening is run on the three Lean maps with the witness of the captured `authorized_amount.create()` in the light kind's 65 step slots, 20.5% of the cells, 30 seeds a map, every sample accepted by the opening's upstream verifier.
+
+| Map | Akita's part, min / median / max | Counted outside | Total, min / median / max | Worst margin | Over 80,000 B |
+|---|---|---|---|---|---|
+| Both accumulators, one table of `2^26` | 75,606 / 75,670 / 75,726 B | 4,062 B | 79,668 / 79,732 / 79,788 B | 212 B | 0 of 30 |
+| Both accumulators, two tables of `2^25` | 75,575 / 75,667 / 75,743 B | 4,078 B | 79,653 / 79,745 / 79,821 B | 179 B | 0 of 30 |
+| One accumulator, one table of `2^25` | 75,391 / 75,456 / 75,525 B | 3,774 B | 79,165 / 79,230 / 79,299 B | 701 B | 0 of 30 |
+
+- **Each total is a sum of a measured opening and a Lean count. It is not the length of an object.** No Rust produces the counted bytes.
+- **No final proof past the first refresh exists.** Rust has no two-slot scheme: no refresh step, no certificate, and a run stops at 64 steps. The largest real final proof is that of the captured create, one step, no accumulator: 75,392 B, the same bytes in two processes, accepted (measured).
+- **Layout.** On paired seeds the two-table opening minus the one-table opening is −5 B, standard error 9 B. The choice is one table of `2^26` cells.
+- **Presence byte.** On the two-slot schedule each accumulator's presence is a function of the step count, with thresholds 66 and 4,291 (measured by a test). The byte stays until Lean proves that an honest run has no accumulator before its threshold.
+- **Mutation.** 0 accepted of 23,149 sampled mutants, 5,039 on the real one-step proof and 18,110 on three openings, and 0 of 149,440 in a pass over every byte of one opening (measured). No Lean decoder ran on these bytes, since none exists.
+
 ## 10. Module-SIS estimates of the folding commitment
 
 **Computed with the textbook formula, not with the community lattice estimator.** The numbers are core-SVP bits from the standard block-size formula in double precision, with the ℓ∞ bound converted to ℓ2 over the full key width. No external software was run. They are estimates of a model and no proof of hardness.
@@ -234,6 +248,17 @@ The worst margin with both accumulators is 197 B. The seed-to-seed standard devi
 | Two slots, 10 children, refresh node 38,621,184 | `2^20` | 133.15 | 120.84 |
 
 The row in bold is the instance of choice 5. The refresh node's bound is the largest norm of a run (Lean, `Params.TwoSlot.nodes_nine`, `Params.TwoSlot.lightNode_le_refreshNode`). DR-041 records 130.65 quantum bits for the same instance from an earlier computation.
+
+**The community lattice estimator, 2026-12-29** (measured: output of the public `lattice-estimator` at commit `6876cd0` under Sage; flattened SIS, `n = 1088`, Euclidean bound from the ℓ∞ bound over the full key width).
+
+| Instance | Key width | Tool's default model | ADPS16 classical | ADPS16 quantum | Block size |
+|---|---|---|---|---|---|
+| One slot, chain bound 16,777,216 | `2^19` | 177.40 | 151.26 | not run | 518 |
+| Two slots, 9 children | `2^19` | 175.73 | 149.50 | 135.68 | 512 |
+| **Two slots, 9 children** | **`2^20`** | **170.42** | **143.96** | **130.65** | **493** |
+| Two slots, 10 children | `2^20` | 159.82 | 132.86 | 120.58 | 455 |
+
+The tool agrees with DR-041's 130.65 and sits one block size below the textbook table. Its ℓ∞ mode did not return in 9 minutes on the chain instance and was stopped. The opening argument's own instances are not estimated, since they are not pinned.
 
 **Under the direct close the folding commitment is not on this theorem's path.** The final verifier of the direct close opens neither lattice accumulator, and no hypothesis of the theorem is about Module-SIS for the folding key (DR-044, limitation 2; TRUST.md, rows on DR-044 and DR-045). The estimates above say how hard it is to break the binding of the folding commitment. They give this theorem no assurance and it needs none from them. The Module-SIS instances that the theorem does depend on are the opening argument's own, inside the kernel term of row 4, and they are not listed anywhere.
 
@@ -266,4 +291,5 @@ Files: `formal/ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lea
 
 ## Changelog
 
+- 2026-12-29: sections 9 and 10 gain the measurement with a real witness and the community estimator's output.
 - 2026-12-29: first version.

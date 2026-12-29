@@ -1414,9 +1414,9 @@ Akita `d50f700` derives and logs on it. Lean runs no Akita, so these files come 
 
 | File | Map | Planner's schedule |
 |---|---|---|
-| `one_block.json` | one table of `2^26` with both accumulators | `f29_p26` |
-| `two_tables.json` | two tables of `2^25` | `f29_p25x2` |
-| `one_accumulator.json` | one table of `2^25` with one accumulator | `f29_p25` |
+| `one_block.json` | one table of `2^26` with both accumulators | f29_p26 |
+| `two_tables.json` | two tables of `2^25` | f29_p25x2 |
+| `one_accumulator.json` | one table of `2^25` with one accumulator | f29_p25 |
 
 | Field | Content |
 |---|---|

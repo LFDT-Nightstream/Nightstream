@@ -58,6 +58,8 @@ EXTERNAL = {
     "signed_divrem_base2", "Lifecycle.BoundedDepth.SlotData", "slotDigest", "keyWidth",
     "Refresh.knowledge_of_sourceHolds", "reverse_extracts",
     "Backend", "SPI_VERSION", "open_refresh", "refresh_step_time",
+    "derive_transcript_grinding_plan_from_public_shape", "expanded_schedule_proof_bound",
+    "nonce_max_bytes", "opening_differential",
     "prove_refresh", "verify_refresh", "ivc_refresh_assembly_is_leans", "sis_l2",
     "PiRlcSampler.sample", "PiRlcSampler.distance_lt", "distance_lt", "decode_pi_rlc_coefficients", "generate_matrix_partial",
     "FinalVerifier.AkitaKnowledge", "FinalVerifier.real_soundness", "FinalHistory.real_soundness",

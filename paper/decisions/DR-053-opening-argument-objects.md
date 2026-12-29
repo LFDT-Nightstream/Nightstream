@@ -1,6 +1,6 @@
 # DR-053: The opening argument's verifier and the final proof's bytes as Lean objects
 
-Status: **Proposed**, 2026-12-29, pending the owner's acceptance and cryptographic review. Nothing here changes Rust. Lean gains the byte format of an opening proof and of the final proof of the two-slot direct close, the opening verifier as a list of steps with its game and its replay from bytes, the numbers of grinding, the Fiat-Shamir step of a verifier with two transcripts as a proposition, and, since the second entry of the changelog, the final verifier that reads bytes with the composition for it proved. **The opening verifier's algebra for the row of the direct close is not modelled, and no soundness of the opening argument is proved.**
+Status: **Proposed**, 2026-12-29, pending the owner's acceptance and cryptographic review. Nothing here changes Rust. Lean gains the byte format of an opening proof and of the final proof of the two-slot direct close, the opening verifier as a list of steps with its game and its replay from bytes, the numbers of grinding, the Fiat-Shamir step of a verifier with two transcripts as a proposition, and, since the second entry of the changelog, the final verifier that reads bytes with the composition for it proved. Since the third entry, the steps, the grinding plan, the commitment profiles and the size sums of the three planned rows are Lean values, and Lean's decoder was run against Akita's on real proofs (sections 10 and 11). **The opening verifier's algebra for the row of the direct close is not modelled, and no soundness of the opening argument is proved.**
 
 The record marks where each claim comes from. "Read" means the cited source line says it. "Lean" means the named declaration in `formal/` proves it. "Computed" means arithmetic on stated numbers. "Measured" means a run that another record or the measurement report gives. "Assumed" means the record chose it because no source fixes it. "Inferred" means the record derives it and nothing checks it.
 
@@ -9,8 +9,8 @@ The record marks where each claim comes from. "Read" means the cited source line
 The final verifier in Lean (`Argued.directCloseFinalVerify`) takes its commitments, its opening argument, its key, its tags and its proof decoder as parameters. DR-047 lists this as open item (d). This record reads the pinned opening verifier's Rust source and turns what it shows into Lean objects.
 
 - **The byte format is modelled.** An opening proof is a list of items of four kinds, and its decoder is canonical (Lean, `OpeningStream.stream`, `OpeningStream.stream_exact`). The final proof is a type with a decoder from bytes and an encoder (Lean, `OpeningFinalProof.decode_iff`, `OpeningFinalProof.encode_injective`).
-- **The format bound is a theorem, and it is above 80,000 B.** A final proof is `alignedWireBytes + 959 +` the opening proof (Lean, `OpeningFinalProof.length_encode`). With the largest opening proof of the measured rows it is 82,724 B and 82,211 B (Lean, `format_bound`, with the rows' three sums as hypotheses). What gives 80,000 B is a fact about the prover's payload and nonces, stated as `OpeningFinalProof.Within`.
-- **The verifier is modelled as an interface.** Its steps, its game and its replay from bytes are Lean objects for any list of steps (Lean, `OpeningVerifier.game`, `OpeningVerifier.verify_iff`). The list of steps of the row of the direct close, the checks inside the stages and the terminal check are parameters.
+- **The format bound is a theorem, and it is above 80,000 B.** A final proof is `alignedWireBytes + 959 +` the opening proof (Lean, `OpeningFinalProof.length_encode`). With the largest opening proof of the three planned rows it is 82,724 B, 82,740 B and 82,211 B (Lean, `pinned_length_le`; the rows' three sums are proved in `pinned_sizes`). What gives 80,000 B is a fact about the prover's payload and nonces, stated as `OpeningFinalProof.Within`.
+- **The verifier is modelled as an interface.** Its steps, its game and its replay from bytes are Lean objects for any list of steps (Lean, `OpeningVerifier.game`, `OpeningVerifier.verify_iff`). The lists of steps of the three planned rows are values (section 10). The checks inside the stages, the terminal check, the bad sets and the transcript are parameters.
 - **Two mismatches are stated, and the top theorem now carries both as hypotheses.** The pinned verifier draws the opening's challenges on its own Keccak transcript. Lean's final verifier on bytes (`OpeningInstance.Row.verify`) runs the opening verifier on a second transcript, and its Fiat-Shamir step is the hypothesis `fiat_shamir_two_transcripts`. Grinding puts a term linear in the adversary's hash calls into that hypothesis's error (`OpeningVerifier.groundCost_le`, `Row.ground`). Neither is proved.
 - **The composition for the verifier that reads bytes is proved** (Lean, `byte_composition`, `Row.byte_final_composition`), and `two_slot_ivc_sound` of DR-052 is stated for that verifier.
 - **The 471 B commitment is not the tree's rank-17 commitment.** It is a profile of 215 B and 32 coefficients of a rank-one compression map, over other rings.
@@ -148,7 +148,7 @@ The messages before the main sum-check are in the order of `SplitOutside.fields`
 | two blocks of `2^25` | 4,078 | 958 | 77,704 | 82,740 | 74,964 |
 | one accumulator | 3,774 | 958 | 77,479 | 82,211 | 75,268 |
 
-Lean: `onMap_limit` for the last column, `format_bound` for the first and third rows with the row's sums as hypotheses. The second row is computed. These are one byte above `alignedMap_format_bound`, which leaves out the byte of hosted kinds.
+Lean: `onMap_limit` for the last column, and `pinned_length_le` for the format bound of the three rows, with the sums proved (`pinned_sizes`, section 10). These are one byte above `alignedMap_format_bound`, which leaves out the byte of hosted kinds.
 
 **The verifier enforces the format bound and nothing tighter** (Read: each payload against its cap at `proof_stream.rs:619-633`, each nonce against its bits; no check of a total length exists in the verifier path). Honest proofs were measured below 80,000 B: the opening proof was at most 74,783 B on the first map against the 74,980 B that the limit leaves (Measured: `AlignedMap.measured`, less 958).
 
@@ -232,10 +232,10 @@ Lean, in `Proofs/Compression/Opening/Instance.lean` and `Proofs/Compression/Open
 | `Com₁`, `Com₂` | defined | `OpeningInstance.Com`, 32 coefficients | nothing |
 | `key` | defined | `OpeningInstance.fixedKey` at `Row.key` | `Key`, `key`. Akita's setup seed is a constant (Read: `akita-types/src/proof/setup.rs:220-226`), so one key serves every seed. **The key does not depend on the 32-byte seed.** |
 | `commit₁`, `commit₂` | defined over an interface | `OpeningInstance.commitFirst`, `OpeningInstance.commitMain`, as `Row.commitFirst`, `Row.commitMain` | `Table₁`, `Table₂`, `table₁`, `table₂`, `commit₁`, `commit₂`. **The commit map is in the prover's crates, which were not read.** |
-| `argue` | defined over an interface | `OpeningInstance.argueGame`, as `Row.argue` | `steps`, `bad`, `check` |
+| `argue` | defined over an interface | `OpeningInstance.argueGame`, as `Row.argue` | `bad`, `check`. `steps` is a value on the three planned rows (section 10) |
 | The opening verifier on bytes | defined over an interface | `OpeningVerifier.verify`, as `Row.verdict` | `State`, `channel`, `descriptor`, `start` |
-| The grinding plan | an interface | `Row.ground` reads it | `sites`, `bits`, `covered`: each site is covered at 128 bits, and the plan's numbers are checked against nothing |
-| The format | defined over an interface | `OpeningFinalProof.Format`, as `Row.format` | `header`, `headerSize`, `kinds`, `kindsFit`, `shape`, `tables`, `first`, `main`, `slotsFit`, `nonResidue`. The items of the opening proof are those of `steps` |
+| The grinding plan | a value on the three planned rows | `Row.ground` reads it | Nothing as a field: `sites`, `bits` and `covered` are values and proofs (section 10). The plan's losses are Akita's numbers and are derived from no bad set |
+| The format | defined over an interface | `OpeningFinalProof.Format`, as `Row.format` | On the three planned rows all are values, except the two bytes of kind and version in `header` (section 10). The items of the opening proof are those of `steps` |
 | `tag` | an interface | none | `tag`, a function of the seed. No Rust source for the direct close fixes one, and **nothing makes it read the seed** |
 | `cod` | replaced | `Row.outerCodec`, from `Row.codec` | `codec`, a codec of the outer game's shape, and `elements`, the field elements that the outer transcript reads of a decoded proof. Nothing makes `elements` read every byte |
 
@@ -248,7 +248,7 @@ The verifier of the top theorem takes the change of interface that the first ver
 
 **The limit.** `Row.verify` refuses a string above a limit, and the top theorem is at 80,000 B. So every accepted string has at most 80,000 B (Lean, `Row.verify_length`, `accepted_length`). The limit was chosen over the format bound, because the format bound of the measured rows is above 80,000 B (section 4). The cost is that an honest proof above the limit is refused, and `OpeningFinalProof.Within` is the fact about a proof that avoids it (Lean, `withinLimit_of_within`).
 
-**A row at which the verifier accepts** (Lean, `tests/V1R/TwoSlotIvcSoundToy.lean`). `v1ToyRow` is a value of the structure with no step, a check that accepts, constant commit maps and a chosen codec. Its verifier accepts a string at every seed (`v1ToyRow_accepting`) and is broken (`v1ToyRow_broken`). It shows that the structure is inhabited and that the verifier on bytes accepts bytes. It is not the pinned row, and no value of the structure for the pinned row exists (open item (a)).
+**A row at which the verifier accepts** (Lean, `tests/V1R/TwoSlotIvcSoundToy.lean`). `v1ToyRow` is a value of the structure with no step, a check that accepts, constant commit maps and a chosen codec. Its verifier accepts a string at every seed (`v1ToyRow_accepting`) and is broken (`v1ToyRow_broken`). It shows that the structure is inhabited and that the verifier on bytes accepts bytes. It is not a planned row. `OpeningInstance.Interfaces.row` builds the row of a planned row from a choice of the fields that stay interfaces (section 10); no such choice is made, so the toy is still the only closed value of the structure.
 
 ## 9. The commitment and the Module-SIS instances
 
@@ -292,7 +292,85 @@ The verifier of the top theorem takes the change of interface that the first ver
 
 Each compressed commitment adds two rank-one compression maps with coefficient bound 1. The row f29_p26 differs at the root: its first group has `2^26` cells and an outer width of 11,264, and its opening matrix has width 22,528.
 
-The root profiles of both rows are Lean values in the test file (`first25`, `first26`, `final29`). They are data read from the artifacts and are checked by no Rust test in the tree.
+The root profiles of the three rows are Lean values (`OpeningPinned.OneBlock.first` and its neighbours, section 10), generated from the planner's files. The header that Lean writes for each is the 215 bytes of a measured commitment (Lean, `pinned_headers`).
+
+## 10. The three planned rows as Lean values
+
+**Where the rows come from.** No Rust source of the tree selects a row for the direct close. The planner wrote one schedule file for each aligned map during the size measurement of DR-052, section 9: f29_p26, f29_p25x2 and f29_p25, each with a final table of `2^29` cells. "Pinned" below means pinned to those three files and to Akita `d50f700`. It does not mean that Rust registers them.
+
+**The pipeline.** Each step is a script, and each output is checked against its input by `--check`.
+
+1. `vectors/opening_rows_emit.py` writes `vectors/opening_rows/{one_block,two_tables,one_accumulator}.json`. A vector holds the schedule file verbatim, and what Akita derives and logs on it: the row digest, the grinding plan (`akita-params`, `derive_transcript_grinding_plan_from_public_shape`), the three size numbers of `expanded_schedule_proof_bound`, the context records of the verifier while it accepts the opening of seed 1 (feature `logging-transcript` of `akita-transcript`), and the 215 bytes before the coefficients of that opening's two commitments. The Rust side is the test `tests::opening_differential` of the branch `nico/opening-differential`.
+2. `formal/scripts/opening_rows.py` writes one Lean module for each vector under `Proofs/Compression/Opening/Pinned/`. `formal/scripts/check.sh` runs it with `--check`.
+
+**What is derived from what** (Inferred where marked).
+
+- The order and the sizes of the items, the bits of each proof of work and the bytes squeezed for each challenge come from the verifier's records on one accepted opening. The schedule file fixes them through Akita's code, and this record did not rederive them from the file by an independent program. That the records of one accepted opening are the row's order for every opening is Inferred from the source's statement that the schedule fixes the next item (`proof_stream.rs:40-44`).
+- The sites of the grinding plan come from Akita's plan on the file. The generator checks that the plan's bits, in the plan's order, are the bits of the records' proofs of work.
+- The two profiles and the payload's cap come from the schedule file itself.
+
+**The steps.** A row has 1,682 steps on the first two maps and 1,635 on the third: 1,121 and 1,090 items, of which 559 and 543 are nonces of proofs of work and 8 are fold-response nonces, and 561 and 545 challenges (Lean, `pinned_grinds`, `pinned_draws`). There are 8 levels. Levels 0 to 6 are `claims ++ levelSteps`, and the last is `terminalSteps`, so the order that section 5 read from the source is the order of the records. A challenge is the step `squeeze bytes`, the type of the bytes that the transcript squeezes; the map from those bytes to the verifier's challenge is not modelled.
+
+**Not in the steps.** The verifier absorbs 48 public strings between the items (47 on the third map), for example the claims of a level. `OpeningVerifier.replay` absorbs items only. A channel whose state counts the items can absorb them, since they are functions of the public input; that is a property asked of the interface `channel` and is checked by nothing (Inferred).
+
+**The size sums** (Lean, `oneBlock_checked`, `twoTables_checked`, `oneAccumulator_checked`, `pinned_sizes`). They were hypotheses of `format_bound`. Lean computes each sum from the row's items and proves it equal to Akita's number.
+
+| Map | Schedule | Fixed bytes | Payload cap | Nonce cap | Largest opening | Format bound of the final proof | Against 80,000 B |
+|---|---|---|---|---|---|---|---|
+| one block of `2^26` | f29_p26 | 51,988 | 24,576 | 1,140 | 77,704 | 82,724 | 2,724 above |
+| two tables of `2^25` | f29_p25x2 | 51,988 | 24,576 | 1,140 | 77,704 | 82,740 | 2,740 above |
+| one accumulator | f29_p25 | 51,796 | 24,576 | 1,107 | 77,479 | 82,211 | 2,211 above |
+
+The format bound of the final proof is `pinned_length_le`. It is above 80,000 B on every map, as section 4 said with the sums assumed. So 80,000 B is the verifier's limit and a fact about honest proofs (`OpeningFinalProof.Within`), and no property of the format.
+
+**The grinding plan** (Lean, the fields `bits` and `covered` of `Checked`). A site of a challenge of the opening field has `q^2` values (`fieldSite`); the site of a level's fold challenges has `2^128` or `2^129` values (`sparseSite`). Every site satisfies `GrindCovers` at 128 bits with Akita's loss and bits, and the bits are those of the steps. The loss of a site is Akita's number: Lean derives it from no bad set.
+
+**The profiles** (Lean, `pinned_headers`). `CompressedProfile.Profile` gains the field `polynomials`, the second word of a commitment's header. It was the constant 1. The first commitment of the map with two tables is one commitment to a group of 2 polynomials of `2^25`, and its header holds 2. With the field, the header that Lean writes for each of the six profiles is the 215 bytes of the measured commitment. This is a fix of the Lean model that the real bytes showed.
+
+**The runs of draws** (Lean, `Row.runsLe_items`, `Interfaces.row_runs`). `Row.runsLe` bounds a run by the draws of a whole path, which is 617 or more on these rows. Each row starts with an item and has no three challenges in a row, so the committed game's runs are those of the outer game: at most `draws + 3`, which is the 72 of the hypothesis `runs` of `two_slot_ivc_sound` at `draws = 69`. The hypothesis `grinds` holds as well (`Interfaces.row_grinds`).
+
+**Values and interfaces of `OpeningInstance.Row` on a planned row** (Lean, `OpeningInstance.Interfaces`, `Interfaces.row`).
+
+| Fields | Now |
+|---|---|
+| `steps`, `sites`, `bits`, `covered`, `first`, `main`, `slotsFit` | values and proofs, generated from the vectors |
+| `kinds`, `kindsFit`, `shape`, `tables` | values, from the aligned map |
+| `nonResidue` | the value 2: the opening field is `F_q[u]/(u^2 − 2)` (Read: Akita's type TwoNr) |
+| `header`, `headerSize` | `PGL`, then a kind and a version that are parameters. Assumed: no source fixes them for the direct close |
+| `Key`, `key`, `Table₁`, `Table₂`, `table₁`, `table₂`, `commit₁`, `commit₂` | interfaces |
+| `bad`, `check` | interfaces. No bad set and no check of a stage or of the terminal is modelled for these rows |
+| `State`, `channel`, `descriptor`, `start` | interfaces. No Keccak transcript is defined |
+| `tag`, `codec`, `elements` | interfaces. The direct close's outer part has no Rust |
+
+## 11. The differential test of the decoder on real bytes
+
+Measured, 2026-12-29. The harness, the logs and a report are outside this repository (`differential/REPORT.md` of the measurement folder). The direct close's outer part has no Rust, so this is a test of the opening proof stream only, not of the final proof's outer bytes.
+
+**What ran.** The opening proofs of seed 1 on the three maps, 74,720, 74,728 and 74,536 B, and 53,867 altered strings.
+
+- Lean: `formal/scripts/opening_stream_check.lean` under the interpreter. It decodes with `OpeningStream.stream` at the row's items and requires the end of the string. The items are the lists `OneBlock.items`, `TwoTables.items` and `OneAccumulator.items`, which Lean proves equal to `slots steps` (`Checked.items`); a program cannot evaluate a step that holds a challenge's type.
+- Rust: the test `opening_differential` of the branch `nico/opening-differential` at `092ff5f4`. Akita returns one error kind for a string that does not decode and for a failed check (Read: `AkitaError::InvalidProof`). So the test has a pass that only decodes, built from Akita's own atoms on spongefish's reader, with a copy of Jolt's private reader for the nonce of a proof of work. The verifier itself gives accept or reject, and its log gives the number of items it reached.
+- Altered strings, for each map: all 8 single-bit flips of 2,000 positions, which hold every byte of a nonce and of the payload's length; 285 truncations, 7 extensions, 100 insertions and 100 deletions; and edits aimed at each rule: a nonce at its bound, above it, padded, continued, too wide; the payload's length and the payload changed; a field element at `q − 1`, `q`, `q + 1` and `2^64 − 1`.
+
+**The unaltered proofs.** On each map Lean decodes the proof, its re-encoding is the same bytes, and the boundaries of all items (1,121, 1,121 and 1,090) are those of the Rust reader.
+
+**The altered strings.**
+
+| Map | Strings | Lean refuses, Rust does not decode | Lean decodes, Rust decodes and rejects | Lean decodes, Rust accepts | Lean refuses, Rust decodes | Lean decodes, Rust's decoding refuses |
+|---|---|---|---|---|---|---|
+| one block of `2^26` | 17,955 | 2,000 | 15,907 | 48 | 0 | 0 |
+| two tables of `2^25` | 17,956 | 1,976 | 15,934 | 46 | 0 | 0 |
+| one accumulator | 17,956 | 1,981 | 15,923 | 52 | 0 | 0 |
+
+- Every string that Lean refuses, Rust refuses (5,957 of 5,957), and the first refused item is the same in both.
+- Every string that Rust accepts, Lean decodes (146 of 146). Each of the 146 is the proof itself: the edit wrote the value that was there. No altered string was accepted.
+- **Decoder disagreements: 0.** The 47,764 strings that Lean decodes and Rust rejects are rejected at a check, not at decoding.
+
+**How far the decoding pass stands for Akita's readers.** Akita logs an item's record before it reads the item (Read: `proof_stream.rs:732-740`). On all 5,957 refused strings the verifier's log stops at the refused item (5,764) or before it at a failed check (193), and never after. On 10,274 of the decodable and rejected strings the verifier's log holds every item, so Akita's own readers read the whole string. For the other 37,490 a check failed before the end, and only the pass says that the rest decodes.
+
+**Limits.** One proof a map and a sample of mutants. The order of the items is that of the verifier's log on these proofs, so the test is of each item's codec and of the end of the string, not of the order. Nothing is tested of the checks.
+
+**No fix of the stream model was needed.** The real bytes showed one error elsewhere in the model, the number of polynomials of a commitment's header (section 10). The regression vectors are `pinned_headers` and the measured nonces of `tests/V1R/TwoSlotROpeningPinned.lean`.
 
 ## What Lean proves
 
@@ -317,12 +395,17 @@ The root profiles of both rows are Lean values in the test file (`first25`, `fir
 | `Row.ground_le`, `Row.ground_nonneg`, `OpeningVerifier.game_drawsLe` | The grinding term of a row, and the draws of the game of a list of steps. |
 | `DirectCloseCoin.Argued.fine_winning`, `TGame.protocol_real_winning` | The committed game can be won where the opening argument can be won at every view. |
 | `OpeningInstance.encode_not_words` | The byte format is no string of field elements. |
+| `OpeningPinned.oneBlock_checked`, `OpeningPinned.twoTables_checked`, `OpeningPinned.oneAccumulator_checked` | On each planned row: the three size sums are Akita's, the plan's bits are those of the steps, every site is covered at 128 bits, the steps start with an item and no three challenges are in a row. |
+| `OpeningPinned.pinned_sizes`, `OpeningPinned.PinnedRow.maxBytes_eq`, `OpeningPinned.pinned_length_le` | The largest opening is 77,704, 77,704 and 77,479 B, and no final proof of a planned row is longer than 82,724, 82,740 and 82,211 B. |
+| `OpeningPinned.pinned_grinds`, `OpeningPinned.pinned_draws`, `OpeningPinned.pinned_headers` | The counts of proofs of work and of challenges, and the profiles' headers against measured commitments. |
+| `OpeningPinned.game_runsLe`, `OpeningPinned.game_runsLe_message`, `TGame.protocol_real_runsLe`, `Argued.final_runsLe_items`, `Row.runsLe_items` | The committed game of a row whose opening starts with an item has the runs of the outer game. |
+| `OpeningInstance.Interfaces.row_grinds`, `OpeningInstance.Interfaces.row_runs` | The hypotheses `grinds` and `runs` of `two_slot_ivc_sound` at a planned row. |
 
-Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.lean`, `TwoSlotROpeningFinalProof.lean`, `TwoSlotROpeningVerifier.lean`, `TwoSlotROpeningInstance.lean` or `TwoSlotIvcSoundToy.lean`.
+Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.lean`, `TwoSlotROpeningFinalProof.lean`, `TwoSlotROpeningVerifier.lean`, `TwoSlotROpeningInstance.lean`, `TwoSlotROpeningPinned.lean` or `TwoSlotIvcSoundToy.lean`.
 
 ## Open items
 
-**(a) The row of the direct close is not pinned.** No Rust source selects a row, a grinding plan or a list of items for a final table of `2^29` with a group committed before. The Lean objects take them as parameters.
+**(a) Narrowed. The rows of the direct close are pinned to the planner's files, not to Rust.** The steps, the grinding plan, the profiles and the size sums of the three planned rows are Lean values (section 10). Left: no Rust source selects a row for a final table of `2^29` with a group committed before, so nothing ties the rows to a deployed verifier, and the order of the items is that of one accepted opening's records.
 
 **(b) The opening verifier's algebra for that row is not modelled.** The stages and the terminal check are the parameter `check`. The existing Lean model covers six key30 rows of kind 15.
 
@@ -332,7 +415,11 @@ Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.
 
 **(i) The opening verifier's hash calls are not counted.** `OpeningVerifier.Channel` has no count, so `Row.calls` is the outer transcript's calls only.
 
-**(j) No row with a real opening argument is known to meet the top theorem's hypotheses.** The only value of `OpeningInstance.Row` in Lean is a toy with no step, and it is a broken verifier.
+**(j) Narrowed. No row with a real opening argument is known to meet the top theorem's hypotheses.** A planned row meets `grinds` and `runs` (`Interfaces.row_grinds`, `Interfaces.row_runs`). `Row.Accepting` and the four assumed statements are not shown at it: they need the interfaces of section 10. The only closed value of `OpeningInstance.Row` in Lean is still the toy with no step, a broken verifier.
+
+**(k) The public strings that the opening verifier absorbs between the items are not in the steps** (section 10).
+
+**(l) A challenge is modelled as its squeezed bytes.** The map from the bytes to the challenge, and so the challenge's own distribution, is not modelled.
 
 **(e) 80,000 B for honest proofs is a measured fact.** `OpeningFinalProof.Within` is the statement. A proof needs the distribution of the terminal response's coding and of the nonces.
 
@@ -344,6 +431,7 @@ Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.
 
 ## Changelog
 
+- 2026-12-29: **the three planned rows as Lean values, and the decoder run on real bytes.** New modules under `Proofs/Compression/Opening/Pinned/`: `Steps`, `Runs`, `Rows` and the generated `Pinned.OneBlock`, `Pinned.TwoTables`, `Pinned.OneAccumulator`; new vectors `vectors/opening_rows/` with the emitter `vectors/opening_rows_emit.py` and the generator `formal/scripts/opening_rows.py`. The three size sums that `format_bound` took as hypotheses are proved (`pinned_sizes`), and with them the format bounds 82,724, 82,740 and 82,211 B (`pinned_length_le`). The grinding plan's bits and coverage are proved for each row. `Row.runsLe_items` gives the hypothesis `runs` of the top theorem at a planned row. `CompressedProfile.Profile` gains the field `polynomials`, a fix that the measured commitment of the map with two tables showed. `OpeningStream.Slot` derives decidable equality. Measured: Lean's decoder and Akita's readers agree on the three openings of seed 1 and on 53,867 altered strings, with no disagreement. Changed in this record: the status line, the summary, sections 4, 8 and 9, new sections 10 and 11, the table of what Lean proves, open items (a) and (j), new open items (k) and (l).
 - 2026-12-29: **the final verifier on bytes, and the composition proved.** New module `Proofs/Compression/Opening/ByteVerifier.lean`: `OpeningInstance.Row`, `Row.verify`, `Row.Break`, `Row.Accepting`, `Row.byte_final_composition`. `byte_composition` is proved; the earlier definition of that name, a conclusion with no hypothesis, is renamed `ByteSound`. `twoTranscriptAccepts` loses its free function `outer` and takes a family of committed protocols indexed by the opening bytes. `fiat_shamir_two_transcripts` gains the limit. `two_slot_ivc_sound` of DR-052 is stated for `Row.verify`. Changed in this record: the status line, the summary, sections 6, 7 and 8, the table of what Lean proves, open items (c) and (d), new open items (i) and (j).
 - 2026-12-29: first version.
 

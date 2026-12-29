@@ -1,6 +1,6 @@
 # DR-053: The opening argument's verifier and the final proof's bytes as Lean objects
 
-Status: **Proposed**, 2026-12-29, pending the owner's acceptance and cryptographic review. Nothing here changes Rust. Lean gains the byte format of an opening proof and of the final proof of the two-slot direct close, the opening verifier as a list of steps with its game and its replay from bytes, the numbers of grinding, and the Fiat-Shamir step of a verifier with two transcripts as a proposition. **The opening verifier's algebra for the row of the direct close is not modelled, and no soundness of the opening argument is proved.**
+Status: **Proposed**, 2026-12-29, pending the owner's acceptance and cryptographic review. Nothing here changes Rust. Lean gains the byte format of an opening proof and of the final proof of the two-slot direct close, the opening verifier as a list of steps with its game and its replay from bytes, the numbers of grinding, the Fiat-Shamir step of a verifier with two transcripts as a proposition, and, since the second entry of the changelog, the final verifier that reads bytes with the composition for it proved. **The opening verifier's algebra for the row of the direct close is not modelled, and no soundness of the opening argument is proved.**
 
 The record marks where each claim comes from. "Read" means the cited source line says it. "Lean" means the named declaration in `formal/` proves it. "Computed" means arithmetic on stated numbers. "Measured" means a run that another record or the measurement report gives. "Assumed" means the record chose it because no source fixes it. "Inferred" means the record derives it and nothing checks it.
 
@@ -11,7 +11,8 @@ The final verifier in Lean (`Argued.directCloseFinalVerify`) takes its commitmen
 - **The byte format is modelled.** An opening proof is a list of items of four kinds, and its decoder is canonical (Lean, `OpeningStream.stream`, `OpeningStream.stream_exact`). The final proof is a type with a decoder from bytes and an encoder (Lean, `OpeningFinalProof.decode_iff`, `OpeningFinalProof.encode_injective`).
 - **The format bound is a theorem, and it is above 80,000 B.** A final proof is `alignedWireBytes + 959 +` the opening proof (Lean, `OpeningFinalProof.length_encode`). With the largest opening proof of the measured rows it is 82,724 B and 82,211 B (Lean, `format_bound`, with the rows' three sums as hypotheses). What gives 80,000 B is a fact about the prover's payload and nonces, stated as `OpeningFinalProof.Within`.
 - **The verifier is modelled as an interface.** Its steps, its game and its replay from bytes are Lean objects for any list of steps (Lean, `OpeningVerifier.game`, `OpeningVerifier.verify_iff`). The list of steps of the row of the direct close, the checks inside the stages and the terminal check are parameters.
-- **Two mismatches are stated and not closed.** The pinned verifier draws the opening's challenges on its own Keccak transcript, and Lean's final verifier draws every challenge on one Poseidon2 sponge (`fiat_shamir_two_transcripts` beside `fiat_shamir_fixed`). Grinding puts a term linear in the adversary's hash calls into the Fiat-Shamir error (`OpeningVerifier.groundCost_le`).
+- **Two mismatches are stated, and the top theorem now carries both as hypotheses.** The pinned verifier draws the opening's challenges on its own Keccak transcript. Lean's final verifier on bytes (`OpeningInstance.Row.verify`) runs the opening verifier on a second transcript, and its Fiat-Shamir step is the hypothesis `fiat_shamir_two_transcripts`. Grinding puts a term linear in the adversary's hash calls into that hypothesis's error (`OpeningVerifier.groundCost_le`, `Row.ground`). Neither is proved.
+- **The composition for the verifier that reads bytes is proved** (Lean, `byte_composition`, `Row.byte_final_composition`), and `two_slot_ivc_sound` of DR-052 is stated for that verifier.
 - **The 471 B commitment is not the tree's rank-17 commitment.** It is a profile of 215 B and 32 coefficients of a rank-one compression map, over other rings.
 
 ## 1. Sources
@@ -184,7 +185,8 @@ Lean, in `Proofs/Compression/Opening/Verifier.lean`.
 **The hypothesis that the real verifier needs.** Lean, in `Proofs/Compression/Opening/Transcripts.lean`:
 
 - `fiat_shamir_bytes` is `fiat_shamir_fixed` with the verifier a parameter: a relation between a byte string and a view. `fiat_shamir_fixed_iff_bytes` shows that `fiat_shamir_fixed` is its instance at the verifier of field elements on one sponge.
-- `twoTranscriptAccepts` is the relation of the real verifier. The string decodes as a final proof. The outer verifier returns the view and 4 session words. The opening verifier accepts the opening proof's bytes on its own channel, from a state after the preamble of those words and the view's public input.
+- `twoTranscriptAccepts` is the relation of the real verifier. The string decodes as a final proof. The outer game, compiled on the outer sponge, ends in a draw of the 4 session words (`sessionGame`), and its leaf is the opening verifier's verdict on the opening proof's bytes. So the outer verifier returns the view and that verdict. In the first version of this record the outer verifier was a free function `outer` that returned the view and the words. It is now the compiled game of a family of committed protocols, one for each string of opening bytes.
+- `withinLimit` adds the check of the length to a relation.
 - `fiat_shamir_two_transcripts` is `fiat_shamir_bytes` at that relation. **It is a hypothesis. Nothing proves it.** `Committed.final_uniform_le_sim` does not give it over uniform functions either, because that theorem compiles one game on one sponge.
 
 It asserts three things beyond `fiat_shamir_fixed`.
@@ -193,10 +195,14 @@ It asserts three things beyond `fiat_shamir_fixed`.
 2. The opening's ground challenges are sound against a bounded number of hash calls and not against a number of restorations (section 7).
 3. The proof is bytes with nonces and a payload of variable length.
 
-**What would change in the composition.** `final_composition` uses `fiat_shamir_fixed` in one place, to pass from the machine to a family of provers of the committed game. `byteForged_le` is that step for `fiat_shamir_bytes` (Lean). So the composition for the real verifier would take `fiat_shamir_two_transcripts` in place of `fiat_shamir_fixed`, state its event as `ByteForged`, and keep the other three hypotheses. Its conclusion is stated as `byte_composition`. **It is not proved here**, as instructed. Two further changes are needed and are not made.
+**The composition** (Lean, `byte_composition` in `Transcripts.lean`, `Row.byte_final_composition` in `ByteVerifier.lean`). `final_composition` uses `fiat_shamir_fixed` in one place, to pass from the machine to a family of provers of the committed game. `byteForged_le` is that step for `fiat_shamir_bytes`. `byte_composition` is the composition with that step: from the step for bytes at any relation `accepts`, the opening assumption, the costs of the stages, the lift, the bound on the table game and the agreement of the bad views, the chance of `ByteForged accepts` is at most `finalBound`.
 
-- `FinalBreak` and `Argued.directCloseFinalVerify` read `List (ZMod q)`. They would read `List UInt8` through `OpeningFinalProof.decode`.
-- The committed game of the opening assumption has the opening's draws as moves with bad sets. The steps and bad sets of the real row would have to be supplied (section 5).
+**What changed from the first version of this record.** There `byte_composition` was a definition: the conclusion alone, with no hypothesis. As a proposition it is false in general, for example at a relation that accepts everything. It is renamed `ByteSound`. `byte_composition` is now the theorem that concludes `ByteSound` from the four statements. The two further changes that the first version listed are made:
+
+- **The verifier reads bytes.** `Row.verify` reads `List UInt8` through `OpeningFinalProof.decode`, and its event is `Row.Break` (`Row.break_iff` identifies it with `ByteForged`). `Argued.directCloseFinalVerify` is unchanged and is no longer the verifier of the top theorem.
+- **The steps and bad sets are supplied by one structure**, `OpeningInstance.Row`. The committed game of the opening assumption is the game of the row's steps (`OpeningInstance.argueGame`), with the opening's draws as moves with the row's bad sets.
+
+**One codec for every string of opening bytes** (Lean, `Game.erase`, `Codec.unerase`, `DirectCloseCoin.Argued.fine_real_erase`, `OpeningInstance.sessionShape_eq`, `OpeningInstance.calls_sessionCodec`). The outer game at the opening bytes `o` differs from the outer game at other bytes only in its leaves. A codec depends on the shape of a game and not on its leaves. So the row holds one codec of one shape, and the codec of the outer transcript does not depend on the opening proof.
 
 `fiat_shamir_bytes` holds at the error 1 where the class holds a family, and is false at a factor below 1 or a negative error (Lean, `fiat_shamir_bytes_one`, `fiat_shamir_bytes_false`).
 
@@ -210,32 +216,39 @@ It asserts three things beyond `fiat_shamir_fixed`.
 **Where the soundness accounting carries them.** Read: Jolt `grind_bits.rs:1-20` argues in the random oracle model that each hash call yields a bad challenge with probability at most `2^-128`. So the error of the ground challenges is at most `calls · sites / 2^128` (Lean, `OpeningVerifier.groundCost_le`, from `OpeningVerifier.GrindCovers` at each site). This term has three properties that Lean's composition does not have a place for.
 
 1. It is linear in the adversary's hash calls. `finalBound` has `(n + 1) · Σ ε` with `n` a number of restorations of the committed game's prover, and the draws' densities `ε` are those of ungrounded challenges. Inferred: a ground challenge may have a density above the `2^-119` of the composition's draws, because only the product with the passing share is bounded. So the ground draws cannot enter the premise on the draws' sizes with their own densities.
-2. It is an argument in the random oracle model about the opening's hash. At a fixed function it is part of `fserr` of `fiat_shamir_two_transcripts`, and the profile `attack` must bound the calls.
+2. It is an argument in the random oracle model about the opening's hash. At a fixed function it is part of `fserr` of `fiat_shamir_two_transcripts`, and the profile `attack` must bound the calls. `two_slot_ivc_sound` does this: the error of its hypothesis `fs` is `X.fserr + P.ground (v1Work k)`, where `P.ground` is `groundCost` at the row's sites and `v1Work k` is the machine's work, which bounds its hash calls. With at most `2^26` proofs of work the term is at most `work / 2^102` (Lean, `Row.ground_le`, `v1Ground_le`). The term is an allowance inside an assumed step. Nothing derives it at a fixed function.
 3. The fold-response search multiplies the transcripts available at each level by `2^12`. Inferred: the planner's `loss` accounts for it; this record did not verify that in the planner's source.
 
 Not modelled: the grinding plan of the row, which fixes the bits of each site.
 
 ## 8. Instantiation of the final verifier's parameters
 
-Lean, in `Proofs/Compression/Opening/Instance.lean`, and at `v1FreeReduced` in `tests/V1R/TwoSlotROpeningInstance.lean` (`v1OpeningVerify_eq`).
+Lean, in `Proofs/Compression/Opening/Instance.lean` and `Proofs/Compression/Opening/ByteVerifier.lean`, and at `v1FreeReduced` in `tests/V1R/TwoSlotROpeningInstance.lean` (`v1OpeningVerify_eq`) and `tests/V1R/TwoSlotIvcSound.lean` (`V1Row`).
 
-| Parameter | Status | Definition | What is left |
+**Status: instantiated in the top theorem.** `two_slot_ivc_sound` of DR-052 is stated for `OpeningInstance.Row.verify`. Everything that this record could not define is a field of one structure, `OpeningInstance.Row`, and each field is documented there as an interface.
+
+| Parameter | Status | Definition | What is left, as fields of `OpeningInstance.Row` |
 |---|---|---|---|
 | `Com₁`, `Com₂` | defined | `OpeningInstance.Com`, 32 coefficients | nothing |
-| `key` | defined | `OpeningInstance.fixedKey` | the key's type. Akita's setup seed is a constant (Read: `akita-types/src/proof/setup.rs:220-226`), so one key serves every seed. |
-| `commit₁`, `commit₂` | defined over an interface | `OpeningInstance.commitFirst`, `OpeningInstance.commitMain` | the commit map `Key → table → Com` and the map from a message to its table. **The commit map is in the prover's crates, which were not read.** |
-| `argue` | defined over an interface | `OpeningInstance.argueGame` | the row's steps, the bad sets and the final check |
-| `tag` | not defined | none | It is the outer transcript's tag. No Rust source for the direct close fixes one. |
-| `cod` | **type mismatch** | none | see below |
+| `key` | defined | `OpeningInstance.fixedKey` at `Row.key` | `Key`, `key`. Akita's setup seed is a constant (Read: `akita-types/src/proof/setup.rs:220-226`), so one key serves every seed. **The key does not depend on the 32-byte seed.** |
+| `commit₁`, `commit₂` | defined over an interface | `OpeningInstance.commitFirst`, `OpeningInstance.commitMain`, as `Row.commitFirst`, `Row.commitMain` | `Table₁`, `Table₂`, `table₁`, `table₂`, `commit₁`, `commit₂`. **The commit map is in the prover's crates, which were not read.** |
+| `argue` | defined over an interface | `OpeningInstance.argueGame`, as `Row.argue` | `steps`, `bad`, `check` |
+| The opening verifier on bytes | defined over an interface | `OpeningVerifier.verify`, as `Row.verdict` | `State`, `channel`, `descriptor`, `start` |
+| The grinding plan | an interface | `Row.ground` reads it | `sites`, `bits`, `covered`: each site is covered at 128 bits, and the plan's numbers are checked against nothing |
+| The format | defined over an interface | `OpeningFinalProof.Format`, as `Row.format` | `header`, `headerSize`, `kinds`, `kindsFit`, `shape`, `tables`, `first`, `main`, `slotsFit`, `nonResidue`. The items of the opening proof are those of `steps` |
+| `tag` | an interface | none | `tag`, a function of the seed. No Rust source for the direct close fixes one, and **nothing makes it read the seed** |
+| `cod` | replaced | `Row.outerCodec`, from `Row.codec` | `codec`, a codec of the outer game's shape, and `elements`, the field elements that the outer transcript reads of a decoded proof. Nothing makes `elements` read every byte |
 
-**The mismatch of `cod`.** Its type is a codec of the committed game into field elements, and the final verifier reads `bytesOfElems` of a list of field elements.
+**The mismatch of `cod`, and how it is resolved.** The type of `cod` was a codec of the committed game into field elements, and the earlier final verifier read `bytesOfElems` of a list of field elements.
 
 - The real proof is no such string. An encoded final proof is a string of whole 8-byte words only if its opening proof's length is 4 modulo 8 (Lean, `OpeningInstance.encode_not_words`), and that length varies.
 - A codec of the game makes the compiled verifier draw the opening's challenges on the outer sponge. The real verifier draws them on Keccak.
 
-A codec into field elements exists in principle: a nonce is one element and a payload can be padded to a fixed number of elements. Inferred: it would be another proof format, larger in its byte strings if a word holds 7 bytes, and it would not be the bytes that the size target counts.
+The verifier of the top theorem takes the change of interface that the first version of this record proposed. It reads `List UInt8` through `OpeningFinalProof.decode`. It compiles only the game outside the opening argument on the outer sponge, with the codec `Row.codec`. It takes the opening verifier as `OpeningVerifier.verify`, seeded by the 4 squeezed words. That verifier is `twoTranscriptAccepts` with a check of the length, and its Fiat-Shamir hypothesis is `fiat_shamir_two_transcripts`.
 
-**The smallest change of interface.** Let `FinalBreak` and the final verifier read `List UInt8` through `OpeningFinalProof.decode`. Compile only the game outside the opening argument on the outer sponge. Take the opening verifier as `OpeningVerifier.verify`, seeded by the 4 squeezed words. That verifier is `twoTranscriptAccepts`, and its Fiat-Shamir hypothesis is `fiat_shamir_two_transcripts`.
+**The limit.** `Row.verify` refuses a string above a limit, and the top theorem is at 80,000 B. So every accepted string has at most 80,000 B (Lean, `Row.verify_length`, `accepted_length`). The limit was chosen over the format bound, because the format bound of the measured rows is above 80,000 B (section 4). The cost is that an honest proof above the limit is refused, and `OpeningFinalProof.Within` is the fact about a proof that avoids it (Lean, `withinLimit_of_within`).
+
+**A row at which the verifier accepts** (Lean, `tests/V1R/TwoSlotIvcSoundToy.lean`). `v1ToyRow` is a value of the structure with no step, a check that accepts, constant commit maps and a chosen codec. Its verifier accepts a string at every seed (`v1ToyRow_accepting`) and is broken (`v1ToyRow_broken`). It shows that the structure is inhabited and that the verifier on bytes accepts bytes. It is not the pinned row, and no value of the structure for the pinned row exists (open item (a)).
 
 ## 9. The commitment and the Module-SIS instances
 
@@ -295,10 +308,17 @@ The root profiles of both rows are Lean values in the test file (`first25`, `fir
 | `OpeningVerifier.sessionBytes_injective` | The session determines the 4 words. |
 | `fiat_shamir_fixed_iff_bytes` | `fiat_shamir_fixed` is the step for bytes at one verifier. |
 | `byteForged_le` | The step for bytes turns a bound on the committed game into a bound on the machine. |
+| `byte_composition` | **The composition for a verifier that reads bytes**: the step for bytes, the opening assumption, the lift and the bound on the table game give `finalBound` for `ByteForged`. |
+| `Row.byte_final_composition` | The same for `Row.verify` of a row, with the event `Row.Break`. |
 | `twoTranscriptAccepts_length` | Every string that the verifier with two transcripts accepts is within the format bound. |
+| `Row.verify_length`, `Row.verify_eq_true_iff`, `Row.break_iff` | Every string that the final verifier accepts is within the limit and is the encoding of a final proof. Its break is `ByteForged` at its relation. |
+| `Game.callsFrom_unerase`, `Game.calls_cast`, `OpeningInstance.sessionShape_eq`, `OpeningInstance.calls_sessionCodec`, `DirectCloseCoin.Argued.fine_real_erase` | One codec of the outer game serves every string of opening bytes, with the same number of calls. |
+| `Row.calls_outer`, `Row.restorations_le`, `Row.runsLe` | The outer verifier's calls, and the runs of draws of the committed game with the steps' challenges added. |
+| `Row.ground_le`, `Row.ground_nonneg`, `OpeningVerifier.game_drawsLe` | The grinding term of a row, and the draws of the game of a list of steps. |
+| `DirectCloseCoin.Argued.fine_winning`, `TGame.protocol_real_winning` | The committed game can be won where the opening argument can be won at every view. |
 | `OpeningInstance.encode_not_words` | The byte format is no string of field elements. |
 
-Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.lean`, `TwoSlotROpeningFinalProof.lean`, `TwoSlotROpeningVerifier.lean` or `TwoSlotROpeningInstance.lean`.
+Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.lean`, `TwoSlotROpeningFinalProof.lean`, `TwoSlotROpeningVerifier.lean`, `TwoSlotROpeningInstance.lean` or `TwoSlotIvcSoundToy.lean`.
 
 ## Open items
 
@@ -306,9 +326,13 @@ Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.
 
 **(b) The opening verifier's algebra for that row is not modelled.** The stages and the terminal check are the parameter `check`. The existing Lean model covers six key30 rows of kind 15.
 
-**(c) `fiat_shamir_two_transcripts` is a hypothesis.** It needs a cryptographer's review. Item 1 of section 6, the 4 session words as the only link, is the part with no counterpart in `fiat_shamir_fixed`.
+**(c) `fiat_shamir_two_transcripts` is a hypothesis**, and it is now the hypothesis `fs` of the top theorem. It needs a cryptographer's review. Item 1 of section 6, the 4 session words as the only link, is the part with no counterpart in `fiat_shamir_fixed`. The number of restorations it is stated at has the form of the proved count on one sponge, and no theorem gives that count for two transcripts.
 
-**(d) The composition for the verifier that reads bytes is stated and not proved** (`byte_composition`).
+**(d) Closed.** The composition for the verifier that reads bytes is proved (`byte_composition`, `Row.byte_final_composition`), and `two_slot_ivc_sound` is stated for it.
+
+**(i) The opening verifier's hash calls are not counted.** `OpeningVerifier.Channel` has no count, so `Row.calls` is the outer transcript's calls only.
+
+**(j) No row with a real opening argument is known to meet the top theorem's hypotheses.** The only value of `OpeningInstance.Row` in Lean is a toy with no step, and it is a broken verifier.
 
 **(e) 80,000 B for honest proofs is a measured fact.** `OpeningFinalProof.Within` is the statement. A proof needs the distribution of the terminal response's coding and of the nonces.
 
@@ -317,6 +341,11 @@ Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.
 **(g) The planner's accounting of the fold-response search was not read.**
 
 **(h) The order of the final proof's items and the byte of hosted kinds are assumed.**
+
+## Changelog
+
+- 2026-12-29: **the final verifier on bytes, and the composition proved.** New module `Proofs/Compression/Opening/ByteVerifier.lean`: `OpeningInstance.Row`, `Row.verify`, `Row.Break`, `Row.Accepting`, `Row.byte_final_composition`. `byte_composition` is proved; the earlier definition of that name, a conclusion with no hypothesis, is renamed `ByteSound`. `twoTranscriptAccepts` loses its free function `outer` and takes a family of committed protocols indexed by the opening bytes. `fiat_shamir_two_transcripts` gains the limit. `two_slot_ivc_sound` of DR-052 is stated for `Row.verify`. Changed in this record: the status line, the summary, sections 6, 7 and 8, the table of what Lean proves, open items (c) and (d), new open items (i) and (j).
+- 2026-12-29: first version.
 
 ## References
 

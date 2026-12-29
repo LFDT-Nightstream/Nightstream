@@ -82,6 +82,8 @@
 #![forbid(unsafe_code)]
 
 extern crate alloc;
+#[cfg(all(test, feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+extern crate self as protogalattice;
 // Threads (`support::par`).
 #[cfg(any(test, feature = "std"))]
 extern crate std;
@@ -102,6 +104,23 @@ mod support;
 
 #[cfg(test)]
 mod tests;
+
+/// Selects the folding and compression resources for one [joint::Prover].
+#[cfg(all(feature = "prover", feature = "compress"))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Engine {
+    /// Use an eligible GPU when initialization succeeds, falling back to CPU during loading.
+    #[default]
+    Auto,
+    /// Use the CPU for folding and compression without probing a GPU.
+    Cpu,
+    /// Use CUDA for folding and compression. Requires the `cuda` feature on x86-64 GNU/Linux
+    /// with at least 10 GiB of memory on the first NVIDIA device.
+    Cuda,
+    /// Use Metal for compression and the CPU for folding. Requires the `metal` feature
+    /// on Apple Silicon macOS and an available Metal device.
+    Metal,
+}
 
 pub use pgl_arith::{Challenge, E, Fq, Rq};
 

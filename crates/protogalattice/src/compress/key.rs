@@ -36,7 +36,7 @@ use rayon::prelude::*;
 
 use super::CompressError;
 #[cfg(feature = "prover")]
-use super::akita::prover::{Committed, Prover, kernel_failed};
+use super::akita::prover::{Committed, Gpu, Prover, kernel_failed};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
@@ -191,13 +191,15 @@ pub(crate) struct ExpandedKey {
 
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
 ///
-/// By default the key uses the CPU. With the `metal` feature on Apple Silicon it uses Metal
-/// for supported operations if initialization succeeds. Device errors during a proof return
-/// [`CompressError::Metal`].
+/// By default the key uses the CPU. Enable `metal` on Apple Silicon macOS or `cuda` on
+/// x86-64 Linux with glibc and at least 10 GiB of NVIDIA device memory to use a GPU.
+/// The key uses the CPU if initialization fails. Device errors during compression return
+/// [`CompressError::Gpu`] without a CPU retry.
 #[cfg(feature = "prover")]
 pub struct ProverKey {
     pub(crate) akita: Prover,
-    expanded: OnceLock<Result<ExpandedKey, CompressError>>,
+    expanded: OnceLock<ExpandedKey>,
+    expanding: std::sync::Mutex<()>,
     folded_buffer: std::sync::Mutex<Vec<[u64;2]>>,
     shared: SharedCommitmentKey,
     fresh_g_pool: std::sync::Mutex<Vec<Vec<E>>>,
@@ -220,11 +222,11 @@ impl ProverKey {
         let schedules = Schedules::of_blocks(blocks).ok_or(CompressError::Layout(
             "no Akita schedule has a key of this many blocks",
         ))?;
-        let akita = Prover::new(schedules)?;
+        let akita = Prover::new(schedules, Gpu::preferred())?;
         let shared = SharedCommitmentKey::new(*seed, blocks);
         let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(shared.words()))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
-        let expanded = OnceLock::from(Ok(ExpandedKey { committed, row_source }));
+        let expanded = OnceLock::from(ExpandedKey { committed, row_source });
         let key = Self::from_parts(*seed, akita, verification, shared.clone(), expanded);
         Ok((key, shared))
     }
@@ -233,8 +235,16 @@ impl ProverKey {
     /// Direct-fresh proofs use only the pinned verification-key bytes and the Akita setup.
     /// Returns an error for an unpinned seed or size, or if the Akita setup prefixes differ from their pin.
     pub fn deferred_pinned(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
+        Self::deferred_pinned_with_gpu(seed, blocks, Gpu::preferred)
+    }
+
+    pub(crate) fn deferred_pinned_with_gpu(
+        seed: &[u8; 32],
+        blocks: usize,
+        gpu: impl FnOnce() -> Option<Gpu>,
+    ) -> Result<(Self, SharedCommitmentKey), CompressError> {
         let verification = VerificationKey::new(seed, blocks)?;
-        let akita = Prover::new(verification.schedules)?;
+        let akita = Prover::new(verification.schedules, gpu())?;
         if akita.setup_prefixes(verification.schedules)? != verification.setup_prefixes {
             return Err(CompressError::Key("the Akita setup differs from the pinned verification key"));
         }
@@ -247,10 +257,11 @@ impl ProverKey {
         akita: Prover,
         verification: VerificationKey,
         shared: SharedCommitmentKey,
-        expanded: OnceLock<Result<ExpandedKey, CompressError>>,
+        expanded: OnceLock<ExpandedKey>,
     ) -> Self {
         Self {
             akita, verification, shared, expanded, seed,
+            expanding: Default::default(),
             folded_buffer: Default::default(),
             fresh_g_pool: Default::default(),
             fresh_pair_pool: Default::default(),
@@ -262,14 +273,25 @@ impl ProverKey {
     }
 
     pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
-        let expand = || {
+        self.expanded_with(|| {
             let (committed, row_source) = self.akita.commit_key_words(self.verification.schedules.first(), Arc::clone(self.shared.words()))?;
             if committed.bytes != self.verification.commitment {
                 return Err(CompressError::Key("the Ajtai polynomial differs from the pinned verification key"));
             }
             Ok(ExpandedKey { committed, row_source })
-        };
-        self.expanded.get_or_init(|| run_without_stealing(expand)).as_ref().map_err(Clone::clone)
+        })
+    }
+
+    fn expanded_with(&self, expand: impl FnOnce() -> Result<ExpandedKey, CompressError> + Send) -> Result<&ExpandedKey, CompressError> {
+        if let Some(key) = self.expanded.get() {
+            return Ok(key);
+        }
+        let _guard = self.expanding.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(key) = self.expanded.get() {
+            return Ok(key);
+        }
+        let key = run_without_stealing(expand)?;
+        Ok(self.expanded.get_or_init(|| key))
     }
 
     pub(crate) fn take_fresh_g_pool(&self) -> Vec<Vec<E>> {
@@ -310,7 +332,7 @@ impl ProverKey {
             if data.len() != width {
                 data = vec![[0; 2]; width];
             }
-            if poly.metal_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
+            if poly.gpu_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
                 return Ok(FoldedRows { data, slot: Some(&self.folded_buffer) });
             }
         }
@@ -491,4 +513,18 @@ impl Drop for FoldedRows<'_> {
             }
         }
     }
+}
+
+#[cfg(all(test, feature = "prover"))]
+#[test]
+fn a_failed_key_commitment_does_not_poison_the_prover() {
+    let (key, _) = ProverKey::deferred_pinned_with_gpu(&SEED, 512, || None).unwrap();
+    let failure = CompressError::Gpu("out of memory".into());
+    assert_eq!(key.expanded_with(|| Err(failure.clone())).err(), Some(failure));
+
+    let (first, second) = rayon::join(|| key.expanded().unwrap(), || key.expanded().unwrap());
+    assert_eq!(first.committed.bytes, key.verification.commitment);
+    assert!(core::ptr::eq(first, second));
+    let cached = key.expanded_with(|| panic!("repeated a successful commitment")).unwrap();
+    assert!(core::ptr::eq(first, cached));
 }

@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 use super::{CompressedFinalProof, RunPart};
 use crate::compress::{self, CompressError, ProverKey, Run};
 use crate::compress::layout::Layout;
-use crate::compress::prover::PreparedRun;
+use crate::compress::prover::{PreparedRun, fresh_failed};
 use crate::prover::LaneFresh;
 use crate::lifecycle::{LaneIvc, LaneIvcKey};
 
@@ -57,7 +57,6 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
     let counts: Vec<_> = runs.iter().map(|(ivc, run)| (*ivc, run.steps())).collect();
     let layout = key.lane_layout(&counts)?;
     if layout.chunk_vars > 0 {
-        let failed = |_| CompressError::Statement("the backend failed on a run's last fresh instance");
         let mut prepared_inputs = Vec::with_capacity(runs.len());
         let mut states = Vec::with_capacity(runs.len());
         for (ivc, run) in runs {
@@ -73,7 +72,7 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
             use rayon::prelude::*;
             prepared_inputs
                 .into_par_iter()
-                .map(|(setup, z)| crate::prover::direct::DirectFresh::new(setup, z).map_err(failed))
+                .map(|(setup, z)| crate::prover::direct::DirectFresh::new(setup, z).map_err(fresh_failed))
                 .collect::<Result<Vec<_>, CompressError>>()
         })?;
         let (parts, publics): (Vec<_>, Vec<_>) = states
@@ -123,21 +122,20 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
             if setup.verifier_key().pp() != ivc.lane_key().pp() {
                 return Err(CompressError::Statement("a run is not of its key's assembly"));
             }
-            let failed = |_| CompressError::Statement("the backend failed on a run's last fresh instance");
             if width == 1 {
-                let (instance, fresh) = LaneFresh::new(setup, backend, z).map_err(failed)?;
+                let (instance, fresh) = LaneFresh::new(setup, backend, z).map_err(fresh_failed)?;
                 let input_state = instance.public()[..setup.verifier_key().shape().state_width()].to_vec();
                 held.push((RunPart { running: run.running().accumulator().clone(), fresh: Some(fresh), input_state }, instance));
             } else {
-                let (instance, ()) = LaneFresh::prepare(setup, backend, z, |_| Ok(())).map_err(failed)?;
+                let (instance, ()) = LaneFresh::prepare(setup, backend, z, |_| Ok(())).map_err(fresh_failed)?;
                 batch.push((setup, run.running().accumulator().clone(), instance));
             }
         }
         if !batch.is_empty() {
             let witnesses: Vec<_> = batch.iter().map(|(_, _, instance)| instance.witness()).collect();
-            let rows = crate::backend::with_dit(|| cpu.expect("only the CPU batches prepared commitments").commit_batch(key.masked_committer(), setup.key(), &witnesses)).map_err(CompressError::Metal)?;
+            let rows = crate::backend::with_dit(|| cpu.expect("only the CPU batches prepared commitments").commit_batch(key.masked_committer(), setup.key(), &witnesses)).map_err(CompressError::Gpu)?;
             for ((setup, running, instance), rows) in batch.into_iter().zip(rows) {
-                let fresh = crate::prover::commitment(setup.verifier_key(), rows).map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
+                let fresh = crate::prover::commitment(setup.verifier_key(), rows).map_err(fresh_failed)?;
                 let input_state = instance.public()[..setup.verifier_key().shape().state_width()].to_vec();
                 held.push((RunPart { running, fresh: Some(fresh), input_state }, instance));
             }
@@ -162,7 +160,7 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
             let (instance, fresh) = other
                 .join()
                 .expect("fresh preparation worker panicked")
-                .map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
+                .map_err(fresh_failed)?;
             let input_state = instance.public()[..setup.verifier_key().shape().state_width()].to_vec();
             held.push((RunPart { running, fresh: Some(fresh), input_state }, instance));
             Ok::<_, CompressError>(())
@@ -191,7 +189,7 @@ pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
             Some(compress::prover::Source::Resident(runs[i].1.running().witness(), run.setup().live_elements()))
         });
         let sources: Vec<compress::prover::Source<'_>> = running
-            .chain(instances.iter().map(|instance| compress::prover::Source::Host(instance.witness())))
+            .chain(instances.iter().map(compress::prover::Source::fresh))
             .collect();
         compress::prover::commit(key, layout, &sources)?
     };

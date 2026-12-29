@@ -77,6 +77,13 @@ After three steps the ordinary kind-15 compressor opens the four running
 and four fresh claims together. The verifier requires three steps per lane
 and rejects a different kind. This uses the v1 key, sampler and fold limit.
 
+## Reproduce the retired fixture
+
+For a byte-for-byte comparison with the original `joint.bin`, use Nightstream
+`106959cf` and its adapter patch with Starstream `dd771974fe9b426eacb594e5179f4c36a6775d6d`.
+Follow the instructions in `git show 106959cf:crates/pgl-starstream/live/README.md`.
+Later provers can produce different proof bytes for the same public files.
+
 ## Claims and limits
 
 The [historical Lean model](https://github.com/LFDT-Nightstream/Nightstream/blob/a12aa8d90b9ad1f263522ab091e585e5fc9fc83d571f537890d5419c408daaff/formal/tests/Exec/ExecChange.lean)

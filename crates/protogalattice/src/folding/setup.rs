@@ -49,7 +49,7 @@ pub struct LaneSetup {
 
 /// Immutable circuit data shared by prover and verifier setups derived from one key.
 #[derive(Debug)]
-struct LaneRelation {
+pub(crate) struct LaneRelation {
     vk: LaneKey,
     layout: Arc<Layout>,
     private: Vec<Vec<Cell>>,
@@ -250,6 +250,10 @@ impl LaneSetup {
     }
     pub(crate) fn key(&self) -> &CommitKey {
         &self.key
+    }
+    #[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+    pub(crate) fn relation(&self) -> &Arc<LaneRelation> {
+        &self.relation
     }
     /// `privCCS`: each matrix without its cells in the public columns.
     pub(crate) fn private_matrices(&self) -> &[Vec<Cell>] {

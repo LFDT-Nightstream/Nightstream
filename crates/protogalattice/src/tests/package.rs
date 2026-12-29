@@ -11,7 +11,7 @@ use pgl_arith::{Fq, Q};
 use pgl_testvec::{Value, golden_words, package_file};
 
 use super::row_ccs;
-use crate::circuit::ccs::{Ccs, Cell};
+use crate::ccs::{Ccs, Cell};
 use crate::circuit::fprime::package::{BatchError, Package, PackageError};
 use crate::support::wire::FormatError;
 
@@ -211,7 +211,7 @@ fn initial_package_matches_assignment_and_first_rejected_row() {
     let wire = words(&package_file(&meta, "assignment"));
     let offset = 1 + 2 * package.state_width();
     let input: Vec<_> = wire[offset..offset + package.inputs()].iter().map(|&v| Fq::from_canonical(v).unwrap()).collect();
-    let head = crate::lifecycle::slot_head(package.state_width());
+    let head = crate::circuit::fprime::assembly::slot_head(package.state_width());
     let end = head + 3 * package.state_width();
     let cache = std::sync::OnceLock::new();
     let run = |v: &[Fq]| package.initial_assignment(&cache, v, head, end);
@@ -221,11 +221,6 @@ fn initial_package_matches_assignment_and_first_rejected_row() {
         let mut changed = input.clone();
         changed[i] += Fq::ONE;
         assert_eq!(run(&changed), package.assignment(&changed), "input {i}");
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        {
-            let public = 2 * package.state_width();
-            assert_eq!(cache.get().unwrap().covers_slot(&changed, public, head, end), i < public || (head..end).contains(&i));
-        }
     }
     assert_eq!(run(&input[1..]), package.assignment(&input[1..]));
     assert_eq!(run(&input).unwrap(), expected);

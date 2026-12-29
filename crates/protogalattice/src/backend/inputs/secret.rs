@@ -1,13 +1,11 @@
 //! # The secret/public boundary
 //!
 //! `Secret<T>` wraps every value derived from the witness before it is sent or committed.
-//! It has the arithmetic,
-//! delegating to `pgl-arith`'s branchless operations, so kernels compute *on* secrets; it is defined
-//! here, inside `crate::support::backend`, so this visibility rule holds:
+//! Its arithmetic delegates to the branchless operations in `pgl-arith`.
 //!
 //! * [`Secret::new`] classifies, and anyone may call it. Classifying public data (a challenge, a
 //!   key entry) to combine it with secrets is free.
-//! * `expose` is visible only inside `crate::support::backend`, where a device backend's upload is staged
+//! * `expose` is visible only inside `crate::backend::inputs`, where a device backend's upload is staged
 //!   (`LaneInputs::stage_assignment`, `Upload::stage`). Protocol modules, prover math and the CPU
 //!   kernels cannot read a raw secret; the `ct_boundary` test also pins the call sites.
 //! * `declassify` is crate-private and takes a [`Reason`]. `Reason` is the complete list of what
@@ -28,6 +26,8 @@ use alloc::vec::Vec;
 use core::fmt;
 use core::ops::{Add, BitAnd, Deref, DerefMut, Mul, Neg, Sub};
 
+#[cfg(feature = "compress")]
+use pgl_arith::rq::evaluations::Evaluations;
 use pgl_arith::rq::{Toom8Pieces, Toom8Products};
 use pgl_arith::{Challenge, D, E, Fq, Pieces, Products, Q, Ring, Rq, codec};
 use subtle::{Choice, ConstantTimeEq, ConstantTimeGreater};
@@ -95,8 +95,7 @@ impl<T> Secret<T> {
         Secret(value)
     }
 
-    /// The value, for staging a device upload. Visible only inside `crate::support::backend`.
-    pub(in crate::support::backend) fn expose(&self) -> &T {
+    pub(super) fn expose(&self) -> &T {
         &self.0
     }
 
@@ -482,108 +481,6 @@ impl Secret<RangeProduct> {
     }
 }
 
-pub(crate) struct WordDot<const N: usize> {
-    pub(crate) limbs: [[[i32; N]; 2]; 2],
-}
-impl<const N: usize> WordDot<N> {
-    pub(crate) fn new(weights: impl Fn(usize) -> [i64; 2]) -> Self {
-        Self {
-            limbs: core::array::from_fn(|a| {
-                [core::array::from_fn(|i| (weights(i)[a] as i32) ^ i32::MIN), core::array::from_fn(|i| (weights(i)[a] >> 32) as i32)]
-            }),
-        }
-    }
-    #[inline(always)]
-    pub(crate) fn dot(&self, c: &[i16; N]) -> [i128; 2] {
-        let bias = i128::from(c.iter().map(|&x| i32::from(x)).sum::<i32>()) << 31;
-        self.limbs.each_ref().map(|axis| {
-            let [lo, hi] = axis.each_ref().map(|w| c.iter().zip(w).map(|(&a, &b)| i64::from(a) * i64::from(b)).sum::<i64>());
-            (i128::from(hi) << 32) + i128::from(lo) + bias
-        })
-    }
-}
-#[inline(always)]
-pub(crate) fn one_bound(digits: &[i8; 64], x: i16) -> [i16; 64] {
-    let mut out = [0i16; 64];
-    for (d, terms) in digits.as_chunks::<4>().0.iter().zip(out.as_chunks_mut::<4>().0) {
-        let [a, b, c, d] = d.map(i16::from);
-        let u = a + x * (c - a);
-        let v = b + x * (d - b) - u;
-        let u2 = u * u;
-        let v2 = v * v;
-        *terms = [u * (u2 - 1), v * (3 * u2 - 1), 3 * u * v2, v * v2];
-    }
-    out
-}
-
-#[inline(always)]
-pub(crate) fn zero_bound(digits: &[i8; 64], x: i16) -> [i16; 32] {
-    core::array::from_fn(|j| {
-        let a = i16::from(digits[2 * j]);
-        let b = i16::from(digits[2 * j + 1]);
-        let u = a + x * (b - a);
-        u * (u * u - 1)
-    })
-}
-
-pub(crate) enum DigitLines {
-    First(Vec<WordDot<32>>),
-    Second(Vec<WordDot<64>>),
-}
-impl DigitLines {
-    pub(crate) fn prepare(lines: &crate::folding::claims::merged::prover::Lines) -> Option<Self> {
-        use crate::folding::claims::merged::prover::Lines;
-        fn centre(lo: u32, hi: u32) -> i64 {
-            Fq::reduce(u64::from(lo) | (u64::from(hi) << 32)).centre()
-        }
-        match lines {
-            Lines::Digits(v) if v.len() <= 5 => Some(Self::First(v.iter().map(|w| WordDot::new(|i| w[i])).collect())),
-            Lines::DigitsTernary(lines) => {
-                let points = (0..4)
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            if x < 2 {
-                                return [0; 2];
-                            }
-                            let k = x - 2;
-                            [centre(lines.re_lo[k][i], lines.re_hi[k][i]), centre(lines.im_lo[k][i], lines.im_hi[k][i])]
-                        })
-                    })
-                    .collect();
-                Some(Self::First(points))
-            }
-            Lines::OneBound { re_lo, re_hi, im_lo, im_hi, .. } => {
-                let points = (0..re_lo.len())
-                    .map(|x| {
-                        WordDot::new(|i| {
-                            let (k, y) = (i % 4, i / 4);
-                            [centre(re_lo[x][k][y], re_hi[x][k][y]), centre(im_lo[x][k][y], im_hi[x][k][y])]
-                        })
-                    })
-                    .collect();
-                Some(Self::Second(points))
-            }
-            _ => None,
-        }
-    }
-    #[inline(always)]
-    pub(crate) fn evaluate(&self, digits: &[i8; D], out: &mut [Secret<E>]) {
-        let make = |[re, im]: [i128; 2]| Secret(E { re: reduce_i128(re), im: reduce_i128(im) });
-        match self {
-            Self::First(points) => {
-                for (x, (dst, weights)) in out.iter_mut().zip(points).enumerate() {
-                    *dst = if x < 2 { Secret::new(E::ZERO) } else { make(weights.dot(&zero_bound(digits, x as i16))) };
-                }
-            }
-            Self::Second(points) => {
-                for (x, (dst, weights)) in out.iter_mut().zip(points).enumerate() {
-                    *dst = make(weights.dot(&one_bound(digits, x as i16)));
-                }
-            }
-        }
-    }
-}
-
 impl Secret<Scaled> {
     /// `self += c · x` with a public scalar `c`, unreduced: 64 word products, each added with its
     /// carry counted. Below `2^40` additions a sum keeps [`reduce_wraps`]' bound.
@@ -658,6 +555,9 @@ impl ClaimScale for TernaryScaled {
 }
 
 #[cfg(feature = "compress")]
+pub(in crate::backend) type MaskedColumns<const N: usize> = ([Secret<Evaluations>; N], [Secret<Evaluations>; N]);
+
+#[cfg(feature = "compress")]
 impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
     pub(crate) fn add_evaluations<const N: usize>(
         &mut self, mask: &mut Self, public: [&pgl_arith::rq::evaluations::Evaluations; N],
@@ -669,7 +569,7 @@ impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
     pub(crate) fn add_batch<const C: usize, const W: usize>(
         rows: [(&mut Self, &mut Self); W],
         public: [&pgl_arith::rq::evaluations::Evaluations; C],
-        operands: &[super::cpu::MaskedColumns<C>; W],
+        operands: &[MaskedColumns<C>; W],
     ) {
         pgl_arith::rq::evaluations::EvaluationProducts::add_batch(
             rows.map(|(m, r)| (&mut m.0, &mut r.0)), public,
@@ -729,7 +629,7 @@ impl Secret<Products> {
 
 /// The fixed-geometry kernel the CPU uses for short masked commitments. Keeps the
 /// masked witness and the mask inside the secret boundary during preparation and reduction.
-pub(super) trait MaskedProducts: Copy + Default {
+pub(in crate::backend) trait MaskedProducts: Copy + Default {
     type Pieces: Copy;
     const ZERO_PIECES: Self::Pieces;
 
@@ -834,10 +734,6 @@ impl Secret<Rq> {
         Secret(Rq::from_coeffs(sum.map(|s| Fq::from_i64(s.into()))))
     }
 
-    #[inline(always)]
-    pub(crate) fn from_signed(digits: &[i8; D]) -> Self {
-        Secret(Rq::from_coeffs(digits.map(|x| Fq::from_i64(i64::from(x)))))
-    }
     /// Round 0's range term of the merged sum-check on a digit element (Lean's
     /// `coord_roundZero`): at each point `x`, `out[x] = Σ_y NC(d_{2y} + x(d_{2y+1} − d_{2y})) · e_{x,y}`
     /// with `NC(v) = ∏_{|a| < b} (v − a)`, the digits `d = centre(self)` and `eq[x][y]` the centred
@@ -1065,7 +961,7 @@ impl Secret<Rq> {
     }
 
     /// `Σ_b k_b · cf(self)_{first+b}` for a public `k ∈ E^n`, `first + n ≤ 64`, a product in E a
-    /// coefficient: a slot block's entry (`folding::claims::merged::prover::entry`), and on all 64 coefficients a
+    /// coefficient: a slot block's entry (`backend::merged::entry`), and on all 64 coefficients a
     /// reading `ct(c · self)` from its multipliers (Lean's `ctAtC_mul_eq_sum`). Each coordinate's
     /// `n` word products are summed exactly in 128 bits and a count of wraps, at most 64, and
     /// reduced once ([`reduce_wraps`]). Branchless: multiplications and additions with carry, at

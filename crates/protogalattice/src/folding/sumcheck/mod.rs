@@ -2,5 +2,3 @@
 
 #[cfg(feature = "compress")]
 pub(crate) mod direct;
-#[cfg(feature = "prover")]
-pub(in crate::folding) mod tables;

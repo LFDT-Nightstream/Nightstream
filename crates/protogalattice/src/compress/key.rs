@@ -5,7 +5,7 @@
 //! Ported from SuperNeo at commit `b4e170d`, `crates/ns-compress/src/key.rs` (Apache-2.0; see
 //! `NOTICE`). It holds the key polynomial, the prover key that commits it once, the verification
 //! key that holds the commitment, the key's fold and the weights of its sum-check. The key is ours,
-//! DR-011's from a seed (`support::commitment::key_elements`), not SuperNeo's, and the prover key folds
+//! DR-011's from a seed (`folding::commitment::key_elements`), not SuperNeo's, and the prover key folds
 //! those cells when shared, otherwise from the seed. Akita's commitment to the key keeps the cells, 4.6 GB at
 //! v1, for the opening.
 //!
@@ -30,7 +30,7 @@ use std::sync::OnceLock;
 
 use pgl_arith::{D, E};
 #[cfg(feature = "prover")]
-use pgl_arith::{Fq, Rq};
+use pgl_arith::Fq;
 #[cfg(feature = "prover")]
 use rayon::prelude::*;
 
@@ -42,7 +42,7 @@ use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
 use super::akita::Base;
 #[cfg(feature = "prover")]
-use crate::support::par::{on_large_stacks, run_without_stealing};
+use crate::support::par::run_without_stealing;
 #[cfg(all(test, feature = "prover"))]
 use super::akita::base;
 use super::ring::{dot, inverse};
@@ -50,10 +50,10 @@ use super::weights::{Uses, equality, prefix_equality};
 #[cfg(feature = "prover")]
 use super::weights::{Equality, powers};
 #[cfg(feature = "prover")]
-use crate::support::backend::MaskedCommitter;
+use crate::backend::MaskedCommitter;
 #[cfg(feature = "prover")]
-use crate::support::commitment::{SharedCommitmentKey, key_elements};
-use crate::circuit::ccs::shape::Profile;
+use crate::folding::commitment::SharedCommitmentKey;
+use crate::ccs::shape::Profile;
 
 /// A ring element's `D = 64` lanes.
 pub(crate) const LANE_VARS: usize = D.trailing_zeros() as usize;
@@ -66,11 +66,6 @@ pub(crate) const KAPPA: usize = Profile::V1.kappa as usize;
 /// 512.
 pub(crate) const V1_BLOCKS: usize = 1 << 19;
 const _: () = assert!(D == 1 << LANE_VARS && KAPPA <= 1 << ROW_VARS && 1 << (ROW_VARS - 1) < KAPPA);
-/// The key elements derived together, one SHAKE128 state each (`support::commitment::key_elements`).
-/// A key's blocks are a power of two, 512 or more (`Schedules::blocks`), so a batch is 8 blocks of one row.
-#[cfg(feature = "prover")]
-const BATCH: usize = 8;
-
 /// The seed of the pinned keys, the one v1's vectors use (`vectors/ivc/ivc_v1.json`,
 /// `vectors/lane_package/fprime_v1.json`). DR-011 leaves a deployment's seed open, and the key of
 /// another seed needs a pin of its own.
@@ -423,38 +418,10 @@ pub(crate) fn extension([re, im]: [u64; 2]) -> E {
     E { re: Fq::reduce(re), im: Fq::reduce(im) }
 }
 
-/// The key polynomial's cells before its padding rows, `κ · blocks · D` of them, [`BATCH`] blocks at a time.
 #[cfg(all(test, feature = "prover"))]
 pub(crate) fn key_cells(seed: &[u8; 32], blocks: usize) -> Vec<Base> {
-    key_coefficients(seed, blocks, base)
+    crate::folding::commitment::key_coefficients(seed, blocks, base)
 }
-
-#[cfg(feature = "prover")]
-pub(crate) fn key_words(seed: &[u8; 32], blocks: usize) -> Vec<u64> {
-    key_coefficients(seed, blocks, Fq::get)
-}
-
-#[cfg(feature = "prover")]
-fn key_coefficients<T: Clone + Send + Sync>(
-    seed: &[u8; 32],
-    blocks: usize,
-    encode: impl Fn(Fq) -> T + Send + Sync,
-) -> Vec<T> {
-    assert!(blocks.is_multiple_of(BATCH), "key blocks must be a multiple of {BATCH}");
-    let mut cells = vec![encode(Fq::ZERO); KAPPA * blocks * D];
-    on_large_stacks(|| {
-        cells.par_chunks_mut(BATCH * D).enumerate().for_each(|(chunk, lanes)| {
-            let (row, block) = ((BATCH * chunk / blocks) as u32, BATCH * chunk % blocks);
-            let mut elements = [Rq::ZERO; BATCH];
-            key_elements(seed, row, core::array::from_fn(|k| (block + k) as u64), &mut elements);
-            for (cell, &coefficient) in lanes.iter_mut().zip(elements.iter().flat_map(Rq::coeffs)) {
-                *cell = encode(coefficient);
-            }
-        })
-    });
-    cells
-}
-
 
 /// The point of the key polynomial's row variables at which its rows weigh `ω^i / scale`, and the
 /// scale (Lean `rowPoint`, `rowScale`): coordinate `k` is `ω^{2^k} / (1 + ω^{2^k})` and the scale

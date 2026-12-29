@@ -8,7 +8,7 @@ use core::ops::Mul;
 
 use pgl_arith::{Fq, Ring};
 
-use crate::circuit::ccs::{Ccs, Cell, combine};
+use crate::ccs::{Ccs, Cell, combine};
 
 /// The first row of `ccs` that fails on `z`, its columns past `z` zero.
 pub(super) fn failing_row(ccs: &Ccs, z: &[Fq]) -> Option<usize> {
@@ -76,9 +76,9 @@ pub(super) fn each_row(ccs: &Ccs, z: &[Fq], f: impl FnMut(u32, Fq) -> bool) {
     visit_rows(ccs.summary().terms(), z, &mats, f);
 }
 
-pub(super) fn visit_rows<V: Ring + Copy + Mul<Fq, Output = V>>(terms: &[crate::circuit::ccs::Term], z: &[V], mats: &[impl AsRef<[Cell]>], mut f: impl FnMut(u32, V) -> bool) {
+pub(super) fn visit_rows<V: Ring + Copy + Mul<Fq, Output = V>>(terms: &[crate::ccs::Term], z: &[V], mats: &[impl AsRef<[Cell]>], mut f: impl FnMut(u32, V) -> bool) {
     if let [a, b, c, s] = mats
-        && terms == crate::circuit::ccs::row::terms()
+        && terms == crate::ccs::row::terms()
     {
         #[inline(always)]
         fn sum_matrix<V: Ring + Copy + Mul<Fq, Output = V>>(cells: &mut &[Cell], row: u32, z: &[V]) -> V {
@@ -151,7 +151,7 @@ pub(super) fn visit_rows<V: Ring + Copy + Mul<Fq, Output = V>>(terms: &[crate::c
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
-    use crate::circuit::ccs::row;
+    use crate::ccs::row;
 
     #[test]
     fn sorted_and_unsorted_matrices_report_the_first_failing_row() {

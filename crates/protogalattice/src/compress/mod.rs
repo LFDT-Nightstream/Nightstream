@@ -53,9 +53,6 @@ pub(crate) mod akita;
 pub(crate) mod claim;
 pub(crate) mod factored;
 pub(crate) mod key;
-#[cfg(feature = "prover")]
-pub(crate) use key::key_words;
-
 pub(crate) mod layout;
 pub(crate) mod lookup;
 #[cfg(feature = "prover")]
@@ -75,9 +72,8 @@ use alloc::vec::Vec;
 
 use pgl_arith::{D, E, Fq, Rq};
 
-use crate::folding::{LaneAccInstance, LaneAccumulator, LaneSetup};
-use crate::lifecycle::LaneIvcKey;
-use crate::support::commitment::KeySource;
+use crate::folding::{LaneAccInstance, LaneSetup};
+use crate::folding::commitment::KeySource;
 use crate::support::sumcheck::eq_at;
 use key::{KAPPA, LANE_VARS, V1_BLOCKS};
 use layout::{LOOKUPS, Layout};
@@ -119,15 +115,6 @@ pub struct Run<'a> {
 }
 
 impl<'a> Run<'a> {
-    /// The run of `key`'s circuit after `steps` steps: `running` is its `U_n`, whose fold index is
-    /// `n − 1`, and `commitment` and `state` its last fresh instance's.
-    pub fn new(key: &'a LaneIvcKey, steps: u32, running: &'a LaneAccumulator, commitment: &'a [Rq], state: &'a [Fq]) -> Result<Run<'a>, CompressError> {
-        if !running.belongs_to(key.lane_key()) || running.index() + 1 != steps {
-            return Err(CompressError::Statement("the accumulator is not the run's U_n"));
-        }
-        Run::of_setup(key.setup(), steps, running.instance(), commitment, state)
-    }
-
     /// The run of `setup`'s circuit after `steps` steps with this `U_n` and fresh instance. Its key
     /// must be seeded, with κ = 17 rows: the compression's key is a seed's (`key::SEED`). After one
     /// step `U_1` must be `u_⊥`, and the run has no running claim.
@@ -392,8 +379,8 @@ pub(crate) fn place_direct_fresh_runs(direct_cols: &[usize], key_blocks: usize) 
 /// instance's witness `w₁` and its sum-check's prover.
 #[cfg(all(test, feature = "prover"))]
 pub(crate) struct RunWitness<'a> {
-    pub(crate) running: Option<(&'a dyn crate::support::backend::ResidentWitness, &'a [crate::support::backend::Secret<Rq>])>,
-    pub(crate) instance: crate::folding::LaneFresh<'a>,
+    pub(crate) running: Option<(&'a dyn crate::backend::ResidentWitness, &'a [crate::backend::Secret<Rq>])>,
+    pub(crate) instance: crate::prover::LaneFresh<'a>,
 }
 
 /// The argument for `runs` with the prover's witnesses of each.
@@ -404,10 +391,10 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
     }
     if all_fresh(runs) {
         let layout = layout_fresh(runs, key.verification_key().blocks())?;
-        let instances: Vec<crate::folding::sumcheck::direct::DirectFresh<'_>> = runs
+        let instances: Vec<crate::prover::direct::DirectFresh<'_>> = runs
             .iter()
             .zip(witnesses)
-            .map(|(run, w)| crate::folding::sumcheck::direct::DirectFresh::new(run.setup(), w.instance.into_assignment()))
+            .map(|(run, w)| crate::prover::direct::DirectFresh::new(run.setup(), w.instance.into_assignment()))
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
         let sources: Vec<prover::Source<'_>> = instances.iter().map(|i| prover::Source::Field(i.z_priv())).collect();

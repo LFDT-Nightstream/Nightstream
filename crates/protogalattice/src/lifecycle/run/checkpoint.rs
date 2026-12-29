@@ -4,9 +4,10 @@ use pgl_arith::{Fq, codec};
 
 use super::{IvcError, LaneIvc, Pending, input_slot, slot_head, state_hash};
 use crate::circuit::fprime::assembly::LaneAssembly;
-use crate::folding::{LaneAccumulator, LaneKey, LaneRunState, LaneSetup};
-use crate::support::backend::{Backend, Reason, Secret, SecretVec, Witness};
-use crate::support::prover::ProveError;
+use crate::folding::{LaneAccumulator, LaneKey, LaneSetup};
+use crate::prover::LaneRunState;
+use crate::backend::{Backend, Reason, Secret, SecretVec, Witness};
+use crate::prover::ProveError;
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 
 impl From<FormatError> for IvcError {

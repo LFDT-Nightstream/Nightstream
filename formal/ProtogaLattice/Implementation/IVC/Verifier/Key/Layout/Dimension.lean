@@ -3,7 +3,7 @@ import ProtogaLattice.Implementation.Machines.Cost.Lane
 /-!
 # Reading a deployed CCS column exponent
 
-`CcsSummary::unpadded` in `crates/protogalattice/src/circuit/ccs/mod.rs` accepts column exponents from 1
+`CcsSummary::unpadded` in `crates/protogalattice/src/ccs/mod.rs` accepts column exponents from 1
 through `MAX_LOG_SIZE = 30`. In the Lean cost model, `KeyInput.bytes` encodes the exponent and
 `KeyInput.keyBytes` encodes the dimension using comma-terminated binary numerals.
 -/

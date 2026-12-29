@@ -1,19 +1,7 @@
 use alloc::vec::Vec;
 use pgl_arith::E;
 
-pub(crate) fn full_round(alpha: E, constant: E, tail: &[E]) -> Vec<E> {
-    let intercept = E::ONE - alpha;
-    let slope = alpha - intercept;
-    let mut full = Vec::with_capacity(tail.len() + 2);
-    full.push(intercept * constant);
-    let mut previous = constant;
-    for &next in tail {
-        full.push(slope * previous + intercept * next);
-        previous = next;
-    }
-    full.push(slope * previous);
-    full
-}
+use crate::support::sumcheck::full_round;
 
 /// `Compression.Lib.factoredRound_restore` recovers the quotient constant from the Boolean sum.
 pub(crate) fn unpack(tail: &[E], alpha: E, claim: E) -> Vec<E> {

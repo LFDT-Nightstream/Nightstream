@@ -29,10 +29,10 @@ fn projected_table_agrees_with_the_verifier_at_extension_points() {
             beta: rng.es(layout.table_witness_vars),
         };
         for (run, point) in runs.iter().zip(&points) {
-            assert!(crate::support::backend::SparseColumnWeights::new(run.setup(), point, 1, 1).is_none());
+            assert!(crate::backend::SparseColumnWeights::new(run.setup(), point, 1, 1).is_none());
         }
         let mut packed: Vec<_> = runs.iter().zip(&points).map(|(run, point)| {
-            crate::support::backend::SparseColumnWeights::new(run.setup(), point, usize::MAX, 1)
+            crate::backend::SparseColumnWeights::new(run.setup(), point, usize::MAX, 1)
         }).collect();
         for ((table, run), point) in packed.iter().zip(&runs).zip(&points) {
             let table = table.as_ref().expect("the occupied columns fit");
@@ -119,8 +119,8 @@ fn repeated_point_grouping_matches_scalar_weights() {
 
 #[test]
 fn field_zero_tail_deferral_matches_full_dense_for_honest_and_cheating_witnesses() {
-    use crate::circuit::ccs::shape::Profile;
-    use crate::circuit::ccs::{Ccs, Cell, row};
+    use crate::ccs::shape::Profile;
+    use crate::ccs::{Ccs, Cell, row};
     use crate::compress::key::{V1_BLOCKS, coordinates};
     use crate::compress::layout::{LOOKUPS, Layout};
     use crate::compress::lookup::{OUTSIDE, code};
@@ -128,7 +128,7 @@ fn field_zero_tail_deferral_matches_full_dense_for_honest_and_cheating_witnesses
     use crate::compress::sumcheck::{self, WEIGHT_CHUNK};
     use crate::compress::transcript::Rounds;
     use crate::folding::{LaneSetup, Layout as LaneLayout};
-    use crate::support::commitment::KeySpec;
+    use crate::folding::commitment::KeySpec;
 
     struct Tape<'a>(std::slice::Iter<'a, E>);
     impl Rounds<4> for Tape<'_> {
@@ -319,7 +319,7 @@ fn field_zero_tail_deferral_matches_full_dense_for_honest_and_cheating_witnesses
 
 #[test]
 fn g_zero_tail_handles_heterogeneous_unaligned_slices_and_non_pow2_table_span() {
-    use crate::circuit::ccs::{Ccs, Cell};
+    use crate::ccs::{Ccs, Cell};
     use crate::compress::{
         self,
         key::{V1_BLOCKS, coordinates},

@@ -11,10 +11,11 @@ use pgl_arith::{D, E, Fq};
 use base::{BaseChunk, BasePhase, BaseRun};
 use extension::{ExtPhase, ExtStorage};
 use crate::folding::LaneSetup;
-use crate::support::backend::{Assignment, BackendError, BaseProduct, RangeProduct, Reason, Secret, SecretVec};
-use crate::folding::claims::merged::prover::{Power, add, extend, f_at, kept};
-use crate::support::prover::{ProveError, padded};
-use crate::support::sumcheck::{Interp, eq_prefix, eval};
+use crate::backend::{Assignment, BackendError, BaseProduct, RangeProduct, Reason, Secret, SecretVec};
+use crate::backend::merged::{Power, add, extend, f_at, kept};
+use super::{ProveError, padded};
+use super::rounds::Interp;
+use crate::support::sumcheck::{eq_prefix, eval, full_round};
 
 const BASE_CHUNK: usize = 2048;
 const EXT_CHUNK: usize = BASE_CHUNK / 2;
@@ -35,14 +36,14 @@ impl Drop for DirectFresh<'_> {
 
 impl<'s> DirectFresh<'s> {
     pub(crate) fn new(setup: &'s LaneSetup, z: Assignment) -> Result<Self, ProveError> {
-        crate::support::backend::with_dit(|| {
+        crate::backend::with_dit(|| {
             let shape = setup.verifier_key().shape();
             let (z, public) = padded(setup.assignment_len(), shape, z)?;
             let pub_end = 2 * shape.state_width();
             let direct_cols = setup.direct_cols();
             let layout = setup.layout();
             let mut z_priv = SecretVec::<Fq>::zeros(direct_cols);
-            crate::support::backend::chunks(crate::support::par::threads(), &mut z_priv, |first, piece| {
+            crate::backend::chunks(crate::support::par::threads(), &mut z_priv, |first, piece| {
                 for (dst, c) in piece.iter_mut().zip(first..) {
                     if c > pub_end && layout.width(c) > 0 {
                         *dst = z[c];
@@ -83,7 +84,7 @@ impl<'s> DirectFresh<'s> {
             return Err(ProveError::Backend(BackendError::WrongLength { what: "direct fresh batch shape" }));
         }
         let betas: Vec<E> = core::iter::successors(Some(E::ONE), |&p| Some(p * beta)).take(instances.len()).collect();
-        crate::support::backend::with_dit(|| {
+        crate::backend::with_dit(|| {
             let mut tables = DirectFreshTables::new(instances, alpha, gamma, &betas, rounds_n, degree);
             let interpolation = Interp::new(degree - 1);
             let mut rho = Vec::with_capacity(rounds_n);
@@ -94,7 +95,7 @@ impl<'s> DirectFresh<'s> {
                     return Err(ProveError::RoundSum);
                 }
                 let quotient = interpolation.coeffs(&evaluations);
-                let full = crate::compress::factored::full_round(coordinate, quotient[0], &quotient[1..]);
+                let full = full_round(coordinate, quotient[0], &quotient[1..]);
                 let challenge = round(&full, &quotient[1..]);
                 claim = eval(&full, challenge);
                 tables.bind(challenge);
@@ -320,7 +321,7 @@ impl<'a> DirectFreshTables<'a> {
             chunk_tasks
                 .into_par_iter()
                 .map(|(run_idx, ci, first, clen)| {
-                    crate::support::backend::with_dit(|| {
+                    crate::backend::with_dit(|| {
                         let inst = instances[run_idx];
                         let rows = inst.setup.rows();
                         let private = inst.setup.private_matrices();
@@ -576,7 +577,7 @@ impl<'a> DirectFreshTables<'a> {
                     .fold(
                         || SecretVec::<E>::zeros(stride),
                         |mut out, (run_idx, range_start, range_end, p_start, p_end)| {
-                            crate::support::backend::with_dit(|| {
+                            crate::backend::with_dit(|| {
                                 let z_priv = &instances[run_idx].z_priv;
                                 let beta = betas[run_idx];
                                 let mut r3_acc = [BaseProduct::default(); 4];

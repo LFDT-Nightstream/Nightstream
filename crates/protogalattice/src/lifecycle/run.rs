@@ -19,7 +19,7 @@
 //! **Secrets.** The private inputs and the block's own columns are `Secret` from the caller to the
 //! step prover, `z_{i+1}` is the run's public state (`Reason::NextState`, in [`run_block`]), `F'`'s
 //! columns are public, and the final proof carries `U_{n+1}`'s witness, a fold of the assignments,
-//! in the clear (DR-002, `support::prover::into_rings`). The compression takes the run before its last
+//! in the clear (DR-002, `prover::into_rings`). The compression takes the run before its last
 //! fold (`last`), commits `U_n`'s witness as its backend holds it, and names `U_n`'s values from
 //! the claims the run carried (`Reason::Claims`).
 
@@ -28,15 +28,15 @@ use core::fmt;
 
 use pgl_arith::{D, Fq, codec};
 
-use super::{LaneFinalProof, LaneLastFold, slot_head, state_hash};
-use crate::circuit::fprime::assembly::LaneAssembly;
-use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
-use crate::circuit::ccs::builder::{ExecuteError, StepCircuit};
+use super::{LaneFinalProof, LaneLastFold, state_hash};
+use crate::circuit::fprime::assembly::{LaneAssembly, slot_head};
+use crate::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
+use crate::circuit::builder::{ExecuteError, StepCircuit};
 use crate::folding::transcript::bundle::Commitment;
-use crate::folding::{LaneKey, LaneRunState, LaneSetup, prove_lane};
+use crate::folding::{LaneKey, LaneSetup};
+use crate::prover::{LaneRunState, ProveError, prove_lane};
 use crate::circuit::fprime::package::PackageError;
-use crate::support::prover::ProveError;
-use crate::circuit::ccs::shape::{Profile, StepShape};
+use crate::ccs::shape::{Profile, StepShape};
 
 mod checkpoint;
 
@@ -164,8 +164,6 @@ pub struct LaneIvc<'a> {
     i: u32,
     run: LaneRunState,
     last: Option<Pending>,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    fixed_program: bool,
 }
 
 impl fmt::Debug for LaneIvc<'_> {
@@ -206,8 +204,6 @@ impl<'a> LaneIvc<'a> {
             i: 0,
             run,
             last: None,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            fixed_program: false,
         })
     }
 
@@ -261,16 +257,6 @@ impl<'a> LaneIvc<'a> {
         } else {
             package.assignment(&slot)?
         };
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        {
-            let head = slot_head(shape.state_width());
-            self.fixed_program = self.i == 0
-                && self
-                    .assembly
-                    .initial_program
-                    .get()
-                    .is_some_and(|plan| plan.covers_slot(&slot, 2 * shape.state_width(), head, head + 3 * self.z0.len()));
-        }
         self.last = Some(Pending { fprime, own, own_range });
         self.zi = next;
         self.i += 1;
@@ -308,14 +294,6 @@ impl<'a> LaneIvc<'a> {
 impl<'a> LaneIvc<'a> {
     pub(super) fn fresh_context(&self) -> (&'a LaneSetup, &'a dyn Backend) {
         (self.setup, self.backend)
-    }
-
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(super) fn fixed_tiles(&self) -> Option<&crate::folding::FixedTileSum> {
-        if self.i != 1 || !self.fixed_program {
-            return None;
-        }
-        self.assembly.initial_program.get()?.fixed_tiles(self.setup)
     }
 
     pub(super) fn running(&self) -> &LaneRunState {

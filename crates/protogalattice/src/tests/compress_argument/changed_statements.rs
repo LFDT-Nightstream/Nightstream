@@ -7,11 +7,12 @@ use pgl_arith::{E, Fq, Rq};
 
 use super::{Rng, accepts, assignment, fixture, honest, pinned, prove_runs, resident, satisfied, toy_setup, witness_within};
 use crate::tests::compress::small_key;
-use crate::support::backend::{Cpu, Secret};
+use crate::backend::{Cpu, Secret};
 use crate::compress::akita::SCHEDULES;
 use crate::compress::key::LANE_VARS;
 use crate::compress::{self, CompressError, ProverKey, Run, RunWitness, VerificationKey};
-use crate::folding::{LaneAccInstance, LaneFresh, LaneGenerators, claims};
+use crate::folding::{LaneAccInstance, LaneGenerators, claims};
+use crate::prover::LaneFresh;
 
 /// Run 0's accumulator changed by `change`: its commitment, its point, its generators, `e` or `u`.
 fn with_accumulator(change: impl Fn(&mut [Rq], &mut Vec<E>, &mut Vec<E>, &mut E, &mut Rq, &mut Rq)) -> LaneAccInstance {

@@ -5,8 +5,8 @@ use std::vec::Vec;
 use pgl_arith::{D, E, Fq, Rq};
 
 use super::{Rng, fixture, honest, replayed};
-use crate::support::backend::{Cpu, Reason};
-use crate::circuit::ccs::Cell;
+use crate::backend::{Cpu, Reason};
+use crate::ccs::Cell;
 use crate::compress::key::LANE_VARS;
 use crate::compress::ring::{conjugate, multiply};
 use crate::compress::weights::equality;
@@ -89,7 +89,7 @@ fn the_carried_claims_are_the_witness_claims_without_column_0() {
     let constant = claim::constant_column(run.setup(), &rho);
     let expected = claim::claims(run.setup(), &rho, at);
     assert_eq!(claim::at_zero(&constant, &Rq::ONE, &x), expected, "the fresh claims");
-    let table = crate::support::backend::SparseColumnWeights::new(run.setup(), &rho, usize::MAX, 1).unwrap();
+    let table = crate::backend::SparseColumnWeights::new(run.setup(), &rho, usize::MAX, 1).unwrap();
     assert_eq!(claim::at_zero(&table.constant_column(run.matrices()), &Rq::ONE, &x), expected, "the retained fresh claims");
 }
 
@@ -101,7 +101,7 @@ fn aligned_constant_column_blocks_match_the_cell_sum() {
         let expected = matrix.iter().filter(|cell| cell.col == 0).fold(E::ZERO, |sum, cell| {
             sum + crate::support::sumcheck::eq_at(point, cell.row as usize).scale(cell.val)
         });
-        assert_eq!(claim::ConstantColumn::new(matrix).at(point), expected);
+        assert_eq!(crate::ccs::ConstantColumn::new(matrix).at(point), expected);
     };
     check(&[], &point);
     check(&cells(0, 256, Fq::ONE).collect::<Vec<_>>(), &point[..8]);

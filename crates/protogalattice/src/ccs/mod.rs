@@ -13,7 +13,6 @@
 //! matrices without the public cells (`privCCS`), which `Ccs::into_parts` hands to the setup, by
 //! column ([`Columns`]) and, for the prover, by row (`Rows`). Everything here reads public data.
 
-pub(crate) mod builder;
 pub(crate) mod shape;
 
 use alloc::vec;
@@ -71,7 +70,7 @@ pub(crate) fn r1cs_terms() -> Vec<Term> {
 
 /// The row `a·b + s^7 = c` over four linear forms (DR-032; Lean's `Row`), SuperNeo's gate
 /// `a·b − c + s^7 = 0` (its `GatePolynomial.termData` and `bounded_depth/relation.rs` at `2e4818e`), the
-/// row of `F'` and of every IVC application (`builder::Row`). The matrices, the terms and the
+/// row of `F'` and of every IVC application (`Row`). The matrices, the terms and the
 /// degree are stated here and nowhere else.
 pub(crate) mod row {
     use alloc::vec;
@@ -456,9 +455,59 @@ pub(crate) fn public_term(cells: &[Cell], point: &[E], state: &[Fq]) -> E {
     cells.iter().fold(E::ZERO, |acc, c| acc + eq_at(point, c.row as usize) * E::from_base(c.val * state[c.col as usize - 1]))
 }
 
+#[cfg(feature = "compress")]
+#[derive(Debug)]
+pub(crate) struct ConstantColumn {
+    by_free_bits: Vec<Vec<(u32, Fq)>>,
+}
+
+#[cfg(feature = "compress")]
+impl ConstantColumn {
+    pub(crate) fn new(matrix: &[Cell]) -> Self {
+        let mut by_free_bits: Vec<Vec<(u32, Fq)>> = Vec::new();
+        let mut cells = matrix.iter().filter(|cell| cell.col == 0).peekable();
+        while let Some(cell) = cells.next() {
+            let mut start = u64::from(cell.row);
+            let mut end = start + 1;
+            while cells.next_if(|next| u64::from(next.row) == end && next.val == cell.val).is_some() {
+                end += 1;
+            }
+            while start < end {
+                let bits = start.trailing_zeros().min((end - start).ilog2());
+                let index = bits as usize;
+                if by_free_bits.len() <= index {
+                    by_free_bits.resize_with(index + 1, Vec::new);
+                }
+                by_free_bits[index].push(((start >> bits) as u32, cell.val));
+                start += 1u64 << bits;
+            }
+        }
+        Self { by_free_bits }
+    }
+
+    pub(crate) fn at(&self, point: &[E]) -> E {
+        use crate::support::par::on_large_stacks;
+        use crate::support::sumcheck::eq_table;
+        use rayon::prelude::*;
+
+        self.by_free_bits.iter().enumerate().map(|(bits, blocks)| {
+            let point = &point[bits..];
+            if blocks.len() <= 16 {
+                return blocks.iter().map(|&(row, value)| eq_at(point, row as usize).scale(value)).fold(E::ZERO, |a, b| a + b);
+            }
+            let (lo, hi) = point.split_at(point.len() / 2);
+            let (lo, hi) = (eq_table(lo, 1), eq_table(hi, 1));
+            on_large_stacks(|| blocks.par_iter().with_min_len(512).map(|&(row, value)| {
+                let row = row as usize;
+                (lo[row % lo.len()] * hi[row / lo.len()]).scale(value)
+            }).reduce(|| E::ZERO, |a, b| a + b))
+        }).fold(E::ZERO, |a, b| a + b)
+    }
+}
+
 /// The private cells grouped by column (Lean's `colWeightC`), public and built once with the setup:
 /// column `b`'s cells, matrix by matrix, so that the claims (`folding::decide::claims`,
-/// `folding::secret_claims`) read each column's value once.
+/// `backend::claims::secret_claims`) read each column's value once.
 #[derive(Clone, Debug)]
 pub(crate) struct Columns {
     #[cfg(all(feature = "compress", feature = "prover"))]

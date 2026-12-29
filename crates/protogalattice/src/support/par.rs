@@ -6,8 +6,8 @@
 //! is the same either way. [`chunks`] writes a table in pieces on the same threads: the `eq`
 //! tables, the sum-check's `M_l z` and its position tables when its coefficient rounds end, and
 //! the next witness. Over a list of tables it takes each table as one piece: a position bit's
-//! binds, and their wipes. The prover's kernels go through `support::backend::split` and
-//! `support::backend::chunks`, which set DIT around each piece of work.
+//! binds, and their wipes. The prover's kernels go through `backend::split` and
+//! `backend::chunks`, which set DIT around each piece of work.
 
 use core::ops::Range;
 

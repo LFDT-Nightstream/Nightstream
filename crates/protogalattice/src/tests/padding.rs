@@ -11,13 +11,13 @@ use pgl_arith::{Fq, Rq, codec};
 
 use super::lane_ivc::{TINY, tiny};
 use super::r1cs_terms;
-use crate::support::backend::{Assignment, Cpu, Reason, SecretVec, Witness};
-use crate::circuit::ccs::{Ccs, Cell};
+use crate::backend::{Assignment, Cpu, Reason, SecretVec, Witness};
+use crate::ccs::{Ccs, Cell};
 use crate::circuit::apps::counter;
-use crate::folding::{LaneAccInstance, LaneAccumulator, LaneRunState, LaneSetup, Layout, claims, decide_lane, lane_decide, prove_lane, stack};
+use crate::folding::{LaneAccInstance, LaneAccumulator, LaneSetup, Layout, claims, lane_decide, stack};
+use crate::prover::{LaneRunState, ProveError, decide_lane, prove_lane};
 use crate::lifecycle::{IvcReject, LaneFinalProof, LaneIvc, LaneIvcKey, verify_lane_ivc};
-use crate::support::prover::ProveError;
-use crate::support::commitment::{KeySpec, commit};
+use crate::folding::commitment::{KeySpec, commit};
 
 /// `ccs` on v1's layout of its columns, 41 lanes each in column order, on `m` elements under κ = 2.
 fn setup(ccs: Ccs, m: usize) -> LaneSetup {
@@ -132,7 +132,7 @@ fn the_final_proof_carries_no_padding() {
 
 #[test]
 fn an_implicit_zero_witness_exports_its_full_length() {
-    use crate::support::backend::Backend;
+    use crate::backend::Backend;
     let cpu = Cpu::default();
     for length in [0, 1, 16, 33] {
         let zeros = cpu.zero_witness(length).unwrap();

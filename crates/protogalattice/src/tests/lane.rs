@@ -26,18 +26,15 @@ use pgl_testvec::{Case, GOLDEN_CIRCUIT, LANE_FS, LANE_GOLDEN, LANE_RUN, load, lo
 
 use super::{ccs_of, e, es, fq, fqs, lane_acc_of, lane_ccs_of, pp_of, profile_of, rqs};
 use crate::folding::transcript::bundle::{Commitment, Reject};
-use crate::circuit::ccs::{Ccs, CcsSummary, Cell, row};
-use crate::support::backend::{self, Assignment, BackendError, Cpu, Reason, Secret, SecretVec, Witness};
-use crate::folding::{
-    LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneRunState, LaneSetup, Layout, LayoutError, Span, Readings, StackTags, StackTrace, T, check_and_fold, checks, claims,
-    column_value, decide_lane, ell2, encode, equation, lane_decide, linear, pattern_of, prove_lane, prove_on, reading_count, record_acc, record_step, secret_claims, stack,
-    transcript, verify_lane, verify_traced,
-};
-use crate::support::prover::ProveError;
+use crate::ccs::{Ccs, CcsSummary, Cell, row};
+use crate::backend::{self, Assignment, BackendError, Cpu, Reason, Secret, SecretVec, Witness};
+use crate::folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup, Layout, LayoutError, Span, Readings, StackTags, StackTrace, T, check_and_fold, checks, claims, column_value, ell2, equation, lane_decide, linear, pattern_of, reading_count, record_acc, record_step, stack, transcript, verify_lane, verify_traced};
+use crate::backend::claims::{encode, secret_claims};
+use crate::prover::{LaneRunState, ProveError, decide_lane, prove_lane, prove_on};
 use crate::folding::transcript::rounds::StatementInput;
 use crate::folding::transcript::rounds::{ACC_DOMAIN, STEP_DOMAIN};
-use crate::support::commitment::{KeySpec, PpDigest, SetupError, commit};
-use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
+use crate::folding::commitment::{KeySpec, PpDigest, SetupError, commit};
+use crate::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::support::wire::{FormatError, Reader};
 
 /// The accepted cases that change one part of `cube_folded`'s proof, which the step does not read.
@@ -929,7 +926,7 @@ fn awkward_layout_proves() {
         assert!(lane_decide(&setup, acc.instance(), &w, bound), "{threads} threads: on the public witness");
         let inst = acc.instance();
         for t in [1, 3] {
-            let secret: Vec<Rq> = secret_claims::<1, crate::support::backend::Scaled>(setup.private_matrices(), setup.columns(), setup.owners(), 16, &[*inst.u()], |j| [Secret::new(w[j])], 4, setup.used_rows(), inst.r(), t, None).declassify(Reason::Export);
+            let secret: Vec<Rq> = secret_claims::<1, crate::backend::Scaled>(setup.private_matrices(), setup.columns(), setup.owners(), 16, &[*inst.u()], |j| [Secret::new(w[j])], 4, setup.used_rows(), inst.r(), t, None).declassify(Reason::Export);
             assert_eq!(secret, claims(&setup, inst.u(), |j| w[j], inst.r(), t), "{threads} threads, claims on {t}");
         }
 
@@ -1083,7 +1080,7 @@ fn seventh_power_gate_uses_both_public_and_private_row_support() {
     let ccs = Ccs::unpadded(256, 4, vec![
         vec![constant(0)], vec![constant(0)], vec![constant(0), constant(65), constant(129)],
         vec![Cell { row: 65, col: 2, val: Fq::ONE }, Cell { row: 129, col: 3, val: Fq::ONE }],
-    ], crate::circuit::ccs::row::terms(), 1).unwrap();
+    ], crate::ccs::row::terms(), 1).unwrap();
     let layout = Layout::from_spans(4, 4, 41, 3, &[Span::Lane]).unwrap();
     let setup = LaneSetup::new(ccs, layout, Profile::V1.with_kappa(2), KeySpec::Seed([7; 32])).unwrap();
     let cpu = Cpu::default().with_threads(2);

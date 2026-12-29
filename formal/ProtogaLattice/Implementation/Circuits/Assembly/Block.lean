@@ -4,7 +4,7 @@ import ProtogaLattice.Implementation.Circuits.Rows.Rows
 # An application as a block of rows
 
 Decision record: `paper/decisions/DR-018-recursive-verifier.md`, Phase 9b. An application is a block
-of rows `a · b + s⁷ = c` in `StepBuilder`'s column layout (`crates/protogalattice/src/circuit/ccs/builder.rs`), for a state
+of rows `a · b + s⁷ = c` in `StepBuilder`'s column layout (`crates/protogalattice/src/circuit/builder.rs`), for a state
 of `zw` field elements: local column `0` holds `1`, columns `1` to `zw` hold `z_i`, columns
 `zw + 1` to `2zw` hold `z_{i+1}`, and the block's own `k` columns follow. `F'` runs no application:
 the assembly puts a block's rows after `F'`'s, on `F'`'s input columns for `z_i` and `z_{i+1}`, and

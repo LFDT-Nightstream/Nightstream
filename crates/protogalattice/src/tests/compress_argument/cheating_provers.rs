@@ -8,8 +8,8 @@ use std::vec::Vec;
 use pgl_arith::{E, Fq, Rq};
 
 use super::{ELEMENTS, Held, Rng, accepts, assignment, fixture, honest, pinned, resident, satisfied};
-use crate::circuit::ccs::shape::Profile;
-use crate::circuit::ccs::{Ccs, Cell, row};
+use crate::ccs::shape::Profile;
+use crate::ccs::{Ccs, Cell, row};
 use crate::compress::akita::Polynomial;
 use crate::compress::factored;
 use crate::compress::key::{self, LANE_VARS, SEED, row_point};
@@ -24,11 +24,13 @@ use crate::compress::{
     self, CompressError, FreshMainRounds, FreshOnlyProof, Proof, Run, RunWitness, claim,
     inverse_point, layout as layout_of,
 };
-use crate::folding::sumcheck::direct::DirectFresh;
-use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout, Span, claims};
-use crate::support::backend::{Assignment, Cpu, Secret};
-use crate::support::commitment::KeySpec;
-use crate::support::sumcheck::{Interp, eq_table, eval, fold_table};
+use crate::prover::direct::DirectFresh;
+use crate::folding::{LaneAccInstance, LaneSetup, Layout as LaneLayout, Span, claims};
+use crate::prover::LaneFresh;
+use crate::backend::{Assignment, Cpu, Secret};
+use crate::folding::commitment::KeySpec;
+use crate::prover::rounds::Interp;
+use crate::support::sumcheck::{eq_table, eval, fold_table};
 use crate::tests::compress::small_key;
 
 /// The honest argument of runs 0 and 1 with `W`'s cells and codes changed after its commitment.
@@ -612,7 +614,7 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     // stays unchanged, forcing the verifier to catch the forgery only in the main sum-check.
     let mut forged_named = honest_named.clone();
     let public_cells = case.setup.verifier_key().summary().public_cells();
-    let d1 = honest_named[2] + constant[1] + crate::circuit::ccs::public_term(&public_cells[1], &rho, &case.state);
+    let d1 = honest_named[2] + constant[1] + crate::ccs::public_term(&public_cells[1], &rho, &case.state);
     forged_named[1] += E::ONE;
     forged_named[3] += d1;
     assert_eq!(

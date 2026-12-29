@@ -19,17 +19,18 @@ use pgl_testvec::{golden_words, lane_package_meta, package_file};
 
 use super::package::{circuit_is_leans, hex, lean, words};
 use super::row_ccs;
-use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly};
-use crate::support::backend::{Cpu, Reason, Secret};
-use crate::circuit::ccs::builder::{Affine, ExecuteError, Row, StepBuilder, StepCircuit};
+use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly, slot_head};
+use crate::backend::{Cpu, Reason, Secret};
+use crate::circuit::builder::{Affine, ExecuteError, Row, StepBuilder, StepCircuit};
 use crate::folding::transcript::bundle::Reject;
-use crate::circuit::ccs::{Ccs, Cell, row};
+use crate::ccs::{Ccs, Cell, row};
 use crate::circuit::apps::{chain, counter, inverse};
-use crate::folding::{LaneAccInstance, LaneAccumulator, LaneRunState, LaneSetup, Layout, Span};
-use crate::lifecycle::{IvcError, IvcReject, LaneFinalProof, LaneIvc, LaneIvcKey, slot_head, slot_width, state_hash, verify_lane_ivc};
+use crate::folding::{LaneAccInstance, LaneAccumulator, LaneSetup, Layout, Span};
+use crate::prover::LaneRunState;
+use crate::lifecycle::{IvcError, IvcReject, LaneFinalProof, LaneIvc, LaneIvcKey, slot_width, state_hash, verify_lane_ivc};
 use crate::circuit::fprime::package::Package;
-use crate::support::commitment::{KeySpec, PpDigest};
-use crate::circuit::ccs::shape::Profile;
+use crate::folding::commitment::{KeySpec, PpDigest};
+use crate::ccs::shape::Profile;
 
 /// The tests' profile on small circuits: v1's with κ = 2.
 pub(super) const TINY: Profile = Profile::V1.with_kappa(2);
@@ -556,6 +557,27 @@ fn packed_inputs(n: usize, i: u64, f: u64) -> Vec<Secret<Fq>> {
     bits.chain([Fq::reduce(f), x, pgl_arith::ring::pow(&x, 7), x * b0]).map(Secret::new).collect()
 }
 
+#[cfg(feature = "compress")]
+#[test]
+#[ignore = "loads both full-size lane packages and the pinned compression key"]
+fn ivc_one_step_batches_fit_the_direct_layout() {
+    use crate::compress::{CompressError, ProverKey, key::{SEED, V1_BLOCKS}, layout::CAPACITY};
+
+    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS).unwrap();
+    for package in [lane_v1().clone(), compact_fprime()] {
+        let counter = counter::circuit();
+        let fields = counter.fields();
+        let blocks = vec![(counter, fields), packed_block(64)];
+        let assemblies = LaneAssembly::batch(package, blocks).unwrap();
+        let keys: Vec<_> = assemblies.into_iter().map(|assembly| LaneIvcKey::new(assembly, SEED)).collect();
+        let mut runs = [(&keys[0], 1); 33];
+        runs[1] = (&keys[1], 1);
+        assert_eq!(prover.check_lane_layout(&runs), Ok(()));
+        runs[1].1 = 2;
+        assert_eq!(prover.check_lane_layout(&runs), Err(CompressError::Layout(CAPACITY)));
+    }
+}
+
 /// DR-033's span layout on the tiny circuit of `2^11` ring elements, the lanes in column order:
 /// `F'`'s columns on 41 lanes each, then the block's bits, as many as leave one of `2^12`
 /// columns, and `f` on one lane each and its three field values on 41 each (`spanLayoutC`), some
@@ -616,7 +638,7 @@ fn ivc_lane_span_layout() {
 
     let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("starts");
     ivc.step(&packed_inputs(n, 0, 2)).expect("no row checks f");
-    assert_eq!(ivc.finish().err(), Some(IvcError::Prove(crate::support::prover::ProveError::RoundSum)), "f = 2 does not fit its lane");
+    assert_eq!(ivc.finish().err(), Some(IvcError::Prove(crate::prover::ProveError::RoundSum)), "f = 2 does not fit its lane");
 }
 
 /// `LaneIvc::finish` moves the run's witness into the final proof (`LaneRunState::into_rings`). A
@@ -775,9 +797,9 @@ fn lane_recursive_step_time_at_v1() {
     let setup = v1_setup();
     std::println!("lane IVC setup: {:.3} s", t.elapsed().as_secs_f64());
     let mut state = LaneRunState::initial(setup, &cpu).expect("the run starts");
-    let z = crate::support::backend::Assignment::new(words(&package_file(&lane_package_meta(), "assignment")).into_iter().map(fq).collect());
-    match crate::folding::prove_lane(setup, &Cpu::with_memory_limit(1), &mut state, z) {
-        Err(crate::support::prover::ProveError::Backend(crate::support::backend::BackendError::TooLarge { what, bytes, .. })) => std::println!("lane IVC fold's {what}: {bytes} bytes at its peak (computed)"),
+    let z = crate::backend::Assignment::new(words(&package_file(&lane_package_meta(), "assignment")).into_iter().map(fq).collect());
+    match crate::prover::prove_lane(setup, &Cpu::with_memory_limit(1), &mut state, z) {
+        Err(crate::prover::ProveError::Backend(crate::backend::BackendError::TooLarge { what, bytes, .. })) => std::println!("lane IVC fold's {what}: {bytes} bytes at its peak (computed)"),
         other => panic!("a budget of 1 byte refuses the fold: {other:?}"),
     }
     drop(state);

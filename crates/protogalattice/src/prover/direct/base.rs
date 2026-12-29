@@ -7,8 +7,8 @@ use pgl_arith::{E, Fq};
 
 use super::extension::{ChunkedExtRun, ExtChunk, ExtPhase, ExtStorage, eval_ext_chunk_sparse};
 use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
-use crate::support::backend::{Secret, SecretVec};
-use crate::folding::claims::merged::prover::{Power, kept};
+use crate::backend::{Secret, SecretVec};
+use crate::backend::merged::{Power, kept};
 use crate::support::sumcheck::eq_prefix;
 
 #[inline]
@@ -140,7 +140,7 @@ impl BasePhase<'_> {
             chunk_tasks
                 .into_par_iter()
                 .map(|(run_idx, ci, out_len, live, src)| {
-                    crate::support::backend::with_dit(|| {
+                    crate::backend::with_dit(|| {
                         let out_all_bool = src.all_bool && live == out_len;
                         let out_has_s = src.has_s;
                         let s_count = src.mats.len();
@@ -259,7 +259,7 @@ impl BasePhase<'_> {
                 z_tasks
                     .into_par_iter()
                     .map(|(run_idx, setup_idx, ci, out_len, live)| {
-                        crate::support::backend::with_dit(|| {
+                        crate::backend::with_dit(|| {
                             let first = ci * EXT_CHUNK;
                             let z_priv = run_meta[run_idx].4;
                             let ranges = run_meta[run_idx].5;

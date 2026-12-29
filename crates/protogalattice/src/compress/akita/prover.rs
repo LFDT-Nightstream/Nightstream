@@ -23,7 +23,7 @@ use crate::support::par::on_large_stacks;
 mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use crate::compress::CompressError;
-use crate::support::backend::MaskedCommitter;
+use crate::backend::MaskedCommitter;
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
@@ -104,21 +104,6 @@ impl Prover {
         self.commit_poly(shape, polynomial, true, || {
             DensePoly::from_shared_canonical_u64_prefix(vars, words).map_err(failed)
         }).map(|(committed, _)| committed)
-    }
-
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn commit_shared_witness(&self, shape: Shape, digits: Arc<Vec<i8>>, prefix: usize) -> Result<Committed, CompressError> {
-        struct Shared(Arc<Vec<i8>>);
-        impl akita_pcs::custom_source::SignedBlockDecoder for Shared {
-            fn decode_i8(&self, start: usize, out: &mut [i8]) {
-                out.copy_from_slice(&self.0[start..start + out.len()]);
-            }
-        }
-        on_large_stacks(|| {
-            let poly = akita_pcs::custom_source::SignedBlockPoly::decoded_i8(Arc::new(Shared(digits)), prefix, shape.witness).map_err(failed)?;
-            let source = self.backend.import_source(vec![poly]).map_err(failed)?;
-            self.commit_source(shape, Polynomial::Witness, source)
-        })
     }
 
     pub(crate) fn commit_signed_witness(&self, shape: Shape, digits: Vec<i8>) -> Result<Committed, CompressError> {

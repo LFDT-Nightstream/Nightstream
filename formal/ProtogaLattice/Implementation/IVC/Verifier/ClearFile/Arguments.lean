@@ -54,7 +54,7 @@ private instance (b : CellBlock Q) : Decidable (b.WellFormed 4) := by
   infer_instance
 
 /-- The pinned v1 package starts at exponent 17. `Attached::new` in `crates/protogalattice/src/circuit/fprime/assembly.rs`
-raises it to fit the application columns, up to `MAX_LOG_SIZE` in `src/circuit/ccs/mod.rs`. -/
+raises it to fit the application columns, up to `MAX_LOG_SIZE` in `src/ccs/mod.rs`. -/
 def Arguments.exponent (v : Arguments) := max 17 (Nat.clog 2 (v1LaneFirstColumn + v.block.k))
 
 def Arguments.check (v : Arguments) : Option Submission :=

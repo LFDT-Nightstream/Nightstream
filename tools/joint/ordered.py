@@ -17,7 +17,7 @@ def main():
                         "--run", "scripts/joint_checks.lean", str(fixture)], cwd=formal, check=True)
         if not fixture.is_file() or not fixture.stat().st_size:
             raise RuntimeError("Lean did not export an ordered registration")
-        append_probe(tree / "crates/protogalattice/src/circuit/ccs/builder.rs", "ordered.rs")
+        append_probe(tree / "crates/protogalattice/src/circuit/builder.rs", "ordered.rs")
         result = subprocess.run(
             ["cargo", "test", "--locked", "--target-dir", str(tree / "target"),
              "-p", "protogalattice", "--no-default-features",

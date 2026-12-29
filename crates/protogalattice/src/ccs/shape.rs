@@ -19,7 +19,7 @@ use core::cmp::max;
 
 use pgl_arith::{B_C, D, LOG_SLOTS, Q};
 
-use crate::circuit::ccs::CcsSummary;
+use crate::ccs::CcsSummary;
 
 /// `T = B_C·N = 128`: `‖c x‖∞ ≤ ‖c‖₁‖x‖∞ ≤ T‖x‖∞` in `X^64 + 1` for every challenge
 /// `c ∈ C = [−2, 2]^64` (`Params.v1.T`, `negaOpNorm_le_of_mem`).

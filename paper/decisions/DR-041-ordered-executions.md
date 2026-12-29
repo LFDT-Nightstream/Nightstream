@@ -394,7 +394,7 @@ first permutations. The circuit computes both links even on the first step,
 when it selects `P` as its input. With the current
 [Poseidon2 rounds](../../crates/pgl-hash/src/poseidon2.rs),
 [rate](../../crates/pgl-hash/src/duplex.rs) and
-[row builder](../../crates/protogalattice/src/circuit/ccs/builder.rs),
+[row builder](../../crates/protogalattice/src/circuit/builder.rs),
 one permutation uses `8 × 16 + 22 = 150` power-seven rows.
 
 | Change per step | Logical rows |

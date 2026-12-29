@@ -1,11 +1,6 @@
 //! DR-034 direct-assignment fresh sum-check (`DirectFresh.batchedFreshGame`).
 
-#[cfg(feature = "prover")]
-mod prover;
-
 use pgl_arith::E;
-#[cfg(feature = "prover")]
-pub(crate) use prover::DirectFresh;
 
 /// `Σ_{j < count} eq(point, j)` in `O(point.len())` multiplications.
 pub(crate) fn prefix_eq_sum(point: &[E], count: usize) -> E {

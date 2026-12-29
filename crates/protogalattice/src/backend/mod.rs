@@ -4,8 +4,8 @@
 //! declassification. A backend owns the arithmetic on the step's secret data: the Ajtai
 //! commitment, the merged sum-check's tables, the claims and the next witness. This is SuperNeo's seam (`PaperJointRoundOracle`,
 //! `neo-reductions/src/engines/pi_ccs_joint_protocol.rs:28`) with its accelerator policy: no silent
-//! CPU fallback, and the host re-checks every returned round message (`support::sumcheck::ProverRounds`) and
-//! runs the verifier on every finished proof (`folding::prove_lane`).
+//! CPU fallback, and the host re-checks every returned round message (`prover::rounds::ProverRounds`) and
+//! runs the verifier on every finished proof (`prover::prove_lane`).
 //!
 //! **Stability.** This module is part of the public API and versioned as such: [`SPI_VERSION`]
 //! names the contract below (the traits, the job accessors, [`BackendError`]). A breaking change
@@ -41,7 +41,11 @@
 //! [`Upload::stage`], the only places `Secret::expose` is called. Kernels must be constant-time
 //! in their secret inputs: no branch, index or early exit may depend on a secret value.
 
+pub(crate) mod claims;
 mod cpu;
+mod inputs;
+pub(crate) mod merged;
+mod tables;
 #[cfg(feature = "compress")]
 #[cfg_attr(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")), path = "no_metal.rs")]
 mod metal_probe;
@@ -49,8 +53,8 @@ mod metal_probe;
 pub(crate) use metal_probe::MaskedCommitter;
 #[cfg(test)]
 pub(crate) use cpu::commit_blinded;
-pub(crate) use cpu::{CpuWitness, chunks, split};
-mod secret;
+pub(crate) use cpu::CpuWitness;
+use inputs::secret;
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub(crate) use secret::BaseProduct;
 #[cfg(feature = "prover")]
@@ -59,6 +63,7 @@ pub(crate) use secret::RangeProduct;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::any::Any;
+use core::ops::Range;
 
 use pgl_arith::{Challenge, E, Fq, Rq};
 use subtle::Choice;
@@ -66,14 +71,16 @@ use subtle::Choice;
 pub use cpu::Cpu;
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub(crate) use cpu::MAX_COMMIT_BATCH;
-pub use crate::folding::SparseColumnWeights;
+pub use claims::SparseColumnWeights;
+pub use inputs::{LaneInputs, Upload};
 pub(crate) use secret::{ChallengeRows, ClaimScale, Reason, Scaled, TernaryScaled, with_dit};
 pub use secret::{Assignment, Secret, SecretVec, Witness};
-pub use crate::support::commitment::{CommitKey, KeySource};
+pub use crate::folding::commitment::{CommitKey, KeySource};
 
-use crate::circuit::ccs::{Cell, Columns, Rows, Term};
+use crate::ccs::{Cell, Columns};
 use crate::folding::{LaneAccInstance, LaneSetup, Layout, Owners};
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
+use crate::support::par;
 
 /// The version of the contract in this module.
 pub const SPI_VERSION: u32 = 1;
@@ -156,26 +163,6 @@ impl dyn ResidentWitness {
     }
 }
 
-/// A host witness on its way into a backend. Only this crate makes one.
-pub struct Upload {
-    witness: Witness,
-    live: usize,
-}
-
-impl Upload {
-    /// For a host backend: keep the buffer (still secret, wiped on drop).
-    pub fn into_witness(self) -> Witness {
-        self.witness
-    }
-    /// For a device backend: each ring element, raw, in order, to be copied into device memory.
-    /// The copy is the backend's to protect.
-    pub fn stage(&self, sink: &mut dyn FnMut(usize, &Rq)) {
-        for (i, w) in self.witness.iter().enumerate() {
-            sink(i, w.expose());
-        }
-    }
-}
-
 /// A step's kernels over its resident data. The protocol calls them in transcript order:
 /// `commit`, `sumcheck` and its rounds, `claims`, `next_witness`. Every result except the last is
 /// a value the protocol may send, so it returns secret for the protocol to declassify, and the
@@ -186,7 +173,7 @@ pub trait StepKernels<'a> {
     /// would be 4.25 GiB (computed), so a seeded key is derived as it is read.
     fn commit(&mut self) -> SecretVec<Rq>;
     /// The merged sum-check's oracle at `(α, β_lo, γ)` (DR-015, section 2, on the lane cube): the
-    /// tables of `Q` over the cube of `ℓ₀ + ℓ₁` variables ([`LaneInputs`], `folding::LaneTables`).
+    /// tables of `Q` over the cube of `ℓ₀ + ℓ₁` variables ([`LaneInputs`], `backend::tables::LaneTables`).
     /// Its claimed sum is `γ² v_acc`, which the protocol computes.
     /// The oracle may borrow the step, so that it reads the witnesses in place; the protocol drops
     /// it after the last round, before `claims`.
@@ -217,120 +204,9 @@ pub trait StepKernels<'a> {
     }
 }
 
-/// DR-030's step on the lane cube's read-only inputs, as a backend sees them: the application on
-/// the lane cube's `2^(ℓ₀+ℓ₁)` rows, its layout, the commitment key of `κ × 2^ℓ₁` elements, the
-/// assignment, and the input accumulator read through its linear equation over its claims at its
-/// whole carried point. [`StepKernels::sumcheck`] runs DR-030's `Q` (`laneTExpr`): `NC` on the
-/// fresh witness `w₁ = encodeLaneC z`'s lanes, `F` on the rows `M_l z` of the lane cube with each
-/// column of width 0 read as 0 (`pubZC`), and the accumulator's term from the job's [`weights`],
-/// [`point`], [`slack`] and [`claims`], its witness claim's `K̃_{0,a} ẽ^hi_a w̃₀` and its matrix
-/// claims' `ẽ_a Ṽ_{l,a}`. A column whose value does not fit its span must make round 0's sum fail.
-/// `Copy`: kernels keep it for the session.
-///
-/// [`weights`]: LaneInputs::weights
-/// [`point`]: LaneInputs::point
-/// [`slack`]: LaneInputs::slack
-/// [`claims`]: LaneInputs::claims
-#[derive(Clone, Copy)]
-pub struct LaneInputs<'a> {
-    shape: &'a StepShape,
-    terms: &'a [Term],
-    private: &'a [Vec<Cell>],
-    columns: &'a Columns,
-    rows: &'a Rows,
-    owners: &'a Owners,
-    public: &'a [Vec<Cell>],
-    layout: &'a Layout,
-    key: &'a CommitKey,
-    point: &'a [E],
-    slack: &'a Rq,
-    weights: &'a [Rq],
-    claims: &'a [Secret<Rq>],
-    z: &'a [Secret<Fq>],
-    used_rows: usize,
-    live: usize,
-}
-
-impl<'a> LaneInputs<'a> {
-    pub fn shape(&self) -> &'a StepShape {
-        self.shape
-    }
-    /// The application's terms (public).
-    pub fn terms(&self) -> &'a [Term] {
-        self.terms
-    }
-    /// Each matrix without its cells in the public columns (`privCCS`, public), on the lane cube's
-    /// rows.
-    pub fn private_matrices(&self) -> &'a [Vec<Cell>] {
-        self.private
-    }
-    /// Each matrix's cells in the public columns `1..=2w` (public).
-    pub fn public_cells(&self) -> &'a [Vec<Cell>] {
-        self.public
-    }
-    /// The application's layout: each column's span of lanes (public).
-    pub fn layout(&self) -> &'a Layout {
-        self.layout
-    }
-    /// The commitment key (public; derived on demand when seeded).
-    pub fn key(&self) -> &'a CommitKey {
-        self.key
-    }
-    /// The input accumulator's whole carried point `r ∈ E^{ℓ₀+ℓ₁}` (public).
-    pub fn point(&self) -> &'a [E] {
-        self.point
-    }
-    /// The input accumulator's slack `u₀` (public).
-    pub fn slack(&self) -> &'a Rq {
-        self.slack
-    }
-    /// The weights `ω_i` of the input accumulator's equation, `2(s + 1)` (public).
-    pub fn weights(&self) -> &'a [Rq] {
-        self.weights
-    }
-    /// Secret: the input accumulator's claims at `r`, `2(s + 1)` ring elements, which the run
-    /// carries.
-    pub fn claims(&self) -> &'a [Secret<Rq>] {
-        self.claims
-    }
-    /// Secret: the assignment `z`, `2^ℓz` values. `z_0` is not read: `F` reads the constant 1.
-    pub fn assignment(&self) -> &'a [Secret<Fq>] {
-        self.z
-    }
-    /// For a device backend: each assignment value, raw, in order, to be copied into device memory.
-    pub fn stage_assignment(&self, sink: &mut dyn FnMut(usize, Fq)) {
-        for (i, v) in self.z.iter().enumerate() {
-            sink(i, *v.expose());
-        }
-    }
-    /// The private matrices' cells by column, for the CPU's claims and twisted reads.
-    pub(crate) fn columns(&self) -> &'a Columns {
-        self.columns
-    }
-    /// The private matrices' cells by row, for the CPU's tables.
-    pub(crate) fn rows(&self) -> &'a Rows {
-        self.rows
-    }
-    /// The layout's lanes by element, for the CPU's encoding and claims.
-    pub(crate) fn owners(&self) -> &'a Owners {
-        self.owners
-    }
-    /// One past the last row with a cell: every `M_l z` is zero from here on (public).
-    pub(crate) fn used_rows(&self) -> usize {
-        self.used_rows
-    }
-    /// The elements the assignment's columns reach (`LaneSetup::live_elements`, public): the
-    /// assignment is zero from `LaneSetup::assignment_len` on, as the prover pads it, so
-    /// `w₁ = encodeLaneC z` is zero from here on.
-    pub fn live_elements(&self) -> usize {
-        self.live
-    }
-}
-
 /// One step on the lane cube's job: its inputs and the run's resident witness `w₀`, lent for the
 /// step.
 pub struct LaneJob<'a> {
-    pub(crate) signed: &'a [i8],
     pub(crate) projected: bool,
     pub(crate) encoding: Option<(&'a Witness, Secret<Fq>)>,
     inputs: LaneInputs<'a>,
@@ -436,6 +312,23 @@ pub trait DecideKernels {
     fn norm_within(&mut self, bound: u64) -> Secret<Choice>;
 }
 
+/// [`par::split`] with DIT set around each piece of work, since the bit is per thread and the
+/// kernels read secrets.
+pub(crate) fn split<R: Send>(
+    threads: usize,
+    n: usize,
+    zero: impl Fn() -> R + Sync,
+    work: impl Fn(&mut R, Range<usize>) + Sync,
+    add: impl Fn(R, R) -> R,
+) -> R {
+    par::split(threads, n, zero, |r, range| with_dit(|| work(r, range)), add)
+}
+
+/// [`par::chunks`] with DIT set around each piece of work.
+pub(crate) fn chunks<T: Send>(threads: usize, out: &mut [T], work: impl Fn(usize, &mut [T]) + Sync) {
+    par::chunks(threads, out, |first, piece| with_dit(|| work(first, piece)));
+}
+
 pub(crate) fn upload(backend: &dyn Backend, w: Witness) -> Result<Box<dyn ResidentWitness>, BackendError> {
     let m = w.len();
     upload_padded(backend, w, m)
@@ -496,7 +389,7 @@ pub(crate) fn lane_job<'a>(
         used_rows: setup.used_rows(),
         live: setup.live_elements(),
     };
-    Ok(LaneJob { inputs, w0, signed: &[], projected: false, encoding: None })
+    Ok(LaneJob { inputs, w0, projected: false, encoding: None })
 }
 
 /// Load a final check on the lane cube into `backend`: the accumulator's whole carried point and
@@ -518,7 +411,5 @@ pub(crate) fn open_lane_decide<'a>(
     let inputs = LaneDecideInputs { shape, private: setup.private_matrices(), columns: setup.columns(), owners: setup.owners(), layout: setup.layout(), key: setup.key(), point, slack, used_rows: setup.used_rows() };
     backend.open_lane_decide(LaneDecideJob { inputs, w })
 }
-
-pub(crate) use secret::DigitLines;
 
 pub(crate) use secret::ResidualBits;

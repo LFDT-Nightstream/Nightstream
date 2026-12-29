@@ -13,7 +13,7 @@
 //!
 //! * **The coefficient rounds act inside each ring element's 64 lanes** ([`Coefficients`]).
 //! * **After them every table has an entry a position** ([`Positions`],
-//!   `folding::claims::merged::prover::position_evals`).
+//!   `backend::merged::position_evals`).
 //!
 //! `U_a`'s rows read the columns' twisted reads `κ_i(c)` (`claims::prover::twisted_reads`), 2s values a
 //! column, so no row's ring value is formed; each row's reads are made once (`claims::prover::row_reads`),
@@ -31,11 +31,11 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Rq};
 
 use coefficients::Coefficients;
 use positions::Positions;
-use crate::folding::claims::prover::{row_reads, twisted_reads};
-use crate::folding::claims::layout::{Layout, Owners};
-use crate::support::backend::{Secret, SecretVec, chunks, split};
-use crate::circuit::ccs::{Cell, Columns, Rows, Term};
-use crate::folding::claims::merged::prover::{Power, add, k_table};
+use crate::backend::claims::{row_reads, twisted_reads};
+use crate::folding::{Layout, Owners};
+use crate::backend::{Secret, SecretVec, chunks, split};
+use crate::ccs::{Cell, Columns, Rows, Term};
+use crate::backend::merged::{Power, add, k_table};
 use crate::folding::Multiplier;
 use crate::folding::transcript::schedule::ROWS;
 use crate::support::sumcheck::{eq_prefix, eq_table};
@@ -59,7 +59,6 @@ pub(crate) struct LaneTableInputs<'a> {
     pub(crate) weights: &'a [Rq],
     pub(crate) claims: &'a [Secret<Rq>],
     pub(crate) zbar: &'a [Secret<Fq>],
-    pub(crate) signed: &'a [[i8; D]],
     pub(crate) w1: &'a [Secret<Rq>],
     pub(crate) w0: &'a [Secret<Rq>],
     pub(crate) w0_live: usize,
@@ -105,7 +104,6 @@ impl<'a> LaneTables<'a> {
             weights,
             claims,
             zbar,
-            signed,
             w1,
             w0,
             w0_live,
@@ -119,8 +117,8 @@ impl<'a> LaneTables<'a> {
         let row_elements = used_rows.div_ceil(D);
         let eq_r_lo = eq_table(r_lo, 1);
         let mats = rows_by_element(private, public, rows, zbar, row_elements, threads);
-        let power_slots = (terms == crate::circuit::ccs::row::terms()).then(|| {
-            let s = crate::circuit::ccs::row::S as usize;
+        let power_slots = (terms == crate::ccs::row::terms()).then(|| {
+            let s = crate::ccs::row::S as usize;
             let mut masks: Vec<u64> = (0..row_elements)
                 .map(|p| {
                     if !rows.has_rows(s, p * D, (p + 1) * D) {
@@ -164,10 +162,10 @@ impl<'a> LaneTables<'a> {
             compact_digits: None,
             range_polys: None,
             range_cache: None,
-            eq_hi: eq_prefix(&alpha[LOG_SLOTS..], w1.len().max(signed.len()).max(row_elements), threads),
+            eq_hi: eq_prefix(&alpha[LOG_SLOTS..], w1.len().max(row_elements), threads),
             alpha: alpha.to_vec(),
             r_hi,
-            w1,signed,
+            w1,
             w0,
             w0_live,
             mats,

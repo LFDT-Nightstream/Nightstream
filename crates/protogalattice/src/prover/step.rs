@@ -10,14 +10,14 @@
 //! computes from the input's equation as the verifier does (`laneWt0C`, `laneWtKC`) and sends
 //! before `λ⃗`, and their stacks under `G(ρ_lo, μ_0', K', λ⃗)`, which it sends after. Those are the
 //! step's two crossings, both `Reason::Claims`, and the fresh commitment and the public state are
-//! `crate::support::prover`'s. The fold's `F` is a parameter: the honest prover's is zero (`laneHonestC`),
+//! `crate::prover`'s. The fold's `F` is a parameter: the honest prover's is zero (`laneHonestC`),
 //! and `tests::lane` passes the one each `lane_fs/` case sends. Product code has no test variant.
 //!
 //! [`prove_lane`] is `laneHonestStep`: the assignment padded to the CCS's columns, the fresh
 //! witness `encodeLaneC z` made by the backend from it and the layout, its commitment, the proof,
 //! the verifier's output and the next witness `w₀ + c·w₁`. It is deterministic (v1 draws no
 //! randomness), so a retry gives identical bytes, and transactional: the state advances only after
-//! the finished proof has passed [`verify_lane`](super::verify_lane), and on any error it is
+//! the finished proof has passed [`verify_lane`](crate::verify_lane), and on any error it is
 //! unchanged.
 //!
 //! **The carried claims.** The sum-check's coefficient rounds read the accumulator's witness claim
@@ -36,14 +36,40 @@ use pgl_hash::Hash;
 
 use crate::folding::claims::reads::{Linear, Readings, linear, stack, v_acc, weight0, weights_k};
 use crate::folding::transcript::schedule::{self, T};
-use crate::folding::verify::verify_traced;
-use super::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup};
-use crate::support::backend::{self, Assignment, Backend, BackendError, Reason, ResidentWitness, SecretVec, StepKernels, Witness};
+use crate::folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneSetup, equation, verify_traced};
+use crate::backend::{self, Assignment, Backend, BackendError, Reason, ResidentWitness, Secret, SecretVec, StepKernels, Witness};
 #[cfg(feature = "compress")]
 use crate::folding::transcript::bundle::Commitment;
-use crate::support::prover::{ProveError, commitment, export_witness, into_rings, padded};
+use super::{ProveError, commitment, export_witness, into_rings, padded};
 use crate::folding::transcript::rounds::StatementInput;
-use crate::support::sumcheck::ProverRounds;
+use super::rounds::ProverRounds;
+
+/// `u`, E's second basis element.
+const U: E = E { re: Fq::ZERO, im: Fq::ONE };
+
+/// `Σ_t s·v_t (x_{0,t} + x_{1,t} u)` on a secret claim `x_0 + x_1 u`.
+fn inner(scale: E, v: &[E], x0: &Secret<Rq>, x1: &Secret<Rq>) -> Secret<E> {
+    v.iter().enumerate().fold(Secret::new(E::ZERO), |sum, (t, &vt)| {
+        let c = scale * vt;
+        sum + c * Secret::<E>::from_base(x0.coeff(t)) + (c * U) * Secret::<E>::from_base(x1.coeff(t))
+    })
+}
+
+impl Readings<'_> {
+    /// `readCfC` of each reading `k < J` on one instance's secret claims `x`, `2(s + 1)` ring
+    /// elements: `v_k = Σ_l Σ_t C_{k,l,t} (x_{2l,t} + x_{2l+1,t} u)`, the prover's values. Secret
+    /// arithmetic only.
+    fn read_secret(&self, x: &[Secret<Rq>]) -> SecretVec<E> {
+        (0..self.count())
+            .map(|k| {
+                (0..self.claim_count()).fold(Secret::new(E::ZERO), |sum, l| match self.vector(k, l) {
+                    Some((scale, v)) => sum + inner(scale, v, &x[2 * l], &x[2 * l + 1]),
+                    None => sum,
+                })
+            })
+            .collect()
+    }
+}
 
 /// `laneFsProof` for a given statement, its input accumulator `acc` with its equation `lin`, and
 /// the fold's `f`: the proof as the `Hash` role's tape (canonical words), and the claims at `ρ`,
@@ -139,14 +165,14 @@ impl LaneRunState {
         &self.claims
     }
 
-    /// The witness as bytes (`encodeVec`), for storage (`support::prover::export_witness`). This is the
+    /// The witness as bytes (`encodeVec`), for storage (`export_witness`). This is the
     /// prover's secret in plain bytes; store it as such (`Witness::from_bytes` reads it back).
     pub fn export_witness(&self) -> Result<Vec<u8>, ProveError> {
         export_witness(&*self.w)
     }
 
     /// The witness, moved out of the backend for the lane IVC's final proof
-    /// (`support::prover::into_rings`).
+    /// (`into_rings`).
     pub(crate) fn into_rings(self) -> Result<Vec<Rq>, ProveError> {
         into_rings(self.w)
     }
@@ -163,7 +189,7 @@ impl fmt::Debug for LaneRunState {
 /// fresh witness `encodeLaneC z` on the setup's layout, and an assignment with a column that does
 /// not fit its span fails the first round's sum (`ProveError::RoundSum`). The state advances to
 /// the verifier's output, the witness `w₀ + c·w₁` and the claims `x₀ + c·x₁` only after the
-/// finished proof has passed [`verify_lane`](super::verify_lane); on any error it is unchanged.
+/// finished proof has passed [`verify_lane`](crate::verify_lane); on any error it is unchanged.
 /// `F = 0`.
 pub fn prove_lane(setup: &LaneSetup, backend: &dyn Backend, state: &mut LaneRunState, z: Assignment) -> Result<LaneBundle, ProveError> {
     backend::with_dit(|| prove_step(setup, backend, state, z))
@@ -206,7 +232,6 @@ fn on_fresh<R>(
     z: &Assignment,
     projected: bool,
     encoding: Option<(&Witness, backend::Secret<Fq>)>,
-    signed: &[i8],
     f: impl FnOnce(Box<dyn StepKernels<'_> + '_>) -> Result<R, ProveError>,
 ) -> Result<R, ProveError> {
     let mut zero = LaneRunState::initial(setup, backend)?;
@@ -215,7 +240,6 @@ fn on_fresh<R>(
     let mut job = backend::lane_job(setup, acc.instance(), &lin.weights, claims, &mut **w, z)?;
     job.encoding = encoding;
     job.projected = projected;
-    job.signed = signed;
     f(backend.open_lane_step(job)?)
 }
 
@@ -231,7 +255,6 @@ pub(crate) struct LaneFresh<'s> {
     backend: &'s dyn Backend,
     z: Assignment,
     projected: bool,
-    pub(crate) deferred: bool,
     public: Vec<Fq>,
     witness: Witness,
     outside: Option<backend::Secret<Fq>>,
@@ -269,9 +292,9 @@ impl<'s> LaneFresh<'s> {
         backend::with_dit(|| {
             let key = setup.verifier_key();
             let (mut z, public) = padded(setup.assignment_len(), key.shape(), z)?;
-            let (fresh, (witness, outside)) = on_fresh(setup, backend, &z, false, None, &[], |mut kernels| Ok((finish(&mut *kernels)?, kernels.fresh_encoding())))?;
+            let (fresh, (witness, outside)) = on_fresh(setup, backend, &z, false, None, |mut kernels| Ok((finish(&mut *kernels)?, kernels.fresh_encoding())))?;
             let projected = outside.is_some() && backend.reference_cpu().is_some() && project_public(setup, &mut z);
-            Ok((LaneFresh { setup, backend, z, projected, deferred: false, public, witness, outside }, fresh))
+            Ok((LaneFresh { setup, backend, z, projected, public, witness, outside }, fresh))
         })
     }
 
@@ -289,59 +312,12 @@ impl<'s> LaneFresh<'s> {
         &self.public
     }
 
-    pub(crate) fn prepare_signed(setup: &'s LaneSetup, backend: &'s dyn Backend, z: Assignment, out: &mut [i8]) -> Result<(Self, usize), ProveError> {
-        backend::with_dit(|| {
-            let key = setup.verifier_key();
-            let (mut z, public) = padded(setup.assignment_len(), key.shape(), z)?;
-            let n = setup.live_elements();
-            let (Some(offsets), Some(cpu)) = (setup.layout().packed_offsets(), backend.reference_cpu()) else { return Err(ProveError::ForeignState) };
-            let dest = out.get_mut(..n * pgl_arith::D).ok_or(ProveError::ForeignState)?;
-            let outside = crate::folding::claims::prover::encode_signed(offsets, &z, dest, cpu.threads());
-            let projected = project_public(setup, &mut z);
-            Ok((Self { setup, backend, z, public, projected, deferred: true, witness: Default::default(), outside: Some(outside) }, n))
-        })
-    }
-
-    pub(crate) fn move_ternary_digits(&mut self, out: &mut [i8]) -> Result<usize, crate::compress::CompressError> {
-        use rayon::prelude::*;
-        let n = self.witness.len();
-        if n > out.len() / pgl_arith::D {
-            return Err(crate::compress::CompressError::Statement("witness shape"));
-        }
-        out[..n * pgl_arith::D].par_chunks_exact_mut(pgl_arith::D).zip(self.witness.par_iter()).for_each(|(dst, ring)| {
-            for (to, coef) in dst.iter_mut().zip(ring.declassify(Reason::Export).coeffs()) {
-                *to = coef.centre() as i8;
-            }
-        });
-        self.release_encoding();
-        Ok(n)
-    }
-
-    fn release_encoding(&mut self) {
-        self.witness.wipe_parallel();
-        drop(core::mem::take(&mut self.witness));
-        self.deferred = true;
-    }
-
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn expand_digits(digits: &[i8]) -> Witness {
-        use rayon::prelude::*;
-        let entries = crate::support::par::on_large_stacks(|| {
-            digits
-                .par_chunks_exact(pgl_arith::D)
-                .map(|ring| backend::Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
-                .collect()
-        });
-        backend::SecretVec::from_secrets(entries)
-    }
-
     pub(crate) fn fresh_workers(&self) -> Option<[usize; 2]> {
         self.outside.and(self.backend.reference_cpu().map(backend::Cpu::fresh_workers))
     }
 
     pub(crate) fn fresh_rounds(
         &self,
-        signed: &[i8],
         workers: usize,
         alpha: &[E],
         gamma: E,
@@ -352,22 +328,22 @@ impl<'s> LaneFresh<'s> {
             let encoding = self.outside.map(|count| (&self.witness, count));
             let limit = self.backend.reference_cpu().map(|cpu| cpu.limited_threads(workers));
             let backend = limit.as_ref().map_or(self.backend, |cpu| cpu as &dyn Backend);
-            on_fresh(self.setup, backend, &self.z, self.projected, encoding, signed, |mut kernels| fresh_point(&mut *kernels, shape, alpha, gamma, round))
+            on_fresh(self.setup, backend, &self.z, self.projected, encoding, |mut kernels| fresh_point(&mut *kernels, shape, alpha, gamma, round))
         })
     }
 
-    pub(crate) fn fresh_claims(self, signed: &[i8], workers: usize, point: Vec<E>, budget: usize) -> Result<FreshCheck<'s>, ProveError> {
+    pub(crate) fn fresh_claims(self, workers: usize, point: Vec<E>, budget: usize) -> Result<FreshCheck<'s>, ProveError> {
         backend::with_dit(|| {
             if let Some(cpu) = self.backend.reference_cpu() {
                 drop(self.z);
-                let (claims, columns) = cpu.fresh_claim_values(self.setup, &self.witness, signed, &point, budget, workers);
+                let (claims, columns) = cpu.fresh_claim_values(self.setup, &self.witness, &point, budget, workers);
                 if claims.len() != self.setup.verifier_key().shape().claim_rows() {
                     return Err(ProveError::Backend(BackendError::WrongLength { what: "claims" }));
                 }
                 return Ok(FreshCheck { point, claims, columns });
             }
             let encoding = self.outside.map(|count| (&self.witness, count));
-            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], |mut kernels| fresh_check(&mut *kernels, self.setup, point, budget))
+            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, |mut kernels| fresh_check(&mut *kernels, self.setup, point, budget))
         })
     }
 
@@ -385,7 +361,7 @@ impl<'s> LaneFresh<'s> {
         let shape = self.setup.verifier_key().shape();
         backend::with_dit(|| {
             let encoding = self.outside.map(|count| (&self.witness, count));
-            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, &[], |mut kernels| {
+            on_fresh(self.setup, self.backend, &self.z, self.projected, encoding, |mut kernels| {
                 let point = fresh_point(&mut *kernels, shape, alpha, gamma, round)?;
                 fresh_check(&mut *kernels, self.setup, point, column_budget)
             })
@@ -396,7 +372,7 @@ impl<'s> LaneFresh<'s> {
 #[cfg(feature = "compress")]
 fn fresh_point(
     kernels: &mut dyn StepKernels<'_>,
-    shape: &crate::circuit::ccs::shape::StepShape,
+    shape: &crate::ccs::shape::StepShape,
     alpha: &[E],
     gamma: E,
     round: &mut dyn FnMut(&[E]) -> E,
@@ -425,7 +401,7 @@ fn fresh_check<'s>(kernels: &mut dyn StepKernels<'_>, setup: &'s LaneSetup, poin
 pub(crate) struct FreshCheck<'s> {
     pub(crate) point: Vec<E>,
     pub(crate) claims: SecretVec<Rq>,
-    pub(crate) columns: Option<super::SparseColumnWeights<'s>>,
+    pub(crate) columns: Option<crate::backend::SparseColumnWeights<'s>>,
 }
 
 /// `laneDecide` on the backend that holds the run's witness: the opening, the equation over the
@@ -441,7 +417,7 @@ pub fn decide_lane(setup: &LaneSetup, backend: &dyn Backend, state: &LaneRunStat
         if claims.len() != setup.verifier_key().shape().claim_rows() {
             return Err(BackendError::WrongLength { what: "claim rows" });
         }
-        let equation = super::decide::equation(acc, &claims).ct_eq(acc.e());
+        let equation = equation(acc, &claims).ct_eq(acc.e());
         let norm = k.norm_within(bound);
         Ok((opening & equation & norm).verdict())
     })

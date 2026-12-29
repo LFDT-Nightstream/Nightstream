@@ -2,7 +2,7 @@
 //!
 //! The coefficient rounds act inside each ring element's 64 lanes. `w₁`, `w₀` and the rows `M_l z`
 //! are one ring element a position, `M_l z`'s 64 rows of element `p` in F_q, and with `j` bits
-//! bound at `ρ` a slot's entry is `Σ_{b<2^j} eq(ρ, b) c_{t 2^j + b}` (`folding::claims::merged::prover::entry`). `w₁`'s
+//! bound at `ρ` a slot's entry is `Σ_{b<2^j} eq(ρ, b) c_{t 2^j + b}` (`backend::merged::entry`). `w₁`'s
 //! range term is DR-015's kernel on its digits (`range_front`), and `F` is read on each slot pair's
 //! lines, in F_q in round 0. Summed over the positions, the accumulator's terms are tables of the
 //! 64 slots alone: the witness claim's is `K̃_{0,a} · X̃_{0,a}`, `X_{0,a}` the carried claim at
@@ -20,8 +20,8 @@ use pgl_arith::{D, E, Fq, LOG_SLOTS, Ring, Rq};
 
 use super::positions::Positions;
 use super::Slots;
-use crate::support::backend::{Secret, SecretVec, chunks, split};
-use crate::folding::claims::merged::prover::{Power, add, entry, extend, f_at, fill, halve, kept, range_front, range_lines};
+use crate::backend::{Secret, SecretVec, chunks, split};
+use crate::backend::merged::{Power, add, entry, extend, f_at, fill, halve, kept, range_front, range_lines};
 use crate::support::sumcheck::fold_table;
 
 /// The coefficient rounds' tables: the whole-cube ones read in place by element, the 64-slot
@@ -43,7 +43,6 @@ pub(super) struct Coefficients<'a> {
     /// Challenges for the shared equality factor, coefficient bits followed by position bits.
     pub(super) alpha: Vec<E>,
     pub(super) r_hi: &'a [E],
-    pub(super) signed: &'a [[i8;D]],
     pub(super) w1: &'a [Secret<Rq>],
     pub(super) compact_digits: Option<CompactDigits>,
     pub(super) range_polys: Option<SecretVec<E>>,
@@ -82,7 +81,6 @@ impl CompactDigits {
         &mut self,
         lanes: usize,
         w1: &[Secret<Rq>],
-        signed: &[[i8; D]],
         weights: &[[i64; 2]; 4],
         challenge: E,
         hi: &[E],
@@ -99,17 +97,14 @@ impl CompactDigits {
         let known = if known_endpoints { 2 } else { 0 };
         chunks(threads, &mut tasks, |first, tasks| {
             for (task, (cells, out)) in (first..).zip(tasks) {
-                let mut sums = [crate::support::backend::RangeProduct::default(); 32];
+                let mut sums = [crate::backend::RangeProduct::default(); 32];
                 for (stripe, storage) in cells.chunks_mut(Self::STRIPE).enumerate() {
                     let first_row = task * rows_per_task + stripe * Self::STRIPE_ROWS;
                     for row in 0..storage.len() / (D / 4) {
                         let index = first_row + row;
                         let start = row * lanes;
                         if initialize {
-                            let bound = match signed.get(index) {
-                                Some(d) => Secret::<Rq>::bind_signed_four(&d.map(i64::from), weights),
-                                None => w1[index].bind_four_digits(weights),
-                            };
+                            let bound = w1[index].bind_four_digits(weights);
                             storage[start..start + lanes].copy_from_slice(&bound);
                         } else {
                             for i in start..start + lanes {
@@ -195,11 +190,6 @@ impl Coefficients<'_> {
         } else { Vec::new() };
         let known = points.min(if factored { 4 } else { 2 * self.b + 1 });
         let lines = range_lines(if factored { &constant_lines } else { &self.eq_lo }, &self.lo_eq, self.lo_bits, known, self.b);
-        let digit_lines = if factored && !self.signed.is_empty() && self.range_cache.is_none() {
-            crate::support::backend::DigitLines::prepare(&lines)
-        } else {
-            None
-        };
         // `eq_lo`'s line through pair `y` at each point, `[x · pairs + y]`.
         let eq_lines: Vec<E> = (0..points)
             .flat_map(|x| {
@@ -211,7 +201,7 @@ impl Coefficients<'_> {
                 at + slope * x
             })
             .collect();
-        let (live1, row_elements) = (self.w1.len().max(self.signed.len()), self.mats.first().map_or(0, |t| t.len()));
+        let (live1, row_elements) = (self.w1.len(), self.mats.first().map_or(0, |t| t.len()));
         let low_points = if self.power_slots.is_some() { 3 } else { 0 };
         let work = |out: &mut SecretVec<E>, positions: Range<usize>| {
             let (range, fs) = out.split_at_mut(known);
@@ -220,13 +210,7 @@ impl Coefficients<'_> {
             let mut f = SecretVec::<E>::zeros(points);
             for p in positions {
                 if self.range_cache.is_none() && p < live1 {
-                    if let (Some(d), Some(weights)) = (self.signed.get(p), &digit_lines) {
-                        weights.evaluate(d,&mut front);
-                    } else if let Some(d)=self.signed.get(p) {
-                        range_front(&Secret::<Rq>::from_signed(d), self.b, &lines, &mut front);
-                    } else {
-                        range_front(&self.w1[p], self.b, &lines, &mut front);
-                    }
+                    range_front(&self.w1[p], self.b, &lines, &mut front);
                     for (o, v) in range.iter_mut().zip(front.iter()) {
                         *o = *o + *v * self.eq_hi[p];
                     }
@@ -389,8 +373,8 @@ impl Coefficients<'_> {
         let mut polys = None;
         if !fuse_final && self.w0.is_empty() && self.b == 2 && (2..=D / 4).contains(&remaining) {
             let weights = core::array::from_fn(|i| [self.lo_eq[i].re.centre(), self.lo_eq[i].im.centre()]);
-            let table = self.compact_digits.get_or_insert_with(|| CompactDigits::zeros(self.signed.len().max(self.w1.len())));
-            polys = Some(table.update_with_range(remaining, self.w1, self.signed, &weights, r, &self.eq_hi, self.threads, self.range_polys.is_some()));
+            let table = self.compact_digits.get_or_insert_with(|| CompactDigits::zeros(self.w1.len()));
+            polys = Some(table.update_with_range(remaining, self.w1, &weights, r, &self.eq_hi, self.threads, self.range_polys.is_some()));
         } else if let Some(table) = &mut self.compact_digits
             && !fuse_final
         {
@@ -413,7 +397,7 @@ impl Coefficients<'_> {
     /// The position tables, every coefficient bit bound at `ρ_lo` with `eq = eq(ρ_lo, ·)`: entry `p`
     /// of `w̃₁`, `w̃₀` and each `M_l z` is `Σ_t eq(t) · c_t` of element `p`, and of `Ũ_a`
     /// `Σ_t eq(t) · U_a(t + 64p)` from its rows' cells, for each position with a live entry, those
-    /// below the last that holds one in any secret table, kept by pairs (`folding::claims::merged::prover::kept`).
+    /// below the last that holds one in any secret table, kept by pairs (`backend::merged::kept`).
     ///
     /// The accumulator's term reads `K_{0,a}(ρ_lo) w̃₀ H_a + Ũ_0 ẽ_0 + Ũ_1 ẽ_1`, with
     /// `ẽ_0(ρ_lo, ·) = L̃_0 H_0 + 2 L̃_1 H_1`, `ẽ_1(ρ_lo, ·) = L̃_0 H_1 + L̃_1 H_0`, `L̃_b` the bound slot
@@ -434,7 +418,6 @@ impl Coefficients<'_> {
             mut alpha,
             r_hi,
             w1,
-            signed,
             w0,
             w0_live,
             mats,
@@ -446,7 +429,7 @@ impl Coefficients<'_> {
             ..
         } = self;
         let row_elements = mats.first().map_or(0, |t| t.len());
-        let keep = kept(w1.len().max(signed.len()).max(w0_live).max(row_elements), m);
+        let keep = kept(w1.len().max(w0_live).max(row_elements), m);
         let (k, l) = ([slots[0].public[0], slots[1].public[0]], [slots[2].public[0], slots[3].public[0]]);
         let two = E::from_base(Fq::reduce(2));
         let (half, quarter_u) = (E::from_base(Fq::reduce(2).inv()), E { re: Fq::ZERO, im: Fq::reduce(4).inv() });
@@ -458,11 +441,13 @@ impl Coefficients<'_> {
         let tables = if w0_live == 0 && reads.is_empty() { 1 } else { 3 };
         let cube = fill(threads, keep, tables, |first, tables| {
             for (j, p) in (first..first + tables[0].len()).enumerate() {
-                if p < w1.len().max(signed.len()) {
+                if p < w1.len() {
                     let bound = compact_digits.as_ref().and_then(|d| d.get(p));
                     tables[0][j] = if let Some(row) = bound {
                         match final_bind { Some(r) => row[0] + (row[1] - row[0])*r, None => row[0] }
-                    } else if let Some(d)=signed.get(p) {entry(&Secret::<Rq>::from_signed(d),0,&eq)} else {entry(&w1[p],0,&eq)};
+                    } else {
+                        entry(&w1[p], 0, &eq)
+                    };
                 }
                 if p >= w0_live && p >= used {
                     continue;
@@ -579,5 +564,5 @@ fn seventh_front<T: Ring + Copy>(
 }
 
 #[cfg(test)]
-#[path = "../../../tests/lane_table_gates.rs"]
+#[path = "../../tests/lane_table_gates.rs"]
 mod gate_tests;

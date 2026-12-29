@@ -29,8 +29,8 @@ use super::weights::{self, Challenges, Uses};
 #[cfg(test)]
 use super::RunWitness;
 use super::{CompressError, Named, Proof, Run, claimed_sum, claims, inverse_point};
-use crate::support::backend::{Reason, ResidentWitness, Secret};
-use crate::support::prover::ProveError;
+use crate::backend::{Reason, ResidentWitness, Secret};
+use crate::prover::ProveError;
 
 const CELLS_PER_TASK: usize = 1 << 16;
 
@@ -45,13 +45,13 @@ pub(crate) struct Committed<'k> {
 
 /// The same base cells consumed by the Akita commitment and the first sum-check.
 pub(crate) enum WitnessCells {
-    Signed { digits: Arc<Vec<i8>>, live: Vec<usize> },
+    Signed(Vec<i8>),
     Field(Arc<Vec<u64>>),
 }
 
 pub(crate) struct PreparedRun<'a> {
     pub(crate) carried: Option<&'a [Secret<Rq>]>,
-    pub(crate) instance: crate::folding::LaneFresh<'a>,
+    pub(crate) instance: crate::prover::LaneFresh<'a>,
 }
 
 /// A claim's witness as the prover holds it, still secret: a run's `U_n`'s, resident in its
@@ -121,13 +121,11 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
         });
         if fits {
             // Akita zero-extends its source. Only copy the occupied rows of each padded claim.
-            let live: Vec<_> = witnesses.iter().map(Source::len).collect();
-            let ranges = layout.cells.iter().zip(&live).map(|(cells, &blocks)| {
+            let ranges = layout.cells.iter().zip(witnesses).map(|(cells, witness)| {
                 let offset = cells.witness.offset;
-                offset..offset + blocks * D
+                offset..offset + witness.len() * D
             });
             let prefix = ranges.clone().filter(|r| !r.is_empty()).map(|r| r.end).max().unwrap_or(0);
-            let digits = Arc::new(digits);
             let mut source = vec![0i8; prefix];
             for range in ranges.filter(|r| !r.is_empty()) {
                 source[range.clone()].copy_from_slice(&digits[range]);
@@ -137,7 +135,7 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             } else {
                 key.akita.commit_signed_witness(layout.shape(), source)?
             };
-            return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed });
+            return Ok(Committed { key, layout, witness: WitnessCells::Signed(digits), codes: Arc::default(), committed });
         }
     }
     let mut witness = vec![0u64; layout.witness_len.next_multiple_of(akita::prover::SHARED_WORDS_ALIGN)];
@@ -203,21 +201,6 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
     Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed })
 }
 
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-pub(crate) fn commit_compact<'k>(key: &'k ProverKey, layout: Layout, digits: Arc<Vec<i8>>, live: Vec<usize>) -> Result<Committed<'k>, CompressError> {
-    if layout.key_block_vars() != key.verification_key().blocks().trailing_zeros() as usize
-        || layout.tables().next().is_some()
-        || live.len() != layout.cells.len()
-        || digits.len() != layout.witness_len
-        || live.iter().zip(&layout.cells).any(|(&n, c)| n > c.blocks)
-    {
-        return Err(CompressError::Statement("signed witness shape"));
-    }
-    let prefix = live.iter().zip(&layout.cells).filter(|(n, _)| **n != 0).map(|(&n, c)| c.witness.offset + n * D).max().unwrap_or(0);
-    let committed = key.akita.commit_shared_witness(layout.shape(), Arc::clone(&digits), prefix)?;
-    Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed })
-}
-
 /// Each table's slice of `W` and its inverses, with the claim's index.
 pub(crate) fn table_inverses(layout: &Layout, taus: &[Fq; LOOKUPS]) -> Result<Vec<(usize, Slice, Inverses)>, CompressError> {
     layout.tables().map(|(claim, slice, bound, _)| Ok((claim, slice, Inverses::new(bound, taus)?))).collect()
@@ -261,7 +244,7 @@ pub(crate) fn verified_live(layout: &Layout, witness: &WitnessCells, codes: &[u1
                     let start = cells.witness.offset + task * chunk_cells;
                     let end = start + chunk_cells;
                     let witness_nonzero = match witness {
-                        WitnessCells::Signed { digits, .. } => {
+                        WitnessCells::Signed(digits) => {
                             let stop = end.min(digits.len());
                             start < stop && digits[start..stop].iter().any(|&d| d != 0)
                         }
@@ -449,7 +432,7 @@ impl Committed<'_> {
         let mut fresh_claims = Vec::with_capacity(runs.len());
         // Limit how many public weights stay live between the fresh checks and G.
         let mut column_budget = 1usize << 30;
-        let mut columns: Vec<Option<crate::folding::SparseColumnWeights<'_>>> = Vec::with_capacity(runs.len());
+        let mut columns: Vec<Option<crate::backend::SparseColumnWeights<'_>>> = Vec::with_capacity(runs.len());
         let carried: Vec<_> = witnesses.iter().map(|w| w.carried).collect();
         let workers = witnesses.iter().map(|w| w.instance.fresh_workers()).collect::<Option<Vec<_>>>();
         if let Some(workers) = workers {
@@ -457,20 +440,10 @@ impl Committed<'_> {
                 ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
                 _ => CompressError::Statement("the backend failed on a run's last fresh instance"),
             };
-            let shared_digits = match &self.witness {
-                WitnessCells::Signed { digits, live } if live.len() == witnesses.len() && witnesses.iter().all(|w| w.carried.is_none() && w.instance.deferred) => {
-                    Some((digits, live))
-                }
-                _ => None,
-            };
             std::thread::scope(|scope| {
                 let mut pending: Option<std::thread::ScopedJoinHandle<'_, _>> = None;
                 for (index, (run, witness)) in runs.iter().zip(witnesses).enumerate() {
                     let instance = witness.instance;
-                    let signed: &[i8] = shared_digits.map_or(&[], |(digits, live)| {
-                        let start = self.layout.cells[index].witness.offset;
-                        &digits[start..start + live[index] * D]
-                    });
                     let count = run.fresh_counts();
                     let (alpha, gamma) = phase.start(count.rounds);
                     let mut rounds = Vec::with_capacity(count.rounds);
@@ -478,7 +451,7 @@ impl Committed<'_> {
                     let round_workers = if index == 0 { crate::support::par::threads() } else { round_workers };
                     let claim_workers = if index + 1 == runs.len() { crate::support::par::threads() } else { claim_workers };
                     let point = instance
-                        .fresh_rounds(signed, round_workers, &alpha, gamma, &mut |coefficients| {
+                        .fresh_rounds(round_workers, &alpha, gamma, &mut |coefficients| {
                             rounds.push(coefficients.to_vec());
                             phase.round(coefficients)
                         })
@@ -502,7 +475,7 @@ impl Committed<'_> {
                         .max()
                         .unwrap_or(0);
                     pending = Some(scope.spawn(move || {
-                        let mut checked = instance.fresh_claims(signed, claim_workers, point, column_budget + credit).map_err(failed)?;
+                        let mut checked = instance.fresh_claims(claim_workers, point, column_budget + credit).map_err(failed)?;
                         let mut bytes = checked.columns.as_ref().map_or(0, |c| c.bytes() - credit.min(c.shared_index_bytes()));
                         if bytes > column_budget {
                             checked.columns = None;
@@ -567,7 +540,7 @@ impl Committed<'_> {
         let (folded, prepared) = rayon::join(fold, prepare);
         let folded = folded?;
         let signed = match &self.witness {
-            WitnessCells::Signed { digits, .. } if self.codes.is_empty() => Some(digits.as_slice()),
+            WitnessCells::Signed(digits) if self.codes.is_empty() => Some(digits.as_slice()),
             _ => None,
         };
         let (weights, tails, initial) = weights::assemble(&self.layout, &challenges, &folded, prepared, signed)?;
@@ -577,7 +550,7 @@ impl Committed<'_> {
         let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Arc::default()));
         let sum = claimed_sum(&claims, &named, &challenges);
         let (rounds, rho, witness_value) = match witness {
-            WitnessCells::Signed { digits, .. } => sumcheck::prove(
+            WitnessCells::Signed(digits) => sumcheck::prove(
                 &mut main,
                 First { witness: &digits, initial, weights, span: 0, lookup: |_| [E::ZERO; 4], lookup_tails: &lookup_tails },
                 sum,
@@ -631,7 +604,7 @@ impl Committed<'_> {
     }
 
     /// DR-034, steps 3 and 4.
-    pub(crate) fn prove_fresh_only(mut self, runs: &[Run<'_>], instances: Vec<crate::folding::sumcheck::direct::DirectFresh<'_>>) -> Result<Proof, CompressError> {
+    pub(crate) fn prove_fresh_only(mut self, runs: &[Run<'_>], instances: Vec<crate::prover::direct::DirectFresh<'_>>) -> Result<Proof, CompressError> {
         let verification = self.key.verification_key();
         if !super::all_fresh(runs) {
             return Err(CompressError::Statement("fresh-only argument requires direct-fresh one-step runs"));
@@ -660,13 +633,13 @@ impl Committed<'_> {
         for (fresh_counts, members) in &batches {
             let (alpha, gamma, beta) = phase.start(fresh_counts.rounds);
             let mut rounds = Vec::with_capacity(fresh_counts.rounds);
-            let batch_instances: Vec<&crate::folding::sumcheck::direct::DirectFresh<'_>> = members.iter().map(|&idx| &instances[idx]).collect();
+            let batch_instances: Vec<&crate::prover::direct::DirectFresh<'_>> = members.iter().map(|&idx| &instances[idx]).collect();
             let mut round = |coefficients: &[E], quotient_tail: &[E]| {
                 rounds.push(quotient_tail.to_vec());
                 phase.round(coefficients)
             };
             let (point, raw_values) = crate::support::par::on_large_stacks(|| {
-                crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
+                crate::prover::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
             })
             .map_err(|error| match error {
                 ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),

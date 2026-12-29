@@ -1,4 +1,4 @@
-//! # The position rounds' tables (`folding::claims::merged::prover::position_evals`)
+//! # The position rounds' tables (`backend::merged::position_evals`)
 //!
 //! Every table has an entry a position: each element's entry at `ρ_lo`, the secret ones to the
 //! positions that hold a live entry and `M_l z` to those with a row. The accumulator's term reads
@@ -12,11 +12,11 @@ use alloc::vec::Vec;
 
 use pgl_arith::E;
 
-use crate::support::backend::SecretVec;
-use crate::folding::claims::merged::prover::{Power, PositionView, bind_positions, position_evals};
+use crate::backend::SecretVec;
+use crate::backend::merged::{Power, PositionView, bind_positions, position_evals};
 use crate::support::sumcheck::eq_prefix;
 
-/// The position rounds' tables (`folding::claims::merged::prover::position_evals`): the secret `w̃₁`, `T_+`, `T_−` and
+/// The position rounds' tables (`backend::merged::position_evals`): the secret `w̃₁`, `T_+`, `T_−` and
 /// `M_l z` at `ρ_lo`, to the positions that hold a live entry ([`Coefficients::positions`](super::coefficients::Coefficients::positions)), and
 /// three public eq tables, `eq(·, α_hi)`, `E = eq(r_hi, ·)` and `Ē = eq(r̄_hi, ·)`, `r̄` the
 /// conjugate. A position bit's bind leaves an eq table its bound coordinate's factor

@@ -16,7 +16,7 @@
 use pgl_arith::Fq;
 use pgl_hash::poseidon2::{WIDTH, permute_with};
 
-use crate::circuit::ccs::builder::{Affine, Row, StepBuilder, StepCircuit};
+use crate::circuit::builder::{Affine, Row, StepBuilder, StepCircuit};
 
 /// The state's width.
 pub const STATE_WIDTH: usize = 4;

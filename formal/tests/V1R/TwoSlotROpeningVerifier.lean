@@ -2,7 +2,7 @@ import ProtogaLattice.Proofs.Compression.Opening.Verifier
 import tests.Meta.AxiomAudit
 
 /-!
-# The opening verifier as steps: small instances and the axiom audit
+# The opening verifier as steps: small instances and the audit
 
 Decision record: `paper/decisions/DR-053-opening-argument-objects.md`, sections 3, 5 and 7.
 

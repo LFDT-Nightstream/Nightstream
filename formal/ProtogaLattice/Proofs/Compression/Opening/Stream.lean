@@ -9,28 +9,31 @@ Decision record: `paper/decisions/DR-053-opening-argument-objects.md`, sections 
 
 An opening proof is one byte string with no frame. The verifier reads it front to back, and
 the schedule row fixes which item comes next (Akita `d50f700`,
-`akita-transcript/src/proof_stream.rs:53-64`: "No message carries a label; its place in the
+`akita-transcript/src/proof_stream.rs:40-44`: "No message carries a label; its place in the
 schedule identifies it"). Four kinds of item are read.
 
 | Item | Bytes | Source |
 |---|---|---|
-| `count` field elements | 8 each, little-endian, below `q` | `proof_stream.rs:723-740`, `receive_field_group` |
-| a byte string of a fixed length | its length | `proof_stream.rs:580-598`, `receive_byte_group` |
-| a bounded payload | 4 of length, then at most `max` | `proof_stream.rs:617-632`, `receive_bounded_bytes` |
+| `count` field elements | 8 each, little-endian, below `q` | `proof_stream.rs:727-742`, `receive_field_group` |
+| a byte string of a fixed length | its length | `proof_stream.rs:559-576`, `receive_byte_group` |
+| a bounded payload | 4 of length, then at most `max` | `proof_stream.rs:619-633`, `receive_bounded_bytes` |
 | a nonce | canonical LEB128 | `proof_stream/nonce.rs:87-113`; Jolt `25d87ba`, `pow.rs:80-98` |
 
-An extension element is two field elements (`proof_stream.rs:393-407`), so a group of
+An extension element is two field elements (`proof_stream.rs:389-427`, `ExtensionAtom`), so a group of
 extension elements is a `fields` slot of twice the count.
 
 * `Slot`, `Slot.Val`, `Slot.codec`: one item, its decoded value and its canonical codec.
 * `Values`, `stream`: the values and the codec of a list of slots.
 * `encode_injective`, `stream_exact`: the encoder is injective, and the decoder that requires
-  the end of the string (`check_eof`, `transcript_grinding/replay.rs:541-544`) returns exactly
+  the end of the string (`check_eof`, `akita-types/src/transcript_grinding/replay.rs:542`) returns exactly
   the value whose encoding the string is.
 * `Slot.maxBytes`, `stream_length_le`: the encoding of a list of slots is at most the sum of
   the slots' largest sizes.
-* `fixedBytes`, `payloadCap`, `nonceCap`, `maxBytes_split`, `fixedBytes_le_length`: that sum is the three terms of
-  Akita's `expanded_schedule_proof_bound` (`akita-schedules/src/runtime.rs:690-701`).
+* `fixedBytes`, `payloadCap`, `nonceCap`, `maxBytes_split`, `fixedBytes_le_length`: that sum
+  as the bytes that no value changes, the payloads' caps and the nonces' largest sizes.
+  Akita's `expanded_schedule_proof_bound` (`akita-schedules/src/runtime.rs:690-701`) adds the
+  same items in another grouping: its terminal term holds the terminal's field elements,
+  digest and length beside the payload's cap (`akita-params/src/layout/proof_size.rs:25-62`).
 
 Read from source: the four item formats. Assumed: nothing. The list of slots of a row is an
 input; no row's list is derived here.
@@ -86,7 +89,7 @@ theorem readBytes_iff (n : ℕ) (bs : Bytes) (v : {b : Bytes // b.length = n}) (
       (List.drop_left' v.property))
 
 /-- A bounded payload on the wire: its length as 4 little-endian bytes, then the payload
-(`proof_stream.rs:600-615`, `send_bounded_bytes`). -/
+(`proof_stream.rs:593-615`, `send_bounded_bytes`). -/
 def encodeBounded (payload : Bytes) : Bytes := wordBytes 4 payload.length ++ payload
 
 def readBounded (max : ℕ) (bs : Bytes) : Option ({b : Bytes // b.length ≤ max} × Bytes) :=
@@ -259,7 +262,7 @@ def payloadCap (slots : List Slot) : ℕ := (slots.map Slot.payloadCap).sum
 def nonceCap (slots : List Slot) : ℕ := (slots.map Slot.nonceCap).sum
 
 /-- **The format bound is the fixed bytes, the payloads' caps and the nonces' largest
-sizes**, the three terms that Akita's `expanded_schedule_proof_bound` adds. -/
+sizes.** -/
 theorem maxBytes_split : ∀ slots : List Slot,
     maxBytes slots = fixedBytes slots + payloadCap slots + nonceCap slots
   | [] => rfl

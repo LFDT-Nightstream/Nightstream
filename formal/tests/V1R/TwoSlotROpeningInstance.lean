@@ -3,7 +3,7 @@ import tests.V1R.TwoSlotRFinalFreeSolved
 import tests.Meta.AxiomAudit
 
 /-!
-# The parameters of the final verifier at the register's game, and the axiom audit of the
+# The parameters of the final verifier at the register's game, and the audit of the
 two transcripts
 
 Decision record: `paper/decisions/DR-053-opening-argument-objects.md`, sections 6 and 8.

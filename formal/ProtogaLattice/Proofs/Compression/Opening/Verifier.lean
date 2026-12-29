@@ -46,7 +46,7 @@ open ProtogaLattice.Exec ProtogaLattice.Exec.LaneAccCodec CompressedArgument Com
   OpeningStream ProtogaLattice.Compression
 
 /-- An element of the opening field as its two coordinates
-(`akita-transcript/src/proof_stream.rs:393-407`). -/
+(`akita-transcript/src/proof_stream.rs:389-427`). -/
 abbrev Ext : Type := Field × Field
 
 /-- **One step of the opening verifier.** `recv` is an item of the proof stream, `grind` a

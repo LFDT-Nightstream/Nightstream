@@ -2,9 +2,9 @@ import ProtogaLattice.Proofs.Compression.Opening.Stream
 import tests.Meta.AxiomAudit
 
 /-!
-# The byte format of an opening proof: a toy stream and the axiom audit
+# The byte format of an opening proof: a toy stream and the audit
 
-Decision record: `paper/decisions/DR-053-opening-argument-objects.md`, section 2.
+Decision record: `paper/decisions/DR-053-opening-argument-objects.md`, section 3.
 
 A stream of one field element, one nonce of at most two bytes and one payload of at most three
 bytes. Its format bound is `8 + 2 + 7`, and a value reaches it.

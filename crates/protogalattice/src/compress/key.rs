@@ -198,7 +198,8 @@ pub(crate) struct ExpandedKey {
 #[cfg(feature = "prover")]
 pub struct ProverKey {
     pub(crate) akita: Prover,
-    expanded: OnceLock<Result<ExpandedKey, CompressError>>,
+    expanded: OnceLock<ExpandedKey>,
+    expanding: std::sync::Mutex<()>,
     folded_buffer: std::sync::Mutex<Vec<[u64;2]>>,
     shared: SharedCommitmentKey,
     fresh_g_pool: std::sync::Mutex<Vec<Vec<E>>>,
@@ -225,7 +226,7 @@ impl ProverKey {
         let shared = SharedCommitmentKey::new(*seed, blocks);
         let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(shared.words()))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
-        let expanded = OnceLock::from(Ok(ExpandedKey { committed, row_source }));
+        let expanded = OnceLock::from(ExpandedKey { committed, row_source });
         let key = Self::from_parts(*seed, akita, verification, shared.clone(), expanded);
         Ok((key, shared))
     }
@@ -256,10 +257,11 @@ impl ProverKey {
         akita: Prover,
         verification: VerificationKey,
         shared: SharedCommitmentKey,
-        expanded: OnceLock<Result<ExpandedKey, CompressError>>,
+        expanded: OnceLock<ExpandedKey>,
     ) -> Self {
         Self {
             akita, verification, shared, expanded, seed,
+            expanding: Default::default(),
             folded_buffer: Default::default(),
             fresh_g_pool: Default::default(),
             fresh_pair_pool: Default::default(),
@@ -271,14 +273,25 @@ impl ProverKey {
     }
 
     pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
-        let expand = || {
+        self.expanded_with(|| {
             let (committed, row_source) = self.akita.commit_key_words(self.verification.schedules.first(), Arc::clone(self.shared.words()))?;
             if committed.bytes != self.verification.commitment {
                 return Err(CompressError::Key("the Ajtai polynomial differs from the pinned verification key"));
             }
             Ok(ExpandedKey { committed, row_source })
-        };
-        self.expanded.get_or_init(|| run_without_stealing(expand)).as_ref().map_err(Clone::clone)
+        })
+    }
+
+    fn expanded_with(&self, expand: impl FnOnce() -> Result<ExpandedKey, CompressError> + Send) -> Result<&ExpandedKey, CompressError> {
+        if let Some(key) = self.expanded.get() {
+            return Ok(key);
+        }
+        let _guard = self.expanding.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(key) = self.expanded.get() {
+            return Ok(key);
+        }
+        let key = run_without_stealing(expand)?;
+        Ok(self.expanded.get_or_init(|| key))
     }
 
     pub(crate) fn take_fresh_g_pool(&self) -> Vec<Vec<E>> {
@@ -500,4 +513,18 @@ impl Drop for FoldedRows<'_> {
             }
         }
     }
+}
+
+#[cfg(all(test, feature = "prover"))]
+#[test]
+fn a_failed_key_commitment_does_not_poison_the_prover() {
+    let (key, _) = ProverKey::deferred_pinned_with_gpu(&SEED, 512, || None).unwrap();
+    let failure = CompressError::Gpu("out of memory".into());
+    assert_eq!(key.expanded_with(|| Err(failure.clone())).err(), Some(failure));
+
+    let (first, second) = rayon::join(|| key.expanded().unwrap(), || key.expanded().unwrap());
+    assert_eq!(first.committed.bytes, key.verification.commitment);
+    assert!(core::ptr::eq(first, second));
+    let cached = key.expanded_with(|| panic!("repeated a successful commitment")).unwrap();
+    assert!(core::ptr::eq(first, cached));
 }

@@ -537,17 +537,40 @@ from satisfaction of the pinned single-step circuit. [Batch.sat](tools/starstrea
 restores the omitted range checks and supplies those equations for each step.
 [createCommitment](tools/starstream-bridge/Commitment.lean) proves that
 Starstream’s transaction fold with that compression gives the captured digest
-for the pinned statement and roots. [createIO](tools/starstream-bridge/Preload.lean)
-ties the digest to the specified output.
+for the pinned statement and roots.
 
-[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) requires
-native certification, static validation, the specified initial memory image
-and authenticated application endpoints. Its conclusion is an accepted
-Starstream trace with matching per-coroutine events or an I/O hash break,
-which can be a compression collision or a zero-IV preimage among the evaluated
-calls. The pinned program, template provenance, statement and roots remain trusted.
-The live example checks the validator on the export and compares all three
-lanes with the saved ordered create. Proof replay does not extract an assignment.
+[traceOfAuthenticatedAssignment](tools/starstream-bridge/CertifiedTrace.lean)
+applies to every satisfying assignment under the same registration, routing,
+column zero and template checks as [bound_of_satisfaction](tools/starstream-bridge/RegisteredBinding.lean).
+It also requires [checkBoundary](tools/starstream-bridge/Boundaries.lean) on the
+assignment's eight public link words. This checks the registered Small ROM
+against the pinned method dictionary, fixes the prior link to zero and
+recomputes the one-batch link. The initial opening uses zero RAM and
+Starstream's initial carried state. The terminal opening binds the submitted
+RAM commitment and all 37 carried words. The check enforces the transaction
+end conditions and the four I/O words for the pinned statement and roots.
+
+[authenticatedBoundaries](tools/starstream-bridge/Boundaries.lean) derives
+the initial RAM, carried input and terminal opening, or gives a collision
+between the compared ordered link messages, initial or terminal opening
+messages, or initial RAM messages. On the matching branch,
+[ExecutedRam](tools/starstream-bridge/CertifiedTrace.lean) shows that executing
+the decoded accesses from the initial machine produces a final RAM image
+with the submitted commitment. No separate final RAM image is required.
+
+With matching boundaries, [createTraceAccepted](tools/starstream-bridge/Bridge.lean)
+gives an accepted trace with matching per-coroutine events and
+[RootsMatch](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/TraceCommitments.lean#L41-L51),
+or an I/O hash break. That break can be a compression collision or a zero-IV
+preimage among the evaluated calls. Each supplied root now agrees with the
+corresponding interleaving event fold on the success branch.
+
+[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) specializes
+this result to a successful native certificate. The approved registration,
+template provenance, statement, roots and association of the public link
+with the verified statement remain trusted. The live check compares all
+three lanes with the saved create. Proof replay does not extract a satisfying
+assignment or establish guest WASM execution.
 
 #### Submitted proofs
 

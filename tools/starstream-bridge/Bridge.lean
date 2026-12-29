@@ -14,20 +14,21 @@ open private restoredCompression from Compression
 open private Batch Batch.rows Batch.input Batch.output Batch.witness
   Batch.packed Batch.validRun from Batch
 
-open private createStatement createRoots createOutput createMethods from Fixture
+open private createStatement createRoots createDigest createMethods from Fixture
 open private smallBinding smallDisjoint smallDistinct
-  createPlan createStart validCreate createIO from Preload
+  createPlan createStart validCreate from Preload
 
 private theorem createTraceAccepted (b : Batch)
     (slots : List (List Nat)) (accesses : List PortAccess) (final : Machine)
     (input : Batch.input b = initialCarried createMethods.length)
-    (output : Batch.output b = createOutput)
+    (output : ioDigest (Batch.output b) = createDigest)
     (order : SlotOrder Batch.packed (Batch.witness b) slots)
     (inRange : ∀ e ∈ slotEvents Batch.packed (Batch.witness b) slots, smallBinding.InRange e.memory e.address)
     (bound : List.Forall₂ (smallBinding.Binds circuit.catalog)
       (slotEvents Batch.packed (Batch.witness b) slots) accesses)
     (exec : accessAll createPlan.toGeometry (initialMachine createPlan) accesses = some final) :
     IoHashBreak eventCompress (Batch.rows b) createStatement createRoots ∨
+      RootsMatch eventCompress (Batch.rows b) createRoots ∧
       ∃ events, List.Forall₂ MatchesEvent (eventRows (Batch.rows b)) events ∧
         Starstream.verify_trace (toSpecStatement createStatement) events = true ∧
         ∀ c, Starstream.owned_events (initialTransaction [] []) events c =
@@ -35,9 +36,14 @@ private theorem createTraceAccepted (b : Batch)
   obtain ⟨_, small, unique, _, start⟩ := createStart
   obtain ⟨_, run, _⟩ :=
     Batch.validRun b smallDistinct smallDisjoint start order inRange bound exec
-  rw [input, output] at run
-  exact verifiedTraceAccepted createMethods createStatement createRoots small unique validCreate
-    run (restoredCompression b) (createIO.trans createCommitment)
+  rw [input] at run
+  have committed := output.trans createCommitment
+  have compression := restoredCompression b
+  rcases verifiedTransactionRefinement createMethods createStatement createRoots
+      small unique validCreate run compression committed with brk | ⟨_, _, roots, _⟩
+  · exact .inl brk
+  exact (verifiedTraceAccepted createMethods createStatement createRoots small unique validCreate
+    run compression committed).imp_right (fun result => ⟨roots, result⟩)
 
 #print axioms createTraceAccepted
 

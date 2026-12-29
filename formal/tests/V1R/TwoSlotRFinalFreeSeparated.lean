@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedSeparated
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedRuns
 import tests.V1R.TwoSlotRFinalFreeHonest
 import tests.V1R.TwoSlotRFinalFreeDegenerate
 import tests.Meta.AxiomAudit
@@ -18,6 +19,8 @@ sizes with nine children, at the canonical codes `v1FreeCodes`, 72 stages of `2^
 * `V1FreeSeparatedMilestone.sound`: **what it gives.**
 * `v1_free_truncated_honest_side`: **the honest side holds at profiles of its own for the
   truncated tables**, at the reference block, from existing theorems.
+* `v1_free_truncated_runs`: **the committed game of the truncated tables has runs of at most
+  72 draws.**
 * `v1_free_separated_of_truncated`: **the truncated tables meet the separated milestone at
   every number of restorations from 72**, from the bound on the table game, the Fiat-Shamir
   step and the inequality. It is evidence
@@ -185,6 +188,21 @@ theorem v1_free_truncated_honest_side (hosted : 1 ≤ s.hosted)
       v1FreeCodes_faithful base circuits chainApp.block (rLays chainApp.block.fields) words μ s
         host, table, committed⟩⟩
 
+/-- **The committed game of the truncated tables has runs of at most 72 draws**, at the
+reference block, for every shape that hosts an accumulator, each aligned map, every key
+and codec, at every seed: three draws, the 69 of the rounds, and none of the opening
+argument. It is the premise `runs` of the proved Fiat-Shamir step over a uniform permutation
+(`Committed.final_uniform_le_sim`) at `D = 72`. -/
+theorem v1_free_truncated_runs (hosted : 1 ≤ s.hosted)
+    (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed))) (seed : List UInt8) :
+    RunsLe 72 ((P₀ seed).real (key seed)) 0 := by
+  obtain ⟨proof, stmt, verified, -⟩ :=
+    v1_free_truncated_accepts base circuits words μ s host key (fun _ _ => 0) cod hosted seed
+  obtain ⟨v, result, -⟩ := (finalVerify_eq_true_iff _ _ _ _ _ _ _ _ _).mp verified
+  exact Argued.truncated_runsLe (σ := fieldPermutation) (A := A₀) U₀ key (fun _ _ => 0) cod seed
+    (v1FreeReduced_fits base circuits chainApp.block (rLays chainApp.block.fields) words μ s
+      host seed) proof v result
+
 set_option maxRecDepth 8192 in
 /-- **The truncated tables meet the separated milestone at the v1 sizes, at every number of
 restorations from 72.** At the reference block, for every shape that hosts an accumulator,
@@ -332,6 +350,7 @@ end ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated
 
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone.sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated.v1_free_truncated_honest_side
+#audit_axioms ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated.v1_free_truncated_runs
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated.v1_free_separated_of_truncated
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated.v1_free_not_separated_rejectAll
 #audit_axioms ProtogaLattice.Tests.TwoSlotRFinalFreeSeparated.v1_free_not_separated_acceptAll

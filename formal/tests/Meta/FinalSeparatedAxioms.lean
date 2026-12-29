@@ -1,9 +1,10 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedSeparated
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedParts
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedRuns
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the milestone with the honest machines at profiles of their own, and
-for the parts of the final proof -/
+for the parts of the final proof and the runs of draws of its committed game -/
 
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidenceChance_ge_of_seed
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.HonestSide.mono
@@ -21,3 +22,9 @@ for the parts of the final proof -/
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.restorations_le
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.restorations_mono
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.uniform_atMost
+#audit_axioms ProtogaLattice.Compression.Game.RunsLe.of_drawsLe
+#audit_axioms ProtogaLattice.Compression.TGame.protocol_real_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.final_real_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.final_runsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_tables_of_accepted
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.truncated_runsLe

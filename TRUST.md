@@ -571,33 +571,42 @@ this result to a successful native certificate.
 #### Coordinator and UTXO executions
 
 [certifiedCreateWithWasm](tools/starstream-bridge/WasmAgreement.lean)
-additionally requires independent native certificates for `Coord(1)` and
-`Utxo(0)`, checked source mappings, matching boot images and a successful
-host-event replay on each certified assignment. The public guest links
-must equal the first links in the approved ordered create history.
-[execution](tools/starstream-bridge/WasmExecution.lean) gives the original
-source equations, named step, memory run and ordered link for each lane.
+takes independent native certificates for `Coord(1)` and `Utxo(0)` alongside
+the interleaving certificate. Each guest needs the checked source mapping,
+boot image, static host equations, state pins and a public opening for its
+first ordered history link. Guest replay is a conclusion.
 
-[guestFold](tools/starstream-bridge/WasmEvents.lean) proves that the
-finished, untrapped lane's digest equals the supplied root and the fold of
-its decoded outer events. Replay checks chain continuity, active compression
-inputs and outputs, opaque entry and exit, and canonical block framing.
-[agreement](tools/starstream-bridge/WasmAgreement.lean) combines this result
-with the interleaving root equalities. On the successful trace branch
-both guest lists agree with the interleaving and the accepted trace's
-owned events, unless one of the evaluated fold pairs gives a compression
-collision or a zero-IV preimage.
+[execution](tools/starstream-bridge/WasmExecution.lean) recovers the source
+products, named application step, memory run and link on the certified
+assignment. Given those source products and the two static checks,
+[replayRows](tools/starstream-bridge/WasmReplay.lean) proves all 512 host
+transitions and their continuity, including the shared compression inputs
+and outputs and the saved outer chain. This part needs no hash assumption.
+
+[fixedEnds](tools/starstream-bridge/WasmAgreement.lean) checks the pinned
+start, terminal conditions and coroutine root in the kernel.
+[authenticatedEnds](tools/starstream-bridge/WasmEndpoints.lean) binds the
+actual guest output to those checks or exhibits a collision between the
+compared ordered link messages or terminal openings.
+[rawFold](tools/starstream-bridge/WasmEvents.lean) gives the fold of the
+outer blocks before decoding.
+
+On the successful interleaving branch,
+[agreement](tools/starstream-bridge/WasmAgreement.lean) compares each raw
+stream with the canonical blocks from the same restored trace. Either a
+compared pair gives a compression collision or zero-IV preimage, or Lean
+derives canonical framing, the full guest replay check and equality with
+the corresponding events. The accepted trace has those exact owned events.
+The original interleaving boundary and I/O alternatives still apply.
 
 The [live check](tools/starstream-bridge/README.md#which-wasm-events-belong-to-the-trace)
-compares all three lanes with the saved create. The approved templates,
-WASM column meanings, initial images, roles and association of the links
+compares all lanes with the saved create. The approved templates, WASM
+column meanings, initial images, roles and association of the public links
 with the verified statement remain trusted. The theorem projects the
 assignment directly. The example also trusts local file transfer between
-the two Lean projects. Guest replay is an additional check on the witness.
-Circuit satisfaction alone has not been shown to imply it. This proves
-agreement for registered circuit executions, leaving the compiler,
-WebAssembly semantics and host ABI outside the proof. Proof replay does
-not extract the three assignments.
+the two Lean projects. The compiler, WebAssembly instruction semantics
+and host ABI remain outside the proof. Proof replay does not extract
+assignments.
 
 #### Submitted proofs
 

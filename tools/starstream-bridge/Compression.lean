@@ -1,5 +1,6 @@
 import Batch
 import EventCompression
+import TraceRefinement.Circuit.IoRows
 
 open ProtogaLattice ProtogaLattice.Exec Circuit StarstreamCircuit IoRows PGLApplication
 

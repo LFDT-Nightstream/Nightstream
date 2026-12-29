@@ -69,12 +69,15 @@ private def applicationView (g : Lane) :=
 private def sourceEnv (g : Lane) : Memory.Env :=
   (applicationView g).env ∘ column g.source
 
+private def snapshot (z : Memory.Env) (i : Nat) :=
+  readHost (fun j => (z j).val) (fields i)
+
 private def project (g : Lane) : Projection :=
   let app := applicationView g
   let read := app.env ∘ column g.source
   ⟨(List.ofFn (Joint.Endpoints.segment 4 5 g.z)).map Fin.val,
     (List.ofFn app.appIn).map Fin.val, (List.ofFn app.appOut).map Fin.val,
-    (List.range stepCount).map (fun i => readHost (fun j => (read j).val) (fields i))⟩
+    (List.range stepCount).map (snapshot read)⟩
 
 private def checkSource (g : Lane) : Bool :=
   let c := g.capture

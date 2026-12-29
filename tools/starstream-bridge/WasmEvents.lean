@@ -120,34 +120,50 @@ private def terminal (state : List Nat) : Bool :=
   state.length == 47 && state[3]? == some 1 &&
   [0, 1, 2, 14, 26, 29, 30].all (fun i => state[i]? == some 0)
 
-private def checkEvents (v : Projection) (root : Digest) : Bool :=
-  let start := carried (Projection.initial v)
-  let finish := carried (Projection.terminal v)
-  let rows := Projection.steps v
-  decide ((Projection.initial v).length = 47 ∧ rows.length = stepCount ∧
-    ((Projection.initial v ++ Projection.terminal v).all (· < fieldModulus)) = true ∧
-    (Projection.initial v)[30]? = some 0 ∧ terminal (Projection.terminal v) = true ∧
-    encode start = encode ⟨zeroDigest, zeroDigest, false⟩ ∧ finish.inside = false ∧
-    checkRows start finish rows = true ∧
-    canonicalFrame (rows.flatMap blocks) = true ∧
+private def checkEnds (initial output : List Nat) (root : Digest) : Bool :=
+  let finish := carried output
+  decide (initial.length = 47 ∧ ((initial ++ output).all (· < fieldModulus)) = true ∧
+    initial[30]? = some 0 ∧ terminal output = true ∧
+    encode (carried initial) = encode ⟨zeroDigest, zeroDigest, false⟩ ∧ finish.inside = false ∧
     List.ofFn finish.chain = List.ofFn root)
+
+private def stream (v : Projection) := (Projection.steps v).flatMap blocks
+
+private def checkChain (v : Projection) (root : Digest) : Bool :=
+  checkEnds (Projection.initial v) (Projection.terminal v) root &&
+    decide ((Projection.steps v).length = stepCount) &&
+    checkRows (carried (Projection.initial v)) (carried (Projection.terminal v)) (Projection.steps v)
+
+private def checkEvents (v : Projection) (root : Digest) : Bool :=
+  checkChain v root && canonicalFrame (stream v)
+
+private theorem rawFold (v : Projection) (root : Digest) (ok : checkChain v root = true) :
+    terminal (Projection.terminal v) = true ∧
+    (carried (Projection.terminal v)).chain = root ∧
+    root = foldBlocks eventCompress zeroDigest (stream v) := by
+  simp only [checkChain, Bool.and_eq_true] at ok
+  obtain ⟨_, _, _, stopped, first, done, last⟩ := of_decide_eq_true ok.1.1
+  have equal := List.ofFn_injective last
+  have fold := chain_fold _ _ _ ok.2
+  rw [encode_injective first] at fold
+  simp only [outer, done, Bool.false_eq_true, ite_false] at fold
+  exact ⟨stopped, equal, equal.symm.trans fold⟩
 
 private theorem guestFold (v : Projection) (root : Digest) (ok : checkEvents v root = true) :
     terminal (Projection.terminal v) = true ∧
     (carried (Projection.terminal v)).chain = root ∧
-    guestEventBlocks (events v) = (Projection.steps v).flatMap blocks ∧
+    guestEventBlocks (events v) = stream v ∧
     root = guestCommitment eventCompress (events v) := by
-  obtain ⟨_, _, _, _, stopped, first, done, rows, frameOk, last⟩ := of_decide_eq_true ok
-  have framed := of_decide_eq_true frameOk
-  have equal := List.ofFn_injective last
-  have full := List.map_injective_iff.mpr List.ofFn_injective framed
-  have fold := chain_fold _ _ _ rows
-  rw [encode_injective first, ← full] at fold
-  simp only [outer, done, Bool.false_eq_true, ite_false] at fold
-  exact ⟨stopped, equal, full, equal.symm.trans fold⟩
+  obtain ⟨checked, frameOk⟩ := Bool.and_eq_true_iff.mp ok
+  obtain ⟨stopped, equal, fold⟩ := rawFold v root checked
+  have full : guestEventBlocks (events v) = stream v :=
+    List.map_injective_iff.mpr List.ofFn_injective (of_decide_eq_true frameOk)
+  rw [← full] at fold
+  exact ⟨stopped, equal, full, fold⟩
 
 #print axioms advance_outer
 #print axioms chain_fold
+#print axioms rawFold
 #print axioms guestFold
 
 end JointBridge.Wasm

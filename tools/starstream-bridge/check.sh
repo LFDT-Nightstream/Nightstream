@@ -55,7 +55,8 @@ for mod in Native Fixture Normalizer Certificate Batch Mapped Registered Preload
     EventParams EventCompression Compression Commitment \
     BindingModel Headers Payload Inversions BindingPlan Binding HonestBinding PortEncoding \
     BindingEquations RegisteredBinding Bridge Boundaries CertifiedTrace \
-    WasmProjection WasmExecution WasmEvents WasmAgreement WasmControls \
+    WasmProjection WasmExecution WasmEvents WasmTemplate WasmGates WasmReplay \
+    WasmOpening WasmEndpoints WasmAgreement WasmControls \
     NativeCheck BindingControls CommitmentControls BoundaryControls TypedCheck Replay; do
     "$lean" -DautoImplicit=false -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done

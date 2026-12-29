@@ -6,13 +6,21 @@ namespace JointBridge.Wasm
 
 open private HostRow HostRow.absorb HostRow.enter HostRow.exit HostRow.active HostRow.block HostRow.previous
   Projection Projection.mk Projection.initial Projection.terminal Projection.link Projection.steps from WasmProjection
-open private after checkRow checkRows frame canonicalFrame events terminal blocks carried Cursor.chain checkEvents from WasmEvents
-open private Role Role.coordinator Role.utxo root owner name checkGuest from WasmAgreement
+open private after checkRow checkRows frame canonicalFrame events terminal blocks carried Cursor.chain
+  checkEvents checkEnds from WasmEvents
+open private Role Role.coordinator Role.utxo root owner name endpoints checkGuest from WasmAgreement
 
-private def readGuest (index : Nat) : IO Projection := do
+private def readGuest (index : Nat) (role : Role) : IO Projection := do
   let some dir ← IO.getEnv "GUEST_DIR" | throw (IO.userError "missing GUEST_DIR")
+  let ends ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (dir ++ s!"/{index}-ends.json")))
+  let (start, finish) ← IO.ofExcept (Lean.fromJson? (α := List Nat × List Nat) ends)
+  unless (start, finish) == endpoints role && checkEnds start finish (root role) do
+    throw (IO.userError s!"bad opening for {name role}")
   let data ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (dir ++ s!"/{index}.json")))
-  IO.ofExcept (Lean.fromJson? data)
+  let guest ← IO.ofExcept (Lean.fromJson? (α := Projection) data)
+  unless Projection.initial guest == start && Projection.terminal guest == finish do
+    throw (IO.userError "opening and registered assignment disagree")
+  return guest
 
 private def changed (xs : List Nat) (i : Nat) : List Nat :=
   xs.set i (xs.getD i 0 + 1)
@@ -79,8 +87,8 @@ private def checkLane (role : Role) (other : Role) (v : Projection)
   IO.println s!"Matched {name role} with {actual.length} events in {(guestEventBlocks actual).length} blocks"
 
 private def checkGuests (rows : List circuit.Assignment) : IO Unit := do
-  let coord ← readGuest 0
-  let utxo ← readGuest 1
+  let coord ← readGuest 0 Role.coordinator
+  let utxo ← readGuest 1 Role.utxo
   checkLane Role.coordinator Role.utxo coord rows
   checkLane Role.utxo Role.coordinator utxo rows
   checkOpaque (Projection.steps utxo)

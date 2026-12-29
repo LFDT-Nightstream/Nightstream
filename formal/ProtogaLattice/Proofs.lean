@@ -81,6 +81,7 @@ import ProtogaLattice.Proofs.Compression.History.JointRegistration
 import ProtogaLattice.Proofs.Compression.History.Search
 import ProtogaLattice.Proofs.Compression.History.Transfer
 import ProtogaLattice.Proofs.Compression.Lib.LogUp
+import ProtogaLattice.Proofs.Compression.Opening.FinalProof
 import ProtogaLattice.Proofs.Compression.Opening.Stream
 import ProtogaLattice.Proofs.Compression.Transcript.Statement
 import ProtogaLattice.Proofs.Compression.Transcript.Total

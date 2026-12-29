@@ -9,6 +9,8 @@
 //! the step verifier and the final check from the outside. The verifier alone, which runs no
 //! kernel, takes `lane_fs/` from public data ([`lane_fs_step_json`], [`lane_fs_step_reject_json`]).
 
+use std::vec::Vec;
+
 use pgl_testvec::{Case, GOLDEN_CIRCUIT, LANE_FS, LANE_GOLDEN, LANE_RUN, load, load_in};
 use protogalattice::backend::Backend;
 use protogalattice::{

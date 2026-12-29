@@ -67,6 +67,8 @@ pub(crate) use {decide::equation, verify::verify_traced};
 pub(crate) use decide::equation_of;
 #[cfg(feature = "prover")]
 pub(crate) use {claims::layout::Owners, claims::twist::twist};
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+pub(crate) use {setup::LaneRelation, transcript::schedule::ROWS};
 // A multiplier's action, which the tables and the compression's check read.
 pub(crate) use claims::twist::Multiplier;
 

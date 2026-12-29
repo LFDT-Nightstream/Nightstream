@@ -281,6 +281,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAlignedFreeHonest",
   "tests.V1R.TwoSlotRDirectCloseAlignedFreeAnchors",
   "tests.V1R.TwoSlotRDirectCloseAlignedFreeRegister",
+  "tests.V1R.TwoSlotRDirectCloseAlignedFreeEvery",
   "tests.V1R.TwoSlotRFinalFreeSolved",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",

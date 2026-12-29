@@ -2,7 +2,7 @@ import tests.V1R.TwoSlotIvcSound
 import tests.Meta.AxiomAudit
 
 /-!
-# The two-slot IVC on bytes: a toy row at which the verifier accepts
+# The two-slot IVC on bytes: a toy row at which the verifier accepts, and is broken
 
 Decision record: `paper/decisions/DR-052-two-slot-ivc-sound.md`, section 7.
 

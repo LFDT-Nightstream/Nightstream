@@ -9,7 +9,10 @@ Decision record: `paper/decisions/DR-052-two-slot-ivc-sound.md`.
 
 One conditional theorem for the final verifier of the two-slot IVC of variant R at the v1
 sizes with nine refresh children and the key of `2^20` ring elements, for the register of
-the game on any first table. Classical adversaries. No zero knowledge.
+the game on any first table. It is a family in a work parameter `k`: the adversary has a
+control of `2^k`, the restorations of the Fiat-Shamir hypothesis grow with its work, and the
+bound is the work plus the verifier's own permutation calls, over `2^100`. Classical
+adversaries. No zero knowledge.
 
 * `V1FinalParts`: **the parts of the final proof that are not Lean definitions yet**
   (`Argued.FinalParts`): the two commitments, the opening argument, the key, the tags and
@@ -17,27 +20,37 @@ the game on any first table. Classical adversaries. No zero knowledge.
 * `Argued.Reduction`: the objects that the assumed statements name: the codes of the
   committed game, the relaxed openings, the predicate of a solution, the rewinding strategy,
   the two classes of printed provers, and the error terms.
-* `v1Budget`, `v1Restorations`, `v1Attack`: **the budget of the error terms, the number of
-  restorations and the profile of the adversary.**
-* `budget_arithmetic`, `v1Budget_bound`, `bound_le_of_within`: **the arithmetic**: the bound
-  at the budget is `445840 / 2^119`, and error terms within the budget give a bound of at
-  most `2^−100`.
-* `cap_arithmetic`, `restorations_le_of_target`: the target caps the restorations at 7280,
-  whatever the other numbers.
+* `v1Attack`, `v1Work`, `v1Runs`, `v1Restorations`, `v1Budget`: **the profile of the
+  adversary at the work parameter, its work, the bound on the runs of draws, the
+  restorations at that work, and the budget of the error terms at a number of permutation
+  calls.**
+* `v1Work_eq`, `statement_le_control`, `v1Attack_work`, `v1Attack_mono`: **what the class
+  bounds**: the work is control times expected transitions on a 32-byte seed, a transition
+  runs at most `2^k` statement nodes, and the classes are nested in `k`.
+* `budget_arithmetic`, `v1Budget_bound`, `v1Budget_mono`, `bound_le_of_within`,
+  `bound_lt_one`: **the arithmetic**: the bound at the budget at `N` permutation calls and
+  `72 N` restorations is `(445568 N + 272) / 2^119`, error terms within the budget give a
+  bound of at most `N / 2^100`, and that is below 1 for `k ≤ 91`.
+* `cap_arithmetic`, `restorations_le_of_target`: a fixed target of `2^−100` caps the
+  restorations at 7280, whatever the other numbers. This is why the bound is stated over
+  work.
 * `two_slot_ivc_sound`: **the theorem.**
 * `V1RTwoSlotIvcSound`, `v1RTwoSlotIvcSound`: the same statement as a proposition, for the
   status table.
 * `two_slot_ivc_sound_of_separated`: the separated milestone at the profile and the number
   of restorations of the theorem, with error terms within the budget, gives the bound.
-* `v1Attack_time`, `v1Attack_weak_printer`: the profile has the time of the separated
-  milestone's floor, and it admits a machine that prints an accepted honest proof with
-  positive probability where one honest proof has at most `2^64 − 14` bits.
+* `v1Attack_time`, `v1Attack_weak_printer`, `honest_le_v1Restorations`: the profile has the
+  time of the separated milestone's floor, it admits a machine that prints an accepted
+  honest proof with positive probability where one honest proof has at most `2^k − 14`
+  bits, and the restorations hold the 72 of the honest family where the committed game has
+  a draw.
 
 What is assumed. The four hypotheses `table`, `opening`, `fs` and `lift` are not proved, and
 `budget` asks seven numbers of them. No evidence supports any of the seven at its number.
-That the five hold together is not provable here and is the assumption. The parts of
-`V1FinalParts` are parameters: nothing says that they are succinct, binding or the 80,000 B
-object.
+That the five hold together is not provable here and is the assumption. The hypothesis
+`runs` is a fact of the parts that no one can prove while the opening argument is a
+parameter. The parts of `V1FinalParts` are parameters: nothing says that they are succinct,
+binding or the 80,000 B object.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotIvcSound
@@ -87,65 +100,148 @@ attribute [local instance] fact_nonSquare_v1 fact_towerNonSquare_v1 fact_five_lt
 attribute [local instance high] neZero_64
 local notation "Q" => Params.v1Modulus
 
-/-- **The budget of DR-052**: a Fiat-Shamir factor of 2 and error `2^−101`, an extraction
-error `2^−113`, a setup loss `2^−105`, a kernel term `2^−105`, a table-game bound `2^−104`
-and a lift error `2^−105`. Each is an assumption. -/
-noncomputable def v1Budget : ErrorTerms :=
-  ⟨2, 1 / 2 ^ 101, 1 / 2 ^ 113, 1 / 2 ^ 105, 1 / 2 ^ 105, 1 / 2 ^ 104, 1 / 2 ^ 105⟩
+/-- **The work of the adversary at the parameter `k`**: `258 · 2^k`, the control `2^k` times
+the 258 expected transitions on the 256 bits of a seed (`v1Work_eq`). -/
+def v1Work (k : ℕ) : ℕ := 258 * 2 ^ k
 
-/-- **The restorations of the committed game's provers**: 72, the count of the honest family
-(`v1_free_truncated_honest`). -/
-def v1Restorations : ℕ := 72
+/-- **The profile of the adversary at the work parameter `k`**: a control of `2^k`, and
+`n + 2` expected transitions and coins on an input of `n` bits. -/
+noncomputable def v1Attack (k : ℕ) : MachineProfile :=
+  ⟨2 ^ k, Polynomial.X + 2, Polynomial.X + 2⟩
 
-/-- **The profile of the adversary**: a control of `2^64`, and `n + 2` expected transitions
-and coins on an input of `n` bits. -/
-noncomputable def v1Attack : MachineProfile :=
-  ⟨2 ^ 64, Polynomial.X + 2, Polynomial.X + 2⟩
+/-- **The bound on the runs of draws of the committed game**: 72. No more than 72 draws
+follow one another with no message between them (the hypothesis `runs` of the theorem). -/
+def v1Runs : ℕ := 72
 
-/-- **The arithmetic of the budget, in units of one stage error `u`.** With a factor between
-0 and 2, an inner sum of at most `91848 u` and a Fiat-Shamir error of at most `262144 u`,
-the bound is at most `524288 u`. -/
-theorem budget_arithmetic (u slack fserr εopen δsetup kernel table lifterr : ℝ) (unit : 0 ≤ u)
-    (factor : 0 ≤ slack) (hslack : slack ≤ 2) (hfserr : fserr ≤ 262144 * u)
-    (hεopen : εopen ≤ 64 * u) (hδsetup : δsetup ≤ 16384 * u) (hkernel : kernel ≤ 16384 * u)
-    (htable : table ≤ 32768 * u) (hlifterr : lifterr ≤ 16384 * u) :
-    slack * ((73 * (εopen + 72 * u) + δsetup) + kernel + table + lifterr) + fserr ≤
-      524288 * u := by
-  have inner : (73 * (εopen + 72 * u) + δsetup) + kernel + table + lifterr ≤ 91848 * u := by
+/-- **The budget of DR-052 at `N` permutation calls**, the adversary's work plus the final
+verifier's own calls: a Fiat-Shamir factor of 2 and error `N / 2^101`, an extraction error
+`2^−113` for each restoration, a setup loss `N / 2^105`, a kernel term `N / 2^105`, a
+table-game bound `N / 2^104` and a lift error `N / 2^105`. Each is an assumption. -/
+noncomputable def v1Budget (N : ℕ) : ErrorTerms :=
+  ⟨2, N / 2 ^ 101, 1 / 2 ^ 113, N / 2 ^ 105, N / 2 ^ 105, N / 2 ^ 104, N / 2 ^ 105⟩
+
+/-- **The work is the control times the expected transitions on a 32-byte seed.** -/
+theorem v1Work_eq (k : ℕ) : v1Work k = (v1Attack k).control * (v1Attack k).time.eval 256 := by
+  simp [v1Work, v1Attack, Nat.mul_comm]
+
+/-- **The statement tree of a label has at most as many nodes as the control.** -/
+theorem statement_le_control (tm : Turing.FinTM2) (l : tm.Λ) :
+    statementSize tm (tm.m l) ≤ controlSize tm := by
+  let _ := tm.kFin
+  let _ := tm.ΛFin
+  unfold controlSize
+  exact (Finset.single_le_sum (f := fun l => statementSize tm (tm.m l))
+    (fun _ _ => Nat.zero_le _) (Finset.mem_univ l)).trans (Nat.le_add_left _ _)
+
+/-- **What the class of `v1Attack k` bounds.** Every admitted machine has a certificate in
+which the statement tree of every label has at most `2^k` nodes, and whose transitions on an
+input of 256 bits, each counted as `2^k` nodes and summed over the tapes, are at most
+`v1Work k` for each tape. So on a 32-byte seed the machine runs at most `v1Work k` statement
+nodes in expectation. A node is one push, pop, peek, load, branch, jump or halt, on symbols
+and states of at most `2^k` values each; it is no bit operation. -/
+theorem v1Attack_work {k : ℕ} {bits : ℕ → ℕ} {Adv : Run bits}
+    (admitted : (v1Attack k).Admits bits Adv) :
+    ∃ cert : ExpectedTime (v1Attack k).time bits Adv,
+      (∀ l, statementSize cert.machine.tm (cert.machine.tm.m l) ≤ 2 ^ k) ∧
+      ∀ x : List Bool, x.length = 256 →
+        ∑ r, cert.steps x r * 2 ^ k ≤ v1Work k * 2 ^ bits x.length := by
+  obtain ⟨-, cert, small⟩ := admitted
+  refine ⟨cert, fun l => (statement_le_control _ l).trans small, fun x length => ?_⟩
+  have expected := cert.expected x
+  have time : (v1Attack k).time.eval x.length = 258 := by rw [length]; simp [v1Attack]
+  rw [time] at expected
+  rw [← Finset.sum_mul]
+  calc (∑ r, cert.steps x r) * 2 ^ k ≤ 258 * 2 ^ bits x.length * 2 ^ k :=
+        Nat.mul_le_mul_right _ expected
+    _ = v1Work k * 2 ^ bits x.length := by unfold v1Work; ring
+
+/-- **The classes are nested**: a machine within the profile at `k` is within the profile at
+every larger parameter. -/
+theorem v1Attack_mono {k k' : ℕ} (le : k ≤ k') {bits : ℕ → ℕ} {Adv : Run bits}
+    (admitted : (v1Attack k).Admits bits Adv) : (v1Attack k').Admits bits Adv := by
+  obtain ⟨tape, cert, small⟩ := admitted
+  exact ⟨tape, cert, small.trans (Nat.pow_le_pow_right two_pos le)⟩
+
+/-- **The arithmetic of the budget, in units of one stage error `u`.** At `N ≥ 1`
+permutation calls and at most `72 N + 1` in `steps`, with a factor between 0 and 2, an
+extraction error of at most `64 u`, three terms of at most `16384 N u`, a table term of at
+most `32768 N u` and a Fiat-Shamir error of at most `262144 N u`, the bound is at most
+`524288 N u`. -/
+theorem budget_arithmetic (u N steps slack fserr εopen δsetup kernel table lifterr : ℝ)
+    (unit : 0 ≤ u) (calls : 1 ≤ N) (count : 0 ≤ steps) (hsteps : steps ≤ 72 * N + 1)
+    (factor : 0 ≤ slack) (hslack : slack ≤ 2) (hfserr : fserr ≤ 262144 * N * u)
+    (hεopen : εopen ≤ 64 * u) (hδsetup : δsetup ≤ 16384 * N * u)
+    (hkernel : kernel ≤ 16384 * N * u) (htable : table ≤ 32768 * N * u)
+    (hlifterr : lifterr ≤ 16384 * N * u) :
+    slack * ((steps * (εopen + 72 * u) + δsetup) + kernel + table + lifterr) + fserr ≤
+      524288 * N * u := by
+  have product : 0 ≤ N * u := mul_nonneg (zero_le_one.trans calls) unit
+  have stages : steps * (εopen + 72 * u) ≤ (72 * N + 1) * (136 * u) := by
+    by_cases sign : 0 ≤ εopen + 72 * u
+    · exact mul_le_mul hsteps (by linarith) sign (by linarith)
+    · exact (mul_nonpos_of_nonneg_of_nonpos count (not_le.mp sign).le).trans (by positivity)
+  have inner : (steps * (εopen + 72 * u) + δsetup) + kernel + table + lifterr ≤
+      91712 * (N * u) + 136 * u := by
     linarith
-  have scaled : slack * ((73 * (εopen + 72 * u) + δsetup) + kernel + table + lifterr) ≤
-      2 * (91848 * u) := by
-    by_cases sign : 0 ≤ (73 * (εopen + 72 * u) + δsetup) + kernel + table + lifterr
+  have scaled : slack * ((steps * (εopen + 72 * u) + δsetup) + kernel + table + lifterr) ≤
+      2 * (91712 * (N * u) + 136 * u) := by
+    by_cases sign : 0 ≤ (steps * (εopen + 72 * u) + δsetup) + kernel + table + lifterr
     · exact (mul_le_mul_of_nonneg_right hslack sign).trans
         (mul_le_mul_of_nonneg_left inner zero_le_two)
     · exact (mul_nonpos_of_nonneg_of_nonpos factor (not_le.mp sign).le).trans (by positivity)
+  have room : 272 * u ≤ 78720 * (N * u) := by nlinarith
   linarith
 
-/-- **The bound at the budget is `445840 / 2^119`.** -/
-theorem v1Budget_bound :
-    finalBound v1Budget.slack v1Budget.fserr v1Budget.εopen v1Budget.δsetup v1Budget.kernel
-      v1Budget.table v1Budget.lifterr (List.replicate 72 (1 / 2 ^ 119)) v1Restorations =
-      445840 / 2 ^ 119 := by
-  simp only [finalBound, v1Budget, v1Restorations, List.sum_replicate, nsmul_eq_mul]
-  norm_num
-
-/-- **Error terms within the budget give a bound of at most `2^−100`** at 72 restorations
-and the 72 stages of `2^−119`, for a factor that is not negative. -/
-theorem bound_le_of_within (e : ErrorTerms) (factor : 0 ≤ e.slack)
-    (within : e.Within v1Budget) :
-    finalBound e.slack e.fserr e.εopen e.δsetup e.kernel e.table e.lifterr
-      (List.replicate 72 (1 / 2 ^ 119)) v1Restorations ≤ 1 / 2 ^ 100 := by
-  obtain ⟨slack, fserr, εopen, δsetup, kernel, table, lifterr⟩ := within
-  simp only [v1Budget] at slack fserr εopen δsetup kernel table lifterr
-  simp only [finalBound, v1Restorations, List.sum_replicate, nsmul_eq_mul]
-  have arithmetic := budget_arithmetic (1 / 2 ^ 119) e.slack e.fserr e.εopen e.δsetup e.kernel
-    e.table e.lifterr (by positivity) factor slack (fserr.trans_eq (by norm_num))
-    (εopen.trans_eq (by norm_num)) (δsetup.trans_eq (by norm_num))
-    (kernel.trans_eq (by norm_num)) (table.trans_eq (by norm_num))
-    (lifterr.trans_eq (by norm_num))
-  refine (le_of_eq ?_).trans (arithmetic.trans_eq (by norm_num))
+/-- **The bound at the budget at `N` permutation calls and `72 N` restorations is
+`(445568 N + 272) / 2^119`.** -/
+theorem v1Budget_bound (N : ℕ) :
+    finalBound (v1Budget N).slack (v1Budget N).fserr (v1Budget N).εopen (v1Budget N).δsetup
+      (v1Budget N).kernel (v1Budget N).table (v1Budget N).lifterr
+      (List.replicate 72 (1 / 2 ^ 119)) (v1Runs * N) = (445568 * N + 272) / 2 ^ 119 := by
+  simp only [finalBound, v1Budget, v1Runs, List.sum_replicate, nsmul_eq_mul]
   push_cast
   ring
+
+/-- **The budget grows with the permutation calls**: the budget at `N` is within the budget
+at every larger number. -/
+theorem v1Budget_mono {N N' : ℕ} (le : N ≤ N') : (v1Budget N).Within (v1Budget N') := by
+  have cast : (N : ℝ) ≤ N' := Nat.cast_le.mpr le
+  refine ⟨le_rfl, ?_, le_rfl, ?_, ?_, ?_, ?_⟩ <;>
+    exact div_le_div_of_nonneg_right cast (by positivity)
+
+/-- **Error terms within the budget at `N` permutation calls give a bound of at most
+`N / 2^100`**, at every number of restorations up to `72 N` and the 72 stages of `2^−119`,
+for `N ≥ 1` and a factor that is not negative. -/
+theorem bound_le_of_within (e : ErrorTerms) (N n : ℕ) (calls : 1 ≤ N) (count : n ≤ v1Runs * N)
+    (factor : 0 ≤ e.slack) (within : e.Within (v1Budget N)) :
+    finalBound e.slack e.fserr e.εopen e.δsetup e.kernel e.table e.lifterr
+      (List.replicate 72 (1 / 2 ^ 119)) n ≤ N / 2 ^ 100 := by
+  obtain ⟨slack, fserr, εopen, δsetup, kernel, table, lifterr⟩ := within
+  simp only [v1Budget] at slack fserr εopen δsetup kernel table lifterr
+  simp only [finalBound, List.sum_replicate, nsmul_eq_mul]
+  have steps : ((n + 1 : ℕ) : ℝ) ≤ 72 * N + 1 := by
+    have h : n + 1 ≤ 72 * N + 1 := Nat.succ_le_succ count
+    exact_mod_cast h
+  have arithmetic := budget_arithmetic (1 / 2 ^ 119) N ((n + 1 : ℕ) : ℝ) e.slack e.fserr
+    e.εopen e.δsetup e.kernel e.table e.lifterr (by positivity) (by exact_mod_cast calls)
+    (Nat.cast_nonneg _) steps factor slack (fserr.trans_eq (by ring))
+    (εopen.trans_eq (by norm_num)) (δsetup.trans_eq (by ring)) (kernel.trans_eq (by ring))
+    (table.trans_eq (by ring)) (lifterr.trans_eq (by ring))
+  refine (le_of_eq ?_).trans (arithmetic.trans_eq (by ring))
+  push_cast
+  ring
+
+/-- **The bound is below 1 for `k ≤ 91`**, where the verifier's calls are below `2^98`. -/
+theorem bound_lt_one {k calls : ℕ} (range : k ≤ 91) (few : calls < 2 ^ 98) :
+    ((v1Work k + calls : ℕ) : ℝ) / 2 ^ 100 < 1 := by
+  have work : v1Work k ≤ 258 * 2 ^ 91 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_right two_pos range)
+  have total : v1Work k + calls < 2 ^ 100 :=
+    (Nat.add_lt_add_of_le_of_lt work few).trans_le (by norm_num)
+  have pow : (((2 : ℕ) ^ 100 : ℕ) : ℝ) = (2 : ℝ) ^ 100 :=
+    (Nat.cast_pow 2 100).trans (congrArg (· ^ 100) Nat.cast_ofNat)
+  rw [div_lt_one (by positivity), ← pow]
+  exact Nat.cast_lt.mpr total
 
 /-- **The arithmetic of the cap, in units of one stage error `u`.** With a factor of at
 least 1 and no negative term, a bound of at most `524288 u` over 72 stages of `u` forces
@@ -167,9 +263,9 @@ theorem cap_arithmetic (u slack fserr εopen δsetup kernel table lifterr steps 
   have total : (steps * 72) * u ≤ 524288 * u := by linarith
   exact le_of_mul_le_mul_right total unit
 
-/-- **The target caps the restorations at 7280.** With a Fiat-Shamir factor of at least 1
-and no negative error term, a bound of at most `2^−100` over the 72 stages of `2^−119`
-forces `n ≤ 7280`: the stage term alone is `(n + 1) · 72 / 2^119`. -/
+/-- **A fixed target of `2^−100` caps the restorations at 7280.** With a Fiat-Shamir factor of
+at least 1 and no negative error term, a bound of at most `2^−100` over the 72 stages of
+`2^−119` forces `n ≤ 7280`: the stage term alone is `(n + 1) · 72 / 2^119`. -/
 theorem restorations_le_of_target (e : ErrorTerms) (n : ℕ) (factor : 1 ≤ e.slack)
     (fserr : 0 ≤ e.fserr) (εopen : 0 ≤ e.εopen) (δsetup : 0 ≤ e.δsetup) (kernel : 0 ≤ e.kernel)
     (table : 0 ≤ e.table) (lifterr : 0 ≤ e.lifterr)
@@ -207,8 +303,25 @@ instance V1FinalParts.nonempty₂ (P : V1FinalParts base circuits B lays words �
     Nonempty P.Com₂ :=
   P.inhabited₂
 
-/-- **Soundness of the two-slot IVC at the v1 sizes, conditional on four assumed statements
-at a numeric budget.**
+/-- **The restorations of the committed game's provers at the work parameter `k`**:
+`P.runs · (v1Work k + P.calls)`, the count of the proved Fiat-Shamir step over a uniform
+permutation (`Argued.FinalParts.uniform_atMost`) with the adversary's queries at its work.
+`P.runs` and `P.calls` are definitions from the parts. -/
+noncomputable def v1Restorations (P : V1FinalParts base circuits B lays words μ s host)
+    (k : ℕ) : ℕ :=
+  P.restorations (v1Work k)
+
+/-- **The restorations at the work parameter hold the 72 of the honest family** where the
+committed game has a run of at least one draw. -/
+theorem honest_le_v1Restorations (P : V1FinalParts base circuits B lays words μ s host)
+    (k : ℕ) (draws : 1 ≤ P.runs) : 72 ≤ v1Restorations P k := by
+  have work : 72 ≤ v1Work k + P.calls :=
+    (show 72 ≤ 258 * 1 by norm_num).trans
+      ((Nat.mul_le_mul_left _ (Nat.one_le_two_pow (n := k))).trans (Nat.le_add_right _ _))
+  exact work.trans (Nat.le_mul_of_pos_left _ draws)
+
+/-- **Soundness of the two-slot IVC at the v1 sizes, as a bound of work over `2^100`,
+conditional on four assumed statements at a budget that grows with the work.**
 
 The object. The final verifier `Argued.directCloseFinalVerify` of the register of the game
 on any first table (`v1FreeReduced`), at the deployed instance of variant R with nine
@@ -217,35 +330,51 @@ permutation `fieldPermutation`, for every base list, pair of step circuits, bloc
 words, aligned map and shape that the map hosts. The commitments, the opening argument, the
 key, the tags and the decoder are the parameters `P`.
 
-The adversary. Every classical machine that `v1Attack` admits: a control of at most `2^64`
-and at most 258 expected transitions and 258 coins on the 256 bits of a seed. It reads a
-uniform 32-byte seed and its coins and prints bits. It has no oracle.
+The adversary, for every work parameter `k`. Every classical machine that `v1Attack k`
+admits: a control of at most `2^k` and at most 258 expected transitions and 258 coins on the
+256 bits of a seed. It reads a uniform 32-byte seed and its coins and prints bits. It has no
+oracle. One transition runs a statement tree of up to `2^k` nodes, so the machine runs up
+to `v1Work k = 258 · 2^k` nodes in expectation (`v1Attack_work`). That product is its work,
+and the 258 is no bound on it.
+
+The restorations. `v1Restorations P k = P.runs · (v1Work k + P.calls)`: the count of the
+proved Fiat-Shamir step over a uniform permutation, with the queries of the adversary at
+its work. `P.calls` is the final verifier's own permutation calls and `P.runs` the least
+bound on the runs of draws of the committed game; both are definitions from `P`.
 
 The hypotheses, none of them proved.
 
+* `runs`: the committed game of every 32-byte seed has runs of at most 72 draws. A fact of
+  the parts, provable once the opening argument is a definition.
 * `table`: the bound `X.table` on the table game at the canonical codes `v1FreeCodes`, for
   provers that a machine within `X.attackT` prints (`TableGameSound`).
 * `opening`: the opening assumption with a second commitment after the first coins
   (`two_checkpoint_opening_assumption`). It extends ePrint 2026/1983, Theorem 10.45, and is
   not that theorem.
-* `fs`: the Fiat-Shamir step at the fixed permutation, at 72 restorations
-  (`fiat_shamir_fixed`). A heuristic.
+* `fs`: the Fiat-Shamir step at the fixed permutation, at the profile `v1Attack k` and
+  `v1Restorations P k` restorations (`fiat_shamir_fixed`). A heuristic.
 * `lift`: the lift from the committed game to the table game at the map of the two trees
   (`Argued.direct_close_aligned_lift`). An unfinished proof.
-* `budget`: the seven error terms are within `v1Budget`. No evidence supports any of the
-  seven at its number.
+* `budget`: the seven error terms are within `v1Budget` at `v1Work k + P.calls` permutation
+  calls. No evidence supports any of the seven at its number.
+
+The reduction `X` is chosen after `k`, so its codes, strategy, profiles and error terms may
+depend on the work.
 
 The conclusion. The probability, over the seed and the coins, that the machine prints a
 proof string that the final verifier accepts for a statement with no valid run of the
-application (`Argued.FinalBreak`) is at most `2^−100`.
+application (`Argued.FinalBreak`) is at most `(v1Work k + P.calls) / 2^100`. It is below 1
+for `k ≤ 91` (`bound_lt_one`) and says nothing above.
 
 What it does not say. It excludes no parts: for parts whose verifier rejects everything the
 conclusion holds with nothing assumed, and what excludes them is the honest side of
-`V1FreeSeparatedMilestone`. That the five hypotheses hold together for parts that accept an
-honest proof is not proved. The honest prover is not shown to be a machine that `v1Attack`
+`V1FreeSeparatedMilestone`. That the hypotheses hold together for parts that accept an
+honest proof is not proved. The honest prover is not shown to be a machine that `v1Attack k`
 admits. Nothing here is zero knowledge, and no adversary is quantum. -/
-theorem two_slot_ivc_sound (P : V1FinalParts base circuits B lays words μ s host)
+theorem two_slot_ivc_sound (k : ℕ) (P : V1FinalParts base circuits B lays words μ s host)
     (X : Argued.Reduction P)
+    (runs : ∀ z : Fin 32 → UInt8,
+      RunsLe v1Runs ((P.protocol (List.ofFn z)).real (P.key (List.ofFn z))) 0)
     (table : TableGameSound
       (fun seed => (v1FreeSolved base circuits B lays words μ s host seed).game)
       (v1FreeCodes base circuits B lays words μ s host) X.attackT fieldPermutation X.table)
@@ -255,53 +384,62 @@ theorem two_slot_ivc_sound (P : V1FinalParts base circuits B lays words μ s hos
     (fs : fiat_shamir_fixed P.protocol P.key P.tag P.cod (answer fieldPermutation)
       (Argued.FinalBad (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host))
-      X.codes v1Attack X.attackC v1Restorations X.slack X.fserr)
+      X.codes (v1Attack k) X.attackC (v1Restorations P k) X.slack X.fserr)
     (lift : Argued.direct_close_aligned_lift (σ := fieldPermutation)
       (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
       P.key X.codes (v1FreeCodes base circuits B lays words μ s host) X.strategy X.attackC
-      X.attackT v1Restorations X.tableRestorations X.lifterr)
-    (budget : (X.terms v1Restorations).Within v1Budget)
-    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : v1Attack.Admits bits Adv) :
+      X.attackT (v1Restorations P k) X.tableRestorations X.lifterr)
+    (budget : (X.terms (v1Restorations P k)).Within (v1Budget (v1Work k + P.calls)))
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : (v1Attack k).Admits bits Adv) :
     ((evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
-        P.key P.tag P.cod) : ℚ) : ℝ) ≤ 1 / 2 ^ 100 :=
+        P.key P.tag P.cod) : ℚ) : ℝ) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100 :=
   (v1_free_final_composition base circuits B lays words μ s host P.commit₁ P.commit₂ P.argue
     P.key P.tag P.cod X.codes (v1FreeCodes base circuits B lays words μ s host) X.rel X.Solves
-    X.strategy X.kernel v1Attack X.attackC X.attackT table opening fs
+    X.strategy X.kernel (v1Attack k) X.attackC X.attackT table opening fs
     (Argued.explained_path_lift_of_direct_close_aligned (σ := fieldPermutation)
       (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
       P.key X.codes (v1FreeCodes base circuits B lays words μ s host) X.rel X.strategy X.attackC
       X.attackT lift) Adv admitted).trans
-    (bound_le_of_within (X.terms v1Restorations) (zero_le_one.trans fs.1) budget)
+    (bound_le_of_within (X.terms (v1Restorations P k)) (v1Work k + P.calls)
+      (v1Restorations P k)
+      ((Nat.mul_pos (by norm_num) (Nat.two_pow_pos k)).trans_le (Nat.le_add_right _ _))
+      (P.restorations_le runs (v1Work k)) (zero_le_one.trans fs.1) budget)
 
 /-- **The separated milestone at the profile and the restorations of the theorem gives its
-bound**, where the error terms are within the budget. The honest side, the floor and the
-milestone's own target are not read. -/
-theorem two_slot_ivc_sound_of_separated (P : V1FinalParts base circuits B lays words μ s host)
+bound**, where the committed game has runs of at most 72 draws and the error terms are
+within the budget. The honest side, the floor and the milestone's own target are not
+read. -/
+theorem two_slot_ivc_sound_of_separated (k : ℕ)
+    (P : V1FinalParts base circuits B lays words μ s host)
     (X : Argued.Reduction P) {honest honestC honestT : MachineProfile} {floor : ℕ} {target : ℝ}
+    (runs : ∀ z : Fin 32 → UInt8,
+      RunsLe v1Runs ((P.protocol (List.ofFn z)).real (P.key (List.ofFn z))) 0)
     (milestone : V1FreeSeparatedMilestone base circuits B lays words μ s host P.commit₁
-      P.commit₂ P.argue P.key P.tag P.cod X.codes X.rel X.Solves X.strategy X.kernel v1Attack
-      X.attackC X.attackT honest honestC honestT floor v1Restorations X.tableRestorations
-      X.tree X.slack X.fserr X.εopen X.δsetup X.lifterr X.table target)
-    (budget : (X.terms v1Restorations).Within v1Budget)
-    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : v1Attack.Admits bits Adv) :
+      P.commit₂ P.argue P.key P.tag P.cod X.codes X.rel X.Solves X.strategy X.kernel
+      (v1Attack k) X.attackC X.attackT honest honestC honestT floor (v1Restorations P k)
+      X.tableRestorations X.tree X.slack X.fserr X.εopen X.δsetup X.lifterr X.table target)
+    (budget : (X.terms (v1Restorations P k)).Within (v1Budget (v1Work k + P.calls)))
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : (v1Attack k).Admits bits Adv) :
     ((evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
-        P.key P.tag P.cod) : ℚ) : ℝ) ≤ 1 / 2 ^ 100 :=
-  two_slot_ivc_sound P X milestone.table milestone.opening milestone.fs milestone.lift budget
-    Adv admitted
+        P.key P.tag P.cod) : ℚ) : ℝ) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100 :=
+  two_slot_ivc_sound k P X runs milestone.table milestone.opening milestone.fs milestone.lift
+    budget Adv admitted
 
 end Parts
 
-/-- **The profile of the adversary has the time of the separated milestone's floor.** -/
-theorem v1Attack_time (k : ℕ) : k + 2 ≤ v1Attack.time.eval k := by
+/-- **The profile of the adversary has the time of the separated milestone's floor**, at
+every work parameter. -/
+theorem v1Attack_time (k j : ℕ) : j + 2 ≤ (v1Attack k).time.eval j := by
   simp [v1Attack]
 
-/-- **The profile of the adversary admits a machine that prints an accepted honest proof
-with positive probability**, for every parts for which one honest proof at one seed has at
-most `2^64 − 14` bits. So the class of the theorem is not empty of such machines, and a
-break of that length at one seed is printed within it. -/
-theorem v1Attack_weak_printer {base : List ℕ}
+/-- **The profile of the adversary at `k` admits a machine that prints an accepted honest
+proof with positive probability**, for every parts for which one honest proof at one seed
+has at most `2^k − 14` bits. So the class of the theorem at such a `k` is not empty of such
+machines, and a break of that length at one seed is printed within it. Below that `k` no
+machine of the class is shown to print an honest proof. -/
+theorem v1Attack_weak_printer (k : ℕ) {base : List ℕ}
     {circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)} {B : Block Q 4}
     {lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)} {words : Slots (List ℕ)} {μ : AlignedMap}
     {s : AccShape} {host : Hosts μ s} (P : V1FinalParts base circuits B lays words μ s host)
@@ -309,22 +447,25 @@ theorem v1Attack_weak_printer {base : List ℕ}
     (honest : Argued.FinalHonest (σ := fieldPermutation)
       (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
       P.key P.tag P.cod (List.ofFn z₀) out)
-    (short : out.length + 14 ≤ 2 ^ 64) :
-    ∃ (bits : ℕ → ℕ) (Adv : Run bits), v1Attack.Admits bits Adv ∧
+    (short : out.length + 14 ≤ 2 ^ k) :
+    ∃ (bits : ℕ → ℕ) (Adv : Run bits), (v1Attack k).Admits bits Adv ∧
       0 < evidenceChance 32 Adv (Argued.FinalHonest (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
         P.key P.tag P.cod) :=
-  Argued.weak_printer_of_floor z₀ out honest short v1Attack_time
+  Argued.weak_printer_of_floor z₀ out honest short (v1Attack_time k)
 
 /-- **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**:
-`two_slot_ivc_sound` for every base list, pair of step circuits, block, layouts, words,
-aligned map, shape, parts and reduction. It is conditional on the bound of the table game,
-the opening assumption, the Fiat-Shamir step, the lift and the budget. -/
+`two_slot_ivc_sound` for every work parameter, base list, pair of step circuits, block,
+layouts, words, aligned map, shape, parts and reduction. It is conditional on the runs of
+draws of the committed game, the bound of the table game, the opening assumption, the
+Fiat-Shamir step, the lift and the budget. -/
 def V1RTwoSlotIvcSound : Prop :=
-  ∀ (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+  ∀ (k : ℕ) (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (μ : AlignedMap)
     (s : AccShape) (host : Hosts μ s) (P : V1FinalParts base circuits B lays words μ s host)
     (X : Argued.Reduction P),
+    (∀ z : Fin 32 → UInt8,
+      RunsLe v1Runs ((P.protocol (List.ofFn z)).real (P.key (List.ofFn z))) 0) →
     TableGameSound (fun seed => (v1FreeSolved base circuits B lays words μ s host seed).game)
       (v1FreeCodes base circuits B lays words μ s host) X.attackT fieldPermutation X.table →
     two_checkpoint_opening_assumption P.protocol P.key
@@ -333,28 +474,35 @@ def V1RTwoSlotIvcSound : Prop :=
     fiat_shamir_fixed P.protocol P.key P.tag P.cod (answer fieldPermutation)
       (Argued.FinalBad (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host))
-      X.codes v1Attack X.attackC v1Restorations X.slack X.fserr →
+      X.codes (v1Attack k) X.attackC (v1Restorations P k) X.slack X.fserr →
     Argued.direct_close_aligned_lift (σ := fieldPermutation)
       (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
       P.key X.codes (v1FreeCodes base circuits B lays words μ s host) X.strategy X.attackC
-      X.attackT v1Restorations X.tableRestorations X.lifterr →
-    (X.terms v1Restorations).Within v1Budget →
-    ∀ {bits : ℕ → ℕ} (Adv : Run bits), v1Attack.Admits bits Adv →
+      X.attackT (v1Restorations P k) X.tableRestorations X.lifterr →
+    (X.terms (v1Restorations P k)).Within (v1Budget (v1Work k + P.calls)) →
+    ∀ {bits : ℕ → ℕ} (Adv : Run bits), (v1Attack k).Admits bits Adv →
       ((evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
-        P.key P.tag P.cod) : ℚ) : ℝ) ≤ 1 / 2 ^ 100
+        P.key P.tag P.cod) : ℚ) : ℝ) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100
 
 theorem v1RTwoSlotIvcSound : V1RTwoSlotIvcSound :=
-  fun _ _ _ _ _ _ _ _ P X table opening fs lift budget _ Adv admitted =>
-    two_slot_ivc_sound P X table opening fs lift budget Adv admitted
+  fun k _ _ _ _ _ _ _ _ P X runs table opening fs lift budget _ Adv admitted =>
+    two_slot_ivc_sound k P X runs table opening fs lift budget Adv admitted
 
 end ProtogaLattice.Tests.TwoSlotIvcSound
 
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Work_eq
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.statement_le_control
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_work
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_mono
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.budget_arithmetic
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Budget_bound
-#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.cap_arithmetic
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Budget_mono
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.bound_le_of_within
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.bound_lt_one
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.cap_arithmetic
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.restorations_le_of_target
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.honest_le_v1Restorations
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_of_separated
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_time

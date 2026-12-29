@@ -1,7 +1,8 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedSeparated
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedParts
 import tests.Meta.AxiomAudit
 
-/-! # Axiom audit for the milestone with the honest machines at profiles of their own -/
+/-! # Axiom audit for the milestone with the honest machines at profiles of their own, and for the parts of the final proof -/
 
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidenceChance_ge_of_seed
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.weak_printer_of_floor
@@ -12,3 +13,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.SeparatedMilestone.of_milestone
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_separated_of_rejecting
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_separated_of_breaker
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.calls_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.runs_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.runsLe_runs
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.restorations_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.restorations_mono
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.FinalParts.uniform_atMost

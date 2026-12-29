@@ -52,10 +52,10 @@ export LEAN_PATH="$PWD:$deps" CAPTURE_OUTPUT="$out/case16"
 for mod in Native Fixture Normalizer Certificate Batch Mapped Registered Preload \
     EventParams EventCompression Compression Commitment \
     BindingModel Headers Payload Inversions BindingPlan Binding HonestBinding PortEncoding \
-    BindingEquations RegisteredBinding Bridge CertifiedTrace NativeCheck BindingControls TypedCheck Replay; do
+    BindingEquations RegisteredBinding Bridge CertifiedTrace NativeCheck BindingControls CommitmentControls TypedCheck Replay; do
     "$lean" -DautoImplicit=false -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
-python3 -B "$src/controls.py" "$out" "$lean"
+python3 "$src/controls.py" "$out" "$lean"
 
 unset LEAN_PATH CAPTURE_OUTPUT
 python3 -B "$src/../joint/compare.py" "$out/probe"

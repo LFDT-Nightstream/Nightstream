@@ -8,8 +8,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from initial_data import initial_data
-
 
 def normalize(terms, base):
     q = 2**64 - 59
@@ -60,7 +58,7 @@ def compare_rows(out):
 def check_axioms(proofs):
     seen = set()
     for name in ("Batch", "Mapped", "Registered", "EventCompression", "Compression",
-                 "Commitment", "Preload", "Bridge",
+                 "Commitment", "CommitmentControls", "Preload", "Bridge",
                  "Headers", "Payload", "Inversions", "Binding", "HonestBinding", "PortEncoding",
                  "BindingEquations", "RegisteredBinding", "CertifiedTrace"):
         log = (proofs / f"{name}.log").read_text()
@@ -72,7 +70,7 @@ def check_axioms(proofs):
     expected = {"missing", "sat", "chained", "publicInputs", "projected", "validRun",
                 "batchOfStep", "certifiedBatch", "certifiedAccesses", "smallInitial", "regions_match",
                 "permutation_sound", "compression_sound", "slot_checked", "exportedCompression",
-                "restoredCompression", "createCommitment",
+                "restoredCompression", "createCommitment", "changedCommitment", "swappedCommitment",
                 "activationRows_iff", "headers_iff", "payload_iff", "inversions_iff", "binding_iff",
                 "binding_complete", "honest_extension", "encode_honest", "honest_aligned",
                 "honest_complete", "ports_encoded", "verifyEquations_iff", "template_iff", "bound_of_satisfaction",
@@ -123,28 +121,7 @@ def controls(out, lean):
     if shape.count(start) != 1:
         raise ValueError("missing compression slot mapping")
     (slot / "Compression.lean").write_text(shape.replace(start, "337 + 712 * s.val"))
-    reject(lean, slot, "Compression", "slotSlice")
-
-    for mutation in ("commitment", "roots"):
-        changed = out / f"changed-{mutation}"
-        changed.mkdir()
-        shutil.copy(proofs / "Commitment.lean", changed)
-        for source in (out / "case16").glob("*.json"):
-            shutil.copy(source, changed)
-        if mutation == "commitment":
-            digest = json.loads((changed / "commitment.json").read_text())
-            states = json.loads((changed / "states.json").read_text())
-            digest[0] = (digest[0] + 1) % (2**64 - 59)
-            states[-1][1:5] = digest
-            (changed / "commitment.json").write_text(json.dumps(digest))
-            (changed / "states.json").write_text(json.dumps(states))
-        else:
-            roots = json.loads((changed / "roots.json").read_text())
-            (changed / "roots.json").write_text(json.dumps(roots[::-1]))
-        export = out / "Starstream/starstream-interleaving-prover/lean"
-        (changed / "Fixture.lean").write_text(initial_data(changed, export))
-        subprocess.run([lean, "-o", "Fixture.olean", "Fixture.lean"], cwd=changed, check=True)
-        reject(lean, changed, "Commitment", "createDigest j = transactionCommitment eventCompress")
+    reject(lean, slot, "Compression", "is false")
 
     clock = out / "changed-timestamp"
     clock.mkdir()

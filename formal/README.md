@@ -3420,6 +3420,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFinalArguedParts.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedParts.lean): Variant R: the parameters of the final verifier and of its assumed statements, as two
 * [TwoSlotRFinalArguedPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedPlan.lean): Variant R: the honest prover of the committed game of the truncated tables, as a definition,
 * [TwoSlotRFinalArguedRejecting.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedRejecting.lean): Variant R: the final verifier around any argument with public rounds, with a verifier that
+* [TwoSlotRFinalArguedRuns.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedRuns.lean): Variant R: the runs of draws of the committed game around an argument with public rounds
 * [TwoSlotRFinalArguedSeparated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lean): Variant R: the milestone with the honest machines at profiles of their own
 * [TwoSlotRFinalArguedTruncated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedTruncated.lean): Variant R: the game around any argument with public rounds, with truncated tables as their
 * [TwoSlotRFinalArguedWitness.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedWitness.lean): Variant R: the final composition around any argument with public rounds, for truncated
@@ -4345,7 +4346,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [FinalLevelAxioms.lean](tests/Meta/FinalLevelAxioms.lean): Axiom audit for the level and the numbers of the milestone of the final composition
 * [FinalMilestoneAxioms.lean](tests/Meta/FinalMilestoneAxioms.lean): Axiom audit for the repaired milestone of the final composition
 * [FinalPlanAxioms.lean](tests/Meta/FinalPlanAxioms.lean): Axiom audit for the plans of the games and the honest prover that plays them
-* [FinalSeparatedAxioms.lean](tests/Meta/FinalSeparatedAxioms.lean): Axiom audit for the milestone with the honest machines at profiles of their own
+* [FinalSeparatedAxioms.lean](tests/Meta/FinalSeparatedAxioms.lean): Axiom audit for the milestone with the honest machines at profiles of their own, and
 * [FinalWitnessAxioms.lean](tests/Meta/FinalWitnessAxioms.lean): Axiom audit for the maps of game trees and the instance of the final composition
 * [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
 * [FreeRegisterAxioms.lean](tests/Meta/FreeRegisterAxioms.lean): Axiom audit for the game on any first table as the game of a register

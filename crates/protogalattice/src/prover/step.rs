@@ -309,7 +309,10 @@ impl<'s> LaneFresh<'s> {
     }
 
     fn encoding(&self) -> Option<(&Witness, backend::Secret<Fq>)> {
-        self.outside.map(|count| (self.witness.host(), count))
+        match &self.witness {
+            FreshWitness::Host(witness) => self.outside.map(|count| (witness, count)),
+            FreshWitness::Resident(_) => None,
+        }
     }
 
     #[cfg(test)]

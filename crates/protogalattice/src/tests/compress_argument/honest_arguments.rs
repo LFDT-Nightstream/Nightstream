@@ -5,11 +5,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::vec;
 use std::vec::Vec;
 
-use pgl_arith::{E, Fq, Rq};
+use pgl_arith::{Challenge, E, Fq, Rq};
 
 use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs_on};
 use crate::tests::compress::{assert_finishes, small_key};
-use crate::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, MaskedCommitter, ResidentWitness, Secret, StepKernels, Upload};
+use crate::backend::{
+    Assignment, Backend, BackendError, Cpu, DecideKernels, FreshWitness, LaneDecideJob, LaneJob,
+    MaskedCommitter, ResidentWitness, RoundOracle, Secret, SecretVec, StepKernels, Upload,
+};
 use crate::ccs::{Ccs, Cell, row};
 use crate::compress::key::SEED;
 use crate::compress::{self, CompressError, ProverKey, Run, RunWitness, layout as layout_of};
@@ -76,6 +79,39 @@ fn proofs_that_share_a_fresh_key_finish() {
 struct DeviceBackend {
     cpu: Cpu,
     steps: AtomicUsize,
+    resident_fresh: bool,
+}
+
+struct ResidentStep<'a>(Box<dyn StepKernels<'a> + 'a>);
+
+impl<'a> StepKernels<'a> for ResidentStep<'a> {
+    fn commit(&mut self) -> Result<SecretVec<Rq>, BackendError> {
+        self.0.commit()
+    }
+
+    fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Result<Box<dyn RoundOracle + '_>, BackendError> {
+        self.0.sumcheck(alpha, beta_lo, gamma)
+    }
+
+    fn claims(&mut self, point: &[E]) -> Result<SecretVec<Rq>, BackendError> {
+        self.0.claims(point)
+    }
+
+    fn next_witness(self: Box<Self>, c: &Challenge) -> Result<(), BackendError> {
+        self.0.next_witness(c)
+    }
+
+    fn fresh_witness(self: Box<Self>) -> Result<SecretVec<Rq>, BackendError> {
+        self.0.fresh_witness()
+    }
+
+    fn fresh_encoding(self: Box<Self>) -> Result<(FreshWitness, Option<Secret<Fq>>), BackendError> {
+        let (FreshWitness::Host(witness), Some(count)) = self.0.fresh_encoding()? else {
+            panic!("expected a CPU witness with its span-fit count");
+        };
+        let resident = crate::backend::upload(&Cpu::default(), witness)?;
+        Ok((FreshWitness::Resident(resident), Some(count)))
+    }
 }
 
 impl Backend for DeviceBackend {
@@ -92,7 +128,12 @@ impl Backend for DeviceBackend {
         if self.steps.try_update(Ordering::Relaxed, Ordering::Relaxed, |steps| steps.checked_sub(1)).is_err() {
             return Err(BackendError::Device("lost".into()));
         }
-        self.cpu.open_lane_step(job)
+        let step = self.cpu.open_lane_step(job)?;
+        if self.resident_fresh {
+            Ok(Box::new(ResidentStep(step)))
+        } else {
+            Ok(step)
+        }
     }
     fn open_lane_decide<'a>(&'a self, job: LaneDecideJob<'a>) -> Result<Box<dyn DecideKernels + 'a>, BackendError> {
         self.cpu.open_lane_decide(job)
@@ -101,15 +142,22 @@ impl Backend for DeviceBackend {
 
 #[test]
 fn a_backend_without_a_reference_cpu_gives_the_same_proof() {
-    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(usize::MAX) };
+    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(usize::MAX), resident_fresh: false };
     assert!(backend.reference_cpu().is_none());
     assert_eq!(&prove_runs_on(&backend, small_key(), &fixture().runs(&[0, 1]), &[0, 1]).unwrap(), honest());
 }
 
 #[test]
+fn a_resident_fresh_witness_with_a_span_fit_count_gives_the_cpu_proof() {
+    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(usize::MAX), resident_fresh: true };
+    let proof = prove_runs_on(&backend, small_key(), &fixture().runs(&[0, 1]), &[0, 1]).unwrap();
+    assert_eq!(&proof, honest());
+}
+
+#[test]
 fn a_lost_device_ends_the_proof() {
     let instances = 2;
-    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(instances) };
+    let backend = DeviceBackend { cpu: Cpu::default(), steps: AtomicUsize::new(instances), resident_fresh: false };
     let proof = prove_runs_on(&backend, small_key(), &fixture().runs(&[0, 1]), &[0, 1]);
     assert!(matches!(proof, Err(CompressError::Gpu(why)) if why == "lost"));
 }
@@ -478,7 +526,7 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
     use crate::ccs::row;
     use crate::folding::Span;
     use crate::prover::direct::DirectFresh;
-    use crate::backend::{Reason, SecretVec};
+    use crate::backend::Reason;
 
     const BASE_CHUNK: usize = 2048;
     let build = |seed: u64| {
@@ -621,7 +669,7 @@ fn direct_fresh_differential_generic_gate_fallback() {
     use crate::ccs::Term;
     use crate::folding::Span;
     use crate::prover::direct::DirectFresh;
-    use crate::backend::{Reason, SecretVec};
+    use crate::backend::Reason;
 
     // Custom cubic gate `M_0 * M_1 * M_2 - M_3 = 0` (`use_power_rows = false`) across 4096 rows
     // (2 base chunks -> sparse ext rounds -> flat ext rounds) exercising all three zeroized

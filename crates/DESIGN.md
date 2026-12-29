@@ -289,8 +289,7 @@ Proofs are not zero-knowledge. Timing precautions in the step prover and final c
 
 [`Backend`](protogalattice/src/backend/mod.rs) keeps witnesses resident between calls to avoid uploading them for every kernel. The CPU defines the reference bytes. Check an implementation with `pgl_conformance::all`. A backend must reject foreign witnesses and return an error when it cannot execute a job. The host checks round sums, lengths and the completed bundle.
 
-- **`SPI_VERSION` is 1.** It has stayed 1 through breaking changes, because no backend outside this
-  crate exists yet. Once one does, a breaking change bumps it and the major version.
+The CPU and CUDA backends both live in this crate, so `SPI_VERSION` remains 1 even though the kernel methods now return `Result` and `stage_assignment` takes a slice. Once a backend lives outside the crate, breaking changes increment both `SPI_VERSION` and the crate’s major version. Additive changes leave both unchanged.
 
 `backend/cuda.rs` implements `Backend` on `akita-cuda`, behind the `cuda` feature.
 The joint prover shares one CUDA folding backend across all its lanes.
@@ -299,8 +298,7 @@ between steps. Each step uploads its assignment and challenges. Scoped threads a
 independent lanes. Only CPU lanes switch worker counts. The `cuda_conformance` test runs the
 same vectors as the CPU tests on an NVIDIA host.
 
-The Metal kernels do not implement `Backend`. For runs that the CPU folds, the compression's prover calls the
-masked commitment batches of either GPU directly (`backend/masked.rs`).
+Metal accelerates compression only. For CPU-folded runs, the compression prover can call the masked commitment kernels of either GPU directly through [`backend/masked.rs`](protogalattice/src/backend/masked.rs).
 
 ## Size limits, threads and the key
 

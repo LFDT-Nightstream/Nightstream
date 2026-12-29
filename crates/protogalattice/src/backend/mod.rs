@@ -8,11 +8,11 @@
 //! CPU fallback, and the host re-checks every returned round message (`prover::rounds::ProverRounds`) and
 //! runs the verifier on every finished proof (`prover::prove_lane`).
 //!
-//! **Stability.** This module is part of the public API and versioned as such: [`SPI_VERSION`]
-//! names the contract below (the traits, the job accessors, [`BackendError`]). A breaking change
-//! to any of them bumps `SPI_VERSION` and the crate's major version; additive changes (a new
-//! `BackendError` variant, a new job accessor) do not, which is why the enums are
-//! `#[non_exhaustive]`. A GPU crate checks its claim with `pgl_conformance::all(&backend)`.
+//! **Stability.** [`SPI_VERSION`] identifies the backend traits, job accessors and [`BackendError`].
+//! While all backends live in this crate, the SPI stays at 1 even when signatures change.
+//! Once a backend lives outside this crate, breaking changes increment both `SPI_VERSION`
+//! and the crate's major version. Additive changes such as a new job accessor or a new
+//! `BackendError` variant leave both unchanged. Check a backend with `pgl_conformance::all`.
 //!
 //! **The sessions.** The step on the lane cube opens [`StepKernels`] on a [`LaneJob`]
 //! ([`Backend::open_lane_step`]): the step's inputs, with the layout and the accumulator read
@@ -21,8 +21,7 @@
 //! ([`Backend::open_lane_decide`]), which reads the accumulator's carried point and slack alone:
 //! the claims there are the kernels', and the protocol combines them with the accumulator's
 //! equation. v1 has no refresh (DR-027, "Dropping the refresh"), so no session splits a witness.
-//! DR-027's stacked step on the position cube opened its own two sessions until DR-030's unit H6e
-//! removed it; `SPI_VERSION` stays 1, since no backend outside this crate exists.
+//! DR-030 unit H6e removed the two sessions for DR-027's stacked step on the position cube.
 //!
 //! **Dynamic dispatch, coarse grain.** `prove_lane` takes `&dyn Backend`. One step makes about
 //! `2ℓ + 5` virtual calls (an `evals` and a `bind` per sum-check round); each processes a whole
@@ -223,8 +222,8 @@ pub trait StepKernels<'a> {
     /// without a fold. The compression commits a run's last fresh instance's witness in its `W`
     /// (`crate::compress`, DR-033's item 6).
     fn fresh_witness(self: Box<Self>) -> Result<SecretVec<Rq>, BackendError>;
-    /// `w₁` where the backend keeps it, with the encoding's span-fit count when a reopened CPU
-    /// session may reuse it.
+    /// Return `w₁` and an optional span-fit count. A reopened session can reuse the count
+    /// with [`FreshWitness::Host`]. The prover ignores the count for [`FreshWitness::Resident`].
     #[cfg(feature = "compress")]
     fn fresh_encoding(self: Box<Self>) -> Result<(FreshWitness, Option<Secret<Fq>>), BackendError> {
         Ok((FreshWitness::Host(self.fresh_witness()?), None))

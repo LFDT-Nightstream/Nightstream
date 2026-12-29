@@ -8,7 +8,7 @@ use crate::FieldOps;
 use crate::F;
 use crate::{ColumnRegistry, ColumnWidth};
 
-use super::app::{Application, Memory};
+use super::app::{Application, Memory, Transition};
 use super::rows::{Sym, View};
 use super::words::Layout;
 use super::{Geometry, Program, R1csApplication};
@@ -212,22 +212,48 @@ impl<A: Application> Run<A> {
     /// Execute consecutive inputs in order. On a capacity, application, shape
     /// or memory error, leave the run at the start of this batch.
     pub fn steps(&mut self, inputs: &[A::Input]) -> Result<Vec<Step>, RunError> {
-        if inputs.len() > self.remaining {
+        self.collect_steps(inputs.iter(), None, A::step)
+    }
+
+    /// Execute owned inputs with the application's step function. It must perform
+    /// the same checks as `Application::step`. On success with nonempty inputs,
+    /// `scratch` receives the last private witness. On error the run and scratch
+    /// remain unchanged, and the owned inputs are consumed.
+    pub fn steps_with(
+        &mut self,
+        inputs: Vec<A::Input>,
+        scratch: &mut Vec<F>,
+        step: impl FnMut(&A, &A::State, A::Input, &Memory) -> Result<Transition<A::State>, A::Error>,
+    ) -> Result<Vec<Step>, RunError> {
+        self.collect_steps(inputs.into_iter(), Some(scratch), step)
+    }
+
+    fn collect_steps<I>(
+        &mut self,
+        inputs: impl ExactSizeIterator<Item = I>,
+        mut scratch: Option<&mut Vec<F>>,
+        mut step: impl FnMut(&A, &A::State, I, &Memory) -> Result<Transition<A::State>, A::Error>,
+    ) -> Result<Vec<Step>, RunError> {
+        let count = inputs.len();
+        if count > self.remaining {
             return Err(RunError::StepCount);
         }
         let mut memory = self.memory.clone();
         let mut state = self.state.clone();
         let mut timestamp = self.timestamp;
-        let mut steps = Vec::with_capacity(inputs.len());
-        for input in inputs {
-            let (step, next) = self.execute(&state, &mut memory, &mut timestamp, input)?;
+        let mut steps = Vec::with_capacity(count);
+        for (index, input) in inputs.enumerate() {
+            let transition = step(&self.app, &state, input, &Memory::new(&self.geometry, &memory))
+                .map_err(|error| RunError::Application(Box::new(error)))?;
+            let recycle = if index + 1 == count { scratch.take() } else { None };
+            let (step, next) = self.execute(&state, &mut memory, &mut timestamp, transition, recycle)?;
             steps.push(step);
             state = next;
         }
         self.memory = memory;
         self.state = state;
         self.timestamp = timestamp;
-        self.remaining -= inputs.len();
+        self.remaining -= count;
         Ok(steps)
     }
 
@@ -237,13 +263,10 @@ impl<A: Application> Run<A> {
         state: &A::State,
         memory: &mut [Cell],
         ts: &mut u64,
-        input: &A::Input,
+        transition: Transition<A::State>,
+        recycle: Option<&mut Vec<F>>,
     ) -> Result<(Step, A::State), RunError> {
         let geometry = &self.geometry;
-        let transition = self
-            .app
-            .step(state, input, &Memory::new(geometry, memory))
-            .map_err(|error| RunError::Application(Box::new(error)))?;
         let (words_in, words_out) = (self.app.words(state), self.app.words(&transition.next));
         let width = self.layout.width();
         if transition.ports.len() != geometry.b_ops
@@ -295,7 +318,10 @@ impl<A: Application> Run<A> {
             ops.push(record);
         }
         values.extend(words_in.into_iter().chain(words_out).map(F::from_u64));
-        values.extend(transition.aux);
+        values.extend_from_slice(&transition.aux);
+        if let Some(scratch) = recycle {
+            *scratch = transition.aux;
+        }
         Ok((Step { values, ops }, transition.next))
     }
 }

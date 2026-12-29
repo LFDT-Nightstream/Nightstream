@@ -183,6 +183,17 @@ pub(crate) fn batch_wasm_relation(
 /// `batch_size`, the tail is padded with synthetic state-preserving
 /// padding rows (see [`padding_step_after`]).
 pub fn build_batched_witness(traces: &[WasmVmStep], batch_size: usize, batch_idx: usize) -> Result<Vec<F>, BatchError> {
+    let mut witness = Vec::new();
+    fill_batch(traces, batch_size, batch_idx, &mut witness)?;
+    Ok(witness)
+}
+
+pub(crate) fn fill_batch(
+    traces: &[WasmVmStep],
+    batch_size: usize,
+    batch_idx: usize,
+    witness: &mut Vec<F>,
+) -> Result<(), BatchError> {
     if batch_size == 0 {
         return Err(BatchError::BatchSizeZero);
     }
@@ -206,7 +217,7 @@ pub fn build_batched_witness(traces: &[WasmVmStep], batch_size: usize, batch_idx
     let length = batch_size
         .checked_mul(single_width)
         .ok_or(BatchError::Dimensions)?;
-    let mut witness = Vec::new();
+    witness.clear();
     witness.try_reserve_exact(length)?;
     for w in &real_witnesses {
         witness.extend_from_slice(w);
@@ -219,7 +230,7 @@ pub fn build_batched_witness(traces: &[WasmVmStep], batch_size: usize, batch_idx
         }
     }
     debug_assert_eq!(witness.len(), length);
-    Ok(witness)
+    Ok(())
 }
 
 fn build_step_witness(step: &WasmVmStep) -> Result<Vec<F>, BatchError> {

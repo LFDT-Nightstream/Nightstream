@@ -98,3 +98,63 @@ pub(super) fn step_witness(width: usize, batch: &[F]) -> Result<Vec<F>, WasmAppl
         })?,
     )
 }
+
+pub(super) fn pack_rows(rows: &[&[F]], words: &mut Vec<F>) -> Result<Vec<F>, WasmApplicationError> {
+    const {
+        assert!(COL_ONE == 0);
+    }
+    let width = rows[0].len();
+    let shared = shared_columns(width);
+    let mut omitted: Vec<_> = shared
+        .columns
+        .iter()
+        .copied()
+        .filter(|&c| c < width)
+        .collect();
+    omitted.sort_unstable();
+    let mut ranges = Vec::new();
+    let mut first = 0;
+    for c in omitted.iter().copied().chain([width]) {
+        if first < c {
+            ranges.push(first..c);
+        }
+        first = c + 1;
+    }
+    let local = width - omitted.len();
+    let inputs = input_columns();
+    let count = rows
+        .len()
+        .checked_mul(local)
+        .and_then(|local_words| {
+            rows.len()
+                .div_ceil(GROUP_ROWS)
+                .checked_mul(shared.columns.len())?
+                .checked_add(local_words)
+        })
+        .ok_or(crate::batch::BatchError::Dimensions)?;
+    words.clear();
+    words
+        .try_reserve_exact(count)
+        .map_err(crate::batch::BatchError::from)?;
+    for (i, row) in rows.iter().enumerate() {
+        for range in &ranges {
+            words.extend_from_slice(&row[range.clone()]);
+        }
+        if i != 0 {
+            words[i * local + COL_ONE] = F::ZERO;
+        }
+    }
+    for group in rows.chunks(GROUP_ROWS) {
+        let row = group
+            .iter()
+            .find(|row| row[absorb_flag_column()] != F::ZERO)
+            .unwrap_or(&group[0]);
+        words.extend(
+            shared
+                .columns
+                .iter()
+                .map(|&col| row[if col < width { col } else { inputs[col - width] }]),
+        );
+    }
+    Ok(std::mem::take(words))
+}

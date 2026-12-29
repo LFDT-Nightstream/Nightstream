@@ -100,7 +100,7 @@ pub(crate) fn prove_metal_fresh(
     for group in &groups {
         for &(offset, mu) in &group.members {
             let start = offset << chunk_vars;
-            for (dst, &g) in weights[start..].iter_mut().zip(&group.g) {
+            for (dst, &g) in weights[start..].iter_mut().zip(group.g.iter()) {
                 *dst = g * mu;
             }
         }
@@ -120,5 +120,5 @@ pub(crate) fn prove_metal_fresh(
         .table((0..n).map(|i| [E::from_base(mask(i)), weights[i]]))
         .map_err(CompressError::Gpu)?;
     let result = prove(transcript, blinded, Some(masks), claim, rounds)?;
-    Ok((result, groups.into_iter().map(|g| g.g).collect()))
+    Ok((result, groups.into_iter().filter_map(|g| alloc::sync::Arc::into_inner(g.g)).collect()))
 }

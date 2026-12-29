@@ -218,7 +218,57 @@ impl ResidualBits {
     }
 }
 
+#[cfg(all(feature = "compress", target_arch = "x86_64"))]
+#[derive(Clone, Copy)]
+pub(in crate::backend) struct Gathered([Fq; 512]);
+
+#[cfg(all(feature = "compress", target_arch = "x86_64"))]
+impl Default for Gathered {
+    fn default() -> Self {
+        Self([Fq::ZERO; 512])
+    }
+}
+
+#[cfg(all(feature = "compress", target_arch = "x86_64"))]
+impl zeroize::DefaultIsZeroes for Gathered {}
+
+#[cfg(all(feature = "compress", target_arch = "x86_64"))]
+impl Gathered {
+    pub(in crate::backend) fn load(&mut self, columns: &[u32], z: &[Secret<Fq>]) -> bool {
+        let Some(words) = self.0.get_mut(..columns.len()) else { return false };
+        for (word, &column) in words.iter_mut().zip(columns) {
+            *word = if column == 0 { Fq::ONE } else { z[column as usize].0 };
+        }
+        true
+    }
+
+    pub(in crate::backend) fn dot(&self, factors: &[Fq]) -> Secret<Fq> {
+        Secret(pgl_x86::base_dot(&self.0[..factors.len()], factors))
+    }
+}
+
 impl Secret<Fq> {
+    #[cfg(feature = "compress")]
+    #[inline(always)]
+    pub(crate) fn matrix_row(z: &[Self], mut terms: impl ExactSizeIterator<Item = (u32, Fq)>) -> Self {
+        let value = |col: u32| if col == 0 { Fq::ONE } else { z[col as usize].0 };
+        if terms.len() == 1 {
+            let (col, factor) = terms.next().expect("one cell");
+            let x = value(col);
+            return Self(if factor == Fq::ONE { x } else if factor == -Fq::ONE { -x } else { x * factor });
+        }
+        assert!(u32::try_from(terms.len()).is_ok());
+        let mut sum = 0u128;
+        let mut carries = 0u32;
+        for (col, factor) in terms {
+            let term = u128::from(value(col).get()) * u128::from(factor.get());
+            let (next, carry) = sum.overflowing_add(term);
+            sum = next;
+            carries += u32::from(carry);
+        }
+        Self(Fq::from_u160(sum, carries))
+    }
+
     /// DR-030's digits of a column of `width` lanes (`encodeLaneC`): the first `min(width, 64)` of
     /// DR-010's balanced ternary digits `d_t ∈ {−1, 0, 1}` of `c = centre(z)`, as residues, zero
     /// after them, and whether `c` does not fit, `1` when the rest `(c − Σ_{i<width} d_i 3^i) / 3^width`
@@ -285,6 +335,55 @@ impl Secret<Fq> {
 }
 
 impl Secret<E> {
+    #[cfg(all(feature = "compress", target_arch = "x86_64"))]
+    pub(crate) fn lane_block(input: &[Self; 256], weights: &[E; 128]) -> [Self; 4] {
+        let values = input.map(|v| v.0);
+        pgl_x86::lane_sums(&values, weights).map(Self)
+    }
+
+    #[cfg(all(feature = "compress", target_arch = "x86_64"))]
+    #[inline]
+    fn bind_blocks<T: Copy>(input: &[Secret<T>], r: E, out: &mut [Self], kernel: fn(&[T], E, &mut [E])) -> usize {
+        if !std::is_x86_feature_detected!("avx512ifma") {
+            return 0;
+        }
+        for (src, dst) in input.as_chunks::<128>().0.iter().zip(out.as_chunks_mut::<64>().0) {
+            let values = src.map(|x| x.0);
+            let mut folded = [E::ZERO; 64];
+            kernel(&values, r, &mut folded);
+            for (d, value) in dst.iter_mut().zip(folded) {
+                *d = Self(value);
+            }
+        }
+        out.len() / 64 * 64
+    }
+
+    #[cfg(feature = "compress")]
+    #[inline]
+    pub(crate) fn bind_extension_pairs(input: &[Self], r: E, out: &mut [Self]) {
+        assert_eq!(input.len() / 2, out.len());
+        #[cfg(not(target_arch = "x86_64"))]
+        let start = 0;
+        #[cfg(target_arch = "x86_64")]
+        let start = Self::bind_blocks(input, r, out, pgl_x86::bind_pairs);
+        for (&[lo, hi], dst) in input[2 * start..].as_chunks::<2>().0.iter().zip(&mut out[start..]) {
+            *dst = lo.fused_lerp(hi, r);
+        }
+    }
+
+    #[cfg(feature = "compress")]
+    #[inline]
+    pub(crate) fn bind_base_pairs(input: &[Secret<Fq>], r: E, out: &mut [Self]) {
+        assert_eq!(input.len(), 2 * out.len());
+        #[cfg(not(target_arch = "x86_64"))]
+        let start = 0;
+        #[cfg(target_arch = "x86_64")]
+        let start = Self::bind_blocks(input, r, out, pgl_x86::bind_base_pairs);
+        for (&[lo, hi], dst) in input[2 * start..].as_chunks::<2>().0.iter().zip(&mut out[start..]) {
+            *dst = Self::lerp_base(lo, hi, r);
+        }
+    }
+
     #[inline(always)]
     pub(crate) fn fused_lerp(self, other: Self, r: E) -> Self {
         Secret(self.0.fused_lerp(other.0, r))

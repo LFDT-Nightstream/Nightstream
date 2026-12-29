@@ -410,7 +410,7 @@ fn finish_fresh_only_pair(
     let groups: Vec<FreshGroup> = specs
         .into_iter()
         .map(|spec| {
-            let g = weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, Vec::new());
+            let g = weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, Vec::new(), &mut Vec::new());
             FreshGroup { g, num_chunks: spec.num_chunks, members: spec.members }
         })
         .collect();

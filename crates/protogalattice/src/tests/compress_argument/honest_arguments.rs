@@ -536,15 +536,14 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
         //   chunk 2 (4096..6144): mixed even-only, odd-only, paired, and absent s^7 rows
         //   chunk 3 (6144..8192): mixed multi-cell linear combinations and sparse s^7 rows
         let rows = 4 * BASE_CHUNK;
-        let cols = 256usize;
-        let state_width = 4usize; // pub_end = 8, private cols = 9..256
+        let cols = 4 * BASE_CHUNK;
+        let state_width = 4usize;
         let mut spans = vec![Span::Field; cols - 1 - 2 * state_width];
-        // Uncovered lane cols: 9..14 (odd start, even end) and 20..25 (even start, odd end)
-        // Bool-covered lane cols: 128..192 (covered by chunk 0)
         for idx in (0..5).chain(11..16).chain(119..183) {
             spans[idx] = Span::Lane;
         }
-        let layout = LaneLayout::from_spans(cols, 256, 41, 2 * state_width + 1, &spans).unwrap();
+        spans[256 - (1 + 2 * state_width)..].fill(Span::Lane);
+        let layout = LaneLayout::from_spans(cols, 512, 41, 2 * state_width + 1, &spans).unwrap();
 
         let mut x = seed;
         let mut next_fq = || {
@@ -555,7 +554,7 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
         z[0] = Fq::ONE;
         for (c, slot) in z.iter_mut().enumerate().skip(1) {
             *slot = match c {
-                9..=13 | 20..=24 => match (c as u64 + seed) % 3 {
+                9..=13 | 20..=24 | 256.. => match (c as u64 + seed) % 3 {
                     0 => Fq::ZERO,
                     1 => Fq::ONE,
                     _ => -Fq::ONE,

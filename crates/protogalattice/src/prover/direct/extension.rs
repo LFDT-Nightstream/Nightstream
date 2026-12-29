@@ -5,7 +5,8 @@ use alloc::vec::Vec;
 
 use pgl_arith::E;
 
-use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
+use super::{RoundShape, finish_round_sums};
+use crate::backend::direct::{EXT_CHUNK, LaneMask, bind_left, eval_lane_chunk};
 use crate::backend::{RangeProduct, Secret, SecretVec};
 use crate::backend::merged::{Power, f_at, kept};
 use crate::support::sumcheck::{eq_prefix, fold_table};
@@ -37,7 +38,7 @@ pub(super) struct FlatExtRun {
 }
 
 pub(super) enum ExtStorage {
-    Chunked { runs: Vec<ChunkedExtRun>, lane_masks: Vec<(usize, Vec<Option<Vec<E>>>)> },
+    Chunked { runs: Vec<ChunkedExtRun>, lane_masks: Vec<(usize, Vec<Option<LaneMask>>)> },
     Flat { runs: Vec<FlatExtRun>, lane_masks: Vec<Vec<E>> },
 }
 
@@ -263,7 +264,7 @@ fn eval_ext_flat(
     (f_sum, low_sum)
 }
 
-fn flatten_storage(runs: Vec<ChunkedExtRun>, lane_masks: Vec<(usize, Vec<Option<Vec<E>>>)>, use_power_rows: bool) -> ExtStorage {
+fn flatten_storage(runs: Vec<ChunkedExtRun>, lane_masks: Vec<(usize, Vec<Option<LaneMask>>)>, use_power_rows: bool) -> ExtStorage {
     let one = Secret::new(E::ONE);
     let flat_masks: Vec<Vec<E>> = lane_masks
         .into_iter()
@@ -275,7 +276,10 @@ fn flatten_storage(runs: Vec<ChunkedExtRun>, lane_masks: Vec<(usize, Vec<Option<
             for (ci, ch) in chunks.into_iter().enumerate() {
                 if let Some(m) = ch {
                     let first = ci * EXT_CHUNK;
-                    out[first..first + m.len()].copy_from_slice(&m);
+                    match m {
+                        LaneMask::Full => out[first..first + EXT_CHUNK].fill(E::ONE),
+                        LaneMask::Dense(values) => out[first..first + values.len()].copy_from_slice(&values),
+                    }
                 }
             }
             out
@@ -447,7 +451,7 @@ impl ExtPhase {
             unreachable!("handled Flat above");
         };
 
-        let next_lane_masks: Vec<(usize, Vec<Option<Vec<E>>>)> = lane_masks
+        let next_lane_masks: Vec<(usize, Vec<Option<LaneMask>>)> = lane_masks
             .into_iter()
             .map(|(old_z_len, old_chunks)| {
                 if old_z_len == 0 {
@@ -456,31 +460,32 @@ impl ExtPhase {
                 let half = old_z_len / 2;
                 let z_keep = kept(half, positions);
                 let num_out = z_keep.div_ceil(EXT_CHUNK);
-                let mut out_chunks = Vec::with_capacity(num_out);
-                let mut iter = old_chunks.into_iter();
-                for ci in 0..num_out {
-                    let left = iter.next().flatten();
-                    let right = iter.next().flatten();
-                    if left.is_none() && right.is_none() {
-                        out_chunks.push(None);
-                        continue;
-                    }
-                    let first = ci * EXT_CHUNK;
-                    let out_len = (z_keep - first).min(EXT_CHUNK);
-                    let mut dst = vec![E::ZERO; out_len];
-                    if let Some(l) = left {
-                        for y in 0..l.len() / 2 {
-                            dst[y] = l[2 * y].fused_lerp(l[2 * y + 1], r);
+                let out_chunks = old_chunks
+                    .par_chunks(2)
+                    .take(num_out)
+                    .with_min_len(4)
+                    .enumerate()
+                    .map(|(ci, pair)| {
+                        let left = pair[0].as_ref();
+                        let right = pair.get(1).and_then(Option::as_ref);
+                        if matches!((left, right), (Some(LaneMask::Full), Some(LaneMask::Full))) {
+                            return Some(LaneMask::Full);
                         }
-                    }
-                    if let Some(ri) = right {
-                        let off = EXT_CHUNK / 2;
-                        for y in 0..ri.len() / 2 {
-                            dst[off + y] = ri[2 * y].fused_lerp(ri[2 * y + 1], r);
+                        if left.is_none() && right.is_none() {
+                            return None;
                         }
-                    }
-                    out_chunks.push(Some(dst));
-                }
+                        let out_len = (z_keep - ci * EXT_CHUNK).min(EXT_CHUNK);
+                        let mut dst = vec![E::ZERO; out_len];
+                        if let Some(l) = left {
+                            l.fold_into(r, &mut dst);
+                        }
+                        if let Some(ri) = right {
+                            let off = EXT_CHUNK / 2;
+                            ri.fold_into(r, &mut dst[off..]);
+                        }
+                        Some(LaneMask::Dense(dst))
+                    })
+                    .collect();
                 (z_keep, out_chunks)
             })
             .collect();
@@ -548,7 +553,7 @@ impl ExtPhase {
         let mat_results: Vec<(usize, usize, ExtChunk, SecretVec<E>)> = crate::support::par::on_large_stacks(|| {
             mat_tasks
                 .into_par_iter()
-                .map(|(run_idx, ci, out_len, live, left, right)| {
+                .map(|(run_idx, ci, out_len, live, mut left, right)| {
                     crate::backend::with_dit(|| {
                         let out_all_bool = live == out_len && left.all_bool && right.as_ref().is_none_or(|ri| ri.all_bool);
                         let out_has_s = left.has_s || right.as_ref().is_some_and(|ri| ri.has_s);
@@ -570,27 +575,22 @@ impl ExtPhase {
                                 dst_mats.push(None);
                                 continue;
                             }
-                            let mut dst = SecretVec::<E>::zeros(out_len);
-                            if let Some(buf) = &left.mats[l] {
-                                for y in 0..left_half {
-                                    let lo = buf[2 * y];
-                                    let hi = buf[2 * y + 1];
-                                    dst[y] = lo.fused_lerp(hi, r);
+                            let mut dst = if let Some(buf) = left.mats[l].take() {
+                                bind_left(buf, r, out_len)
+                            } else {
+                                let mut dst = SecretVec::<E>::zeros(out_len);
+                                if left.all_bool && l == 1 {
+                                    let m0 = dst_mats[0].as_ref().expect("m0 computed first");
+                                    for y in 0..left_half {
+                                        dst[y] = m0[y] - one;
+                                    }
                                 }
-                            } else if left.all_bool && l == 1 {
-                                let m0 = dst_mats[0].as_ref().expect("m0 computed first");
-                                for y in 0..left_half {
-                                    dst[y] = m0[y] - one;
-                                }
-                            }
+                                dst
+                            };
                             if let Some(ri) = &right {
                                 let right_half = ri.len / 2;
                                 if let Some(buf) = &ri.mats[l] {
-                                    for y in 0..right_half {
-                                        let lo = buf[2 * y];
-                                        let hi = buf[2 * y + 1];
-                                        dst[left_half + y] = lo.fused_lerp(hi, r);
-                                    }
+                                    Secret::bind_extension_pairs(buf, r, &mut dst[left_half..left_half + right_half]);
                                 } else if ri.all_bool && l == 1 {
                                     let m0 = dst_mats[0].as_ref().expect("m0 computed first");
                                     for y in 0..right_half {
@@ -665,30 +665,22 @@ impl ExtPhase {
             let z_results: Vec<(usize, usize, SecretVec<E>, SecretVec<E>)> = crate::support::par::on_large_stacks(|| {
                 z_tasks
                     .into_par_iter()
-                    .map(|(run_idx, setup_idx, ci, out_len, mut left, mut right)| {
+                    .map(|(run_idx, setup_idx, ci, out_len, left, mut right)| {
                         crate::backend::with_dit(|| {
-                            let mut dst = SecretVec::<E>::zeros(out_len);
-                            if let Some(l) = left.take() {
-                                for y in 0..l.len() / 2 {
-                                    let lo = l[2 * y];
-                                    let hi = l[2 * y + 1];
-                                    dst[y] = lo.fused_lerp(hi, r);
-                                }
-                            }
+                            let mut dst = match left {
+                                Some(l) => bind_left(l, r, out_len),
+                                None => SecretVec::<E>::zeros(out_len),
+                            };
                             if let Some(ri) = right.take() {
                                 let off = EXT_CHUNK / 2;
-                                for y in 0..ri.len() / 2 {
-                                    let lo = ri[2 * y];
-                                    let hi = ri[2 * y + 1];
-                                    dst[off + y] = lo.fused_lerp(hi, r);
-                                }
+                                Secret::bind_extension_pairs(&ri, r, &mut dst[off..off + ri.len() / 2]);
                             }
                             let mut local = SecretVec::<E>::zeros(range3_pts + range4_pts);
                             if need_next_eval
                                 && let Some(mask) = &next_lane_masks[setup_idx].1[ci]
                             {
                                 let (r3, r4) = local.split_at_mut(range3_pts);
-                                eval_lane_chunk(&dst, mask, &eq_tail_next, (ci * EXT_CHUNK) / 2, r3, r4);
+                                mask.eval(&dst, &eq_tail_next, (ci * EXT_CHUNK) / 2, r3, r4);
                                 let beta = betas[run_idx];
                                 for d in local.iter_mut() {
                                     *d = *d * beta;

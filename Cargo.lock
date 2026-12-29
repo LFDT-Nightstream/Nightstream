@@ -1112,6 +1112,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pgl-arm64"
+version = "0.1.0"
+dependencies = [
+ "pgl-arith",
+]
+
+[[package]]
 name = "pgl-conformance"
 version = "0.1.0"
 dependencies = [
@@ -1165,6 +1172,13 @@ dependencies = [
  "lzma-rs",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "pgl-x86"
+version = "0.1.0"
+dependencies = [
+ "pgl-arith",
 ]
 
 [[package]]
@@ -1239,9 +1253,11 @@ dependencies = [
  "getrandom",
  "jolt-field",
  "pgl-arith",
+ "pgl-arm64",
  "pgl-hash",
  "pgl-metal",
  "pgl-testvec",
+ "pgl-x86",
  "rayon",
  "subtle",
  "zeroize",

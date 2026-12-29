@@ -23,7 +23,7 @@ members = [
     "crates/pgl-conformance",
     "crates/pgl-starstream",
 ]
-exclude = ["frontend"]
+exclude = ["frontend", "arm64", "x86"]
 
 [workspace.package]
 version = "0.1.0"

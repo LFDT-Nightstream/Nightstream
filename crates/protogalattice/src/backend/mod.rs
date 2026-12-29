@@ -43,6 +43,8 @@
 
 pub(crate) mod claims;
 mod cpu;
+#[cfg(feature = "compress")]
+pub(crate) mod direct;
 mod inputs;
 pub(crate) mod merged;
 mod tables;

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseAccumulated
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseFreeWord
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the accumulator digests of a claim whose extraction is a history, and for
@@ -29,3 +29,25 @@ the declared word of the game on any first table -/
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.anchored_settlement_share_le
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.anchored_settlement_knowledge
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_settlement_at_on
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.unplaced_light
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.unplaced_refresh
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ExtractionSettled.collision_of_unplaced
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeShaped_game
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeShaped_logged
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeLogLegal_iff
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeLift_rounds
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeLift_asks
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeLift_restores
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeLift_le
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.freeLift_certified
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_lifted_extraction_at
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_lifted_settlement_at
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_every_prover_at
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_every_prover_at_output
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_every_prover_at_no_run
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_every_prover_at_unplaced
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_walk_opening
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_walk_spotAnchored
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_restores_spotAnchored_on
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.free_lifted_spotAnchored_at
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.spotChecked_encodedWord

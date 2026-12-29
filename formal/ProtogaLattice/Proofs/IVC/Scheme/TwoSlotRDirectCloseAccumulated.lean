@@ -27,9 +27,10 @@ first table.
   uniform permutation.
 * `Solved.free_settlement_at_on`: **the game half on one permutation, for the game on any
   first table.**
-* `ExtractionSettled.collision_of_absent`: what the extraction does with an accepted claim
-  whose running instance holds no digest where the schedule places one: it is a collision of
-  a fixed sponge and no history.
+* `ExtractionSettled.collision_of_absent`, `Unplaced`, `unplaced_light`, `unplaced_refresh`,
+  `ExtractionSettled.collision_of_unplaced`: what the extraction does with an accepted claim
+  whose running instance holds no digest where the schedule places one, or whose final proof
+  holds no accumulator there: it is a collision of a fixed sponge and no history.
 
 Scope. The statements are about a run with `FreeLogLegal` positions of the game with the
 query list, as `Solved.free_extraction_at_on`. The content of an accumulator is bound through
@@ -268,6 +269,57 @@ theorem ExtractionSettled.collision_of_absent {lay : ∀ kind, R.Layout kind}
   have placed' : accumulated (R.ideal lay).cap (claim.1.steps - 1) kind = true := placed
   rw [none, placed'] at some
   cases some
+
+variable (R Ds) in
+/-- **A claim that lacks an accumulator that the schedule places**: it has a final proof, and
+for some kind with `TwoSlot.accumulated` after the claim's steps, the running instance holds
+no digest of that kind or the final proof holds no accumulator of it. -/
+def Unplaced (claim : R.DirectCloseClaim Ds) : Prop :=
+  ∃ p kind, claim.proof = some p ∧ accumulated X.cap (claim.steps - 1) kind = true ∧
+    (p.running.2.hacc.get kind = none ∨ p.close.acc kind = none)
+
+omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] in
+/-- At cap `64`, a claim of at least `66` steps with no light digest in its running instance
+or no light accumulator in its final proof is `Unplaced`. -/
+theorem unplaced_light {claim : R.DirectCloseClaim Ds} (cap : X.cap = 64)
+    (steps : 66 ≤ claim.steps)
+    {p : DirectCloseProof R.types R.shape (SpotOpenings R.steps Ds)}
+    (proof : claim.proof = some p)
+    (lacks : p.running.2.hacc.get .light = none ∨ p.close.acc .light = none) :
+    R.Unplaced Ds claim :=
+  ⟨p, .light, proof, by rw [cap]; exact accumulated_light (by omega), lacks⟩
+
+omit [NeZero q] [Fact (NonSquare q r)] [NeZero N] [DecidableEq K] in
+/-- At cap `64`, a claim of at least `4291` steps with no refresh digest in its running
+instance or no refresh accumulator in its final proof is `Unplaced`. -/
+theorem unplaced_refresh {claim : R.DirectCloseClaim Ds} (cap : X.cap = 64)
+    (steps : 4291 ≤ claim.steps)
+    {p : DirectCloseProof R.types R.shape (SpotOpenings R.steps Ds)}
+    (proof : claim.proof = some p)
+    (lacks : p.running.2.hacc.get .refresh = none ∨ p.close.acc .refresh = none) :
+    R.Unplaced Ds claim :=
+  ⟨p, .refresh, proof, by rw [cap]; exact accumulated_refresh (by omega), lacks⟩
+
+/-- **A settled extraction of an `Unplaced` claim is a collision of a fixed sponge.** -/
+theorem ExtractionSettled.collision_of_unplaced {lay : ∀ kind, R.Layout kind}
+    {C₀ : Code.LinearCode (ZMod q) (2 ^ ℓz) (2 ^ ν)}
+    {ec : ((Fin ν → Bool) → Option K) → Option ((Fin ν → Bool) → K)}
+    {tr : List (PermQuery (Block (ZMod q) rt cp) × Block (ZMod q) rt cp)}
+    {claim : R.DirectCloseIdealClaim Ds}
+    (settled : R.ExtractionSettled Ds lay C₀ ec tr claim) (unplaced : R.Unplaced Ds claim.1) :
+    R.IsCollision (R.directExtractionOf Ds lay C₀ ec tr claim) := by
+  obtain ⟨p, kind, proof, placed, lacks⟩ := unplaced
+  rcases lacks with absent | missing
+  · exact settled.collision_of_absent proof placed absent
+  · refine ((R.idealValid_iff _ _).mp settled.1).resolve_left ?_
+    rintro ⟨ws, history, -⟩
+    obtain ⟨some, under⟩ := (settled.2 ws history p proof).2 kind
+    have placed' : accumulated (R.ideal lay).cap (claim.1.steps - 1) kind = true := placed
+    rw [placed'] at some
+    obtain ⟨d, digest⟩ := Option.isSome_iff_exists.mp some
+    obtain ⟨-, a, W, acc, -⟩ := under d digest
+    rw [missing] at acc
+    cases acc
 
 open Classical in
 /-- **The extraction half over a uniform permutation, with no setup and no game**, as

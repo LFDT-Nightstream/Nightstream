@@ -40,15 +40,24 @@ The live check captures one `authorized_amount.create()` in a batch of 16 and ag
 
 ## Memory-event binding
 
-[certifiedCreateTrace](CertifiedTrace.lean) connects the pinned 16-step interleaving circuit to [Starstream’s verifiedTraceAccepted](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement.lean#L116-L134). It yields an accepted trace with matching per-coroutine events or an [I/O hash break](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/IoCommitment.lean#L28-L34). That alternative includes a compression collision or a zero-IV preimage among the evaluated calls.
+[certifiedCreateTrace](CertifiedTrace.lean) connects the pinned 16-step interleaving circuit to [Starstream’s verifiedTraceAccepted](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement.lean#L116-L134). It yields an accepted trace with matching per-coroutine events or an [I/O hash break](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/IoCommitment.lean#L279-L289). That alternative includes a compression collision or a zero-IV preimage among the evaluated calls.
 
 | Premise | Before | Now |
 | --- | --- | --- |
 | Registration and assignment | Successful `Native.certify` | Same |
 | Static checks | Prefix equations and endpoint map | `validateTemplate` checks every equation, endpoints, shared port columns and the slot plan |
 | Slot order, active address ranges, `List.Forall₂ Binding.Binds` | Supplied in `mappedAccesses` | Derived from satisfaction |
-| Compression on each raw step | Supplied in `mappedAccesses` | Explicit `ImplementsCompression` premise |
-| Initial ROM and RAM, authenticated carried endpoints, transaction commitment equality | Supplied by caller | Same |
+| Event compression | Caller supplies `ImplementsCompression` | [exportedCompression](Compression.lean) derives it for every satisfying step |
+| Transaction commitment | Caller supplies digest equality | [createCommitment](Commitment.lean) proves equality for the pinned statement and roots |
+| Initial ROM and RAM, authenticated carried endpoints | Supplied by caller | Same |
+
+### Event compression and transaction commitment
+
+[EventCompression](EventCompression.lean) uses Nightstream’s [Poseidon2 round definitions](../../formal/ProtogaLattice/Implementation/Transcript/Hash/Poseidon2Rounds.lean) and [circuit lemmas](../../formal/ProtogaLattice/Implementation/Circuits/Gadgets/Poseidon2.lean). The four prior digest words precede the eight block words. The [Starstream gadget](../../frontend/pgl-application/src/poseidon2.rs) uses four product rows per seventh power and stores the state after each full round and each pair of partial rounds. `permutation_sound` proves that these rows compute the initial linear layer and all 30 rounds. `compression_sound` then adds the four prior words to the first four permutation outputs as in [commit_block](../../frontend/pgl-application/src/event_commitment.rs#L40-L49).
+
+[event_params.py](event_params.py) reads the width-12 [Rust parameters](../../frontend/pgl-application/src/ccs/crypto/poseidon2_constants.rs#L37). A separate executable check compares the round constants with Lean’s Grain generator. The kernel checks [slot_checked](Compression.lean) against all three 716-row slices of the normalized single-step export. The 2,148 rows are already in the prefix count below. [Batch.sat](Batch.lean) supplies each restored step’s equations, so the result covers all 48 slots without reading captured values. A change to the exported slot layout requires rechecking the slice positions and column map.
+
+[createCommitment](Commitment.lean) reduces Starstream’s own `transactionCommitment` on the [captured fixture](initial_data.py). The kernel checks all four words after the 11 ordered blocks starting at the zero digest. [createIO](Preload.lean) links that digest to the carried output. This proves a concrete equality for this create. Authenticating the statement, roots and endpoints remains the caller’s responsibility. The proof establishes the behavior of the exported equations and the Lean fold. It does not verify compiled Rust or rule out the I/O hash break.
 
 ### What the validator checks
 
@@ -77,7 +86,7 @@ The live check captures one `authorized_amount.create()` in a batch of 16 and ag
 
 For completeness the planner must ensure at most one active port per slot and preserve the rank order of dependent active operations on the intended inputs. Starstream [infers sharing from selector support and complementary gates](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/src/memory.rs#L72-L198). This proof does not establish that the planner always succeeds or that arbitrary supplied old words give a valid machine execution. Soundness derives both ordering properties directly from the rows.
 
-[BindingControls](BindingControls.lean) exercises gate sums, sharing, padding, flags, region packing, read and write values, prior words, ordering and certificate coverage. [TypedCheck](TypedCheck.lean) checks changed constants at each binding position, rejects altered indices and column maps, and reparses the reversed binding suffix. [Replay](Replay.lean) independently checks 154 active accesses and runs Starstream’s verifier on 14 events. [controls.py](controls.py) checks the theorem axiom reports and rejects a changed input pin, restored bit and timestamp. These runs check the export and the example. Lean proves the general implications conditional on successful checks.
+[BindingControls](BindingControls.lean) exercises gate sums, sharing, padding, flags, region packing, read and write values, prior words, ordering and certificate coverage. [TypedCheck](TypedCheck.lean) checks changed constants at each binding position, rejects altered indices and column maps, and reparses the reversed binding suffix. [Replay](Replay.lean) independently checks 154 active accesses and runs Starstream’s verifier on 14 events. [controls.py](controls.py) checks the theorem axiom reports and rejects changes to an input pin, a restored bit, a compression slot and a timestamp. It also checks that the transaction proof fails when the captured digest and carried output change together or when the UTXO and coordinator roots trade places. These runs check the export and the example. Lean proves the general implications conditional on successful checks.
 
 ### Choosing how to match rows
 

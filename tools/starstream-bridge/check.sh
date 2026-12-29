@@ -30,9 +30,11 @@ cargo run --locked -p starstream-interleaving-prover --example export_lean -- "$
 python3 "$src/template.py" "$out/case16"
 python3 "$src/extract.py" "$out/case16/template.txt" > "$out/proofs/Native.lean"
 python3 "$src/initial_data.py" "$out/case16" "$prover/lean" "$out/case8" > "$out/proofs/Fixture.lean"
+python3 "$src/event_params.py" > "$out/proofs/EventParams.lean"
 
 cd "$nightstream/formal"
 lake build --wfail ProtogaLattice.Proofs.Nebula.Memory.Batch \
+    ProtogaLattice.Implementation.Circuits.Gadgets.Poseidon2 \
     scripts.Create.StarstreamSource scripts.Create.JointAssignment
 for phase in lean refinement; do
     cd "$prover/$phase"
@@ -47,12 +49,13 @@ lean=$(elan which lean)
 cd "$out/proofs"
 cp "$src/"*.lean .
 export LEAN_PATH="$PWD:$deps" CAPTURE_OUTPUT="$out/case16"
-for mod in Native Fixture Normalizer Certificate Batch Mapped Registered Compression Preload \
+for mod in Native Fixture Normalizer Certificate Batch Mapped Registered Preload \
+    EventParams EventCompression Compression Commitment \
     BindingModel Headers Payload Inversions BindingPlan Binding HonestBinding PortEncoding \
     BindingEquations RegisteredBinding Bridge CertifiedTrace NativeCheck BindingControls TypedCheck Replay; do
     "$lean" -DautoImplicit=false -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
-python3 "$src/controls.py" "$out" "$lean"
+python3 -B "$src/controls.py" "$out" "$lean"
 
 unset LEAN_PATH CAPTURE_OUTPUT
 python3 -B "$src/../joint/compare.py" "$out/probe"

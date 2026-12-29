@@ -531,14 +531,21 @@ port maps and the slot plan. The row indices are untrusted.
 padding, address ranges and event agreement with the decoded physical accesses.
 It requires no assumption that the planner inferred sound activation exclusions.
 
+[exportedCompression](tools/starstream-bridge/Compression.lean) derives all
+three width-12 [Poseidon2 event compressions](tools/starstream-bridge/EventCompression.lean)
+from satisfaction of the pinned single-step circuit. [Batch.sat](tools/starstream-bridge/Batch.lean)
+restores the omitted range checks and supplies those equations for each step.
+[createCommitment](tools/starstream-bridge/Commitment.lean) proves that
+Starstream’s transaction fold with that compression gives the captured digest
+for the pinned statement and roots. [createIO](tools/starstream-bridge/Preload.lean)
+ties the digest to the specified output.
+
 [certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) requires
-native certification, static validation, the specified initial memory image,
-authenticated application endpoints, compression correctness on each raw
-step and transaction commitment equality. The [batch proof](tools/starstream-bridge/Batch.lean)
-restores the omitted range checks. The conclusion is an accepted Starstream
-trace with matching per-coroutine events or an I/O hash break, which can be
-a compression collision or a zero-IV preimage among the evaluated calls.
-The pinned program, template provenance and statement remain trusted.
+native certification, static validation, the specified initial memory image
+and authenticated application endpoints. Its conclusion is an accepted
+Starstream trace with matching per-coroutine events or an I/O hash break,
+which can be a compression collision or a zero-IV preimage among the evaluated
+calls. The pinned program, template provenance, statement and roots remain trusted.
 The live example checks the validator on the export and compares all three
 lanes with the saved ordered create. Proof replay does not extract an assignment.
 

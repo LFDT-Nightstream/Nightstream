@@ -9,8 +9,8 @@ use synthetic::{execution, template};
 
 mod synthetic;
 
-fn prove(wasm_runs: u32, interleaving_steps: usize) {
-    let wasm_template = template(1);
+fn prove(wasm_runs: u32, wasm_steps: usize, interleaving_steps: usize) {
+    let wasm_template = template(wasm_steps);
     let il_template = template(interleaving_steps);
     let wasm: Vec<_> = (0..wasm_runs)
         .map(|id| (id, execution(&wasm_template, [5, id], 7)))
@@ -40,18 +40,18 @@ fn the_only_global_rayon_worker_can_prove_twice_at_once() {
         .num_threads(1)
         .build_global()
         .unwrap();
-    for wasm_runs in [0, 2, 4, 5] {
+    for (wasm_runs, wasm_steps) in [(0, 1), (2, 1), (2, 2), (4, 1), (5, 1)] {
         for interleaving_steps in [1, 2] {
             let (done, finished) = channel();
             let proof = std::thread::spawn(move || {
-                prove(wasm_runs, interleaving_steps);
+                prove(wasm_runs, wasm_steps, interleaving_steps);
                 let _ = done.send(());
             });
             let outcome = finished.recv_timeout(Duration::from_secs(300));
             assert_ne!(
                 outcome,
                 Err(RecvTimeoutError::Timeout),
-                "{wasm_runs} WASM runs, {interleaving_steps} interleaving steps"
+                "{wasm_runs} WASM runs of {wasm_steps} steps, {interleaving_steps} interleaving steps"
             );
             proof.join().unwrap();
         }

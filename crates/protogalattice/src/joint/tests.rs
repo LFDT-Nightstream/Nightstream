@@ -8,7 +8,7 @@ use super::{
 use crate::MemoryOperation;
 use crate::compress::{CompressError, key::SEED};
 
-fn setup() -> Setup {
+pub(super) fn setup() -> Setup {
     let meta = pgl_testvec::lane_package_meta();
     let (ccs, witness, inputs) = pgl_testvec::circuit_files(&meta);
     Setup::new(Package::from_bytes(&ccs, &witness, inputs).unwrap(), SEED)
@@ -28,7 +28,7 @@ fn shape() -> JointMemoryShape {
     JointMemoryShape::new(&[10], 1, 1, 1, 1).unwrap()
 }
 
-fn circuit(increment: u64) -> Circuit {
+pub(super) fn circuit(increment: u64) -> Circuit {
     Circuit::new(shape(), GEOMETRY, 1, |builder, state, input, ports| {
         builder.assert_eq(ports[0].active, input[0]);
         vec![state[0].clone() + ports[0].read.clone() + Fq::reduce(increment)]
@@ -43,7 +43,7 @@ fn start(ram: u32, state: u64) -> Start {
     }
 }
 
-fn trace(ram: u32, state: u64, writes: &[(Option<u32>, u64)]) -> Trace {
+pub(super) fn trace(ram: u32, state: u64, writes: &[(Option<u32>, u64)]) -> Trace {
     Trace {
         start: start(ram, state),
         steps: writes

@@ -17,27 +17,27 @@ fn prove(
     let mut messages = Vec::with_capacity(rounds);
     let mut point = Vec::with_capacity(rounds);
     for _ in 0..rounds {
-        let [mut constant, mut quadratic] = table.coefficients().map_err(CompressError::Metal)?;
+        let [mut constant, mut quadratic] = table.coefficients().map_err(CompressError::Gpu)?;
         if let Some(mask) = &mut mask {
-            let [m0, m2] = mask.coefficients().map_err(CompressError::Metal)?;
+            let [m0, m2] = mask.coefficients().map_err(CompressError::Gpu)?;
             constant -= m0;
             quadratic -= m2;
         }
         let coefficients = [constant, claim - constant - constant - quadratic, quadratic];
         let challenge = transcript.round(&coefficients);
-        table.bind(challenge).map_err(CompressError::Metal)?;
+        table.bind(challenge).map_err(CompressError::Gpu)?;
         if let Some(mask) = &mut mask {
-            mask.bind(challenge).map_err(CompressError::Metal)?;
+            mask.bind(challenge).map_err(CompressError::Gpu)?;
         }
         claim = eval(&coefficients, challenge);
         messages.push(coefficients);
         point.push(challenge);
     }
-    let value = table.finish().map_err(CompressError::Metal)?;
+    let value = table.finish().map_err(CompressError::Gpu)?;
     let mask = mask
         .map(ProductTable::finish)
         .transpose()
-        .map_err(CompressError::Metal)?
+        .map_err(CompressError::Gpu)?
         .unwrap_or(E::ZERO);
     Ok((messages, point, value - mask))
 }
@@ -58,7 +58,7 @@ pub(crate) fn prove_metal_product(
                 weights.get(i).copied().unwrap_or(E::ZERO),
             ]
         }))
-        .map_err(CompressError::Metal)?;
+        .map_err(CompressError::Gpu)?;
     prove(transcript, table, None, claim, rounds)
 }
 
@@ -66,7 +66,7 @@ fn random_masks(n: usize) -> Result<Zeroizing<Vec<[u8; 8]>>, CompressError> {
     let mut masks = Zeroizing::new(vec![[0; 8]; n]);
     let fill = |bytes: &mut [u8]| {
         getrandom::fill(bytes)
-            .map_err(|e| CompressError::Metal(format!("could not mask the witness for Metal: {e}")))
+            .map_err(|e| CompressError::Gpu(format!("could not mask the witness for Metal: {e}")))
     };
     fill(masks.as_flattened_mut())?;
     for mask in masks.iter_mut() {
@@ -115,10 +115,10 @@ pub(crate) fn prove_metal_fresh(
     let mask = |i: usize| Fq::reduce(u64::from_le_bytes(masks[i]));
     let blinded = gpu
         .table((0..n).map(|i| [E::from_base(mask(i) + cell(i)), weights[i]]))
-        .map_err(CompressError::Metal)?;
+        .map_err(CompressError::Gpu)?;
     let masks = gpu
         .table((0..n).map(|i| [E::from_base(mask(i)), weights[i]]))
-        .map_err(CompressError::Metal)?;
+        .map_err(CompressError::Gpu)?;
     let result = prove(transcript, blinded, Some(masks), claim, rounds)?;
     Ok((result, groups.into_iter().map(|g| g.g).collect()))
 }

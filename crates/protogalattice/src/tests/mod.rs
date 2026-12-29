@@ -36,6 +36,28 @@ use crate::folding::{LaneAccInstance, LaneGenerators};
 use crate::folding::commitment::PpDigest;
 use crate::ccs::shape::{Profile, StepShape};
 
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+#[expect(unreachable_pub, reason = "The conformance crate exports these vector checks when built on its own.")]
+#[path = "../../../pgl-conformance/src/lib.rs"]
+mod conformance;
+
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+#[test]
+fn cuda_conformance() {
+    if !host_has_an_nvidia_gpu() {
+        return;
+    }
+    let backend = crate::backend::CudaBackend::open(crate::Cpu::default()).unwrap();
+    conformance::all(&backend);
+    conformance::lane_fs_step_json();
+    conformance::lane_fs_step_reject_json();
+}
+
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+fn host_has_an_nvidia_gpu() -> bool {
+    std::path::Path::new("/dev/nvidia0").exists()
+}
+
 /// `block` attached to `package` on v1's reference layout, every own column a field value on 41
 /// lanes (`Block.fields`).
 pub(crate) fn on_fields(package: crate::circuit::fprime::package::Package, block: StepCircuit) -> Result<LaneAssembly, AssemblyError> {

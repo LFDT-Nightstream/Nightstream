@@ -7,7 +7,7 @@ use pgl_arith::{E, Fq, Rq};
 use secret::{Secret, Witness};
 use crate::ccs::{Cell, Columns, Rows, Term};
 use crate::ccs::shape::StepShape;
-use crate::folding::{Layout, Owners};
+use crate::folding::{LaneSetup, Layout, Owners};
 use crate::folding::commitment::CommitKey;
 
 /// A host witness on its way into a backend. Only this crate makes one.
@@ -46,48 +46,42 @@ impl Upload {
 /// [`claims`]: LaneInputs::claims
 #[derive(Clone, Copy)]
 pub struct LaneInputs<'a> {
-    pub(super) shape: &'a StepShape,
-    pub(super) terms: &'a [Term],
-    pub(super) private: &'a [Vec<Cell>],
-    pub(super) columns: &'a Columns,
-    pub(super) rows: &'a Rows,
-    pub(super) owners: &'a Owners,
-    pub(super) public: &'a [Vec<Cell>],
-    pub(super) layout: &'a Layout,
-    pub(super) key: &'a CommitKey,
+    pub(super) setup: &'a LaneSetup,
     pub(super) point: &'a [E],
     pub(super) slack: &'a Rq,
     pub(super) weights: &'a [Rq],
     pub(super) claims: &'a [Secret<Rq>],
     pub(super) z: &'a [Secret<Fq>],
-    pub(super) used_rows: usize,
-    pub(super) live: usize,
 }
 
 impl<'a> LaneInputs<'a> {
+    #[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+    pub(crate) fn setup(&self) -> &'a LaneSetup {
+        self.setup
+    }
     pub fn shape(&self) -> &'a StepShape {
-        self.shape
+        self.setup.verifier_key().shape()
     }
     /// The application's terms (public).
     pub fn terms(&self) -> &'a [Term] {
-        self.terms
+        self.setup.verifier_key().summary().terms()
     }
     /// Each matrix without its cells in the public columns (`privCCS`, public), on the lane cube's
     /// rows.
     pub fn private_matrices(&self) -> &'a [Vec<Cell>] {
-        self.private
+        self.setup.private_matrices()
     }
     /// Each matrix's cells in the public columns `1..=2w` (public).
     pub fn public_cells(&self) -> &'a [Vec<Cell>] {
-        self.public
+        self.setup.verifier_key().summary().public_cells()
     }
     /// The application's layout: each column's span of lanes (public).
     pub fn layout(&self) -> &'a Layout {
-        self.layout
+        self.setup.layout()
     }
     /// The commitment key (public; derived on demand when seeded).
     pub fn key(&self) -> &'a CommitKey {
-        self.key
+        self.setup.key()
     }
     /// The input accumulator's whole carried point `r ∈ E^{ℓ₀+ℓ₁}` (public).
     pub fn point(&self) -> &'a [E] {
@@ -110,32 +104,34 @@ impl<'a> LaneInputs<'a> {
     pub fn assignment(&self) -> &'a [Secret<Fq>] {
         self.z
     }
-    /// For a device backend: each assignment value, raw, in order, to be copied into device memory.
-    pub fn stage_assignment(&self, sink: &mut dyn FnMut(usize, Fq)) {
-        for (i, v) in self.z.iter().enumerate() {
-            sink(i, *v.expose());
+    /// For a device backend: the assignment's raw values, in order, to be copied into device
+    /// memory. `words` has one for each column. The copy is the backend's to protect.
+    pub fn stage_assignment(&self, words: &mut [u64]) {
+        assert_eq!(words.len(), self.z.len());
+        for (word, v) in words.iter_mut().zip(self.z) {
+            *word = v.expose().get();
         }
     }
     /// The private matrices' cells by column, for the CPU's claims and twisted reads.
     pub(crate) fn columns(&self) -> &'a Columns {
-        self.columns
+        self.setup.columns()
     }
     /// The private matrices' cells by row, for the CPU's tables.
     pub(crate) fn rows(&self) -> &'a Rows {
-        self.rows
+        self.setup.rows()
     }
     /// The layout's lanes by element, for the CPU's encoding and claims.
     pub(crate) fn owners(&self) -> &'a Owners {
-        self.owners
+        self.setup.owners()
     }
     /// One past the last row with a cell: every `M_l z` is zero from here on (public).
     pub(crate) fn used_rows(&self) -> usize {
-        self.used_rows
+        self.setup.used_rows()
     }
     /// The elements the assignment's columns reach (`LaneSetup::live_elements`, public): the
     /// assignment is zero from `LaneSetup::assignment_len` on, as the prover pads it, so
     /// `w₁ = encodeLaneC z` is zero from here on.
     pub fn live_elements(&self) -> usize {
-        self.live
+        self.setup.live_elements()
     }
 }

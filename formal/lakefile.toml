@@ -293,6 +293,7 @@ roots = [
   "tests.V1R.TwoSlotRFinalFreeHonest",
   "tests.V1R.TwoSlotRFinalFreeDegenerate",
   "tests.V1R.TwoSlotRFinalFreeSeparated",
+  "tests.V1R.TwoSlotIvcSound",
   "tests.V1R.TwoSlotRFreeTableGameTransfer",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",

@@ -610,6 +610,7 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRFreeTableGameTransfer.v1FreeSolved_unread` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFreeTableGameTransfer.v1RAlignedTableGameTransfer_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFreeTableGameTransfer.v1RFreeTableGameTransfer_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotROpeningInstance.v1OpeningVerify_eq` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 
 ## `tests.Compression.CheckpointRegression`
 

@@ -60,7 +60,8 @@ def check_axioms(proofs):
     for name in ("Batch", "Mapped", "Registered", "EventCompression", "Compression",
                  "Commitment", "CommitmentControls", "Preload", "Bridge",
                  "Headers", "Payload", "Inversions", "Binding", "HonestBinding", "PortEncoding",
-                 "BindingEquations", "RegisteredBinding", "Boundaries", "CertifiedTrace"):
+                 "BindingEquations", "RegisteredBinding", "Boundaries", "CertifiedTrace",
+                 "WasmExecution", "WasmEvents", "WasmAgreement"):
         log = (proofs / f"{name}.log").read_text()
         for theorem, names in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log):
             extra = {item.strip() for item in names.split(",")} - {"propext", "Classical.choice", "Quot.sound"}
@@ -77,7 +78,9 @@ def check_axioms(proofs):
                 "createStart", "createIO", "validCreate", "createTraceAccepted", "registeredStep",
                 "finished_iff", "linkDigest_eq", "authenticatedBoundaries", "traceOfExecution",
                 "traceOfSatisfyingAssignment", "traceOfAuthenticatedAssignment", "certifiedCreateTrace",
-                "certifiedTraceFromImages"}
+                "certifiedTraceFromImages", "certifiedLane", "execution", "advance_outer", "chain_fold",
+                "guestFold", "verifiedGuest", "agreement", "createWithWasm", "checkedOfCertificate",
+                "certifiedCreateWithWasm"}
     if not expected <= seen:
         raise ValueError(f"missing axiom reports for {expected - seen}")
     print(f"Checked {len(seen)} axiom reports")

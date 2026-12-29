@@ -1,7 +1,10 @@
 import json
+import lzma
 import re
 import sys
 from pathlib import Path
+
+from template import FIXTURE
 
 
 def check_split(whole, split):
@@ -58,6 +61,13 @@ def initial_data(directory, export):
     if any(ram) or any(rom[8 * len(methods):]):
         raise ValueError("expected create without signers or input tokens")
 
+    with lzma.open(FIXTURE / "history.json.xz") as history:
+        coordinator, resource, _ = json.load(history)["lanes"]
+    links = [lane["history"][0] for lane in (coordinator, resource)]
+    for link in links:
+        if len(link) != 4 or any(type(x) is not int or not 0 <= x < 2**64 - 59 for x in link):
+            raise ValueError("invalid WASM history link")
+
     def vectors(vs):
         return "[" + ", ".join(f"!{v}" for v in vs) + "]"
 
@@ -80,6 +90,9 @@ private def createDigest : IoRows.Digest := !{commitment}
 private def createCarried : List Nat := {start}
 
 private def createRom : List Nat := {rom[:8 * len(methods)]}
+
+private def coordinatorLink : IoRows.Digest := !{links[0]}
+private def utxoLink : IoRows.Digest := !{links[1]}
 
 end JointBridge
 """

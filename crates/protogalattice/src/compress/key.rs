@@ -36,7 +36,7 @@ use rayon::prelude::*;
 
 use super::CompressError;
 #[cfg(feature = "prover")]
-use super::akita::prover::{Committed, Prover, kernel_failed};
+use super::akita::prover::{Committed, Gpu, Prover, kernel_failed};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
@@ -221,7 +221,7 @@ impl ProverKey {
         let schedules = Schedules::of_blocks(blocks).ok_or(CompressError::Layout(
             "no Akita schedule has a key of this many blocks",
         ))?;
-        let akita = Prover::new(schedules)?;
+        let akita = Prover::new(schedules, Gpu::preferred())?;
         let shared = SharedCommitmentKey::new(*seed, blocks);
         let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(shared.words()))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
@@ -234,8 +234,16 @@ impl ProverKey {
     /// Direct-fresh proofs use only the pinned verification-key bytes and the Akita setup.
     /// Returns an error for an unpinned seed or size, or if the Akita setup prefixes differ from their pin.
     pub fn deferred_pinned(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
+        Self::deferred_pinned_with_gpu(seed, blocks, Gpu::preferred)
+    }
+
+    pub(crate) fn deferred_pinned_with_gpu(
+        seed: &[u8; 32],
+        blocks: usize,
+        gpu: impl FnOnce() -> Option<Gpu>,
+    ) -> Result<(Self, SharedCommitmentKey), CompressError> {
         let verification = VerificationKey::new(seed, blocks)?;
-        let akita = Prover::new(verification.schedules)?;
+        let akita = Prover::new(verification.schedules, gpu())?;
         if akita.setup_prefixes(verification.schedules)? != verification.setup_prefixes {
             return Err(CompressError::Key("the Akita setup differs from the pinned verification key"));
         }

@@ -42,11 +42,18 @@ pub(crate) struct Gpu {
 }
 
 impl Gpu {
-    fn open() -> Result<Self, CompressError> {
-        Ok(Self {
+    pub(crate) fn preferred() -> Option<Self> {
+        Self::open_if_eligible().ok().flatten()
+    }
+
+    pub(crate) fn open_if_eligible() -> Result<Option<Self>, CompressError> {
+        if !MaskedCommitter::is_default() {
+            return Ok(None);
+        }
+        Ok(Some(Self {
             committer: MaskedCommitter::open().map_err(CompressError::Gpu)?,
             kernels: GpuKernels::open().map_err(kernel_failed)?,
-        })
+        }))
     }
 }
 
@@ -65,8 +72,7 @@ pub(crate) struct Committed {
 }
 
 impl Prover {
-    pub(crate) fn new(schedules: &Schedules) -> Result<Self, CompressError> {
-        let gpu = if MaskedCommitter::is_default() { Gpu::open().ok() } else { None };
+    pub(crate) fn new(schedules: &Schedules, gpu: Option<Gpu>) -> Result<Self, CompressError> {
         on_large_stacks(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));

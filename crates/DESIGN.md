@@ -51,7 +51,13 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 Keys and verifiers use one shared pool for Akita and the direct one-step batch. The pool has at most 16 workers.
 
-Compression uses the CPU by default. The `metal` feature enables Metal on Apple Silicon macOS. The `cuda` feature enables CUDA on x86-64 Linux with glibc when the first NVIDIA device has at least 10 GiB of memory. A key selects the GPU only if it opens both the masked commitment device and Akita's kernels before setup. Otherwise the key uses the CPU. The GPU handles supported sizes of masked commitments, key folds and openings. A failed GPU operation returns `CompressError::Gpu`. The CPU never retries it.
+The default build runs on the CPU. The `metal` feature enables GPU compression on Apple Silicon macOS. The `cuda` feature enables GPU folding and compression on x86-64 Linux with glibc. CUDA requires at least 10 GiB of memory on the first NVIDIA device.
+
+`joint::Prover::load` uses `Engine::Auto`. Pass `Engine::Cpu`, `Engine::Metal` or `Engine::Cuda` to `joint::Prover::load_with_engine` to select an engine for one prover. A CPU request skips GPU detection. Metal folds on the CPU. An explicit GPU request fails if the build or device cannot provide that engine.
+
+A private `ExecutionPlan` opens the masked commitment device, Akita kernels and, for CUDA, the folding backend before the prover builds the compression key. If any of those resources fail to open, `Auto` uses the CPU for both stages. This order lets the prover build the key once. The prover and key take ownership of their resources for new and resumed runs. Standalone compression keys still select their own devices.
+
+The GPU handles supported sizes of masked commitments, key folds and openings. A GPU failure during proving ends the operation. The CPU never retries it.
 
 The CUDA folding backend keeps the running witness and the last fresh instance on the device. For eligible witnesses, `compress/gpu_witness.rs` gathers the cells of `W` there. Akita uses that copy for the commitment and opening. The CPU reads the cells for the compression sum-checks.
 
@@ -287,7 +293,7 @@ Proofs are not zero-knowledge. Timing precautions in the step prover and final c
   crate exists yet. Once one does, a breaking change bumps it and the major version.
 
 `backend/cuda.rs` implements `Backend` on `akita-cuda`, behind the `cuda` feature.
-`joint::Prover` opens one folding backend when its compression key selects CUDA.
+The joint prover shares one CUDA folding backend across all its lanes.
 New and resumed lanes use that backend. The prover keeps the circuit tables and key on the GPU
 between steps. Each step uploads its assignment and challenges. Scoped threads advance
 independent lanes. Only CPU lanes switch worker counts. The `cuda_conformance` test runs the

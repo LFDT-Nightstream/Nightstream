@@ -14,10 +14,11 @@ use crate::backend::Backend;
     target_env = "gnu"
 ))]
 use crate::backend::CudaBackend;
-use crate::compress::ProverKey;
+use crate::compress::akita::prover::Gpu;
+use crate::compress::{CompressError, ProverKey};
 use crate::{
-    Cpu, Fq, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc, LaneSetup, MemoryOperation,
-    Secret, SharedCommitmentKey, SharedKeyCoverage, compress_lane_ivc,
+    Cpu, Engine, Fq, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc, LaneSetup,
+    MemoryOperation, Secret, SharedCommitmentKey, SharedKeyCoverage, compress_lane_ivc,
 };
 
 use super::{
@@ -90,14 +91,8 @@ struct ProvingLane {
     setup: LaneSetup,
 }
 
-/// Reusable setup for all registered circuits.
-pub struct Prover {
-    commitment_key: SharedCommitmentKey,
-    compression_key_time: Duration,
-    cpus_by_thread_count: Vec<Cpu>,
-    verifier: Verifier,
-    lanes: Vec<ProvingLane>,
-    compression: ProverKey,
+#[derive(Default)]
+struct Folding {
     cpu: Cpu,
     #[cfg(all(
         feature = "cuda",
@@ -108,15 +103,106 @@ pub struct Prover {
     cuda: Option<CudaBackend>,
 }
 
+#[derive(Default)]
+struct ExecutionPlan {
+    folding: Folding,
+    compression: Option<Gpu>,
+}
+
+impl ExecutionPlan {
+    const NATIVE_GPU: Option<Engine> = if cfg!(all(
+        feature = "metal",
+        target_os = "macos",
+        target_arch = "aarch64"
+    )) {
+        Some(Engine::Metal)
+    } else if cfg!(all(
+        feature = "cuda",
+        target_os = "linux",
+        target_arch = "x86_64",
+        target_env = "gnu"
+    )) {
+        Some(Engine::Cuda)
+    } else {
+        None
+    };
+
+    fn resolve(
+        engine: Engine,
+        open_gpu: impl FnOnce() -> Result<Option<Self>, CompressError>,
+    ) -> Result<Self, CompressError> {
+        match engine {
+            Engine::Cpu => Ok(Self::default()),
+            Engine::Auto => Ok(open_gpu().ok().flatten().unwrap_or_default()),
+            requested if Some(requested) == Self::NATIVE_GPU => open_gpu()?.ok_or_else(|| {
+                CompressError::Gpu(
+                    "no eligible GPU (CUDA requires at least 10 GiB on the first NVIDIA device)"
+                        .into(),
+                )
+            }),
+            _ => Err(CompressError::Gpu(
+                "the requested GPU engine is unavailable in this build".into(),
+            )),
+        }
+    }
+
+    fn open_gpu() -> Result<Option<Self>, CompressError> {
+        let Some(gpu) = Gpu::open_if_eligible()? else {
+            return Ok(None);
+        };
+        let cpu = Cpu::default();
+        Ok(Some(Self {
+            folding: Folding {
+                cpu,
+                #[cfg(all(
+                    feature = "cuda",
+                    target_os = "linux",
+                    target_arch = "x86_64",
+                    target_env = "gnu"
+                ))]
+                cuda: Some(CudaBackend::open(cpu).map_err(CompressError::Gpu)?),
+            },
+            compression: Some(gpu),
+        }))
+    }
+}
+
+/// Reusable setup for all registered circuits.
+pub struct Prover {
+    commitment_key: SharedCommitmentKey,
+    compression_key_time: Duration,
+    cpus_by_thread_count: Vec<Cpu>,
+    verifier: Verifier,
+    lanes: Vec<ProvingLane>,
+    compression: ProverKey,
+    folding: Folding,
+}
+
 impl Prover {
-    /// Register the circuits in order and share their commitment key.
+    /// Register the circuits in order and share their commitment key using [Engine::Auto].
     /// Rejects incompatible circuits, keys or an empty registry.
     pub fn load(setup: &Setup, circuits: Vec<Circuit>) -> Result<Self, Error> {
+        Self::load_with_engine(setup, circuits, Engine::Auto)
+    }
+
+    /// Register the circuits in order and share their commitment key on the selected engine.
+    /// Rejects incompatible circuits, keys or an empty registry. An explicit GPU request
+    /// returns an error if the build or device cannot provide the requested engine.
+    /// Once loaded, the prover propagates device failures during proving.
+    pub fn load_with_engine(
+        setup: &Setup,
+        circuits: Vec<Circuit>,
+        engine: Engine,
+    ) -> Result<Self, Error> {
         let (verifier, assemblies) = Verifier::register(setup, circuits, LaneAssembly::clone)?;
         let start = Instant::now();
+        let plan =
+            ExecutionPlan::resolve(engine, ExecutionPlan::open_gpu).map_err(Error::Compression)?;
         let (compression, commitment) =
-            ProverKey::deferred_pinned(&setup.seed, verifier.pinned.blocks())
-                .map_err(Error::Compression)?;
+            ProverKey::deferred_pinned_with_gpu(&setup.seed, verifier.pinned.blocks(), || {
+                plan.compression
+            })
+            .map_err(Error::Compression)?;
         if compression.verification_key() != &verifier.pinned {
             return Err(Error::Input("compression key differs from the pinned key"));
         }
@@ -128,31 +214,13 @@ impl Prover {
             }
             lanes.push(ProvingLane { assembly, setup });
         }
-        #[cfg(all(
-            feature = "cuda",
-            target_os = "linux",
-            target_arch = "x86_64",
-            target_env = "gnu"
-        ))]
-        let cuda = compression
-            .masked_committer()
-            .map(|_| CudaBackend::open(Cpu::default()))
-            .transpose()
-            .map_err(|reason| Error::Compression(crate::compress::CompressError::Gpu(reason)))?;
         Ok(Self {
-            #[cfg(all(
-                feature = "cuda",
-                target_os = "linux",
-                target_arch = "x86_64",
-                target_env = "gnu"
-            ))]
-            cuda,
+            folding: plan.folding,
             verifier,
             lanes,
             compression,
             commitment_key: commitment,
             compression_key_time: start.elapsed(),
-            cpu: Cpu::default(),
             cpus_by_thread_count: Self::cpus(usize::MAX),
         })
     }
@@ -164,10 +232,10 @@ impl Prover {
             target_arch = "x86_64",
             target_env = "gnu"
         ))]
-        if let Some(cuda) = &self.cuda {
+        if let Some(cuda) = &self.folding.cuda {
             return cuda;
         }
-        &self.cpu
+        &self.folding.cpu
     }
 
     fn cpus(limit: usize) -> Vec<Cpu> {
@@ -180,15 +248,15 @@ impl Prover {
     /// Bound the worker count for lane advancement to one through the available parallelism.
     pub fn set_thread_limit(&mut self, threads: usize) {
         self.cpus_by_thread_count = Self::cpus(threads);
-        self.cpu = Cpu::default().with_threads(self.cpus_by_thread_count.len());
+        self.folding.cpu = Cpu::default().with_threads(self.cpus_by_thread_count.len());
         #[cfg(all(
             feature = "cuda",
             target_os = "linux",
             target_arch = "x86_64",
             target_env = "gnu"
         ))]
-        if let Some(cuda) = &mut self.cuda {
-            cuda.set_cpu(self.cpu);
+        if let Some(cuda) = &mut self.folding.cuda {
+            cuda.set_cpu(self.folding.cpu);
         }
     }
 
@@ -532,7 +600,9 @@ impl Run<'_> {
             })?;
             if split_cpu {
                 for job in batch {
-                    job.ivc.use_cpu(&self.prover.cpu).map_err(Error::Ivc)?;
+                    job.ivc
+                        .use_cpu(&self.prover.folding.cpu)
+                        .map_err(Error::Ivc)?;
                 }
             }
         }
@@ -685,5 +755,89 @@ mod tests {
                 assert_eq!(counts.iter().sum::<usize>(), threads);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod engine_tests {
+    use super::{CompressError, Engine, ExecutionPlan};
+
+    #[test]
+    fn cpu_skips_gpu_initialization_and_auto_recovers_from_failure() {
+        let cpu = ExecutionPlan::resolve(Engine::Cpu, || panic!("opened a GPU for a CPU prover"));
+        assert!(cpu.unwrap().compression.is_none());
+
+        assert_eq!(Engine::default(), Engine::Auto);
+        let auto = ExecutionPlan::resolve(Engine::Auto, || {
+            Err(CompressError::Gpu("folding initialization failed".into()))
+        });
+        assert!(auto.unwrap().compression.is_none());
+        let ineligible = ExecutionPlan::resolve(Engine::Auto, || Ok(None));
+        assert!(ineligible.unwrap().compression.is_none());
+    }
+
+    #[test]
+    fn explicit_gpu_rejects_an_unsupported_build_or_failed_initialization() {
+        let metal = cfg!(all(
+            feature = "metal",
+            target_os = "macos",
+            target_arch = "aarch64"
+        ));
+        let cuda = cfg!(all(
+            feature = "cuda",
+            target_os = "linux",
+            target_arch = "x86_64",
+            target_env = "gnu"
+        ));
+        for (engine, supported) in [(Engine::Cuda, cuda), (Engine::Metal, metal)] {
+            let mut attempted = false;
+            let failure = CompressError::Gpu("folding initialization failed".into());
+            let result = ExecutionPlan::resolve(engine, || {
+                attempted = true;
+                Err(failure.clone())
+            });
+            assert_eq!(attempted, supported);
+            if supported {
+                assert_eq!(result.err(), Some(failure));
+                assert!(matches!(
+                    ExecutionPlan::resolve(engine, || Ok(None)),
+                    Err(CompressError::Gpu(_))
+                ));
+            } else {
+                assert!(matches!(result, Err(CompressError::Gpu(_))));
+            }
+        }
+    }
+
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    #[test]
+    #[ignore = "release compression on an Apple Silicon Metal device"]
+    fn metal_and_cpu_share_checkpoints_and_report_device_loss() {
+        use super::{Error, Execution, Prover, Verifier};
+        use crate::joint::tests::{circuit, setup, trace};
+        use alloc::vec;
+
+        let setup = setup();
+        let load = |engine| Prover::load_with_engine(&setup, vec![circuit(0)], engine).unwrap();
+        let metal = load(Engine::Metal);
+        let cpu = load(Engine::Cpu);
+        assert!(cpu.compression.masked_committer().is_none());
+        let device = metal.compression.masked_committer().unwrap();
+        let order = [0; 4];
+        let traces = [5, 7, 8, 9].map(|state| trace(9, state, &[(None, state), (None, state)]));
+        let starts = traces.each_ref().map(|trace| trace.start.clone());
+        let mut run = metal.start(&order).unwrap();
+        run.push(&Execution::new(&traces).unwrap()).unwrap();
+        let proof = run.compress().unwrap();
+        let verifier = Verifier::load(&setup, vec![circuit(0)]).unwrap();
+        verifier.verify(&order, &[&starts], &proof).unwrap();
+
+        let resumed = cpu.resume(&run.checkpoint().unwrap()).unwrap();
+        device.lose_devices();
+        assert!(matches!(
+            run.compress(),
+            Err(Error::Compression(CompressError::Gpu(_)))
+        ));
+        assert_eq!(resumed.compress().unwrap(), proof);
     }
 }

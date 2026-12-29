@@ -1,163 +1,64 @@
-# Check every claim
+# Verify Nightstream
 
-CI runs each command below (`.github/workflows/`). You need these tools:
+Run the checks for the part you changed. Start in the repository root. The [Rust](.github/workflows/rust.yml), [Lean](.github/workflows/lean.yml) and [paper](.github/workflows/paper.yml) workflows give the complete CI commands, including platform-specific jobs.
 
-- Python 3.12 or later. The checkers use only the standard library.
-- Rust 1.99.1 with clippy and the `wasm32-unknown-unknown` and `wasm32v1-none` targets. It is
-  also the workspace's minimum, Akita's (DR-028). The first build fetches Akita and Jolt from
-  GitHub at the revisions `Cargo.lock` holds.
-- A C compiler and linker, `cc`, which Rust's build scripts link with.
-- elan, which installs the Lean toolchain that `formal/lean-toolchain` names.
+## Rust
 
-The times below were measured on one Apple M5 Pro, on 2026-10-31 unless a time gives its own
-date.
+Install rustup and a C compiler and linker. [rust-toolchain.toml](rust-toolchain.toml) selects Rust, Clippy and both WebAssembly targets. The first build fetches Git dependencies pinned in [Cargo.lock](Cargo.lock).
 
-1. Check the committed vectors against the Python implementations. From `formal/`:
+```sh
+cargo test --locked --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+```
 
-   ```bash
-   python3 ../vectors/manifest.py
-   python3 ../vectors/rq_check.py
-   python3 ../vectors/golden_check.py
-   python3 ../vectors/lane_fs_check.py
-   python3 ../vectors/lane_run_check.py
-   python3 ../vectors/lane_golden_check.py
-   python3 ../vectors/circuit_check.py
-   python3 ../vectors/lane_package_check.py
-   cargo run --release -p protogalattice --example ivc_vectors
-   python3 ../vectors/ivc_check.py
-   cargo run --release -p protogalattice --example compressed_vectors
-   python3 ../vectors/compressed_check.py
-   ```
+For code shared by the prover and verifier, also build the verifier alone. The WebAssembly targets omit compression. The native build below includes it.
 
-   The repository holds no final proof for `ivc_check.py`. The cargo command writes it to
-   `vectors/ivc/final_v1.bin`, which git ignores, and `ivc_check.py` first checks it against the
-   length and SHA-256 that `vectors/ivc/ivc_v1.json` records. The cargo command proves a run of 64
-   steps in one slot on the lane cube, and `ivc_check.py`, the second IVC verifier, recomputes the
-   final check at `2^19`. The cargo command took 14 seconds and `ivc_check.py` 40 (measured
-   2026-11-23, one run each, at DR-033's `2^19`).
+```sh
+cargo check --locked -p protogalattice --no-default-features --target wasm32-unknown-unknown
+cargo check --locked -p protogalattice --no-default-features --target wasm32v1-none
+cargo check --locked -p protogalattice --no-default-features --features compress
+```
 
-   CI runs `compressed_check.py` on the committed `vectors/compressed/` and does not run their
-   emitter, `examples/compressed_vectors.rs`, which commits v1's key polynomial. The emitter took
-   56.2 s at a peak footprint of 43.4 GB (measured 2026-11-23, once, at a load average of 16 to
-   21).
+The workspace tests skip the expensive prover cases. Run the relevant cases in release mode. Serialize large proofs to limit peak memory.
 
-2. Run the paper's numeric checks. From the repository root:
+```sh
+cargo test --locked --release -p protogalattice --lib the_production_pinned_key -- --ignored
+cargo test --locked --release -p protogalattice --lib compress_final_v1 -- --ignored --test-threads=1
+```
 
-   ```bash
-   python3 paper/checks/build_errata.py --check
-   python3 paper/checks/errata_examples.py
-   python3 paper/checks/table5_fit.py
-   python3 paper/checks/author_points.py
-   python3 paper/checks/range_options.py
-   python3 paper/checks/poseidon2_params.py
-   python3 paper/checks/recursion_costs.py
-   python3 paper/checks/field_embedding.py
-   python3 paper/checks/msis_cost.py
-   python3 paper/checks/v1_security.py
-   python3 paper/checks/merged_costs.py
-   python3 paper/checks/step_security.py
-   python3 paper/checks/hybrid_costs.py
-   ```
+The [Rust workflow](.github/workflows/rust.yml) also covers checkpoint recovery, the separate frontend workspace, dependencies and timing probes. Use a quiet machine for the [timing test](crates/protogalattice/src/tests/ct_timing.rs). See the [fuzzing guide](fuzz/README.md) for decoder tests.
 
-   The first twelve commands take about 27 seconds together, and `hybrid_costs.py` takes 0.04 s
-   (measured 2026-11-22). They check v1's step, DR-030's step on the lane cube at κ = 17 and
-   `2^19`, against Lean's `vectors/params/v1.json` (`SPEC.md` section 3). Without the pinned paper,
-   `build_errata.py --check` checks `paper/errata.md` only. See "What this repository cannot
-   reproduce" below.
+## Lean statements and proofs
 
-3. Run the static Lean gates, which need no build. From `formal/`:
+Install [elan](https://github.com/leanprover/elan) and Python 3.12 or later. The static checks include the specification pins and generated module index. The build checks the Lean development and its tests.
 
-   ```bash
-   bash scripts/check.sh
-   ```
+```sh
+cd formal
+bash scripts/check.sh
+lake exe cache get
+lake build --wfail
+lake env lean tests/Meta/PremiseCensus.lean
+python3 scripts/status.py --self-test
+python3 scripts/status.py --check
+python3 scripts/doc_names.py
+```
 
-4. Build the Lean development and check every target. From `formal/`:
+For the ordered circuit, run the [generated source and proof checks](tools/joint/README.md). The [Starstream bridge checks](tools/starstream-bridge/README.md) cover the frontend.
 
-   ```bash
-   lake exe cache get
-   lake build --wfail
-   python3 scripts/status.py --self-test
-   python3 scripts/status.py --check
-   python3 scripts/doc_names.py
-   ```
+The cache supplies compiled Mathlib files. See [what the build trusts](TRUST.md#2-mathlib-and-the-build-cache). If a target changes, inspect its statement and hypotheses before regenerating [the status report](formal/STATUS.md). A matching fingerprint tracks the definitions behind the statement. It cannot tell you whether the statement captures the intended behavior.
 
-   `lake exe cache get` downloads Mathlib's compiled files, and `lake build` does not check them
-   again (`TRUST.md` section 2). From an empty `formal/.lake`, with Mathlib's archives already
-   downloaded, the first two commands took about 3.5 minutes. `doc_names.py` took 6 minutes.
+## Test vectors
 
-5. Regenerate the vectors from Lean, and check that they equal the committed files. From
-   `formal/`, run the commands under "Regenerate the files" in `vectors/README.md`. The last
-   one, `python3 ../vectors/manifest.py`, fails if any file changed.
+With Python 3.12 or later, check the files against the manifest and replay a family with its independent checker. For example, from the repository root run
 
-6. Build and test the Rust. From the repository root:
+```sh
+python3 vectors/manifest.py
+python3 vectors/lane_fs_check.py
+```
 
-   ```bash
-   cargo fetch --locked
-   cargo test --offline --workspace
-   cargo clippy --offline --workspace --all-targets -- -D warnings
-   cargo check --offline -p protogalattice --no-default-features --target wasm32-unknown-unknown
-   cargo check --offline -p protogalattice --no-default-features --target wasm32v1-none
-   cargo check --offline -p protogalattice --no-default-features --features compress
-   ```
-
-   The last command builds a node's verifier, with the compression and without the prover.
-   On 2026-11-23, after DR-033 and Starstream's feature units F1 to F5, `cargo test` gave 159
-   passed, 0 failed and 29 ignored (measured). One of the ignored tests rebuilds the pinned
-   verification key of v1's compression, which commits the key polynomial of 30 variables at
-   v1's key of `2^19` ring elements, and verifies one opening under it, in 2.75 s (measured
-   2026-11-23, `crates/DESIGN-HISTORY.md`):
-
-   ```bash
-   cargo test --offline --release -p protogalattice --lib the_production_pinned_key -- --ignored
-   ```
-
-   Two more ignored tests prove runs of `F'` at `2^19`, one run of the reference application and
-   then three runs of three applications, compress them with v1's key into one compressed final
-   proof, write its bytes, read them back and verify them as a node does:
-
-   ```bash
-   cargo test --offline --release -p protogalattice --lib compress_final_v1 -- --ignored --nocapture
-   ```
-
-   On 2026-11-23, at DR-033's `2^19` (item 5) and without the last fold (item 6), one run of the
-   reference application compressed in 3.16 s to 118,124 bytes and the three runs in 4.83 s to
-   174,746 bytes, verified in 0.03 to 0.07 s, the three tests in 24 s at a 1-minute load of 7 to 8
-   (measured once).
-
-   CI also checks that the workspace builds with its minimum Rust version:
-
-   ```bash
-   RUSTUP_TOOLCHAIN=1.99.1 cargo check --locked --workspace --all-targets
-   ```
-
-7. Check the dependency list, and run the timing test on a quiet machine. From the repository
-   root:
-
-   ```bash
-   cargo deny check
-   cargo test --offline -p protogalattice --release -- --ignored --nocapture ct_timing
-   ```
-
-   `cargo deny check` needs cargo-deny 0.20.2. The timing test times the lane prover's kernels
-   (`tests::ct_timing::ct_timing_lane_prover`). It has run only as two smoke runs on a loaded machine, and a full
-   run takes about 6.2 minutes after its build (computed, `crates/DESIGN-HISTORY.md`). Before DR-030 it
-   took 5 minutes 9 seconds and failed in some runs even with DIT on (`AUDIT.md`, known issue 4).
-   The probes that located that failure are in `timing/`. From there, `cargo run --release -- all`
-   reruns them in about 10 minutes.
-
-CI fuzzes each target for 60 seconds on every push and for 10 minutes nightly (`fuzz/README.md`,
-"What CI runs"). That README gives the commands for longer runs, which need nightly Rust and
-cargo-fuzz.
+The [vector guide](vectors/README.md#regenerate-the-files) pairs each emitter with its checker. Generate the uncompressed proof locally and [move it out of the vector tree](vectors/README.md#regenerate-the-files) before checking the manifest again. The compressed proof is committed, so checking it does not require running the compression prover.
 
 ## What this repository cannot reproduce
 
-- **The pinned paper.** `paper/errata.py` pins the SHA-256 of a Markdown copy of ePrint 2026/1317
-  at `docs/ProtogaLattice-Lattice-based-Algebraic-Folding_2026-1317.md`, and git does not track
-  `docs/`. The line numbers in `paper/errata.md`, `SPEC.md` section 7 and the decision records
-  refer to that copy. CI has no copy, so CI never checks the pin or that the errata's edits apply.
-  `AUDIT.md` lists how an auditor gets the copy as an open decision. With the copy in `docs/`, run
-  `python3 paper/checks/build_errata.py` once, which writes the corrected copy and the patch that
-  git ignores, and then run it with `--check`.
-- **The lattice estimator's run.** `paper/checks/msis_estimates.py` needs Sage and the estimator,
-  at the versions that `paper/checks/msis_estimates.json` records. CI checks the same figures
-  through `msis_cost.py`, which agrees with that run to 0.01 bit.
+- **Paper text.** [The errata source](paper/errata.py) pins a local Markdown copy of ePrint 2026/1317 at `docs/ProtogaLattice-Lattice-based-Algebraic-Folding_2026-1317.md`. Paper line numbers refer to that copy. Without it, `python3 paper/checks/build_errata.py --check` checks [the errata](paper/errata.md) only. With it, run the command without `--check` to generate the corrected copy and patch, then check them.
+- **External estimates.** The original estimator run needs Sage and the software revisions recorded with [the results](paper/checks/msis_estimates.json). The [paper workflow](.github/workflows/paper.yml) checks the recorded data. [TRUST.md](TRUST.md#5-numbers-computed-outside-lean) distinguishes these calculations from kernel-checked results.

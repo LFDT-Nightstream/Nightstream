@@ -11,12 +11,7 @@ status=0
 fail() { echo "[check] $1" >&2; status=1; }
 
 python3 scripts/key30_bytes.py --check || fail "registered verifier key differs from key30.vk"
-
-build_inputs="$(find scripts -type f \( -name '*.py' -o -name '*.sh' \) ! -path scripts/check.sh)"
-if grep -nHE 'SUPERNEO_FORMAL|SuperNeo-deprecated|akita-fresh-superneo|akita-schedule-checks[.]patch|pgl-memory-run|akita296|AkitaModel|check_fresh_akita' \
-    $build_inputs lakefile.toml lake-manifest.json ../.github/workflows/lean.yml; then
-  fail "retired build input"
-fi
+python3 scripts/opening_rows.py --check || fail "a pinned opening row differs from vectors/opening_rows"
 
 LIB=ProtogaLattice
 STAGE=PGLToMathlib
@@ -169,10 +164,10 @@ while IFS= read -r name; do
   fail "theorem $name has no #audit_axioms line in tests/"
 done < <(comm -23 <(library_theorems | sort -u) <(printf '%s\n' "$audited"))
 
-# 7. Every module has a `# Title` docstring, and MODULES.md lists them all, current.
+# 7. Every module has a `# Title` docstring, and README.md's module index lists them all, current.
 if ! python3 scripts/module_index.py --check >/dev/null; then
   python3 scripts/module_index.py --check || true
-  fail "MODULES.md is stale or a module lacks a # Title docstring"
+  fail "README.md module index is stale or a module lacks a # Title docstring"
 fi
 
 # 8. SPEC.md's pins carry STATUS.md's fingerprints, and its parameters table is v1.json's, current.

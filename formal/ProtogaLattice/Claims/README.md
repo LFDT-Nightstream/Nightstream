@@ -918,6 +918,31 @@ Limitations.
 - **Commitments in the clear.** `DirectCloseCoin.clearArgue` opens tables sent as their own commitments. It is complete and rejects an absent table (`fine_clear_argueComplete`, `clearArgue_rejects_absent`, `fine_clear_final_complete`). With the untruncated tables it has no proof codec at v1, because those tables are not finite types (`v1_clear_no_codec`); that is an artefact of the choice of commitment, and the truncated tables above have one.
 - **The first version of this section's theorems was vacuous**: the committed game had no codec, so the final verifier could not be instantiated. DR-050 records the defects and the repair.
 
+### The top soundness statement of the two-slot IVC
+
+Record: `paper/decisions/DR-052-two-slot-ivc-sound.md`. Files: `Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lean`, `TwoSlotRFinalArguedParts.lean`, `tests/V1R/TwoSlotRFinalFreeSeparated.lean`, `tests/V1R/TwoSlotIvcSound.lean`. Audits: `tests/Meta/FinalSeparatedAxioms.lean` and the audit lines of the two test files. Target: `V1RTwoSlotIvcSound`.
+
+- `two_slot_ivc_sound` is the statement. For the final verifier of the game on any first table (DR-051, section 22), at the v1 sizes with nine refresh children and a key of 2^20 ring elements: every machine within `v1Attack` prints a proof string that the verifier accepts for a claim with no valid run (`FinalBreak`) with probability at most 2^−100, over a uniform 32-byte seed and the machine's tape. It is `v1_free_final_composition` at a numeric budget.
+- Its hypotheses are five. Four are the propositions of the previous section at this game: `TableGameSound` at the codes `v1FreeCodes`, `two_checkpoint_opening_assumption`, `fiat_shamir_fixed` at `v1Attack` and 72 restorations, and `direct_close_aligned_lift`. The fifth, `ErrorTerms.Within`, says that the seven error terms are within `v1Budget`. None is proved, and no evidence supports any number of the budget.
+- `FinalParts` gathers what is not a Lean definition: the two commitments, the opening argument, the key, the tags and the decoder of the proof string. `Reduction` gathers what the four propositions name: the codes of the committed game, the relaxed openings, the predicate of a solution, the rewinding strategy, the two inner profiles and the error terms. The theorem is for every parts and every reduction, so an instantiation is one application.
+- `v1Budget` is a Fiat–Shamir factor of 2 and error 2^−101, an extraction error 2^−113, a setup loss 2^−105, a kernel term 2^−105, a table-game bound 2^−104 and a lift error 2^−105. With the 72 stages of 2^−119 and 72 restorations (`v1Restorations`) the bound is 445,840 / 2^119, which is below 2^−100 = 524,288 / 2^119 (`budget_arithmetic`, `v1Budget_bound`, `bound_le_of_within`). The target caps the restorations at 7,280 whatever the other terms (`cap_arithmetic`, `restorations_le_of_target`).
+- `v1Attack` is a control of 2^64 with `X + 2` for the tape and the expected transitions. It admits a machine that prints one accepted honest proof of at most 2^64 − 14 bits (`v1Attack_time`, `v1Attack_weak_printer`).
+- `SeparatedMilestone` is `DirectCloseFinalMilestone` with the honest machines at profiles of their own (`HonestSide`). Of the attack profile it asks two inequalities and no machine, and `weak_printer_of_floor` builds from them a machine within the attack profile that prints an accepted honest proof at one seed. `SeparatedMilestone.sound` uses no field of the honest side; `SeparatedMilestone.of_milestone` gives it from the milestone at one profile. `V1FreeSeparatedMilestone` is the instance at v1, and `two_slot_ivc_sound_of_separated` is the statement from it.
+- For truncated tables at the reference block the honest side holds at some profiles with 72 restorations (`v1_free_truncated_honest_side`), and the separated milestone follows from the bound of the table game, the Fiat–Shamir step, an inhabited class and a bound below a target below 1 (`v1_free_separated_of_truncated`). This is evidence that the shape can be met and nothing more.
+- The opening argument that rejects everything fails the separated milestone at every profile and number (`v1_free_not_separated_rejectAll`, from `not_separated_of_rejecting`). The one that accepts everything fails it at every attack profile that admits one named machine (`v1_free_not_separated_acceptAll`, from `not_separated_of_breaker`).
+
+Limitations.
+
+- **Every hypothesis is an assumption.** That the four propositions hold for one reduction with error terms within the budget is not proved and is not provable with what exists: the table game's bound and the Fiat–Shamir step are at a fixed permutation.
+- **The Fiat–Shamir step may be false at this profile and target.** DR-052, section 6, gives the reason, which is inferred: a control of 2^64 holds on the order of 2^28 unrolled permutations, and that many tries at one stage would exceed 2^−100.
+- **No zero knowledge, and classical adversaries only.**
+- **The parts are parameters.** No commitment, opening argument or decoder is built, no final proof object exists, and no theorem bounds a proof's bytes. DR-052, section 8, lists fifteen places where the measured size and this statement describe different objects.
+- **The soundness statement alone excludes no parts.** With an opening argument that rejects everything its conclusion holds trivially. The honest side of the separated milestone excludes it.
+- **The machine that breaks the argument that accepts everything is a table of one string for each seed**, so its profile is not `v1Attack`.
+- **The truncated instance's profiles and floor have no number**, so it is not shown to meet the separated milestone at `v1Attack`. It is not succinct and is no candidate for the final output.
+- **No honest prover is shown to be within `v1Attack`** beyond a table of one string. The profile is narrow in time, and whether a machine within it can run a prover is not shown.
+- **The Module-SIS hardness of the folding commitment is not on this statement's path** under the direct close. The opening argument's own instances are inside the kernel term and are not listed.
+
 ### Executable refresh verifier
 
 [TwoAccumulator/RefreshVerifier.lean](TwoAccumulator/RefreshVerifier.lean) ties `laneRefreshFsVerify`, the verifier on proof bytes, to the refresh step.

@@ -39,6 +39,8 @@ adversaries. No zero knowledge.
   status table.
 * `two_slot_ivc_sound_of_separated`: the separated milestone at the profile and the number
   of restorations of the theorem, with error terms within the budget, gives the bound.
+* `rejecting_never_broken`: **the degenerate reading**: for parts whose committed game
+  accepts at no end the conclusion holds at 0 with no hypothesis.
 * `v1TruncatedParts`, `v1TruncatedReduction`, `two_slot_ivc_sound_truncated`: **the theorem
   at the truncated tables**, where the runs of draws, the opening assumption and the lift
   are proved and the bound follows from the table game's bound, the Fiat-Shamir step and
@@ -371,8 +373,8 @@ application (`Argued.FinalBreak`) is at most `(v1Work k + P.calls) / 2^100`. It 
 for `k ≤ 91` (`bound_lt_one`) and says nothing above.
 
 What it does not say. It excludes no parts: for parts whose verifier rejects everything the
-conclusion holds with nothing assumed, and what excludes them is the honest side of
-`V1FreeSeparatedMilestone`. That the hypotheses hold together for parts that accept an
+conclusion holds with nothing assumed (`rejecting_never_broken`), and what excludes them is
+the honest side of `V1FreeSeparatedMilestone`. That the hypotheses hold together for parts that accept an
 honest proof is not proved. The honest prover is not shown to be a machine that `v1Attack k`
 admits. Nothing here is zero knowledge, and no adversary is quantum. -/
 theorem two_slot_ivc_sound (k : ℕ) (P : V1FinalParts base circuits B lays words μ s host)
@@ -430,6 +432,32 @@ theorem two_slot_ivc_sound_of_separated (k : ℕ)
         P.key P.tag P.cod) : ℚ) : ℝ) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100 :=
   two_slot_ivc_sound k P X runs milestone.table milestone.opening milestone.fs milestone.lift
     budget Adv admitted
+
+/-- **The degenerate reading: parts whose committed game accepts at no end are never
+broken.** For such parts, among them every parts with the opening argument that rejects
+everything (`Argued.direct_close_rejectAll_rejecting`), the conclusion of
+`two_slot_ivc_sound` holds at 0 for every machine of every profile, with none of its
+hypotheses. So the theorem says nothing of such parts, and it does not exclude them. -/
+theorem rejecting_never_broken (P : V1FinalParts base circuits B lays words μ s host)
+    (rejects : Rejecting P.protocol P.key) {bits : ℕ → ℕ} (Adv : Run bits) :
+    evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation)
+      (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
+      P.key P.tag P.cod) = 0 := by
+  classical
+  have never : Argued.FinalBreak (σ := fieldPermutation)
+      (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
+      P.key P.tag P.cod = fun _ _ => False := by
+    funext seed out
+    refine eq_false ?_
+    rintro ⟨proof, stmt, -, verified, -⟩
+    obtain ⟨v, result, -⟩ := (finalVerify_eq_true_iff _ _ _ _ _ _ _ _ _).mp verified
+    exact rejects.finalResult P.tag P.cod (answer fieldPermutation) seed _ v result
+  rw [never]
+  unfold evidenceChance
+  rw [Finset.sum_eq_zero, zero_div]
+  intro z _
+  dsimp only
+  rw [Finset.filter_false, Finset.card_empty, Nat.cast_zero, zero_div]
 
 end Parts
 
@@ -624,6 +652,7 @@ end ProtogaLattice.Tests.TwoSlotIvcSound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.honest_le_v1Restorations
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_of_separated
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.rejecting_never_broken
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_truncated
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_time
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_weak_printer

@@ -389,8 +389,8 @@ structure Row (A : ∀ seed, (S seed).Argued) (sized : Shown → Prop) where
   kindsFit : kinds ≤ 8
   shape : SplitShape
   tables : ℕ
-  first : CompressedProfile.Profile
-  main : CompressedProfile.Profile
+  first : GroupProfile
+  main : GroupProfile
   slotsFit : maxBytes (slots steps) < Params.v1Modulus
   nonResidue : ℕ
   tag : List UInt8 → Fin cp → ZMod q

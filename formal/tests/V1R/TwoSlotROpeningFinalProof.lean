@@ -31,9 +31,9 @@ open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Exec.IVC.La
   ProtogaLattice.Exec.IVC.LaneTwoSlotIVC ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
   ProtogaLattice.Exec.IVC.Lane.CompressedArgument
 
-def first25 : Profile := ⟨25, 1, ⟨16384, 128, 128, 8⟩, 16, 4, ⟨2048, 1, 512, 16642998148⟩, ⟨128, 1, 5632, 7⟩⟩
-def first26 : Profile := ⟨26, 1, ⟨32768, 128, 256, 8⟩, 16, 4, ⟨2048, 1, 512, 16642998148⟩, ⟨128, 1, 11264, 7⟩⟩
-def final29 : Profile := ⟨29, 1, ⟨262144, 512, 512, 8⟩, 16, 4, ⟨2048, 1, 2048, 27380416308⟩, ⟨128, 1, 22528, 7⟩⟩
+def first25 : Profile := ⟨25, ⟨16384, 128, 128, 8⟩, 16, 4, ⟨2048, 1, 512, 16642998148⟩, ⟨128, 1, 5632, 7⟩⟩
+def first26 : Profile := ⟨26, ⟨32768, 128, 256, 8⟩, 16, 4, ⟨2048, 1, 512, 16642998148⟩, ⟨128, 1, 11264, 7⟩⟩
+def final29 : Profile := ⟨29, ⟨262144, 512, 512, 8⟩, 16, 4, ⟨2048, 1, 2048, 27380416308⟩, ⟨128, 1, 22528, 7⟩⟩
 
 /-- **The format on an aligned map**, with a header of `PGL`, a kind and a version. -/
 def onMap (μ : AlignedMap) (kind version : UInt8) (first main : Profile) (slots : List Slot)
@@ -107,6 +107,10 @@ theorem toy_trailing : decode toy (encode toy toyProof ++ [0]) = none :=
 
 end ProtogaLattice.Tests.TwoSlotROpeningFinalProof
 
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.GroupProfile.header_size
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.GroupProfile.header_one
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.GroupProfile.read_iff
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.GroupProfile.encoded_size
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.slots_small
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.decode_iff
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof.decode_encode

@@ -15,7 +15,7 @@ canonical decoder from bytes.
 | header | 5 | read: `support/wire.rs:77-80` |
 | hosted kinds | 1 | assumed |
 | the messages before the main sum-check | 8 for each element of `ℤ_q` | read: `write_es`, `lifecycle/compressed/codec.rs:219-222` |
-| each commitment | 8 of length, then 471 | read: `write_bytes`, `codec.rs:235-238`; `CompressedProfile.encode` |
+| each commitment | 8 of length, then 471 | read: `write_bytes`, `codec.rs:235-238`; `GroupProfile.encode` |
 | the main sum-check | 8 of count, then 32 a round | read: `write_rounds`, `codec.rs:224-229` |
 | the tables' values | 16 each | read: `write_es` |
 | the opening proof | 8 of length, then the stream | read: `write_bytes`; `OpeningStream.stream` |
@@ -25,6 +25,8 @@ codec of kinds 15 to 17, read from `codec.rs`. The order of the items follows `t
 kind 17 (`codec.rs:77-104`) and is assumed, as is the byte of hosted kinds.
 
 * `after`, `framed`: a constant prefix, and a length word before a value.
+* `GroupProfile`, `GroupProfile.header`, `GroupProfile.header_one`: the profile of a commitment
+  to a group of polynomials, and that a group of one has the header of `CompressedProfile`.
 * `Format`, `FinalProof`, `codec`, `encode`, `decode`: the format and its decoder.
 * `decode_iff`, `encode_injective`: **the decoder returns a proof exactly on that proof's
   encoding**, and two proofs with one encoding are equal.
@@ -95,14 +97,84 @@ def framed {α : Type} (c : Codec α) (small : ∀ a, (c.encode a).length < Para
       simp only [hn, Option.bind_eq_bind, Option.bind_some, ite_eq_left fits, body,
         List.drop_left' rfl]
 
-/-- A commitment under a profile as 471 bytes (`CompressedProfile.encode`). -/
-def profileBytes (p : CompressedProfile.Profile) : Fixed (Fin 32 → Field) :=
-  ⟨471, CompressedProfile.encode p, CompressedProfile.read p, CompressedProfile.encoded_size p,
-    fun bs xs => (CompressedProfile.read_iff p bs xs).trans eq_comm⟩
+/-- **The profile of a commitment to a group of polynomials**: a profile of
+`CompressedProfile` and the number of polynomials of the group, the second word of the
+commitment's header (Akita `d50f700`, `akita-types/src/proof/commitment.rs`, `write_group`).
+`CompressedProfile.header` has that word at 1, as every registered v1 row has it. The first
+commitment of the direct close's map with two tables is one commitment to 2 polynomials. -/
+structure GroupProfile where
+  profile : CompressedProfile.Profile
+  polynomials : ℕ
+
+/-- A profile of `CompressedProfile` as the profile of a group of one polynomial. -/
+instance : Coe CompressedProfile.Profile GroupProfile := ⟨fun p => ⟨p, 1⟩⟩
+
+namespace GroupProfile
+
+/-- **The 215 bytes before a commitment's coefficients**: `CompressedProfile.header` with the
+group's number of polynomials as its second word, the bytes 9 to 16. -/
+def header (g : GroupProfile) : Bytes :=
+  (CompressedProfile.header g.profile).take 9 ++ wordBytes 8 g.polynomials ++
+    (CompressedProfile.header g.profile).drop 17
+
+theorem header_size (g : GroupProfile) : g.header.length = 215 := by
+  simp only [header, List.length_append, List.length_take, List.length_drop,
+    CompressedProfile.header_size, length_wordBytes]
+  rfl
+
+/-- **A group of one polynomial has the header of `CompressedProfile`.** -/
+theorem header_one (p : CompressedProfile.Profile) :
+    header ⟨p, 1⟩ = CompressedProfile.header p := by
+  have second : ((CompressedProfile.header p).drop 9).take 8 = wordBytes 8 1 := by
+    have split : CompressedProfile.header p =
+        ([4] ++ wordBytes 8 p.numVars) ++ (wordBytes 8 1 ++
+          ((CompressedProfile.header p).drop 17)) := by
+      conv_lhs => rw [← List.take_append_drop 17 (CompressedProfile.header p)]
+      rw [← List.append_assoc]
+      congr 1
+    rw [split, List.drop_left' (by simp only [List.length_append, length_wordBytes]; rfl),
+      List.take_left' (length_wordBytes 8 1)]
+  have rest : (CompressedProfile.header p).drop 17 =
+      ((CompressedProfile.header p).drop 9).drop 8 := by
+    rw [List.drop_drop]
+  show (CompressedProfile.header p).take 9 ++ wordBytes 8 1 ++
+    (CompressedProfile.header p).drop 17 = CompressedProfile.header p
+  rw [← second, rest, List.append_assoc, List.take_append_drop, List.take_append_drop]
+
+def encode (g : GroupProfile) (xs : Fin 32 → Field) : Bytes :=
+  g.header ++ CompressedProfile.coefficients.encode xs
+
+def read (g : GroupProfile) (bs : Bytes) : Option (Fin 32 → Field) :=
+  if bs.take 215 = g.header then CompressedProfile.coefficients.decode (bs.drop 215) else none
+
+theorem read_iff (g : GroupProfile) (bs : Bytes) (xs : Fin 32 → Field) :
+    g.read bs = some xs ↔ bs = g.encode xs := by
+  constructor
+  · intro h
+    unfold read at h
+    split at h
+    · rename_i head
+      have tail := (CompressedProfile.coefficients.canonical _ _).mp h
+      rw [encode, ← head, tail, List.take_append_drop]
+    · contradiction
+  · rintro rfl
+    rw [read, encode, List.take_left' (header_size g), List.drop_left' (header_size g),
+      ite_eq_left rfl]
+    exact (CompressedProfile.coefficients.canonical ..).mpr rfl
+
+theorem encoded_size (g : GroupProfile) (xs : Fin 32 → Field) : (g.encode xs).length = 471 := by
+  rw [encode, List.length_append, header_size, CompressedProfile.coefficients.size]
+  rfl
+
+end GroupProfile
+
+/-- A commitment under a group's profile as 471 bytes. -/
+def profileBytes (g : GroupProfile) : Fixed (Fin 32 → Field) :=
+  ⟨471, g.encode, g.read, g.encoded_size, fun bs xs => (g.read_iff bs xs).trans eq_comm⟩
 
 /-- A commitment on the wire: the word of its length, then its 471 bytes. -/
-def commitment (p : CompressedProfile.Profile) : Codec (Fin 32 → Field) :=
-  after (wordBytes 8 471) (fixed (profileBytes p))
+def commitment (g : GroupProfile) : Codec (Fin 32 → Field) :=
+  after (wordBytes 8 471) (fixed (profileBytes g))
 
 /-- A number below a bound as `w` little-endian bytes. -/
 def small (w bound : ℕ) (fits : bound ≤ 256 ^ w) : Fixed (Fin bound) where
@@ -140,8 +212,8 @@ structure Format where
   kindsFit : kinds ≤ 8
   shape : SplitShape
   tables : ℕ
-  first : CompressedProfile.Profile
-  main : CompressedProfile.Profile
+  first : GroupProfile
+  main : GroupProfile
   slots : List Slot
   slotsFit : maxBytes slots < Params.v1Modulus
   r : ℕ

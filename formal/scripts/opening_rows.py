@@ -198,16 +198,16 @@ def profile(entry):
     if (outer["digits"]["log_basis"], outer["digits"]["num_digits"]) != (3, 22) or p["version"] != 4:
         raise SystemExit("a root profile is not of the header that `CompressedProfile.header` writes")
     blocks = p["blocks"]
-    return (f"⟨{p['group']['num_vars']}, {p['group']['num_polynomials']}, "
+    return (f"⟨⟨{p['group']['num_vars']}, "
             f"⟨{blocks['live_ring_elements_per_claim']}, {blocks['positions_per_block']}, {blocks['live_blocks']}, {p['outer_slice_count']}⟩, "
             f"{inner['digits']['log_basis']}, {inner['digits']['num_digits']}, "
             f"⟨{route['ring_dimension']}, {inner['matrix']['output_rank']}, {inner['matrix']['input_width']}, {route['coeff_linf_bound']}⟩, "
-            f"⟨{key['ring_dimension']}, {outer['matrix']['output_rank']}, {outer['matrix']['input_width']}, {key['coeff_linf_bound']}⟩⟩")
+            f"⟨{key['ring_dimension']}, {outer['matrix']['output_rank']}, {outer['matrix']['input_width']}, {key['coeff_linf_bound']}⟩⟩,\n    {p['group']['num_polynomials']}⟩")
 
 
 def header(text):
     data = bytes.fromhex(text)
-    lines = [", ".join(str(byte) for byte in data[start:start + 24]) for start in range(0, len(data), 24)]
+    lines = [", ".join(str(byte) for byte in data[start:start + 16]) for start in range(0, len(data), 16)]
     return "[" + ",\n    ".join(lines) + "]"
 
 
@@ -243,7 +243,7 @@ Not in the steps: the verifier absorbs {publics} public strings between the item
 namespace ProtogaLattice.Exec.IVC.Lane.OpeningPinned.{namespace}
 
 open ProtogaLattice.Exec.IVC.Lane.OpeningStream ProtogaLattice.Exec.IVC.Lane.OpeningVerifier
-  ProtogaLattice.Exec.IVC.Lane.CompressedProfile
+  ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof
 
 {body}
 {terminal(levels[-1], vector["payload_cap"])}
@@ -258,9 +258,13 @@ def items : List Slot :=
 def sites : List (ℕ × ℕ × ℕ) :=
 {sites(vector, levels)}
 
-def first : Profile := {profile(first)}
+/-- The first commitment's profile and its group's number of polynomials. -/
+def first : GroupProfile :=
+  {profile(first)}
 
-def main : Profile := {profile(main)}
+/-- The main commitment's profile and its group's number of polynomials. -/
+def main : GroupProfile :=
+  {profile(main)}
 
 /-- The 215 bytes before the coefficients of the first commitment of one measured proof. -/
 def firstHeader : List UInt8 :=

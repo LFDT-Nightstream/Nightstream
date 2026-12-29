@@ -43,8 +43,7 @@ the tables and the commit maps, `bad`, `check`, `State`, `channel`, `descriptor`
 namespace ProtogaLattice.Exec.IVC.Lane.OpeningPinned
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane.OpeningStream
-  ProtogaLattice.Exec.IVC.Lane.OpeningVerifier ProtogaLattice.Exec.IVC.Lane.CompressedProfile
-  ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
+  ProtogaLattice.Exec.IVC.Lane.OpeningVerifier ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR
 
 instance (card loss bits : ℕ) : Decidable (GrindCovers card loss bits) := Nat.decLe _ _
 
@@ -83,8 +82,8 @@ structure PinnedRow where
   steps : List Step
   items : List Slot
   sites : List (ℕ × ℕ × ℕ)
-  first : Profile
-  main : Profile
+  first : OpeningFinalProof.GroupProfile
+  main : OpeningFinalProof.GroupProfile
   fixed : ℕ
   payload : ℕ
   nonce : ℕ
@@ -143,15 +142,15 @@ theorem pinned_draws :
       drawCount (pinned .oneAccumulator).steps = 545 :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-/-- **The header that `CompressedProfile.header` writes for each profile is the 215 bytes
+/-- **The header of each profile (`OpeningFinalProof.GroupProfile.header`) is the 215 bytes
 before the coefficients of the measured proof's commitment**, on the three maps. The first
 commitment of the map with two tables holds 2 polynomials. -/
 theorem pinned_headers :
-    (header OneBlock.first = OneBlock.firstHeader ∧ header OneBlock.main = OneBlock.mainHeader) ∧
-      (header TwoTables.first = TwoTables.firstHeader ∧
-        header TwoTables.main = TwoTables.mainHeader) ∧
-      (header OneAccumulator.first = OneAccumulator.firstHeader ∧
-        header OneAccumulator.main = OneAccumulator.mainHeader) :=
+    (OneBlock.first.header = OneBlock.firstHeader ∧ OneBlock.main.header = OneBlock.mainHeader) ∧
+      (TwoTables.first.header = TwoTables.firstHeader ∧
+        TwoTables.main.header = TwoTables.mainHeader) ∧
+      (OneAccumulator.first.header = OneAccumulator.firstHeader ∧
+        OneAccumulator.main.header = OneAccumulator.mainHeader) :=
   ⟨⟨by decide +kernel, by decide +kernel⟩, ⟨by decide +kernel, by decide +kernel⟩,
     ⟨by decide +kernel, by decide +kernel⟩⟩
 

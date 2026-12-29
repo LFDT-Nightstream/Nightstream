@@ -46,7 +46,7 @@ open Finset Equiv ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Pr
 namespace OpeningInstance
 
 /-- **A commitment**: the 32 coefficients that follow the profile's 215 bytes
-(`CompressedProfile.encode`). -/
+(`OpeningFinalProof.GroupProfile.encode`). -/
 abbrev Com : Type := Fin 32 → CompressedPrefix.Field
 
 instance : Nonempty Com := ⟨fun _ => ⟨0, by decide⟩⟩

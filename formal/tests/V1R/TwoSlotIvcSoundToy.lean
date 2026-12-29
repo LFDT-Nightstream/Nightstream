@@ -102,7 +102,7 @@ def toyCommit : Unit → Unit → Com := fun _ _ _ => ⟨0, by decide⟩
 def toyShape : SplitShape := ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
 
 def toyProfile : CompressedProfile.Profile :=
-  ⟨25, 1, ⟨16384, 128, 128, 8⟩, 16, 4, ⟨2048, 1, 512, 16642998148⟩, ⟨128, 1, 5632, 7⟩⟩
+  ⟨25, ⟨16384, 128, 128, 8⟩, 16, 4, ⟨2048, 1, 512, 16642998148⟩, ⟨128, 1, 5632, 7⟩⟩
 
 /-- **The opening verifier of no step, with the check that accepts, accepts the empty
 string.** -/

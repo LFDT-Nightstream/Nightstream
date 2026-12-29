@@ -19,7 +19,7 @@
 
 use pgl_hash::poseidon2::{WIDTH, permute_with};
 
-use crate::circuit::ccs::builder::{Affine, Pow7, StepBuilder, StepCircuit};
+use crate::circuit::builder::{Affine, Pow7, StepBuilder, StepCircuit};
 
 /// The circuit of every step of the chain. A light client builds its `CcsSummary` from its CCS;
 /// the prover's `execute(input, &[])` gives the assignment, with the output state at columns

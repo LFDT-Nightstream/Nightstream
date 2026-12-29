@@ -8,34 +8,9 @@ Nightstream welcomes bug reports, fixes, tests, and documentation. Everyone who 
 
 Each commit needs a Developer Certificate of Origin sign-off. Add it with `git commit -s`. The sign-off certifies the terms at <https://developercertificate.org>. The DCO check fails a pull request that contains an unsigned commit.
 
-## Set up your tools
-
-You need the following tools:
-
-- Rust 1.99.1. With rustup, `rust-toolchain.toml` selects it for you.
-- Lean 4.36.0 through [elan](https://github.com/leanprover/elan), for changes in `formal/`.
-- Python 3.12 or newer, for the vector checkers and the scripts.
-
 ## Check your change
 
-Run the Rust checks from the repository root:
-
-```sh
-cargo test --locked --workspace
-cargo clippy --locked --workspace --all-targets -- -D warnings
-```
-
-Run the slow prover tests with `--release`.
-
-For a change in `formal/`, build the Lean development with warnings as errors:
-
-```sh
-cd formal
-lake exe cache get
-lake build --wfail
-```
-
-If your change alters what Lean emits, regenerate the affected test vectors with their emitter. Then run the checker that [vectors/README.md](vectors/README.md) names for that family.
+Follow the [verification guide](VERIFY.md) for the parts you changed. Run expensive prover tests in release mode. If you change an emitter, regenerate its [test vectors](vectors/README.md#regenerate-the-files) and run the independent checker for that family.
 
 ## Record your decisions
 

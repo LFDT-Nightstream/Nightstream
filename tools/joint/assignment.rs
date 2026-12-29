@@ -1,5 +1,5 @@
 impl StepCircuit {
-    pub fn check_public_fixture(&self, z: &crate::support::backend::Assignment, trace: &[u8]) {
+    pub fn check_public_fixture(&self, z: &crate::Assignment, trace: &[u8]) {
         assert_eq!(trace.len(), 8 * (1 + self.defines.len() + self.columns));
         let mut words = trace
             .chunks_exact(8)

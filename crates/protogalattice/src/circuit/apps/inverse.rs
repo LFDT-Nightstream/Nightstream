@@ -8,7 +8,7 @@
 
 use pgl_arith::Fq;
 
-use crate::circuit::ccs::builder::{Row, StepBuilder, StepCircuit};
+use crate::circuit::builder::{Row, StepBuilder, StepCircuit};
 
 /// The step, with its 2 private inputs `a` and `b`.
 pub fn circuit() -> StepCircuit {

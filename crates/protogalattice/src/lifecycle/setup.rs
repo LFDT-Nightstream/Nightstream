@@ -17,17 +17,11 @@ use pgl_hash::{Hash, Record, Role};
 
 use crate::circuit::fprime::assembly::LaneAssembly;
 use crate::folding::{LaneAccumulator, LaneKey, LaneProtocol, LaneSetup};
+use crate::folding::commitment::KeySpec;
 
 /// DR-018's domain of the state hash.
 pub(crate) const IVC_DOMAIN: &str = "ProtogaLattice/v1/ivc/poseidon2";
 const COMPACT_STATE_DOMAIN: &str = "ProtogaLattice/v2/state-c0/poseidon2";
-
-/// `F'`'s input slot before `z0` (`laneInSlot`), for public states of `w`: `h_in` and `x`, `w`
-/// each, the key (`pp`'s 4 words) and `i`. `z0`, `z_i` and `z_{i+1}` follow, then `U_i`, `u_i` and
-/// the proof.
-pub(crate) fn slot_head(w: usize) -> usize {
-    2 * w + 4 + 1
-}
 
 /// **The state hash's schedule** (`statePattern`): absorb `ivc/state`, squeeze `w` under
 /// `ivc/digest`. Run under `Record` for the tag and under `Hash` for the digest.
@@ -102,7 +96,11 @@ impl LaneIvcKey {
     /// (`pp_laneFprimeIVC`). It consumes the assembly, so a verifier that builds its key before it
     /// reads the proof does not hold the two together.
     pub fn new(assembly: LaneAssembly, seed: [u8; 32]) -> LaneIvcKey {
-        LaneIvcKey { setup: LaneSetup::from_assembly(assembly, seed) }
+        let protocol = assembly.package().protocol();
+        let (ccs, layout, profile) = assembly.into_parts();
+        let setup = LaneSetup::build(ccs, layout, profile, KeySpec::Seed(seed), protocol)
+            .expect("a package's profile and an assembly's layout make a setup on the lane cube");
+        LaneIvcKey { setup }
     }
 
     /// The lane step verifier's key, derived from this one.

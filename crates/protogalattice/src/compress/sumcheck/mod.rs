@@ -762,7 +762,7 @@ pub(crate) fn prove_fresh_only(
 
     let member_sum = |members: &[(usize, E)], chunk_k: usize, local_idx: usize| -> E {
         match witness {
-            super::prover::WitnessCells::Signed { digits, .. } => {
+            super::prover::WitnessCells::Signed(digits) => {
                 let mut acc = E::ZERO;
                 for &(chunk_offset, mu) in members {
                     let idx = ((chunk_offset + chunk_k) << chunk_vars) + local_idx;
@@ -950,7 +950,7 @@ pub(crate) fn prove_fresh_only(
             .map(|&(slot, flat_idx, mu)| {
                 let start = slot << chunk_vars;
                 let w_val = match witness {
-                    super::prover::WitnessCells::Signed { digits, .. } => {
+                    super::prover::WitnessCells::Signed(digits) => {
                         let end = (start + chunk_len).min(digits.len());
                         let mut sum = E::ZERO;
                         if start < end {

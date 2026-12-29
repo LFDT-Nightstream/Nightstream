@@ -1,136 +1,28 @@
 # Nightstream
 
-Nightstream is a lattice-based proving system for virtual machine execution. It proves a program's run one step at a time with folding, then compresses the whole run into one short proof. Its commitments rest on Module-SIS, a lattice problem, with the goal of post-quantum security.
+Nightstream is a lattice-based proof system for virtual machine execution. The Rust prover folds each step into a running claim, so the verifier can check the result without replaying the program. The prover can also compress multiple runs into one proof. For a Starstream transaction, that proof covers each WebAssembly execution and the order in which they interact.
 
-Lean 4 specifies the protocol. Lean proves its security properties under named assumptions, generates the recursion circuit, and emits test vectors that the Rust prover and verifier must reproduce byte for byte.
+Nightstream builds on [ProtogaLattice](paper/decisions/README.md#research-background). Its lattice commitments are part of a research effort toward post-quantum security. [Lean](formal/README.md) defines the protocol and generates the recursive circuit. See the [audited theorems](formal/STATUS.md) and the [limits of the generated Rust checks](TRUST.md#generated-rust-and-native-registrations). We test the Rust implementation against [vectors](vectors/README.md).
+
+> [!WARNING]
+> Research software. Do not use in production. Nightstream has had no independent audit. The deployed verifier’s [100-bit soundness target](SPEC.md#1-status-and-authority) remains open. Proofs are not zero-knowledge. Use only public traces, inputs and memory images with the ordered prover.
+
+## Prove a counter
+
+Install [rustup](https://rustup.rs/) and a C compiler and linker. From the repository root, run the [counter example](crates/protogalattice/examples/full_step.rs). Rustup selects the [pinned toolchain](rust-toolchain.toml). The circuit ships with the repository, so you can run this example without Lean or a ledger.
+
+```sh
+cargo run --locked --release -p protogalattice --example full_step -- toy
+```
+
+The counter increments four values three times. The example proves the run and verifies the uncompressed proof. The last line ends in `accepted`. A v1 run can have at most 64 steps.
+
+## Where to go next
+
+- [Build a Rust application](crates/DESIGN.md), [prove ordered executions](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) or [prove a live Starstream transaction](crates/pgl-starstream/live/README.md).
+- [Implement the v1 protocol](SPEC.md) or [read the design decisions](paper/decisions/README.md).
+- [Plan an audit](AUDIT.md), [inspect the trust assumptions](TRUST.md) or [reproduce the checks](VERIFY.md).
 
 Nightstream is a project of [LF Decentralized Trust](https://www.lfdecentralizedtrust.org/).
 
-> [!WARNING]
-> Nightstream is research code. It has had no independent audit, and the 100-bit soundness target for the deployed verifier is still open ([SPEC.md](SPEC.md#1-status-and-authority)). Do not use it in production.
-
-## Architecture
-
-[DR-041](paper/decisions/DR-041-ordered-executions.md) links executions in order.
-Each step uses the [DR-038 memory checks](paper/decisions/DR-038-incremental-memory.md)
-and commits to the application state and RAM at both boundaries.
-The [earlier architecture sketch](paper/figures/architecture.png) shows a proposed
-multiset hash. The live circuit checks an exact permutation at every step.
-
-1. **Virtual machine.** Each execution supplies an ordered sequence of computation steps and memory accesses.
-2. **Reduction to uniform IVC.** Each step opens the previous application and memory state. The same ports feed the application constraints and a permutation network that accounts for every version of every cell. The step commits to the next state in four field elements.
-3. **Folding-based IVC.** Each step is a CCS instance. ProtogaLattice folds it into one running accumulator, and the step circuit also verifies the previous fold, following HyperNova's construction. At the end, Akita proves the last accumulator, and one compressed final proof can cover several runs.
-
-## Built on
-
-| Paper | What Nightstream uses |
-| --- | --- |
-| [ProtogaLattice](https://eprint.iacr.org/2026/1317), Balbás, Nitulescu and Plançon | The folding scheme: one sum-check per step, then an algebraic fold |
-| [Cyclo](https://eprint.iacr.org/2026/359), Garreta, Lipmaa, Luhaäär and Osadnik | The encoding of field constraints in the ring, the CCS linearization, and the fold's challenge |
-| [HyperNova](https://eprint.iacr.org/2023/573), Kothapalli and Setty | CCS and the IVC construction around the fold |
-| [Nebula](https://eprint.iacr.org/2024/1605), Arun and Setty | The memory access model adapted in DR-038 |
-| [Akita](https://eprint.iacr.org/2026/1983), Dao et al. | The polynomial commitment scheme behind the compressed final proof |
-
-The security proofs also use Attema, Fehr and Klooß's knowledge soundness from special soundness, Cramer and Kohl's [compressed Σ-protocols for lattices](https://eprint.iacr.org/2021/307), and Chiesa and Orrù's [Fiat-Shamir transformation from duplex sponges](https://eprint.iacr.org/2025/536).
-
-Where Nightstream departs from a paper, a record in [paper/decisions/](paper/decisions/) explains why. [paper/errata.md](paper/errata.md) lists the errors we found in the ProtogaLattice paper.
-
-## Applications
-
-[DR-041](paper/decisions/DR-041-ordered-executions.md) proves an ordered sequence of executions over a fixed list of circuits. Each execution supplies fresh starting images. The proof binds the final application state and RAM commitment for each lane.
-
-Language frontends use [`protogalattice::joint`](crates/protogalattice/src/joint.rs) to register circuits, select a lane order and prove whole executions or segments. [The Rust examples](paper/decisions/DR-041-ordered-executions.md#public-rust-lifecycle) show verification and in-memory recovery.
-
-[Starstream](https://github.com/LFDT-Nightstream/Starstream) is a programming language for UTXO smart contracts. Its [frontend](crates/pgl-starstream/src/live/prove.rs) assigns one lane to each WebAssembly coroutine and another to interleaving. Starstream checks the ledger rules and links between runs. The [live benchmark](crates/pgl-starstream/live/README.md) uses a create call with three lanes.
-
-You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
-
-## Status and limits
-
-- Lean proves the interactive folding step complete and knowledge sound. The non-interactive step that Fiat-Shamir produces rests on an assumption ([TRUST.md](TRUST.md) section 4).
-- Lean proves the IVC complete and knowledge sound at v1's parameters, for runs of up to 64 steps. Knowledge soundness takes Assumption 1 of [DR-018](paper/decisions/DR-018-recursive-verifier.md) as a hypothesis.
-- Lean proves the compressed final proof knowledge sound under Assumption 1 and a knowledge assumption for Akita.
-- No proof covers the Rust code. It must reproduce every test vector, and a Python checker reimplements each vector family independently of Lean.
-- A run has at most 64 steps. Each fold raises the norm bound on the accumulator, and v1 has no protocol that lowers it.
-- Proofs are not zero-knowledge. Use only public traces, inputs and memory images with the ordered prover, including through Starstream. Witness construction uses data-dependent access and sorting. A RAM commitment does not provide confidentiality.
-
-[TRUST.md](TRUST.md) states every assumption. [formal/STATUS.md](formal/STATUS.md) lists each proved target with the axioms it uses.
-
-## Repository layout
-
-| Path | Contents |
-| --- | --- |
-| [`formal/`](formal/) | The Lean 4 specification and proofs. It also generates the recursion circuit and emits the test vectors. |
-| [`crates/`](crates/) | The Rust prover and verifier, `protogalattice`, and its supporting crates. `pgl-starstream` proves independent runs and joint transactions from the [WASM and application frontends](frontend/), and verifies registered change chains. |
-| [`vectors/`](vectors/) | Test vectors. Each family has a Python checker that implements v1 a second time, independently of Lean. |
-| [`paper/`](paper/) | Decision records, errata, and the numeric checks behind the parameters. |
-| [`fuzz/`](fuzz/) | Fuzz targets for the verifier's decoders. |
-| [`timing/`](timing/) | Probes for constant-time behavior. |
-
-## Get started
-
-You need the following tools:
-
-- Rust 1.99.1 with the `wasm32-unknown-unknown` and `wasm32v1-none` targets. With rustup, `rust-toolchain.toml` installs them for you.
-- A C compiler and linker, `cc`.
-- [elan](https://github.com/leanprover/elan) for Lean.
-- Python 3.12 or newer.
-
-Clone Nightstream into the default directory.
-
-```sh
-git clone https://github.com/LFDT-Nightstream/Nightstream
-```
-
-Build and test the Rust code from that folder:
-
-```sh
-cargo test --locked --workspace
-```
-
-Build the Lean development:
-
-```sh
-cd formal
-lake exe cache get
-lake build --wfail
-```
-
-[VERIFY.md](VERIFY.md) lists every check that CI runs, with measured times.
-
-### Prove a Starstream transaction
-
-Run the [native benchmark](crates/pgl-starstream/live/README.md) from a [Starstream checkout with DR-041](https://github.com/LFDT-Nightstream/Starstream/pull/446). It fetches the Nightstream revision pinned by Starstream, captures a live create and verifies the saved transaction in a fresh ledger process.
-
-```sh
-cd Starstream
-scripts/benchmark-create /tmp/create
-```
-
-The new directory contains the contract, the submitted transaction and `measurements.json` with timings, sizes and peak resident memory.
-
-## Documentation
-
-Read the documents in this order:
-
-1. [AUDIT.md](AUDIT.md) covers what to audit, the threat model, and the known issues, as a snapshot of 2026-11-22.
-2. [SPEC.md](SPEC.md) gives v1's parameters, encodings, transcript, and algorithms.
-3. [TRUST.md](TRUST.md) says what each claim rests on, including the assumptions that Lean does not prove.
-4. [formal/README.md](formal/README.md) describes the Lean layout.
-5. [crates/DESIGN.md](crates/DESIGN.md) describes the Rust design as it is now. [crates/DESIGN-HISTORY.md](crates/DESIGN-HISTORY.md) keeps the dated log and the measurements.
-6. [vectors/README.md](vectors/README.md) describes the vector families and their checkers.
-7. [paper/errata.md](paper/errata.md) and [paper/decisions/](paper/decisions/) record the errata and the decisions.
-
-## SuperNeo
-
-This repository used to hold a different proving system. That code base is now called SuperNeo and lives in `LFDT-Nightstream/SuperNeo-deprecated`. In this repository's documents, SuperNeo means that code base. Nightstream uses some of SuperNeo's parameters and adapts some of its code. [NOTICE](NOTICE) credits each adapted file. The [W24 Akita check](formal/scripts/check_fresh_akita.sh) builds the [local Lean model](formal/akita296/model) with Nightstream’s locked Lake dependencies.
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. Every commit needs a DCO sign-off, which `git commit -s` adds. Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-To report a vulnerability, follow [SECURITY.md](SECURITY.md). Do not open a public issue.
-
-## License
-
-Nightstream is licensed under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) lists the code adapted from other projects.
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [Apache 2.0](LICENSE) · [Attribution](NOTICE)

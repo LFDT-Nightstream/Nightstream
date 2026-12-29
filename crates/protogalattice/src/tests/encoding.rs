@@ -9,8 +9,9 @@ use std::vec::Vec;
 
 use pgl_arith::{Challenge, D, DRAW, E, Fq, Q, Rq};
 
-use crate::support::backend::{ChallengeRows, Reason, Secret, SecretVec};
-use crate::folding::{Layout, Owners, encode};
+use crate::backend::{ChallengeRows, Reason, Secret, SecretVec};
+use crate::folding::{Layout, Owners};
+use crate::backend::claims::encode;
 use crate::folding::claims::range::range_poly;
 
 /// Each value's digits on v1's 41 lanes, a ring element each, and whether it fits them.
@@ -53,7 +54,7 @@ fn digits_by_division(value: i64, width: usize) -> ([Fq; D], Fq) {
 
 #[test]
 fn scaled_ring_products_keep_all_low_word_carries() {
-    let mut sum = Secret::new(crate::support::backend::Scaled::default());
+    let mut sum = Secret::new(crate::backend::Scaled::default());
     let x = Rq::from_coeffs(core::array::from_fn(|i| [Fq::ZERO, Fq::ONE, -Fq::ONE, -Fq::reduce(2)][i % 4]));
     let mut weight = Fq::ZERO;
     for i in 0..4097 {
@@ -66,7 +67,7 @@ fn scaled_ring_products_keep_all_low_word_carries() {
 
 #[test]
 fn fresh_digit_claims_match_ring_scaling_across_word_boundaries() {
-    use crate::support::backend::{ClaimScale, TernaryScaled};
+    use crate::backend::{ClaimScale, TernaryScaled};
     let mut sum = Secret::new(TernaryScaled::default());
     let mut expected = Rq::ZERO;
     for i in 0..257 {
@@ -295,7 +296,7 @@ fn eq_tables_are_the_products_over_the_point() {
 /// the last row with a cell. The cells are out of row order, one is repeated, and a row has none.
 #[test]
 fn the_row_index_lists_each_rows_cells() {
-    use crate::circuit::ccs::{Cell, Rows};
+    use crate::ccs::{Cell, Rows};
 
     let m = 16;
     let mut random = random_elements(1 << 10, 0x3a);
@@ -374,7 +375,7 @@ fn challenge_products_are_the_ring_products() {
 
 #[test]
 fn uniform_boolean_gate_index_requires_every_cell_of_the_block() {
-    use crate::circuit::ccs::{Cell, CcsSummary, Rows, row};
+    use crate::ccs::{Cell, CcsSummary, Rows, row};
     let cell = |row, col, val| Cell { row, col, val };
     let mut private = std::vec![Vec::new(); 4];
     for row in 0..385 {
@@ -396,8 +397,8 @@ fn uniform_boolean_gate_index_requires_every_cell_of_the_block() {
 
 #[test]
 fn position_lines_with_sparse_seventh_powers_match_full_polynomial_evaluation() {
-    use crate::circuit::ccs::row;
-    use crate::folding::claims::merged::prover::{Power, PositionView, position_evals};
+    use crate::ccs::row;
+    use crate::backend::merged::{Power, PositionView, position_evals};
     let mut ccs: Vec<SecretVec<E>> = (0..4).map(|i| SecretVec::new(random_elements(8, 73 + i).collect())).collect();
     let support = [true, false, false, false, false, true, false];
     for (row, s) in ccs[3].iter_mut().enumerate() {
@@ -414,7 +415,7 @@ fn position_lines_with_sparse_seventh_powers_match_full_polynomial_evaluation() 
 
 #[test]
 fn one_bound_digit_range_matches_cached_extension_entries() {
-    use crate::folding::claims::merged::prover::{Lines, range_front, range_lines};
+    use crate::backend::merged::{Lines, range_front, range_lines};
     let eq: Vec<_> = random_elements((D / 2) as u64, 0).collect();
     for r in edge_elements().into_iter().chain(random_elements(5, 1)) {
         let lo_eq = [E::ONE - r, r];
@@ -446,7 +447,7 @@ fn one_bound_digit_range_matches_cached_extension_entries() {
 
 #[test]
 fn four_point_ternary_range_matches_the_field_kernel() {
-    use crate::folding::claims::merged::prover::{Lines, range_front, range_lines};
+    use crate::backend::merged::{Lines, range_front, range_lines};
     for r in edge_elements().into_iter().chain(random_elements(4, 7)) {
         let eq: Vec<_> = (0..D).map(|i| if i % 3 == 0 { -r } else { r }).collect();
         let actual_lines = range_lines(&eq, &[E::ONE], pgl_arith::LOG_SLOTS, 4, 2);

@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 use pgl_arith::{Fq, Rq, codec};
 
 use crate::folding::LaneKey;
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 
 /// A fresh commitment `A·w₁`: κ ring elements, κ the key's.

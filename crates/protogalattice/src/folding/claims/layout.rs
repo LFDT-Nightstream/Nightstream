@@ -24,7 +24,7 @@ use alloc::vec::Vec;
 
 use pgl_arith::{D, Fq, LOG_SLOTS, Rq};
 
-use crate::circuit::ccs::MAX_LOG_SIZE;
+use crate::ccs::MAX_LOG_SIZE;
 
 /// Why a list of spans is not a layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -265,7 +265,7 @@ pub(crate) struct Owner {
 const PIECES: usize = 8;
 
 /// The most patterns of pieces a layout's [`Owners`] keep. An element with a piece of another
-/// pattern is read by its block. It bounds the step's tables and sums by pattern (`folding::claims::prover`).
+/// pattern is read by its block. It bounds the step's tables and sums by pattern (`backend::claims`).
 /// v1's layouts take at most 168: a field value's first piece from each of the 64 coefficients,
 /// its second piece for each of the 40 starts that leave one, and a lane on each of the 64
 /// (inferred).

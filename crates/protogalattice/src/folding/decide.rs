@@ -5,7 +5,7 @@
 //! `row_a = coord_a(Σ_l G_l · X_l(u, w)) − Ŷ_a` at the carried point `r`, with `G` rebuilt from the
 //! accumulator's generators and `X_l(u, w)` the claims of the private matrices on the lane cube at
 //! `r` ([`claims`]), and `‖w‖∞ ≤ bound`. The rows are DR-027's (`stackRowsC`) at these
-//! multipliers ([`equation_of`]) and the opening is `support::commitment::commit`.
+//! multipliers ([`equation_of`]) and the opening is `folding::commitment::commit`.
 //!
 //! A matrix reads a witness through its columns' ring values ([`column_value`]): column `c` is
 //! `Σ_i 3^i X^{−t_i} w_{k_i}` over its digits' lanes, so its constant term is `z_c`, and a row is
@@ -24,7 +24,7 @@ use crate::folding::claims::twist::Multiplier;
 use super::{LaneAccInstance, LaneSetup, Layout};
 use crate::folding::claims::merged::{row_powers, weighted_sum};
 use crate::support::par;
-use crate::support::commitment::commit;
+use crate::folding::commitment::commit;
 use crate::support::sumcheck::eq_table;
 
 /// `colDigC`: column `c`'s ring value, `u` at the constant column and `Σ_i 3^i X^{−t_i} w_{k_i}`

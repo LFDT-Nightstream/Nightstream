@@ -4,17 +4,17 @@ use pgl_arith::Fq;
 use subtle::Choice;
 
 use super::rows::visit_rows;
-use crate::circuit::ccs::Cell;
-use crate::support::backend::Secret;
+use crate::ccs::Cell;
+use crate::backend::Secret;
 
 pub(crate) fn check_application_rows(
     matrices: &[Vec<Cell>],
-    terms: &[crate::circuit::ccs::Term],
+    terms: &[crate::ccs::Term],
     assignment: &[Secret<Fq>],
     rows: usize,
     workers: usize,
 ) -> Secret<Choice> {
-    crate::support::backend::split(
+    crate::backend::split(
         workers,
         rows,
         || Secret::new(Choice::from(1)),
@@ -26,7 +26,7 @@ pub(crate) fn check_application_rows(
                     &matrix[bounds(range.start)..bounds(range.end)]
                 })
                 .collect();
-            let mut residual = crate::support::backend::ResidualBits::default();
+            let mut residual = crate::backend::ResidualBits::default();
             visit_rows(
                 terms,
                 assignment,
@@ -47,7 +47,7 @@ mod tests {
     use alloc::vec;
 
     use super::*;
-    use crate::circuit::ccs::{Ccs, row};
+    use crate::ccs::{Ccs, row};
     use crate::circuit::fprime::package::rows::failing_row;
 
     #[test]

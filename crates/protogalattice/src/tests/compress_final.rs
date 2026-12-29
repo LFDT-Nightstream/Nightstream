@@ -26,14 +26,15 @@ use super::compress::small_key;
 use super::compress_argument::honest;
 use super::lane_ivc::{lane_v1, tiny};
 use crate::circuit::fprime::assembly::LaneAssembly;
-use crate::support::backend::{Cpu, Secret};
-use crate::circuit::ccs::builder::StepCircuit;
+use crate::backend::{Cpu, Secret};
+use crate::circuit::builder::StepCircuit;
 use crate::circuit::apps::{chain, counter, inverse};
 use crate::compress::akita::SCHEDULES;
 use crate::compress::key::{SEED, V1_BLOCKS};
 use crate::compress::layout::CAPACITY;
 use crate::compress::{CompressError, ProverKey, VerificationKey};
-use crate::folding::{LaneAccumulator, LaneFresh, LaneSetup};
+use crate::folding::{LaneAccumulator, LaneSetup};
+use crate::prover::LaneFresh;
 use crate::lifecycle::{CompressedFinalProof, CompressedReject, IvcReject, LaneIvc, LaneIvcKey, RunPart, RunStatement, compress_lane_ivc, verify_lane_ivc_compressed};
 use crate::support::wire::FormatError;
 

@@ -50,16 +50,15 @@ use alloc::vec::Vec;
 
 use pgl_arith::{D, Fq, LOG_SLOTS};
 
-use crate::circuit::ccs::builder::StepCircuit;
-use crate::circuit::ccs::{Ccs, Cell, MAX_LOG_SIZE};
+use crate::circuit::builder::StepCircuit;
+use crate::ccs::{Ccs, Cell, MAX_LOG_SIZE};
 #[cfg(feature = "prover")]
-use crate::circuit::ccs::{CcsSummary, splits_into};
+use crate::ccs::{CcsSummary, splits_into};
 use crate::folding::{Layout, Span};
 #[cfg(feature = "prover")]
 use crate::folding::LaneSetup;
-use crate::lifecycle::slot_head;
 use crate::circuit::fprime::package::Package;
-use crate::circuit::ccs::shape::Profile;
+use crate::ccs::shape::Profile;
 
 /// v1's digits a field value on the lane cube (`spanLayoutC ℓz (2^19) 64 41`): `(3^41 − 1)/2` is
 /// above `q/2`, so 41 balanced ternary digits hold every element of v1's field
@@ -115,6 +114,13 @@ pub enum CellRule {
     Row,
 }
 
+/// `F'`'s input slot before `z0` (`laneInSlot`), for public states of `w`: `h_in` and `x`, `w`
+/// each, the key (`pp`'s 4 words) and `i`. `z0`, `z_i` and `z_{i+1}` follow, then `U_i`, `u_i` and
+/// the proof.
+pub(crate) fn slot_head(w: usize) -> usize {
+    2 * w + 4 + 1
+}
+
 /// Where the circuit takes an application, in CCS columns and rows (the metadata's `interface`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Interface {
@@ -129,11 +135,10 @@ pub(crate) struct Interface {
 }
 
 impl Interface {
-    /// Where a block goes on `package`, whose input slot holds `head` columns before `z0`.
-    fn of(package: &Package, head: usize) -> Interface {
+    fn of(package: &Package) -> Interface {
         let w = package.state_width();
         let public = 1 + 2 * w;
-        Interface { state_width: w, zi_column: public + head + w, first_row: package.rows(), first_column: public + package.columns() }
+        Interface { state_width: w, zi_column: public + slot_head(w) + w, first_row: package.rows(), first_column: public + package.columns() }
     }
 
     /// `z_{i+1}`'s first column.
@@ -200,7 +205,7 @@ impl Attached {
     fn new(package: Package, block: StepCircuit) -> Result<Attached, AssemblyError> {
         check_block(&package, &block)?;
         let w = package.state_width();
-        let at = Interface::of(&package, slot_head(w));
+        let at = Interface::of(&package);
         if at.z_next_column() + w > 1 + 2 * w + package.inputs() {
             return Err(AssemblyError::Slot);
         }

@@ -1,190 +1,46 @@
-# ProtogaLattice test vectors
+# Test vectors
 
-These files are the inputs and expected outputs that the Rust implementation is checked against
-(DR-002, item 5). Lean computes most expected outputs with
-an executable function that a theorem proves equal to the specification. The sections below say
-where an output is checked rather than proved, such as the assignments of `circuit/` and
-`lane_package/`. Rust writes the proof fixtures in `ivc/` and `compressed/` after its verifier gives
-each case its reason, and `ivc_check.py` and `compressed_check.py`, second verifiers in Python,
-check them (DR-018, Phase 7c). The Rust code is not proved. It passes when it reproduces every
-case, including the inputs it must reject.
+A Rust implementation must reproduce the accepted outputs and reject the invalid inputs for the stated reasons. Lean supplies most expected outputs. Each family below explains which computations have proofs and which assignments get checked by replay. Rust emits the two final proofs. Independent Python implementations check the uncompressed verifier and the transcript-independent parts of the compressed verifier.
 
-v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
-(`paper/decisions/DR-027-stacked-claims.md`, "Dropping the refresh";
-`paper/decisions/DR-030-hybrid-encoding.md`). An accumulator takes at most 64 light folds, and a
-run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
-has no refresh and no boot. v1's families are `rq/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
-(the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
-`compressed/`, [committed boundaries and ordered links](#committed-boundaries-and-ordered-links-dr-041),
-[`starstream/ordered_create/`](#dr-041-ordered-create-proofs) and `params/`.
-DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
-([their section](#lane_package_v2-and-lane_fscompact_v2json-the-compact-f-dr-035)).
+Start with [the encoding conventions](#conventions) and [the step transcript](#the-steps-conventions-dr-007-dr-008-and-dr-015). For ordered executions, see [committed memory and history](#committed-boundaries-and-ordered-links-dr-041) and [Starstream create proofs](#dr-041-ordered-create-proofs).
 
-DR-027's unit F4 deleted, with their exporters and checkers, the families of DR-015's step, of
-DR-020's refresh and of the two-slot IVC's two step circuits: `fs/`, `run/`, `refresh/`,
-`package/`, and `golden/poseidon2/`'s `run.json` and `decide_reject.json`. DR-030's unit H6e
-deleted, with their exporters and checkers, the families of DR-027's stacked step on DR-015's
-square layout, which v1 was until then: `stack_fs/`, `stack_run/`, `stack_golden/poseidon2/` and
-`stack_package/`. DR-037 deleted, with its exporter and checker, DR-029's memory block of a
-segment, `memory_package/`. DR-038 replaced DR-037's whole-run memory check in Rust, so its blocks'
-vectors `memory_run/`, the hashes `memory_package/blocks.json` and their checkers were deleted too.
-All of them are in the repository's history. The [frozen replay](../paper/decisions/DR-056-local-proof-replay.md) checks the DR-037 exporter against the original hashes.
-
-`rq/` covers the ring `R_q = F_q[X]/(X^64 + 1)` at v1's modulus, the prime
-`q = 2^64 − 59 = 18446744073709551557` (DR-022). It has ring arithmetic, norms, the byte codec,
-challenges from field elements, and Ajtai commitments.
-
-`lane_fs/`, `lane_run/` and `lane_golden/poseidon2/` cover v1's step: one sum-check for Π_NC,
-Π_CCS on an application CCS over `F_q` and the accumulator's equation, as in DR-015; then each
-instance sends the `s + 2` values of its readings, 6 at v1 and 5 on these files' applications, and,
-after `λ⃗`, one stacked claim; then DR-001's fold at degree 1 on 2 rows with `t = 1` (DR-027). A
-witness's lanes are the coefficients of its ring elements, and the CCS's rows are the lanes, so the
-sum-check runs on `{0,1}^{6+ℓ₁}` for `2^{ℓ₁}` elements (DR-030). `lane_fs/` has the step's tags,
-its transcript, and proofs the verifier must accept and must reject; `lane_run/` has honest runs
-and accumulators the final check must reject; `lane_golden/poseidon2/` has the golden run.
-[`lane_fs/`, `lane_run/` and `lane_golden/poseidon2/`](#lane_fs-lane_run-and-lane_goldenposeidon2-v1s-step-on-the-lane-cube-dr-027-dr-030)
-describes them, after [the step's conventions](#the-steps-conventions-dr-007-dr-008-and-dr-015),
-the duplex, the samplers, the applications and the statement, which DR-027 and DR-030 keep from
-DR-015's step.
-
-`golden/poseidon2/` is DR-009's golden circuit and setup: DR-008's Poseidon2 permutation from an
-input state to an output state written as a CCS over `F_q` (DR-014), at v1's own parameters
-(`κ = 17`, `m = 256`), with DR-011's commitment key from a seed and its public-parameter digest.
-[`golden/poseidon2/`](#goldenposeidon2-the-golden-circuit-and-setup-dr-009-dr-011-and-dr-014)
-describes it. `lane_golden/poseidon2/` is v1's golden run: three steps of that permutation on that
-circuit and key, folded by v1's step.
-
-`circuit/` covers DR-018's recursion circuit, gadget by gadget: its rows over `F_q`, the honest
-prover's assignment and the outputs, with the values Lean's executable functions give. Its check
-and fold are DR-027's stacked step's.
-[`circuit/`](#circuit-dr-018s-gadgets) describes them.
-
-`lane_package/` is v1's one step circuit as Rust loads it, with no application: `F'` on the lane
-cube in one slot, with its CCS, its prover's recipes and its input layout, the reference
-application's block and its assembly at the golden base step, with the decider key's seed and
-`pp`, `u_⊥`'s digest and the base step's state hashes.
-[`lane_package/`](#lane_package-f-on-the-lane-cube-at-v1-dr-030) describes it.
-
-`ivc/` is an IVC run over `F'` on the lane cube in one slot at v1 with the reference block
-attached (DR-030), from Rust rather than Lean: a run of 64 steps, the most a run takes, its final
-proof, and cases that change the proof or the statement, each with the reason the IVC verifier
-gives. [`ivc/`](#ivc-an-ivc-run-in-one-slot-on-the-lane-cube-dr-018-phase-7-dr-027-dr-030)
-describes it.
-
-`compressed/` is that run compressed alone under v1's key (DR-028, amended by DR-033's item 6),
-from Rust: with no last fold, the run's `U_n` and last fresh instance, a fresh sum-check on that
-instance and one Akita-backed argument in place of the last fold and the witness, 118,123 bytes,
-and cases that change the proof or the statement, each with the reason the compressed final verifier gives.
-Lean emits `akita_root_descriptors.bin` by concatenating the six key30 Akita instance descriptors
-in ascending witness and inverse dimension. Rust checks every byte with the pinned Akita encoder
-in the [compressed verifier tests](../crates/protogalattice/src/tests/compress_final.rs).
-[`compressed/`](#compressed-the-compressed-final-proof-of-an-ivc-run-on-the-lane-cube-dr-028-unit-c8-dr-030)
-describes it.
-
-v1 has no boot (DR-002, chosen by the user on 2026-10-21) and no refresh. DR-020's refresh, which
-started an accumulator again at depth 0 after 64 light folds, superseded DR-004's boot, whose
-vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
-v1, so the cap of 64 folds is a cap of 64 steps on a run.
+The [frozen replay](../paper/decisions/DR-056-local-proof-replay.md#replay) checks the historical DR-037 step and close exporters against their original hashes.
 
 ## Regenerate the files
 
-Run from `formal/`. v1's families:
+To check a committed family, run just its checker. To regenerate it, first [build Lean](../VERIFY.md#lean-statements-and-proofs). Run the following commands from `formal/`. The [Lean workflow](../.github/workflows/lean.yml) gives the build targets and order for a clean checkout, including the kind 15 and Akita fixtures.
 
-```bash
-lake exe pgl-vectors
-```
+| Family | Emitter | Check |
+| --- | --- | --- |
+| [Ring and codecs](#files) | `lake exe pgl-vectors` | `python3 ../vectors/rq_check.py` |
+| [Parameters](#params-v1s-numbers) | `lake env lean --run scripts/params_vectors.lean` | `python3 scripts/spec.py` checks the pins. The [paper check](../paper/checks/v1_security.py) compares the derivation. |
+| [Lane step](#lane_fstagsjson-8-cases) | `lake exe pgl-lane-fs-vectors` | `python3 ../vectors/lane_fs_check.py` |
+| [Runs](#lane_run-honest-runs-and-the-final-check) | `lake exe pgl-lane-run-vectors` | `python3 ../vectors/lane_run_check.py` |
+| [Golden circuit and run](#goldenposeidon2-the-golden-circuit-and-setup-dr-009-dr-011-and-dr-014) | `lake exe pgl-lane-golden` | `python3 ../vectors/golden_check.py` and `python3 ../vectors/lane_golden_check.py` |
+| [Gadgets](#circuit-dr-018s-gadgets) | `lake exe pgl-circuit-vectors` | `python3 ../vectors/circuit_check.py` |
+| [Lane package](#lane_package-f-on-the-lane-cube-at-v1-dr-030) | `lake exe pgl-lane-package` | `python3 ../vectors/lane_package_check.py --pack` |
+| [Compact package](#lane_package_v2-and-lane_fscompact_v2json-the-compact-f-dr-035) | `lake exe pgl-lane-package --compact` | `python3 ../vectors/lane_package_check.py --compact --pack` |
+| [Joint memory](#committed-boundaries-and-ordered-links-dr-041) | `lake env lean --run scripts/joint_memory_vectors.lean` | `python3 ../vectors/joint_memory_check.py` |
 
-```bash
-lake exe pgl-lane-fs-vectors
-```
+Omit `--pack` when checking an existing package. For the [ordered create proofs](#dr-041-ordered-create-proofs), run `python3 ../vectors/create_history_check.py`. Pass `--emit` to regenerate the Lean outputs.
 
-```bash
-lake exe pgl-lane-run-vectors
-```
+From the **repository root**, generate the [64-step proof](#ivc-proof) before checking it. Git stores only its metadata and digest. Use the full lane package.
 
-```bash
-lake exe pgl-lane-golden
-```
-
-```bash
-lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
-lake env lean --run scripts/joint_memory_vectors.lean
-python3 -B ../vectors/joint_memory_check.py
-python3 -B ../vectors/create_history_check.py --emit
-```
-
-```bash
-lake env lean --run scripts/params_vectors.lean
-```
-
-```bash
-lake exe pgl-circuit-vectors
-```
-
-```bash
-lake exe pgl-lane-package
-```
-
-```bash
-python3 ../vectors/lane_package_check.py --pack
-```
-
-`golden/poseidon2/`'s `circuit.json` and `setup.json` come from the emitter that
-[`golden/poseidon2/`](#goldenposeidon2-the-golden-circuit-and-setup-dr-009-dr-011-and-dr-014)
-names.
-
-`ivc/` comes from Rust, after the lane package, from the repository root:
-
-```bash
-cargo run --release -p protogalattice --example ivc_vectors
-```
-
-```bash
+```sh
+cargo run --locked --release -p protogalattice --example ivc_vectors
 python3 vectors/ivc_check.py
+git diff --exit-code -- vectors/ivc
 ```
 
-`compressed/` comes from Rust too, after `ivc/`, and needs 43.4 GB (measured 2026-11-23):
+Move `vectors/ivc/final_v1.bin` outside `vectors/` after checking it. Git ignores this local proof, but the manifest rejects unlisted binaries. Keep the digest in `ivc_v1.json` as the only pin for this proof.
 
-```bash
-cargo run --release -p protogalattice --example compressed_vectors
-```
+The [compressed proof](#compressed-proof) is committed. Run `python3 vectors/compressed_check.py` to check it. Regeneration with `cargo run --locked --release -p protogalattice --example compressed_vectors` can require tens of gigabytes of memory (43.4 GB in one run on 2026-11-23).
 
-```bash
-python3 vectors/compressed_check.py
-```
+Lean emits `akita_root_descriptors.bin` by concatenating the six key30 Akita instance descriptors
+in ascending witness and inverse dimension. Rust checks every byte with the pinned Akita encoder
+in the [compressed verifier tests](../crates/protogalattice/src/tests/compress_final.rs).
 
-```bash
-python3 ../vectors/manifest.py
-```
-
-The last command checks that the regenerated files are the committed ones, as CI does. Run
-`python3 ../vectors/manifest.py --write` only when you intend to change the vectors, and review the
-diff of `MANIFEST.sha256` before you commit it.
-
-`pgl-vectors` writes `../vectors/rq/*.json`, into the directory given as its one argument if there
-is one. Two runs write the same bytes. `python3 vectors/rq_check.py` checks `rq/` against a second
-implementation of the ring, the codecs, the challenges and the Ajtai commitments. The lane
-families' emitters and checkers, and their times, are in
-[their section](#lane_fs-lane_run-and-lane_goldenposeidon2-v1s-step-on-the-lane-cube-dr-027-dr-030).
-`python3 vectors/golden_check.py` checks the golden circuit and the setup in about 7 seconds
-(measured 2026-11-22, one run, beside a Lean build). `scripts/params_vectors.lean`
-writes `../vectors/params/v1.json`, v1's numbers, which `paper/checks/v1_security.py` compares
-with its own derivation ([`params/`](#params-v1s-numbers)). `pgl-circuit-vectors` writes
-`../vectors/circuit/*.json`, compiled, in about 54 seconds at a peak resident set of 2.5 GB, and
-`python3 vectors/circuit_check.py` checks them in about 8 seconds (measured 2026-11-18, one run
-each at a load average of about 3). `pgl-lane-package` writes `F'`'s package as binary files with
-`fprime_v1.json` into `../vectors/lane_package/`, and `lane_package_check.py` checks it
-([`lane_package/`](#lane_package-f-on-the-lane-cube-at-v1-dr-030)). `pgl-lane-package --compact`
-writes the compact package with `fprime_v2.json` into `../vectors/lane_package_v2/`, and
-`lane_package_check.py --compact` checks it
-([`lane_package_v2/`](#lane_package_v2-and-lane_fscompact_v2json-the-compact-f-dr-035)). `examples/ivc_vectors.rs`
-proves 64 steps on `F'` on the lane cube in one slot and writes `../vectors/ivc/` after
-`lane_ivc::verify_lane_ivc` has given every case its reason, and `python3 vectors/ivc_check.py`
-checks every case against a second implementation of the IVC verifier. Two runs of the emitter
-write the same bytes. The emitter took 19.2 seconds at a peak footprint of 2.42 GB, and
-`ivc_check.py` 76 seconds, 145 with `--self-test` (measured 2026-11-22, one run each, release).
-A Rust test of 64 honest steps of the reference application at v1, with the final proof's
-verification, is `crates/protogalattice/src/tests/lane_ivc.rs`'s ignored test of the cap at v1.
+Run `python3 vectors/manifest.py` from the root after regeneration. Use `--write` only for an intentional change and review the [manifest diff](MANIFEST.sha256) alongside the changed fixtures.
 
 ## Conventions
 
@@ -536,9 +392,7 @@ the ring on `X^64 + 1`, the encoding, the claims at a point and the applications
 `paper/checks/v1_security.py` use, computed by the Lean definitions the targets pin
 (`formal/ProtogaLattice/Implementation/Export/Parameters/Vectors.lean`, written by
 `lake env lean --run scripts/params_vectors.lean`). Integers are decimal strings and rationals
-`num/den` strings. The schema is `pgl-vectors/params/v1/v4` since DR-030's unit H6e, which put the
-numbers of the step on the lane cube here, at `κ = 17` and `m = 2^21`, and DR-033's item 5 moved
-them to `m = 2^19`.
+`num/den` strings. The schema is `pgl-vectors/params/v1/v4`.
 
 | Key | Value |
 |---|---|
@@ -642,7 +496,7 @@ little-endian words, then `κ` and `m`), `pp/ccs` and `pp/layout`, then squeezes
 elements of `F_q`). `pp/ccs` is `n`, `M`, `s`, the number of terms, each term's coefficient,
 `|S_j|` and `S_j`, then each matrix's number of cells and each cell's row, column and value, then
 the state width `w` when it is not `0` (DR-014, decision 5). `pp/layout` is the layout's words
-(`spanWords`, DR-030's unit H7b2): the span layout's head, then `0` for each lane span and `1` for
+(`spanWords`, DR-030): the span layout's head, then `0` for each lane span and `1` for
 each field span. The golden run's layout puts every column on 41 lanes in column order, the head
 `256` and no span, so `pp_layout` is `[256]`.
 
@@ -665,8 +519,7 @@ It checks the setup under the parameter words above. CI runs it after regenerati
 
 ## `lane_fs/`, `lane_run/` and `lane_golden/poseidon2/`: v1's step on the lane cube (DR-027, DR-030)
 
-DR-030 (`paper/decisions/DR-030-hybrid-encoding.md`, unit H3) keeps DR-027's step
-(`paper/decisions/DR-027-stacked-claims.md`), its transcript, its proof's encoding and its fold,
+[DR-030](../paper/decisions/DR-030-hybrid-encoding.md) keeps [DR-027's step](../paper/decisions/DR-027-stacked-claims.md), its transcript, its proof's encoding and its fold,
 and changes what a witness is. DR-027 keeps DR-015's sum-check and replaces the claims after it:
 each instance sends the `s + 2` values of one shared family of readings, the verifier draws `λ⃗`,
 and each instance sends one stacked claim, which DR-001's fold makes exact on 2 rows. A witness
@@ -676,8 +529,7 @@ the column's value is `z_c = ∑_i 3^i cf(w_k)_t` over its digits `i`, with `z_0
 one row a lane, `2^{6+ℓ₁}` rows, so these files' applications have their rows padded with empty
 ones. These files fix the step's transcript, proof bytes, verifier and output, and the final
 check, for a Rust implementation, on [the step's conventions](#the-steps-conventions-dr-007-dr-008-and-dr-015)
-with the changes below. DR-030's unit H6e deleted `stack_fs/`, `stack_run/` and
-`stack_golden/poseidon2/`, the same step on DR-015's square layout.
+with the changes below.
 
 ### Conventions
 
@@ -952,12 +804,10 @@ case of `step.json` is accepted and every case of `step_reject.json` rejected fo
 was built for, passing and failing the checks it was built to; that every run's steps are accepted
 and its final check accepts; and that the final check rejects every case of `decide_reject.json` on
 the clauses the change was built to fail. They write no file if a check fails. Two runs write the
-same bytes. `pgl-lane-fs-vectors` took 82 seconds, `pgl-lane-run-vectors` 24 seconds and
-`pgl-lane-golden` 738 seconds, at a peak resident set of 72 MB for the first two (measured
-2026-11-22, one run each).
+same bytes.
 
 `vectors/lane_fs_check.py`, `vectors/lane_run_check.py` and `vectors/lane_golden_check.py` check
-the three families with a second implementation, written from DR-030 and this file (unit H5). They
+the three families with a second implementation, written from DR-030 and this file. They
 import `common_check.py`. `lane_fs_check.py` holds the model that the other two import. It reads
 the layout into lanes, checks that it is the one above, and checks that each fresh witness is its
 encoding of the assignment. It computes the claims on the lane cube from each column's ring value
@@ -968,26 +818,22 @@ as `tw(tw(ê_b(β_lo)) ω)_t` in each coordinate `b` (`kCoeffLC_eq_twRead`). On 
 checks the values, the claims and `F` against the honest prover's. On every run and rejection it
 recomputes the final check. It also checks the sizes at v1, `2^19` and `κ = 17`, which are 25
 rounds of 8 elements of `E`, a proof of 5,952 bytes and an accumulator of 1,978 field elements.
-The three took 8, 7 and 13 seconds (measured 2026-11-22, one run each).
 
 Each takes `--mutate NAME`, which plants one mistake in the model, and `--self-test`, which runs
 all four and passes only when every one makes the check fail. `theta` reads the matrix claims
 through `(3^t)_t` in place of `e_0`. `lane` puts every digit on the next lane. `twist` makes the
 twist the identity in the lane readings, in the multipliers' action and in `K'`. `deg4` reads the
 coefficient rounds as messages of `2b = 4` elements. Every run in `lane_run/` has degree 2, so its
-rounds already have `2b = 4` elements, and there only the sizes at `2^19` catch `deg4`. The three
-self-tests took 12, 9 and 28 seconds (measured 2026-11-22, one run each). CI runs the three
-checkers on the committed files.
+rounds already have `2b = 4` elements, and there only the sizes at `2^19` catch `deg4`.
 
 ## `circuit/`: DR-018's gadgets
 
 The files fix the recursion circuit's gadgets row for row (DR-018,
-`paper/decisions/DR-018-recursive-verifier.md`, Phase 3). A gadget is a program of rows
+[DR-018](../paper/decisions/DR-018-recursive-verifier.md)). A gadget is a program of rows
 `a · b + s^7 = c` (DR-032, `paper/decisions/DR-032-superneo-gate.md`, SuperNeo's gate) over linear forms in the columns
 of one assignment. Each case puts its inputs in columns `1, 2, …`,
 with column `0` holding `1`, and runs one gadget from the next free column. A Rust synthesis that
-reproduces these files writes the same rows, and its prover the same assignment. DR-030's unit H6e
-deleted `check.json` and `fold.json`, the stacked step's check and fold on the square layout.
+reproduces these files writes the same rows, and its prover the same assignment.
 
 ### Conventions
 
@@ -1065,8 +911,7 @@ each (127 rows).
 ### Inputs and trust
 
 The emitter is `formal/ProtogaLattice/Implementation/Export/Circuits/CircuitVectors.lean`, run compiled by
-`formal/ProtogaLattice/Implementation/Export/Circuits/CircuitVectorsMain.lean` (`lake exe pgl-circuit-vectors`), in about
-54 seconds at a peak resident set of 2.5 GB (measured 2026-11-18). Uniform inputs come from the
+`formal/ProtogaLattice/Implementation/Export/Circuits/CircuitVectorsMain.lean` (`lake exe pgl-circuit-vectors`). Uniform inputs come from the
 SplitMix64 generator above, seeds 1 to 8.
 
 The emitter is not proved. Its assignment comes from `fillArr`, which writes each witness batch of
@@ -1088,7 +933,7 @@ values from the inputs in `z` with `common_check.py`'s arithmetic in `E` and `R_
 
 ## `lane_package/`: `F'` on the lane cube at v1 (DR-030)
 
-v1 is DR-027's stacked light step on DR-030's lane cube in one slot (unit H4), at most 64 folds
+v1 is DR-027's stacked light step on DR-030's lane cube in one slot, at most 64 folds
 per accumulator and so at most 64 steps per run, so it has one step circuit, `F'` on the lane
 cube (`Implementation.FPrime.CCS`), at `κ = 17` on `2^19` ring elements of 64 coefficients and the
 state width `4`. These files fix it with no application. An application is a block of rows
@@ -1115,7 +960,7 @@ The binary files are 8-byte little-endian words, compressed with xz.
 
 * The CCS has `2^25` rows, the lane cube's, and `2^17` columns. It is not square.
 * `ring_elements` is `2^19` and `kappa` is 17. `lanes` states the layout, DR-033's span layout
-  (`spanLayoutC`, DR-030's unit H7b2, DR-033's item 4), the lanes in column order, lane `l`
+  (`spanLayoutC`, DR-033's item 4), the lanes in column order, lane `l`
   coefficient `l mod 64` of ring element `l / 64`. Column `c` in `1..head`, `head = 97,635` the
   block's first column, lies on lanes `41 (c - 1)` to `41 c - 1`, its 41 balanced ternary digits.
   Own column `j` of the block takes span `j` on the next lanes, 41 for a field span and one for a
@@ -1177,13 +1022,7 @@ words, the reference's and the mixed one's, with a second implementation of the 
 `package_common_check.py` and `lane_fs_check.py`. It evaluates the 94,016 used rows alone, since
 no cell lies past them. It also recomputes `pp` over the assembly's 13,458,751 words, with a faster
 Poseidon2 that `package_common_check.py` checks against `paper/checks/poseidon2_params.py`'s,
-once for both layouts, which share the sponge over the assembly's words. The check took 165
-seconds at a peak of 0.64 GB. With `--pack` it took 243 seconds at 1.18 GB. In a separate run on
-the uncompressed files, `pp` took 153 seconds of 162 (measured 2026-11-22, one run each under
-`/usr/bin/time -l`, at load averages of 1 to 3). After H7b2's units U1 and U2, `--pack` with one
-file to compress again took 168 seconds at a peak footprint of 0.73 GB (measured 2026-11-22, one
-run, at a load average of 2 to 4). At DR-033's `2^19`, `--pack` took 183 seconds (measured
-2026-11-23, one run, beside a Lean emitter). CI runs it with `--pack` after the emitter.
+once for both layouts, which share the sponge over the assembly's words.
 
 ## `lane_package_v2/` and `lane_fs/compact_v2.json`: the compact `F'` (DR-035)
 
@@ -1252,15 +1091,9 @@ the compact digest in place of the accumulator digest (`CompactLane.fsCheck_lift
 `python3 vectors/lane_fs_check.py` recomputes the tag, both digests and `c0` of each fold with
 its own implementation of the step.
 
-## `ivc/`: an IVC run in one slot on the lane cube (DR-018, Phase 7; DR-027; DR-030)
+## IVC proof
 
-Rust proves IVC runs over `F'` on the lane cube in one slot with an application attached
-(`crates/protogalattice/src/lifecycle/`, Lean's `LaneIVC`), here `lane_package/`'s reference
-block, and Lean cannot at the circuit's size (DR-018, 6a), so these files come from Rust and are
-checked by a second implementation of the IVC verifier, `vectors/ivc_check.py`. DR-027's unit F1
-rewrote both for one slot and 64 steps, and DR-030's unit H6d moved them from the stacked `F'` to
-the lane cube. Before F1, `ivc/` held a run of 66 steps over the two-slot IVC's two step circuits,
-in which slot 0 refreshed at step 65.
+Rust proves a 64-step run of the reference block in `lane_package/`. The [Python verifier](ivc_check.py) checks the resulting proof and the expected rejection reasons for changes to the statement or proof.
 
 | File | Content |
 |---|---|
@@ -1277,10 +1110,8 @@ the fold's output, up to the ring elements the assignment's columns reach on v1'
 layout, where column `c > 0` before the block's end is on lanes `41 (c - 1)` to `41 c - 1`. With the reference block at `2^19` that is 32,103,765 bytes:
 15,824 of `U_n`'s 1,978 words, 8,704 of the fresh commitment, 5,952 of the proof and 32,073,216 of
 the witness's 62,643 ring elements (computed from the package's sizes, and measured).
-`pp` absorbs the reference layout's 151 words since DR-030's unit H7b2, so every byte after the
-statement's `pgl/pp` changed then. To get the
-proof, run `cargo run --release -p protogalattice --example ivc_vectors` from the repository root.
-It writes the proof to `ivc/final_v1.bin`, which git ignores, and rewrites `ivc_v1.json` with the
+`pp` absorbs the reference layout's 151 words. The [emitter](../crates/protogalattice/examples/ivc_vectors.rs)
+writes the proof to `ivc/final_v1.bin`, which git ignores, and rewrites `ivc_v1.json` with the
 same bytes, since the prover is deterministic. `ivc_check.py` requires the file's length and
 SHA-256 to be the ones `ivc_v1.json` records before it verifies anything, so the manifest's pin on
 `ivc_v1.json` pins the proof too.
@@ -1309,11 +1140,6 @@ has no refresh. The cap needs no reason of its own. A final proof for `n` steps 
 | `step/non_canonical` | 1: a word of the proof set to `q` |
 | `final_check` | 3: a word of `F`, the witness's first word or its last plus one |
 
-The emitter took 19.2 seconds at a peak footprint of 2.42 GB, and `ivc_check.py` 76 seconds
-(measured 2026-11-22, one run each under `/usr/bin/time -l`, release, at load averages of 4 to 6).
-After DR-030's unit H7b2 moved `pp`, they took 56 seconds at 2.36 GB, beside a Lean emitter and a
-fuzz build, and 65 seconds (measured 2026-11-22, one run each, at load averages of 2 to 3).
-
 ### Inputs and trust
 
 The emitter computes the run with Rust's `lane_ivc::LaneIvc` and the reasons with
@@ -1332,7 +1158,7 @@ is one sum over the witness's entries and one ring product, which the script che
 `--self-test` it runs under `lane_fs_check.py`'s planted mutations, each of which must make it
 fail. `pp` is the golden assembly's, which Rust recomputes from its own assembly.
 
-## `compressed/`: the compressed final proof of an IVC run on the lane cube (DR-028, unit C8; DR-030)
+## Compressed proof
 
 Rust compresses a run before its last fold (`crates/protogalattice/src/lifecycle/compressed/`,
 Lean's `CompressSetup.game` in `Implementation/IVC/Verifier/Final.lean`). It keeps the run's `U_n` and its last
@@ -1342,7 +1168,7 @@ last step is an Akita opening (DR-033, item 6). Rust generates these files.
 `vectors/compressed_check.py` independently checks the conditions that need
 no transcript. The [local Lean verifier](../tools/joint/README.md#checking-submitted-files)
 checks the 64-step `final_v1.bin` against the reference registration, including
-the Akita opening. DR-030's unit H6d moved these vectors from the stacked IVC to the lane IVC.
+the Akita opening.
 
 | File | Content |
 |---|---|
@@ -1394,22 +1220,8 @@ claim at `r_hi` in `E^64`, and each `Eval_A` the matrix claim of `(0, w)`
 the verifier computes it. The proof is in the repository, unlike `ivc/`'s.
 `compressed_check.py` requires the file's length and SHA-256 to be the ones `compressed_v1.json`
 records before it checks anything, so the manifest's pin on `compressed_v1.json` pins the proof
-too. To write both files again, run
-`cargo run --release -p protogalattice --example compressed_vectors` from the repository root. The
-prover is deterministic, so it writes the same bytes. It commits v1's key polynomial of `2^30`
-cells, `17 · 2^25` of them the key's. At DR-033's `2^19` the run took 18.4 seconds at a peak
-footprint of 11.8 GB and a maximum resident set of 11.8 GB (measured 2026-11-23, one run under
-`/usr/bin/time -l`, at a load average of 4 to 7). At `2^21` it took 45.8 seconds at a peak footprint of 39.0 GB
-and a maximum resident set of 30.8 GB (measured 2026-11-22, one run under `/usr/bin/time -l`, at
-a load average of 4 to 6), so CI checks the committed files and does not write them again. After
-DR-033's item 6 the run took 56.2 seconds at a peak footprint of 43.4 GB and a maximum resident set
-of 32.1 GB, beside a 22 GB virtual machine, at a load average of 16 to 21, and
-`compressed_check.py` 92 seconds (measured 2026-11-23, one run each). After
-DR-030's unit H7b2 moved `pp`, the run took 132.8 seconds at a peak footprint of 36.8 GB and a
-maximum resident set of 32.0 GB, beside a 23 GB virtual machine, and `compressed_check.py` 65
-seconds (measured 2026-11-22, one run each, at a load average of 3 to 5). Akita's opening is 35
-bytes longer than before, on another `pp`'s transcript.
-`compressed_check.py` took 71 seconds (measured 2026-11-22, one run).
+too. The prover commits the key polynomial of `2^30` cells, of which
+`17 · 2^25` hold the key.
 
 A case gives the step count `n`, `z0` and `zn` as indices into `states`, a list of edits of the
 proof applied in order, whether its reason may come from Akita (`akita`), the reason, and for the

@@ -106,7 +106,7 @@ pub(crate) fn prove_metal_fresh(
         }
     }
     let cell = |i| match witness {
-        WitnessCells::Signed { digits, .. } => {
+        WitnessCells::Signed(digits) => {
             Fq::from_i64(i64::from(digits.get(i).copied().unwrap_or(0)))
         }
         WitnessCells::Field(values) => values.get(i).copied().map_or(Fq::ZERO, Fq::reduce),

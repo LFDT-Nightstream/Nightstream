@@ -9,12 +9,12 @@ use pgl_hash::Tag;
 use pgl_testvec::{Case, GOLDEN, GOLDEN_CIRCUIT, LANE_GOLDEN, load, load_in};
 
 use super::{ccs_of, fq, fqs, profile_of, rq};
-use crate::support::backend::Reason;
-use crate::circuit::ccs::Ccs;
+use crate::backend::Reason;
+use crate::ccs::Ccs;
 use crate::circuit::apps::poseidon2;
-use crate::folding::lane_shape;
-use crate::support::commitment::{PpDigest, keep_words, key_element, pp_digest, pp_tag};
-use crate::circuit::ccs::shape::StepShape;
+use crate::folding::commitment::lane_shape;
+use crate::folding::commitment::{PpDigest, keep_words, key_element, pp_digest, pp_tag};
+use crate::ccs::shape::StepShape;
 
 /// Golden's circuit at its own sizes, whose words the pp digest reads, and the lane shape of the
 /// golden run on its `m` elements.

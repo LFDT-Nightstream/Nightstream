@@ -36,8 +36,15 @@ compare its bytes to the input of the proof. They distinguish edits to the
 loop bounds, bit inputs, clock, switch, digest domain and history order.
 They also reject altered routing and cyclic, duplicate or misplaced definitions.
 
-The application correctness and completeness hypotheses are separate
-proof obligations. See [the trust boundary](../../TRUST.md#generated-rust-and-native-registrations)
+[JointOrderedEquivalence](../../formal/scripts/Create/JointOrderedEquivalence.lean)
+relates sparse rows to ordered block admission. The comparison checks the
+layout on both passes. Its second pass checks the [Starstream application
+translation](../../formal/scripts/Create/StarstreamSource.lean) and physical
+cells for all three lanes. The [cross-project checks](../starstream-bridge/README.md)
+connect a live create to Starstream’s Lean specification and reconstruct
+the saved ordered registrations for the direct and folded file verifiers.
+Other callbacks must supply their own correctness and completeness proofs.
+See [the trust boundary](../../TRUST.md#generated-rust-and-native-registrations)
 before applying the theorem to a new callback.
 
 ## Checking the ordered execution circuit

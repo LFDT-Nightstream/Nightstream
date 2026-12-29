@@ -87,11 +87,11 @@ def computesWithin {α : Type} (control : ℕ) (input output : α → List UInt8
 def key_preparation (control : ℕ) (time : Polynomial ℕ) : Prop :=
   computesWithin control KeyInput.bytes KeyInput.keyBytes fun s => time.eval s.bytes.length
 
-/-- Rust v1 accepts CCS column exponents up to MAX_LOG_SIZE (circuit/ccs/mod.rs). -/
+/-- Rust v1 accepts CCS column exponents up to MAX_LOG_SIZE (ccs/mod.rs). -/
 abbrev BoundedKeyInput := { s : KeyInput // s.app.logCols ≤ 30 }
 
 /-- Key generation for applications within the Rust v1 column limit
-(`crates/protogalattice/src/circuit/ccs/mod.rs`, `MAX_LOG_SIZE`). -/
+(`crates/protogalattice/src/ccs/mod.rs`, `MAX_LOG_SIZE`). -/
 def bounded_key_preparation (control : ℕ) (time : Polynomial ℕ) : Prop :=
   computesWithin control (fun s : BoundedKeyInput => s.val.bytes) (fun s => s.val.keyBytes)
     fun s => time.eval s.val.bytes.length

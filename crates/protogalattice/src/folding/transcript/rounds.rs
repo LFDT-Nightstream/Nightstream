@@ -21,7 +21,7 @@ use alloc::vec::Vec;
 use pgl_arith::{E, Fq, Rq};
 use pgl_hash::Role;
 
-use crate::circuit::ccs::shape::StepShape;
+use crate::ccs::shape::StepShape;
 
 /// The step transcript's domain (DR-008), every step kind's.
 pub(crate) const STEP_DOMAIN: &str = "ProtogaLattice/v1/step/poseidon2";

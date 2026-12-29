@@ -12,8 +12,8 @@ fail() { echo "[check] $1" >&2; status=1; }
 
 python3 scripts/key30_bytes.py --check || fail "registered verifier key differs from key30.vk"
 
-build_inputs="$(find scripts akita296 -type f \( -name '*.py' -o -name '*.sh' \) ! -path scripts/check.sh)"
-if grep -nHE 'SUPERNEO_FORMAL|SuperNeo-deprecated|akita-fresh-superneo|akita-schedule-checks[.]patch|pgl-memory-run' \
+build_inputs="$(find scripts -type f \( -name '*.py' -o -name '*.sh' \) ! -path scripts/check.sh)"
+if grep -nHE 'SUPERNEO_FORMAL|SuperNeo-deprecated|akita-fresh-superneo|akita-schedule-checks[.]patch|pgl-memory-run|akita296|AkitaModel|check_fresh_akita' \
     $build_inputs lakefile.toml lake-manifest.json ../.github/workflows/lean.yml; then
   fail "retired build input"
 fi
@@ -22,7 +22,7 @@ LIB=ProtogaLattice
 STAGE=PGLToMathlib
 FILES="$( { find "$LIB" "$STAGE" tests -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
 LIB_FILES="$( { find "$LIB" "$STAGE" -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
-LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts akita296 comparator/Trusted comparator/Solution -name '*.lean' -type f; } | sort -u )"
+LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts comparator/Trusted comparator/Solution -name '*.lean' -type f; } | sort -u )"
 
 # Module names imported by a Lean file (comments stripped; several imports per line allowed).
 imports_of() {

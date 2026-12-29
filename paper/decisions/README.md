@@ -63,7 +63,7 @@ Dates and measurements refer to the configuration at the time. Some sources cite
 | [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Retired | DR-041 replaces the transaction-specific history. |
 | [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented | DR-041 uses the committed boundary internally. |
 | [DR-041](DR-041-ordered-executions.md) | Prove ordered executions of one or more circuits | Implemented | Whole and segmented executions share the public lifecycle. |
-| [DR-056](DR-056-local-proof-replay.md) | Build W24 locally and retire DR-037 | Implemented | DR-041 remains active. A pinned Nightstream revision preserves the historical proofs. |
+| [DR-056](DR-056-local-proof-replay.md) | Archive DR-037 and W24 | Implemented | The ordered proof audit uses 441 targets. Two pinned revisions preserve the earlier models. |
 
 ### Earlier designs and deferred alternatives
 

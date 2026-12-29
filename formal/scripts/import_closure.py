@@ -20,10 +20,6 @@ IMPORT = re.compile(r"^(?:public )?import (\S+)", re.M)
 
 def modules():
     files = [(base, path) for folder, base in SOURCES.items() for path in (ROOT / folder).rglob("*.lean")]
-    akita = ROOT / "akita296"
-    files += [(akita, path) for path in akita.glob("*.lean")]
-    for base in (akita / "model", akita / "native/wire-atoms", akita / "native/terminal-queries"):
-        files += [(base, path) for path in base.rglob("*.lean")]
     files += [(ROOT, path) for path in ROOT.glob("*.lean")]
     return {".".join(path.relative_to(base).with_suffix("").parts): path.read_text(encoding="utf-8")
             for base, path in files}

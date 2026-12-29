@@ -106,6 +106,129 @@ For one Small segment the estimated fold was 2.72 to 2.90 s. Three
 historical runs with memory took 2.82, 2.73 and 3.11 s including
 witness export. See [the original comparison](README.md#decision-history).
 
+<details>
+<summary>Historical inputs and results checked by hybrid_costs.py</summary>
+
+The model compares DR-010 (rank 16, `2^20`) with the original hybrid
+(rank 17, `2^21`). Both predate DR-033.
+
+**Segment capacity.** Subtracting SuperNeo's memory step from the S4
+census left 265,494 field values and 2,405,184 bits at Micro, and
+223,030 field values and 2,020,416 bits at Small. The Lean census
+recorded 1,056,040 fewer products in Micro's one-row memory block.
+
+| Micro memory | Before H8 | One-row forms |
+| --- | ---: | ---: |
+| Field values | 967,937 | 852,707 |
+| Ring elements | 1,016,239 | 868,608 |
+| Columns | 3,931,210 | 1,819,130 |
+| Rows | 3,975,979 | 1,863,899 |
+
+| Ring elements including projected F′ | Before H8 | One-row forms |
+| --- | ---: | ---: |
+| WASM Micro | 1,413,408 | 1,265,777 |
+| WASM Small | 1,507,748 | 1,374,521 |
+| interleaving, 8 steps merged | 1,224,916 | 1,125,273 |
+
+The largest segment had 5,623,969 rows. Element count set `ℓ_hi = 21`
+in all three cases. At one step per segment instead of eight, a
+64-step run could hold 64 segments instead of 8.
+
+**Original step selection.** The table records units over `E` and
+the knowledge error reported at the time under uniform challenges.
+
+| Positions | DR-010 | Hybrid |
+| --- | --- | --- |
+| 2^18 | 203 units, 2^−120.33 | 227 units, 2^−120.17 |
+| 2^20 | 221, 2^−120.21 | 245, 2^−120.06 |
+| 2^21 | 230, 2^−120.15 | 254, 2^−120.01 |
+| 2^22 | 239, 2^−120.10 | 263, 2^−119.96 |
+
+At the chain bound in section 4 the other historical ADPS16 quantum
+estimates were 121.37 bits at rank 16 and `2^20` and 122.43 at rank 17
+and `2^22`. At rank 17 and `2^21` the ADPS16 classical and default
+figures were 140.16 and 166.79 bits respectively (DR-022).
+
+**Proof and verifier sizes.** The proof grew from 5,696 to 6,208 bytes
+per fold. DR-010's accumulator had 1,412 field elements. Dense
+multipliers increased each projected hybrid digest from 125 to 166
+permutations (section 3).
+
+Before that correction, the F′ projection at fixed rank 17 and `2^21`
+went from 91,943 columns by 92,014 rows to 93,731 by 93,802. The
+additional 1,788 rows and columns included eight more permutations.
+
+| Source of additional rows | Rows |
+| --- | ---: |
+| Coefficient rounds | 900 |
+| Round chain | 144 |
+| Equality tables | 144 |
+| Public term | 288 |
+| Two digests of the longer point | 300 |
+| Accumulator scaling | 12 |
+
+The segment model used 97,077 live columns including inputs.
+The first block column in Lean was 110,831, a difference of 13,754.
+Section 6 gives the corrected F′ dimensions.
+
+**Kernel costs.** The 2026-11-20 benchmark used `b1e5b00` arithmetic
+on an Apple M5 Pro with 18 threads. Rates came from the third set of
+seven repetitions. The scratch benchmark was never committed. The
+script reproduces the projections from the recorded rates.
+
+At rank 18 the initial estimate of 3.82 to 4.31 µs per packed block
+implied a crossover at 32.6 to 36.9 digits. The benchmark gave 3.33 µs
+for `b1e5b00`, moving the crossover to 42.8 digits, or 41.6 with tiles.
+At rank 17, 41 tiled lanes cost 1.711 µs against 1.714 µs aligned.
+
+| Kernels | Aligned, µs | Packed, µs | Crossover, digits | Saving per element vs rank 18, ns (rank 16 / 17) |
+| --- | ---: | ---: | ---: | ---: |
+| `b1e5b00` | 2.14 | 3.25 | 42.2 | 177 / 89 |
+| Tiled | 1.71 | 2.67 | 41.1 | 134 / 67 |
+| Tiled, unblinded | 1.35 | 2.31 | 37.5 | 94 / 47 |
+
+**Projected fold times in seconds.** Ranges reflect local versus
+uniform column access at 0.74 to 3.98 ns per entry. The end-to-end
+case uses two Micro segments and one interleaving segment. The
+Enzo-like case substitutes Small for Micro. The rank 18 projection
+using the original whole-step census was 5.07 to 5.54 s for the
+tiled Enzo-like case.
+
+| Workload | `b1e5b00` | Tiled | Tiled, unblinded |
+| --- | ---: | ---: | ---: |
+| WASM Micro segment | 3.05 to 3.25 | 2.50 to 2.70 | 2.04 to 2.24 |
+| WASM Small segment | 3.27 to 3.47 | 2.68 to 2.88 | 2.18 to 2.38 |
+| interleaving segment, 8 steps merged | 2.62 to 2.75 | 2.14 to 2.26 | 1.73 to 1.86 |
+| End-to-end | 8.72 to 9.24 | 7.13 to 7.66 | 5.82 to 6.34 |
+| Enzo-like | 9.17 to 9.69 | 7.49 to 8.01 | 6.10 to 6.62 |
+| Enzo-like, before H8 | 10.25 to 10.87 | 8.40 to 9.02 | 6.88 to 7.49 |
+| DR-010, a Micro segment in 8 steps | 15.64 | 12.65 | 10.16 |
+| DR-010, the end-to-end test | 41.74 | 33.82 | 27.22 |
+| DR-010, Enzo-like | 42.28 | 34.25 | 27.56 |
+
+The projected tiled speedup for the Enzo-like case was 4.3 to 4.6×.
+For Micro with local access, aligned elements accounted for 83% of
+the time, including 1.462 s for the memory block's 852,707 field values.
+
+```text
+aligned elements    1,212,247 × 1.71 µs     2.078 s    83%
+packed blocks          53,530 × 2.67 µs     0.143 s
+rows                5,409,569 × 25.2 ns     0.137 s
+fixed                                       0.100 s
+entries                55.7 M × 0.74 ns     0.041 s
+```
+
+**Calibration.** DR-029 measured full folds of 2.53 s and 2.04 s
+with the original and tiled kernels. The model gave 2.41 s and
+1.93 s, or 0.95 of each measurement. In DR-031, lowering the rank
+from 18 to 16 cut F′ live columns by 5,842, from 97,523 to 91,681.
+The predicted savings for bits and toy folds were 0.150 s and 0.023 s.
+Measured medians fell by 0.114 s and 0.024 s. Using the bits median
+alone implied 100 ns saved per element, raising the projected rank 17
+Enzo-like time by 0.07 s.
+
+</details>
+
 ### The lane fold's cost
 
 H6b and H6c used five changes identified by number in the Lean sources.

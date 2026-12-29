@@ -48,7 +48,8 @@ cd "$out/proofs"
 cp "$src/"*.lean .
 export LEAN_PATH="$PWD:$deps" CAPTURE_OUTPUT="$out/case16"
 for mod in Native Fixture Normalizer Certificate Batch Mapped Registered Compression Preload \
-    Bridge CertifiedTrace NativeCheck TypedCheck Replay; do
+    BindingModel Headers Payload Inversions BindingPlan Binding HonestBinding PortEncoding \
+    BindingEquations RegisteredBinding Bridge CertifiedTrace NativeCheck BindingControls TypedCheck Replay; do
     "$lean" -DautoImplicit=false -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 python3 "$src/controls.py" "$out" "$lean"

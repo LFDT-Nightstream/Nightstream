@@ -18,8 +18,9 @@ sizes with nine children, at the canonical codes `v1FreeCodes`, 72 stages of `2^
 * `V1FreeSeparatedMilestone.sound`: **what it gives.**
 * `v1_free_truncated_honest_side`: **the honest side holds at profiles of its own for the
   truncated tables**, at the reference block, from existing theorems.
-* `v1_free_separated_of_truncated`: **the truncated tables meet the separated milestone**
-  from the bound on the table game, the Fiat-Shamir step and the inequality. It is evidence
+* `v1_free_separated_of_truncated`: **the truncated tables meet the separated milestone at
+  every number of restorations from 72**, from the bound on the table game, the Fiat-Shamir
+  step and the inequality. It is evidence
   that the shape of the statement can be met, and it is not the succinct instance.
 * `v1_free_not_separated_rejectAll`, `v1_free_not_separated_acceptAll`: the opening argument
   that rejects everything does not meet it, and neither does the one that accepts everything
@@ -185,35 +186,38 @@ theorem v1_free_truncated_honest_side (hosted : 1 ≤ s.hosted)
         host, table, committed⟩⟩
 
 set_option maxRecDepth 8192 in
-/-- **The truncated tables meet the separated milestone at the v1 sizes.** At the reference
-block, for every shape that hosts an accumulator, each aligned map and every codec, there
-are profiles `honest` and `honestC` and a length `floor` such that, for every profile
-`attack` with `floor + 14 ≤ attack.control` and `k + 2 ≤ attack.time.eval k`, every profile
-`attackC` whose class holds a family with at most 72 restorations (`inhabited`), and every
-target below 1, the separated milestone holds at 72 restorations from three statements:
+/-- **The truncated tables meet the separated milestone at the v1 sizes, at every number of
+restorations from 72.** At the reference block, for every shape that hosts an accumulator,
+each aligned map and every codec, there are profiles `honest` and `honestC` and a length
+`floor` such that, for every `n` with `72 ≤ n`, every profile `attack` with
+`floor + 14 ≤ attack.control` and `k + 2 ≤ attack.time.eval k`, every profile `attackC`
+whose class holds a family with at most `n` restorations (`inhabited`), and every target
+below 1, the separated milestone holds at `n` restorations from three statements:
 
 * `table`: the bound `ε` on the table game for machines within `attackC`. Not proved.
-* `fs`: the Fiat-Shamir step of the committed game at Poseidon2. Not proved.
+* `fs`: the Fiat-Shamir step of the committed game at Poseidon2, at `n` restorations. Not
+  proved.
 * `below`: the bound at the numbers is at most `target`.
 
-The honest side is no hypothesis. The opening assumption and the lift are theorems of the
+The profiles and the floor do not depend on `n`. The honest side is no hypothesis: the
+honest family restores 72 times. The opening assumption and the lift are theorems of the
 truncated tables, at errors 0. This instance is not succinct: a commitment is a table. -/
 theorem v1_free_separated_of_truncated (hosted : 1 ≤ s.hosted)
     (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed))) :
     ∃ (honest honestC : MachineProfile) (floor : ℕ),
-      ∀ {slack fserr target : ℝ} {ε : ℕ → ℝ} {attack attackC : MachineProfile},
-        floor + 14 ≤ attack.control → (∀ k, k + 2 ≤ attack.time.eval k) →
+      ∀ {n : ℕ} {slack fserr target : ℝ} {ε : ℕ → ℝ} {attack attackC : MachineProfile},
+        72 ≤ n → floor + 14 ≤ attack.control → (∀ k, k + 2 ≤ attack.time.eval k) →
         (∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (RoK.Block (ZMod Q) 12 4))
             (RoK.Block (ZMod Q) 12 4) P₀ key Unit tape),
           Restorer.Prints (g := fun seed => (P₀ seed).real (key seed)) attackC tape
             (Argued.truncatedCodes (σ := fieldPermutation) (A := A₀) U₀ key C₀) prover ∧
-          ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost 72) →
+          ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost n) →
         TableGameSound (fun seed => (A₀ seed).game) C₀ attackC fieldPermutation ε →
         fiat_shamir_fixed P₀ key tag cod (answer fieldPermutation)
           (Argued.FinalBad (σ := fieldPermutation) A₀)
-          (Argued.truncatedCodes (σ := fieldPermutation) (A := A₀) U₀ key C₀) attack attackC 72
+          (Argued.truncatedCodes (σ := fieldPermutation) (A := A₀) U₀ key C₀) attack attackC n
           slack fserr →
-        finalBound slack fserr 0 0 0 (ε 72) 0 (List.replicate 72 (1 / 2 ^ 119)) 72 ≤ target →
+        finalBound slack fserr 0 0 0 (ε n) 0 (List.replicate 72 (1 / 2 ^ 119)) n ≤ target →
         target < 1 →
         V1FreeSeparatedMilestone base circuits chainApp.block (rLays chainApp.block.fields) words
           μ s host (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
@@ -222,7 +226,7 @@ theorem v1_free_separated_of_truncated (hosted : 1 ≤ s.hosted)
           (fun _ => CommitProtocol.Relaxation.exact _) (fun (_ : Key) (_ : Empty) => False)
           (PathExtractor.reader P₀ key Unit Empty
             (Argued.truncatedTables (σ := fieldPermutation) (A := A₀) U₀ Key))
-          (fun _ _ => 0) attack attackC attackC honest honestC honestC floor 72 72 0 slack fserr
+          (fun _ _ => 0) attack attackC attackC honest honestC honestC floor n n 0 slack fserr
           0 0 0 ε target := by
   obtain ⟨honest, honestC, side⟩ :=
     v1_free_truncated_honest_side base circuits words μ s host key tag hosted cod
@@ -232,11 +236,11 @@ theorem v1_free_separated_of_truncated (hosted : 1 ≤ s.hosted)
     (commit₂ := fun seed => (U₀ seed).commit₂) (argue := fun seed => (U₀ seed).argue) (key := key)
     (tag := tag) (cod := cod) _ proof stmt verified valid
   refine ⟨honest, honestC, out.length, ?_⟩
-  intro slack fserr target ε attack attackC space time inhabited table fs below small
-  exact ⟨side, space, time, ⟨_, out, le_rfl, good⟩, table,
+  intro n slack fserr target ε attack attackC least space time inhabited table fs below small
+  exact ⟨side.mono least, space, time, ⟨_, out, le_rfl, good⟩, table,
     Argued.truncated_opening (σ := fieldPermutation) (A := A₀) U₀ key
       (fun (_ : Key) (_ : Empty) => False) 0 _, fs,
-    Argued.truncated_aligned_lift (σ := fieldPermutation) (A := A₀) U₀ key C₀ attackC 72
+    Argued.truncated_aligned_lift (σ := fieldPermutation) (A := A₀) U₀ key C₀ attackC n
       inhabited,
     v1_nontrivial base circuits chainApp.block (rLays chainApp.block.fields) words, below, small⟩
 

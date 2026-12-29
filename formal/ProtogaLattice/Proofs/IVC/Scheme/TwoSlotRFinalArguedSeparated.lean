@@ -19,7 +19,8 @@ their own, and `attack` is asked two inequalities and one short honest proof in 
   proof admits a machine that prints an accepted honest proof with positive probability.**
 * `Argued.finalHonest_of_accepted`: an accepted proof of a statement with a valid run is a
   machine's output.
-* `Argued.HonestSide`: the honest conjuncts, at the profiles `honest`, `honestC`, `honestT`.
+* `Argued.HonestSide`, `Argued.HonestSide.mono`: the honest conjuncts, at the profiles
+  `honest`, `honestC`, `honestT`, and at every larger number of restorations.
 * `Argued.SeparatedMilestone`: **the milestone with the honest side separated.**
 * `Argued.SeparatedMilestone.sound`: **its bound**, from the four assumed statements and the
   inequality alone.
@@ -170,6 +171,14 @@ structure SeparatedMilestone (honest honestC honestT : MachineProfile) (floor : 
 
 variable {A sized commit₁ commit₂ argue key tag cod codes codesT rel Solves strategy δ attack
   attackC attackT}
+
+/-- **The honest side at `n` restorations gives the honest side at every larger number.** -/
+theorem HonestSide.mono {honest honestC honestT : MachineProfile} {n n' : ℕ}
+    (side : HonestSide A sized commit₁ commit₂ argue key tag cod codes codesT honest honestC
+      honestT n) (le : n ≤ n') :
+    HonestSide A sized commit₁ commit₂ argue key tag cod codes codesT honest honestC honestT n' :=
+  ⟨side.complete, side.accepted, side.printer, side.faithful, side.table,
+    committedHonest_mono le side.committed⟩
 
 /-- **A profile with the control and the time of one honest proof admits a machine that
 prints an accepted honest proof with positive probability.** The premise on `attack` is two

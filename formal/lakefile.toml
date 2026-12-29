@@ -290,6 +290,7 @@ roots = [
   "tests.V1R.TwoSlotROpeningFinalProof",
   "tests.V1R.TwoSlotROpeningVerifier",
   "tests.V1R.TwoSlotROpeningInstance",
+  "tests.V1R.TwoSlotROpeningPinned",
   "tests.V1R.TwoSlotRFinalFreeSolved",
   "tests.V1R.TwoSlotRFinalFreeMilestone",
   "tests.V1R.TwoSlotRFinalFreeWitness",

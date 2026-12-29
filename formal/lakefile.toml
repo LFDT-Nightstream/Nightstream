@@ -288,6 +288,7 @@ roots = [
   "tests.V1R.TwoSlotRDirectCloseAlignedFreeWitness",
   "tests.V1R.TwoSlotROpeningStream",
   "tests.V1R.TwoSlotROpeningFinalProof",
+  "tests.V1R.TwoSlotROpeningVerifier",
   "tests.V1R.TwoSlotRFinalFreeSolved",
   "tests.V1R.TwoSlotRFinalFreeMilestone",
   "tests.V1R.TwoSlotRFinalFreeWitness",

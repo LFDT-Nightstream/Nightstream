@@ -1,5 +1,5 @@
 import RowChecker
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 namespace Inner32
 set_option maxRecDepth 10000
 set_option maxHeartbeats 2000000

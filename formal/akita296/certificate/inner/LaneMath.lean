@@ -1,6 +1,6 @@
 import PackedView
 import DigitEnd
-open NightstreamFPrime.Spec.Compression.Akita NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita ProtogaLattice.Compression.Akita.Replay
 namespace LaneMath
 open PackedView
 

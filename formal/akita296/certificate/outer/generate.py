@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPLAY = "NightstreamFPrime.Spec.Compression.Akita.Replay"
+REPLAY = "ProtogaLattice.Compression.Akita.Replay"
 RING = "ProtogaLattice.Akita.Fresh24.SeedCommit"
 Q = 2**64 - 59
 LIMB = 2**96

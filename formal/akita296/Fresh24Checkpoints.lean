@@ -8,8 +8,8 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 800000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 def foldState (pub : Public) (proof : ByteArray) (messages : Array Message) (level : Fin 6) : Replayer :=
@@ -97,6 +97,6 @@ theorem checkpointsOfAccept (E : Type) [Field E] [Fintype E] [DecidableEq E] [Al
     rw [setupEq expanded]
     exact linked
 
-#audit_axioms checkpointsOfAccept
+#audit_axioms ProtogaLattice.Akita.Fresh24.checkpointsOfAccept
 
 end ProtogaLattice.Akita.Fresh24

@@ -1,5 +1,5 @@
 import Fresh24Replay
-import NightstreamFPrime.Spec.Compression.Akita.Replay.RunProof
+import ProtogaLattice.Compression.Akita.Replay.RunProof
 
 /-! W24 instance of SuperNeo #296 `Replay.RunProof.verifyProof_accept` at `68b0b0d`. -/
 
@@ -7,8 +7,8 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 theorem accepted24 {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
@@ -44,6 +44,6 @@ theorem accepted24 {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
   · obtain ⟨⟨r, a, e, b, t, shape⟩, _⟩ := off
     exact offload _ _ _ _ _ r a e b t (levels 0).1.at_ shape
 
-#audit_axioms accepted24
+#audit_axioms ProtogaLattice.Akita.Fresh24.accepted24
 
 end ProtogaLattice.Akita.Fresh24

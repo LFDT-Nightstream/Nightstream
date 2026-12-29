@@ -1,5 +1,5 @@
 import Fresh24Queries
-import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFree
+import ProtogaLattice.Compression.Akita.Replay.SpongeFree
 
 /-! W24 fork addresses under replay with a second oracle, using SuperNeo #296
 `Replay.SpongeFree.stateBefore_reideal` (Apache-2.0). -/
@@ -8,8 +8,8 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.Compression.Lib
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Lib
 open Replayer
 
 variable {L B C S D zMax rice : ℕ} (pub : Public)
@@ -77,6 +77,6 @@ theorem forkAtQuery (layout : pub.layout = layout24 zMax rice) (k : Fin 493)
   obtain rfl := Sponge.Base.events_injective (first.trans address.symm)
   exact ⟨second, asks, asks'⟩
 
-#audit_axioms forkQuery
-#audit_axioms forkAtQuery
+#audit_axioms ProtogaLattice.Akita.Fresh24.forkQuery
+#audit_axioms ProtogaLattice.Akita.Fresh24.forkAtQuery
 end ProtogaLattice.Akita.Fresh24

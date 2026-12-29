@@ -1,5 +1,5 @@
 import Fresh24Causal
-import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun20
+import ProtogaLattice.Compression.Akita.Replay.VerifierRun20
 
 /-! Query bound for the W24 byte verifier. Adapted from SuperNeo #296
 `Replay.CausalTrace`, `Replay.Resolve.stage20_not_lt` and `Replay.VerifierRun20`, commit `68b0b0d` (Apache-2.0). -/
@@ -8,9 +8,9 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.Compression.Lib
-open NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Lib
+open ProtogaLattice.Compression.Akita
 open Sponge (answerOf)
 open Replayer
 
@@ -254,8 +254,8 @@ theorem acceptedQueryTrace (layout : pub.layout = layout24 zMax rice)
 
 end Queries
 
-#audit_axioms acceptedQueryTrace
-#audit_axioms stageEventsDistinct
-#audit_axioms stageWasQueried
-#audit_axioms verifierQueryBound
+#audit_axioms ProtogaLattice.Akita.Fresh24.acceptedQueryTrace
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageEventsDistinct
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageWasQueried
+#audit_axioms ProtogaLattice.Akita.Fresh24.verifierQueryBound
 end ProtogaLattice.Akita.Fresh24

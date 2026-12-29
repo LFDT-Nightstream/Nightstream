@@ -1,6 +1,6 @@
 import Fresh24Accepted
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTerminal
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinDrawn
+import ProtogaLattice.Compression.Akita.Replay.LinkTerminal
+import ProtogaLattice.Compression.Akita.Replay.JoinDrawn
 
 /-! W24 terminal link from SuperNeo #296 `Replay.LinkTerminal` and `Replay.JoinDrawn`
 (`68b0b0d`, Apache-2.0). -/
@@ -10,9 +10,9 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 900000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Lib NightstreamFPrime.Spec.Compression.Game
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Lib ProtogaLattice.Compression.Game
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 private abbrev sk := skeleton (layout24 0 0)
@@ -91,7 +91,7 @@ private theorem terminalPassed_of_replay {zMax rice : ℕ} (pub : Public) (proof
     verifyProof_terminal_accepts (E := E) _ proof scripted ends terminalSetup accepted decoded
       terminalAt rfl 5 (by show 2 ^ (5 + 1) = terminal.innerDegree; decide) quarter
       (cast_ne_zero (by show 0 < 2 * (terminal.innerDegree / 4); decide)
-        (by show 2 * (terminal.innerDegree / 4) < NightstreamFPrime.Spec.fieldModulus; decide))
+        (by show 2 * (terminal.innerDegree / 4) < ProtogaLattice.Compression.Akita.fieldModulus; decide))
       (by show 1 ≤ terminal.blocks; decide) rfl (by show 0 < 31; decide) rfl drawn payload
   obtain ⟨segments, blocked, positioned, packed, linked⟩ := verifyProof_terminalLink (E := E)
     (S := terminal) _ proof scripted ends terminalSetup accepted decoded tensorAt rounds after
@@ -121,6 +121,6 @@ theorem terminalAccepted (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algeb
     exact ⟨messages, z, decoded, payload, terminalPassed_of_replay pub.sealed proof layout ran
       terminalSetup decoded (layout ▸ payload)⟩
 
-#audit_axioms terminalAccepted
+#audit_axioms ProtogaLattice.Akita.Fresh24.terminalAccepted
 
 end ProtogaLattice.Akita.Fresh24

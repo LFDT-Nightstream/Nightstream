@@ -4,7 +4,7 @@ import NormalAll
 import ValidAll
 import GoodAll
 import Fresh24Setup
-open Sweep NightstreamFPrime.Spec.AjtaiSetupV1 NightstreamFPrime.Spec.Compression.Akita.Replay
+open Sweep ProtogaLattice.Compression.Akita.AjtaiSetupV1 ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24
 namespace VerifiedSeed
 set_option maxRecDepth 10000
@@ -57,6 +57,6 @@ theorem pinnedExpansion : seededPrefix = some whole := by
   rw [he]
   exact page ⟨j,hj⟩
 
-#audit_axioms page
-#audit_axioms pinnedExpansion
+#audit_axioms VerifiedSeed.page
+#audit_axioms VerifiedSeed.pinnedExpansion
 end VerifiedSeed

@@ -1,5 +1,5 @@
 import BinaryData
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24
 open SeedCommit FinalRows
 set_option maxHeartbeats 4500000

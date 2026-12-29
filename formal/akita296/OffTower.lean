@@ -1,5 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Extract.OffTower
-import W24.Audit
+import ProtogaLattice.Compression.Akita.Extract.OffTower
+import tests.Meta.AxiomAudit
 
 /-! W24's Akita extraction tower, adapted from SuperNeo #296 at
 `68b0b0d553297d83f1b6fbdd4216a032ce5f9e89` (Apache-2.0).
@@ -8,13 +8,11 @@ links directly to that suffix. The theorem requires the typed verifier links at 
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Spec.Compression.Akita.Extract.FreshTower
+namespace ProtogaLattice.Compression.Akita.Extract.FreshTower
 
 open scoped BigOperators
-open NightstreamFPrime.Spec.Compression.Lib (mle)
-open NightstreamFPrime.Spec.Checkpoint
-
-local instance : Fact (Nat.Prime fieldModulus) := ⟨FieldPrime.fieldModulus_natPrime⟩
+open ProtogaLattice.Compression.Lib (mle)
+open ProtogaLattice.Compression.Checkpoint
 
 attribute [local instance low] Classical.propDecidable
 
@@ -308,6 +306,6 @@ theorem singletonTower_suffix {blocks blocks₁ : ℕ} (card : Fintype.card B.Bl
     cases lawful
     constructor <;> assumption
 
-#audit_axioms singletonTower_suffix
+#audit_axioms ProtogaLattice.Compression.Akita.Extract.FreshTower.singletonTower_suffix
 
-end NightstreamFPrime.Spec.Compression.Akita.Extract.FreshTower
+end ProtogaLattice.Compression.Akita.Extract.FreshTower

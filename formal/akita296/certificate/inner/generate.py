@@ -82,7 +82,7 @@ def export_group(output, block, rank, group, positive, negative):
         name,
         [
             "import InnerCalc",
-            "open NightstreamFPrime.Spec.Compression.Akita.Replay",
+            "open ProtogaLattice.Compression.Akita.Replay",
             "set_option maxRecDepth 8000",
             "set_option maxHeartbeats 15000000",
             "set_option exponentiation.threshold 1600",
@@ -206,7 +206,7 @@ def export_index(output):
         [
             *[f"import Words{i:02}" for i in range(32)],
             "import KeyView",
-            "open NightstreamFPrime.Spec.Compression.Akita.Replay",
+            "open ProtogaLattice.Compression.Akita.Replay",
             "namespace MatrixWords",
             "def pages : Array (Array Nat) := #[" + ",".join(f"Pg{i}.cols" for i in range(32)) + "]",
             "def source (c : Nat) := ((pages.getD (c/64) #[]).getD (c%64) 0)",
@@ -269,7 +269,7 @@ def export_all_rows(output):
             indent + "· have o : r=1 := by omega",
             indent + f"  subst r; exact done{b * 2 + 1}",
         ]
-    lines += ["#audit_axioms allImages", "end Inner32"]
+    lines += ["#audit_axioms Inner32.allImages", "end Inner32"]
     write(output, "InnerAll", lines)
 
 

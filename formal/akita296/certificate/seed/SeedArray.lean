@@ -1,5 +1,5 @@
 import Columns
-open Sweep NightstreamFPrime.Spec.AjtaiSetupV1 NightstreamFPrime.Spec.Compression.Akita.Replay VerifiedSeed
+open Sweep ProtogaLattice.Compression.Akita.AjtaiSetupV1 ProtogaLattice.Compression.Akita.Replay VerifiedSeed
 namespace MatrixLink
 set_option maxRecDepth 12000
 set_option maxHeartbeats 1900000

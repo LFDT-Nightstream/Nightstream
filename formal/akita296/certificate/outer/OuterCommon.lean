@@ -2,9 +2,9 @@ import FinalLemmas
 import InnerData
 import MatrixWords
 import Bias
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
 open FinalRows
 namespace OuterReceipt
 def raw (c j : Nat) :=

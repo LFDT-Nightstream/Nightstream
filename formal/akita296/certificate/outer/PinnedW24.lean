@@ -2,8 +2,8 @@ import FlatPinned
 import InnerAll
 import OuterChecked
 import BinaryChecked
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24
 namespace W24Certificate
 set_option maxRecDepth 14000
@@ -45,7 +45,7 @@ theorem registered :
         (commit (Key.ofSetup (flatOf matrix) prefixShape) (prefixTable whole)).2 :=
   SeedCommit.registered registry
 
-#audit_axioms coefficients
-#audit_axioms registry
-#audit_axioms registered
+#audit_axioms W24Certificate.coefficients
+#audit_axioms W24Certificate.registry
+#audit_axioms W24Certificate.registered
 end W24Certificate

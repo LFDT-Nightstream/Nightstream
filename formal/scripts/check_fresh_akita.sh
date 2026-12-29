@@ -7,11 +7,9 @@ if (( $# )); then
     exit 2
 fi
 
-targets=()
-while IFS= read -r module; do
-    targets+=("+$module:olean")
-done < <(sed -nE 's/^import ((ProtogaLattice|NightstreamFPrime|W24)\.[A-Za-z0-9_.]+|PglScheduleChecks)$/\1/p' akita296/*.lean | LC_ALL=C sort -u)
-lake build --wfail "${targets[@]}"
+lake build --wfail AkitaModel +tests.Meta.AxiomAudit:olean \
+    +ProtogaLattice.Proofs.Compression.Fresh.Direct.Composition:olean \
+    +ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint:olean
 rm -rf "$formal/.lake/akita-fresh-olean"
 mkdir "$formal/.lake/akita-fresh-olean"
 native="$formal/akita296/native"

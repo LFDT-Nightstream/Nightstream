@@ -1,6 +1,6 @@
 import RootClaim
 import Fresh24Sealed
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
+import ProtogaLattice.Compression.Akita.Replay.JoinShape
 
 /-! The public W24 opening at the root, using the absorb and frame lemmas from
 SuperNeo #296, `Replay.LinkRoot` and `Replay.JoinShape` at 68b0b0d (Apache-2.0). -/
@@ -9,8 +9,8 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1500000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 private abbrev pointKey : Replay.Key := ⟨0, "root.point.0", none⟩
@@ -135,8 +135,8 @@ theorem acceptedRootScalar {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
   rw [eq] at opened
   exact openingGroup_scalar commitment rho v (acceptedOpeningGroup row group accepted).1 _ _ _ opened
 
-#audit_axioms acceptedRootScalar
-#audit_axioms rootStatement
-#audit_axioms rootAbsorbs
+#audit_axioms ProtogaLattice.Akita.Fresh24.acceptedRootScalar
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootStatement
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootAbsorbs
 
 end ProtogaLattice.Akita.Fresh24

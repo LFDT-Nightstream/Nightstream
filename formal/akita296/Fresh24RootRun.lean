@@ -1,5 +1,5 @@
 import Fresh24Replay
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
+import ProtogaLattice.Compression.Akita.Replay.FinalGame
 
 /-! The W24 root of the byte verifier and its typed offloaded reduction. Adapted from
 `Replay.FinalKey30.verifyProof_key30_root` at SuperNeo #296, `68b0b0d` (Apache-2.0). -/
@@ -9,10 +9,10 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 500000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Extract
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.Compression (Game)
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Extract
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression (Game)
 open Replayer
 
 private theorem numbers (k : Fin 1) :
@@ -67,6 +67,6 @@ theorem rootRuns {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
     numbers G rfl (fun _ => rfl) (fun _ => rfl) 0 (by decide) lowShort blocked rfl (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
-#audit_axioms rootRuns
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootRuns
 
 end ProtogaLattice.Akita.Fresh24

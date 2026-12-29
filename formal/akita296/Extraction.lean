@@ -8,15 +8,14 @@ import IndexedQueries
 set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Extract
-open NightstreamFPrime.Spec.Checkpoint
-open NightstreamFPrime.Spec (fieldModulus)
-open NightstreamFPrime.Spec.RandomOracle (OracleComp)
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Extract
+open ProtogaLattice.Compression.Checkpoint
+open ProtogaLattice.Compression.Akita (fieldModulus)
+open ProtogaLattice.RoK (OracleComp)
 
 open scoped BigOperators
 
-local instance : Fact (Nat.Prime fieldModulus) := ⟨NightstreamFPrime.Spec.FieldPrime.fieldModulus_natPrime⟩
 attribute [local instance low] Classical.propDecidable
 
 private theorem rootSized : root.cells ≤ 2 ^ 24 ∧ root.quotientRoom 22 ≤ 2 ^ 24 ∧
@@ -249,7 +248,7 @@ theorem checkpointExtraction [Finite Wire] (slots : 24 ≤ Fintype.card Coord)
     (prover : OracleComp (Address Wire total)
       (Option Coord → Replay.CodeSlot E) (ℕ → Wire))
     {queries budget : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget) :
-    (∀ table tape, ∀ out ∈ NightstreamFPrime.Spec.Checkpoint.extract wholeTower prover budget table tape,
+    (∀ table tape, ∀ out ∈ ProtogaLattice.Compression.Checkpoint.extract wholeTower prover budget table tape,
       accept ((Structure.protocol wholeTower).final prover table) ∧
         Sum.elim (fun cert => OpensAt start commit value place key (fun _ => 31)
           ((Structure.protocol wholeTower).input prover table 0) (Structure.witness wholeTower cert))
@@ -257,7 +256,7 @@ theorem checkpointExtraction [Finite Wire] (slots : 24 ≤ Fintype.card Coord)
     (𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) (Replay.CodeSlot E) budget
         (Structure.protocol wholeTower).stages,
       if accept ((Structure.protocol wholeTower).final prover table) ∧
-        NightstreamFPrime.Spec.Checkpoint.extract wholeTower prover budget table tape = none
+        ProtogaLattice.Compression.Checkpoint.extract wholeTower prover budget table tape = none
         then (1 : ℝ) else 0) ≤
       (queries + 1) * towerError + (queries + 1) * 267 / budget := by
   have suffix := tower_suffix slots injective injective₁ injective₂ injective₃ injective₄ injective₅
@@ -287,14 +286,14 @@ theorem indexedCheckpointMiss [Finite Wire] (slots : 24 ≤ Fintype.card Coord)
         (Structure.protocol wholeTower).stages,
       if accept ((Structure.protocol wholeTower).path (prover.run table) (Function.curry table)
           (Structure.protocol wholeTower).stages) ∧
-        NightstreamFPrime.Spec.Checkpoint.extract wholeTower (IndexedQueries.grouped prover) budget
+        ProtogaLattice.Compression.Checkpoint.extract wholeTower (IndexedQueries.grouped prover) budget
           (Function.curry table) tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * towerError + (queries + 1) * 267 / budget := by
   have suffix := tower_suffix slots injective injective₁ injective₂ injective₃ injective₄ injective₅
     registered next inside injectiveL terminalDecoder linked
   exact IndexedQueries.acceptedMiss suffix initial prover bounded positive
 
-#audit_axioms indexedCheckpointMiss
-#audit_axioms tower_suffix
-#audit_axioms checkpointExtraction
+#audit_axioms ProtogaLattice.Akita.Fresh24.indexedCheckpointMiss
+#audit_axioms ProtogaLattice.Akita.Fresh24.tower_suffix
+#audit_axioms ProtogaLattice.Akita.Fresh24.checkpointExtraction
 end ProtogaLattice.Akita.Fresh24

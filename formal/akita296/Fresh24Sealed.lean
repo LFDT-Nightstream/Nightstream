@@ -1,12 +1,12 @@
 import Fresh24Accepted
-import NightstreamFPrime.Spec.Compression.Akita.Replay.TerminalJoin
+import ProtogaLattice.Compression.Akita.Replay.TerminalJoin
 
 /-! Successful replay includes the terminal setup expansion. The absent-setup case of
 Akita #296's `Replayer.terminalWith` returns a mismatch. -/
 
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 theorem terminalSetupOfAccept {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
@@ -33,6 +33,6 @@ theorem terminalSetupOfAccept {zMax rice : ℕ} (pub : Public) (proof : ByteArra
     simp only [terminalValue, h, Option.map_none] at success
     contradiction
 
-#audit_axioms terminalSetupOfAccept
+#audit_axioms ProtogaLattice.Akita.Fresh24.terminalSetupOfAccept
 
 end ProtogaLattice.Akita.Fresh24

@@ -1,8 +1,8 @@
 import Fresh24Replay
-import NightstreamFPrime.Spec.Compression.Akita.Replay.PlanBits
-import NightstreamFPrime.Spec.Compression.Akita.Extract.Offload
-import NightstreamFPrime.Spec.Compression.Akita.Extract.TraceNorm
-import NightstreamFPrime.Spec.Compression.Akita.Extract.TraceLink
+import ProtogaLattice.Compression.Akita.Replay.PlanBits
+import ProtogaLattice.Compression.Akita.Extract.Offload
+import ProtogaLattice.Compression.Akita.Extract.TraceNorm
+import ProtogaLattice.Compression.Akita.Extract.TraceLink
 
 /-! Compare the native W24 grinding planner with the work charged by each extraction tier.
 The tier formulae are `Extract.offBatch`, `liftBatch`, `liftFold`, `committedTrace`,
@@ -12,9 +12,9 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.Compression.Akita.Extract
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Extract
 
 private def traceWork (L : Key20.Level) (euclidean : Bool) : List ℕ :=
   let losses := if euclidean then foldLossesSq else foldLosses
@@ -42,7 +42,7 @@ theorem grindingMatchesTierWork {zMax rice : ℕ} {plan : Array Run} {ops : Arra
 
 theorem workCounts : tierWork.map List.length = [74, 1, 73, 87, 85, 78, 94, 1] := by decide +kernel
 
-#audit_axioms grindingMatchesTierWork
-#audit_axioms workCounts
+#audit_axioms ProtogaLattice.Akita.Fresh24.grindingMatchesTierWork
+#audit_axioms ProtogaLattice.Akita.Fresh24.workCounts
 
 end ProtogaLattice.Akita.Fresh24

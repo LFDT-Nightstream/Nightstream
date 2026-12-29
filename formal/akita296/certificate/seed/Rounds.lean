@@ -1,6 +1,6 @@
 import Wide
 namespace Sweep
-open NightstreamFPrime.Spec.AjtaiSetupV1
+open ProtogaLattice.Compression.Akita.AjtaiSetupV1
 set_option autoImplicit false
 set_option maxHeartbeats 3300000
 set_option maxRecDepth 4096

@@ -1,8 +1,8 @@
 import PglEvaluation
 import OffTower
-import NightstreamFPrime.Spec.Compression.Akita.Replay.RunProof
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTrace
+import ProtogaLattice.Compression.Akita.Replay.RunProof
+import ProtogaLattice.Compression.Akita.Replay.Statement
+import ProtogaLattice.Compression.Akita.Replay.LinkTrace
 
 /-! The W24 root statement for the single polynomial passed by `verify_fresh`.
 Akita d50f700, `akita-types/src/opening_claims.rs::row_coefficients`, uses the coefficient
@@ -10,7 +10,7 @@ one for this claim. Point segments follow SuperNeo #296, `Replay.rootClaimIn`. -
 
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Akita
 open ProtogaLattice.Exec
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "Q" => Memory.fieldModulus
@@ -27,7 +27,7 @@ theorem openingWord_into (v : PglField) : ((openingWord v).into : PglField) = v 
   change challengeDegreeTwo.coords (challengeDegreeTwo.coords.symm _) = _
   rw [AlgEquiv.apply_symm_apply]
   change (openingWord v).toE = Fq2.toQA v
-  ext <;> simp [openingWord, Replay.Ext.toE, Replay.Fq.toZq_ofNat, Fq2.toQA, Exec.toZ] <;> rfl
+  ext <;> simp [openingWord, Replay.Ext.toE, Replay.Fq.toZq_ofNat, Fq2.toQA, Exec.toZ]
 
 def openingGroup (commitment : ByteArray) (rho : List PglField) (v : PglField) : Replay.Statement :=
   ⟨commitment, (rho.map openingWord).toArray, #[openingWord v]⟩
@@ -45,7 +45,7 @@ theorem acceptedOpeningGroup {pub : Replay.Public} {proof commitment : ByteArray
     (accepted : Replay.verifyProof pub proof = .verdict .accept) :
     rho.length = 24 ∧ (openingGroup commitment rho v).Shaped groupShape ∧
       ∀ a ∈ Replay.commitmentRows commitment groupShape.rows,
-        a.word.toNat < NightstreamFPrime.Spec.fieldModulus := by
+        a.word.toNat < ProtogaLattice.Compression.Akita.fieldModulus := by
   have checked := ((Replay.shaped_groups pub).mp
     ((Replay.verifyProof_accept_iff pub proof).mp accepted).1).2 0
   rw [row, groups] at checked
@@ -106,8 +106,8 @@ theorem openingGroup_scalar (commitment : ByteArray) (rho : List PglField) (v : 
   · simp [groupClaim, Replay.into_dot_one, openingGroup, openingWord_into]
   · exact one_ne_zero
 
-#audit_axioms openingSingleton
-#audit_axioms acceptedOpeningGroup
-#audit_axioms openingGroup_scalar
+#audit_axioms ProtogaLattice.Akita.Fresh24.openingSingleton
+#audit_axioms ProtogaLattice.Akita.Fresh24.acceptedOpeningGroup
+#audit_axioms ProtogaLattice.Akita.Fresh24.openingGroup_scalar
 
 end ProtogaLattice.Akita.Fresh24

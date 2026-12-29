@@ -8,8 +8,8 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1200000
 namespace ProtogaLattice.Akita.Fresh24.SeedCommit
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open scoped BigOperators
 
 private def matrixRow (setup : Array Fq) (d pieces width r : ℕ) (z : ℕ → ℕ → ℤ) : Array Fq :=
@@ -211,7 +211,7 @@ private theorem checkRows_of_payload (rows whole : Array Fq)
   simpa only [checkRows, decide_eq_true_eq] using value
 
 section
-attribute [local irreducible] verifierRows NightstreamFPrime.Spec.Compression.Akita.Replay.Setup.expand Setup.expandTasks
+attribute [local irreducible] verifierRows ProtogaLattice.Compression.Akita.Replay.Setup.expand Setup.expandTasks
 
 theorem checkRegistry_of_payload {whole : Array Fq} (seed : seededPrefix = some whole)
     (value : payload (whole.extract 0 524288) whole = verifierRows) : checkRegistry = true := by
@@ -259,7 +259,7 @@ theorem registered (passed : checkRegistry = true) :
   rw [same]
   exact Batch.registered_commit prefixHonest _ _
 
-#audit_axioms payload_eq
-#audit_axioms registered
+#audit_axioms ProtogaLattice.Akita.Fresh24.SeedCommit.payload_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.SeedCommit.registered
 
 end ProtogaLattice.Akita.Fresh24.SeedCommit

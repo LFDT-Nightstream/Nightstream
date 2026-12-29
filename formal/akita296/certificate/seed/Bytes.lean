@@ -2,8 +2,8 @@ import Broadcast
 import Common
 import Parse
 namespace Sweep
-open Checkpoint NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.AjtaiSetupV1
+open Checkpoint ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.AjtaiSetupV1
 set_option maxRecDepth 8192
 def unlane (p : Fin 256) (x : Wide) : UInt64 :=
   ⟨(BitVec.ofBoolListLE (List.ofFn (n := 64) fun j => x.getLsbD (256*j.val+p.val))).cast List.length_ofFn⟩

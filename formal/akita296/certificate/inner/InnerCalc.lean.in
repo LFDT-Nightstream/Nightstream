@@ -1,6 +1,6 @@
 import MatrixWords
 import InnerData
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 set_option maxRecDepth 8000
 set_option maxHeartbeats 15000000
 set_option exponentiation.threshold 1600

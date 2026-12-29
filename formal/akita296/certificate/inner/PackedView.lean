@@ -1,5 +1,5 @@
 import Fresh24SetupProduct
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24.SeedCommit
 
 namespace PackedView

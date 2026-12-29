@@ -1,6 +1,6 @@
 import Fresh24Accepted
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkKey20
+import ProtogaLattice.Compression.Akita.Replay.FinalGame
+import ProtogaLattice.Compression.Akita.Replay.LinkKey20
 
 /-! W24 trace-game instances of SuperNeo #296 `Replay.ShapeKey20` at `68b0b0d`
 (Apache-2.0). -/
@@ -10,8 +10,8 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 800000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 inductive TraceStage | third | fourth | fifth
@@ -79,6 +79,6 @@ theorem traceAccepted (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra 
       (cast_ne_zero (by decide) (by decide)) _ (fun _ => rfl) _ _ w (by decide) (by decide)
       (by decide) rfl (by decide) (by decide)
 
-#audit_axioms traceAccepted
+#audit_axioms ProtogaLattice.Akita.Fresh24.traceAccepted
 
 end ProtogaLattice.Akita.Fresh24

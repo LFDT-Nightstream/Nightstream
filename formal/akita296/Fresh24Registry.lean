@@ -1,7 +1,7 @@
 import Fresh24Setup
 import Fresh24Replay
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Prefix
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Causal
+import ProtogaLattice.Compression.Akita.Replay.Prefix
+import ProtogaLattice.Compression.Akita.Replay.Causal
 
 /-! Registry serialization in Akita d50f700, `akita-params/src/layout/setup_prefix_slots.rs`
 and `setup_prefix_commit_matrix.rs`. The registry is the artifact included by the Rust verifier. -/
@@ -11,8 +11,8 @@ set_option maxRecDepth 16384
 
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 
 def verifierRegistry : ByteArray := by
   run_tac
@@ -55,7 +55,7 @@ private def appendPage (seed : ByteArray) (out : Array Fq) (j : ℕ) : Option (A
 private theorem expandAligned (seed : ByteArray) (n : ℕ) :
     Setup.expand seed (n * Setup.pageSize) =
       (List.range n).foldlM (appendPage seed) #[] := by
-  unfold NightstreamFPrime.Spec.Compression.Akita.Replay.Setup.expand
+  unfold ProtogaLattice.Compression.Akita.Replay.Setup.expand
   rw [show (n * Setup.pageSize + Setup.pageSize - 1) / Setup.pageSize = n by
     unfold Setup.pageSize; omega]
   apply foldlM_congr_mem
@@ -122,8 +122,8 @@ theorem offloadInput (pub : Public) {whole : Array Fq} (expanded : seededPrefix 
   · simp [withPinnedPrefix, offloadSlot_rows.1, pinned]
   · rwa [sealedSetup pinned rfl _ (by decide +kernel)]
 
-#audit_axioms offloadSlot_rows
-#audit_axioms foldSetupPrefix
-#audit_axioms offloadInput
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadSlot_rows
+#audit_axioms ProtogaLattice.Akita.Fresh24.foldSetupPrefix
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadInput
 
 end ProtogaLattice.Akita.Fresh24

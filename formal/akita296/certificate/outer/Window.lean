@@ -1,6 +1,6 @@
 import NibbleCalc
 import WordBounds
-open NightstreamFPrime.Spec.Compression.Akita.Replay PackedView
+open ProtogaLattice.Compression.Akita.Replay PackedView
 namespace Nibble32
 open LaneMath
 set_option maxHeartbeats 3000000

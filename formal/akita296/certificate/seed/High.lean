@@ -1,5 +1,5 @@
 import Canonical
-open Sweep NightstreamFPrime.Spec.AjtaiSetupV1 NightstreamFPrime.Spec.Compression.Akita.Replay
+open Sweep ProtogaLattice.Compression.Akita.AjtaiSetupV1 ProtogaLattice.Compression.Akita.Replay
 set_option maxHeartbeats 1900000
 set_option maxRecDepth 5000
 set_option exponentiation.threshold 20000

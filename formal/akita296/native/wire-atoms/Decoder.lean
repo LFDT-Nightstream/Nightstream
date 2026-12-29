@@ -1,8 +1,8 @@
 import NativeWire
-import W24.Audit
+import tests.Meta.AxiomAudit
 
 namespace W24.NativeWire
-open NightstreamFPrime.Spec NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita ProtogaLattice.Compression.Akita.Replay
 
 set_option maxRecDepth 5000
 theorem fieldRead_agrees (proof : ByteArray) (offset : Nat) :
@@ -10,7 +10,7 @@ theorem fieldRead_agrees (proof : ByteArray) (offset : Nat) :
        Wire.fields proof offset 1 := by
   by_cases fits : proof.size < offset + 8 <;>
     by_cases canonical : (Wire.word proof offset).toNat < 18446744073709551557 <;>
-    simp [fieldRead, Wire.fields, Fq.ofWord?, List.range_succ, fits, canonical, fieldModulus,
+    simp [fieldRead, Wire.fields, Fq.ofWord?, List.range_succ, fits, canonical, fieldModulus, ProtogaLattice.Params.v1Modulus,
       show (8 ≤ proof.size - offset) ↔ ¬ proof.size < offset + 8 by omega]
 
 theorem extRead_agrees (proof : ByteArray) (offset : Nat) :
@@ -21,7 +21,7 @@ theorem extRead_agrees (proof : ByteArray) (offset : Nat) :
     by_cases real : (Wire.word proof offset).toNat < 18446744073709551557 <;>
     by_cases imag : (Wire.word proof (offset+8)).toNat < 18446744073709551557 <;>
     simp [extRead, Wire.exts, Wire.fields, Fq.ofWord?, List.range_succ,
-      Array.emptyWithCapacity, fieldModulus, modulus, real, imag, fits,
+      Array.emptyWithCapacity, fieldModulus, ProtogaLattice.Params.v1Modulus, modulus, real, imag, fits,
       show (8 ≤ proof.size - offset - 8) ↔ ¬ proof.size < offset + 16 by omega]
   constructor
   · omega
@@ -49,9 +49,9 @@ theorem acceptedExtension {proof : ByteArray} {offset cursor left : Nat} {alive 
   rw [← extRead_agrees]
   simp_all [extRead]
 
-#audit_axioms acceptedField
-#audit_axioms acceptedExtension
-#audit_axioms fieldRead_agrees
-#audit_axioms extRead_agrees
+#audit_axioms W24.NativeWire.acceptedField
+#audit_axioms W24.NativeWire.acceptedExtension
+#audit_axioms W24.NativeWire.fieldRead_agrees
+#audit_axioms W24.NativeWire.extRead_agrees
 
 end W24.NativeWire

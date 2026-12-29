@@ -4,7 +4,7 @@ import Fresh24Framing
 set_option autoImplicit false
 
 namespace ProtogaLattice.Akita.Fresh24.NativeDrawRun
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 def nativeStep (pub : Public) (proof : ByteArray) (ms : Array Message) (i : Nat) : Op → ReplayM Unit
@@ -146,10 +146,10 @@ theorem verdict_eq (checks : Array Message → Verdict)
   rw [framed_agreement generated proof ms _ _ registered ran]
   exact Framing.verdict_eq generated proof ms checks
 
-#audit_axioms step_agreement
-#audit_axioms framed_agreement
-#audit_axioms prefix_agreement
-#audit_axioms squeeze_addresses_eq
-#audit_axioms result
-#audit_axioms verdict_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.step_agreement
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.framed_agreement
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.prefix_agreement
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.squeeze_addresses_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.result
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.verdict_eq
 end ProtogaLattice.Akita.Fresh24.NativeDrawRun

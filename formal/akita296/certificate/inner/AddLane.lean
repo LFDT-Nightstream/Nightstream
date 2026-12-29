@@ -1,5 +1,5 @@
 import LaneMath
-open NightstreamFPrime.Spec.Compression.Akita.Replay PackedView
+open ProtogaLattice.Compression.Akita.Replay PackedView
 namespace LaneMath
 
 theorem linearB {d x y n m a b : Nat} (hx : Bounded d n x) (hy : Bounded d m y)

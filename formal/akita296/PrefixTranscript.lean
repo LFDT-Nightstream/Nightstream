@@ -1,5 +1,5 @@
 import PrefixReplay
-import NightstreamFPrime.Spec.Compression.Akita.Extract.Present
+import ProtogaLattice.Compression.Akita.Extract.Present
 
 /-! The coefficient and challenge rows consumed by `compress::sumcheck::check` and the two
 terminal checks of `compress::verifier::verify_fresh_only`. The transcript representation uses
@@ -8,8 +8,8 @@ terminal checks of `compress::verifier::verify_fresh_only`. The transcript repre
 set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.Early
 
-open NightstreamFPrime.Spec.Compression.Akita.Extract
-open NightstreamFPrime.Spec.Compression.Game (Move runs_bind runs_bind_end)
+open ProtogaLattice.Compression.Akita.Extract
+open ProtogaLattice.Compression.Game (Move runs_bind runs_bind_end)
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh (collect)
 open ProtogaLattice.Compression.Lib Polynomial
@@ -101,7 +101,7 @@ private theorem rounds_run {d : ℕ} (round : List K → K[X]) (rows : List (Rou
   | nil =>
     simp only [check, Option.some.injEq] at ok
     subst claim
-    simp [roundPath, game, ProtogaLattice.Compression.Game.sumcheck, NightstreamFPrime.Spec.Compression.Game.Runs]
+    simp [roundPath, game, ProtogaLattice.Compression.Game.sumcheck, ProtogaLattice.Compression.Game.Runs]
   | cons row rest ih =>
     obtain ⟨coeff, x⟩ := row
     simp only [check] at ok
@@ -225,7 +225,7 @@ theorem runs {value : E} (ok : t.Checked value) :
 
 end Data
 
-open NightstreamFPrime.Spec.Checkpoint NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Checkpoint ProtogaLattice.Compression.Akita
 
 /-- Byte decoding and the oracle must supply the indicated native messages and challenges at
 their recorded positions. The arithmetic checks then imply the public prefix required by the
@@ -259,7 +259,7 @@ theorem PresentedPrefix.publicRun {Wire Coord : Type} [Fintype Coord] [Decidable
   let ⟨t, ok, placed, decoded⟩ := presented
   publicRun_of_checked t ok placed decoded
 
-#audit_axioms publicRun_of_checked
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.Transcript.publicRun_of_checked
 
 end Transcript
 end ProtogaLattice.Akita.Fresh24.Early

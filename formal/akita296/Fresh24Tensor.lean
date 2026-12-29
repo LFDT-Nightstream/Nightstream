@@ -1,5 +1,5 @@
 import Fresh24TraceRuns
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
+import ProtogaLattice.Compression.Akita.Replay.JoinShape
 
 /-! W24 tensor frames and the statements they carry to the next fold. Uses SuperNeo
 #296 `Replay.JoinShape.TensorFrame` and `Replay.LinkTrace.verifyProof_traceLink` (`68b0b0d`). -/
@@ -9,9 +9,9 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1500000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Lib
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Lib
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 def TraceStage.previous : TraceStage → Fin 6 | .third => 2 | .fourth => 3 | .fifth => 4
@@ -99,6 +99,6 @@ theorem traceLinks (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra Zq 
     rounds after kept (F := fold24 stage.level) ?_ ?_ L.opening q ?_ ?_ ?_ ?_ setup⟩
   all_goals cases stage <;> decide
 
-#audit_axioms traceLinks
+#audit_axioms ProtogaLattice.Akita.Fresh24.traceLinks
 
 end ProtogaLattice.Akita.Fresh24

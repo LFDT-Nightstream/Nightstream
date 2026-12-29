@@ -2,7 +2,7 @@ import GroupWidths
 import PinnedGroups
 
 namespace W24.NativeWire.Pinned
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24
 
 theorem fieldGroup_messages {z rice : Nat} {plan : Array Run} {ops : Array Op} {key : Key}
@@ -29,6 +29,6 @@ theorem extGroup_messages {z rice : Nat} {plan : Array Run} {ops : Array Op} {ke
   rw [ite_eq_right (Nat.ne_of_gt (of_decide_eq_true pos))] at payload
   exact ⟨msg,cursor,remaining,payload⟩
 
-#audit_axioms fieldGroup_messages
-#audit_axioms extGroup_messages
+#audit_axioms W24.NativeWire.Pinned.fieldGroup_messages
+#audit_axioms W24.NativeWire.Pinned.extGroup_messages
 end W24.NativeWire.Pinned

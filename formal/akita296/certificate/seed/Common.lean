@@ -1,5 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.TerminalSetup
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+import ProtogaLattice.Compression.Akita.Replay.TerminalSetup
+open ProtogaLattice.Compression.Akita.Replay
 
 namespace Checkpoint
 

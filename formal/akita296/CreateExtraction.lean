@@ -9,9 +9,9 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Extract
-open NightstreamFPrime.Spec.Checkpoint
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Extract
+open ProtogaLattice.Compression.Checkpoint
 open scoped BigOperators
 open ProtogaLattice.Exec
 
@@ -45,17 +45,17 @@ theorem CertifiedCreate.extraction [Finite Wire] {draws : ℕ}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
       draws accept registered key initialCommit error)
-    (prover : NightstreamFPrime.Spec.RandomOracle.OracleComp (Address Wire total)
+    (prover : ProtogaLattice.RoK.OracleComp (Address Wire total)
       (Option Coord → Slot) (ℕ → Wire))
     {queries budget : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget) :
-    (∀ table tape, ∀ out ∈ NightstreamFPrime.Spec.Checkpoint.extract row.checkpoint prover budget table tape,
+    (∀ table tape, ∀ out ∈ ProtogaLattice.Compression.Checkpoint.extract row.checkpoint prover budget table tape,
       accept (row.checkpoint.protocol.final prover table) ∧
         Sum.elim (fun cert => Early.RegisteredWitness registered key initialCommit
           (row.checkpoint.protocol.input prover table 0) (row.checkpoint.witness cert))
           row.checkpoint.breaks out) ∧
     (𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) Slot budget row.checkpoint.protocol.stages,
       if accept (row.checkpoint.protocol.final prover table) ∧
-        NightstreamFPrime.Spec.Checkpoint.extract row.checkpoint prover budget table tape = none then (1 : ℝ) else 0) ≤
+        ProtogaLattice.Compression.Checkpoint.extract row.checkpoint prover budget table tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * (draws * (32 / (Fintype.card E : ℝ)) + error) + (queries + 1) * 268 / budget := by
   constructor
   · intro table tape out result
@@ -70,13 +70,13 @@ theorem CertifiedCreate.indexedMiss [Finite Wire] {draws : ℕ}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
       draws accept registered key initialCommit error)
-    (prover : NightstreamFPrime.Spec.RandomOracle.OracleComp (Address Wire total × Option Coord)
+    (prover : ProtogaLattice.RoK.OracleComp (Address Wire total × Option Coord)
       Slot (ℕ → Wire)) {queries budget : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget) :
     (𝔼 table : Address Wire total × Option Coord → Slot,
       𝔼 tape : Tape (Address Wire total) (Option Coord) Slot budget row.checkpoint.protocol.stages,
       if accept (row.checkpoint.protocol.path (prover.run table) (Function.curry table)
           row.checkpoint.protocol.stages) ∧
-        NightstreamFPrime.Spec.Checkpoint.extract row.checkpoint (IndexedQueries.grouped prover) budget
+        ProtogaLattice.Compression.Checkpoint.extract row.checkpoint (IndexedQueries.grouped prover) budget
           (Function.curry table) tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * (draws * (32 / (Fintype.card E : ℝ)) + error) + (queries + 1) * 268 / budget :=
   IndexedQueries.acceptedMiss row.checked rfl prover bounded positive
@@ -115,7 +115,7 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     Sum.inl nonzero enough count fits bound (fun p accepted => (presented p accepted).publicRun)
     (fun _ isSome => isSome) after)
 
-#audit_axioms CertifiedCreate.indexedMiss
-#audit_axioms CertifiedCreate.extraction
-#audit_axioms createExtractor
+#audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.indexedMiss
+#audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.extraction
+#audit_axioms ProtogaLattice.Akita.Fresh24.createExtractor
 end ProtogaLattice.Akita.Fresh24

@@ -8,7 +8,7 @@ length-prefixed byte string passed to `verify_fresh`. -/
 set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.DirectBytes
 
-open NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Akita
 open ProtogaLattice.Exec
 open ProtogaLattice.Exec.IVC.DirectFresh
 open Early.Transcript
@@ -194,7 +194,7 @@ theorem runHeader (C : RegisteredLanes lanes) (start finish : ∀ i, (C.lane i).
     (header C start finish a i).z0 = start i ∧ (header C start finish a i).zn = finish i :=
   ⟨by simp [header], rfl, rfl⟩
 
-open NightstreamFPrime.Spec.Checkpoint NightstreamFPrime.Spec.Compression.Akita.Extract
+open ProtogaLattice.Compression.Checkpoint ProtogaLattice.Compression.Akita.Extract
 
 theorem presented {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total count : ℕ}
     {read : Reader Wire} {registered : Wire → Registration}
@@ -225,9 +225,9 @@ theorem initialPayload (a : Argument raw widths roundCounts degrees) (draws : Dr
 
 end Argument
 
-#audit_axioms Argument.presented
-#audit_axioms Argument.runHeader
-#audit_axioms Argument.initialPayload
-#audit_axioms Argument.statementShaped
-#audit_axioms Argument.scalarPoint
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.presented
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.runHeader
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.initialPayload
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.statementShaped
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.scalarPoint
 end ProtogaLattice.Akita.Fresh24.DirectBytes

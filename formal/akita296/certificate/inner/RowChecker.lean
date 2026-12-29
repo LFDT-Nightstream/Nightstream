@@ -1,5 +1,5 @@
 import InnerCalc
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 namespace Inner32
 set_option maxRecDepth 9000
 set_option maxHeartbeats 1500000

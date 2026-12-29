@@ -1,5 +1,5 @@
 import Broadcast
-open Sweep NightstreamFPrime.Spec.Compression.Akita.Replay
+open Sweep ProtogaLattice.Compression.Akita.Replay
 set_option exponentiation.threshold 20000
 namespace Canonical
 def common (x : Wide) : Nat → Nat

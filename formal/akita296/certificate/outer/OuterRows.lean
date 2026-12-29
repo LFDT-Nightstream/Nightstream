@@ -1,6 +1,6 @@
 import OuterRefine
 import BinaryGeneral
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24.SeedCommit
 open FinalRows OuterReceipt Nibble32
 namespace OuterRows

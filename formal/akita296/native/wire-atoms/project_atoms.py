@@ -159,9 +159,9 @@ name = re.search(
 
 if len(sys.argv) > 2:
     out = [
-        "import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript",
+        "import ProtogaLattice.Compression.Akita.Replay.Transcript",
         "namespace W24.NativeWire",
-        "open NightstreamFPrime.Spec.Compression.Akita.Replay",
+        "open ProtogaLattice.Compression.Akita.Replay",
     ]
 
     def operand(x):

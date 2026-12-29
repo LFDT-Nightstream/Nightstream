@@ -5,7 +5,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.Composition
 
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Akita
 open ProtogaLattice.Exec
 
 attribute [local instance] Circuit.fact_nonSquare_v1
@@ -21,7 +21,7 @@ abbrev challengeDegreeTwo : Degree2 E :=
 
 theorem fold_agrees {K : Type} [CommRing K] (point : List K) (table : ℕ → K) :
     ProtogaLattice.Compression.Lib.fold point table =
-      NightstreamFPrime.Spec.Compression.Lib.fold point table := by
+      ProtogaLattice.Compression.Lib.fold point table := by
   induction point generalizing table with
   | nil => rfl
   | cons r rest ih => exact ih _
@@ -47,6 +47,6 @@ theorem pglScalarEvaluation {β : ∀ g, Module.Basis (Fin (root.planes g)) Zq E
   rw [fold_agrees]
   exact eq
 
-#audit_axioms pglScalarEvaluation
+#audit_axioms ProtogaLattice.Akita.Fresh24.pglScalarEvaluation
 
 end ProtogaLattice.Akita.Fresh24

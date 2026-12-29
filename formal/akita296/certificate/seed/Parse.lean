@@ -1,5 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Prefix
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+import ProtogaLattice.Compression.Akita.Replay.Prefix
+open ProtogaLattice.Compression.Akita.Replay
 
 namespace SeedPage
 private theorem foldr_congr_mem {β : Type} (f g : ℕ → β → β) (b : β) : ∀ l : List ℕ,

@@ -1,26 +1,26 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Instances
-import NightstreamFPrime.Spec.Compression.Akita.Key30Instances
-import NightstreamFPrime.Spec.Compression.Akita.Key20Opening
-import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
-import NightstreamFPrime.Spec.Compression.Akita.Rows
-import NightstreamFPrime.Spec.Compression.Akita.Shapes
+import ProtogaLattice.Compression.Akita.Key20Instances
+import ProtogaLattice.Compression.Akita.Key30Instances
+import ProtogaLattice.Compression.Akita.Key20Opening
+import ProtogaLattice.Compression.Akita.Key30Opening
+import ProtogaLattice.Compression.Akita.Rows
+import ProtogaLattice.Compression.Akita.Shapes
 
 /-! Each of `crates/protogalattice/artifacts/key20.aks` and `formal/akita296/model/key30.aks` holds its Lean rows
-(`Spec/Compression/Akita/Rows.lean`), in the fields that `Row` names, and the key group of each
+(`model/ProtogaLattice/Compression/Akita/Rows.lean`), in the fields that `Row` names, and the key group of each
 of its rows has the numbers of its Lean shape and of its Lean opening descriptor
-(`Spec/Compression/Akita/Shapes.lean`). Each group of each level of `key20.aks` and its terminal
-have the numbers of `Spec/Compression/Akita/Key20.lean`, and each group of each level of each row
-of `key30.aks` and its terminal have the numbers of `Spec/Compression/Akita/Key30.lean`. The count
+(`model/ProtogaLattice/Compression/Akita/Shapes.lean`). Each group of each level of `key20.aks` and its terminal
+have the numbers of `model/ProtogaLattice/Compression/Akita/Key20.lean`, and each group of each level of each row
+of `key30.aks` and its terminal have the numbers of `model/ProtogaLattice/Compression/Akita/Key30.lean`. The count
 `output_witness_len` of a level is the end of its witness in the model with the last alignment of
 the Akita code, and each alignment of the code before it is empty (`segmentsAligned`). The count
 of rows over `E` of a level and its count `s_rel` are the numbers that the Akita code gives for
 the fields of the file (`relation_matrix_row_count` and `relation_row_index_num_vars` in
 `crates/akita-params/src/layout/params.rs`): the files do not hold these two numbers. Each
 matrix `A`, `B` and `D` of `key20.aks` and `A` of its terminal is below an instance of the list
-`Key20.instances` (`Spec/Compression/Akita/Key20Instances.lean`), and each instance of the list
+`Key20.instances` (`model/ProtogaLattice/Compression/Akita/Key20Instances.lean`), and each instance of the list
 after the two compression maps has the degree, the rank, the width, the norm and the priced bound
 of a matrix of the file. The two rows of `key30.aks` have the same comparison with the list
-`Key30.instances` (`Spec/Compression/Akita/Key30Instances.lean`). A file does not hold the
+`Key30.instances` (`model/ProtogaLattice/Compression/Akita/Key30Instances.lean`). A file does not hold the
 compression maps. The counts `count_pm1` and `count_pm2` of each group of each level and of the
 terminal are the pair of `Key20.families` and `Key30.families`, the families of the decoders of
 the Lean verifier (`Key20.families_code`, `Key30.families_code`). -/
@@ -28,7 +28,7 @@ the Lean verifier (`Key20.families_code`, `Key30.families_code`). -/
 namespace AkitaSchedules
 
 open Lean (Json)
-open NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Akita
 
 def field (value : Json) (path : List String) : Except String Json :=
   path.foldlM (·.getObjVal? ·) value

@@ -1,6 +1,6 @@
 import BinaryData
 open ProtogaLattice.Akita.Fresh24
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 set_option maxHeartbeats 2500000
 set_option maxRecDepth 20000
 namespace BinaryReceipt

@@ -41,6 +41,6 @@ theorem public_w24_calls (run : TerminalReturn schedule.levels.tail.length es) :
     es = [.prepare, .fold, .prepare, .fold, .prepare, .fold, .prepare, .fold, .prepare, .fold, .terminal] :=
   (normal_calls run).trans (by decide +kernel)
 
-#audit_axioms normal_calls
-#audit_axioms public_w24_calls
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeSuffix.LoopDispatch.normal_calls
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeSuffix.LoopDispatch.public_w24_calls
 end ProtogaLattice.Akita.Fresh24.NativeSuffix.LoopDispatch

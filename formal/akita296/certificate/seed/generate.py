@@ -5,8 +5,8 @@ from pathlib import Path
 from keccak import BLOCKS, PAGES, initial_state, packed_states
 
 
-SWEEP = "open Sweep NightstreamFPrime.Spec.AjtaiSetupV1"
-REPLAY = SWEEP + " NightstreamFPrime.Spec.Compression.Akita.Replay"
+SWEEP = "open Sweep ProtogaLattice.Compression.Akita.AjtaiSetupV1"
+REPLAY = SWEEP + " ProtogaLattice.Compression.Akita.Replay"
 BLOCK_STARTS = range(0, BLOCKS - 1, 4)
 
 

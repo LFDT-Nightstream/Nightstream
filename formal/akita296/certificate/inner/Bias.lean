@@ -1,8 +1,8 @@
 import PackedView
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open PackedView
-open NightstreamFPrime.Spec
+open ProtogaLattice.Compression.Akita
 
 namespace PackedView
 

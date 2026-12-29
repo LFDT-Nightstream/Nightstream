@@ -1,8 +1,8 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Causal
-import W24.Audit
+import ProtogaLattice.Compression.Akita.Replay.Causal
+import tests.Meta.AxiomAudit
 
 namespace W24.NativeWire
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 
 theorem wordBytes (proof : ByteArray) (offset : Nat) (fits : offset + 8 ≤ proof.size) :
     le64 (Wire.word proof offset).toNat = proof.extract offset (offset+8) := by
@@ -30,5 +30,5 @@ theorem wordBytes (proof : ByteArray) (offset : Nat) (fits : offset + 8 ≤ proo
   simp only [List.foldr_cons, List.foldr_nil, Nat.toUInt8, UInt8.toNat_ofNat']
   interval_cases i <;> norm_num <;> omega
 
-#audit_axioms wordBytes
+#audit_axioms W24.NativeWire.wordBytes
 end W24.NativeWire

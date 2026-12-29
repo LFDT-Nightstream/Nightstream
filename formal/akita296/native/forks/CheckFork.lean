@@ -1,11 +1,11 @@
 import AcceptedReplay
 import Fresh24NativeOracle
 import Fresh24Replay
-import NightstreamFPrime.Spec.Compression.Akita.Replay.RunProof
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
+import ProtogaLattice.Compression.Akita.Replay.RunProof
+import ProtogaLattice.Compression.Akita.Replay.Statement
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24
 
 def readFixture (name : String) : IO ByteArray :=

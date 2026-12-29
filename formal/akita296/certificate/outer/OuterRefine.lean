@@ -2,7 +2,7 @@ import NibbleSelect
 import Window
 import InnerInputs
 import OuterBridge
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24.SeedCommit
 open PackedView LaneMath FinalRows OuterReceipt
 namespace Nibble32

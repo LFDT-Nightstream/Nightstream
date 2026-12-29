@@ -1,7 +1,7 @@
 import KeyView
 import Fresh24SetupCommit
 
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24.SeedCommit
 
 namespace FinalRows
@@ -42,7 +42,7 @@ theorem product (matrix : Array Fq) (cols : Nat → Nat) (d n : Nat) (z : Nat �
 def bin (d e : Nat) (image : Array Fq) (c j : Nat) : Int :=
   let addr := c*e+j
   let x := Poly.get image (addr%d)
-  if addr / d < NightstreamFPrime.Spec.Compression.Akita.binaryDigits ∧
+  if addr / d < ProtogaLattice.Compression.Akita.binaryDigits ∧
     (-x.toZq).val / 2 ^ (addr/d) % 2 = 1 then -1 else 0
 
 theorem binary_zero (d e : Nat) (image : Array Fq) (c j : Nat) :

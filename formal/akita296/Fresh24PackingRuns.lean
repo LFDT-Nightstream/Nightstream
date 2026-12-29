@@ -1,6 +1,6 @@
 import Fresh24RootRun
 import Fresh24Accepted
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinNote
+import ProtogaLattice.Compression.Akita.Replay.JoinNote
 
 /-! W24 packing reductions from SuperNeo #296 `Replay.FinalGame` at `68b0b0d`
 (Apache-2.0). -/
@@ -10,9 +10,9 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 900000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Extract
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Extract
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 noncomputable def batchChallenge {n : ℕ} (B : Batch (Fin n)) (s : Replayer) (level : ℕ) : B.Challenge :=
@@ -123,6 +123,6 @@ theorem packingAccepted {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
       _ _ _ w rfl rfl rfl rfl rfl rfl rfl secondNumbers
       ⟨packing.shape.blocks, packing.shape.innerDegree, packing.opening.carrierDegree, 31, 10, false⟩ rfl rfl rfl
 
-#audit_axioms packingAccepted
+#audit_axioms ProtogaLattice.Akita.Fresh24.packingAccepted
 
 end ProtogaLattice.Akita.Fresh24

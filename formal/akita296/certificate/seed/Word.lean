@@ -1,7 +1,7 @@
 import Bytes
 namespace Sweep
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.AjtaiSetupV1
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.AjtaiSetupV1
 open Checkpoint
 theorem sliceByte (states : Nat → Lanes) (i n : Nat) (hi : i<n) :
     (slice states n).get! i = Keccak.getByte (states (i/136)) (i%136) := by

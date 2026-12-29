@@ -7,10 +7,10 @@ set_option autoImplicit false
 set_option maxHeartbeats 1000000
 namespace ProtogaLattice.Akita.Fresh24.QueryOrder
 
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec.Compression.Lib
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Lib
 open Replayer Verifier Sponge
-open NightstreamFPrime.Spec.Compression.Akita
+open ProtogaLattice.Compression.Akita
 
 variable {L B C S D : ℕ}
 variable (pub : Public) (proof : ByteArray) (messages : Array Message)
@@ -228,6 +228,6 @@ theorem verifier_trace_eq
   · rw [← runFrom_spongeOf]
     exact ran
 
-#audit_axioms go_trace_eq
-#audit_axioms verifier_trace_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.QueryOrder.go_trace_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.QueryOrder.verifier_trace_eq
 end ProtogaLattice.Akita.Fresh24.QueryOrder

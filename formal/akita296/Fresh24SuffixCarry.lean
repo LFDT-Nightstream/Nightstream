@@ -2,7 +2,7 @@ import Fresh24SuffixMoves
 import Fresh24Tensor
 
 namespace ProtogaLattice.Akita.Fresh24.NativeSuffix
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 def foldOutput (point setupOpening witness opening : Word α) : Word α :=
@@ -43,7 +43,7 @@ theorem tensor_inputs (stage : ProtogaLattice.Akita.Fresh24.TraceStage)
   refine ⟨rfl, rfl, stage.tensorIndex, stage.rounds, ?_⟩
   exact (ProtogaLattice.Akita.Fresh24.tensorFrame sc stage).at_
 
-#audit_axioms carry
-#audit_axioms rewind_point
-#audit_axioms tensor_inputs
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeSuffix.carry
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeSuffix.rewind_point
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeSuffix.tensor_inputs
 end ProtogaLattice.Akita.Fresh24.NativeSuffix

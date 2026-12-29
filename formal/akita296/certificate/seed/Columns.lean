@@ -1,7 +1,7 @@
 import Gather
 import SeedAll
 import MatrixWords
-open Sweep NightstreamFPrime.Spec.AjtaiSetupV1 NightstreamFPrime.Spec.Compression.Akita.Replay
+open Sweep ProtogaLattice.Compression.Akita.AjtaiSetupV1 ProtogaLattice.Compression.Akita.Replay
 namespace MatrixLink
 set_option maxRecDepth 12000
 set_option maxHeartbeats 1600000

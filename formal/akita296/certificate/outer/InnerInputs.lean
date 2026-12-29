@@ -1,5 +1,5 @@
 import KeyCanon
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 namespace OuterReceipt
 private def allInputs := (List.range 64).all fun i => Inner32.keyOk (InnerData.rows.getD i 0)
 set_option maxRecDepth 12000

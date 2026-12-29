@@ -1,13 +1,13 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.TerminalSpec
-import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightTraceSpec
+import ProtogaLattice.Compression.Akita.Replay.TerminalSpec
+import ProtogaLattice.Compression.Akita.Replay.WeightTraceSpec
 
 /-! Kronecker packing for signed matrix rows, using SuperNeo #296
 `Replay.Kron.packFast_eq` and `Replay.Poly.toRq_dotSmall` (Apache-2.0). -/
 
 set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.SeedCommit
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open scoped BigOperators
 
 def packedProduct (d w : ℕ) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℕ) : ℕ :=

@@ -1,9 +1,9 @@
 import Fresh24
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelIn
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelStatement
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript
-import W24.Audit
+import ProtogaLattice.Compression.Akita.Replay.LevelIn
+import ProtogaLattice.Compression.Akita.Replay.LevelStatement
+import ProtogaLattice.Compression.Akita.Replay.Statement
+import ProtogaLattice.Compression.Akita.Replay.Transcript
+import tests.Meta.AxiomAudit
 
 /-! The W24 setup-prefix registry wire layout at Akita `d50f700`
 (`akita-types/src/proof/setup_prefix.rs`, `akita-params/src/layout/setup_prefix_slots.rs`). -/
@@ -12,9 +12,9 @@ set_option autoImplicit false
 
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
-open NightstreamFPrime.Spec (fieldModulus)
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita (fieldModulus)
 
 theorem prefixHonest : prefixShape.Honest :=
   ⟨⟨by decide, by decide, by decide, by decide⟩,
@@ -113,11 +113,11 @@ theorem registeredOfPayload {pub pinned : Public} {registry slot : ByteArray} {s
   rw [payload setup expanded]
   exact Batch.registered_commit prefixHonest key (prefixTable setup)
 
-#audit_axioms prefixHonest
-#audit_axioms prefixTableSize
-#audit_axioms sealedSetup
-#audit_axioms withPinnedPrefix_fields
-#audit_axioms offloadPrefixPayload
-#audit_axioms registeredOfPayload
+#audit_axioms ProtogaLattice.Akita.Fresh24.prefixHonest
+#audit_axioms ProtogaLattice.Akita.Fresh24.prefixTableSize
+#audit_axioms ProtogaLattice.Akita.Fresh24.sealedSetup
+#audit_axioms ProtogaLattice.Akita.Fresh24.withPinnedPrefix_fields
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadPrefixPayload
+#audit_axioms ProtogaLattice.Akita.Fresh24.registeredOfPayload
 
 end ProtogaLattice.Akita.Fresh24

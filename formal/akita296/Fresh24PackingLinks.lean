@@ -1,5 +1,5 @@
 import Fresh24PackingRuns
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
+import ProtogaLattice.Compression.Akita.Replay.JoinShape
 
 /-! W24 transport of both offloaded root evaluations and the first packing claim, using
 SuperNeo #296 `Replay.LinkPack` at `68b0b0d` (Apache-2.0). -/
@@ -9,8 +9,8 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 800000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 private abbrev sk := skeleton (layout24 0 0)
@@ -138,6 +138,6 @@ theorem packingLinks (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra Z
       p.at_ o.at_ p.before o.before p.after o.after p.held o.held p.fresh o.fresh p.kept o.kept
       (F := fold24 2) rfl rfl packing.opening (by decide) (by decide) (by decide) (by decide) (by decide) setup
 
-#audit_axioms packingLinks
+#audit_axioms ProtogaLattice.Akita.Fresh24.packingLinks
 
 end ProtogaLattice.Akita.Fresh24

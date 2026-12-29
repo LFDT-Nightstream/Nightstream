@@ -1,6 +1,6 @@
 import PglEvaluation
 import PrefixRegistration
-import NightstreamFPrime.Spec.Compression.Akita.Extract.Compose
+import ProtogaLattice.Compression.Akita.Extract.Compose
 
 /-! The PGL direct-fresh verifier as a public transcript check. The table occurs only in the
 bad sets and in the W evaluation authenticated at the opening point. See SuperNeo #296's
@@ -9,20 +9,20 @@ bad sets and in the W evaluation authenticated at the opening point. See SuperNe
 set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.Early
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Extract
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Extract
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh (collect)
 open ProtogaLattice.Compression.Lib Polynomial
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "E" => Fq2 Memory.fieldModulus 2
 local notation "PG" => ProtogaLattice.Compression.Game
-local notation "NG" => NightstreamFPrime.Spec.Compression.Game
+local notation "NG" => ProtogaLattice.Compression.Game
 
 def game {α : Type} : PG α → NG α
   | .pure v => .pure v
-  | @ProtogaLattice.Compression.Game.recv _ M hm next => @NightstreamFPrime.Spec.Compression.Game.recv _ M hm fun m => game (next m)
-  | @ProtogaLattice.Compression.Game.draw _ C fc hc bad next => @NightstreamFPrime.Spec.Compression.Game.draw _ C fc hc bad fun c => game (next c)
+  | @ProtogaLattice.Compression.Game.recv _ M hm next => @ProtogaLattice.Compression.Game.recv _ M hm fun m => game (next m)
+  | @ProtogaLattice.Compression.Game.draw _ C fc hc bad next => @ProtogaLattice.Compression.Game.draw _ C fc hc bad fun c => game (next c)
 
 
 noncomputable abbrev prefixGame (r : Registration) (W : Table) :=
@@ -40,8 +40,8 @@ theorem game_bind {α β : Type} (p : PG α) (f : α → PG β) :
     game (p.bind f) = (game p).bind (fun a => game (f a)) := by
   induction p with
   | pure => rfl
-  | recv M _ ih => exact congrArg (NightstreamFPrime.Spec.Compression.Game.recv M) (funext ih)
-  | draw C b _ ih => exact congrArg (NightstreamFPrime.Spec.Compression.Game.draw C b) (funext ih)
+  | recv M _ ih => exact congrArg (ProtogaLattice.Compression.Game.recv M) (funext ih)
+  | draw C b _ ih => exact congrArg (ProtogaLattice.Compression.Game.draw C b) (funext ih)
 
 private theorem Align.bind {α β γ δ : Type} {R : α → β → Prop} {S : γ → δ → Prop}
     {p : PG α} {q : PG β} {f : α → PG γ} {g : β → PG δ}
@@ -75,8 +75,8 @@ private theorem Align.position {α β Wire Reply : Type} [Fintype Reply] {R : α
     {p : NG α} {q : NG β} (h : Align R p q) (read : Reader Wire) (wire : Wire) (moves : List (Reply × Wire)) :
     Align R (position read p wire moves) (position read q wire moves) := by
   have fold (xs : List (Reply × Wire)) (p : NG α) (q : NG β) (h : Align R p q) :
-      Align R (xs.foldl (fun u s => NightstreamFPrime.Spec.Compression.Akita.Extract.settle read s.2 (NightstreamFPrime.Spec.Compression.Akita.Extract.advance s.1 u) 0) p)
-        (xs.foldl (fun u s => NightstreamFPrime.Spec.Compression.Akita.Extract.settle read s.2 (NightstreamFPrime.Spec.Compression.Akita.Extract.advance s.1 u) 0) q) := by
+      Align R (xs.foldl (fun u s => ProtogaLattice.Compression.Akita.Extract.settle read s.2 (ProtogaLattice.Compression.Akita.Extract.advance s.1 u) 0) p)
+        (xs.foldl (fun u s => ProtogaLattice.Compression.Akita.Extract.settle read s.2 (ProtogaLattice.Compression.Akita.Extract.advance s.1 u) 0) q) := by
     induction xs generalizing p q with
     | nil => exact h
     | cons m _ ih => exact ih _ _ ((h.advance m.1).settle read m.2 0)
@@ -175,7 +175,7 @@ private theorem public_align (r : Registration) (W : Table) (place : List E) (va
 
 local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) E)
 
-open NightstreamFPrime.Spec.Checkpoint
+open ProtogaLattice.Compression.Checkpoint
 
 variable {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
 local notation "Slot" => Replay.CodeSlot E
@@ -219,5 +219,5 @@ theorem position_of_public {draws : ℕ} {read : Reader Wire} {registered : Wire
   rw [ran] at aligned
   exact aligned.of_true
 
-#audit_axioms position_of_public
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.position_of_public
 end ProtogaLattice.Akita.Fresh24.Early

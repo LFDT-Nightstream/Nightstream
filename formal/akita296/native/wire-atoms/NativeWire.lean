@@ -1,6 +1,6 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript
+import ProtogaLattice.Compression.Akita.Replay.Transcript
 namespace W24.NativeWire
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 def fieldRead (proof : ByteArray) (offset remaining : Nat) (healthy : Bool) : Option (Fq × Nat × Nat) :=
   if healthy ∧ ¬ (remaining < 8) ∧ ((Wire.word proof (offset + 0)).toNat < 18446744073709551557) then
     some (⟨Wire.word proof (offset + 0)⟩, offset + 8, (remaining - 8))

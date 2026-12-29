@@ -3,7 +3,7 @@ import Fresh24Framing
 set_option autoImplicit false
 
 namespace ProtogaLattice.Akita.Fresh24.NativeWidths
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 
 def returns : Array Nat := #[0,32,48,64,80,96,112,128,152,168,184,200,216,232,248,264,280,296,312,328,344,360,376,392,408]
 
@@ -29,14 +29,14 @@ def candidate (word : UInt64) : UInt64 :=
 theorem candidate_eq (word : UInt64) :
     candidate word = ((Fq.ofWord? word).map Fq.word).getD 18446744073709551615 := by
   unfold candidate Fq.ofWord?
-  have eq : word < 18446744073709551557 ↔ word.toNat < NightstreamFPrime.Spec.fieldModulus := by
+  have eq : word < 18446744073709551557 ↔ word.toNat < ProtogaLattice.Compression.Akita.fieldModulus := by
     change word.toNat < UInt64.toNat 18446744073709551557 ↔ _
     rfl
   by_cases h : word < 18446744073709551557
   · simp [h, eq.mp h]
-  · have hn : ¬word.toNat < NightstreamFPrime.Spec.fieldModulus := fun hlt => h (eq.mpr hlt)
+  · have hn : ¬word.toNat < ProtogaLattice.Compression.Akita.fieldModulus := fun hlt => h (eq.mpr hlt)
     simp [h, hn]
 
-#audit_axioms candidate_eq
-#audit_axioms all_field_widths
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeWidths.candidate_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeWidths.all_field_widths
 end ProtogaLattice.Akita.Fresh24.NativeWidths

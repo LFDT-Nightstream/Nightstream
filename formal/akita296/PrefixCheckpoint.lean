@@ -11,15 +11,15 @@ set_option maxRecDepth 8192
 
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Extract
-open NightstreamFPrime.Spec.Checkpoint
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Extract
+open ProtogaLattice.Compression.Checkpoint
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh (collect)
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "E" => Fq2 ProtogaLattice.Exec.Memory.fieldModulus 2
 local notation "PG" => ProtogaLattice.Compression.Game
-local notation "NG" => NightstreamFPrime.Spec.Compression.Game
+local notation "NG" => ProtogaLattice.Compression.Game
 
 local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) E)
 attribute [local instance low] Classical.propDecidable
@@ -331,25 +331,25 @@ theorem extraction [Finite Wire] (nonzero : 0 < draws)
     (ran : ∀ p, accept p → PublicRun draws read registered value place p)
     (embedded : ∀ solution, solution.isSome → later.breaks (embed solution))
     (suffixW : Tier.Suffix accept draws Open later error loops tree)
-    (prover : NightstreamFPrime.Spec.RandomOracle.OracleComp (Address Wire total)
+    (prover : ProtogaLattice.RoK.OracleComp (Address Wire total)
       (Option Coord → Slot) (ℕ → Wire))
     {queries budget : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget) :
-    (∀ table tape, ∀ out ∈ NightstreamFPrime.Spec.Checkpoint.extract whole prover budget table tape,
+    (∀ table tape, ∀ out ∈ ProtogaLattice.Compression.Checkpoint.extract whole prover budget table tape,
       accept ((Structure.protocol whole).final prover table) ∧
         Sum.elim (fun cert => RegisteredWitness registered key initialCommit
           ((Structure.protocol whole).input prover table 0) (later.witness cert))
           later.breaks out) ∧
     (𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) Slot budget (Structure.protocol whole).stages,
       if accept ((Structure.protocol whole).final prover table) ∧
-        NightstreamFPrime.Spec.Checkpoint.extract whole prover budget table tape = none then (1 : ℝ) else 0) ≤
+        ProtogaLattice.Compression.Checkpoint.extract whole prover budget table tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * (draws * ε + error) + (queries + 1) * (1 + loops : ℕ) / budget := by
   have cert := suffix read registered openKey embed nonzero enough count fits bound ran embedded
     suffixW
   exact ⟨fun table tape out result => cert.extract_sound rfl prover budget table tape out result,
     cert.extraction_le rfl prover bounded positive⟩
 
-#audit_axioms clearedRows_ofJoint
-#audit_axioms suffix
-#audit_axioms extraction
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.clearedRows_ofJoint
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.suffix
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.extraction
 end Early
 end ProtogaLattice.Akita.Fresh24

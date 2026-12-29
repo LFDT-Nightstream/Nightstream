@@ -37,7 +37,13 @@ serialize identically.
 
 Run `bash formal/scripts/check_fresh_akita.sh` after fetching the usual Lake dependencies.
 The [local model](../../formal/akita296/model) supplies the replay, extraction and schedule
-lemmas. It shares Nightstream's field results. The old namespace preserves the statement types.
+lemmas in the [compression library](../../formal/akita296/model/ProtogaLattice/Compression.lean). It uses the same field, compression games,
+polynomial lemmas and oracle programs as the core proofs. The [query trace results](../../formal/akita296/model/ProtogaLattice/RoK/Queries.lean)
+extend `ProtogaLattice.RoK.OracleComp` with ordered queries. The [full model build](../../formal/scripts/check_fresh_akita.sh)
+also checks the independent recording, range, honest prover and extraction cost proofs.
+The [import check](../../formal/scripts/check_current_imports.sh) keeps them outside the W24
+verification path. The [shared audit](../../formal/tests/Meta/AxiomAudit.lean) resolves each
+target by its full name and checks its axiom dependencies and compiled overrides.
 [NOTICE](../../NOTICE) credits the adapted sources. The script checks both schedule files,
 the bounded W20 predicates, the native projections and the generated W24 setup certificate.
 The [native diagnostics](../../formal/akita296/README.md) identify the additional pinned inputs

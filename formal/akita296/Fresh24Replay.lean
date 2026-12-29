@@ -1,7 +1,7 @@
 import Fresh24
-import PglScheduleChecks
-import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
+import ProtogaLattice.Compression.Akita.Replay.ScheduleChecks
+import ProtogaLattice.Compression.Akita.Replay.ShapeErase
+import ProtogaLattice.Compression.Akita.Replay.Schedules
 
 /-! The six-fold W24 byte replay for Akita `d50f700`. Adapted from the script and
 terminal-link proofs in SuperNeo #296, `ShapeLayout30.lean` and `LinkTerminal.lean`
@@ -12,8 +12,8 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 
 def layout24 (zMax rice : ℕ) : Layout :=
   let R := rowLevel schedule
@@ -75,9 +75,9 @@ theorem script24 {zMax rice : ℕ} {plan : Array Run} {ops : Array Op}
     have h := erased_level erased (layout24_fold 0 0 level) (shaped24 level)
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
-#audit_axioms allRangeHalves
-#audit_axioms allRangeFromZero
-#audit_axioms endsFit_of_stream
-#audit_axioms script24
+#audit_axioms ProtogaLattice.Akita.allRangeHalves
+#audit_axioms ProtogaLattice.Akita.allRangeFromZero
+#audit_axioms ProtogaLattice.Akita.endsFit_of_stream
+#audit_axioms ProtogaLattice.Akita.Fresh24.script24
 
 end ProtogaLattice.Akita.Fresh24

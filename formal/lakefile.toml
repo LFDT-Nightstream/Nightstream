@@ -205,6 +205,6 @@ leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsErro
 [[lean_lib]]
 name = "AkitaModel"
 srcDir = "akita296/model"
-roots = ["NightstreamFPrime", "PglScheduleChecks", "W24"]
+roots = ["ProtogaLattice.Compression", "ProtogaLattice.RoK.Queries"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 weakLeanArgs = ["-DElab.async=false"]

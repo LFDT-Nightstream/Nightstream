@@ -1,7 +1,7 @@
 import SignLaw
 import WordBounds
 import RowChecker
-open NightstreamFPrime.Spec.Compression.Akita NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita ProtogaLattice.Compression.Akita.Replay
 open ProtogaLattice.Akita.Fresh24.SeedCommit PackedView
 namespace Inner32
 set_option maxRecDepth 10000

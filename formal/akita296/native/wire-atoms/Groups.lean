@@ -2,7 +2,7 @@ import Decoder
 import WordBytes
 
 namespace W24.NativeWire
-open NightstreamFPrime.Spec NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita ProtogaLattice.Compression.Akita.Replay
 
 structure Group (α : Type) where
   values : Array α
@@ -108,7 +108,7 @@ private theorem atomSuccess (k : AtomKind) (p : ByteArray) (alive failed : Bool)
       simp only [Nat.add_zero] at guard
       change i < 2 at hi
       rcases (show i=0 ∨ i=1 by omega) with rfl|rfl <;>
-        simp [fieldModulus] <;> omega
+        simp [fieldModulus, ProtogaLattice.Params.v1Modulus] <;> omega
     · contradiction
 
 private def samples (k : AtomKind) (p : ByteArray) (o n : Nat) :=
@@ -235,6 +235,6 @@ theorem acceptedChannel (k : AtomKind) (p : ByteArray) (offset count : Nat)
       obtain ⟨msg,end_,left,_,bytes⟩ := acceptedGroup k p offset count alive failed initial step
       exact ⟨msg,end_,left,by simp [empty,bytes]⟩
 
-#audit_axioms acceptedChannel
-#audit_axioms acceptedGroup
+#audit_axioms W24.NativeWire.acceptedChannel
+#audit_axioms W24.NativeWire.acceptedGroup
 end W24.NativeWire

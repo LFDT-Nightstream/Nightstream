@@ -1,8 +1,8 @@
 import Fresh24NativeWidths
-import W24.Audit
+import tests.Meta.AxiomAudit
 
 namespace ProtogaLattice.Akita.Fresh24.NativeWire
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 
 private def positive : Op → Bool
   | .fields _ n | .exts _ n => decide (0 < n)
@@ -20,5 +20,5 @@ theorem groupPositive {zMax rice : Nat} {plan : Array Run} {ops : Array Op}
   have yes := h _ mem
   cases op <;> exact yes
 
-#audit_axioms groupPositive
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeWire.groupPositive
 end ProtogaLattice.Akita.Fresh24.NativeWire

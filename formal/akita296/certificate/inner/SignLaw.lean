@@ -1,5 +1,5 @@
 import SignCore
-open NightstreamFPrime.Spec.Compression.Akita NightstreamFPrime.Spec.Compression.Akita.Replay PackedView
+open ProtogaLattice.Compression.Akita ProtogaLattice.Compression.Akita.Replay PackedView
 namespace Inner32
 open LaneMath
 set_option maxHeartbeats 1900000

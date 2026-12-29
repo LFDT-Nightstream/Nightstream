@@ -1,5 +1,5 @@
 import Fresh24Grinding
-import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalTrace
+import ProtogaLattice.Compression.Akita.Replay.CausalTrace
 
 /-! W24 Fiat–Shamir pages. Adapted from SuperNeo #296 `Replay.CausalTrace.inputs_upto`
 and `stage_alike`, `68b0b0d` (Apache-2.0). -/
@@ -8,8 +8,8 @@ set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24
 
-open NightstreamFPrime.Spec.Compression.Akita
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita
+open ProtogaLattice.Compression.Akita.Replay
 open Replayer
 
 private abbrev workIndices (ops : List Op) : List ℕ :=
@@ -152,9 +152,9 @@ theorem stageWire_inj {rest rest' : ℕ} (erased : pub.ops.toList.map Op.erase =
   let ⟨short', fits'⟩ := pageFits erased decoded' inside
   traceOf_inj short short' fits fits' same
 
-#audit_axioms stageWire_inj
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageWire_inj
 
-#audit_axioms stageCut_work
-#audit_axioms prefixDeterminesStage
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageCut_work
+#audit_axioms ProtogaLattice.Akita.Fresh24.prefixDeterminesStage
 
 end ProtogaLattice.Akita.Fresh24

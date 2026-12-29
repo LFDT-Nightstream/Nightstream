@@ -1,8 +1,8 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.TerminalSetup
+import ProtogaLattice.Compression.Akita.Replay.TerminalSetup
 import Std.Tactic.BVDecide
 set_option maxHeartbeats 2300000
 namespace Sweep
-open NightstreamFPrime.Spec.AjtaiSetupV1
+open ProtogaLattice.Compression.Akita.AjtaiSetupV1
 abbrev Wide := BitVec 16384
 def Rep (p : Fin 256) (x : Wide) (y : UInt64) : Prop :=
   ∀ i, i < 64 → x.getLsbD (256*i+p) = y.toBitVec.getLsbD i

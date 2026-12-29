@@ -1,19 +1,19 @@
 import Fresh24NativeWidths
-import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerFairField
+import ProtogaLattice.Compression.Akita.Replay.SamplerFairField
 
 set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.NativePool
-open NightstreamFPrime.Spec.Compression.Akita.Replay
+open ProtogaLattice.Compression.Akita.Replay
 
 def accept (w : UInt64) : Option Fq :=
   if w < 18446744073709551557 then some ⟨w⟩ else none
 
 private theorem accept_eq (w : UInt64) : accept w = Fq.ofWord? w := by
   unfold accept Fq.ofWord?
-  have h : w < 18446744073709551557 ↔ w.toNat < NightstreamFPrime.Spec.fieldModulus := Iff.rfl
+  have h : w < 18446744073709551557 ↔ w.toNat < ProtogaLattice.Compression.Akita.fieldModulus := Iff.rfl
   by_cases hw : w < 18446744073709551557
   · simp [hw, h.mp hw]
-  · have hn : ¬ w.toNat < NightstreamFPrime.Spec.fieldModulus := fun hl => hw (h.mpr hl)
+  · have hn : ¬ w.toNat < ProtogaLattice.Compression.Akita.fieldModulus := fun hl => hw (h.mpr hl)
     simp [hw, hn]
 
 def scan : List UInt64 → Option (Fq × List UInt64)
@@ -170,7 +170,7 @@ theorem schedule_decode {zMax rice : Nat} {plan : Array Run} {ops : Array Op}
       if bytes.size = poolBytes (2*count) then decodePool bytes count else none := by
   rw [decode, NativeWidths.all_field_widths generated present]
   simp [compiledLoop_eq]
-#audit_axioms schedule_decode
-#audit_axioms compiledLoop_eq
-#audit_axioms decode_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativePool.schedule_decode
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativePool.compiledLoop_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativePool.decode_eq
 end ProtogaLattice.Akita.Fresh24.NativePool

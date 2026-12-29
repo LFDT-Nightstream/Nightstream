@@ -1,5 +1,5 @@
 import ByteLaw
-open NightstreamFPrime.Spec.Compression.Akita.Replay PackedView
+open ProtogaLattice.Compression.Akita.Replay PackedView
 namespace Inner32
 open LaneMath
 set_option maxRecDepth 60000

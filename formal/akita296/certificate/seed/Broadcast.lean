@@ -37,11 +37,11 @@ theorem fast_ok (p : Fin 256) (x : UInt64) : Rep p (fastBroadcast x) x := by
   simp [hi, show 256*i+p.val<16384 by omega]
 
 theorem perm_fast {p s t} (h : Good p s t) : Good p
-    (NightstreamFPrime.Spec.AjtaiSetupV1.Shake128.roundConstants.foldl
+    (ProtogaLattice.Compression.Akita.AjtaiSetupV1.Shake128.roundConstants.foldl
       (fun q x => wround q (fastBroadcast x)) s)
-    (NightstreamFPrime.Spec.AjtaiSetupV1.Shake128.permute t) := by
-  unfold NightstreamFPrime.Spec.AjtaiSetupV1.Shake128.permute
-  induction NightstreamFPrime.Spec.AjtaiSetupV1.Shake128.roundConstants generalizing s t with
+    (ProtogaLattice.Compression.Akita.AjtaiSetupV1.Shake128.permute t) := by
+  unfold ProtogaLattice.Compression.Akita.AjtaiSetupV1.Shake128.permute
+  induction ProtogaLattice.Compression.Akita.AjtaiSetupV1.Shake128.roundConstants generalizing s t with
   | nil => exact h
   | cons c cs ih => exact ih (round_ok h (fast_ok p c))
 #print axioms perm_fast

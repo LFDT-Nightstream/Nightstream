@@ -260,6 +260,8 @@ The [frontend](../frontend/) builds WASM circuits and witnesses in a separate Ca
 
 [`live::application`](pgl-starstream/src/live/application.rs) is the only conversion between the two. `template` builds the trusted relation that `TransactionProver::load` and `TransactionVerifier::load` take. `run_start` builds the public start. Both read the memory geometry from the `Program`, so a circuit and its images cannot disagree. State words at or above `q`, columns above 32 bits and operation flags other than 0 and 1 are errors.
 
+`WasmSize::segments_into` packs shared columns straight into each step witness and builds a padding row once per segment. The caller owns the temporary batch and can lend the first witness allocation to the next run. `R1csApplication::step_owned` checks the same input as the borrowed step and moves the witness into the transition. `live::Run::steps_with` writes the result in the existing field order and returns the final witness allocation on success. The Starstream prover clears its two buffers after each instance and retains at most 128 MiB of combined capacity. This limit applies between captures, excluding the live executions and setup.
+
 ## Secrets and constant time
 
 Proofs are not zero-knowledge. Timing precautions in the step prover and final check aim to limit additional disclosure. The compression prover exports witnesses into ordinary buffers. It does not wipe those buffers, and Akita's commitment and opening are not constant time.
@@ -288,6 +290,10 @@ Proofs are not zero-knowledge. Timing precautions in the step prover and final c
 ## Compute backends
 
 [`Backend`](protogalattice/src/backend/mod.rs) keeps witnesses resident between calls to avoid uploading them for every kernel. The CPU defines the reference bytes. Check an implementation with `pgl_conformance::all`. A backend must reject foreign witnesses and return an error when it cannot execute a job. The host checks round sums, lengths and the completed bundle.
+
+The CPU prover selects its arithmetic inside the existing backend. [Direct compression](protogalattice/src/backend/direct.rs) works on typed witnesses. The unexported [ARM64](../arm64/) and [x86-64](../x86/) crates isolate assembly from the safe workspace. The prover checks optional CPU instructions at runtime and keeps Rust paths for unsupported machines. Verifier-only builds do not link these crates.
+
+The prover and CUDA engine use the same revision of the [Akita fork](https://github.com/nicarq/akita). The independent verifier continues to use [upstream Akita](https://github.com/LayerZero-Labs/akita). [Cargo.toml](../Cargo.toml) pins both revisions.
 
 The CPU and CUDA backends both live in this crate, so `SPI_VERSION` remains 1 even though the kernel methods now return `Result` and `stage_assignment` takes a slice. Once a backend lives outside the crate, breaking changes increment both `SPI_VERSION` and the crate’s major version. Additive changes leave both unchanged.
 

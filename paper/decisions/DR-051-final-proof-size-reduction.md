@@ -822,7 +822,7 @@ The instance does not show that its hypotheses hold together at a target below 1
 | Hypothesis of room in the honest statements | `tbase + 2^19 + 103,985,517 ≤ 2^29` | none |
 | Bytes outside Akita's part | 4,061, 4,077, 3,773 | 4,062, 4,078, 3,774 (section 21) |
 
-**What is not restated.** The honest run with legal positions and the query list (`rAlignedSolved_honest_run_within`, `v1RDirectCloseAlignedSolvedLoggedHonest`) is stated for `rAlignedSolved` alone. The statements here quantify over every aligned map, so there is no counterpart of `v1_aligned_final_maps`.
+**What is not restated.** The every-prover statements here are the generic ones at the register `Solved.freed`. The lift stated on `Solved.freeGame` itself, the anchors of an accepted run and what the spot-check conjunct of the event binds are section 23's, from a separate change, and nothing here relies on that conjunct. The honest run with legal positions and the query list (`rAlignedSolved_honest_run_within`, `v1RDirectCloseAlignedSolvedLoggedHonest`) is stated for `rAlignedSolved` alone. The statements here quantify over every aligned map, so there is no counterpart of `v1_aligned_final_maps`.
 
 **What stays open.**
 

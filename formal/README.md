@@ -3409,8 +3409,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFinalArguedKeyed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedKeyed.lean): Variant R: codes that hide breaking moves behind a key, around any argument with public
 * [TwoSlotRFinalArguedLevel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedLevel.lean): Variant R: what the milestone forces on its numbers and on its level, around any argument
 * [TwoSlotRFinalArguedMilestone.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedMilestone.lean): Variant R: the milestone for the final verifier of the game around any argument with public
+* [TwoSlotRFinalArguedParts.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedParts.lean): Variant R: the parameters of the final verifier and of its assumed statements, as two
 * [TwoSlotRFinalArguedPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedPlan.lean): Variant R: the honest prover of the committed game of the truncated tables, as a definition,
 * [TwoSlotRFinalArguedRejecting.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedRejecting.lean): Variant R: the final verifier around any argument with public rounds, with a verifier that
+* [TwoSlotRFinalArguedSeparated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lean): Variant R: the milestone with the honest machines at profiles of their own
 * [TwoSlotRFinalArguedTruncated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedTruncated.lean): Variant R: the game around any argument with public rounds, with truncated tables as their
 * [TwoSlotRFinalArguedWitness.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedWitness.lean): Variant R: the final composition around any argument with public rounds, for truncated
 * [TwoSlotRFinalClass.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClass.lean): Variant R: what the class of committed provers at the truncated codes leaves out
@@ -4335,6 +4337,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [FinalLevelAxioms.lean](tests/Meta/FinalLevelAxioms.lean): Axiom audit for the level and the numbers of the milestone of the final composition
 * [FinalMilestoneAxioms.lean](tests/Meta/FinalMilestoneAxioms.lean): Axiom audit for the repaired milestone of the final composition
 * [FinalPlanAxioms.lean](tests/Meta/FinalPlanAxioms.lean): Axiom audit for the plans of the games and the honest prover that plays them
+* [FinalSeparatedAxioms.lean](tests/Meta/FinalSeparatedAxioms.lean): Axiom audit for the milestone with the honest machines at profiles of their own
 * [FinalWitnessAxioms.lean](tests/Meta/FinalWitnessAxioms.lean): Axiom audit for the maps of game trees and the instance of the final composition
 * [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
 * [FreeRegisterAxioms.lean](tests/Meta/FreeRegisterAxioms.lean): Axiom audit for the game on any first table as the game of a register
@@ -4501,6 +4504,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectCloseNumbers.lean](tests/V1R/DirectCloseNumbers.lean): The direct close of variant R at v1: the error and the calls in closed form
 * [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
+* [TwoSlotIvcSound.lean](tests/V1R/TwoSlotIvcSound.lean): The two-slot IVC at the v1 sizes: the top soundness statement
 * [TwoSlotRAlignedTableGameTransfer.lean](tests/V1R/TwoSlotRAlignedTableGameTransfer.lean): Variant R at its sizes: the open obligation of the table game of the register with every
 * [TwoSlotRApplicationComplete.lean](tests/V1R/TwoSlotRApplicationComplete.lean): Completeness of variant R at its sizes for every run of the application
 * [TwoSlotRApplicationRun.lean](tests/V1R/TwoSlotRApplicationRun.lean): The application's run of variant R at its sizes, at each scheme and number of children
@@ -4581,6 +4585,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFinalFreeDegenerate.lean](tests/V1R/TwoSlotRFinalFreeDegenerate.lean): Variant R at its sizes: degenerate parameters of the milestone of the game on any first
 * [TwoSlotRFinalFreeHonest.lean](tests/V1R/TwoSlotRFinalFreeHonest.lean): Variant R at its sizes: an instance of the milestone of the game on any first table of the
 * [TwoSlotRFinalFreeMilestone.lean](tests/V1R/TwoSlotRFinalFreeMilestone.lean): Variant R at its sizes: the milestone for the final verifier of the game on any first table
+* [TwoSlotRFinalFreeSeparated.lean](tests/V1R/TwoSlotRFinalFreeSeparated.lean): Variant R at its sizes: the milestone of the game on any first table, with the honest
 * [TwoSlotRFinalFreeSolved.lean](tests/V1R/TwoSlotRFinalFreeSolved.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier of the
 * [TwoSlotRFinalFreeWitness.lean](tests/V1R/TwoSlotRFinalFreeWitness.lean): Variant R at its sizes: truncated tables as commitments for the game on any first table
 * [TwoSlotRFinalHonest.lean](tests/V1R/TwoSlotRFinalHonest.lean): Variant R at its sizes: the honest families of the truncated tables

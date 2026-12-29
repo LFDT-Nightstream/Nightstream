@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 923 targets in 155 test modules.
-- 896 depend on: choice, Quot.sound, propext.
+- 924 targets in 156 test modules.
+- 897 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 13 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -25,7 +25,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 39 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
-- 94 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 95 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
 - 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
 - 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
 - 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
@@ -244,6 +244,7 @@ These targets have no test theorem closing them without additional premises.
 - `TwoSlotRFinalAlignedSolved.V1AlignedGood` (tests.V1R.TwoSlotRFinalAlignedSolved)
 - `TwoSlotRFinalComposition.v1Sized` (tests.V1R.TwoSlotRFinalComposition)
 - `TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone` (tests.V1R.TwoSlotRFinalFreeMilestone)
+- `TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone` (tests.V1R.TwoSlotRFinalFreeSeparated)
 - `TwoSlotRFinalFreeSolved.V1FreeGood` (tests.V1R.TwoSlotRFinalFreeSolved)
 - `TwoSlotRFinalHonest.V1FinalMilestone` (tests.V1R.TwoSlotRFinalHonest)
 - `TwoSlotRFinalHonest.V1Good` (tests.V1R.TwoSlotRFinalHonest)
@@ -400,6 +401,7 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
 - `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_rejectAll` states `¬ TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
 - `TwoSlotRFinalFreeDegenerate.v1_free_not_milestone_rejectAll` states `¬ TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
+- `TwoSlotRFinalFreeSeparated.v1_free_not_separated_rejectAll` states `¬ TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
 
 ## Other test theorems with named assumptions
 
@@ -409,6 +411,11 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotClosed.v1TwoSlotStepsKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIVC.v1TwoSlotKnowledge` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotIvcSound.V1FinalParts.nonempty₁` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.V1FinalParts.nonempty₂` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_of_separated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.v1Attack_weak_printer` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotRAlignedTableGameTransfer.v1AlignedSolved_no_move_code` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -567,6 +574,10 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotRFinalFreeHonest.v1_free_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalFreeMilestone.v1_free_milestone_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_not_separated_acceptAll` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_separated_of_truncated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_truncated_honest_side` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalFreeSolved.v1FreeReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalFreeSolved.v1FreeReduced_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotRFinalFreeSolved.v1FreeSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1577,6 +1588,12 @@ These theorems state their result directly. The target counts above exclude them
 | `RStepRadii` | `rStepRadii` | choice, Quot.sound, propext |  | `0ebb30d157293843` | At `n = 2^25` and dimension `2^21` the distance is `31457281`. |
 | `RSumCheckTerms` | `rSumCheckTerms` | choice, Quot.sound, propext |  | `984ae4d2c9314ee8` | The sum-check terms: a round of the first sum-check has a bad set of density at most `34 / \|K\|`, and a round of the second `2 / \|K\|`. |
 | `RZeroCheckTerms` | `rZeroCheckTerms` | choice, Quot.sound, propext |  | `9f399177099ba039` | The zero-check terms over a field of `q^4` elements: `26 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
+
+## `tests.V1R.TwoSlotIvcSound`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RTwoSlotIvcSound` | `v1RTwoSlotIvcSound` | choice, Quot.sound, propext | setup | `259012960878eb99` | **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**: `two_slot_ivc_sound` for every base list, pair of step circuits, block, layouts, words, aligned map, shape, parts and reduction. |
 
 ## `tests.V1R.TwoSlotRAlignedTableGameTransfer`
 

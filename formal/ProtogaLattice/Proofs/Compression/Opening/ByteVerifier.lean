@@ -1,5 +1,58 @@
 import ProtogaLattice.Proofs.Compression.Opening.Instance
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedParts
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedRuns
+
+/-!
+# The final verifier of the two-slot direct close on bytes, and its conditional bound
+
+Decision records: `paper/decisions/DR-052-two-slot-ivc-sound.md` and
+`paper/decisions/DR-053-opening-argument-objects.md`, sections 6 and 8.
+
+`Argued.directCloseFinalVerify` reads a list of field elements through a codec of the whole
+committed game on one sponge, and takes its commitments, its key and its opening argument
+as parameters. The verifier of this file reads bytes. Its commitments are the 32
+coefficients of `OpeningInstance.Com`, its key is one key for every seed, and its opening
+argument is the game of a list of steps. What no source fixes is one structure,
+`OpeningInstance.Row`.
+
+How the verifier runs. It refuses a string above a limit and decodes the rest with
+`OpeningFinalProof.decode`. It runs the compiled game of the messages outside the opening
+argument on the outer permutation. The last draw of that game is the session's 4 words
+(`sessionGame`). It then runs `OpeningVerifier.verify` on the opening proof's bytes, on the
+row's own channel, from the state after the session.
+
+* `Game.erase_bind_pure`, `TGame.protocol_real_erase`,
+  `DirectCloseCoin.Argued.fine_real_erase`: the committed game with its results forgotten
+  reads the opening argument only through that argument with its results forgotten.
+* `OpeningVerifier.grindBits`, `OpeningVerifier.drawCount`, `OpeningVerifier.game_drawsLe`:
+  the proofs of work and the challenges of a list of steps.
+* `TGame.protocol_real_winning`, `DirectCloseCoin.Argued.fine_winning`: the committed game
+  can be won where the opening argument can be won at every view.
+* `OpeningInstance.sessionProtocol`, `OpeningInstance.sessionShape`,
+  `OpeningInstance.sessionShape_eq`, `OpeningInstance.sessionCodec`,
+  `OpeningInstance.calls_sessionCodec`: **the outer protocol at a family of verdicts, and
+  that one codec serves every family.** So the codec of the outer transcript does not
+  depend on the opening proof's bytes.
+* `OpeningInstance.Row`: **the parameters, each an interface.**
+* `Row.format`, `Row.commitFirst`, `Row.commitMain`, `Row.argue`, `Row.protocol`,
+  `Row.verdict`, `Row.outer`, `Row.outerCodec`: the objects of a row.
+* `Row.Accepts`, `Row.verify`, `Row.verify_eq_true_iff`, `Row.verify_length`: **the final
+  verifier on bytes**, and that every string it accepts is within the limit and is the
+  encoding of a final proof.
+* `Row.Break`, `Row.break_iff`, `Row.Accepting`: the event of the bound, and the property
+  that the verifier accepts some string at every seed.
+* `Row.calls`, `Row.calls_outer`, `Row.runs`, `Row.restorations`, `Row.restorations_le`,
+  `Row.runsLe`: the numbers of the Fiat-Shamir hypothesis.
+* `Row.ground`, `Row.ground_le`, `Row.ground_nonneg`: **the grinding term.**
+* `Row.FiatShamir`: the Fiat-Shamir step of this verifier, a hypothesis.
+* `Row.Reduction`, `Row.Reduction.terms`: the objects that the assumed statements name.
+* `Row.byte_final_composition`: **the conditional end-to-end bound.**
+
+What is not shown. Nothing here says that a row is the pinned verifier's: the steps, the
+check, the channel, the commit maps, the tag, the codec and the elements are interfaces.
+`Row.FiatShamir` is assumed. The opening verifier's calls on its own channel are not in
+`Row.calls`.
+-/
 
 namespace ProtogaLattice.Compression
 
@@ -522,6 +575,39 @@ theorem ground_nonneg (hashCalls : ℕ) : 0 ≤ P.ground hashCalls := by
   refine mul_nonneg (Nat.cast_nonneg _) (List.sum_nonneg fun x inside => ?_)
   obtain ⟨site, -, rfl⟩ := List.mem_map.mp inside
   positivity
+
+/-- **The objects that the assumed statements name**, for a row: `Argued.Reduction` at the
+committed protocol of the row. The output type and the codes of the committed game's
+provers, the type of a solution, the relaxed openings, the predicate of a solution for a
+key, the rewinding strategy and its tree size, the profiles of the two classes of printed
+provers, the restorations of the table game's provers, the kernel term at each profile, the
+bound of the table game at each number of restorations, and the five remaining error terms.
+`fserr` is the Fiat-Shamir error outside the grinding term. -/
+structure Reduction where
+  α : Type
+  Sol : Type
+  codes : ∀ seed, Restorer.Codes (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
+    ((P.protocol seed).real (fixedKey P.key seed)) α
+  rel : ∀ seed, (P.protocol seed).protocol.Relaxation
+  Solves : P.Key → Sol → Prop
+  strategy : PathExtractor P.protocol (fixedKey P.key) α Sol
+  tree : ℕ
+  attackC : MachineProfile
+  attackT : MachineProfile
+  tableRestorations : ℕ
+  kernel : MachineProfile → ℕ → ℝ
+  table : ℕ → ℝ
+  slack : ℝ
+  fserr : ℝ
+  εopen : ℝ
+  δsetup : ℝ
+  lifterr : ℝ
+
+/-- **The seven error terms of a reduction at `n` restorations of the committed game's
+provers**, with the Fiat-Shamir error outside the grinding term. -/
+def Reduction.terms {P : Row A sized} (X : P.Reduction) (n : ℕ) : ErrorTerms :=
+  ⟨X.slack, X.fserr, X.εopen, X.δsetup, X.kernel X.attackC n, X.table X.tableRestorations,
+    X.lifterr⟩
 
 variable {α α' Sol : Type}
   (codes : ∀ seed, Restorer.Codes (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)

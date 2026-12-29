@@ -1,62 +1,69 @@
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedParts
+import ProtogaLattice.Proofs.Compression.Opening.ByteVerifier
 import tests.V1R.TwoSlotRFinalFreeSeparated
 import tests.Meta.AxiomAudit
 
 /-!
 # The two-slot IVC at the v1 sizes: the top soundness statement
 
-Decision record: `paper/decisions/DR-052-two-slot-ivc-sound.md`.
+Decision records: `paper/decisions/DR-052-two-slot-ivc-sound.md` and
+`paper/decisions/DR-053-opening-argument-objects.md`.
 
-One conditional theorem for the final verifier of the two-slot IVC of variant R at the v1
-sizes with nine refresh children and the key of `2^20` ring elements, for the register of
-the game on any first table. It is a family in a work parameter `k`: the adversary has a
-control of `2^k`, the restorations of the Fiat-Shamir hypothesis grow with its work, and the
-bound is the work plus the verifier's own permutation calls, over `2^100`. Classical
-adversaries. No zero knowledge.
+One conditional theorem, `two_slot_ivc_sound`, for the final verifier of the two-slot IVC
+of variant R that reads the final proof's bytes, at the v1 sizes with nine refresh children
+and the key of `2^20` ring elements, for the register of the game on any first table. It
+is a family in a work parameter `k`: the adversary has a control of `2^k`, the restorations
+of the Fiat-Shamir hypothesis grow with its work, and the bound is the work plus the outer
+verifier's own permutation calls, over `2^100`. Classical adversaries. No zero knowledge.
 
-* `V1FinalParts`: **the parts of the final proof that are not Lean definitions yet**
-  (`Argued.FinalParts`): the two commitments, the opening argument, the key, the tags and
-  the decoder of the proof string.
-* `Argued.Reduction`: the objects that the assumed statements name: the codes of the
-  committed game, the relaxed openings, the predicate of a solution, the rewinding strategy,
-  the two classes of printed provers, and the error terms.
-* `v1Attack`, `v1Work`, `v1Runs`, `v1Restorations`, `v1Budget`: **the profile of the
-  adversary at the work parameter, its work, the bound on the runs of draws, the
-  restorations at that work, and the budget of the error terms at a number of permutation
-  calls.**
-* `v1Work_eq`, `statement_le_control`, `v1Attack_work`, `v1Attack_mono`: **what the class
-  bounds**: the work is control times expected transitions on a 32-byte seed, a transition
-  runs at most `2^k` statement nodes, and the classes are nested in `k`.
-* `budget_arithmetic`, `v1Budget_bound`, `v1Budget_mono`, `bound_le_of_within`,
-  `bound_lt_one`: **the arithmetic**: the bound at the budget at `N` permutation calls and
-  `72 N` restorations is `(445568 N + 272) / 2^119`, error terms within the budget give a
-  bound of at most `N / 2^100`, and that is below 1 for `k ≤ 91`.
-* `cap_arithmetic`, `restorations_le_of_target`: a fixed target of `2^−100` caps the
-  restorations at 7280, whatever the other numbers. This is why the bound is stated over
-  work.
+The verifier on bytes.
+
+* `V1Row`: **what no source fixes of the final proof's bytes and their verifier**
+  (`OpeningInstance.Row`), each field an interface.
+* `v1ProofLimit`, `accepted_length`: the verifier refuses a string above 80,000 bytes, so
+  **every accepted string has at most 80,000 bytes.**
+* `v1RowRestorations`, `v1ByteBudget`, `v1ByteBudget_within`, `v1Ground_le`: the
+  restorations at the work, the budget outside the grinding term, and that **the grinding
+  term at the work is at most the work over `2^102`**.
 * `two_slot_ivc_sound`: **the theorem.**
 * `V1RTwoSlotIvcSound`, `v1RTwoSlotIvcSound`: the same statement as a proposition, for the
   status table.
-* `two_slot_ivc_sound_of_separated`: the separated milestone at the profile and the number
-  of restorations of the theorem, with error terms within the budget, gives the bound.
-* `rejecting_never_broken`: **the degenerate reading**: for parts whose committed game
-  accepts at no end the conclusion holds at 0 with no hypothesis.
-* `v1TruncatedParts`, `v1TruncatedReduction`, `two_slot_ivc_sound_truncated`: **the theorem
-  at the truncated tables**, where the runs of draws, the opening assumption and the lift
-  are proved and the bound follows from the table game's bound, the Fiat-Shamir step and
-  the budget. The truncated tables are not succinct.
-* `v1Attack_time`, `v1Attack_weak_printer`, `honest_le_v1Restorations`: the profile has the
-  time of the separated milestone's floor, it admits a machine that prints an accepted
-  honest proof with positive probability where one honest proof has at most `2^k − 14`
-  bits, and the restorations hold the 72 of the honest family where the committed game has
-  a draw.
 
-What is assumed. The four hypotheses `table`, `opening`, `fs` and `lift` are not proved, and
-`budget` asks seven numbers of them. No evidence supports any of the seven at its number.
-That the five hold together is not provable here and is the assumption. The hypothesis
-`runs` is a fact of the parts that no one can prove while the opening argument is a
-parameter. The parts of `V1FinalParts` are parameters: nothing says that they are succinct,
-binding or the 80,000 B object.
+The numbers shared by both verifiers.
+
+* `v1Attack`, `v1Work`, `v1Runs`, `v1Budget`: the profile of the adversary at the work
+  parameter, its work, the bound on the runs of draws, and the budget of the error terms at
+  a number of permutation calls.
+* `v1Work_eq`, `statement_le_control`, `v1Attack_work`, `v1Attack_mono`, `v1Attack_time`:
+  what the class bounds.
+* `budget_arithmetic`, `v1Budget_bound`, `v1Budget_mono`, `bound_le_of_within`,
+  `bound_lt_one`: the arithmetic: error terms within the budget give a bound of at most
+  `N / 2^100`, and that is below 1 for `k ≤ 91`.
+* `cap_arithmetic`, `restorations_le_of_target`: a fixed target of `2^−100` caps the
+  restorations at 7280. This is why the bound is stated over work.
+
+The verifier of field elements on one sponge, kept for the truncated tables.
+
+* `V1FinalParts`, `v1Restorations`, `honest_le_v1Restorations`,
+  `two_slot_ivc_sound_elements`, `two_slot_ivc_sound_elements_of_separated`: the statement
+  of the same form for `Argued.directCloseFinalVerify`, whose commitments, key, opening
+  argument, tags and decoder are parameters (`Argued.FinalParts`).
+* `rejecting_never_broken`: for parts whose committed game accepts at no end the conclusion
+  of `two_slot_ivc_sound_elements` holds at 0 with no hypothesis.
+* `v1TruncatedParts`, `v1TruncatedReduction`, `two_slot_ivc_sound_truncated`: **that
+  statement at the truncated tables**, where the runs of draws, the opening assumption and
+  the lift are proved. A truncated table is no commitment of 32 coefficients, so this
+  instance is one of the verifier of field elements and none of `V1Row`.
+* `v1Attack_weak_printer`: the profile admits a machine that prints an accepted honest
+  proof of the verifier of field elements where one honest proof has at most `2^k − 14`
+  bits.
+
+What is assumed in `two_slot_ivc_sound`. The four hypotheses `table`, `opening`, `fs` and
+`lift` are not proved, and `budget` asks seven numbers of them. No evidence supports any of
+the seven at its number. That they hold together is not provable here and is the
+assumption. `runs` and `grinds` are facts of the row's steps. The row is a parameter:
+nothing says that it is the pinned verifier's or that its commit maps are binding. The
+non-vacuity of the row is `tests/V1R/TwoSlotIvcSoundToy.lean`.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotIvcSound
@@ -377,7 +384,7 @@ conclusion holds with nothing assumed (`rejecting_never_broken`), and what exclu
 the honest side of `V1FreeSeparatedMilestone`. That the hypotheses hold together for parts that accept an
 honest proof is not proved. The honest prover is not shown to be a machine that `v1Attack k`
 admits. Nothing here is zero knowledge, and no adversary is quantum. -/
-theorem two_slot_ivc_sound (k : ℕ) (P : V1FinalParts base circuits B lays words μ s host)
+theorem two_slot_ivc_sound_elements (k : ℕ) (P : V1FinalParts base circuits B lays words μ s host)
     (X : Argued.Reduction P)
     (runs : ∀ z : Fin 32 → UInt8,
       RunsLe v1Runs ((P.protocol (List.ofFn z)).real (P.key (List.ofFn z))) 0)
@@ -416,7 +423,7 @@ theorem two_slot_ivc_sound (k : ℕ) (P : V1FinalParts base circuits B lays word
 bound**, where the committed game has runs of at most 72 draws and the error terms are
 within the budget. The honest side, the floor and the milestone's own target are not
 read. -/
-theorem two_slot_ivc_sound_of_separated (k : ℕ)
+theorem two_slot_ivc_sound_elements_of_separated (k : ℕ)
     (P : V1FinalParts base circuits B lays words μ s host)
     (X : Argued.Reduction P) {honest honestC honestT : MachineProfile} {floor : ℕ} {target : ℝ}
     (runs : ∀ z : Fin 32 → UInt8,
@@ -430,13 +437,13 @@ theorem two_slot_ivc_sound_of_separated (k : ℕ)
     ((evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation)
         (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
         P.key P.tag P.cod) : ℚ) : ℝ) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100 :=
-  two_slot_ivc_sound k P X runs milestone.table milestone.opening milestone.fs milestone.lift
+  two_slot_ivc_sound_elements k P X runs milestone.table milestone.opening milestone.fs milestone.lift
     budget Adv admitted
 
 /-- **The degenerate reading: parts whose committed game accepts at no end are never
 broken.** For such parts, among them every parts with the opening argument that rejects
 everything (`Argued.direct_close_rejectAll_rejecting`), the conclusion of
-`two_slot_ivc_sound` holds at 0 for every machine of every profile, with none of its
+`two_slot_ivc_sound_elements` holds at 0 for every machine of every profile, with none of its
 hypotheses. So the theorem says nothing of such parts, and it does not exclude them. -/
 theorem rejecting_never_broken (P : V1FinalParts base circuits B lays words μ s host)
     (rejects : Rejecting P.protocol P.key) {bits : ℕ → ℕ} (Adv : Run bits) :
@@ -533,7 +540,7 @@ every machine that `v1Attack k` admits follows from three statements.
 
 The runs of draws are proved (`v1_free_truncated_runs`), and so are the opening assumption
 and the lift, at errors 0, where the committed class holds a family (`inhabited`). So the
-hypotheses of `two_slot_ivc_sound` other than `table`, `fs` and `budget` can be met by
+hypotheses of `two_slot_ivc_sound_elements` other than `table`, `fs` and `budget` can be met by
 parts whose verifier accepts an honest proof. These parts are not succinct: a commitment is
 a table. -/
 theorem two_slot_ivc_sound_truncated (k : ℕ) (hosted : 1 ≤ s.hosted)
@@ -561,7 +568,7 @@ theorem two_slot_ivc_sound_truncated (k : ℕ) (hosted : 1 ≤ s.hosted)
         (fun seed => (U₀ seed).argue) key tag cod) : ℚ) : ℝ) ≤
       ((v1Work k + (v1TruncatedParts base circuits words μ s host key tag cod).calls : ℕ) : ℝ) /
         2 ^ 100 :=
-  two_slot_ivc_sound k (v1TruncatedParts base circuits words μ s host key tag cod)
+  two_slot_ivc_sound_elements k (v1TruncatedParts base circuits words μ s host key tag cod)
     (v1TruncatedReduction base circuits words μ s host key tag cod attackC
       (v1Restorations (v1TruncatedParts base circuits words μ s host key tag cod) k) slack
       fserr ε)
@@ -601,40 +608,231 @@ theorem v1Attack_weak_printer (k : ℕ) {base : List ℕ}
         P.key P.tag P.cod) :=
   Argued.weak_printer_of_floor z₀ out honest short (v1Attack_time k)
 
+section Row
+
+open ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.OpeningInstance ProtogaLattice.Exec.IVC.Lane
+  ProtogaLattice.Exec.IVC.Lane.OpeningVerifier
+
+variable (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
+  (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (μ : AlignedMap)
+  (s : AccShape) (host : Hosts μ s)
+
+/-- **The row of the direct close at the v1 sizes with nine children**, for one base list,
+pair of step circuits, block, layouts, words, aligned map and shape: `OpeningInstance.Row`
+for the register of the game on any first table and the bound `v1Sized`. It holds what no
+source fixes of the final proof's bytes and their verifier; each field is an interface. -/
+abbrev V1Row : Type 1 :=
+  OpeningInstance.Row (σ := fieldPermutation)
+    (v1FreeReduced base circuits B lays words μ s host) v1Sized
+
+variable {base circuits B lays words μ s host}
+
+/-- **The limit of the final verifier**: it refuses a string of more than 80,000 bytes. -/
+def v1ProofLimit : ℕ := 80000
+
+/-- **The restorations of the committed game's provers at the work parameter `k`**:
+`P.runs · (v1Work k + P.calls)`. `P.runs` is the least bound on the runs of draws of the
+committed game, the opening argument's challenges included, and `P.calls` the outer
+verifier's permutation calls; both are definitions from the row. -/
+noncomputable def v1RowRestorations (P : V1Row base circuits B lays words μ s host) (k : ℕ) :
+    ℕ :=
+  P.restorations (v1Work k)
+
+/-- **The budget of the error terms outside the grinding term, at `N` permutation calls**:
+`v1Budget` with the Fiat-Shamir error `N / 2^102`. The other `N / 2^102` of the
+`N / 2^101` of `v1Budget` is left to the grinding term. -/
+noncomputable def v1ByteBudget (N : ℕ) : ErrorTerms :=
+  ⟨2, N / 2 ^ 102, 1 / 2 ^ 113, N / 2 ^ 105, N / 2 ^ 105, N / 2 ^ 104, N / 2 ^ 105⟩
+
+/-- **Error terms within the byte budget, with a grinding term of at most `N / 2^102` added
+to the Fiat-Shamir error, are within `v1Budget`.** -/
+theorem v1ByteBudget_within (e : ErrorTerms) (N : ℕ) (ground : ℝ)
+    (within : e.Within (v1ByteBudget N)) (small : ground ≤ N / 2 ^ 102) :
+    (⟨e.slack, e.fserr + ground, e.εopen, e.δsetup, e.kernel, e.table, e.lifterr⟩ :
+      ErrorTerms).Within (v1Budget N) := by
+  refine ⟨within.slack, ?_, within.εopen, within.δsetup, within.kernel, within.table,
+    within.lifterr⟩
+  have fserr : e.fserr ≤ N / 2 ^ 102 := within.fserr
+  show e.fserr + ground ≤ N / 2 ^ 101
+  calc e.fserr + ground ≤ N / 2 ^ 102 + N / 2 ^ 102 := add_le_add fserr small
+    _ = N / 2 ^ 101 := by ring
+
+/-- **The grinding term at the work is at most the work over `2^102`**, for a row with at
+most `2^26` proofs of work: each hash call is at least one node of the machine's work, and
+each call at each site errs with probability at most `2^−128` (`OpeningVerifier.grind_error`). -/
+theorem v1Ground_le (P : V1Row base circuits B lays words μ s host) (k : ℕ)
+    (grinds : (grindBits P.steps).length ≤ 2 ^ 26) :
+    P.ground (v1Work k) ≤ (v1Work k : ℕ) / 2 ^ 102 := by
+  have cast : ((grindBits P.steps).length : ℝ) ≤ 2 ^ 26 := by exact_mod_cast grinds
+  have work : (0 : ℝ) ≤ (v1Work k : ℕ) := Nat.cast_nonneg _
+  calc P.ground (v1Work k) ≤ (v1Work k : ℕ) * (grindBits P.steps).length / 2 ^ 128 :=
+        P.ground_le _
+    _ ≤ (v1Work k : ℕ) * 2 ^ 26 / 2 ^ 128 :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left cast work) (by positivity)
+    _ = (v1Work k : ℕ) / 2 ^ 102 := by ring
+
+/-- **Every string that the final verifier accepts has at most 80,000 bytes and is the
+encoding of a final proof of the row's format.** The bound is the verifier's own check of
+the length: the format alone allows more (`OpeningFinalProof.length_encode_le`). -/
+theorem accepted_length (P : V1Row base circuits B lays words μ s host) (seed : List UInt8)
+    (stmt : Claim (v1Scheme base circuits B lays words seed).types Unit) (bytes : List UInt8)
+    (accepted : P.verify v1ProofLimit seed stmt bytes = true) :
+    bytes.length ≤ 80000 ∧ ∃ p, bytes = OpeningFinalProof.encode P.format p :=
+  P.verify_length v1ProofLimit seed stmt bytes accepted
+
+set_option maxRecDepth 8192 in
+/-- **Soundness of the two-slot IVC at the v1 sizes for the verifier that reads the final
+proof's bytes, as a bound of work over `2^100`, conditional on four assumed statements at a
+budget that grows with the work.**
+
+The object. The final verifier `OpeningInstance.Row.verify` at the limit of 80,000 bytes,
+for the register of the game on any first table (`v1FreeReduced`), at the deployed instance
+of variant R with nine refresh children and the key of `2^20` ring elements (`v1Scheme`),
+for every base list, pair of step circuits, block, layouts, words, aligned map and shape
+that the map hosts. It refuses a string above the limit, decodes the rest with
+`OpeningFinalProof.decode`, runs the outer game on the fixed Poseidon2 permutation
+`fieldPermutation`, squeezes the 4 session words, and runs `OpeningVerifier.verify` on the
+opening proof's bytes on the row's own channel. The commitments are 32 coefficients
+(`OpeningInstance.Com`), the key is one key for every seed (`OpeningInstance.fixedKey`),
+and the opening argument of the committed game is the game of the row's steps
+(`OpeningInstance.argueGame`). What no source fixes is the row `P`
+(`OpeningInstance.Row`): the commit maps, the steps, the bad sets, the check, the channel,
+the grinding plan, the format's numbers, the tag, the outer codec and the outer elements.
+
+The adversary, for every work parameter `k`. Every classical machine that `v1Attack k`
+admits: a control of at most `2^k` and at most 258 expected transitions and 258 coins on the
+256 bits of a seed. It reads a uniform 32-byte seed and its coins and prints bits. It has no
+oracle, so its calls of either hash are part of its work `v1Work k = 258 · 2^k`
+(`v1Attack_work`).
+
+The restorations. `v1RowRestorations P k = P.runs · (v1Work k + P.calls)`.
+
+The hypotheses.
+
+* `_accepting`: the verifier accepts some string at every 32-byte seed (`Row.Accepting`).
+  The proof does not use it. It restricts the rows that the statement is about: a row whose
+  verifier rejects everything is none of them. It is proved for the row `v1ToyRow`.
+* `grinds`: the row has at most `2^26` proofs of work. A number of the row.
+* `runs`: the committed game of every 32-byte seed has runs of at most 72 draws, the
+  opening argument's challenges included. A fact of the row's steps; `Row.runsLe` proves
+  it with the steps' challenges added to the 72.
+* `table`: the bound `X.table` on the table game at the canonical codes `v1FreeCodes`
+  (`TableGameSound`). Not proved.
+* `opening`: the opening assumption with a second commitment after the first coins
+  (`two_checkpoint_opening_assumption`), at the committed protocol of the row. Not proved.
+* `fs`: the Fiat-Shamir step of the verifier with two transcripts
+  (`fiat_shamir_two_transcripts`, as `Row.FiatShamir`): the outer transcript on Poseidon2,
+  the opening verifier on the row's channel, at the profile `v1Attack k` and
+  `v1RowRestorations P k` restorations. Its error is `X.fserr` plus the grinding term
+  `P.ground (v1Work k)`, which is `OpeningVerifier.groundCost` at the work and the row's
+  sites. A heuristic. Not proved.
+* `lift`: the lift from the committed game to the table game at the map of the two trees
+  (`Argued.direct_close_aligned_lift`). An unfinished proof.
+* `budget`: the seven error terms outside the grinding term are within `v1ByteBudget` at
+  `v1Work k + P.calls` permutation calls. No evidence supports any of the seven at its
+  number.
+
+The reduction `X` is chosen after `k`.
+
+The conclusion. The probability, over the seed and the coins, that the machine prints a
+byte string that the final verifier accepts for a statement with no valid run of the
+application (`Row.Break`) is at most `(v1Work k + P.calls) / 2^100`. The grinding term is
+inside it: it is at most `v1Work k / 2^102` (`v1Ground_le`). Every accepted string has at
+most 80,000 bytes (`accepted_length`). The bound is below 1 for `k ≤ 91` (`bound_lt_one`)
+and says nothing above.
+
+What it does not say. The row is a parameter: nothing says that it is the pinned
+verifier's, that its commit maps are binding, or that an honest prover's proof is within
+80,000 bytes. `_accepting` asks for one accepted string at each seed and no valid statement.
+`P.calls` counts the outer permutation's calls and not the opening channel's. That the
+hypotheses hold together for one row is not proved. The honest prover is not shown to be a
+machine that `v1Attack k` admits. Nothing here is zero knowledge, and no adversary is
+quantum. -/
+theorem two_slot_ivc_sound (k : ℕ) (P : V1Row base circuits B lays words μ s host)
+    (X : P.Reduction) (_accepting : P.Accepting v1ProofLimit)
+    (grinds : (grindBits P.steps).length ≤ 2 ^ 26)
+    (runs : ∀ z : Fin 32 → UInt8,
+      RunsLe v1Runs ((P.protocol (List.ofFn z)).real (fixedKey P.key (List.ofFn z))) 0)
+    (table : TableGameSound
+      (fun seed => (v1FreeSolved base circuits B lays words μ s host seed).game)
+      (v1FreeCodes base circuits B lays words μ s host) X.attackT fieldPermutation X.table)
+    (opening : two_checkpoint_opening_assumption P.protocol (fixedKey P.key)
+      (fun _ : Unit => answer fieldPermutation) X.rel X.Solves X.tree X.εopen X.δsetup X.codes
+      X.kernel X.strategy)
+    (fs : P.FiatShamir X.codes v1ProofLimit (v1Attack k) X.attackC (v1RowRestorations P k)
+      X.slack (X.fserr + P.ground (v1Work k)))
+    (lift : Argued.direct_close_aligned_lift (σ := fieldPermutation)
+      (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commitFirst P.commitMain
+      P.argue (fixedKey P.key) X.codes (v1FreeCodes base circuits B lays words μ s host)
+      X.strategy X.attackC X.attackT (v1RowRestorations P k) X.tableRestorations X.lifterr)
+    (budget : (X.terms (v1RowRestorations P k)).Within (v1ByteBudget (v1Work k + P.calls)))
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : (v1Attack k).Admits bits Adv) :
+    ((evidenceChance 32 Adv (P.Break v1ProofLimit) : ℚ) : ℝ) ≤
+      ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100 := by
+  have ground : P.ground (v1Work k) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 102 :=
+    (v1Ground_le P k grinds).trans (div_le_div_of_nonneg_right
+      (Nat.cast_le.mpr (Nat.le_add_right _ _)) (by positivity))
+  have composed : ((evidenceChance 32 Adv (P.Break v1ProofLimit) : ℚ) : ℝ) ≤
+      finalBound X.slack (X.fserr + P.ground (v1Work k)) X.εopen X.δsetup
+        (X.kernel X.attackC (v1RowRestorations P k)) (X.table X.tableRestorations) X.lifterr
+        (List.replicate 72 (1 / 2 ^ 119)) (v1RowRestorations P k) :=
+    P.byte_final_composition X.codes (v1FreeCodes base circuits B lays words μ s host)
+      X.rel X.Solves X.strategy X.kernel (v1Attack k) X.attackC X.attackT v1ProofLimit table
+      opening fs
+      (Argued.explained_path_lift_of_direct_close_aligned (σ := fieldPermutation)
+        (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commitFirst P.commitMain
+        P.argue (fixedKey P.key) X.codes (v1FreeCodes base circuits B lays words μ s host)
+        X.rel X.strategy X.attackC X.attackT lift)
+      (v1FreeReduced_fits base circuits B lays words μ s host)
+      (fun _ _ => ZMod.val_injective Q) (fun _ _ x => by rw [ZMod.card]; exact ZMod.val_lt x)
+      Adv admitted
+  exact composed.trans
+    (bound_le_of_within
+      ⟨X.slack, X.fserr + P.ground (v1Work k), X.εopen, X.δsetup,
+        X.kernel X.attackC (v1RowRestorations P k), X.table X.tableRestorations, X.lifterr⟩
+      (v1Work k + P.calls) (v1RowRestorations P k)
+      ((Nat.mul_pos (by norm_num) (Nat.two_pow_pos k)).trans_le (Nat.le_add_right _ _))
+      (P.restorations_le runs (v1Work k)) (zero_le_one.trans fs.1)
+      (v1ByteBudget_within (X.terms (v1RowRestorations P k)) _ _ budget ground))
+
+end Row
+
 /-- **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**:
 `two_slot_ivc_sound` for every work parameter, base list, pair of step circuits, block,
-layouts, words, aligned map, shape, parts and reduction. It is conditional on the runs of
-draws of the committed game, the bound of the table game, the opening assumption, the
-Fiat-Shamir step, the lift and the budget. -/
+layouts, words, aligned map, shape, row and reduction. It is about the verifier that reads
+the final proof's bytes. It is conditional on the verifier accepting a string at every
+seed, the number of the row's proofs of work, the runs of draws of the committed game, the
+bound of the table game, the opening assumption, the Fiat-Shamir step of the verifier with
+two transcripts, the lift and the budget. -/
 def V1RTwoSlotIvcSound : Prop :=
   ∀ (k : ℕ) (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4)) (B : Block Q 4)
     (lays : Slots (LaneLayoutC 21 (2 ^ 20) 64)) (words : Slots (List ℕ)) (μ : AlignedMap)
-    (s : AccShape) (host : Hosts μ s) (P : V1FinalParts base circuits B lays words μ s host)
-    (X : Argued.Reduction P),
-    (∀ z : Fin 32 → UInt8,
-      RunsLe v1Runs ((P.protocol (List.ofFn z)).real (P.key (List.ofFn z))) 0) →
+    (s : AccShape) (host : Hosts μ s) (P : V1Row base circuits B lays words μ s host)
+    (X : P.Reduction),
+    P.Accepting v1ProofLimit →
+    (Lane.OpeningVerifier.grindBits P.steps).length ≤ 2 ^ 26 →
+    (∀ z : Fin 32 → UInt8, RunsLe v1Runs
+      ((P.protocol (List.ofFn z)).real (OpeningInstance.fixedKey P.key (List.ofFn z))) 0) →
     TableGameSound (fun seed => (v1FreeSolved base circuits B lays words μ s host seed).game)
       (v1FreeCodes base circuits B lays words μ s host) X.attackT fieldPermutation X.table →
-    two_checkpoint_opening_assumption P.protocol P.key
+    two_checkpoint_opening_assumption P.protocol (OpeningInstance.fixedKey P.key)
       (fun _ : Unit => answer fieldPermutation) X.rel X.Solves X.tree X.εopen X.δsetup X.codes
       X.kernel X.strategy →
-    fiat_shamir_fixed P.protocol P.key P.tag P.cod (answer fieldPermutation)
-      (Argued.FinalBad (σ := fieldPermutation)
-        (v1FreeReduced base circuits B lays words μ s host))
-      X.codes (v1Attack k) X.attackC (v1Restorations P k) X.slack X.fserr →
+    P.FiatShamir X.codes v1ProofLimit (v1Attack k) X.attackC (v1RowRestorations P k)
+      X.slack (X.fserr + P.ground (v1Work k)) →
     Argued.direct_close_aligned_lift (σ := fieldPermutation)
-      (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
-      P.key X.codes (v1FreeCodes base circuits B lays words μ s host) X.strategy X.attackC
-      X.attackT (v1Restorations P k) X.tableRestorations X.lifterr →
-    (X.terms (v1Restorations P k)).Within (v1Budget (v1Work k + P.calls)) →
+      (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commitFirst P.commitMain
+      P.argue (OpeningInstance.fixedKey P.key) X.codes
+      (v1FreeCodes base circuits B lays words μ s host)
+      X.strategy X.attackC X.attackT (v1RowRestorations P k) X.tableRestorations X.lifterr →
+    (X.terms (v1RowRestorations P k)).Within (v1ByteBudget (v1Work k + P.calls)) →
     ∀ {bits : ℕ → ℕ} (Adv : Run bits), (v1Attack k).Admits bits Adv →
-      ((evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation)
-        (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commit₁ P.commit₂ P.argue
-        P.key P.tag P.cod) : ℚ) : ℝ) ≤ ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100
+      ((evidenceChance 32 Adv (P.Break v1ProofLimit) : ℚ) : ℝ) ≤
+        ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100
 
 theorem v1RTwoSlotIvcSound : V1RTwoSlotIvcSound :=
-  fun k _ _ _ _ _ _ _ _ P X runs table opening fs lift budget _ Adv admitted =>
-    two_slot_ivc_sound k P X runs table opening fs lift budget Adv admitted
+  fun k _ _ _ _ _ _ _ _ P X accepting grinds runs table opening fs lift budget _ Adv admitted =>
+    two_slot_ivc_sound k P X accepting grinds runs table opening fs lift budget Adv admitted
 
 end ProtogaLattice.Tests.TwoSlotIvcSound
 
@@ -650,10 +848,14 @@ end ProtogaLattice.Tests.TwoSlotIvcSound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.cap_arithmetic
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.restorations_le_of_target
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.honest_le_v1Restorations
-#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound
-#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_of_separated
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_elements
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_elements_of_separated
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.rejecting_never_broken
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_truncated
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_time
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_weak_printer
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1ByteBudget_within
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Ground_le
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.accepted_length
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1RTwoSlotIvcSound

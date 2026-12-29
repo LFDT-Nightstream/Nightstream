@@ -121,7 +121,10 @@ end ProtogaLattice.Tests.TwoSlotROpeningInstance
 #audit_axioms ProtogaLattice.Compression.byteForged_le
 #audit_axioms ProtogaLattice.Compression.byteForged_elements
 #audit_axioms ProtogaLattice.Compression.fiat_shamir_fixed_iff_bytes
+#audit_axioms ProtogaLattice.Compression.Game.callsFrom_unerase
+#audit_axioms ProtogaLattice.Compression.Game.calls_cast
 #audit_axioms ProtogaLattice.Compression.twoTranscriptAccepts_length
+#audit_axioms ProtogaLattice.Compression.byte_composition
 #audit_axioms ProtogaLattice.Compression.withinLimit_iff
 #audit_axioms ProtogaLattice.Compression.withinLimit_of_within
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.OpeningInstance.length_bytesOfElems

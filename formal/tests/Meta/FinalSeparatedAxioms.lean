@@ -1,0 +1,14 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalArguedSeparated
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the milestone with the honest machines at profiles of their own -/
+
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidenceChance_ge_of_seed
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.weak_printer_of_floor
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.finalHonest_of_accepted
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.SeparatedMilestone.sound
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.SeparatedMilestone.weak_printer
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.SeparatedMilestone.target_ge_of_forgery
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.SeparatedMilestone.of_milestone
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_separated_of_rejecting
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.not_separated_of_breaker

@@ -39,6 +39,10 @@ adversaries. No zero knowledge.
   status table.
 * `two_slot_ivc_sound_of_separated`: the separated milestone at the profile and the number
   of restorations of the theorem, with error terms within the budget, gives the bound.
+* `v1TruncatedParts`, `v1TruncatedReduction`, `two_slot_ivc_sound_truncated`: **the theorem
+  at the truncated tables**, where the runs of draws, the opening assumption and the lift
+  are proved and the bound follows from the table game's bound, the Fiat-Shamir step and
+  the budget. The truncated tables are not succinct.
 * `v1Attack_time`, `v1Attack_weak_printer`, `honest_le_v1Restorations`: the profile has the
   time of the separated milestone's floor, it admits a machine that prints an accepted
   honest proof with positive probability where one honest proof has at most `2^k − 14`
@@ -429,6 +433,121 @@ theorem two_slot_ivc_sound_of_separated (k : ℕ)
 
 end Parts
 
+section Truncated
+
+variable (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
+  (words : Slots (List ℕ)) (μ : AlignedMap) (s : AccShape) (host : Hosts μ s)
+  {Key : Type} (key : List UInt8 → Key) (tag : List UInt8 → Fin 4 → ZMod Q)
+
+local notation "A₀" =>
+  v1FreeReduced base circuits chainApp.block (rLays chainApp.block.fields) words μ s host
+local notation "U₀" =>
+  v1FreeTruncation base circuits chainApp.block (rLays chainApp.block.fields) words μ s host
+local notation "C₀" =>
+  v1FreeCodes base circuits chainApp.block (rLays chainApp.block.fields) words μ s host
+local notation "P₀" =>
+  Argued.truncatedProtocol (σ := fieldPermutation) (A := A₀) U₀
+
+/-- **The truncated tables as parts of the final proof**, at the reference block: a
+commitment is the table cut at `2^29` cells, and the opening argument checks the two tables
+in the clear. The key, the tags and the decoder are any. These parts are not succinct. -/
+noncomputable def v1TruncatedParts (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed))) :
+    V1FinalParts base circuits chainApp.block (rLays chainApp.block.fields) words μ s host where
+  Key := Key
+  Com₁ := Option V1FreeCut₁
+  Com₂ := Option V1Cut₂
+  commit₁ := fun seed => (U₀ seed).commit₁
+  commit₂ := fun seed => (U₀ seed).commit₂
+  argue := fun seed => (U₀ seed).argue
+  key := key
+  tag := tag
+  cod := cod
+
+/-- **The reduction of the truncated tables**: the codes of the committed games read through
+the maps, exact openings, the strategy that returns the tables of the commitments, one
+profile `attackC` and one number `n` of restorations for both games, a kernel term 0, the
+bound `ε` of the table game, the factor and the error of the Fiat-Shamir step, and the
+errors 0 of the opening argument and the lift. -/
+noncomputable def v1TruncatedReduction
+    (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed))) (attackC : MachineProfile)
+    (n : ℕ) (slack fserr : ℝ) (ε : ℕ → ℝ) :
+    Argued.Reduction (v1TruncatedParts base circuits words μ s host key tag cod) where
+  α := Unit
+  Sol := Empty
+  codes := Argued.truncatedCodes (σ := fieldPermutation) (A := A₀) U₀ key C₀
+  rel := fun _ => CommitProtocol.Relaxation.exact _
+  Solves := fun _ _ => False
+  strategy := PathExtractor.reader P₀ key Unit Empty
+    (Argued.truncatedTables (σ := fieldPermutation) (A := A₀) U₀ Key)
+  tree := 0
+  attackC := attackC
+  attackT := attackC
+  tableRestorations := n
+  kernel := fun _ _ => 0
+  table := ε
+  slack := slack
+  fserr := fserr
+  εopen := 0
+  δsetup := 0
+  lifterr := 0
+
+set_option maxRecDepth 8192 in
+/-- **The theorem at the truncated tables, with three of its hypotheses proved.** At the
+reference block, for every shape that hosts an accumulator, each aligned map, every key,
+tags and codec, and every work parameter `k`: the bound `(v1Work k + calls) / 2^100` on
+every machine that `v1Attack k` admits follows from three statements.
+
+* `table`: the bound `ε` on the table game for machines within `attackC`. Not proved.
+* `fs`: the Fiat-Shamir step of the committed game at Poseidon2, at the restorations of the
+  theorem. Not proved.
+* `budget`: the factor, the Fiat-Shamir error and `ε` at the restorations are within the
+  budget; the four other terms are 0.
+
+The runs of draws are proved (`v1_free_truncated_runs`), and so are the opening assumption
+and the lift, at errors 0, where the committed class holds a family (`inhabited`). So the
+hypotheses of `two_slot_ivc_sound` other than `table`, `fs` and `budget` can be met by
+parts whose verifier accepts an honest proof. These parts are not succinct: a commitment is
+a table. -/
+theorem two_slot_ivc_sound_truncated (k : ℕ) (hosted : 1 ≤ s.hosted)
+    (cod : ∀ seed, Codec (ZMod Q) ((P₀ seed).real (key seed)))
+    {slack fserr : ℝ} {ε : ℕ → ℝ} {attackC : MachineProfile}
+    (inhabited : ∃ (tape : ℕ) (prover : CommittedProvers (PermQuery (RoK.Block (ZMod Q) 12 4))
+        (RoK.Block (ZMod Q) 12 4) P₀ key Unit tape),
+      Restorer.Prints (g := fun seed => (P₀ seed).real (key seed)) attackC tape
+        (Argued.truncatedCodes (σ := fieldPermutation) (A := A₀) U₀ key C₀) prover ∧
+      ∀ (z : Fin 32 → UInt8) (b : Fin tape → Bool), (prover (List.ofFn z) b).AtMost
+        (v1Restorations (v1TruncatedParts base circuits words μ s host key tag cod) k))
+    (table : TableGameSound (fun seed => (A₀ seed).game) C₀ attackC fieldPermutation ε)
+    (fs : fiat_shamir_fixed P₀ key tag cod (answer fieldPermutation)
+      (Argued.FinalBad (σ := fieldPermutation) A₀)
+      (Argued.truncatedCodes (σ := fieldPermutation) (A := A₀) U₀ key C₀) (v1Attack k) attackC
+      (v1Restorations (v1TruncatedParts base circuits words μ s host key tag cod) k) slack
+      fserr)
+    (budget : (⟨slack, fserr, 0, 0, 0,
+        ε (v1Restorations (v1TruncatedParts base circuits words μ s host key tag cod) k),
+        0⟩ : ErrorTerms).Within
+      (v1Budget (v1Work k + (v1TruncatedParts base circuits words μ s host key tag cod).calls)))
+    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : (v1Attack k).Admits bits Adv) :
+    ((evidenceChance 32 Adv (Argued.FinalBreak (σ := fieldPermutation) A₀ v1Sized
+        (fun seed => (U₀ seed).commit₁) (fun seed => (U₀ seed).commit₂)
+        (fun seed => (U₀ seed).argue) key tag cod) : ℚ) : ℝ) ≤
+      ((v1Work k + (v1TruncatedParts base circuits words μ s host key tag cod).calls : ℕ) : ℝ) /
+        2 ^ 100 :=
+  two_slot_ivc_sound k (v1TruncatedParts base circuits words μ s host key tag cod)
+    (v1TruncatedReduction base circuits words μ s host key tag cod attackC
+      (v1Restorations (v1TruncatedParts base circuits words μ s host key tag cod) k) slack
+      fserr ε)
+    (fun z => v1_free_truncated_runs base circuits words μ s host key hosted cod (List.ofFn z))
+    table
+    (Argued.truncated_opening (σ := fieldPermutation) (A := A₀) U₀ key
+      (fun (_ : Key) (_ : Empty) => False) 0 _)
+    fs
+    (Argued.truncated_aligned_lift (σ := fieldPermutation) (A := A₀) U₀ key C₀ attackC _
+      inhabited)
+    budget Adv admitted
+
+end Truncated
+
 /-- **The profile of the adversary has the time of the separated milestone's floor**, at
 every work parameter. -/
 theorem v1Attack_time (k j : ℕ) : j + 2 ≤ (v1Attack k).time.eval j := by
@@ -505,6 +624,7 @@ end ProtogaLattice.Tests.TwoSlotIvcSound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.honest_le_v1Restorations
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_of_separated
+#audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.two_slot_ivc_sound_truncated
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_time
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1Attack_weak_printer
 #audit_axioms ProtogaLattice.Tests.TwoSlotIvcSound.v1RTwoSlotIvcSound

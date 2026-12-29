@@ -290,6 +290,7 @@ roots = [
   "tests.V1R.TwoSlotRFinalFreeWitness",
   "tests.V1R.TwoSlotRFinalFreeCodes",
   "tests.V1R.TwoSlotRFinalFreeHonest",
+  "tests.V1R.TwoSlotRFinalFreeDegenerate",
   "tests.V1R.TwoSlotRFreeTableGameTransfer",
   "tests.V1R.TwoSlotRDirectCloseAccHonest",
   "tests.V1R.TwoSlotRDirectCloseAccLogged",

@@ -2142,6 +2142,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [EqTieRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/EqTieRows.lean): Tie rows: a committed table of `eq(τ, ·)` for a committed point `τ`
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [PairMain.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairMain.lean): The scalar main sum-check on two committed tables
+* [PairMasked.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairMasked.lean): The main sum-check on two committed tables with weights set to zero on cells of the first
 * [PairPath.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairPath.lean): The main sum-check on two committed tables along a path, and weights over aligned blocks
 * [RegisterBatch.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterBatch.lean): The batch of a register: two shared lanes, a lane of rows and a clear check
 * [RegisterCubeCells.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterCubeCells.lean): The cube cells of the register's batch
@@ -3361,6 +3362,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseExtended.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseExtended.lean): Variant R: the second register that an extension of a setup's batch gives
 * [TwoSlotRDirectCloseFree.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFree.lean): Variant R: a register whose first message carries any table
 * [TwoSlotRDirectCloseFreeLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeLift.lean): Every prover of the game on any first table lifts to a run with legal positions
+* [TwoSlotRDirectCloseFreeRegister.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeRegister.lean): Variant R: the game on any first table is the game of a register
+* [TwoSlotRDirectCloseFreeRelabel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeRelabel.lean): Variant R: the game around an argument with each first message mapped
 * [TwoSlotRDirectCloseFreeWord.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeWord.lean): The declared word of the game on any first table
 * [TwoSlotRDirectCloseGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseGroups.lean): Variant R: the two committed tables of a setup
 * [TwoSlotRDirectCloseIdealLaneTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseIdealLaneTransfer.lean): The table game of the deployed register of variant R: its open security obligation
@@ -3471,6 +3474,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CubedSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedSetup.lean): The register's setup with cube members: a sum-check of degree 4
 * [Decode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Decode.lean): The register of the direct close: the table's layout and what it decodes to
 * [FreeCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/FreeCells.lean): The accumulators read from the cells of any table
+* [FreeCut.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/FreeCut.lean): The accumulators read from a table are read below a bound
 * [HiddenBatch.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenBatch.lean): The batch of a register that keeps each accumulator's points committed
 * [HiddenCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenCells.lean): The cells of the cubes of a register with a first table
 * [HiddenClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenClears.lean): A table whose cells open clears the batch that reads no point
@@ -3496,6 +3500,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestRun.lean): The honest run before its first refresh: what its final proof holds
 * [PointFree.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointFree.lean): The setup with committed points on a first message that carries any table
 * [PointGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointGroups.lean): The two committed tables of the setup with committed points
+* [PointPublic.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointPublic.lean): The setup with committed points: the cells that are not read are a function of the view
 * [PointTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointTable.lean): The cells of an accumulator's points in the packed table
 * [RowLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/RowLane.lean): A circuit's rows as a lane of a direct batch
 * [Setup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Setup.lean): The register of the direct close for a run with no hash accumulator: the setup
@@ -4332,6 +4337,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [FinalPlanAxioms.lean](tests/Meta/FinalPlanAxioms.lean): Axiom audit for the plans of the games and the honest prover that plays them
 * [FinalWitnessAxioms.lean](tests/Meta/FinalWitnessAxioms.lean): Axiom audit for the maps of game trees and the instance of the final composition
 * [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
+* [FreeRegisterAxioms.lean](tests/Meta/FreeRegisterAxioms.lean): Axiom audit for the game on any first table as the game of a register
 * [GameCompileAxioms.lean](tests/Meta/GameCompileAxioms.lean): Axiom audit for the compilation of a public-coin game over the duplex sponge
 * [GameCompileSimulatorAxioms.lean](tests/Meta/GameCompileSimulatorAxioms.lean): Axiom audit for the simulator of a compiled verifier as one prover with coins
 * [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
@@ -4511,7 +4517,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseAligned.lean](tests/V1R/TwoSlotRDirectCloseAligned.lean): Variant R past the first refresh: the cells committed before the challenges in aligned blocks
 * [TwoSlotRDirectCloseAlignedFree.lean](tests/V1R/TwoSlotRDirectCloseAlignedFree.lean): Variant R past the first refresh: the game whose first committed table is any table of the
 * [TwoSlotRDirectCloseAlignedFreeAnchors.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeAnchors.lean): Variant R past the first refresh, the game on any first table: the accumulators of a claim
+* [TwoSlotRDirectCloseAlignedFreeClear.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeClear.lean): Variant R past the first refresh: the output of a play on any first table is a function of
+* [TwoSlotRDirectCloseAlignedFreeEvery.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeEvery.lean): Variant R at its sizes: every prover of the game on any first table of the aligned blocks,
 * [TwoSlotRDirectCloseAlignedFreeHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeHonest.lean): Variant R past the first refresh: the game whose first committed table is any table accepts
+* [TwoSlotRDirectCloseAlignedFreeIdeal.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeIdeal.lean): Variant R at its sizes: the ideal closing lane for the game on any first table of the
+* [TwoSlotRDirectCloseAlignedFreeRegister.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeRegister.lean): Variant R past the first refresh: the game on any first table of the aligned blocks is the
+* [TwoSlotRDirectCloseAlignedFreeWitness.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeWitness.lean): Variant R at its sizes: one honest prover of the game on any first table with the ideal
 * [TwoSlotRDirectCloseAlignedGroups.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean): Variant R past the first refresh: the committed tables of the register on an aligned map
 * [TwoSlotRDirectCloseAlignedGroupsHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroupsHonest.lean): Variant R at its sizes: runs that the game on two committed tables accepts, with the
 * [TwoSlotRDirectCloseAlignedHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedHonest.lean): Variant R at its sizes: the register on an aligned map accepts the honest prover
@@ -4566,9 +4577,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRFinalAlignedWitness.lean](tests/V1R/TwoSlotRFinalAlignedWitness.lean): Variant R at its sizes: truncated tables as commitments for the register of degree 4 on an
 * [TwoSlotRFinalComposition.lean](tests/V1R/TwoSlotRFinalComposition.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier
 * [TwoSlotRFinalExplicit.lean](tests/V1R/TwoSlotRFinalExplicit.lean): Variant R at its sizes: the honest prover of a run as a definition, and the milestone at it
+* [TwoSlotRFinalFreeCodes.lean](tests/V1R/TwoSlotRFinalFreeCodes.lean): Variant R at its sizes: the canonical codes of the game on any first table of the aligned
+* [TwoSlotRFinalFreeDegenerate.lean](tests/V1R/TwoSlotRFinalFreeDegenerate.lean): Variant R at its sizes: degenerate parameters of the milestone of the game on any first
+* [TwoSlotRFinalFreeHonest.lean](tests/V1R/TwoSlotRFinalFreeHonest.lean): Variant R at its sizes: an instance of the milestone of the game on any first table of the
+* [TwoSlotRFinalFreeMilestone.lean](tests/V1R/TwoSlotRFinalFreeMilestone.lean): Variant R at its sizes: the milestone for the final verifier of the game on any first table
+* [TwoSlotRFinalFreeSolved.lean](tests/V1R/TwoSlotRFinalFreeSolved.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier of the
+* [TwoSlotRFinalFreeWitness.lean](tests/V1R/TwoSlotRFinalFreeWitness.lean): Variant R at its sizes: truncated tables as commitments for the game on any first table
 * [TwoSlotRFinalHonest.lean](tests/V1R/TwoSlotRFinalHonest.lean): Variant R at its sizes: the honest families of the truncated tables
 * [TwoSlotRFinalNonVacuity.lean](tests/V1R/TwoSlotRFinalNonVacuity.lean): Variant R at its sizes: the final verifier and its bound are not empty
 * [TwoSlotRFinalWitness.lean](tests/V1R/TwoSlotRFinalWitness.lean): Variant R at its sizes: the final composition for truncated tables as commitments
+* [TwoSlotRFreeTableGameTransfer.lean](tests/V1R/TwoSlotRFreeTableGameTransfer.lean): Variant R at its sizes: the open obligation of the table game on any first table of the
 * [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme
 * [TwoSlotRHonestExact.lean](tests/V1R/TwoSlotRHonestExact.lean): Variant R at its sizes: the extractor returns the honest run
 * [TwoSlotRIdeal.lean](tests/V1R/TwoSlotRIdeal.lean): The ideal scheme of variant R at its sizes: the error in closed form

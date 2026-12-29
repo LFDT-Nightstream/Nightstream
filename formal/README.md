@@ -2240,6 +2240,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Transcripts.lean](ProtogaLattice/Proofs/Compression/Opening/Transcripts.lean): The Fiat-Shamir step of a verifier with two transcripts
 * [Verifier.lean](ProtogaLattice/Proofs/Compression/Opening/Verifier.lean): The opening verifier as a list of steps: its game, its replay from bytes, and grinding
 
+`ProtogaLattice/Proofs/Compression/Opening/Pinned/`
+
+* [OneAccumulator.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/OneAccumulator.lean): The pinned opening row of the map with one table of `2^25` with one accumulator
+* [OneBlock.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/OneBlock.lean): The pinned opening row of the map with one table of `2^26` with both accumulators
+* [Rows.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/Rows.lean): The three pinned opening rows as values of `OpeningInstance.Row`
+* [Runs.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/Runs.lean): The runs of draws of the committed game at a row whose opening starts with an item
+* [Steps.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/Steps.lean): The words of a pinned opening row
+* [TwoTables.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/TwoTables.lean): The pinned opening row of the map with two tables of `2^25`
+
 `ProtogaLattice/Proofs/Compression/Transcript/`
 
 * [QueryFloor.lean](ProtogaLattice/Proofs/Compression/Transcript/QueryFloor.lean): Draw counts on accepting compressed verifier paths
@@ -4613,6 +4622,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotROpenAttacks.lean](tests/V1R/TwoSlotROpenAttacks.lean): The open propositions of the two-slot scheme: degenerate parameters refute them
 * [TwoSlotROpeningFinalProof.lean](tests/V1R/TwoSlotROpeningFinalProof.lean): The bytes of the final proof on the aligned maps
 * [TwoSlotROpeningInstance.lean](tests/V1R/TwoSlotROpeningInstance.lean): The final verifier's parameters at the register's game, with the two transcripts' audit
+* [TwoSlotROpeningPinned.lean](tests/V1R/TwoSlotROpeningPinned.lean): The pinned opening rows: the first nonces of a measured proof, and the audit
 * [TwoSlotROpeningStream.lean](tests/V1R/TwoSlotROpeningStream.lean): The byte format of an opening proof: a toy stream and the audit
 * [TwoSlotROpeningVerifier.lean](tests/V1R/TwoSlotROpeningVerifier.lean): The opening verifier as steps: small instances and the audit
 * [TwoSlotRProverExplicit.lean](tests/V1R/TwoSlotRProverExplicit.lean): Variant R at its sizes: completeness for the honest prover as a function

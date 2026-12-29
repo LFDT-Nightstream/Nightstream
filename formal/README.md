@@ -3285,6 +3285,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
 * [DirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectClose.lean): Knowledge soundness of the ideal direct close at the abstract level
+* [DirectCloseAccumulated.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseAccumulated.lean): The accumulator digests of the last running instance of a claim whose extraction is a history
 * [DirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseCoin.lean): Knowledge soundness of the ideal direct close at given positions
 * [DirectCloseCoinOffTag.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseCoinOffTag.lean): The ideal direct close at given positions queries off a sponge's tag
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
@@ -3314,6 +3315,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the deployed final verifier's calls do not grow with the run
 * [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
 * [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
+* [TwoSlotRDirectCloseAccumulated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAccumulated.lean): Variant R: an accepted transcript past the first refresh holds the accumulators
 * [TwoSlotRDirectCloseAlignedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAlignedOutput.lean): Variant R past the first refresh: the count of the register with every reduction of its
 * [TwoSlotRDirectCloseArgued.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArgued.lean): Variant R: the committed protocol of the game around any argument with public rounds
 * [TwoSlotRDirectCloseArguedCodec.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedCodec.lean): Variant R: the committed game around an argument with public rounds has a codec
@@ -3358,6 +3360,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseCubedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCubedOutput.lean): Variant R: the count of the final output with cube members
 * [TwoSlotRDirectCloseExtended.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseExtended.lean): Variant R: the second register that an extension of a setup's batch gives
 * [TwoSlotRDirectCloseFree.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFree.lean): Variant R: a register whose first message carries any table
+* [TwoSlotRDirectCloseFreeLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeLift.lean): Every prover of the game on any first table lifts to a run with legal positions
+* [TwoSlotRDirectCloseFreeWord.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeWord.lean): The declared word of the game on any first table
 * [TwoSlotRDirectCloseGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseGroups.lean): Variant R: the two committed tables of a setup
 * [TwoSlotRDirectCloseIdealLaneTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseIdealLaneTransfer.lean): The table game of the deployed register of variant R: its open security obligation
 * [TwoSlotRDirectCloseMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseMoved.lean): Variant R: a setup and a register with the cells of the main table in another order
@@ -4291,6 +4295,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CubeCellsNonVacuity.lean](tests/Meta/CubeCellsNonVacuity.lean): Non-vacuity of the cube members' completeness
 * [DirectCloseAccHonestAxioms.lean](tests/Meta/DirectCloseAccHonestAxioms.lean): Axiom audit for the honest prover of the direct close past the first refresh
 * [DirectCloseAccSetupAxioms.lean](tests/Meta/DirectCloseAccSetupAxioms.lean): Axiom audit for the register and the setup of the direct close past the first refresh
+* [DirectCloseAccumulatedAxioms.lean](tests/Meta/DirectCloseAccumulatedAxioms.lean): Axiom audit for the accumulator digests of a claim whose extraction is a history, and for
 * [DirectCloseArguedAxioms.lean](tests/Meta/DirectCloseArguedAxioms.lean): Axiom audit for the final composition around any argument with public rounds
 * [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
 * [DirectCloseCubedAxioms.lean](tests/Meta/DirectCloseCubedAxioms.lean): Axiom audit for the cube members, the second register and the count with cube members
@@ -4505,6 +4510,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh
 * [TwoSlotRDirectCloseAligned.lean](tests/V1R/TwoSlotRDirectCloseAligned.lean): Variant R past the first refresh: the cells committed before the challenges in aligned blocks
 * [TwoSlotRDirectCloseAlignedFree.lean](tests/V1R/TwoSlotRDirectCloseAlignedFree.lean): Variant R past the first refresh: the game whose first committed table is any table of the
+* [TwoSlotRDirectCloseAlignedFreeAnchors.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeAnchors.lean): Variant R past the first refresh, the game on any first table: the accumulators of a claim
 * [TwoSlotRDirectCloseAlignedFreeHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeHonest.lean): Variant R past the first refresh: the game whose first committed table is any table accepts
 * [TwoSlotRDirectCloseAlignedGroups.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean): Variant R past the first refresh: the committed tables of the register on an aligned map
 * [TwoSlotRDirectCloseAlignedGroupsHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroupsHonest.lean): Variant R at its sizes: runs that the game on two committed tables accepts, with the

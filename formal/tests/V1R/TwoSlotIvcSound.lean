@@ -62,8 +62,11 @@ What is assumed in `two_slot_ivc_sound`. The four hypotheses `table`, `opening`,
 `lift` are not proved, and `budget` asks seven numbers of them. No evidence supports any of
 the seven at its number. That they hold together is not provable here and is the
 assumption. `runs` and `grinds` are facts of the row's steps. The row is a parameter:
-nothing says that it is the pinned verifier's or that its commit maps are binding. The
-non-vacuity of the row is `tests/V1R/TwoSlotIvcSoundToy.lean`.
+nothing says that it is the pinned verifier's or that its commit maps are binding.
+`tests/V1R/TwoSlotIvcSoundToy.lean` gives one row, `v1ToyRow`, at which `_accepting`,
+`grinds` and `runs` are proved. That row is a broken verifier (`v1ToyRow_broken`): the four
+assumed statements cannot hold together at it. No row is known at which every hypothesis
+holds.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotIvcSound
@@ -711,7 +714,8 @@ The hypotheses.
 
 * `_accepting`: the verifier accepts some string at every 32-byte seed (`Row.Accepting`).
   The proof does not use it. It restricts the rows that the statement is about: a row whose
-  verifier rejects everything is none of them. It is proved for the row `v1ToyRow`.
+  verifier rejects everything is none of them. It is proved for the row `v1ToyRow`
+  (`v1ToyRow_accepting`), which is an unsound verifier.
 * `grinds`: the row has at most `2^26` proofs of work. A number of the row.
 * `runs`: the committed game of every 32-byte seed has runs of at most 72 draws, the
   opening argument's challenges included. A fact of the row's steps; `Row.runsLe` proves

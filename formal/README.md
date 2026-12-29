@@ -2233,6 +2233,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Opening/`
 
+* [ByteVerifier.lean](ProtogaLattice/Proofs/Compression/Opening/ByteVerifier.lean): The final verifier of the two-slot direct close on bytes, and its conditional bound
 * [FinalProof.lean](ProtogaLattice/Proofs/Compression/Opening/FinalProof.lean): The bytes of the final proof of the two-slot direct close
 * [Instance.lean](ProtogaLattice/Proofs/Compression/Opening/Instance.lean): The parameters of the final verifier from the opening verifier's objects
 * [Stream.lean](ProtogaLattice/Proofs/Compression/Opening/Stream.lean): The byte format of an opening proof, for any schedule row
@@ -4514,6 +4515,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
 * [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
 * [TwoSlotIvcSound.lean](tests/V1R/TwoSlotIvcSound.lean): The two-slot IVC at the v1 sizes: the top soundness statement
+* [TwoSlotIvcSoundToy.lean](tests/V1R/TwoSlotIvcSoundToy.lean): The two-slot IVC on bytes: a toy row at which the verifier accepts, and is broken
 * [TwoSlotRAlignedTableGameTransfer.lean](tests/V1R/TwoSlotRAlignedTableGameTransfer.lean): Variant R at its sizes: the open obligation of the table game of the register with every
 * [TwoSlotRApplicationComplete.lean](tests/V1R/TwoSlotRApplicationComplete.lean): Completeness of variant R at its sizes for every run of the application
 * [TwoSlotRApplicationRun.lean](tests/V1R/TwoSlotRApplicationRun.lean): The application's run of variant R at its sizes, at each scheme and number of children

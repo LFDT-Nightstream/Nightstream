@@ -413,12 +413,26 @@ These theorems state their result directly. The target counts above exclude them
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIvcSound.V1FinalParts.nonempty₁` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotIvcSound.V1FinalParts.nonempty₂` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.accepted_length` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotIvcSound.honest_le_v1Restorations` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotIvcSound.rejecting_never_broken` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotIvcSound.two_slot_ivc_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
-- `TwoSlotIvcSound.two_slot_ivc_sound_of_separated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_elements` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_elements_of_separated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotIvcSound.two_slot_ivc_sound_truncated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotIvcSound.v1Attack_weak_printer` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.v1Ground_le` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toyBytes_length` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toyBytes_short` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toy_codable` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toy_openingBytes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toy_outer_string` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_broken` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_grinds` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_ground` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_runs` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
 - `TwoSlotRAlignedTableGameTransfer.v1AlignedSolved_no_move_code` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
@@ -1598,7 +1612,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RTwoSlotIvcSound` | `v1RTwoSlotIvcSound` | choice, Quot.sound, propext | setup | `c38364c84adb2274` | **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**: `two_slot_ivc_sound` for every work parameter, base list, pair of step circuits, block, layouts, words, aligned map, shape, parts and reduction. |
+| `V1RTwoSlotIvcSound` | `v1RTwoSlotIvcSound` | choice, Quot.sound, propext | setup | `936acb6450e0ba78` | **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**: `two_slot_ivc_sound` for every work parameter, base list, pair of step circuits, block, layouts, words, aligned map, shape, row and reduction. |
 
 ## `tests.V1R.TwoSlotRAlignedTableGameTransfer`
 

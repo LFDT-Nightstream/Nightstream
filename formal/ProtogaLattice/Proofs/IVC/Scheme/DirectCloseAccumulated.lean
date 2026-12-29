@@ -28,9 +28,9 @@ steps is a function of `n` and the cap alone.
   the direct close, with the accumulator of the final proof under each digest.
 * `coinExtractionOf_accumulated`: off both kinds' bad events, for the ideal direct close at
   given positions on the compiled steps.
-* `coinClose_accumulated_trace`: **the count over the permutations**: accepted, anchored, the
-  extraction a history, and the digests not those of `accumulated`, on at most `coinError` of
-  them.
+* `coinClose_accumulated_trace`: **the count over the permutations**: accepted, anchored, and
+  the extraction not valid or a history with digests that are not those of `accumulated`, on
+  at most `coinError` of them.
 
 The hypothesis `blank` says that the default running instance holds no accumulator digest. The
 content of an accumulator is bound through the accumulator hash alone: two accumulators with
@@ -419,13 +419,25 @@ open Classical in
 /-- **The count over the permutations.** Against an adversary of at most `Q` permutation
 queries that outputs a claim with each kind's exported certificates and each kind's list of
 elements, count the permutations on which the ideal direct close accepts at the positions of
-the lists, each spot opening is anchored on the adversary's trace, the extraction from the
-trace of the adversary followed by the verifier's calls is a history, and the claim is not
-`Accumulated`. Their share is at most `coinError` at `Q + coinCloseCalls r bound` queries: the
-bad events of `coinClose_knowledgeSound_trace` and no other. -/
-theorem coinClose_accumulated_trace {limit : ℕ}
+the lists, each spot opening is anchored on the adversary's trace, and the extraction from the
+trace of the adversary followed by the verifier's calls is not valid, or is a history while
+the claim is not `Accumulated`. Their share is at most `coinError` at
+`Q + coinCloseCalls r bound` queries: the bound of `coinClose_knowledgeSound_trace`, for an
+event that holds its event. The hypotheses are those of that theorem and `blank`. -/
+theorem coinClose_accumulated_trace (Col : HashInput T → HashInput T → Prop)
+    (G : T.Running → Prop) {limit : ℕ}
     (hbind : ∀ kind (x : Fin κ → F) (w : Fin k → F),
       (Zs kind).step.system.Sat x w → R.Binds kind x w)
+    (good : ∀ kind (x : Fin κ → F) (w : Fin k → F),
+      (Zs kind).step.system.Sat x w → G (R.read kind x w).1.running)
+    (htop : ∀ U, top U → G U)
+    (col : ∀ j z0 zi U kind (x : Fin κ → F) (w : Fin k → F), 1 ≤ j → j < limit → G U →
+      (Zs kind).step.system.Sat x w →
+      (⟨R.scheme.key, j, z0, zi, U⟩ : HashInput T) ≠
+        (R.read kind x w).1.next (R.read kind x w).2 →
+      R.scheme.hash ⟨R.scheme.key, j, z0, zi, U⟩ =
+        R.scheme.hash ((R.read kind x w).1.next (R.read kind x w).2) →
+      Col ⟨R.scheme.key, j, z0, zi, U⟩ ((R.read kind x w).1.next (R.read kind x w).2))
     (blank : ∀ kind, R.hacc R.scheme.default kind = none)
     {err : CircuitKind → ℕ → ℝ}
     (hstep : ∀ kind, (Zs kind).SoundWithin C₀ ec r (err kind))
@@ -444,9 +456,11 @@ theorem coinClose_accumulated_trace {limit : ℕ}
           ∀ kind a W, p.close.acc kind = some (a, W) →
             (Zs kind).SpotAnchored (Ds kind) (A.trace (answer σ)) a W.msg
               ((A.run (answer σ)).2 kind)) ∧
-        (∃ ws, directExtractionOf R C₀ ec ((logGame A (coinCheckM bound)).trace (answer σ))
-          (A.run (answer σ)).1 = .history ws) ∧
-        ¬ Accumulated R (A.run (answer σ)).1.1} : ℝ) ≤
+        ¬ ((directExtractionOf R C₀ ec ((logGame A (coinCheckM bound)).trace (answer σ))
+            (A.run (answer σ)).1).Valid R.toIdealState Col
+              (A.run (answer σ)).1.1.statement ∧
+          ∀ ws, directExtractionOf R C₀ ec ((logGame A (coinCheckM bound)).trace (answer σ))
+            (A.run (answer σ)).1 = .history ws → Accumulated R (A.run (answer σ)).1.1)} : ℝ) ≤
       coinError Zs r roots err bound (Q + coinCloseCalls Zs Ds r bound) *
         (Fintype.card (Block F r c)).factorial := by
   have hG : ∀ o, (coinCheckM (Zs := Zs) (Ds := Ds) (PD := PD) (AD := AD) (ED := ED)
@@ -474,9 +488,11 @@ theorem coinClose_accumulated_trace {limit : ℕ}
           ∀ kind a W, p.close.acc kind = some (a, W) →
             (Zs kind).SpotAnchored (Ds kind) (A.trace (answer σ)) a W.msg
               ((A.run (answer σ)).2 kind)) ∧
-        (∃ ws, directExtractionOf R C₀ ec ((logGame A (coinCheckM bound)).trace (answer σ))
-          (A.run (answer σ)).1 = .history ws) ∧
-        ¬ Accumulated R (A.run (answer σ)).1.1) ⊆
+        ¬ ((directExtractionOf R C₀ ec ((logGame A (coinCheckM bound)).trace (answer σ))
+            (A.run (answer σ)).1).Valid R.toIdealState Col
+              (A.run (answer σ)).1.1.statement ∧
+          ∀ ws, directExtractionOf R C₀ ec ((logGame A (coinCheckM bound)).trace (answer σ))
+            (A.run (answer σ)).1 = .history ws → Accumulated R (A.run (answer σ)).1.1)) ⊆
       ((univ.filter fun σ : Perm (Block F r c) =>
           (Zs .light).PicksFirstBad C₀ ec roots A (coinCheckM bound) (coinExports .light)
             (bound .light) σ) ∪
@@ -490,15 +506,21 @@ theorem coinClose_accumulated_trace {limit : ℕ}
           TraceEscapes ((Zs .refresh).coinEsc roots) []
             ((logGame A (coinCheckM bound)).trace (answer σ))) := by
     intro σ hσ
-    obtain ⟨hacc, hanch, ⟨ws, history⟩, hbad⟩ := (mem_filter.mp hσ).2
+    obtain ⟨hacc, hanch, hbad⟩ := (mem_filter.mp hσ).2
     by_contra hnot
     simp only [mem_union, mem_filter, mem_univ, true_and, not_or] at hnot
-    refine hbad (coinExtractionOf_accumulated R hbind blank hfl hfn hal han had har haa
-      hacc (fun kind => ?_) (fun kind => ?_) hanch history)
-    · cases kind
+    have light : ∀ kind, ¬ (Zs kind).PicksFirstBad C₀ ec roots A (coinCheckM bound)
+        (coinExports kind) (bound kind) σ := fun kind => by
+      cases kind
       exacts [hnot.1.1, hnot.2.1]
-    · cases kind
+    have escapes : ∀ kind, ¬ TraceEscapes ((Zs kind).coinEsc roots) []
+        ((logGame A (coinCheckM bound)).trace (answer σ)) := fun kind => by
+      cases kind
       exacts [hnot.1.2, hnot.2.2]
+    exact hbad ⟨coinExtractionOf_valid R Col G hbind good htop col hfl hfn hal han had har haa
+        hacc light escapes hanch,
+      fun ws history => coinExtractionOf_accumulated R hbind blank hfl hfn hal han had har haa
+        hacc light escapes hanch history⟩
   have hcard := (card_le_card hsub).trans ((card_union_le _ _).trans
     (Nat.add_le_add (card_union_le _ _) (card_union_le _ _)))
   have hcast := (Nat.cast_le (α := ℝ)).mpr hcard

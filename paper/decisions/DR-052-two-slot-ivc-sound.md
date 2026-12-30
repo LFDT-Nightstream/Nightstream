@@ -18,7 +18,7 @@ The record marks where each claim comes from. "Lean" means the named declaration
 | What the theorem does not have | Zero knowledge. Quantum adversaries. Any premise about an honest prover |
 | Does it say the proof is at most 80,000 B | For accepted strings, yes: the verifier refuses a longer string, so every accepted string has at most 80,000 B (Lean, `accepted_length`). It does not say that an honest proof is that short; that is a measurement (section 9). Section 8 marks each of the nineteen earlier differences between size and soundness as closed, narrowed or open, and adds two |
 | Is the bound believable | Not shown. The outer step is proved and adds `N² / 2^256` and a factor within `2^−700` of 1. Everything else in the bound is a number of an unproved hypothesis. Section 6 lists what makes the inner step doubtful |
-| Does a degenerate object satisfy it | A verifier that rejects everything has the conclusion at 0 and fails `_accepting` (Lean, `rejecting_ideal_sound`). The empty class of adversaries satisfies every hypothesis about adversaries and the conclusion is then empty. No row is shown to have `_accepting` in the ideal model: the toy row's accepted strings are for Poseidon2 alone (section 7) |
+| Does a degenerate object satisfy it | A verifier that rejects everything has the conclusion at 0 and fails the hypothesis of `IdealRow.Accepting` (Lean, `rejecting_ideal_sound`). The empty class of adversaries satisfies every hypothesis about adversaries and the conclusion is then empty. No row is shown to have the hypothesis of `IdealRow.Accepting` in the ideal model: the toy row's accepted strings are for Poseidon2 alone (section 7) |
 
 ## 1. The statement
 
@@ -88,7 +88,7 @@ and, in `formal/ProtogaLattice/Proofs/Compression/Opening/IdealPermutationRow.le
 - `P.shape seed` is the outer game of a seed with its results forgotten: the game outside the opening argument and one draw of the 4 session words.
 - `P.InnerStep` is the inner step of the Fiat-Shamir transformation (section 6, row 5).
 - `IdealRow.TableGameUniform` is `TableGameSound` with the provers' oracle a uniform permutation.
-- `P.row.restorations Q = P.row.runs * (Q + P.row.calls)`, `P.row.calls` and `P.row.ground` are as before.
+- `Row.restorations`, `Row.calls` and `Row.ground` are as before, at the field `row`: the restorations at `Q` queries are the runs times `Q` plus the calls.
 
 The numbers of queries, the base list, the two step circuits, the application block, the layouts, the words, the aligned map, the shape and its hosting, the row with its inner oracle, the reduction and the class are universally quantified. The proof is `IdealRow.ideal_composition`: the proved outer step `IdealRow.viewChance_le_hybrid`, then `step`, then the tail of `byte_composition` for provers with an oracle (`acceptedShare_le_of_table`). Its axioms are `propext`, `Classical.choice` and `Quot.sound` (Lean, the audit line of the same file).
 
@@ -127,10 +127,10 @@ No hypothesis was removed.
 |---|---|
 | `fs` | **Removed.** Replaced by a proved outer step and the hypothesis `step` (`IdealRow.InnerStep`). `step` names no fixed function: the outer permutation and the inner oracle are uniform. It asks what is left: that the opening verifier's own transcript is a sound transformation of the opening argument's game against `inner` queries, that the 4 session words separate the sessions of the simulator's restorations, and that the composed prover is printed within `X.attackC` |
 | the profile `v1Attack k` | **Removed.** Replaced by the two query counts and a class `admits` of adversaries |
-| `positive`, `outerRuns`, `few` | New. Facts of the outer codec, of the outer game and of the number of queries, which the proved outer step needs. `outerRuns` at 73 follows where some pair of tables exists (`IdealRow.shape_runsLe`) |
+| `positive`, the outer runs, `few` | New. Facts of the outer codec, of the outer game and of the number of queries, which the proved outer step needs. the hypothesis of the outer runs at 73 follows where some pair of tables exists (`IdealRow.shape_runsLe`) |
 | `table`, `opening`, `lift` | Same propositions for provers whose oracle is the uniform outer permutation, in place of the fixed one. `lift` is stated as `aligned_path_lift` at the map `fineEmb` |
 | `grinds`, `runs`, `budget` | No longer hypotheses of the theorem. They are the hypotheses of `two_slot_ivc_sound_within`, which turns the theorem's bound into `permSlack · M / 2^100 + spongeError` |
-| `_accepting` | `IdealRow.Accepting`: at every outer permutation and inner oracle, not only at Poseidon2 |
+| the hypothesis of `IdealRow.Accepting` | `IdealRow.Accepting`: at every outer permutation and inner oracle, not only at Poseidon2 |
 
 
 **What the two structures hold.**
@@ -251,7 +251,7 @@ The theorem's bound is a formula in the two query counts and the numbers of the 
 | Advice `S` | 0 in `two_slot_ivc_sound`; a parameter in `two_slot_ivc_sound_with_advice` | `IdealAdversary.hint` | Bits that may depend on both oracles and not on the seed |
 | Verifier's calls `calls` | The outer permutation's calls of the compiled outer game on its longest path, the largest over the 32-byte seeds. The opening verifier's calls on its channel are not in it | `Row.calls` | A definition from the codec `Row.codec`. No numeral |
 | Outer calls `N` | `T₁ + calls` | | Computed |
-| Runs of the outer game | 73: the 72 draws outside the opening argument and the draw of the session words | hypothesis `outerRuns`, `IdealRow.shape_runsLe` | Proved where a pair of tables exists |
+| Runs of the outer game | 73: the 72 draws outside the opening argument and the draw of the session words | the hypothesis of the outer runs, `IdealRow.shape_runsLe` | Proved where a pair of tables exists |
 | Restorations of the outer simulator | `73 · N` | `IdealRow.viewChance_le_hybrid`, `two_transcripts_uniform_le_sim` | **Proved, derived.** One run of draws for each query and each call |
 | Factor of the outer step | `permSlack(Q^16, N)`, at most `1 / (1 − N² / Q^16)` | the same theorems, `permSlack_le_inv` | **Proved, derived.** Within `2^−700` of 1 for `N ≤ 2^160` (computed) |
 | Error of the outer step | `(N² + N) / (Q^4 − 1)`, about `N² / 2^256` | `Duplex.spongeError 1 0 Q^12 Q^4 N` | **Proved, derived** |
@@ -349,10 +349,10 @@ Rows 1, 2, 5, 6, 17, 18, 19 and 20 are the hypotheses of the theorem. Rows 11, 1
 | 14 | An accumulator's content | A digest is the one exported by some satisfied refresh circuit (`IdealScheme.Written`). No statement ties it to a position of the extracted history | Inside row 1. Not stated (DR-051, section 23, item 2) | `walk_accumulated`, `coinClose_settled_trace` | `walk_accumulated` with the history's witness at that step |
 | 15 | Runs of draws of the committed game. Hypothesis `runs` of `two_slot_ivc_sound_within` | `Game.RunsLe 72` for the committed game of every 32-byte seed, the opening argument's challenges included: no more than 72 draws follow one another with no message between them | Assumed. A fact of the row's steps, which are a parameter. Proved at 72 plus the steps' challenges for every row, given a pair of tables (`Row.runsLe`). Proved at 72 for the toy row (`v1ToyRow_runs`) and, for the verifier of field elements, for the truncated tables (`v1_free_truncated_runs`) | The defined part of the game has 72 draws on a path (`Argued.final_real_drawsLe`) | Done for the three planned rows (`Interfaces.row_runs`, DR-053, section 10). Left: a row that Rust registers |
 | 16 | Number of proofs of work. Hypothesis `grinds` of `two_slot_ivc_sound_within` | The row's steps hold at most `2^26` proofs of work | Assumed. A number of the row's steps. Proved for the toy row, which has none (`v1ToyRow_grinds`) | With each site covered at 128 bits the grinding term is at most `work · sites / 2^128` (`OpeningVerifier.groundCost_le`, `Row.ground_le`) | The pinned row's grinding plan as a Lean value (DR-053, open item (a)) |
-| 17 | The verifier accepts something. Hypothesis `_accepting` | `IdealRow.Accepting 80000`: at every outer permutation, inner oracle and 32-byte seed the verifier accepts some string of at most 80,000 B for some statement | Assumed. **Not used by the proof.** It restricts the statement to rows whose verifier is not the one that rejects everything (`rejecting_ideal_sound`). It is weaker than completeness. **Proved for no row**: the toy row's accepted string is an honest string for Poseidon2 alone | `Row.Accepting` on Poseidon2 for the toy row (`v1ToyRow_accepting`) | An honest prover for the row over every permutation, or a toy codec that is honest at every permutation |
+| 17 | The verifier accepts something. Hypothesis of `IdealRow.Accepting` | `IdealRow.Accepting 80000`: at every outer permutation, inner oracle and 32-byte seed the verifier accepts some string of at most 80,000 B for some statement | Assumed. **Not used by the proof.** It restricts the statement to rows whose verifier is not the one that rejects everything (`rejecting_ideal_sound`). It is weaker than completeness. **Proved for no row**: the toy row's accepted string is an honest string for Poseidon2 alone | `Row.Accepting` on Poseidon2 for the toy row (`v1ToyRow_accepting`) | An honest prover for the row over every permutation, or a toy codec that is honest at every permutation |
 | 18 | The class of adversaries. Parameter `admits` | Any predicate on adversaries with no advice | A parameter. **The empty class satisfies `step` and the conclusion is then empty.** For the class of every adversary, `step` asks a printed family within a bounded profile for an unbounded computation and is false wherever such an adversary wins more often than `fserr` | None | A named class, for example the adversaries that a machine within a stated profile runs with oracle gates, and a proof that the simulator of the outer step and the prover of the inner step stay printed |
 | 19 | The outer codec's draws. Hypothesis `positive` | `Codec.Positive`: every draw of the outer game is decoded from at least one squeezed element | Assumed. An interface property of the field `codec` of the row | It holds of any codec that squeezes for each challenge | The codec as a definition |
-| 20 | Runs of draws of the outer game. Hypothesis `outerRuns` | `Game.RunsLe 73` for the outer game of every 32-byte seed: the 72 draws of a path outside the opening argument and the draw of the session words | Assumed in the theorem. **Proved where some pair of tables exists at the seed** (`IdealRow.shape_runsLe`, from `Argued.final_runsLe` and `v1FreeReduced_fits`) | A pair of tables exists at the reference block for a shape that hosts an accumulator (`v1ToyRow_runs` takes it from `v1_free_truncated_accepts`) | A pair of tables at every block, map and seed |
+| 20 | Runs of draws of the outer game. Hypothesis of the outer runs | `Game.RunsLe 73` for the outer game of every 32-byte seed: the 72 draws of a path outside the opening argument and the draw of the session words | Assumed in the theorem. **Proved where some pair of tables exists at the seed** (`IdealRow.shape_runsLe`, from `Argued.final_runsLe` and `v1FreeReduced_fits`) | A pair of tables exists at the reference block for a shape that hosts an accumulator (`v1ToyRow_runs` takes it from `v1_free_truncated_accepts`) | A pair of tables at every block, map and seed |
 | 21 | The outer queries are few. Hypothesis `few` | `outer + calls ≤ Q^12`, about `2^768` | A restriction on the parameters, not an assumption | | |
 
 
@@ -396,10 +396,10 @@ Item (d) is about a row on the fixed Poseidon2 permutation and the statement bef
 
 **(e) The statement in the ideal model, checked against degenerate objects** (Lean, `rejecting_ideal_sound`; the rest is inferred from the definitions).
 
-- **A verifier that rejects everything** has the conclusion at 0 for every class and fails `_accepting`. Excluded.
+- **A verifier that rejects everything** has the conclusion at 0 for every class and fails the hypothesis of `IdealRow.Accepting`. Excluded.
 - **The empty class** satisfies `step` with any numbers, and `Sound` then holds of no adversary. Not excluded by a hypothesis. A reader who claims `step` names the class.
 - **An inner oracle with one value** makes the inner oracle a fixed function. The model allows it: `Inner` is any finite inhabited type. The statement is then the earlier one for the opening verifier's channel, with the outer step still proved.
-- **The toy row** is a row on Poseidon2. As the field `row` of an ideal row it is not shown to have `_accepting`: its `elements` is an honest outer string for Poseidon2 and for no other permutation. It is also not shown broken in the ideal model. **No row is known to have `_accepting` in the ideal model.** The earlier statement had one, the broken toy row.
+- **The toy row** is a row on Poseidon2. As the field `row` of an ideal row it is not shown to have the hypothesis of `IdealRow.Accepting`: its `elements` is an honest outer string for Poseidon2 and for no other permutation. It is also not shown broken in the ideal model. **No row is known to have the hypothesis of `IdealRow.Accepting` in the ideal model.** The earlier statement had one, the broken toy row.
 - **A verifier that accepts everything** is not built in the ideal model. If one is, `step`, `opening`, `lift` and `table` cannot hold together at it for a class that holds an adversary printing one bad string, as before.
 
 
@@ -451,7 +451,7 @@ Four differences are new or changed with the ideal model, 2026-12-30.
 24. **Item 7, the hash of the opening's challenges.** Narrowed. The channel is now a function of a uniform inner oracle (`IdealRow.channel`). Left: the Keccak duplex of the planned rows is a Lean value (`OpeningKeccak.channel`, item 23), but `IdealRow.channel` is not tied to it and no permutation under it is the ideal object, and the inner step is unproved.
 25. **Item 20, the opening verifier's calls.** Narrowed. The adversary's queries of the inner oracle are a parameter of the statement, `inner`. Left: the verifier's own calls on the channel are still not counted, because the channel has no count.
 26. **The model and the deployed functions.** New. The theorem is about a uniform outer permutation and a uniform inner oracle. The verifier whose bytes are measured uses Poseidon2 and Keccak. The step between them is heuristic and is stated once, in the theorem's docstring.
-27. **The size result is for one fixed permutation and the soundness result for all.** New. The measured proofs and the planned rows are honest proofs on Poseidon2. `_accepting` asks an accepted string at every permutation, and no honest prover is defined over a permutation that is a parameter.
+27. **The size result is for one fixed permutation and the soundness result for all.** New. The measured proofs and the planned rows are honest proofs on Poseidon2. The hypothesis of `IdealRow.Accepting` asks an accepted string at every permutation, and no honest prover is defined over a permutation that is a parameter.
 
 **Hypotheses that are still about something other than the real verifier.**
 
@@ -461,8 +461,8 @@ Four differences are new or changed with the ideal model, 2026-12-30.
 | `opening` | The committed protocol of the row, whose commit maps, steps, bad sets and check are fields | Akita's commitment and opening argument, which no Lean definition gives |
 | `step` | The row's channel as any function of an inner oracle; a class of adversaries that is a parameter | Keccak in a defined duplex mode |
 | `lift` | The map between two trees of Lean games | No counterpart; a proof obligation, not a property of the verifier |
-| `positive`, `outerRuns` | The row's outer codec, a field; the outer game | The pinned transcript's encoding, which no Lean definition gives |
-| `_accepting` | Every permutation and oracle | One permutation, and an honest prover that is measured and not defined |
+| `positive`, the outer runs | The row's outer codec, a field; the outer game | The pinned transcript's encoding, which no Lean definition gives |
+| the hypothesis of `IdealRow.Accepting` | Every permutation and oracle | One permutation, and an honest prover that is measured and not defined |
 | the row `P` | Any value of `OpeningInstance.IdealRow` | The pinned verifier. Nothing says that the row is its |
 
 
@@ -542,11 +542,11 @@ The tool agrees with DR-041's 130.65 and sits one block size below the textbook 
 2. **Classical adversaries only** (choice 2).
 3. **The four assumed statements are proved for no row**, and the numbers of the earlier budget have no evidence (sections 4 and 6).
 4. **The row is a parameter.** The theorem is about whatever commit maps, steps, bad sets, check, channel, grinding plan, format numbers, tag, outer codec and outer elements are supplied. Nothing says that a row is the pinned verifier's or that its commit maps bind. For the row of a real opening argument nothing is known to hold.
-5. **The hypothesis `_accepting` is weaker than completeness, the proof does not use it, and no row is shown to have it in the ideal model** (section 7, item (e)). No theorem says that the verifier accepts an honest proof.
+5. **The hypothesis of `IdealRow.Accepting` is weaker than completeness, the proof does not use it, and no row is shown to have it in the ideal model** (section 7, item (e)). No theorem says that the verifier accepts an honest proof.
 6. **The bound is a function of the queries and no fixed advantage.** At the earlier budget and `2^64` queries it is `2^−36`. No target is decided.
 7. **The adversary is bounded by its queries and by a class that is a parameter.** No class is named, and the empty class makes the statement empty (section 5). Advice is covered by the guessing bound `2^S` alone.
 8. **The model is ideal and the inner step is unproved.** Replacing the uniform outer permutation and inner oracle by Poseidon2 and Keccak is heuristic. The inner step of the transformation is a hypothesis in the ideal model, and section 6 lists what makes it doubtful. The table game's hypothesis is still about Poseidon2 inside the circuits (section 8).
-9. **The verifier's calls and the runs of draws have no numeral.** `calls` is a definition from the outer codec and leaves out the opening verifier's hash calls. `outerRuns` is proved where a pair of tables exists (`IdealRow.shape_runsLe`). The hypothesis `runs` of `two_slot_ivc_sound_within` is proved at the three planned rows (`Interfaces.row_runs`).
+9. **The verifier's calls and the runs of draws have no numeral.** `calls` is a definition from the outer codec and leaves out the opening verifier's hash calls. The hypothesis of the outer runs is proved where a pair of tables exists (`IdealRow.shape_runsLe`). The hypothesis `runs` of `two_slot_ivc_sound_within` is proved at the three planned rows (`Interfaces.row_runs`).
 10. **The bound is a mean over the seed.**
 11. **No final proof object exists.** Every accepted string has at most 80,000 B because the verifier checks it; no theorem bounds an honest proof's bytes (section 8, item 11).
 12. **The evidence behind row 1 is about ideal objects** (DR-051, sections 19, 22 and 23).

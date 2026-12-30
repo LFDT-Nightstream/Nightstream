@@ -26,7 +26,15 @@ cargo test --locked --release -p protogalattice --lib the_production_pinned_key 
 cargo test --locked --release -p protogalattice --lib compress_final_v1 -- --ignored --test-threads=1
 ```
 
-The [Rust workflow](.github/workflows/rust.yml) also covers checkpoint recovery, the separate frontend workspace, dependencies and timing probes. Use a quiet machine for the [timing test](crates/protogalattice/src/tests/ct_timing.rs). See the [fuzzing guide](fuzz/README.md) for decoder tests.
+The [Rust workflow](.github/workflows/rust.yml) also covers checkpoint recovery, the separate frontend workspace and dependencies. See the [fuzzing guide](fuzz/README.md) for decoder tests.
+
+### Timing tests
+
+Nightly and manual runs of `ct-timing` build the [timing tests](crates/protogalattice/src/tests/ct_timing.rs) in release mode and run them one at a time. Each job gets a fresh GitHub-hosted ARM64 VM. The physical host can still be shared. Use a quiet machine for local runs.
+
+The push `release` job runs only `identical_sort_control` from this suite. The control also runs in `ct-timing`. Both groups sort the same fixed array of 256 integers. The control reports its result separately. It cannot pass or fail the kernel tests. Each kernel test still requires a finite `|t| < 4.5` for every sample group, including the full set.
+
+Check the job log for [host snapshots](.github/timing-host.sh) before and after the test command, even when it fails. They show the OS, CPU, load, idle percentage, frequency and temperature where available. The median in each test report covers warm-up calls only.
 
 ## Lean statements and proofs
 

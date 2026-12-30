@@ -22,11 +22,6 @@
 //! (open question 8 in `crates/DESIGN.md`). It times the kernels under `with_dit`, as
 //! `prove_lane` and `decide_lane` run them.
 //!
-//! CI runs it in the `ct-timing` job of `.github/workflows/rust.yml`, nightly and by manual
-//! dispatch, not on a push, when the runner is busiest:
-//! `cargo test -p protogalattice --release -- --ignored --nocapture ct_timing`. It needs a quiet
-//! machine: a fuzzer or a Lean build beside it makes the t values meaningless.
-//!
 //! wasm32 is out of scope by threat model: only the verifier runs there, on public data, so the
 //! `u128` products lowering to `__multi3` and the engine's JIT are irrelevant to secrecy.
 
@@ -130,10 +125,14 @@ struct Outcome {
     name: &'static str,
     rounds: usize,
     seconds: f64,
-    median_ns: f64,
-    detectable_ns: f64,
+    warmup_median_ns: f64,
+    uncropped_difference_at_threshold_ns: f64,
     t: [Option<f64>; CROPS.len()],
     counts: [[f64; 2]; CROPS.len()],
+}
+
+fn sorted_median(samples: &[f64]) -> f64 {
+    samples[(samples.len() - 1) / 2].midpoint(samples[samples.len() / 2])
 }
 
 /// Inputs are built a batch at a time and then timed in a row, so the code that runs just before a timed call
@@ -178,8 +177,8 @@ fn dudect<I, O>(name: &'static str, rounds: usize, rng: &mut SplitMix64, build: 
         name,
         rounds,
         seconds: started.elapsed().as_secs_f64(),
-        median_ns: warmup[warmup.len() / 2],
-        detectable_ns: T_MAX * (fixed.squared_standard_error() + random.squared_standard_error()).sqrt(),
+        warmup_median_ns: sorted_median(&warmup),
+        uncropped_difference_at_threshold_ns: T_MAX * (fixed.squared_standard_error() + random.squared_standard_error()).sqrt(),
         t: moments.map(|crop| welch_t(&crop)),
         counts: moments.map(|crop| crop.map(|m| m.n)),
     }
@@ -278,22 +277,51 @@ fn ct_timing_cuda() {
     })]);
 }
 
+fn report(outcome: &Outcome, [first, second]: [&str; 2]) {
+    println!(
+        "{}: {} measurements per class (average) in {:.2} s, warm-up median {:.1} ns per call, uncropped mean difference at |t| = {T_MAX}: {:.1} ns",
+        outcome.name, outcome.rounds, outcome.seconds, outcome.warmup_median_ns, outcome.uncropped_difference_at_threshold_ns
+    );
+    for ((p, t), [a, b]) in CROPS.iter().zip(&outcome.t).zip(&outcome.counts) {
+        let crop = p.map_or("none".into(), |p| std::format!("{:.0}", p * 100.0));
+        let statistic = t.map_or("inconclusive".into(), |t| std::format!("t = {t:+.3}"));
+        println!("  crop {crop:>4}: {statistic}, samples {first} {a:.0}, {second} {b:.0}");
+    }
+}
+
 fn check(outcomes: &[Outcome]) {
-    for o in outcomes {
-        println!(
-            "{}: {} measurements per class (average) in {:.2} s, median {:.0} ns per call, uncropped test detects a mean difference of {:.1} ns",
-            o.name, o.rounds, o.seconds, o.median_ns, o.detectable_ns
-        );
-        for ((p, t), [fixed, random]) in CROPS.iter().zip(&o.t).zip(&o.counts) {
-            let crop = p.map_or("none".into(), |p| std::format!("{:.0}", p * 100.0));
-            let statistic = t.map_or("inconclusive".into(), |t| std::format!("t = {t:+.3}"));
-            println!("  crop {crop:>4}: {statistic}, samples fixed {fixed:.0}, random {random:.0}");
-        }
+    for outcome in outcomes {
+        report(outcome, ["fixed", "random"]);
     }
     let worst = outcomes.iter().map(|o| {
         max_t(&o.t).expect("inconclusive timing test: every crop needs at least two samples per class and a finite t statistic")
     }).fold(0.0, f64::max);
-    assert!(worst < T_MAX, "max |t| = {worst:.3} reaches {T_MAX}: a kernel's time depends on its secret input");
+    assert!(worst < T_MAX, "observed max |t| = {worst:.3} reached the threshold of {T_MAX}");
+}
+
+#[test]
+#[ignore = "timing: report only, run in release"]
+fn identical_sort_control() {
+    let input: [usize; 256] = core::array::from_fn(|i| i * 73 % 256);
+    let outcome = dudect("identical_sort_control", 100_000, &mut SplitMix64(SEED), |_, _| input, |values| {
+        let mut sorted = *values;
+        sorted.sort_unstable();
+        sorted
+    });
+    report(&outcome, ["A", "B"]);
+    match max_t(&outcome.t) {
+        Some(t) => {
+            let relation = if t < T_MAX { "below" } else { "at or above" };
+            println!("  control (report only): max |t| = {t} is {relation} the threshold of {T_MAX}");
+        }
+        None => println!("  control (report only): inconclusive"),
+    }
+}
+
+#[test]
+fn warmup_median_preserves_half_nanoseconds() {
+    assert_eq!(sorted_median(&[1.0, 3.0, 4.0, 9.0]), 3.5);
+    assert_eq!(sorted_median(&[1.0, 3.0, 9.0]), 3.0);
 }
 
 #[test]

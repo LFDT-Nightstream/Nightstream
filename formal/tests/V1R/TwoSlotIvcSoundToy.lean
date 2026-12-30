@@ -6,22 +6,24 @@ import tests.Meta.AxiomAudit
 
 Decision record: `paper/decisions/DR-052-two-slot-ivc-sound.md`, section 7.
 
-`two_slot_ivc_sound` is about every row (`V1Row`) whose verifier accepts a string at every
-seed. Here is one row with that property, with the two facts of its steps proved.
+A row (`V1Row`) on the fixed Poseidon2 permutation whose verifier accepts a string at every
+seed, with two facts of its steps proved. `two_slot_ivc_sound` is stated in the
+ideal-permutation model, over a row with an inner oracle (`V1IdealRow`), and takes this row
+as its field `row`.
 
 **The toy row is not a sound verifier and not the pinned one.** Its opening argument has no
 step and its check accepts every transcript, so the opening proof is the empty string and
 nothing reads the commitments. Its commit maps are constant. Its outer codec is chosen, not
 computed. Its outer transcript reads one bit of the proof, the byte of hosted kinds, which
-selects one of two statements; `elements` is an honest string for that statement and reads
-no other byte. `v1ToyRow_broken` states the consequence: the verifier accepts a string for
-a statement with no valid run, at every seed. So the conclusion of `two_slot_ivc_sound`
-fails at the toy row for a machine that prints that string, and the four assumed statements
-`table`, `opening`, `fs` and `lift` cannot hold together at it within the budget where the
-profile admits such a machine. The theorem is not stated at the toy row. The row shows that
-the type `V1Row` is inhabited, that `Row.Accepting`, `grinds` and `runs` can be proved, and
-that the verifier on bytes accepts bytes. It shows nothing about a row with a real opening
-argument, and no row is known at which every hypothesis holds.
+selects one of two statements; `elements` is an honest string for that statement on
+Poseidon2 and reads no other byte. `v1ToyRow_broken` states the consequence: on Poseidon2
+the verifier accepts a string for a statement with no valid run, at every seed. The row
+shows that the type `V1Row` is inhabited, that `Row.Accepting` and the hypotheses `grinds`
+and `runs` of `two_slot_ivc_sound_within` can be proved, and that the verifier on bytes
+accepts bytes. Its honest string is for Poseidon2 alone, so the row is not shown to accept
+on a uniform outer permutation: it is not shown to have `_accepting` of
+`two_slot_ivc_sound`, and it is not shown broken there. It shows nothing about a row with a
+real opening argument, and no row is known at which every hypothesis holds.
 
 * `toyChannel`, `toyCommit`, `toyShape`, `toyProfile`, `toyStatement`, `toyCodec`,
   `toyElements`, `v1ToyRow`, `toyProof`, `toyBytes`: the row, its two statements and its
@@ -298,24 +300,22 @@ theorem v1ToyRow_accepts (limit : ℕ) (seed : List UInt8) (moved : Bool)
     toyProof base circuits B lays words μ s host moved, decode_encode _ _, ?_⟩, statement⟩
   cases moved <;> exact result
 
-/-- **The toy verifier accepts some string at every 32-byte seed**: the condition
-`_accepting` of `two_slot_ivc_sound` at the toy row. The statement accepted has a valid
-run (`toyStatement_validRun`). -/
+/-- **The toy verifier accepts some string at every 32-byte seed**, on Poseidon2
+(`Row.Accepting`). The statement accepted has a valid run (`toyStatement_validRun`). -/
 theorem v1ToyRow_accepting : (P₀).Accepting v1ProofLimit :=
   fun z => ⟨_, _, v1ToyRow_accepts base circuits B lays words μ s host v1ProofLimit
     (List.ofFn z) false (toyBytes_short base circuits B lays words μ s host false)⟩
 
-/-- **The toy verifier is broken at every seed**: the bits of one string of the toy row's
-format are a break. So the conclusion of `two_slot_ivc_sound` at the toy row fails for a
-machine that prints this string, and its hypotheses cannot all hold at the toy row where the
-profile admits such a machine. -/
+/-- **The toy verifier is broken at every seed**, on Poseidon2: the bits of one string of
+the toy row's format are a break. -/
 theorem v1ToyRow_broken (seed : List UInt8) :
     (P₀).Break v1ProofLimit seed (seedBits (toyBytes base circuits B lays words μ s host true)) :=
   ⟨_, _, rfl, v1ToyRow_accepts base circuits B lays words μ s host v1ProofLimit seed true
     (toyBytes_short base circuits B lays words μ s host true),
     toyStatement_noValidRun base circuits B lays words seed⟩
 
-/-- **The toy row has no proof of work**: the hypothesis `grinds` of `two_slot_ivc_sound`. -/
+/-- **The toy row has no proof of work**: the hypothesis `grinds` of
+`two_slot_ivc_sound_within`. -/
 theorem v1ToyRow_grinds : (grindBits (P₀).steps).length ≤ 2 ^ 26 :=
   Nat.zero_le _
 
@@ -333,7 +333,7 @@ variable (base : List ℕ) (circuits : Slots (LaneStepCircuit Q 64 6 20 21 4))
 
 /-- **The committed game of the toy row has runs of at most 72 draws**, at the reference
 block, for every shape that hosts an accumulator, at every seed: the hypothesis `runs` of
-`two_slot_ivc_sound`. The pair of tables that the count asks for is the one behind the
+`two_slot_ivc_sound_within`. The pair of tables that the count asks for is the one behind the
 accepted proof of the truncated tables (`v1_free_truncated_accepts`). -/
 theorem v1ToyRow_runs (hosted : 1 ≤ s.hosted) (z : Fin 32 → UInt8) :
     RunsLe v1Runs

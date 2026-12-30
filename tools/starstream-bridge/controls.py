@@ -60,7 +60,9 @@ def check_axioms(proofs):
     for name in ("Batch", "Mapped", "Registered", "EventCompression", "Compression",
                  "Commitment", "CommitmentControls", "Preload", "Bridge",
                  "Headers", "Payload", "Inversions", "Binding", "HonestBinding", "PortEncoding",
-                 "BindingEquations", "RegisteredBinding", "CertifiedTrace"):
+                 "BindingEquations", "RegisteredBinding", "Boundaries", "CertifiedTrace",
+                 "WasmExecution", "WasmEvents", "WasmGates", "WasmReplay", "WasmOpening",
+                 "WasmEndpoints", "WasmAgreement"):
         log = (proofs / f"{name}.log").read_text()
         for theorem, names in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log):
             extra = {item.strip() for item in names.split(",")} - {"propext", "Classical.choice", "Quot.sound"}
@@ -74,7 +76,13 @@ def check_axioms(proofs):
                 "activationRows_iff", "headers_iff", "payload_iff", "inversions_iff", "binding_iff",
                 "binding_complete", "honest_extension", "encode_honest", "honest_aligned",
                 "honest_complete", "ports_encoded", "verifyEquations_iff", "template_iff", "bound_of_satisfaction",
-                "createStart", "createIO", "validCreate", "createTraceAccepted", "certifiedCreateTrace"}
+                "createStart", "createIO", "validCreate", "createTraceAccepted", "registeredStep",
+                "finished_iff", "linkDigest_eq", "authenticatedBoundaries", "traceOfExecution",
+                "traceOfSatisfyingAssignment", "traceOfAuthenticatedAssignment", "certifiedCreateTrace",
+                "certifiedTraceFromImages", "certifiedLane", "execution", "advance_outer", "chain_fold",
+                "guestFold", "verifiedGuest", "agreement", "createWithWasm", "checkedOfCertificate",
+                "certifiedCreateWithWasm", "rawFold", "stepValues", "stepOfTemplate", "rowOfStep",
+                "replayRows", "fixedEnds", "digestLink_eq", "authenticatedEnds", "derivedChain"}
     if not expected <= seen:
         raise ValueError(f"missing axiom reports for {expected - seen}")
     print(f"Checked {len(seen)} axiom reports")

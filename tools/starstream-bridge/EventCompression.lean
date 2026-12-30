@@ -1,10 +1,8 @@
 import Batteries.Tactic.OpenPrivate
 import ProtogaLattice.Implementation.Circuits.Gadgets.Poseidon2
-import PGLApplication
 import EventParams
-import TraceRefinement.Circuit.IoRows
 
-open ProtogaLattice ProtogaLattice.Exec Circuit Poseidon2 PGLApplication
+open ProtogaLattice ProtogaLattice.Exec Circuit Poseidon2
 
 namespace JointBridge.EventPermutation
 
@@ -150,7 +148,8 @@ end JointBridge.EventPermutation
 
 namespace JointBridge
 
-open IoRows
+private abbrev Digest := Fin 4 → Fin Params.v1Modulus
+private abbrev Block := Fin 8 → Fin Params.v1Modulus
 open private eventParams from EventParams
 
 private def eventCompress (prev : Digest) (message : Block) : Digest :=

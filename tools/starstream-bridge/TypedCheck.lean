@@ -1,3 +1,4 @@
+import BoundaryControls
 import RegisteredBinding
 import HonestBinding
 import scripts.Create.StarstreamSource
@@ -7,6 +8,7 @@ open private indices matchesAt from scripts.Create.SourceEquations
 
 namespace JointBridge
 
+open private checkCreate from BoundaryControls
 open private sourceRows from Mapped
 open private Batch.packed from Batch
 open private Ports.checkSeparate from HonestBinding
@@ -68,6 +70,7 @@ private def checkTyped : IO Unit := do
   IO.println s!"Lean matched {prefixLen} prefix + {expected.length} binding rows in {prog.rows.length} logical equations with {n} power chains"
   IO.println s!"Binding certificate construction {found-start} ns, complete static validation {checked-found} ns"
   reportRows slots expected.length
+  checkCreate p input rfl
   let expressions := prog.rows.toArray
   for (row, i) in expected.zipIdx do
     let changed := { row with c := { row.c with const := row.c.const + 1 } }

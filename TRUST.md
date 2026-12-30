@@ -460,7 +460,7 @@ the theorem derives the ROM and relates the generated Rust denotation and
 [finite block witnesses](formal/scripts/Create/JointFinite.lean) to the same
 execution. The application relation evaluates the original products on the
 named state, private and shared port words. The ordered links and decoded ports agree.
-Correctness of guest WASM execution and the host ABI remain separate.
+WebAssembly instruction semantics and the host ABI remain outside this correspondence.
 
 The [registration check](formal/scripts/joint_registration.lean)
 uses [Native.certify_iff](formal/scripts/Create/JointAssignment.lean#L148)
@@ -492,17 +492,76 @@ from satisfaction of the pinned single-step circuit. [Batch.sat](tools/starstrea
 restores the omitted range checks and supplies those equations for each step.
 [createCommitment](tools/starstream-bridge/Commitment.lean) proves that
 Starstream’s transaction fold with that compression gives the captured digest
-for the pinned statement and roots. [createIO](tools/starstream-bridge/Preload.lean)
-ties the digest to the specified output.
+for the pinned statement and roots.
 
-[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) requires
-native certification, static validation, the specified initial memory image
-and authenticated application endpoints. Its conclusion is an accepted
-Starstream trace with matching per-coroutine events or an I/O hash break,
-which can be a compression collision or a zero-IV preimage among the evaluated
-calls. The pinned program, template provenance, statement and roots remain trusted.
-The live example checks the validator on the export and compares all three
-lanes with the saved ordered create. Proof replay does not extract an assignment.
+[traceOfAuthenticatedAssignment](tools/starstream-bridge/CertifiedTrace.lean)
+applies to every satisfying assignment under the same registration, routing,
+column zero and template checks as [bound_of_satisfaction](tools/starstream-bridge/RegisteredBinding.lean).
+It also requires [checkBoundary](tools/starstream-bridge/Boundaries.lean) on the
+assignment's eight public link words. This checks the registered Small ROM
+against the pinned method dictionary, fixes the prior link to zero and
+recomputes the one-batch link. The initial opening uses zero RAM and
+Starstream's initial carried state. The terminal opening binds the submitted
+RAM commitment and all 37 carried words. The check enforces the transaction
+end conditions and the four I/O words for the pinned statement and roots.
+
+[authenticatedBoundaries](tools/starstream-bridge/Boundaries.lean) derives
+the initial RAM, carried input and terminal opening, or gives a collision
+between the compared ordered link messages, initial or terminal opening
+messages, or initial RAM messages. On the matching branch,
+[ExecutedRam](tools/starstream-bridge/CertifiedTrace.lean) shows that executing
+the decoded accesses from the initial machine produces a final RAM image
+with the submitted commitment. No separate final RAM image is required.
+
+With matching boundaries, [createTraceAccepted](tools/starstream-bridge/Bridge.lean)
+gives an accepted trace with matching per-coroutine events and
+[RootsMatch](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/TraceCommitments.lean#L41-L51),
+or an I/O hash break. That break can be a compression collision or a zero-IV
+preimage among the evaluated calls. Each supplied root now agrees with the
+corresponding interleaving event fold on the success branch.
+
+[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) specializes
+this result to a successful native certificate.
+
+#### Coordinator and UTXO executions
+
+[certifiedCreateWithWasm](tools/starstream-bridge/WasmAgreement.lean)
+takes independent native certificates for `Coord(1)` and `Utxo(0)` alongside
+the interleaving certificate. Each guest needs the checked source mapping,
+boot image, static host equations, state pins and a public opening for its
+first ordered history link. Guest replay is a conclusion.
+
+[execution](tools/starstream-bridge/WasmExecution.lean) recovers the source
+products, named application step, memory run and link on the certified
+assignment. Given those source products and the two static checks,
+[replayRows](tools/starstream-bridge/WasmReplay.lean) proves all 512 host
+transitions and their continuity, including the shared compression inputs
+and outputs and the saved outer chain. This part needs no hash assumption.
+
+[fixedEnds](tools/starstream-bridge/WasmAgreement.lean) checks the pinned
+start, terminal conditions and coroutine root in the kernel.
+[authenticatedEnds](tools/starstream-bridge/WasmEndpoints.lean) binds the
+actual guest output to those checks or exhibits a collision between the
+compared ordered link messages or terminal openings.
+[rawFold](tools/starstream-bridge/WasmEvents.lean) gives the fold of the
+outer blocks before decoding.
+
+On the successful interleaving branch,
+[agreement](tools/starstream-bridge/WasmAgreement.lean) compares each raw
+stream with the canonical blocks from the same restored trace. Either a
+compared pair gives a compression collision or zero-IV preimage, or Lean
+derives canonical framing, the full guest replay check and equality with
+the corresponding events. The accepted trace has those exact owned events.
+The original interleaving boundary and I/O alternatives still apply.
+
+The [live check](tools/starstream-bridge/README.md#which-wasm-events-belong-to-the-trace)
+compares all lanes with the saved create. The approved templates, WASM
+column meanings, initial images, roles and association of the public links
+with the verified statement remain trusted. The theorem projects the
+assignment directly. The example also trusts local file transfer between
+the two Lean projects. The compiler, WebAssembly instruction semantics
+and host ABI remain outside the proof. Proof replay does not extract
+assignments.
 
 #### Submitted proofs
 

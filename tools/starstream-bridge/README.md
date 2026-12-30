@@ -38,9 +38,80 @@ The live check captures one `authorized_amount.create()` in a batch of 16 and ag
 
 [Certificate](Certificate.lean) and [Batch.sat](Batch.lean) recover every one of Starstream’s 6,805 constraints on each step. The first 15 steps each omit 351 range equations. Their 338 private bits come from the next step’s input decompositions. The proof checks that retained rows do not read those replaced bits and uses the carried values for the 13 recompositions. The final step retains every range equation. The mapped prefix consists of 103,615 source equations, 555 links and 75 pins. The full translation checks all 115,509 application equations.
 
-[certifiedBatch and certifiedAccesses](Registered.lean) start from a successful native certificate. The first requires the checked equation and endpoint map. The second requires the ROM and RAM address widths and all initial ROM and RAM contents to match the memory plan. They derive single-step satisfaction and execution of the decoded accesses. [certifiedCreateTrace](CertifiedTrace.lean) applies [Starstream’s verifiedTraceAccepted](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement.lean#L116-L134) for this create. Its other premises are the carried endpoints, transaction commitment equality, compression correctness, slot order, address ranges and event-to-access binding. The conclusion is an I/O hash collision witness or an accepted trace with matching per-coroutine events.
+## Memory-event binding
 
-[Replay](Replay.lean) separately evaluates the constraints, checks 154 active accesses in 896 slots and runs Starstream’s own trace verifier on 14 events. [TypedCheck](TypedCheck.lean) and [controls.py](controls.py) change an output mapping, equation index, input pin, restored bit and timestamp and require rejection. These are executable fixture checks. They do not turn the capture, export or every premise of the trace theorem into a kernel proof.
+[certifiedCreateTrace](CertifiedTrace.lean) connects the pinned 16-step interleaving circuit to [Starstream’s verifiedTraceAccepted](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement.lean#L116-L134). It yields an accepted trace with matching per-coroutine events or an [I/O hash break](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/IoCommitment.lean#L279-L289). That alternative includes a compression collision or a zero-IV preimage among the evaluated calls.
+
+| Premise | Before | Now |
+| --- | --- | --- |
+| Registration and assignment | Successful `Native.certify` | Same |
+| Static checks | Prefix equations and endpoint map | `validateTemplate` checks every equation, endpoints, shared port columns and the slot plan |
+| Slot order, active address ranges, `List.Forall₂ Binding.Binds` | Supplied in `mappedAccesses` | Derived from satisfaction |
+| Event compression | Caller supplies `ImplementsCompression` | [exportedCompression](Compression.lean) derives it for every satisfying step |
+| Transaction commitment | Caller supplies digest equality | [createCommitment](Commitment.lean) proves equality for the pinned statement and roots |
+| Initial ROM and RAM, authenticated carried endpoints | Supplied by caller | Same |
+
+### Event compression and transaction commitment
+
+[EventCompression](EventCompression.lean) uses Nightstream’s [Poseidon2 round definitions](../../formal/ProtogaLattice/Implementation/Transcript/Hash/Poseidon2Rounds.lean) and [circuit lemmas](../../formal/ProtogaLattice/Implementation/Circuits/Gadgets/Poseidon2.lean). The four prior digest words precede the eight block words. The [Starstream gadget](../../frontend/pgl-application/src/poseidon2.rs) uses four product rows per seventh power and stores the state after each full round and each pair of partial rounds. `permutation_sound` proves that these rows compute the initial linear layer and all 30 rounds. `compression_sound` then adds the four prior words to the first four permutation outputs as in [commit_block](../../frontend/pgl-application/src/event_commitment.rs#L40-L49).
+
+[event_params.py](event_params.py) reads the width-12 [Rust parameters](../../frontend/pgl-application/src/ccs/crypto/poseidon2_constants.rs#L37). A separate executable check compares the round constants with Lean’s Grain generator. The kernel checks [slot_checked](Compression.lean) against all three 716-row slices of the normalized single-step export. The 2,148 rows are already in the prefix count below. [Batch.sat](Batch.lean) supplies each restored step’s equations, so the result covers all 48 slots without reading captured values. A change to the exported slot layout requires rechecking the slice positions and column map.
+
+[createCommitment](Commitment.lean) reduces Starstream’s own `transactionCommitment` on the [captured fixture](initial_data.py). The kernel checks all four words after the 11 ordered blocks starting at the zero digest. [createIO](Preload.lean) links that digest to the carried output. This proves a concrete equality for this create. Authenticating the statement, roots and endpoints remains the caller’s responsibility. The proof establishes the behavior of the exported equations and the Lean fold. It does not verify compiled Rust or rule out the I/O hash break.
+
+### What the validator checks
+
+[R1csApplication::rows](../../frontend/pgl-application/src/nebula/r1cs.rs#L505-L533) appends [CatalogBinding::rows](../../frontend/pgl-application/src/nebula/catalog.rs#L375-L443) after the carry links and pins. [extract.py](extract.py) finds the one pin in the export. [NativeCheck](NativeCheck.lean) matches the prefix against the original products. [TypedCheck](TypedCheck.lean) uses its computed length and constructs the remaining products from the 16-step catalog, Small regions and exported slots. It clears assignment and operation values before parsing. The validator takes a typed program plan, column map, slot ranks and equation indices. It never reads a transaction witness.
+
+| Checked group | How Lean obtains the rows | Rows |
+| --- | --- | ---: |
+| [Prefix](Mapped.lean) | Restored step templates with the specified omissions, links and pins | 104,245 |
+| [Activation](Headers.lean) | One Boolean test per distinct gate column | 768 |
+| [Flags](Headers.lean) | Padding, write and RAM flags for each of 896 slots | 2,688 |
+| [Address and value](Payload.lean) | Each part, high address bits, read or written value and any required prior word for 2,176 ports | 7,376 |
+| [Ordering](Inversions.lean) | Exclude active inversions of dependent ports | 432 |
+| **Total** | **104,245 prefix and 11,264 binding equations** | **115,509** |
+
+[verifyEquations_iff](BindingEquations.lean) checks a candidate index for every expected product, equal lengths and coverage of all logical equations. The lookup table only proposes indices. The checker handles repeated rows and swapped factors. It sorts and combines coefficients and substitutes the pinned one at source column 100426. [prefix_one](RegisteredBinding.lean) derives that value. Source column zero is the first padding flag. The separate physical registration has its own constant at column zero.
+
+[bound_of_satisfaction](RegisteredBinding.lean) takes a successful static check, ordered registration, routing check and **any** satisfying assignment with physical column zero equal to one. [ports_encoded](PortEncoding.lean) connects all 80 shared words of each 112-column slot to the decoded ports of that assignment. [binding_iff](Binding.lean) applies to that same column map and proves the following facts.
+
+* [plan_ok](BindingPlan.lean) proves that the slot ranks form a permutation of the catalog. This translation supports `.when` activations, aligned regions inside the 13-bit address space and part widths that leave high bits for the region. Activation rows force each gate to zero or one. The total rank count is below the field modulus, so every selected count and inversion sum is below it too.
+* [slot_iff](BindingPlan.lean) equates the active count to zero for padding and one for an access. The active port fixes the write and namespace flags. [payload_iff](Payload.lean) recovers each part from its bit slice, the region base from the high bits, and the required values from the 32-bit words. All decoded chunks fit below the field modulus. Writes without a declared prior leave the old word to memory execution.
+* [inversions_iff](Inversions.lean) rules out earlier active ports of greater rank in the same memory when either operation writes. [aligned_events](BindingPlan.lean) derives address ranges and pairs the ordered logical events with the non-padding accesses. [certifiedBatch and certifiedAccesses](Registered.lean) supply the batch and execution from the same native certificate and initial image. [createTraceAccepted](Bridge.lean) applies [Batch.validRun](Batch.lean) with the [Small region and preload proofs](Preload.lean).
+
+### Completeness and scope
+
+[template_iff](RegisteredBinding.lean) proves both directions between the typed application equations and the prefix plus binding semantics for an encoding of the ports. [honest_extension](HonestBinding.lean) separately constructs such port words for the binding rows. It preserves all logical events and every column outside the shared words. It requires a supported plan, Boolean gates, in-range active addresses, 32-bit values and explicit prior words, and a successful check that the catalog columns lie outside the shared words. For a write without an explicit prior it takes a 32-bit word supplied by the memory execution.
+
+For completeness the planner must ensure at most one active port per slot and preserve the rank order of dependent active operations on the intended inputs. Starstream [infers sharing from selector support and complementary gates](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/src/memory.rs#L72-L198). This proof does not establish that the planner always succeeds or that arbitrary supplied old words give a valid machine execution. Soundness derives both ordering properties directly from the rows.
+
+[BindingControls](BindingControls.lean) exercises gate sums, sharing, padding, flags, region packing, read and write values, prior words, ordering and certificate coverage. [TypedCheck](TypedCheck.lean) checks changed constants at each binding position, rejects altered indices and column maps, and reparses the reversed binding suffix. [Replay](Replay.lean) independently checks 154 active accesses and runs Starstream’s verifier on 14 events. [controls.py](controls.py) checks the theorem axiom reports and rejects changes to an input pin, a restored bit, a compression slot and a timestamp. [CommitmentControls](CommitmentControls.lean) proves two digest inequalities in the kernel. One changes the digest and carried output together. The other swaps the UTXO and coordinator roots while keeping the original digest. These runs check the export and the example. Lean proves the general implications conditional on successful checks.
+
+### Choosing how to match rows
+
+Both prototypes generated constraints in Lean from the same catalog, regions and plan. The positional version reproduced Rust’s nested loop, including each inversion immediately after its port. The selected version groups the inversion proof separately and checks an index per product. Both use the same trusted inputs. The locator can fail to find a certificate, but [verifyEquations_iff](BindingEquations.lean) requires a match for every row and full coverage even if the locator is wrong. Only the indexed version accepted a fresh parse after reversing all binding rows.
+
+The following measurements used Lean 4.36.0 on an Apple M5 Ultra with 96 GiB, Nightstream `527078ad` plus the bridge changes and Starstream `fc127d2c`. Five pairs of fresh processes alternated which prototype went first. Each cell gives the median and range. Other builds ran concurrently.
+
+| Full export, 115,509 products | Positional | Indexed |
+| --- | ---: | ---: |
+| Generate and validate after parsing | 4.70 s (4.23 to 5.22) | 5.44 s (5.18 to 6.32) |
+| Process wall time including imports and parsing | 21.07 s (16.90 to 24.33) | 18.91 s (17.02 to 20.50) |
+| Peak process RSS | 3,449 MiB (3,449 to 3,451) | 3,455 MiB (3,453 to 3,456) |
+
+The indexed path spent a median 2.82 s constructing the certificate and 2.51 s checking it, including regenerating the binding equations. [TypedCheck](TypedCheck.lean) prints these two times before running its controls. The process times overlap. We chose the indexed path for reorder tolerance and simpler maintenance when Rust changes emission order. These are local Lean costs. The experiment did not time the Rust prover or verifier.
+
+A smaller trial isolated the matching lemma on all 768 exported activation products. Positional matching proves permutation by equality. Indexed matching also proves that sorting the indices gives the full range and that indexing by this permutation preserves the list up to permutation. Each prototype rejected a missing row and a changed product. Each process checked predecoded rows 50 times, alternating traversal direction.
+
+| Activation trial | Positional | Indexed |
+| --- | ---: | ---: |
+| Elaboration of the prototype module, Lean `--profile` | 3.62 ms (3.31 to 3.80) | 4.25 ms (3.83 to 4.78) |
+| Kernel replay of its declarations, excluding imports | 0.31 ms (0.29 to 0.37) | 1.53 ms (1.25 to 1.76) |
+| Time per validation | 0.342 ms (0.325 to 0.412) | 0.533 ms (0.481 to 0.589) |
+| Peak validation process RSS | 639 MiB (639 to 640) | 639 MiB (639 to 640) |
+
+The small trial measures the matching proof in isolation. In a separate single pass over the ten new proof modules and `CertifiedTrace`, Lean reported 330 ms in its elaboration category. Compiling those modules sequentially took 44.8 s including imports, tactics and serialization, with peak RSS of 3,202 MiB. Replaying the declarations in the kernel took 2.47 s in total, excluding imports. The live run evaluates the validator on the export separately.
 
 ## Submitted files
 

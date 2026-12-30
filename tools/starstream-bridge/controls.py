@@ -57,15 +57,23 @@ def compare_rows(out):
 
 def check_axioms(proofs):
     seen = set()
-    for name in ("Batch", "Mapped", "Registered", "Compression", "Preload", "Bridge", "CertifiedTrace"):
+    for name in ("Batch", "Mapped", "Registered", "EventCompression", "Compression",
+                 "Commitment", "CommitmentControls", "Preload", "Bridge",
+                 "Headers", "Payload", "Inversions", "Binding", "HonestBinding", "PortEncoding",
+                 "BindingEquations", "RegisteredBinding", "CertifiedTrace"):
         log = (proofs / f"{name}.log").read_text()
         for theorem, names in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log):
-            extra = set(names.split(", ")) - {"propext", "Classical.choice", "Quot.sound"}
+            extra = {item.strip() for item in names.split(",")} - {"propext", "Classical.choice", "Quot.sound"}
             if extra:
                 raise ValueError(f"{theorem} uses {extra}")
             seen.add(theorem.split(".")[-1])
     expected = {"missing", "sat", "chained", "publicInputs", "projected", "validRun",
-                "batchOfStep", "certifiedBatch", "certifiedAccesses", "restoredCompression", "smallInitial", "regions_match",
+                "batchOfStep", "certifiedBatch", "certifiedAccesses", "smallInitial", "regions_match",
+                "permutation_sound", "compression_sound", "slot_checked", "exportedCompression",
+                "restoredCompression", "createCommitment", "changedCommitment", "swappedCommitment",
+                "activationRows_iff", "headers_iff", "payload_iff", "inversions_iff", "binding_iff",
+                "binding_complete", "honest_extension", "encode_honest", "honest_aligned",
+                "honest_complete", "ports_encoded", "verifyEquations_iff", "template_iff", "bound_of_satisfaction",
                 "createStart", "createIO", "validCreate", "createTraceAccepted", "certifiedCreateTrace"}
     if not expected <= seen:
         raise ValueError(f"missing axiom reports for {expected - seen}")
@@ -105,6 +113,15 @@ def controls(out, lean):
         raise ValueError("missing copied-bit mapping")
     (bit / "Certificate.lean").write_text(certificate.replace(mapping, "c < 3064 then some (c - 31)"))
     reject(lean, bit, "Certificate", "List.map (rename inputColumn) omitted = inputs")
+
+    slot = out / "changed-compression"
+    slot.mkdir()
+    shape = (proofs / "Compression.lean").read_text()
+    start = "336 + 712 * s.val"
+    if shape.count(start) != 1:
+        raise ValueError("missing compression slot mapping")
+    (slot / "Compression.lean").write_text(shape.replace(start, "337 + 712 * s.val"))
+    reject(lean, slot, "Compression", "is false")
 
     clock = out / "changed-timestamp"
     clock.mkdir()

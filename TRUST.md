@@ -476,16 +476,33 @@ specializes the correspondence to successful native certification, checked
 translation, layout and physical cells. The test exporter and comparison of
 the definition and assignment trace are trusted.
 
-For the [pinned Starstream create](tools/starstream-bridge/README.md),
-[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) uses
-the upstream Lean specification. It requires native certification, a checked
-row and endpoint map, the initial memory image, the captured application
-endpoints, compression correctness, commitment equality and ordered, in-range
-events bound to the decoded accesses. It gives the upstream I/O hash break
-alternative or an accepted trace with matching per-coroutine events. The
-[batch proof](tools/starstream-bridge/Batch.lean) reconstructs the omitted
-range checks. The live capture is an executable check of a public example.
-Its three lanes match the saved ordered create inputs and source rows.
+For the [pinned Starstream Small create](tools/starstream-bridge/README.md#memory-event-binding),
+[bound_of_satisfaction](tools/starstream-bridge/RegisteredBinding.lean) applies
+to every satisfying assignment of a successful ordered registration with
+checked routing, physical column zero equal to one and a successful static
+template check. The check covers the application rows, the endpoint and
+port maps and the slot plan. The row indices are untrusted.
+[The binding proof](tools/starstream-bridge/Binding.lean) derives slot order,
+padding, address ranges and event agreement with the decoded physical accesses.
+It requires no assumption that the planner inferred sound activation exclusions.
+
+[exportedCompression](tools/starstream-bridge/Compression.lean) derives all
+three width-12 [Poseidon2 event compressions](tools/starstream-bridge/EventCompression.lean)
+from satisfaction of the pinned single-step circuit. [Batch.sat](tools/starstream-bridge/Batch.lean)
+restores the omitted range checks and supplies those equations for each step.
+[createCommitment](tools/starstream-bridge/Commitment.lean) proves that
+Starstream’s transaction fold with that compression gives the captured digest
+for the pinned statement and roots. [createIO](tools/starstream-bridge/Preload.lean)
+ties the digest to the specified output.
+
+[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) requires
+native certification, static validation, the specified initial memory image
+and authenticated application endpoints. Its conclusion is an accepted
+Starstream trace with matching per-coroutine events or an I/O hash break,
+which can be a compression collision or a zero-IV preimage among the evaluated
+calls. The pinned program, template provenance, statement and roots remain trusted.
+The live example checks the validator on the export and compares all three
+lanes with the saved ordered create. Proof replay does not extract an assignment.
 
 #### Submitted proofs
 

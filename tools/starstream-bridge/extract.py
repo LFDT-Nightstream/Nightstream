@@ -19,7 +19,7 @@ def translate(forms, offset):
 
 
 def template(lines):
-    final = [translate(ast.literal_eval(t), -100426 - 15 * 6318) for t in lines[15 * 6454:103615]]
+    final = [translate(ast.literal_eval(t), -100426 - 15 * 6318) for t in lines[15 * 6454:]]
     internal = []
     spans = []
     for index, forms in enumerate(final):
@@ -63,17 +63,20 @@ def emit_template(lines):
 
 def extract(text):
     lines = text.splitlines()
-    if len(lines) != 115509:
-        raise ValueError("expected the pinned 16-step SMALL_DEFAULTS template")
+    pin = str(((1, []), (1, []), (0, [(100426, 1)])))
+    pin_start = lines.index(pin)
+    carry_start = pin_start - 15 * 37
+    if carry_start <= 15 * 6454 or lines.count(pin) != 1:
+        raise ValueError("unexpected carry or one-pin boundary")
     print("import PGLApplication\n\nopen ProtogaLattice ProtogaLattice.Exec.Circuit\n")
     print("namespace JointBridge\n")
-    emit_template(lines)
+    emit_template(lines[:carry_start])
     for step in range(15):
-        offset = 103615 + step * 37
+        offset = carry_start + step * 37
         emit(f"carry{step}", map(ast.literal_eval, lines[offset:offset + 37]))
     names = ", ".join(f"carry{i}" for i in range(15))
     print(f"private def carryRows := [{names}]\n")
-    emit("pins", map(ast.literal_eval, lines[104170:104245]))
+    emit("pins", map(ast.literal_eval, lines[pin_start:pin_start + 1 + 2 * 37]))
     print("end JointBridge")
 
 

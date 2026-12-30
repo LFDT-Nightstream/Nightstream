@@ -84,12 +84,15 @@ import ProtogaLattice.Proofs.Compression.Lib.LogUp
 import ProtogaLattice.Proofs.Compression.Opening.ByteVerifier
 import ProtogaLattice.Proofs.Compression.Opening.FinalProof
 import ProtogaLattice.Proofs.Compression.Opening.Instance
+import ProtogaLattice.Proofs.Compression.Opening.Keccak
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.OneAccumulator
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.OneBlock
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.Rows
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.Runs
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.Steps
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.TwoTables
+import ProtogaLattice.Proofs.Compression.Opening.StageOne
+import ProtogaLattice.Proofs.Compression.Opening.StageOneBound
 import ProtogaLattice.Proofs.Compression.Opening.Stream
 import ProtogaLattice.Proofs.Compression.Opening.Transcripts
 import ProtogaLattice.Proofs.Compression.Opening.Verifier

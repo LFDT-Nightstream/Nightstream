@@ -54,8 +54,6 @@ pub(crate) struct LaneRelation {
     layout: Arc<Layout>,
     private: Vec<Vec<Cell>>,
     columns: Columns,
-    #[cfg(all(feature = "compress", feature = "prover", target_arch = "x86_64"))]
-    fresh_weights: crate::compress::weights::FreshWeights,
     #[cfg(feature = "compress")]
     private_rows: usize,
     #[cfg(feature = "compress")]
@@ -198,8 +196,6 @@ impl LaneSetup {
             layout,
             private,
             columns,
-            #[cfg(all(feature = "compress", feature = "prover", target_arch = "x86_64"))]
-            fresh_weights: Default::default(),
             #[cfg(feature = "compress")]
             private_rows,
             #[cfg(feature = "compress")]
@@ -267,10 +263,6 @@ impl LaneSetup {
     #[cfg(feature = "compress")]
     pub(crate) fn private_rows(&self) -> usize {
         self.relation.private_rows
-    }
-    #[cfg(all(feature = "compress", feature = "prover", target_arch = "x86_64"))]
-    pub(crate) fn fresh_weights(&self) -> &crate::compress::weights::FreshWeights {
-        &self.relation.fresh_weights
     }
     /// The private cells by column.
     pub(crate) fn columns(&self) -> &Columns {

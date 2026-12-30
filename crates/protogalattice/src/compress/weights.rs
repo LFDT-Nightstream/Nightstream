@@ -25,8 +25,6 @@
 //! pass over the cells and lanes for each shared circuit and block domain ([`matrix_part`],
 //! the model's `matrixTrue`).
 
-#[cfg(feature = "prover")]
-use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -277,50 +275,6 @@ fn direct_matrix_columns(
     });
 }
 
-#[cfg(all(feature = "prover", target_arch = "x86_64"))]
-#[derive(Debug, Default)]
-pub(crate) struct FreshWeights(std::sync::Mutex<Option<PreparedWeights>>);
-
-#[cfg(all(feature = "prover", target_arch = "x86_64"))]
-#[derive(Debug)]
-struct PreparedWeights {
-    point: Vec<E>,
-    omega: E,
-    columns: Arc<Vec<E>>,
-}
-
-#[cfg(all(feature = "prover", target_arch = "x86_64"))]
-impl FreshWeights {
-    fn take_buffer(&self) -> Option<Vec<E>> {
-        let previous = self.0.try_lock().ok()?.take()?;
-        Arc::into_inner(previous.columns)
-    }
-
-    fn store(&self, point: &[E], omega: E, columns: &Arc<Vec<E>>) {
-        if columns.capacity() <= 1 << 20 && let Ok(mut slot) = self.0.try_lock() {
-            *slot = Some(PreparedWeights { point: point.to_vec(), omega, columns: Arc::clone(columns) });
-        }
-    }
-
-    fn evaluate(&self, point: &[E], omega: E, width: usize, low: &[E], high: &[E]) -> Option<E> {
-        let columns = {
-            let slot = self.0.try_lock().ok()?;
-            let weights = slot.as_ref()?;
-            if weights.point != point || weights.omega != omega {
-                return None;
-            }
-            Arc::clone(&weights.columns)
-        };
-        let chunk = low.len();
-        let tile = chunk.min(2048);
-        Some(columns[..width].par_chunks(tile).enumerate().map(|(index, values)| {
-            let first = index * tile;
-            let start = first % chunk;
-            pgl_x86::dot(values, &low[start..start + values.len()]) * high[first / chunk]
-        }).reduce(|| E::ZERO, |a, b| a + b))
-    }
-}
-
 /// Direct-assignment scalar weight vector over one circuit's `num_chunks << chunk_vars` packed
 /// witness cells, reusing `buf`. When `!setup.lane_ranges().is_empty()`, includes `eq(rho_fresh, c)`
 /// on `c ∈ lane_ranges` and weights matrix `m` by `ω^{m+1}`; otherwise omits `eq(rho_fresh, c)`
@@ -334,7 +288,7 @@ pub(crate) fn fresh_group_weights(
     chunk_vars: usize,
     mut buf: Vec<E>,
     row_weights: &mut Vec<E>,
-) -> Arc<Vec<E>> {
+) -> Vec<E> {
     crate::support::par::on_large_stacks(|| {
         let lane_ranges = setup.lane_ranges();
         let has_lane = !lane_ranges.is_empty();
@@ -351,10 +305,6 @@ pub(crate) fn fresh_group_weights(
         }
         let eq_all = &mut row_weights[..count];
         crate::support::sumcheck::fill_eq_prefix(rho_fresh, eq_all, crate::support::par::threads());
-        #[cfg(target_arch = "x86_64")]
-        if buf.capacity() == 0 && let Some(previous) = setup.fresh_weights().take_buffer() {
-            buf = previous;
-        }
         buf.resize(padded_len, E::ZERO);
         direct_matrix_columns(setup.columns(), setup.private_matrices(), mat_powers, rho_fresh, eq_all, &mut buf[..direct_cols]);
         buf[direct_cols..padded_len].fill(E::ZERO);
@@ -366,9 +316,6 @@ pub(crate) fn fresh_group_weights(
                 });
             }
         }
-        let buf = Arc::new(buf);
-        #[cfg(target_arch = "x86_64")]
-        setup.fresh_weights().store(rho_fresh, omega, &buf);
         buf
     })
 }
@@ -471,10 +418,6 @@ pub(crate) fn fresh_only_g_at_rho(
         }
         groups.into_iter().fold(E::ZERO, |total, group| {
             let rho_f = &rho_fresh[group.batch];
-            #[cfg(all(feature = "prover", target_arch = "x86_64"))]
-            if let Some(value) = group.setup.fresh_weights().evaluate(rho_f, omega, group.setup.direct_cols(), &eq_lo, &group.group_eq_hi) {
-                return total + value;
-            }
             let lane_ranges = group.setup.lane_ranges();
             let has_lane = !lane_ranges.is_empty();
             let direct_cols = group.setup.direct_cols();
@@ -507,22 +450,13 @@ pub(crate) fn fresh_only_g_at_rho(
             let matrices = group.setup.private_matrices();
             let omega_powers = powers(omega, matrices.len() + usize::from(has_lane));
             let mat_powers = if has_lane { &omega_powers[1..] } else { &omega_powers[..] };
-            #[cfg(all(feature = "prover", target_arch = "x86_64"))]
-            let col_weights = {
-                let mut weights = vec![E::ZERO; direct_cols];
-                let tile = chunk_len.min(2048);
-                weights.par_chunks_mut(tile).enumerate().for_each(|(i, out)| {
-                    let first = i * tile;
-                    let start = first & chunk_mask;
-                    pgl_x86::scale(&eq_lo[start..start + out.len()], group.group_eq_hi[first >> chunk_vars], out);
-                });
-                weights
-            };
-            #[cfg(not(all(feature = "prover", target_arch = "x86_64")))]
-            let col_weights: Vec<E> = (0..direct_cols)
-                .into_par_iter()
-                .map(|c| eq_lo[c & chunk_mask] * group.group_eq_hi[c >> chunk_vars])
-                .collect();
+            let mut col_weights = vec![E::ZERO; direct_cols];
+            let tile = chunk_len.min(2048);
+            col_weights.par_chunks_mut(tile).enumerate().for_each(|(i, out)| {
+                let first = i * tile;
+                let start = first & chunk_mask;
+                crate::support::sumcheck::scale_row(&eq_lo[start..start + out.len()], group.group_eq_hi[first >> chunk_vars], out);
+            });
             let eq_row = Equality::new(rho_f);
             enum DirectTask<'a> {
                 Cells(&'a [crate::ccs::Cell]),
@@ -1049,40 +983,6 @@ mod verifier_digit_tests;
 mod tests {
     use super::*;
     use crate::ccs::{Cell, Columns};
-
-    #[cfg(target_arch = "x86_64")]
-    #[test]
-    fn prepared_fresh_weights_require_the_exact_point_and_power() {
-        let table = FreshWeights::default();
-        let point = [E::ONE, E::ZERO, E { re: Fq::reduce(23), im: -Fq::ONE }];
-        let omega = E { re: -Fq::ONE, im: Fq::reduce(17) };
-        let n = 5069;
-        let mut values: Vec<_> = (0..n).map(|i| E { re: -Fq::reduce(i + 1), im: Fq::reduce(i * 137) }).collect();
-        let width = values.len();
-        values.resize(8192, E::ONE);
-        let values = Arc::new(values);
-        let other = FreshWeights::default();
-        for bits in [4, 11, 12, 14] {
-            let low = eq_table(&[omega; 14][..bits], 1);
-            let high = eq_table(&[point[2]; 10][..14 - bits], 1);
-            let evaluate = |weights: &FreshWeights, p: &[E], w| weights.evaluate(p, w, width, &low, &high);
-            table.store(&point, omega, &values);
-            assert_eq!(evaluate(&other, &point, omega), None);
-            assert_eq!(evaluate(&table, &point[..2], omega), None);
-            assert_eq!(evaluate(&table, &[E::ZERO, E::ONE, point[2]], omega), None);
-            assert_eq!(evaluate(&table, &point, omega + E::ONE), None);
-            let expected = values[..width].iter().enumerate().fold(E::ZERO, |sum, (i, &v)| sum + v * low[i % low.len()] * high[i / low.len()]);
-            assert_eq!(evaluate(&table, &point, omega), Some(expected));
-            let held = table.0.lock().unwrap();
-            assert_eq!(evaluate(&table, &point, omega), None);
-            drop(held);
-            assert!(table.take_buffer().is_none());
-            assert_eq!(evaluate(&table, &point, omega), None);
-        }
-        table.store(&point, omega, &values);
-        drop(values);
-        assert_eq!(table.take_buffer().unwrap().len(), 8192);
-    }
 
     #[test]
     fn direct_matrix_verifier_matches_unsorted_cells_across_chunks() {

@@ -109,6 +109,21 @@ fn sites(needle: &str) -> Vec<(String, String, String)> {
 }
 
 #[test]
+fn only_the_backend_imports_cpu_kernels() {
+    let root = src();
+    let backend = root.join("backend");
+    let mut files = Vec::new();
+    rust_files(&root, &mut files);
+    for file in files.into_iter().filter(|file| !file.starts_with(&backend)) {
+        let text = fs::read_to_string(&file).unwrap();
+        for name in ["pgl_arm64", "pgl_x86"] {
+            let used = text.lines().any(|line| !line.trim_start().starts_with("//") && line.contains(name));
+            assert!(!used, "{} references {name} outside the backend", file.display());
+        }
+    }
+}
+
+#[test]
 fn declassify_only_at_reviewed_sites() {
     let mut found: Vec<(String, String, String)> = sites("declassify(")
         .into_iter()

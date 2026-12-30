@@ -298,7 +298,7 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
         m2.push(Cell { row: r, col: 0, val: rhs });
     }
     let ccs = Ccs::new(32, span_cols, vec![m0, m1, m2, m3], row::terms().to_vec(), 4).expect("ccs");
-    let setup = LaneSetup::new(ccs, span_layout, Profile::V1, KeySpec::Seed(SEED)).expect("setup");
+    let setup = LaneSetup::new(ccs.clone(), span_layout.clone(), Profile::V1, KeySpec::Seed(SEED)).expect("setup");
     let cpu = Cpu::default();
     let z_sec: Assignment = z.iter().copied().map(Secret::new).collect();
     let acc = LaneAccInstance::zero(setup.verifier_key().shape());
@@ -308,6 +308,8 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
 
     let (deferred, dense_key) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
     let one_proof = compress::prove(&deferred, &[run_stmt], vec![RunWitness { running: None, instance: fresh_inst }]).expect("direct fresh proof");
+    assert_eq!(deferred.take_fresh_g_pool().groups.len(), 1);
+    drop(deferred);
     let (again, _) = LaneFresh::new(&setup, &cpu, z_sec.clone()).expect("fresh");
     assert_eq!(compress::prove(small_key(), &[run_stmt], vec![RunWitness { running: None, instance: again }]).as_ref(), Ok(&one_proof));
     assert!(dense_key.words.get().is_none());
@@ -315,6 +317,9 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
     assert_eq!(fresh_proof.named.len(), 1);
     assert_eq!(fresh_proof.fresh.len(), 1);
     accepts(&[run_stmt], &one_proof).expect("direct fresh-only verifies");
+    let independent = LaneSetup::new(ccs, span_layout, Profile::V1, KeySpec::Seed(SEED)).expect("verifier setup");
+    let verifier_run = Run::of_setup(&independent, 1, &acc, cm.elements(), &pub_state).expect("verifier run");
+    accepts(&[verifier_run], &one_proof).expect("fresh-only verifies with an independent setup");
 
     let (f1, _) = LaneFresh::new(&setup, &cpu, z_sec.clone()).expect("f1");
     let (f2, _) = LaneFresh::new(&setup, &cpu, z_sec).expect("f2");

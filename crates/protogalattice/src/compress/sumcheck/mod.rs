@@ -733,7 +733,7 @@ pub(crate) fn prove_key_product(
 /// `num_chunks << chunk_vars`.
 #[cfg(feature = "prover")]
 pub(crate) struct FreshGroup {
-    pub(crate) g: alloc::sync::Arc<Vec<E>>,
+    pub(crate) g: Vec<E>,
     pub(crate) num_chunks: usize,
     /// `(chunk_offset_in_W, μ^c)` for each run in this group.
     pub(crate) members: Vec<(usize, E)>,
@@ -742,31 +742,8 @@ pub(crate) struct FreshGroup {
 #[cfg(feature = "prover")]
 pub(crate) type FreshSumcheckOutput = (Vec<KeyRound>, Vec<E>, E, Vec<Vec<E>>, Vec<Vec<[E; 2]>>);
 
-#[cfg(all(feature = "prover", target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
-use pgl_arm64::bind_and_sum;
-
-#[cfg(all(feature = "prover", not(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))))]
-use bind_and_sum_rust as bind_and_sum;
-
-#[cfg(all(feature = "prover", any(test, not(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon")))))]
-fn bind_and_sum_rust(entries: &mut [[E; 2]], challenge: E) -> [E; 2] {
-    let mut acc = [ProductSum::default(); 2];
-    for q in 0..entries.len() / 4 {
-        let [w00, g00] = entries[4 * q];
-        let [w01, g01] = entries[4 * q + 1];
-        let [w10, g10] = entries[4 * q + 2];
-        let [w11, g11] = entries[4 * q + 3];
-        let wl = w00 + (w01 - w00) * challenge;
-        let gl = g00 + (g01 - g00) * challenge;
-        let wh = w10 + (w11 - w10) * challenge;
-        let gh = g10 + (g11 - g10) * challenge;
-        entries[2 * q] = [wl, gl];
-        entries[2 * q + 1] = [wh, gh];
-        acc[0].add(wl, gl);
-        acc[1].add(wh - wl, gh - gl);
-    }
-    acc.map(ProductSum::value)
-}
+#[cfg(feature = "prover")]
+use crate::backend::arithmetic::bind_and_sum;
 
 /// Implements `DirectFresh.scalarMainGame` from DR-034 for chunk-packed witnesses.
 /// Each group has `num_chunks` aligned chunks of `2^chunk_vars` cells with `chunk_vars >= 1`.
@@ -935,9 +912,7 @@ pub(crate) fn prove_fresh_only(
     let mut recycled_g: Vec<Vec<E>> = Vec::with_capacity(groups.len());
     for group in groups.drain(..) {
         group_members.push((group.num_chunks, group.members));
-        if let Some(buf) = alloc::sync::Arc::into_inner(group.g) {
-            recycled_g.push(buf);
-        }
+        recycled_g.push(group.g);
     }
 
     let hi_len = 1usize << hi_vars;
@@ -1125,41 +1100,6 @@ mod fresh_only_tests {
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
-    #[test]
-    fn arm64_matches_rust_on_in_place_folds_and_both_round_coefficients() {
-        use pgl_arith::Q;
-        let edges = [0, 1, 2, 58, 59, 60, Q / 2, Q / 2 + 1, Q - 60, Q - 2, Q - 1];
-        let mut seed = 0xa8d7_f72d_381b_8e43u64;
-        let mut field = || {
-            seed ^= seed << 13;
-            seed ^= seed >> 7;
-            seed ^= seed << 17;
-            Fq::reduce(seed)
-        };
-        let mut element = || E { re: field(), im: field() };
-        let compare = |mut rows: Vec<[E; 2]>, challenge: E| {
-            let mut rust = rows.clone();
-            assert_eq!(bind_and_sum(&mut rows, challenge), bind_and_sum_rust(&mut rust, challenge));
-            assert_eq!(rows, rust);
-        };
-        for re in edges {
-            for im in edges {
-                let challenge = E { re: Fq::reduce(re), im: Fq::reduce(im) };
-                let rows = (0..256).map(|i| {
-                    let value = |j: usize| Fq::reduce(edges[j % edges.len()]);
-                    [E { re: value(i), im: value(i / 11) }, E { re: value(3 * i), im: value(7 * i) }]
-                }).collect();
-                compare(rows, challenge);
-            }
-        }
-        let max = E { re: Fq::reduce(Q - 1), im: Fq::reduce(Q - 1) };
-        compare(alloc::vec![[max; 2]; 1 << 14], max);
-        for n in [0, 4, 8, 12, 28, 1024, 16380, 16384] {
-            compare((0..n).map(|_| [element(), element()]).collect(), element());
-        }
-    }
-
     #[test]
     fn prove_fresh_only_matches_dense_across_partial_chunks() {
         compare_with_dense(|t, w, g, c, r, k| prove_fresh_only(t, w, g, c, r, k, Vec::new()));
@@ -1221,8 +1161,8 @@ mod fresh_only_tests {
 
         let witness = super::super::prover::WitnessCells::Field(alloc::sync::Arc::new(cells.into_iter().map(Fq::get).collect()));
         let groups = alloc::vec![
-            FreshGroup { g: g0.into(), num_chunks: n0, members: alloc::vec![(0, E::ONE), (n0, mu)] },
-            FreshGroup { g: g1.into(), num_chunks: n1, members: alloc::vec![(2 * n0, mu2)] },
+            FreshGroup { g: g0, num_chunks: n0, members: alloc::vec![(0, E::ONE), (n0, mu)] },
+            FreshGroup { g: g1, num_chunks: n1, members: alloc::vec![(2 * n0, mu2)] },
         ];
         let mut t2 = Deterministic(12345);
         let (fast_msgs, fast_pt, fast_val, _, _) = prove(&mut t2, &witness, groups, claim, rounds, chunk_vars);

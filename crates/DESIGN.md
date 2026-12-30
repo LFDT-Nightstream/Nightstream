@@ -291,7 +291,9 @@ Proofs are not zero-knowledge. Timing precautions in the step prover and final c
 
 [`Backend`](protogalattice/src/backend/mod.rs) keeps witnesses resident between calls to avoid uploading them for every kernel. The CPU defines the reference bytes. Check an implementation with `pgl_conformance::all`. A backend must reject foreign witnesses and return an error when it cannot execute a job. The host checks round sums, lengths and the completed bundle.
 
-The CPU prover selects its arithmetic inside the existing backend. [Direct compression](protogalattice/src/backend/direct.rs) works on typed witnesses. The unexported [ARM64](../arm64/) and [x86-64](../x86/) crates isolate assembly from the safe workspace. The prover checks optional CPU instructions at runtime and keeps Rust paths for unsupported machines. Verifier-only builds do not link these crates.
+The [CPU backend](protogalattice/src/backend/arithmetic.rs) selects the field kernels for public values. [Direct compression](protogalattice/src/backend/direct.rs) works on typed witnesses. The unexported [ARM64](../arm64/) and [x86-64](../x86/) crates isolate assembly from the safe workspace. The prover checks optional CPU instructions at runtime and keeps Rust paths for unsupported machines. Verifier-only builds do not link these crates.
+
+Fresh column weights belong to the prover. After sum-check, the prover returns their buffers to its key. The verifier recomputes the evaluation from the circuit and transcript challenges, including when both calls share a setup.
 
 The prover and CUDA engine use the same revision of the [Akita fork](https://github.com/nicarq/akita). The independent verifier continues to use [upstream Akita](https://github.com/LayerZero-Labs/akita). [Cargo.toml](../Cargo.toml) pins both revisions.
 

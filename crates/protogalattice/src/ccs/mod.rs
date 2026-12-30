@@ -518,20 +518,7 @@ pub(crate) fn column_sum<'a>(mut cells: impl ExactSizeIterator<Item = &'a Cell>,
 }
 
 #[cfg(feature = "prover")]
-#[inline]
-fn sum_products(terms: impl Iterator<Item = (E, Fq)>) -> [Fq; 2] {
-    let mut sums = [0u128; 2];
-    let mut carries = [0u32; 2];
-    for (weight, factor) in terms {
-        for (i, coordinate) in [weight.re, weight.im].into_iter().enumerate() {
-            let term = u128::from(coordinate.get()) * u128::from(factor.get());
-            let (sum, carry) = sums[i].overflowing_add(term);
-            sums[i] = sum;
-            carries[i] += u32::from(carry);
-        }
-    }
-    core::array::from_fn(|i| Fq::from_u160(sums[i], carries[i]))
-}
+use crate::backend::arithmetic::sum_products;
 
 /// The private cells grouped by column (Lean's `colWeightC`), public and built once with the setup:
 /// column `b`'s cells, matrix by matrix, so that the claims (`folding::decide::claims`,
@@ -643,11 +630,7 @@ impl DenseColumns {
         let (first, id) = self.runs[index];
         let factors = &self.factors[id as usize];
         let rows = &rows[first as usize..][..factors.len()];
-        if factors.len() < 32 {
-            return sum_products(rows.iter().copied().zip(factors.iter().copied()));
-        }
-        let value = pgl_x86::weighted_sum(rows, factors);
-        [value.re, value.im]
+        crate::backend::arithmetic::weighted_sum(rows, factors)
     }
 }
 

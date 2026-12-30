@@ -61,16 +61,11 @@ pub(crate) fn fill_eq_prefix(point: &[E], t: &mut [E], threads: usize) {
     par::chunks(workers, t, fill);
 }
 
-#[cfg(all(feature = "prover", target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))]
-use pgl_arm64::scale as scale_row;
-#[cfg(all(feature = "prover", target_arch = "x86_64"))]
-use pgl_x86::scale as scale_row;
+#[cfg(feature = "prover")]
+pub(crate) use crate::backend::arithmetic::scale_row;
 
-#[cfg(not(all(feature = "prover", any(
-    target_arch = "x86_64",
-    all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon")
-))))]
-fn scale_row(input: &[E], factor: E, out: &mut [E]) {
+#[cfg(not(feature = "prover"))]
+pub(crate) fn scale_row(input: &[E], factor: E, out: &mut [E]) {
     for (&v, dst) in input.iter().zip(out) {
         *dst = v * factor;
     }

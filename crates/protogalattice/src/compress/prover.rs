@@ -346,7 +346,7 @@ impl Committed<'_> {
                     });
                 }
             }
-            columns = (0..LOOKUPS).map(|k| (0..widest.len()).map(|i| akita::base(widest.at(k, i as u16))).collect()).collect();
+            columns = (0..LOOKUPS).map(|k| (0..widest.len()).map(|i| akita::prover::base(widest.at(k, i as u16))).collect()).collect();
         }
         self.key.akita.commit_lookup(self.layout.shape(), 1 << self.layout.table_witness_vars, codes, columns)
     }

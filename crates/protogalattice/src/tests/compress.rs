@@ -16,7 +16,7 @@ use pgl_arith::{D, E, Fq, Rq};
 use pgl_testvec::{lane_package_meta, sha256_hex};
 
 use crate::compress::akita::verifier::Opening;
-use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
+use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, extension, profile, prover::base, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
 use crate::compress::layout::{CAPACITY, Layout};
 use crate::compress::{CompressError, place_runs};

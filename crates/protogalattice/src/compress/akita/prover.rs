@@ -11,12 +11,12 @@ use prover_akita_config as config;
 use prover_akita_params::{self as params, BasisMode};
 use prover_akita_types as types;
 use akita_pcs::{
-    AkitaError, AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GpuKernels, GroupContext, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
+    AkitaError, AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GpuKernels, GroupContext, OpeningClaims, PolynomialGroupClaims, Ring, SelectedProverOpeningData, SourceHandle,
 };
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
-use pgl_arith::E;
+use pgl_arith::{E, Fq};
 
-use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed};
+use super::{Polynomial, Schedules, Shape, failed};
 use crate::support::par::on_large_stacks;
 #[allow(clippy::duplicate_mod, reason = "Akita’s prover fork and upstream verifier must instantiate their own schedule types.")]
 #[path = "schedule.rs"]
@@ -24,6 +24,17 @@ mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use crate::compress::CompressError;
 use crate::backend::MaskedCommitter;
+
+pub(in crate::compress) type Base = config::proof_optimized::fp64::Field;
+type Extension = config::proof_optimized::fp64::ExtensionField;
+
+pub(crate) fn base(value: Fq) -> Base {
+    Base::from_u64(value.get())
+}
+
+fn extension(value: E) -> Extension {
+    Extension::new(base(value.re), base(value.im))
+}
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
@@ -281,4 +292,16 @@ fn bytes_of(value: &impl AkitaSerialize) -> Result<Vec<u8>, CompressError> {
     let mut bytes = Vec::new();
     value.serialize_compressed(&mut bytes).map_err(failed)?;
     Ok(bytes)
+}
+
+#[test]
+fn prover_and_verifier_encode_field_elements_identically() {
+    let values = [Fq::ZERO, Fq::ONE, Fq::reduce(1 << 63), -Fq::ONE];
+    for re in values {
+        assert_eq!(bytes_of(&base(re)).unwrap(), super::bytes_of(&super::base(re)).unwrap());
+        for im in values {
+            let value = E { re, im };
+            assert_eq!(bytes_of(&extension(value)).unwrap(), super::bytes_of(&super::extension(value)).unwrap());
+        }
+    }
 }

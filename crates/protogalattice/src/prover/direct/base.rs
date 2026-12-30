@@ -6,7 +6,8 @@ use alloc::vec::Vec;
 use pgl_arith::{E, Fq};
 
 use super::extension::{ChunkedExtRun, ExtChunk, ExtPhase, ExtStorage, eval_ext_chunk_sparse};
-use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
+use super::{RoundShape, finish_round_sums};
+use crate::backend::direct::{EXT_CHUNK, LaneMask};
 use crate::backend::{Secret, SecretVec};
 use crate::backend::merged::{Power, kept};
 use crate::support::sumcheck::eq_prefix;
@@ -60,7 +61,7 @@ impl BasePhase<'_> {
         let (gate_pts, low_pts) = if use_power_rows { (8.min(points), 3.min(points)) } else { (points, 0) };
         let stride = range3_pts + range4_pts + gate_pts + low_pts;
 
-        let lane_masks: Vec<(usize, Vec<Option<Vec<E>>>)> = self
+        let lane_masks: Vec<(usize, Vec<Option<LaneMask>>)> = self
             .setup_lane_ranges
             .iter()
             .map(|&(ranges, base_z_len)| {
@@ -71,12 +72,17 @@ impl BasePhase<'_> {
                 let z_keep = kept(half, next_positions);
                 let num_chunks = z_keep.div_ceil(EXT_CHUNK);
                 let chunks = (0..num_chunks)
+                    .into_par_iter()
+                    .with_min_len(4)
                     .map(|ci| {
                         let first = ci * EXT_CHUNK;
                         let clen = (z_keep - first).min(EXT_CHUNK);
                         let live = half.saturating_sub(first).min(clen);
                         if !ranges_overlap(ranges, 2 * first, 2 * (first + live)) {
                             return None;
+                        }
+                        if live == EXT_CHUNK && ranges.iter().any(|&(a, b)| a <= 2 * first && b >= 2 * (first + live)) {
+                            return Some(LaneMask::Full);
                         }
                         let mut mask = vec![E::ZERO; clen];
                         for &(start, end) in ranges {
@@ -85,15 +91,15 @@ impl BasePhase<'_> {
                             if lo >= hi {
                                 continue;
                             }
-                            for y in (lo / 2)..hi.div_ceil(2) {
-                                let i = 2 * y;
-                                let j = i + 1;
-                                let l0 = if i >= lo && i < hi { E::ONE } else { E::ZERO };
-                                let l1 = if j >= lo && j < hi { E::ONE } else { E::ZERO };
-                                mask[y - first] = l0.fused_lerp(l1, r);
+                            if lo % 2 != 0 {
+                                mask[lo / 2 - first] = r;
+                            }
+                            mask[lo.div_ceil(2) - first..hi / 2 - first].fill(E::ONE);
+                            if hi % 2 != 0 {
+                                mask[hi / 2 - first] = E::ONE - r;
                             }
                         }
-                        Some(mask)
+                        Some(LaneMask::Dense(mask))
                     })
                     .collect();
                 (z_keep, chunks)
@@ -161,9 +167,7 @@ impl BasePhase<'_> {
                             }
                             let mut dst = SecretVec::<E>::zeros(out_len);
                             if let Some(buf) = src_mat {
-                                for y in 0..live {
-                                    dst[y] = Secret::<E>::lerp_base(buf[2 * y], buf[2 * y + 1], r);
-                                }
+                                Secret::bind_base_pairs(&buf[..2 * live], r, &mut dst[..live]);
                             } else if src.all_bool && l == 1 {
                                 let m0 = src.mats[0].as_ref().expect("m0");
                                 let one_fq = Secret::new(Fq::ONE);
@@ -264,26 +268,30 @@ impl BasePhase<'_> {
                             let z_priv = run_meta[run_idx].4;
                             let ranges = run_meta[run_idx].5;
                             let mut dst = SecretVec::<E>::zeros(out_len);
-                            let zero = Secret::new(Fq::ZERO);
-                            for &(start, end) in ranges {
-                                let lo = start.max(2 * first);
-                                let hi = end.min(2 * (first + live));
-                                if lo >= hi {
-                                    continue;
-                                }
-                                for y in (lo / 2)..hi.div_ceil(2) {
-                                    let i = 2 * y;
-                                    let j = i + 1;
-                                    let w0 = if i >= lo && i < hi { z_priv.get(i).copied().unwrap_or(zero) } else { zero };
-                                    let w1 = if j >= lo && j < hi { z_priv.get(j).copied().unwrap_or(zero) } else { zero };
-                                    dst[y - first] = Secret::<E>::lerp_base(w0, w1, r);
+                            let mask = lane_masks[setup_idx].1[ci].as_ref().expect("active mask");
+                            if matches!(mask, LaneMask::Full) {
+                                Secret::bind_base_pairs(&z_priv[2 * first..2 * (first + live)], r, &mut dst);
+                            } else {
+                                let zero = Secret::new(Fq::ZERO);
+                                for &(start, end) in ranges {
+                                    let lo = start.max(2 * first);
+                                    let hi = end.min(2 * (first + live));
+                                    if lo >= hi {
+                                        continue;
+                                    }
+                                    for y in (lo / 2)..hi.div_ceil(2) {
+                                        let i = 2 * y;
+                                        let j = i + 1;
+                                        let w0 = if i >= lo && i < hi { z_priv.get(i).copied().unwrap_or(zero) } else { zero };
+                                        let w1 = if j >= lo && j < hi { z_priv.get(j).copied().unwrap_or(zero) } else { zero };
+                                        dst[y - first] = Secret::<E>::lerp_base(w0, w1, r);
+                                    }
                                 }
                             }
                             let mut local = SecretVec::<E>::zeros(range3_pts + range4_pts);
                             if need_next_eval {
-                                let mask = lane_masks[setup_idx].1[ci].as_ref().expect("active mask");
                                 let (r3, r4) = local.split_at_mut(range3_pts);
-                                eval_lane_chunk(&dst, mask, &eq_tail_next, first / 2, r3, r4);
+                                mask.eval(&dst, &eq_tail_next, first / 2, r3, r4);
                                 let beta = betas[run_idx];
                                 for d in local.iter_mut() {
                                     *d = *d * beta;

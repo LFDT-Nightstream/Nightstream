@@ -41,8 +41,11 @@
 //! [`Upload::stage`], the only places `Secret::expose` is called. Kernels must be constant-time
 //! in their secret inputs: no branch, index or early exit may depend on a secret value.
 
+pub(crate) mod arithmetic;
 pub(crate) mod claims;
 mod cpu;
+#[cfg(feature = "compress")]
+pub(crate) mod direct;
 mod inputs;
 pub(crate) mod merged;
 mod tables;

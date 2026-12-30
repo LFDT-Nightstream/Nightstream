@@ -56,10 +56,14 @@ impl From<BackendError> for ProveError {
 /// The assignment padded to the CCS's `2^ℓz` columns, after checking its length against
 /// `assignment_len`, and its public state.
 pub(crate) fn padded(assignment_len: usize, shape: &StepShape, z: Assignment) -> Result<(Assignment, Vec<Fq>), ProveError> {
+    padded_to(assignment_len, shape, z, 1 << shape.ellz())
+}
+
+pub(crate) fn padded_to(assignment_len: usize, shape: &StepShape, z: Assignment, columns: usize) -> Result<(Assignment, Vec<Fq>), ProveError> {
     if z.len() != assignment_len {
         return Err(ProveError::AssignmentLength { expected: assignment_len, found: z.len() });
     }
-    let z = z.padded(1 << shape.ellz());
+    let z = z.padded(columns);
     let public = public_columns(&z, 2 * shape.state_width());
     Ok((z, public))
 }

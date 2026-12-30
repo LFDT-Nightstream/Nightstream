@@ -742,6 +742,9 @@ pub(crate) struct FreshGroup {
 #[cfg(feature = "prover")]
 pub(crate) type FreshSumcheckOutput = (Vec<KeyRound>, Vec<E>, E, Vec<Vec<E>>, Vec<Vec<[E; 2]>>);
 
+#[cfg(feature = "prover")]
+use crate::backend::arithmetic::bind_and_sum;
+
 /// Implements `DirectFresh.scalarMainGame` from DR-034 for chunk-packed witnesses.
 /// Each group has `num_chunks` aligned chunks of `2^chunk_vars` cells with `chunk_vars >= 1`.
 #[cfg(feature = "prover")]
@@ -884,28 +887,10 @@ pub(crate) fn prove_fresh_only(
         for _ in 1..(chunk_vars - 1) {
             let challenge = push_round(sums, &mut claim, &mut messages, &mut point);
             let next_width = width / 2;
-            let pairs = next_width / 2;
             sums = crate::support::par::on_large_stacks(|| {
                 entries
                     .par_chunks_exact_mut(half_chunk)
-                    .map(|buf| {
-                        let mut acc = [ProductSum::default(); 2];
-                        for q in 0..pairs {
-                            let [w00, g00] = buf[4 * q];
-                            let [w01, g01] = buf[4 * q + 1];
-                            let [w10, g10] = buf[4 * q + 2];
-                            let [w11, g11] = buf[4 * q + 3];
-                            let wl = w00 + (w01 - w00) * challenge;
-                            let gl = g00 + (g01 - g00) * challenge;
-                            let wh = w10 + (w11 - w10) * challenge;
-                            let gh = g10 + (g11 - g10) * challenge;
-                            buf[2 * q] = [wl, gl];
-                            buf[2 * q + 1] = [wh, gh];
-                            acc[0].add(wl, gl);
-                            acc[1].add(wh - wl, gh - gl);
-                        }
-                        acc.map(ProductSum::value)
-                    })
+                    .map(|buf| bind_and_sum(&mut buf[..width], challenge))
                     .reduce(|| [E::ZERO; 2], add)
             });
             width = next_width;

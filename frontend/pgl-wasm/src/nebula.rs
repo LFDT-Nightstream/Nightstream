@@ -308,6 +308,47 @@ pub fn step_inputs(
         .collect()
 }
 
+fn step_inputs_into(
+    trace: &[WasmVmStep],
+    steps: usize,
+    rows: NonZeroUsize,
+    batch: &mut Vec<F>,
+    witness: &mut Vec<F>,
+) -> Result<Vec<WasmStep>, WasmApplicationError> {
+    let capacity = steps * rows.get();
+    let stored = capacity.min(trace.len() + 1);
+    crate::batch::fill_batch(trace, stored, 0, batch)?;
+    let width = batch.len() / stored;
+    let row = |i: usize| {
+        let start = i.min(stored - 1) * width;
+        &batch[start..start + width]
+    };
+    let mut result = Vec::new();
+    result.try_reserve_exact(steps).map_err(BatchError::from)?;
+    let mut slices = Vec::new();
+    for step in 0..steps {
+        let first = step * rows.get();
+        let end = first + rows.get();
+        result.push(WasmStep {
+            z: if rows.get() == 1 {
+                witness.clear();
+                witness.try_reserve_exact(width).map_err(BatchError::from)?;
+                witness.extend_from_slice(row(first));
+                std::mem::take(witness)
+            } else {
+                slices.clear();
+                slices
+                    .try_reserve_exact(rows.get())
+                    .map_err(BatchError::from)?;
+                slices.extend((first..end).map(row));
+                shared_host::pack_rows(&slices, witness)?
+            },
+            next: trace[end.min(trace.len()) - 1].state_after,
+        });
+    }
+    Ok(result)
+}
+
 /// Lean `active`: whether a port with `activation` is active on row `z`.
 pub fn is_active(z: &[F], activation: MemoryPortActivation) -> Result<bool, WasmApplicationError> {
     let (column, expected) = match activation {
@@ -660,6 +701,38 @@ impl WasmSize {
         trace: &[WasmVmStep],
     ) -> Result<impl Iterator<Item = Result<Vec<WasmStep>, WasmApplicationError>> + '_, WasmApplicationError> {
         let (_, _, _, n, _) = self.shape();
+        Ok(self
+            .checked_segments(trace)?
+            .map(move |segment| step_inputs(segment, n, self.rows())))
+    }
+
+    /// Build the same segments as `segments`, reusing storage for private words.
+    /// Validation errors leave both buffers unchanged. On success the iterator
+    /// takes the witness allocation for the first step and reuses the batch until
+    /// dropped. Per-segment construction errors are yielded by the iterator.
+    pub fn segments_into<'a>(
+        self,
+        trace: &'a [WasmVmStep],
+        batch: &'a mut Vec<F>,
+        witness: &mut Vec<F>,
+    ) -> Result<impl Iterator<Item = Result<Vec<WasmStep>, WasmApplicationError>> + 'a + use<'a>, WasmApplicationError>
+    {
+        let (_, _, _, n, _) = self.shape();
+        let segments = self.checked_segments(trace)?;
+        let mut witness = std::mem::take(witness);
+        Ok(segments.map(move |segment| {
+            let result = step_inputs_into(segment, n, self.rows(), batch, &mut witness);
+            batch.fill(F::ZERO);
+            std::hint::black_box(batch.as_mut_slice());
+            batch.clear();
+            result
+        }))
+    }
+
+    fn checked_segments(
+        self,
+        trace: &[WasmVmStep],
+    ) -> Result<std::slice::Chunks<'_, WasmVmStep>, WasmApplicationError> {
         if trace.is_empty() {
             return Err(WasmApplicationError::EmptyTrace);
         }
@@ -670,8 +743,6 @@ impl WasmSize {
                 size: self,
             });
         }
-        Ok(trace
-            .chunks(self.segment_rows())
-            .map(move |segment| step_inputs(segment, n, self.rows())))
+        Ok(trace.chunks(self.segment_rows()))
     }
 }

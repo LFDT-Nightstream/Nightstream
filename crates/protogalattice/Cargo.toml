@@ -17,7 +17,7 @@ cuda = ["prover", "compress", "akita-pcs/cuda", "dep:akita-cuda"]
 # crate is the verifier alone: no_std + alloc, public data only, buildable for wasm32, and no
 # `subtle`, `zeroize`, `getrandom` or `aarch64-dit` in the graph (`cargo check
 # --no-default-features --target wasm32-...`).
-prover = ["std", "dep:subtle", "dep:zeroize", "dep:getrandom", "dep:aarch64-dit"]
+prover = ["std", "dep:subtle", "dep:zeroize", "dep:getrandom", "dep:aarch64-dit", "dep:pgl-arm64", "dep:pgl-x86"]
 # Threads for the commitment and the prover's rounds (`support::par`), the verifier's included. Without it
 # every kernel runs on the calling thread, as on `wasm32v1-none`.
 std = []
@@ -57,8 +57,14 @@ akita-verifier = { workspace = true, optional = true }
 jolt-field = { workspace = true, optional = true }
 rayon = { workspace = true, optional = true }
 
+[target.'cfg(target_arch = "x86_64")'.dependencies]
+pgl-x86 = { path = "../../x86", optional = true }
+
 [target.'cfg(target_arch = "aarch64")'.dependencies]
 aarch64-dit = { workspace = true, optional = true }
+
+[target.'cfg(all(target_arch = "aarch64", target_endian = "little", target_pointer_width = "64", target_feature = "neon"))'.dependencies]
+pgl-arm64 = { path = "../../arm64", optional = true }
 
 [target.'cfg(all(target_arch = "aarch64", target_os = "macos"))'.dependencies]
 pgl-metal = { path = "../pgl-metal", optional = true }

@@ -708,12 +708,14 @@ impl Committed<'_> {
                 None => specs.push(GroupSpec { setup: run.setup(), batch, num_chunks: cells.blocks, members: vec![member] }),
             }
         }
-        let mut g_pool = self.key.take_fresh_g_pool();
+        let buffers = self.key.take_fresh_g_pool();
+        let mut row_weights = buffers.rows;
+        let mut g_pool = buffers.groups.into_iter();
         let groups: Vec<sumcheck::FreshGroup> = specs
             .into_iter()
             .map(|spec| {
-                let buf = g_pool.pop().unwrap_or_default();
-                let g = crate::support::par::on_large_stacks(|| weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, buf));
+                let buf = g_pool.next().unwrap_or_default();
+                let g = crate::support::par::on_large_stacks(|| weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, buf, &mut row_weights));
                 sumcheck::FreshGroup { g, num_chunks: spec.num_chunks, members: spec.members }
             })
             .collect();
@@ -723,7 +725,7 @@ impl Committed<'_> {
             crate::support::par::on_large_stacks(|| sumcheck::prove_fresh_only(&mut main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pool));
         self.key.return_fresh_pair_pool(pool);
         self.witness = WitnessCells::Field(Arc::default());
-        self.key.return_fresh_g_pool(recycled_g);
+        self.key.return_fresh_g_pool(row_weights, recycled_g);
         let session = main.value(witness_value);
         transcript::finish(sponge)?;
 

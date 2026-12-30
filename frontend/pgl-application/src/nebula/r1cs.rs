@@ -396,6 +396,35 @@ impl<Id: Clone + Eq> R1csApplication<Id> {
         &self.links
     }
 
+    /// Run the same width, state and port checks as `Application::step`.
+    /// On success the transition owns the supplied witness.
+    pub fn step_owned(&self, state: &[u64], z: Vec<F>, memory: &Memory) -> Result<Transition<Vec<u64>>, R1csStepError> {
+        self.transition(state, z, memory)
+    }
+
+    fn transition(
+        &self,
+        state: &[u64],
+        input: impl AsRef<[F]> + Into<Vec<F>>,
+        memory: &Memory,
+    ) -> Result<Transition<Vec<u64>>, R1csStepError> {
+        let z = input.as_ref();
+        if z.len() != self.aux() {
+            return Err(R1csStepError::Width {
+                words: z.len(),
+                expected: self.aux(),
+            });
+        }
+        if self.link_words(z, 0, next) != state {
+            return Err(R1csStepError::State);
+        }
+        Ok(Transition {
+            next: self.output_words(z),
+            ports: self.binding.ports(z, memory)?,
+            aux: input.into(),
+        })
+    }
+
     /// Check the rank-one rows and constant word. Memory checks belong to
     /// the complete Nebula relation (SPEC.md section 7.6).
     pub fn check(&self, z: &[F]) -> Result<(), R1csStepError> {
@@ -534,19 +563,6 @@ impl<Id: Clone + Eq> Application for R1csApplication<Id> {
     }
 
     fn step(&self, state: &Vec<u64>, z: &Vec<F>, memory: &Memory) -> Result<Transition<Vec<u64>>, R1csStepError> {
-        if z.len() != self.aux() {
-            return Err(R1csStepError::Width {
-                words: z.len(),
-                expected: self.aux(),
-            });
-        }
-        if self.link_words(z, 0, next) != *state {
-            return Err(R1csStepError::State);
-        }
-        Ok(Transition {
-            next: self.output_words(z),
-            ports: self.binding.ports(z, memory)?,
-            aux: z.clone(),
-        })
+        self.transition(state, z.as_slice(), memory)
     }
 }

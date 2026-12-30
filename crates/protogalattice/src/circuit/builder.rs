@@ -301,7 +301,15 @@ impl<K: RowKind> StepBuilder<K> {
         let terms = K::terms();
         let linear = terms.iter().find(|t| t.mats == [K::LINEAR]).expect("a row kind has its degree-1 term").coeff;
         let ccs = Ccs::new(padded(self.defines.len()), padded(self.next), self.matrices, terms, w).map_err(BuildError::Ccs)?;
-        Ok(StepCircuit { ccs, columns: self.next, private_inputs: self.private_inputs, defines: self.defines, solve: -linear.inv() })
+        Ok(StepCircuit {
+            ccs,
+            columns: self.next,
+            private_inputs: self.private_inputs,
+            defines: self.defines,
+            solve: -linear.inv(),
+            #[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+            gate_plan: Default::default(),
+        })
     }
 
     /// A new column `v` and its row, with each input form in its matrix and `v + rest` in the
@@ -402,6 +410,23 @@ pub struct StepCircuit {
     /// `−1/c` for the degree-1 term's coefficient `c`. A row that defines `z_v` reads `c·z_v + r`,
     /// so `z_v = −r/c`, where `r` is the row's value while `z_v` is still 0.
     solve: Fq,
+    #[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+    gate_plan: alloc::sync::Arc<std::sync::OnceLock<Option<GatePlan>>>,
+}
+
+#[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+#[derive(Debug)]
+struct GatePlan {
+    groups: Vec<GateGroup>,
+    columns: Vec<u32>,
+    factors: Vec<Fq>,
+}
+
+#[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+#[derive(Debug)]
+enum GateGroup {
+    Product(u32),
+    Powers { width: u32, count: u32 },
 }
 
 impl StepCircuit {
@@ -428,7 +453,12 @@ impl StepCircuit {
     pub(crate) fn with_matrices(&self, matrices: Vec<Vec<Cell>>) -> StepCircuit {
         let s = self.ccs.summary();
         let ccs = Ccs::new(1 << s.log_size(), self.ccs.assignment_len(), matrices, s.terms().to_vec(), s.state_width() as usize).expect("cells inside the padded sizes");
-        StepCircuit { ccs, ..self.clone() }
+        StepCircuit {
+            ccs,
+            #[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+            gate_plan: Default::default(),
+            ..self.clone()
+        }
     }
 }
 
@@ -479,12 +509,15 @@ mod prover_side {
 
             let (matrices, terms) = (self.ccs.matrices(), summary.terms());
             let fixed_row = matrices.len() == 4 && terms == crate::ccs::row::terms();
-            if self.defines.iter().any(Option::is_some) {
+            if cfg!(target_arch = "x86_64") && fixed_row {
+                self.solve_fixed_rows(&mut z, w);
+            } else if self.defines.iter().any(Option::is_some) {
                 let mut rows = RowCursor::new(matrices.len());
                 let mut y = SecretVec::zeros(matrices.len());
-                for &defines in &self.defines {
-                    let has_s = rows.next(matrices, &z, &mut y);
+                for (row, &defines) in self.defines.iter().enumerate() {
                     if let Some(col) = defines {
+                        rows.advance_to(row as u32, matrices);
+                        let has_s = rows.next(matrices, &z, &mut y);
                         let residual = if fixed_row {
                             eval_fixed_row(&y, has_s)
                         } else {
@@ -522,6 +555,236 @@ mod prover_side {
             }
             Ok(z)
         }
+
+        fn solve_fixed_rows(&self, z: &mut [Secret<Fq>], width: usize) {
+            let [a, b, c, s] = self.ccs.matrices() else { unreachable!() };
+            let (gates, outputs) = self.defines.split_at(self.defines.len() - width);
+            self.solve_gates(gates, [a, b, s], z);
+            let mut c = c.as_slice();
+            for (i, col) in outputs.iter().enumerate() {
+                let row = (gates.len() + i) as u32;
+                z[col.expect("output column") as usize] = -dot(take_row(&mut c, row), z);
+            }
+        }
+
+        fn solve_gates(&self, gates: &[Option<u32>], [mut a, mut b, mut s]: [&[Cell]; 3], z: &mut [Secret<Fq>]) {
+            #[cfg(all(feature = "compress", target_arch = "x86_64"))]
+            if let Some(plan) = self.gate_plan.get_or_init(|| GatePlan::compile(gates, s, 64 << 20)) {
+                let first = 1 + 2 * self.ccs.summary().state_width() as usize + self.private_inputs;
+                plan.solve(a, b, z, first);
+                return;
+            }
+            for (row, &column) in gates.iter().enumerate() {
+                let Some(col) = column else { continue };
+                let row = row as u32;
+                let power = take_row(&mut s, row);
+                z[col as usize] = if power.is_empty() {
+                    product(&mut a, &mut b, row, z)
+                } else {
+                    seventh_power(dot(power, z))
+                };
+            }
+        }
+    }
+
+    #[cfg(all(feature = "compress", target_arch = "x86_64"))]
+    impl GatePlan {
+        fn compile(gates: &[Option<u32>], s: &[Cell], budget: usize) -> Option<Self> {
+            let entries = || {
+                let mut cells = s;
+                gates.iter().enumerate().filter_map(move |(row, col)| {
+                    col.map(|_| (row as u32, take_row(&mut cells, row as u32)))
+                })
+            };
+            let same = |a: &[Cell], b: &[Cell]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.col == y.col);
+            let (mut groups, mut columns, mut factors) = (0usize, 0usize, 0usize);
+            let mut last = &[][..];
+            for (_, power) in entries() {
+                if power.is_empty() || !same(last, power) {
+                    groups += 1;
+                    columns += power.len();
+                }
+                factors += power.len();
+                last = power;
+            }
+            let bytes = size_of::<Self>() + groups * size_of::<GateGroup>() + columns * size_of::<u32>() + factors * size_of::<Fq>();
+            if factors == 0 || bytes > budget {
+                return None;
+            }
+            let mut plan = Self {
+                groups: Vec::with_capacity(groups),
+                columns: Vec::with_capacity(columns),
+                factors: Vec::with_capacity(factors),
+            };
+            let mut last = &[][..];
+            for (row, power) in entries() {
+                if power.is_empty() {
+                    plan.groups.push(GateGroup::Product(row));
+                } else if same(last, power) {
+                    let Some(GateGroup::Powers { count, .. }) = plan.groups.last_mut() else { unreachable!() };
+                    *count += 1;
+                } else {
+                    plan.groups.push(GateGroup::Powers { width: power.len() as u32, count: 1 });
+                    plan.columns.extend(power.iter().map(|cell| cell.col));
+                }
+                plan.factors.extend(power.iter().map(|cell| cell.val));
+                last = power;
+            }
+            Some(plan)
+        }
+
+        fn solve(&self, mut a: &[Cell], mut b: &[Cell], z: &mut [Secret<Fq>], mut next: usize) {
+            const GATHER_MIN_WIDTH: usize = 32;
+            const GATHER_MIN_COUNT: usize = 2;
+            let (mut columns, mut factors) = (self.columns.as_slice(), self.factors.as_slice());
+            for group in &self.groups {
+                match *group {
+                    GateGroup::Product(row) => {
+                        z[next] = product(&mut a, &mut b, row, z);
+                        next += 1;
+                    }
+                    GateGroup::Powers { width, count } => {
+                        let (width, count) = (width as usize, count as usize);
+                        let (cols, rest) = columns.split_at(width);
+                        columns = rest;
+                        let (weights, rest) = factors.split_at(width * count);
+                        factors = rest;
+                        let (known, tail) = z.split_at_mut(next);
+                        let out = &mut tail[..count];
+                        let rows = weights.chunks_exact(width);
+                        if width >= GATHER_MIN_WIDTH && count >= GATHER_MIN_COUNT {
+                            crate::backend::direct::fill_patterned_rows(known, rows.map(|row| (cols, row)), out, true);
+                        } else {
+                            for (dst, row) in out.iter_mut().zip(rows) {
+                                *dst = Secret::matrix_row(known, cols.iter().copied().zip(row.iter().copied()));
+                            }
+                        }
+                        for v in out {
+                            *v = seventh_power(*v);
+                        }
+                        next += count;
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn product(a: &mut &[Cell], b: &mut &[Cell], row: u32, z: &[Secret<Fq>]) -> Secret<Fq> {
+        let lhs = dot(take_row(a, row), z);
+        match take_row(b, row) {
+            [cell] if cell.col == 0 && cell.val == Fq::ONE => lhs,
+            rhs => lhs * dot(rhs, z),
+        }
+    }
+
+    #[inline(always)]
+    fn seventh_power(x: Secret<Fq>) -> Secret<Fq> {
+        let cube = (x * x) * x;
+        (cube * cube) * x
+    }
+
+    #[inline(always)]
+    fn take_row<'a>(cells: &mut &'a [Cell], row: u32) -> &'a [Cell] {
+        if cells.first().is_some_and(|c| c.row < row) {
+            if cells.get(64).is_some_and(|c| c.row < row) {
+                *cells = &cells[cells.partition_point(|c| c.row < row)..];
+            } else {
+                while cells.first().is_some_and(|c| c.row < row) {
+                    *cells = &cells[1..];
+                }
+            }
+        }
+        let mut len = 0;
+        while cells.get(len).is_some_and(|c| c.row == row) {
+            len += 1;
+        }
+        let (current, rest) = cells.split_at(len);
+        *cells = rest;
+        current
+    }
+
+    #[inline(always)]
+    fn dot(cells: &[Cell], z: &[Secret<Fq>]) -> Secret<Fq> {
+        #[cfg(feature = "compress")]
+        {
+            Secret::matrix_row(z, cells.iter().map(|cell| (cell.col, cell.val)))
+        }
+        #[cfg(not(feature = "compress"))]
+        cells.iter().fold(Secret::new(Fq::ZERO), |sum, cell| {
+            let x = z[cell.col as usize];
+            if cell.val == Fq::ONE {
+                sum + x
+            } else if cell.val == -Fq::ONE {
+                sum - x
+            } else {
+                sum + x * cell.val
+            }
+        })
+    }
+
+    #[cfg(all(feature = "compress", target_arch = "x86_64"))]
+    #[test]
+    fn repeated_power_columns_match_sparse_execution_for_fresh_witnesses() {
+        for width in [1, 31, 32, 33, 256, 512, 513] {
+            let mut builder = StepBuilder::new(Row, 1, width);
+            let vars = builder.private_inputs();
+            let state = builder.input_state()[0];
+            let form: Affine = vars.iter().enumerate().map(|(i, &v)| (v, -Fq::reduce(i as u64 + 1))).collect();
+            let a = builder.pow7(form.clone());
+            builder.assert_pow7(state, Fq::ONE);
+            let b = builder.pow7(form.clone() * Fq::reduce(3));
+            let c = builder.pow7(form - vars[0] * -Fq::ONE + a);
+            let product = builder.mul(b, c);
+            let step = builder.finish(&[product + a]).unwrap();
+            let sparse = step.with_matrices(step.ccs.matrices().to_vec());
+            let gates = &sparse.defines[..sparse.defines.len() - 1];
+            let s = &sparse.ccs.matrices()[row::S as usize];
+            assert!(sparse.gate_plan.get_or_init(|| GatePlan::compile(gates, s, 0)).is_none());
+            for seed in [0, 1, 19] {
+                let witness: Vec<_> = (0..width).map(|i| Secret::new(-Fq::reduce(seed + i as u64))).collect();
+                let expected = sparse.execute(&[Fq::ONE], &witness).unwrap();
+                let actual = step.execute(&[Fq::ONE], &witness).unwrap();
+                for (&x, &y) in actual.iter().zip(expected.iter()) {
+                    assert!((x - y).ct_eq(Fq::ZERO).verdict());
+                }
+                assert_eq!(step.execute(&[Fq::ZERO], &witness).unwrap_err(), ExecuteError::Unsatisfied);
+            }
+            assert!(step.gate_plan.get().unwrap().is_some());
+        }
+    }
+
+    #[test]
+    fn fixed_rows_match_direct_evaluation_across_assertion_gaps() {
+        for gap in [0, 1, 63, 64, 65, 1024] {
+            let mut builder = StepBuilder::new(Row, 2, 1);
+            let x = builder.input_state()[0];
+            let witness = builder.private_inputs()[0];
+            let scaled = builder.mul(x * Fq::reduce(3) - witness, Fq::ONE);
+            for _ in 0..gap {
+                builder.assert_mul(x, x, witness);
+                builder.assert_pow7(Fq::ONE, Fq::ONE);
+            }
+            let power = builder.pow7(scaled + witness);
+            let product = builder.mul(power, scaled - x);
+            let zero = builder.pow7(Fq::ZERO);
+            let empty = builder.mul(Fq::ZERO, witness);
+            let step = builder.finish(&[product - x + witness, zero + empty]).unwrap();
+            let mut z = SecretVec::zeros(step.ccs.assignment_len());
+            let x = Fq::reduce(7);
+            let witness = x * x;
+            z[0] = Secret::new(Fq::ONE);
+            z[1] = Secret::new(x);
+            z[5] = Secret::new(witness);
+            step.solve_fixed_rows(&mut z, 2);
+            let scaled = x * Fq::reduce(3) - witness;
+            let power = (scaled + witness).pow(7);
+            let product = power * (scaled - x);
+            let expected = [Fq::ONE, x, Fq::ZERO, product - x + witness, Fq::ZERO, witness, scaled, power, product, Fq::ZERO, Fq::ZERO];
+            for (actual, expected) in z.iter().zip(expected) {
+                assert!(actual.ct_eq(expected).verdict());
+            }
+        }
     }
 
     #[inline(always)]
@@ -545,6 +808,22 @@ mod prover_side {
     impl RowCursor {
         fn new(matrices: usize) -> RowCursor {
             RowCursor { row: 0, at: vec![0; matrices] }
+        }
+
+        fn advance_to(&mut self, row: u32, matrices: &[Vec<Cell>]) {
+            if row == self.row {
+                return;
+            }
+            for (cells, at) in matrices.iter().zip(&mut self.at) {
+                if row - self.row >= 64 {
+                    *at += cells[*at..].partition_point(|c| c.row < row);
+                } else {
+                    while cells.get(*at).is_some_and(|c| c.row < row) {
+                        *at += 1;
+                    }
+                }
+            }
+            self.row = row;
         }
 
         /// `y[l] = (M_l z)_row` for every matrix `l`, at the next row. Returns whether matrix 3 had a cell.

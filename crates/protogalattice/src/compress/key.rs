@@ -202,10 +202,17 @@ pub struct ProverKey {
     expanding: std::sync::Mutex<()>,
     folded_buffer: std::sync::Mutex<Vec<[u64;2]>>,
     shared: SharedCommitmentKey,
-    fresh_g_pool: std::sync::Mutex<Vec<Vec<E>>>,
+    fresh_g_pool: std::sync::Mutex<FreshBuffers>,
     fresh_pair_pool: std::sync::Mutex<Vec<Vec<[E; 2]>>>,
     seed: [u8; 32],
     verification: VerificationKey,
+}
+
+#[cfg(feature = "prover")]
+#[derive(Default)]
+pub(crate) struct FreshBuffers {
+    pub(crate) rows: Vec<E>,
+    pub(crate) groups: Vec<Vec<E>>,
 }
 
 #[cfg(feature = "prover")]
@@ -294,13 +301,16 @@ impl ProverKey {
         Ok(self.expanded.get_or_init(|| key))
     }
 
-    pub(crate) fn take_fresh_g_pool(&self) -> Vec<Vec<E>> {
+    pub(crate) fn take_fresh_g_pool(&self) -> FreshBuffers {
         core::mem::take(&mut *self.fresh_g_pool.lock().expect("fresh g pool lock"))
     }
 
-    pub(crate) fn return_fresh_g_pool(&self, bufs: Vec<Vec<E>>) {
+    pub(crate) fn return_fresh_g_pool(&self, rows: Vec<E>, bufs: Vec<Vec<E>>) {
         let mut pool = self.fresh_g_pool.lock().expect("fresh g pool lock");
-        pool.extend(bufs);
+        if cfg!(target_arch = "x86_64") && rows.capacity() <= 1 << 21 && rows.len() > pool.rows.len() {
+            pool.rows = rows;
+        }
+        pool.groups.extend(bufs);
     }
 
     pub(crate) fn take_fresh_pair_pool(&self) -> Vec<Vec<[E; 2]>> {

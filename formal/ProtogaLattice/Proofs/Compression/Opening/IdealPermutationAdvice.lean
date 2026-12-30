@@ -15,7 +15,8 @@ Decision record: `paper/decisions/DR-052-two-slot-ivc-sound.md`, sections 11 and
   `IdealRow.Sound.advice`: **`advice` bits of advice cost at most a factor `2^advice`.** The
   adversary's advice is one of `2^advice` strings, and at each string it is an adversary
   with no advice.
-* `IdealRow.Sound.mono`: a bound passes to every larger number.
+* `IdealRow.SoundWithAdvice`, `IdealRow.Sound.mono`: the statement with advice, and that a
+  bound passes to every larger number.
 
 What is not here. The run's witnesses are not extracted: the strategy returns the tables of
 the two commitments. The factor `2^advice` is the guessing bound and is useless above about
@@ -89,26 +90,35 @@ theorem chance_le_sum_fix (limit : ℕ) {advice tape : ℕ} (Adv : IdealAdversar
   exact mem_biUnion.mpr ⟨Adv.hint outer inner, mem_univ _,
     mem_filter.mpr ⟨mem_univ _, (mem_filter.mp inside).2⟩⟩
 
+/-- **Every adversary with `advice` bits of advice whose versions at each advice string are
+of the class, with at most `outer` and `inner` queries, wins with probability at most
+`bound`.** -/
+def SoundWithAdvice (admits : P.Class) (limit advice outer inner : ℕ) (bound : ℝ) : Prop :=
+  ∀ (tape : ℕ) (Adv : IdealAdversary P advice tape), (∀ a, admits tape (Adv.fix a)) →
+    Adv.Queries outer inner → P.chance limit Adv ≤ bound
+
 variable {P}
 
-/-- **Advice costs at most a factor `2^advice`.** A bound on every adversary with no advice
-gives `2^advice` times that bound on every adversary with `advice` bits, at the same counts
-of queries. It is the guessing bound. -/
-theorem Sound.advice {limit outer inner : ℕ} {bound : ℝ}
-    (sound : P.Sound limit 0 outer inner bound) (advice : ℕ) :
-    P.Sound limit advice outer inner (2 ^ advice * bound) := by
-  intro tape Adv queries
+/-- **Advice costs at most a factor `2^advice`.** A bound on every adversary of a class with
+no advice gives `2^advice` times that bound on every adversary with `advice` bits whose
+versions at each advice string are of the class, at the same counts of queries. It is the
+guessing bound. -/
+theorem Sound.advice {admits : P.Class} {limit outer inner : ℕ} {bound : ℝ}
+    (sound : P.Sound admits limit outer inner bound) (advice : ℕ) :
+    P.SoundWithAdvice admits limit advice outer inner (2 ^ advice * bound) := by
+  intro tape Adv admitted queries
   refine (P.chance_le_sum_fix limit Adv).trans ?_
   refine (Finset.sum_le_sum fun a _ =>
-    sound tape (Adv.fix a) (IdealAdversary.fix_queries queries a)).trans (le_of_eq ?_)
+    sound tape (Adv.fix a) (admitted a) (IdealAdversary.fix_queries queries a)).trans
+      (le_of_eq ?_)
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin,
     nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- A bound passes to every larger number. -/
-theorem Sound.mono {limit advice outer inner : ℕ} {bound bound' : ℝ}
-    (sound : P.Sound limit advice outer inner bound) (le : bound ≤ bound') :
-    P.Sound limit advice outer inner bound' :=
-  fun tape Adv queries => (sound tape Adv queries).trans le
+theorem Sound.mono {admits : P.Class} {limit outer inner : ℕ} {bound bound' : ℝ}
+    (sound : P.Sound admits limit outer inner bound) (le : bound ≤ bound') :
+    P.Sound admits limit outer inner bound' :=
+  fun tape Adv admitted queries => (sound tape Adv admitted queries).trans le
 
 variable (P) {α Sol : Type}
   (codes : ∀ seed, Restorer.Codes (PermQuery (Block (ZMod q) rt cp)) (Block (ZMod q) rt cp)
@@ -118,8 +128,8 @@ variable (P) {α Sol : Type}
   (δ : MachineProfile → ℕ → ℝ) (attackC : MachineProfile)
 
 /-- **Knowledge soundness at the committed tables, in the ideal-permutation model.** For
-every event `Bad` of the view and every adversary with no advice, at most `outer` queries of
-the outer permutation and at most `inner` of the inner oracle, there is a family of
+every event `Bad` of the view and every adversary of the class `admits`, with no advice, at
+most `outer` queries of the outer permutation and at most `inner` of the inner oracle, there is a family of
 state-restoration provers of the committed games, printed within `attackC`, with at most
 `n` restorations, such that
 
@@ -142,21 +152,23 @@ does not rewind the adversary: it answers each query once.
 
 What is extracted. The tables of the two commitments along the accepted path
 (`Committed.PathExplained`), not the run's witnesses. -/
-theorem ideal_knowledge (Bad : ∀ seed, (A seed).FineView → Prop) (limit : ℕ)
+theorem ideal_knowledge (admits : P.Class) (Bad : ∀ seed, (A seed).FineView → Prop)
+    (limit : ℕ)
     {D outer inner n tree draws : ℕ} {slack fserr εopen δsetup ε₀ : ℝ}
     (positive : ∀ z : Fin 32 → UInt8,
       Codec.Positive (P.shape (List.ofFn z)) (P.row.codec (List.ofFn z)))
     (runs : ∀ z : Fin 32 → UInt8, RunsLe D (P.shape (List.ofFn z)) 0) (hr : 0 < rt)
     (few : outer + P.row.calls ≤ Fintype.card (ZMod q) ^ rt)
     (hC : 2 ≤ Fintype.card (ZMod q) ^ cp)
-    (step : P.InnerStep codes Bad limit D outer inner n attackC slack fserr)
+    (step : P.InnerStep codes admits Bad limit D outer inner n attackC slack fserr)
     (opening : two_checkpoint_opening_assumption P.row.protocol (fixedKey P.row.key)
       (fun τ : Perm (Block (ZMod q) rt cp) => answer τ) rel Solves tree εopen δsetup codes δ
       strategy)
     (fits : ∀ seed, (A seed).Fits ε₀ draws)
     (hval : ∀ seed kind, Function.Injective ((R seed).steps kind).val)
     (hlt : ∀ seed kind x, ((R seed).steps kind).val x < Fintype.card (ZMod q))
-    {tape : ℕ} (Adv : IdealAdversary P 0 tape) (queries : Adv.Queries outer inner) :
+    {tape : ℕ} (Adv : IdealAdversary P 0 tape) (admitted : admits tape Adv)
+    (queries : Adv.Queries outer inner) :
     ∃ (tape' : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) rt cp))
         (Block (ZMod q) rt cp) P.row.protocol (fixedKey P.row.key) α tape'),
       Restorer.Prints (g := fun seed => (P.row.protocol seed).real (fixedKey P.row.key seed))
@@ -177,7 +189,7 @@ theorem ideal_knowledge (Bad : ∀ seed, (A seed).FineView → Prop) (limit : �
           ((Duplex.spongeError 1 0 (Fintype.card (ZMod q) ^ rt) (Fintype.card (ZMod q) ^ cp)
             (outer + P.row.calls) : ℚ) : ℝ) := by
   obtain ⟨hslack, -, inside⟩ := step
-  obtain ⟨tape', prover, prints, atMost, hybrid⟩ := inside tape Adv queries
+  obtain ⟨tape', prover, prints, atMost, hybrid⟩ := inside tape Adv admitted queries
   have pair := opening (List.replicate (draws + 3) ε₀)
     (fun e inside => (List.eq_of_mem_replicate inside).symm ▸ (fits []).shell.nonneg)
     (fun seed => (A seed).fine_inShapeAt _ _ _ _)

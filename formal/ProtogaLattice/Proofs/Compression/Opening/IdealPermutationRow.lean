@@ -332,15 +332,51 @@ theorem chance_eq_viewChance (limit : ℕ) {advice tape : ℕ}
   refine congrArg (fun s : Finset (Perm (Block (ZMod q) rt cp)) => (#s : ℝ) / _)
     (Finset.filter_congr fun outer _ => P.break_iff outer inner limit _ _)
 
-/-- **Every adversary with `advice` bits of advice and at most `outer` and `inner` queries
+/-- **A class of adversaries with no advice.** The model bounds an adversary's queries and
+not what it computes between them. A hypothesis about a bounded machine, such as the kernel
+term or the bound of the table game, cannot hold for every adversary of a query count, so
+each statement is for the adversaries of a class. -/
+abbrev Class : Type :=
+  ∀ tape : ℕ, IdealAdversary P 0 tape → Prop
+
+/-- **Every adversary of the class, with no advice and at most `outer` and `inner` queries,
 wins with probability at most `bound`.** -/
-def Sound (limit advice outer inner : ℕ) (bound : ℝ) : Prop :=
-  ∀ (tape : ℕ) (Adv : IdealAdversary P advice tape), Adv.Queries outer inner →
+def Sound (admits : P.Class) (limit outer inner : ℕ) (bound : ℝ) : Prop :=
+  ∀ (tape : ℕ) (Adv : IdealAdversary P 0 tape), admits tape Adv → Adv.Queries outer inner →
     P.chance limit Adv ≤ bound
+
+/-- **The final verifier accepts some string at every 32-byte seed, on every outer
+permutation and every inner oracle.** The verifier that rejects everything does not have
+this. It asks nothing of the accepted statement. -/
+def Accepting (limit : ℕ) : Prop :=
+  ∀ (outer : Perm (Block (ZMod q) rt cp)) (inner : P.Inner) (z : Fin 32 → UInt8),
+    ∃ (stmt : Claim (R (List.ofFn z)).types Unit) (bytes : List UInt8),
+      P.verify outer inner limit (List.ofFn z) stmt bytes = true
 
 /-- The common shape of the outer games of a seed. -/
 noncomputable abbrev shape (seed : List UInt8) : Game Unit :=
   sessionShape A sized P.row.commitFirst P.row.commitMain P.row.key seed
+
+/-- The game with its results forgotten has the runs of draws of the game. -/
+theorem _root_.ProtogaLattice.Compression.Game.runsLe_erase {β : Type} {D : ℕ} (g : Game β) :
+    ∀ k : ℕ, RunsLe D g.erase k ↔ RunsLe D g k := by
+  induction g with
+  | pure _ => exact fun _ => Iff.rfl
+  | draw _ _ _ ih => exact fun k => and_congr Iff.rfl (forall_congr' fun c => ih c (k + 1))
+  | recv _ _ ih => exact fun _ => forall_congr' fun m => ih m 0
+
+/-- **The outer game of a seed has runs of at most `draws + 4` draws**, where some pair of
+tables exists: the draws of a path of the game outside the opening argument, and the draw
+of the session's 4 words. -/
+theorem shape_runsLe {ε : ℝ} {draws : ℕ} (seed : List UInt8) (fits : (A seed).Fits ε draws)
+    (tables : (S seed).First × (S seed).Main) : RunsLe (draws + 3 + 1) (P.shape seed) 0 :=
+  (Game.runsLe_erase _ 0).mpr
+    (Argued.final_runsLe P.row.commitFirst P.row.commitMain
+      (fun seed k c₁ c₂ v => sessionGame ((fun _ _ _ _ _ _ => true :
+        ∀ seed, P.row.Key → Com → Com → (A seed).FineView →
+          (Fin 4 → CompressedPrefix.Field) → Bool) seed k c₁ c₂ v))
+      (fixedKey P.row.key) seed fits tables
+      fun _ _ _ => ⟨Nat.succ_pos _, fun _ => trivial⟩)
 
 /-- **The simulator of an adversary with no advice and the outer verifier**, at an inner
 oracle, a seed and coins: a state-restoration prover with coins of the outer game
@@ -435,8 +471,8 @@ transcripts, in the ideal-permutation model.** A hypothesis. It is what is left 
 `Row.FiatShamir` after the outer step (`viewChance_le_hybrid`), and it names no fixed
 function: the outer permutation and the inner oracle are uniform.
 
-For every adversary with no advice and at most `outer` queries of the outer permutation and
-`inner` queries of the inner oracle, there is a family of state-restoration provers of the
+For every adversary of the class `admits`, with no advice and at most `outer` queries of the
+outer permutation and `inner` queries of the inner oracle, there is a family of state-restoration provers of the
 committed games, whose opening argument is interactive, that one machine within `attackC`
 prints at `codes`, each with at most `n` restorations, with the following. The probability
 that the simulator of the adversary wins the hybrid game with a view in `Bad`
@@ -455,10 +491,13 @@ The published theorem of this kind for one duplex sponge is ePrint 2025/536, The
 it has no session from a second transcript and no proof of work, so it is not this
 proposition.
 
-The factor is at least 1 and the error is not negative: both are conjuncts. -/
-def InnerStep (Bad : ∀ seed, (A seed).FineView → Prop) (limit D outer inner n : ℕ)
-    (attackC : MachineProfile) (slack fserr : ℝ) : Prop :=
-  1 ≤ slack ∧ 0 ≤ fserr ∧ ∀ (tape : ℕ) (Adv : IdealAdversary P 0 tape),
+The factor is at least 1 and the error is not negative: both are conjuncts. The class is
+a parameter: for the class of every adversary the printed family cannot exist within a
+bounded profile, and the proposition is then false wherever an adversary wins the hybrid
+game more often than `fserr`. -/
+def InnerStep (admits : P.Class) (Bad : ∀ seed, (A seed).FineView → Prop)
+    (limit D outer inner n : ℕ) (attackC : MachineProfile) (slack fserr : ℝ) : Prop :=
+  1 ≤ slack ∧ 0 ≤ fserr ∧ ∀ (tape : ℕ) (Adv : IdealAdversary P 0 tape), admits tape Adv →
     Adv.Queries outer inner →
     ∃ (tape' : ℕ) (prover : CommittedProvers (PermQuery (Block (ZMod q) rt cp))
         (Block (ZMod q) rt cp) P.row.protocol (fixedKey P.row.key) α tape'),
@@ -494,8 +533,8 @@ def TableGameUniform (ε : ℕ → ℝ) : Prop :=
         (fun seed T => (R seed).NoValidRun T.close.claim.statement) prover ≤ ε n
 
 /-- **The conditional end-to-end bound for the final verifier on bytes, in the
-ideal-permutation model.** For an adversary with no advice, at most `outer` queries of the
-outer permutation and at most `inner` queries of the inner oracle, with
+ideal-permutation model.** For an adversary of the class `admits`, with no advice, at most
+`outer` queries of the outer permutation and at most `inner` queries of the inner oracle, with
 `N = outer + P.row.calls` permutation calls. The probability that the adversary prints a
 byte string that the final verifier accepts for a statement with no valid run is at most
 
@@ -506,14 +545,15 @@ error. Proved here: the outer step, with its count `D · N` of restorations and 
 `Duplex.spongeError` (`viewChance_le_hybrid`). Assumed: the inner step (`InnerStep`), the
 opening assumption, the lift and the bound of the table game, each over a uniform outer
 permutation. `positive` and `runs` are facts of the outer game and its codec. -/
-theorem ideal_composition (limit : ℕ) {D outer inner n m tree draws : ℕ}
+theorem ideal_composition (admits : P.Class) (limit : ℕ) {D outer inner n m tree draws : ℕ}
     {slack fserr εopen δsetup lifterr ε₀ : ℝ} {ε : ℕ → ℝ}
     (positive : ∀ z : Fin 32 → UInt8,
       Codec.Positive (P.shape (List.ofFn z)) (P.row.codec (List.ofFn z)))
     (runs : ∀ z : Fin 32 → UInt8, RunsLe D (P.shape (List.ofFn z)) 0) (hr : 0 < rt)
     (few : outer + P.row.calls ≤ Fintype.card (ZMod q) ^ rt)
     (hC : 2 ≤ Fintype.card (ZMod q) ^ cp)
-    (step : P.InnerStep codes (Argued.FinalBad A) limit D outer inner n attackC slack fserr)
+    (step : P.InnerStep codes admits (Argued.FinalBad A) limit D outer inner n attackC slack
+      fserr)
     (opening : two_checkpoint_opening_assumption P.row.protocol (fixedKey P.row.key)
       (fun τ : Perm (Block (ZMod q) rt cp) => answer τ) rel Solves tree εopen δsetup codes δ
       strategy)
@@ -526,15 +566,15 @@ theorem ideal_composition (limit : ℕ) {D outer inner n m tree draws : ℕ}
     (fits : ∀ seed, (A seed).Fits ε₀ draws)
     (hval : ∀ seed kind, Function.Injective ((R seed).steps kind).val)
     (hlt : ∀ seed kind x, ((R seed).steps kind).val x < Fintype.card (ZMod q)) :
-    P.Sound limit 0 outer inner
+    P.Sound admits limit outer inner
       (permSlack (Fintype.card (Block (ZMod q) rt cp)) (outer + P.row.calls) *
           finalBound slack fserr εopen δsetup (δ attackC n) (ε m) lifterr
             (List.replicate (draws + 3) ε₀) n +
         ((Duplex.spongeError 1 0 (Fintype.card (ZMod q) ^ rt) (Fintype.card (ZMod q) ^ cp)
           (outer + P.row.calls) : ℚ) : ℝ)) := by
-  intro tape Adv queries
+  intro tape Adv admitted queries
   obtain ⟨hslack, -, inside⟩ := step
-  obtain ⟨tape', prover, prints, atMost, hybrid⟩ := inside tape Adv queries
+  obtain ⟨tape', prover, prints, atMost, hybrid⟩ := inside tape Adv admitted queries
   have accepted := acceptedShare_le_of_table (BadV := Argued.FinalBad A) opening
     (fun e inside => (List.eq_of_mem_replicate inside).symm ▸ (fits []).shell.nonneg)
     (fun seed => (A seed).fine_inShapeAt _ _ _ _)

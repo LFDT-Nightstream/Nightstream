@@ -233,11 +233,34 @@ jobs:
           cargo clippy --offline --workspace --all-targets -- -D warnings
           cargo clippy --offline -p pgl-testvec --all-targets --all-features -- -D warnings
 
-      - name: x86-64 field kernels
+      - name: x86-64 prover, verifier and backend boundary
+        run: cargo test --locked --offline -p protogalattice --lib --test ct_boundary
+
+      - name: Detect AVX-512 IFMA for the x86-64 field kernels
+        id: cpu
+        run: |
+          rustc -o "$RUNNER_TEMP/ifma" - <<'RS'
+          fn main() {
+              println!("ifma={}", std::is_x86_feature_detected!("avx512ifma"));
+          }
+          RS
+          "$RUNNER_TEMP/ifma" >> "$GITHUB_OUTPUT"
+
+      - name: x86-64 field kernels with AVX-512 IFMA
+        if: steps.cpu.outputs.ifma == 'true'
+        working-directory: x86
+        run: cargo test --locked --offline --release
+
+      - name: x86-64 field kernels without AVX-512 IFMA
+        if: steps.cpu.outputs.ifma == 'false'
         working-directory: x86
         run: |
+          echo "::warning::This runner lacks AVX-512 IFMA. Vector kernels used the Rust fallback."
           cargo test --locked --offline --release
-          cargo clippy --locked --offline --release --all-targets -- -D warnings
+
+      - name: Clippy for x86-64 field kernels
+        working-directory: x86
+        run: cargo clippy --locked --offline --release --all-targets -- -D warnings
 
       - name: Timing probe regression tests and clippy
         working-directory: timing

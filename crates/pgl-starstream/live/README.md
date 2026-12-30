@@ -1,6 +1,6 @@
 # Native Starstream benchmark
 
-Use the [Starstream ledger](https://github.com/LFDT-Nightstream/Starstream/pull/446)
+Use the [Starstream checkout in the README](../../../README.md#benchmark-a-starstream-transaction)
 to time a live `authorized_amount.create()`. The coordinator and the new
 UTXO each run one WASM coroutine. Interleaving supplies the third lane.
 The three lanes share one joint proof. Other programs can use different
@@ -13,9 +13,9 @@ From that Starstream checkout on macOS or Linux, with Python 3, Cargo and
 scripts/benchmark-create /tmp/create
 ```
 
-The runner fetches the pin in `nightstream.rev` and builds the release
-ledger test. Check the pin when testing a new Nightstream revision.
-The test uses the runtime's optimized prover with its default key handling.
+The runner fetches the revision in `nightstream.rev` and builds the ledger
+benchmark in release mode. Check the pin when testing a new Nightstream
+revision. The benchmark uses the optimized prover with its default key handling.
 It compiles the contract once and makes a fresh capture for every sample.
 The cold create includes circuit setup. Two warm creates reuse that setup.
 If the slower warm time exceeds the faster by more than 10%, the same
@@ -46,7 +46,7 @@ exercise three executions in **one** proof, with two folds per lane.
 
 ## Historical measurements
 
-The [CPU, CUDA and Metal timings](../../DESIGN.md#gpu-engines-and-concurrent-final-checks)
+The [CPU, CUDA and Metal timings](https://github.com/LFDT-Nightstream/Nightstream/blob/efa3bfcf89b99a1e73932425634da4313e22b359e6b56c851570db1e1f4f3c8a/crates/DESIGN.md?plain=1#L70-L78)
 for three folded transactions used the retired DR-039 adapter. The
 [archived instructions](https://github.com/LFDT-Nightstream/Nightstream/blob/af34feaa153c04d8eca5da4028e5dd99d800260021e8afea6732f5ac22b2a97e/crates/pgl-starstream/live/README.md#time-three-folded-transactions)
 use the Starstream patch from that revision.

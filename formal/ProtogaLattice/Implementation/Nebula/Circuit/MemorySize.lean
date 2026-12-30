@@ -17,8 +17,7 @@ polynomials' shapes and the blocks' lengths.
   rows are one more.
 * `digestCheck_sized`, `etaCheck_sized`: one permutation of `150` columns and rows per rate chunk
   of the framed blocks, and two more for the transcript's three reads, then one row per assert.
-* `block_sized`: the block's own columns and its rows (`blockColumns`, `blockRows`): the words,
-  the two state digests' and each of its `n` steps' five checks (`stepColumns`, `stepRows`).
+* `MemoryApp.constraintsChecks_sized` counts columns and rows for the application's constraints.
 -/
 
 namespace ProtogaLattice.Exec.Memory

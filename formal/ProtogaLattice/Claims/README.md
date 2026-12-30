@@ -10,7 +10,7 @@ and the deployed verifier.
 | What changed in the fold? | [Paper construction](Fold/Paper.lean) and [repaired fold](Fold/Repaired.lean) |
 | When does an augmented step encode a valid transition? | [General F′](FPrime/Transition.lean) and [v1 layout](FPrime/V1.lean) |
 | How do constraints represent an execution? | [Compiler](Compiler/Compatibility.lean), [CCS encoding](CCS/Encoding.lean) and [linearization](CCS/Linearization.lean) |
-| How do memory events bind to the execution? | [Nebula memory](Nebula/Memory.lean) and [event binding](Nebula/EventBinding.lean) |
+| How do memory events bind to the execution? | [Nebula event binding](Nebula/EventBinding.lean) |
 | Which recursive proofs should pass? | [v1 completeness](IVC/Completeness.lean) and [verifier checks](Security/Deployed/Verifier.lean) |
 | What can an extractor recover? | [General knowledge soundness](IVC/KnowledgeSoundness.lean), [clear proofs](#kind-14-history-extraction) and [compressed proofs](#terminal-compression) |
 | Which resources does a claim charge? | [Machine costs](Cost/Bounds.lean), [recursive updates](IVC/RecursiveUpdate.lean) and [primitive games](Security/Primitives.lean) |

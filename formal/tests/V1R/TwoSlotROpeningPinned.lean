@@ -64,6 +64,7 @@ end ProtogaLattice.Tests.TwoSlotROpeningPinned
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.OpeningInstance.Interfaces.row_format
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.OpeningInstance.Interfaces.row_grinds
 #audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.OpeningInstance.Interfaces.row_runs
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.OpeningInstance.KeccakInterfaces.row_channel
 #audit_axioms ProtogaLattice.Tests.TwoSlotROpeningPinned.measured_nonces
 #audit_axioms ProtogaLattice.Tests.TwoSlotROpeningPinned.padded_refused
 #audit_axioms ProtogaLattice.Tests.TwoSlotROpeningPinned.continued_refused

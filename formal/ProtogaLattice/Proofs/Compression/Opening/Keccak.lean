@@ -33,6 +33,9 @@ items and the challenges.
 * `Event`, `State`, `channel`, `start`: **the transcript as a channel.**
 * `squeeze_fst`, `work_fst`, `absorb_events`: what the channel returns is what the sponge
   squeezes, and the transcript so far is recorded in order.
+* `Bound`, `boundChannel`, `boundStart`, `replay_bound`, `verify_bound`: **one channel for
+  every statement**, whose state carries the statement's public strings, and whose verifier
+  is that of the statement's channel.
 -/
 
 namespace ProtogaLattice.Exec.IVC.Lane.OpeningKeccak
@@ -154,5 +157,51 @@ theorem absorb_events (between : List Event → List Bytes) (st : State) (s : Sl
       ((channel between).squeeze st 0).2.events.tail = st.events ∧
       ((channel between).work st).2.events.tail = st.events :=
   ⟨rfl, rfl, rfl⟩
+
+/-- **A transcript's state with its statement's public strings.** The strings depend on the
+statement, and the channel of a row does not: the state carries them from the first state. -/
+structure Bound where
+  between : List Event → List Bytes
+  state : State
+
+/-- **The pinned verifier's transcript as one channel for every statement.** -/
+def boundChannel : Channel Bound where
+  absorb b s v := ⟨b.between, (channel b.between).absorb b.state s v⟩
+  squeeze b bytes :=
+    (((channel b.between).squeeze b.state bytes).1,
+      ⟨b.between, ((channel b.between).squeeze b.state bytes).2⟩)
+  work b := (((channel b.between).work b.state).1, ⟨b.between, ((channel b.between).work b.state).2⟩)
+
+def boundStart (between : List Event → List Bytes) (preamble : Bytes) : Bound :=
+  ⟨between, start between preamble⟩
+
+/-- **The replay on the one channel is the replay on the statement's channel.** -/
+theorem replay_bound (between : List Event → List Bytes) :
+    ∀ (steps : List Step) (st : State) (v : Values (slots steps)),
+      replay boundChannel steps ⟨between, st⟩ v = replay (channel between) steps st v
+  | [], _, _ => rfl
+  | .recv s :: rest, st, v => by
+    unfold replay
+    exact congrArg _ (replay_bound between rest _ v.2)
+  | .grind bits s :: rest, st, v => by
+    unfold replay
+    show (if grindAccepts bits ((channel between).work ((channel between).absorb st s v.1)).1 then _
+      else _) = _
+    split
+    · exact congrArg _ (replay_bound between rest _ v.2)
+    · rfl
+  | .draw bytes :: rest, st, v => by
+    unfold replay
+    exact congrArg _ (replay_bound between rest _ v)
+
+/-- **The verifier on the one channel is the verifier on the statement's channel.** -/
+theorem verify_bound (between : List Event → List Bytes) (steps : List Step)
+    (check : Trace steps → Bool) (preamble proof : Bytes) :
+    verify boundChannel steps check (boundStart between preamble) proof =
+      verify (channel between) steps check (start between preamble) proof := by
+  unfold verify boundStart
+  split
+  · rfl
+  · rw [replay_bound]
 
 end ProtogaLattice.Exec.IVC.Lane.OpeningKeccak

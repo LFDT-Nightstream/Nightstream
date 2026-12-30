@@ -41,3 +41,5 @@ end ProtogaLattice.Tests.TwoSlotROpeningChannel
 #audit_axioms ProtogaLattice.Tests.TwoSlotROpeningChannel.constant_round
 #audit_axioms ProtogaLattice.Tests.TwoSlotROpeningChannel.empty_pool
 #audit_axioms ProtogaLattice.Tests.TwoSlotROpeningChannel.first_event
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningKeccak.replay_bound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.OpeningKeccak.verify_bound

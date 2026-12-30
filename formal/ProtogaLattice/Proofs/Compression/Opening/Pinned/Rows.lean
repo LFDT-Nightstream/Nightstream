@@ -2,6 +2,7 @@ import ProtogaLattice.Proofs.Compression.Opening.Pinned.OneBlock
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.TwoTables
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.OneAccumulator
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.Runs
+import ProtogaLattice.Proofs.Compression.Opening.Keccak
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseAlignedOutput
 
 /-!
@@ -35,6 +36,10 @@ the tables and the commit maps, `bad`, `check`, `State`, `channel`, `descriptor`
 * `pinnedFormat`, `pinned_length_le`: **no final proof of a pinned row is longer than
   82,724, 82,740 and 82,211 bytes.** The three exceed 80,000: the format admits longer
   proofs than the limit, and the limit is a check of the verifier (`withinLimit`).
+* `KeccakInterfaces`, `KeccakInterfaces.interfaces`, `KeccakInterfaces.row_channel`: the
+  interfaces at the Keccak transcript of `OpeningKeccak`, with the public strings between
+  the items as the interface `between` in place of the state, the channel and the first
+  state.
 * `Interfaces`, `Interfaces.row`, `Interfaces.row_grinds`, `Interfaces.row_runs`: the row of
   the final verifier at a choice of the interfaces, and the hypotheses `grinds` and `runs`
   of `two_slot_ivc_sound` at it.
@@ -235,6 +240,52 @@ structure Interfaces (A : ∀ seed, (S seed).Argued) (sized : Shown → Prop) (�
     (sessionShape A sized (commitFirst A table₁ commit₁) (commitMain A table₂ commit₂) key seed)
   elements : List UInt8 → FinalProof (pinnedFormat μ kind version) → List (ZMod q)
 
+/-- **What a pinned row leaves open once its transcript is Keccak**
+(`OpeningKeccak.boundChannel`): the interfaces of `Interfaces` with the state, the channel
+and the first state replaced by `between`, the public strings that the opening verifier
+absorbs after each prefix of the transcript, as a function of the statement. -/
+structure KeccakInterfaces (A : ∀ seed, (S seed).Argued) (sized : Shown → Prop) (μ : AlignedMap)
+    (kind version : UInt8) where
+  Key : Type
+  key : Key
+  Table₁ : Type
+  Table₂ : Type
+  table₁ : ∀ seed, Option (S seed).First → Table₁
+  table₂ : ∀ seed, Option (S seed).Main → Table₂
+  commit₁ : Key → Table₁ → Com
+  commit₂ : Key → Table₂ → Com
+  bad : ∀ seed, Key → Com → Com → (A seed).FineView → Bad (pinned μ).steps
+  check : ∀ seed, Key → Com → Com → (A seed).FineView → Trace (pinned μ).steps → Bool
+  descriptor : List UInt8 → CompressedArgument.Bytes
+  between : ∀ seed, Key → Com → Com → (A seed).FineView →
+    List OpeningKeccak.Event → List CompressedArgument.Bytes
+  tag : List UInt8 → Fin cp → ZMod q
+  codec : ∀ seed, Codec (ZMod q)
+    (sessionShape A sized (commitFirst A table₁ commit₁) (commitMain A table₂ commit₂) key seed)
+  elements : List UInt8 → FinalProof (pinnedFormat μ kind version) → List (ZMod q)
+
+/-- **The interfaces of a pinned row at the Keccak transcript.** -/
+def KeccakInterfaces.interfaces {A : ∀ seed, (S seed).Argued} {sized : Shown → Prop}
+    {μ : AlignedMap} {kind version : UInt8} (I : KeccakInterfaces A sized μ kind version) :
+    Interfaces A sized μ kind version where
+  Key := I.Key
+  key := I.key
+  Table₁ := I.Table₁
+  Table₂ := I.Table₂
+  table₁ := I.table₁
+  table₂ := I.table₂
+  commit₁ := I.commit₁
+  commit₂ := I.commit₂
+  bad := I.bad
+  check := I.check
+  State := OpeningKeccak.Bound
+  channel := OpeningKeccak.boundChannel
+  descriptor := I.descriptor
+  start := fun seed preamble k c₁ c₂ v => OpeningKeccak.boundStart (I.between seed k c₁ c₂ v) preamble
+  tag := I.tag
+  codec := I.codec
+  elements := I.elements
+
 namespace Interfaces
 
 variable {A : ∀ seed, (S seed).Argued} {sized : Shown → Prop} {μ : AlignedMap}
@@ -296,6 +347,13 @@ theorem row_runs {ε : ℝ} {draws : ℕ} (seed : List UInt8) (fits : (A seed).F
     (within 0 (pinned μ).checked.runs)
 
 end Interfaces
+
+/-- **The row of the final verifier at a pinned row runs the Keccak transcript.** -/
+theorem KeccakInterfaces.row_channel {A : ∀ seed, (S seed).Argued} {sized : Shown → Prop}
+    {μ : AlignedMap} {kind version : UInt8} (I : KeccakInterfaces A sized μ kind version) :
+    I.interfaces.row.channel = OpeningKeccak.boundChannel ∧
+      I.interfaces.row.steps = (pinned μ).steps :=
+  ⟨rfl, rfl⟩
 
 end OpeningInstance
 

@@ -43,7 +43,7 @@ fn fresh_witness_commitment_matches_field_cells_across_the_signed_byte_limit() {
 
 #[test]
 fn compact_inverse_commitment_matches_dense_cells() {
-    use crate::compress::akita::base;
+    use crate::compress::akita::prover::base;
     use crate::compress::layout::LOOKUPS;
     use crate::compress::lookup::OUTSIDE;
     use std::sync::Arc;
@@ -70,7 +70,7 @@ fn compact_inverse_commitment_matches_dense_cells() {
 /// the shared dictionary and the grouped evaluation. Running claims use different bounds.
 #[test]
 fn mixed_lookup_commitment_and_evaluations_match_dense_columns() {
-    use crate::compress::akita::base;
+    use crate::compress::akita::prover::base;
     use crate::compress::layout::LOOKUPS;
 
     let fixture = fixture();

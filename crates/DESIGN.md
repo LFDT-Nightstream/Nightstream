@@ -116,6 +116,10 @@ runtime and falls back to Rust. Verifier-only builds omit both crates.
 [Cargo](../Cargo.toml) pins the prover and CUDA engine to the same
 [Akita fork](https://github.com/nicarq/akita). The independent verifier
 uses [upstream Akita](https://github.com/LayerZero-Labs/akita).
+The two revisions use different versions of Jolt. Each side converts
+Nightstream field elements into its own Akita field types. A
+[compatibility test](protogalattice/src/compress/akita/prover.rs)
+compares their serialized base and extension field elements.
 
 ### Threads
 

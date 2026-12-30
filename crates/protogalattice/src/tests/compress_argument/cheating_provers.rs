@@ -10,7 +10,7 @@ use pgl_arith::{E, Fq, Rq};
 use super::{ELEMENTS, Held, Rng, accepts, assignment, fixture, honest, pinned, resident, satisfied};
 use crate::ccs::shape::Profile;
 use crate::ccs::{Ccs, Cell, row};
-use crate::compress::akita::Polynomial;
+use crate::compress::akita::{Polynomial, prover::base};
 use crate::compress::factored;
 use crate::compress::key::{self, LANE_VARS, SEED, row_point};
 use crate::compress::layout::{LOOKUPS, Layout, Slice};
@@ -69,7 +69,7 @@ fn wrong_counts_are_refused() {
         let witness = Arc::make_mut(witness);
         witness[from] = (Fq::reduce(witness[from]) - Fq::ONE).get();
         witness[to] = (Fq::reduce(witness[to]) + Fq::ONE).get();
-        let cells = witness.iter().copied().map(|w| crate::compress::akita::base(Fq::reduce(w))).collect();
+        let cells = witness.iter().copied().map(|w| base(Fq::reduce(w))).collect();
         committed.committed = committed.key.akita.commit(committed.layout.shape(), Polynomial::Witness, cells).expect("commitment");
     });
     assert!(matches!(result, Err(CompressError::Rejected(_))), "{result:?}");
@@ -133,7 +133,7 @@ fn out_of_range_witness_cell_is_refused() {
             let witness = Arc::make_mut(witness);
             let slot = counts.offset + usize::from(zero_code);
             witness[slot] = (Fq::reduce(witness[slot]) + Fq::ONE).get();
-            let cells = witness.iter().copied().map(|w| crate::compress::akita::base(Fq::reduce(w))).collect();
+            let cells = witness.iter().copied().map(|w| base(Fq::reduce(w))).collect();
             committed.committed = committed.key.akita.commit(committed.layout.shape(), Polynomial::Witness, cells).expect("commitment");
         }
         let witnesses = fresh
@@ -162,7 +162,7 @@ fn commit_inverse_for(committed: &Committed<'_>, tables: &[(usize, Slice, Invers
             }
         }
         columns = (0..LOOKUPS)
-            .map(|k| (0..widest.len()).map(|i| crate::compress::akita::base(widest.at(k, i as u16))).collect())
+            .map(|k| (0..widest.len()).map(|i| crate::compress::akita::prover::base(widest.at(k, i as u16))).collect())
             .collect();
     }
     committed.key.akita.commit_lookup(committed.layout.shape(), 1 << committed.layout.table_witness_vars, codes, columns)

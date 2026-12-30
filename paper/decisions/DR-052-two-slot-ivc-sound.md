@@ -1,6 +1,6 @@
 # DR-052: The top soundness statement of the two-slot IVC, its security definition and its assumptions
 
-Status: **Proposed**, 2026-12-29, pending cryptographic review. The owner approved the security definition and the assumption ledger and decided the eight choices of section 3. Nothing here is implemented in Rust. The record concerns the final proof of the two-slot scheme, variant R of DR-041 with the direct close of DR-044 and DR-045 and the register of DR-051, which is outside deployed v1 (DR-027 governs v1). **The theorem is conditional. Four of its hypotheses are assumptions that no one has proved, and a fifth says that seven error terms are within a budget for which there is no evidence. Two more are facts of the opening argument's steps that no one can prove while the steps are a parameter, and an eighth says that the verifier accepts some string.** On 2026-12-29 the theorem was moved from a verifier that reads field elements through a free decoder to the verifier that reads the final proof's bytes (section 1, DR-053). No final proof object exists. The statement was changed on 2026-12-29 from a fixed advantage of `2^−100` to a bound of work over `2^100`, after a review found the Fiat-Shamir hypothesis of the first version very likely false (section 6). The owner decided the new form.
+Status: **Proposed**, 2026-12-29, pending cryptographic review. The owner approved the security definition and the assumption ledger and decided the eight choices of section 3. Nothing here is implemented in Rust. The record concerns the final proof of the two-slot scheme, variant R of DR-041 with the direct close of DR-044 and DR-045 and the register of DR-051, which is outside deployed v1 (DR-027 governs v1). **The theorem is conditional. Four of its hypotheses are assumptions that no one has proved, and a fifth says that seven error terms are within a budget for which there is no evidence. Two more are facts of the opening argument's steps that no one can prove while the steps are a parameter, and an eighth says that the verifier accepts some string.** On 2026-12-29 the theorem was moved from a verifier that reads field elements through a free decoder to the verifier that reads the final proof's bytes (section 1, DR-053). No final proof object exists. The statement was changed on 2026-12-29 from a fixed advantage of `2^−100` to a bound of work over `2^100`, after a review found the Fiat-Shamir hypothesis of the first version very likely false (section 6). The owner decided the new form. On 2026-12-30 the theorem was restated in the ideal-permutation model: the Fiat-Shamir hypothesis about the fixed Poseidon2 permutation and a fixed second hash is gone, the outer step of the transformation is a Lean theorem over a uniform permutation, and the inner step is one named proposition in the same model, not proved (sections 1, 4 and 6). The owner has not decided a security target or a cost model for the restated bound; this record gives the bound as a function of the queries and the advice.
 
 The record marks where each claim comes from. "Lean" means the named declaration in `formal/` proves it. "Assumed" means it is a hypothesis of a Lean theorem. "Computed" means arithmetic on stated numbers. "Measured" means a run that another record reports. "Inferred" means this record derives it and nothing checks it.
 
@@ -8,77 +8,103 @@ The record marks where each claim comes from. "Lean" means the named declaration
 
 | Question | Answer |
 |---|---|
-| What is stated | One theorem, `two_slot_ivc_sound`, a family in a work parameter `k`. A machine with a control of at most `2^k` prints a byte string that the final verifier accepts for a statement with no valid run with probability at most `(258 · 2^k + calls) / 2^100`, over a uniform seed of 32 bytes and the machine's tape. `258 · 2^k` is the machine's work in statement nodes. `calls` is the number of Poseidon2 calls of the outer transcript of the final verifier. The opening verifier's calls on its own transcript are not counted |
-| What the 100 bits mean | Work over advantage. The bound is `2^−72` at `k = 20`, `2^−52` at `k = 40` and `2^−28` at `k = 64` (section 4). No advantage of `2^−100` is claimed at any work |
-| Under what | The bound of the table game, the opening assumption with two checkpoints, the Fiat-Shamir step of the verifier with two transcripts at a number of restorations that grows with the work, the lift, that the seven error terms are within the budget of section 4, that the committed game has runs of at most 72 draws, that the opening argument has at most `2^26` proofs of work, and that the verifier accepts some string at every seed. The first five are proved for no row. The last three are proved for a toy row that is a broken verifier (section 7, item (d)) |
-| For which `k` | Lean states the theorem for every `k`. The bound is below 1 for `k ≤ 91`. This record puts the hypotheses forward for `k ≤ 78` only (section 5, inferred) |
-| For which object | The final verifier of the game on any first table (DR-051, sections 21 and 22), at the v1 sizes with nine refresh children. The folding key of the instance has `2^20` ring elements, and no hypothesis is about that key (section 10). The verifier is `OpeningInstance.Row.verify` at a limit of 80,000 B: it decodes bytes with `OpeningFinalProof.decode`, runs the outer game on Poseidon2 and runs `OpeningVerifier.verify` on the opening proof's bytes on a second transcript |
+| What is stated | One theorem, `two_slot_ivc_sound`, in the ideal-permutation model. The outer transcript's permutation is uniform over the permutations of 16 field elements and the opening verifier's channel is fixed by an inner oracle that is uniform over a finite type. An adversary of a class `admits`, with no advice, at most `outer` queries of the first and `inner` of the second, prints a byte string that the final verifier accepts for a statement with no valid run with probability at most `permSlack(Q^16, N) · finalBound(n) + (N² + N) / (Q^4 − 1)`, with `N = outer + calls` and `n` the restorations of section 4. `two_slot_ivc_sound_with_advice` gives `2^S` times the bound for `S` bits of advice. `two_slot_ivc_knowledge` is knowledge soundness at the committed tables |
+| What the bound is at the earlier budget | `permSlack · M / 2^100 + (N² + N) / (Q^4 − 1)` with `M = outer + inner + calls` (Lean, `two_slot_ivc_sound_within`). At `M = 2^20`, `2^40`, `2^64` that is `2^−80`, `2^−60`, `2^−36`. The earlier statement gave `2^−72`, `2^−52`, `2^−28` at a control of the same size, because it charged 258 statement nodes for each unit (section 4). No advantage of `2^−100` is claimed at any number of queries, and no target is decided |
+| Under what | The inner step of the Fiat-Shamir transformation (`IdealRow.InnerStep`), the opening assumption with two checkpoints, the lift and the bound of the table game, each for provers whose oracle is the uniform outer permutation; that the outer codec decodes each draw from at least one squeezed element; that the outer game has runs of at most 73 draws; that the outer queries and calls are at most `Q^12`; and that the verifier accepts some string at every seed, permutation and oracle. The first four are proved for no row. **The outer step of the transformation is proved** (`IdealRow.viewChance_le_hybrid`) |
+| For which queries and class | Lean states the theorem for every `outer`, `inner` and class of adversaries. The class is a parameter: the model does not bound what an adversary computes between queries, and the inner step can hold only for a class whose members the profile `X.attackC` can simulate. The empty class satisfies it and the statement then says nothing. No class is named (section 5) |
+| For which object | The final verifier of the game on any first table (DR-051, sections 21 and 22), at the v1 sizes with nine refresh children. The folding key of the instance has `2^20` ring elements, and no hypothesis is about that key (section 10). The verifier is `OpeningInstance.Row.verify` at a limit of 80,000 B: it decodes bytes with `OpeningFinalProof.decode`, runs the outer game on the outer permutation and runs `OpeningVerifier.verify` on the opening proof's bytes on the channel of the inner oracle (`IdealRow.verify`). The register of the game still hashes by rows on Poseidon2 (section 8) |
 | What is a Lean definition now | The commitment type (32 coefficients), the decoder of the bytes, the opening verifier's replay from bytes, the committed game's opening argument as the game of a list of steps, the one key for every seed, the length check |
 | What is not a Lean definition | The fields of one structure, `OpeningInstance.Row`: the commit maps, the opening argument's steps, bad sets and check, its transcript, the grinding plan, the format's numbers, the tag, the codec of the outer game and the elements that the outer transcript reads. Each is an interface that no source fixes (section 1) |
 | What the theorem does not have | Zero knowledge. Quantum adversaries. Any premise about an honest prover |
 | Does it say the proof is at most 80,000 B | For accepted strings, yes: the verifier refuses a longer string, so every accepted string has at most 80,000 B (Lean, `accepted_length`). It does not say that an honest proof is that short; that is a measurement (section 9). Section 8 marks each of the nineteen earlier differences between size and soundness as closed, narrowed or open, and adds two |
-| Is the budget believable | Not shown. The Fiat-Shamir row has the restorations of the form of the proved step over a uniform permutation, but that step is about one sponge and does not give the number for two transcripts. Section 6 lists what makes it doubtful |
-| Does a degenerate object satisfy it | A verifier that rejects everything no longer does: the hypothesis of `Row.Accepting` excludes it. A verifier that accepts everything meets `Row.Accepting`, `grinds` and `runs` (the toy row, `v1ToyRow_accepting`) and is broken (`v1ToyRow_broken`). Only the four assumed statements exclude it, by being false there, and that is not a theorem (section 7) |
+| Is the bound believable | Not shown. The outer step is proved and adds `N² / 2^256` and a factor within `2^−700` of 1. Everything else in the bound is a number of an unproved hypothesis. Section 6 lists what makes the inner step doubtful |
+| Does a degenerate object satisfy it | A verifier that rejects everything has the conclusion at 0 and fails `_accepting` (Lean, `rejecting_ideal_sound`). The empty class of adversaries satisfies every hypothesis about adversaries and the conclusion is then empty. No row is shown to have `_accepting` in the ideal model: the toy row's accepted strings are for Poseidon2 alone (section 7) |
 
 ## 1. The statement
 
 Lean, `formal/tests/V1R/TwoSlotIvcSound.lean`. The same statement is the proposition `V1RTwoSlotIvcSound`, closed by `v1RTwoSlotIvcSound`.
 
 ```lean
-theorem two_slot_ivc_sound (k : ℕ) (P : V1Row base circuits B lays words μ s host)
-    (X : P.Reduction) (_accepting : P.Accepting v1ProofLimit)
-    (grinds : (grindBits P.steps).length ≤ 2 ^ 26)
-    (runs : ∀ z : Fin 32 → UInt8,
-      RunsLe v1Runs ((P.protocol (List.ofFn z)).real (fixedKey P.key (List.ofFn z))) 0)
-    (table : TableGameSound
-      (fun seed => (v1FreeSolved base circuits B lays words μ s host seed).game)
-      (v1FreeCodes base circuits B lays words μ s host) X.attackT fieldPermutation X.table)
-    (opening : two_checkpoint_opening_assumption P.protocol (fixedKey P.key)
-      (fun _ : Unit => answer fieldPermutation) X.rel X.Solves X.tree X.εopen X.δsetup X.codes
-      X.kernel X.strategy)
-    (fs : P.FiatShamir X.codes v1ProofLimit (v1Attack k) X.attackC (v1RowRestorations P k)
-      X.slack (X.fserr + P.ground (v1Work k)))
-    (lift : Argued.direct_close_aligned_lift (σ := fieldPermutation)
-      (v1FreeReduced base circuits B lays words μ s host) v1Sized P.commitFirst P.commitMain
-      P.argue (fixedKey P.key) X.codes (v1FreeCodes base circuits B lays words μ s host)
-      X.strategy X.attackC X.attackT (v1RowRestorations P k) X.tableRestorations X.lifterr)
-    (budget : (X.terms (v1RowRestorations P k)).Within (v1ByteBudget (v1Work k + P.calls)))
-    {bits : ℕ → ℕ} (Adv : Run bits) (admitted : (v1Attack k).Admits bits Adv) :
-    ((evidenceChance 32 Adv (P.Break v1ProofLimit) : ℚ) : ℝ) ≤
-      ((v1Work k + P.calls : ℕ) : ℝ) / 2 ^ 100
+theorem two_slot_ivc_sound (outer inner : ℕ)
+    (P : V1IdealRow base circuits B lays words μ s host) (X : P.row.Reduction)
+    (admits : P.Class) (_accepting : P.Accepting v1ProofLimit)
+    (positive : ∀ z : Fin 32 → UInt8,
+      Codec.Positive (P.shape (List.ofFn z)) (P.row.codec (List.ofFn z)))
+    (outerRuns : ∀ z : Fin 32 → UInt8, RunsLe (v1Runs + 1) (P.shape (List.ofFn z)) 0)
+    (few : outer + P.row.calls ≤ Fintype.card (ZMod Q) ^ 12)
+    (step : P.InnerStep X.codes admits
+      (Argued.FinalBad (σ := fieldPermutation)
+        (v1FreeReduced base circuits B lays words μ s host)) v1ProofLimit
+      (v1Runs + 1) outer inner (v1IdealRestorations P outer inner) X.attackC X.slack
+      (X.fserr + P.row.ground inner))
+    (opening : two_checkpoint_opening_assumption P.row.protocol (fixedKey P.row.key)
+      (fun τ : Perm (Block (ZMod Q) 12 4) => answer τ) X.rel X.Solves X.tree X.εopen X.δsetup
+      X.codes X.kernel X.strategy)
+    (lift : aligned_path_lift P.row.protocol (fixedKey P.row.key)
+      (fun τ : Perm (Block (ZMod Q) 12 4) => answer τ) X.strategy
+      (fun seed => (v1FreeReduced base circuits B lays words μ s host seed).game)
+      (fun seed w => (v1FreeReduced base circuits B lays words μ s host seed).fineEmb v1Sized
+        (P.row.commitMain seed) (P.row.argue seed) (fixedKey P.row.key seed)
+        (P.row.commitFirst seed) w)
+      (fun seed T => (v1Scheme base circuits B lays words seed).NoValidRun
+        T.close.claim.statement)
+      X.codes (v1FreeCodes base circuits B lays words μ s host) X.attackC X.attackT
+      (v1IdealRestorations P outer inner) X.tableRestorations X.lifterr)
+    (table : IdealRow.TableGameUniform
+      (σ := fieldPermutation) (A := v1FreeReduced base circuits B lays words μ s host) (v1FreeCodes base circuits B lays words μ s host)
+      X.attackT X.table) :
+    P.Sound admits v1ProofLimit outer inner
+      (permSlack (Fintype.card (Block (ZMod Q) 12 4)) (outer + P.row.calls) *
+          finalBound X.slack (X.fserr + P.row.ground inner) X.εopen X.δsetup
+            (X.kernel X.attackC (v1IdealRestorations P outer inner))
+            (X.table X.tableRestorations) X.lifterr (List.replicate 72 (1 / 2 ^ 119))
+            (v1IdealRestorations P outer inner) +
+        ((Duplex.spongeError 1 0 (Fintype.card (ZMod Q) ^ 12) (Fintype.card (ZMod Q) ^ 4)
+          (outer + P.row.calls) : ℚ) : ℝ))
 ```
 
 with
 
 ```lean
-def v1Work (k : ℕ) : ℕ := 258 * 2 ^ k
-noncomputable def v1Attack (k : ℕ) : MachineProfile := ⟨2 ^ k, Polynomial.X + 2, Polynomial.X + 2⟩
 def v1Runs : ℕ := 72
 def v1ProofLimit : ℕ := 80000
 abbrev V1Row : Type 1 :=
   OpeningInstance.Row (σ := fieldPermutation) (v1FreeReduced base circuits B lays words μ s host) v1Sized
-noncomputable def v1RowRestorations (P : V1Row base circuits B lays words μ s host) (k : ℕ) : ℕ :=
-  P.restorations (v1Work k)
-noncomputable def v1ByteBudget (N : ℕ) : ErrorTerms :=
-  ⟨2, N / 2 ^ 102, 1 / 2 ^ 113, N / 2 ^ 105, N / 2 ^ 105, N / 2 ^ 104, N / 2 ^ 105⟩
+abbrev V1IdealRow : Type 1 :=
+  OpeningInstance.IdealRow (σ := fieldPermutation) (v1FreeReduced base circuits B lays words μ s host) v1Sized
+noncomputable def v1IdealRestorations (P : V1IdealRow base circuits B lays words μ s host) (outer inner : ℕ) : ℕ :=
+  P.row.restorations (outer + inner)
 ```
 
-and, in `formal/ProtogaLattice/Proofs/Compression/Opening/ByteVerifier.lean`:
+and, in `formal/ProtogaLattice/Proofs/Compression/Opening/IdealPermutationRow.lean` and `IdealPermutationAdvice.lean`:
 
-- `P.verify limit seed stmt bytes` is the final verifier (section 2).
-- `P.Break limit seed output` says that `output` is the bits of a byte string that `P.verify limit seed` accepts for some statement with `NoValidRun`.
-- `P.Accepting limit` says that at every 32-byte seed `P.verify limit` accepts some string for some statement.
-- `P.restorations Q = P.runs * (Q + P.calls)`. `P.calls` is the largest number of Poseidon2 calls of the compiled outer game over the 32-byte seeds. `P.runs` is the least bound on the runs of draws of the committed game, the opening argument's challenges included.
-- `P.ground calls` is `OpeningVerifier.groundCost calls P.sites`, the grinding term at a number of hash calls.
-- `P.FiatShamir` is `fiat_shamir_two_transcripts` at the row (DR-053, section 6).
+- `IdealRow` is a row with an inner oracle: a finite inhabited type `Inner`, the types of a query and a reply, the map `reply` and the map `channel` from a value of the inner oracle to the opening verifier's channel. The field `channel` of the row itself is not read. At the pinned verifier the inner oracle is a permutation of the Keccak state and the channel is the duplex on it; nothing in Lean says so, and each field is an interface.
+- `P.verify outer inner limit seed stmt bytes` is `Row.verify` with the outer transcript on the permutation `outer` and the opening verifier on `P.channel inner`.
+- `P.Break outer inner limit seed bytes` says that `P.verify outer inner limit seed` accepts `bytes` for some statement with `NoValidRun`.
+- `IdealAdversary P advice tape` holds `hint`, any function from the two oracles to `advice` bits that does not read the seed, and `run`, a computation from the advice, the seed and the coins that asks forward and inverse queries of the outer permutation and queries of the inner oracle and prints a byte string. `Adv.Queries outer inner` bounds the queries on every path.
+- `P.chance limit Adv` is the probability of `Break` over a uniform 32-byte seed, the coins, a uniform inner oracle and a uniform outer permutation, all independent.
+- `P.Class` is a predicate on adversaries with no advice. `P.Sound admits limit outer inner bound` says that every adversary of the class within the two query counts has `chance ≤ bound`. `P.SoundWithAdvice` is the same for adversaries with advice whose version at each advice string is of the class.
+- `P.Accepting limit` says that at every outer permutation, inner oracle and 32-byte seed the verifier accepts some string for some statement.
+- `P.shape seed` is the outer game of a seed with its results forgotten: the game outside the opening argument and one draw of the 4 session words.
+- `P.InnerStep` is the inner step of the Fiat-Shamir transformation (section 6, row 5).
+- `IdealRow.TableGameUniform` is `TableGameSound` with the provers' oracle a uniform permutation.
+- `P.row.restorations Q = P.row.runs * (Q + P.row.calls)`, `P.row.calls` and `P.row.ground` are as before.
 
-The work parameter, the base list, the two step circuits, the application block, the layouts, the words, the aligned map, the shape and its hosting are universally quantified. The reduction `X` comes after `k`, so its codes, strategy, profiles and error terms may depend on the work. The proof is `Row.byte_final_composition` at the theorem's numbers, which is `byte_composition` (DR-053, section 6), then `v1Ground_le`, `v1ByteBudget_within` and `bound_le_of_within`. Its axioms are `propext`, `Classical.choice` and `Quot.sound` (Lean, the audit line of the same file).
+The numbers of queries, the base list, the two step circuits, the application block, the layouts, the words, the aligned map, the shape and its hosting, the row with its inner oracle, the reduction and the class are universally quantified. The proof is `IdealRow.ideal_composition`: the proved outer step `IdealRow.viewChance_le_hybrid`, then `step`, then the tail of `byte_composition` for provers with an oracle (`acceptedShare_le_of_table`). Its axioms are `propext`, `Classical.choice` and `Quot.sound` (Lean, the audit line of the same file).
+
+Beside it, in the same file:
+
+- `two_slot_ivc_sound_with_advice`: from `P.Sound … bound`, `P.SoundWithAdvice … (2 ^ advice * bound)`. The guessing bound.
+- `two_slot_ivc_knowledge`: knowledge soundness at the committed tables (section 2).
+- `two_slot_ivc_sound_within`: the bound at the earlier budget (section 4).
+- `rejecting_ideal_sound`: a verifier that rejects everything has the conclusion at 0 and fails `Accepting`.
+
 
 **The first version, removed.** It fixed `v1Attack` at a control of `2^64`, `v1Restorations = 72` and a conclusion of `≤ 1 / 2 ^ 100`. It is no instance of the present theorem at any `k`: at `k = 64` the present bound is `2^−28`. It was deleted and not kept as a corollary.
 
 **The second version, renamed.** Until 2026-12-29 the name `two_slot_ivc_sound` was a theorem about `Argued.directCloseFinalVerify`, a verifier that reads a list of field elements on one sponge, with both commitment types, both commit maps, the key, the tags, the opening argument and the decoder as the free fields of `Argued.FinalParts`. A review showed that it holds of a verifier that rejects everything, and that nothing in it is about the bytes. That theorem is kept as `two_slot_ivc_sound_elements`, because the truncated-table instance is an instance of it and not of the byte verifier: a truncated table is no commitment of 32 coefficients (section 7, item (a)). It is no longer the top statement.
 
-**What changed from the second version to the present one.**
+**What changed from the second version to the third.**
 
 | Hypothesis | Change |
 |---|---|
@@ -93,12 +119,27 @@ The work parameter, the base list, the two step circuits, the application block,
 
 No hypothesis was removed.
 
+**The third version, removed.** Until 2026-12-30 `two_slot_ivc_sound` was a family in a work parameter `k` about `OpeningInstance.Row.verify` on the fixed Poseidon2 permutation, for machines within `v1Attack k`, with the conclusion `≤ (258 · 2^k + calls) / 2^100`. Its hypothesis `fs` was `fiat_shamir_two_transcripts` at fixed functions, and no published theorem is about a fixed permutation. It was deleted and not kept under another name: nothing uses it. `Row.FiatShamir` and `Row.byte_final_composition` stay in `ByteVerifier.lean` as the composition over a fixed function, with no instance.
+
+**What changed from the third version to the present one.**
+
+| Hypothesis | Change |
+|---|---|
+| `fs` | **Removed.** Replaced by a proved outer step and the hypothesis `step` (`IdealRow.InnerStep`). `step` names no fixed function: the outer permutation and the inner oracle are uniform. It asks what is left: that the opening verifier's own transcript is a sound transformation of the opening argument's game against `inner` queries, that the 4 session words separate the sessions of the simulator's restorations, and that the composed prover is printed within `X.attackC` |
+| the profile `v1Attack k` | **Removed.** Replaced by the two query counts and a class `admits` of adversaries |
+| `positive`, `outerRuns`, `few` | New. Facts of the outer codec, of the outer game and of the number of queries, which the proved outer step needs. `outerRuns` at 73 follows where some pair of tables exists (`IdealRow.shape_runsLe`) |
+| `table`, `opening`, `lift` | Same propositions for provers whose oracle is the uniform outer permutation, in place of the fixed one. `lift` is stated as `aligned_path_lift` at the map `fineEmb` |
+| `grinds`, `runs`, `budget` | No longer hypotheses of the theorem. They are the hypotheses of `two_slot_ivc_sound_within`, which turns the theorem's bound into `permSlack · M / 2^100 + spongeError` |
+| `_accepting` | `IdealRow.Accepting`: at every outer permutation and inner oracle, not only at Poseidon2 |
+
+
 **What the two structures hold.**
 
 | Structure | Fields | Role |
 |---|---|---|
 | `OpeningInstance.Row` (`V1Row` at v1) | `Key`, `key`, `Table₁`, `Table₂`, `table₁`, `table₂`, `commit₁`, `commit₂`; `steps`, `bad`, `check`, `State`, `channel`, `descriptor`, `start`, `sites`, `bits`, `covered`; `header`, `headerSize`, `kinds`, `kindsFit`, `shape`, `tables`, `first`, `main`, `slotsFit`, `nonResidue`; `tag`, `codec`, `elements` | What no source fixes of the final proof's bytes and their verifier. Each field is documented as an interface in the structure's docstring. `format`, `commitFirst`, `commitMain`, `argue`, `protocol`, `verdict`, `outer`, `verify`, `Break`, `Accepting`, `calls`, `runs`, `restorations` and `ground` are definitions from these fields and no field |
 | `Row.Reduction` | `α`, `Sol`, `codes`, `rel`, `Solves`, `strategy`, `tree`, `attackC`, `attackT`, `tableRestorations`, `kernel`, `table`, `slack`, `fserr`, `εopen`, `δsetup`, `lifterr` | The objects that the four assumed statements name. `Reduction.terms` reads the seven error terms off it as an `ErrorTerms`. `fserr` is the Fiat-Shamir error outside the grinding term |
+| `OpeningInstance.IdealRow` (`V1IdealRow` at v1) | `row`, `Inner`, `finite`, `inhabited`, `Query`, `Reply`, `reply`, `channel` | A row and the inner oracle that fixes the opening verifier's channel. `verify`, `Break`, `Accepting`, `chance`, `Sound`, `shape`, `InnerStep` are definitions from these fields |
 
 **What is a definition and what is a parameter.**
 
@@ -126,9 +167,9 @@ A hypothesis that mentions a field of the reduction is a hypothesis about that f
 
 1. It refuses a string of more than `limit` bytes. The theorem is at `v1ProofLimit = 80000`.
 2. It decodes the string with `OpeningFinalProof.decode`, which accepts exactly the encodings of final proofs.
-3. It runs the game outside the opening argument on a duplex sponge on the fixed Poseidon2 permutation `fieldPermutation`, on the field elements `Row.elements` of the decoded proof.
+3. It runs the game outside the opening argument on a duplex sponge on the outer permutation, on the field elements `Row.elements` of the decoded proof. In the model the permutation is uniform; the deployed verifier uses Poseidon2 (`fieldPermutation`).
 4. It squeezes 4 session words from that sponge.
-5. It runs `OpeningVerifier.verify` on the opening proof's bytes, on the row's own channel, from the state after the preamble of the session words and the row's descriptor. It accepts when that verifier does and the view holds the statement.
+5. It runs `OpeningVerifier.verify` on the opening proof's bytes, on the channel of the inner oracle, from the state after the preamble of the session words and the row's descriptor. It accepts when that verifier does and the view holds the statement.
 
 This is `twoTranscriptAccepts` with the length check (`withinLimit`). In Lean the outer game is the committed game with a last draw of the session words whose leaf is the opening verifier's verdict (`OpeningInstance.sessionProtocol`). The codec of the outer transcript is for a game that does not depend on the opening bytes (`OpeningInstance.sessionShape_eq`).
 
@@ -140,19 +181,31 @@ This is `twoTranscriptAccepts` with the length check (`withinLimit`). In Lean th
 | Codes of the committed game, relaxed openings, the predicate of a solution, the rewinding strategy | Fields of `Row.Reduction` |
 | Codes of the table game | A definition, `v1FreeCodes` |
 
-**The game.** A seed of 32 bytes is drawn uniformly. The adversary is one machine. It reads the seed and a uniform tape and prints bits. It chooses the statement and the proof after it sees the seed. There is no oracle. The permutation and the opening verifier's hash are fixed and never sampled, so the machine asks no query and computes both itself. The adversary wins on the event `Row.Break`: its output is the bits of a byte string that the verifier accepts for some statement for which `NoValidRun` holds. `Row.break_iff` shows that this is the event `ByteForged` of DR-053 at the verifier's relation.
+**The model.** The outer permutation is uniform over the permutations of `Block (ZMod Q) 12 4`, 16 field elements. The inner oracle is uniform over the finite type `P.Inner` and fixes the opening verifier's channel. The two are independent. **Replacing them by Poseidon2 and Keccak is a heuristic step.** It is the only step of this statement that is about a fixed function in the two transcripts. The instance itself still holds Poseidon2: section 8 lists where.
+
+**The game.** A seed of 32 bytes, the adversary's coins, the inner oracle and the outer permutation are drawn uniformly and independently. The adversary gets its advice, which is any function of the two oracles of `S` bits and does not read the seed, then the seed and its coins. It asks forward and inverse queries of the outer permutation and queries of the inner oracle, and prints a byte string. It chooses the statement and the proof after it sees the seed. It wins on the event `IdealRow.Break`: the verifier at the two oracles accepts its string for some statement for which `NoValidRun` holds (`IdealRow.break_iff`).
 
 `NoValidRun` says that no list of application witnesses of length `steps − restCount` is a valid run from `z0` that ends in `zn`. Refresh steps run no step of the application. Several step counts give one application count, for example 65 and 66 (TRUST.md, row on variant R). The probability is `evidenceChance 32`, a mean over the seed and the tape. It says nothing about one fixed seed.
 
-**The adversary class.** For each work parameter `k`, every machine `Adv` with `(v1Attack k).Admits bits Adv`. A `MachineProfile` is three numbers. Its control bounds the size of the machine's finite control, counted in states, labels, stack symbols and statement nodes (`controlSize`). A unit of control is not a bit: a statement node carries a function table on the state and a stack symbol, and the count does not charge the table. Its tape and time are polynomials that bound the random tape and the expected number of transitions on an input of a given length. The model is Mathlib's `Turing.FinTM2`. The class is classical and nonuniform: control is advice. Section 5 gives the values and what the class bounds.
+**The adversary.** Two query counts and a class. `outer` bounds the queries of the outer permutation and `inner` those of the inner oracle, on every seed, coins and path. The two are separate parameters. Nothing bounds what an adversary computes between queries, so the statement is for the adversaries of a class `admits`, a parameter (section 5). The advice is `S` bits in `two_slot_ivc_sound_with_advice` and none in `two_slot_ivc_sound`. **What replaced `v1Attack k`:** the pair of counts and the class. The profile of a Turing machine is no longer in the top statement.
 
-Two more profiles are fields of the reduction and appear in the hypotheses. `attackC` bounds machines that print provers of the committed game and `attackT` those of the table game (`Restorer.Prints`). `v1RowRestorations P k` and `tableRestorations` bound the state restorations of those provers (`Restorer.AtMost`). No query bound appears in the statement, because the permutation is fixed and the machine has no oracle. The number of restorations stands in for one: it is the count of the proved step over a uniform permutation at `Q = v1Work k` queries (section 4).
+Two profiles are still fields of the reduction and appear in the hypotheses. `attackC` bounds machines that print provers of the committed game and `attackT` those of the table game (`Restorer.Prints`). They are there because the kernel term and the bound of the table game are computational: they are false for provers that no bounded machine prints. `v1IdealRestorations P outer inner` and `tableRestorations` bound the state restorations of those provers.
 
 **The bound.** `finalBound` is
 
     slack · ((n + 1) · (εopen + Σ es) + δsetup + kernel + table + lifterr) + fserr
 
-with `es` the 72 stages of `2^−119`: three draws before the argument and 69 of its rounds (Lean, `v1FreeReduced_fits`). The opening argument's challenges are no stage of this list: their cost is inside `εopen` of the opening assumption. The Fiat-Shamir error `fserr` of the bound is `X.fserr + P.ground (v1Work k)`, the error outside grinding plus the grinding term. The theorem states the conclusion as `≤ (v1Work k + P.calls) / 2 ^ 100`, which is what the budget of section 4 gives.
+with `es` the 72 stages of `2^−119`: three draws before the argument and 69 of its rounds (Lean, `v1FreeReduced_fits`). The Fiat-Shamir error `fserr` of the bound is `X.fserr + P.row.ground inner`, the error of the inner step outside grinding plus the grinding term at the inner queries. The conclusion is
+
+    permSlack(Q^16, N) · finalBound(n) + (N² + N) / (Q^4 − 1),   N = outer + calls
+
+`permSlack(S, N)` is the product of `S / (S − k)` over `k < N`, the cost of answering `N` fresh queries of a permutation of `S` states with independent uniform states; it is at most `1 / (1 − N² / S)` (`permSlack_le_inv`). The last term is `Duplex.spongeError 1 0 Q^12 Q^4 N`, the collisions of capacities over one starting tag.
+
+**Knowledge soundness** (Lean, `two_slot_ivc_knowledge`, from `IdealRow.ideal_knowledge`). For every event `Bad` of the accepted view and every adversary of the class there is a family of state-restoration provers of the committed games, printed within `X.attackC`, with at most `n` restorations, such that the strategy `X.strategy` reruns it at most `2 (n + 2) · X.tree` times in expectation, and the probability that the verifier accepts the adversary's string with a view in `Bad` is at most
+
+    permSlack · (slack · ((n + 1)(εopen + 72 / 2^119) + δsetup + kernel + explained(Bad)) + fserr + ground) + spongeError
+
+where `explained(Bad)` is the probability that the strategy's tables explain an accepted path with a view in `Bad`. It assumes `step` for `Bad` and `opening`, and not the lift or the table game. **Where the extractor rewinds:** the strategy is a rewinder of the committed game's prover, with the factor `2 (n + 2) · tree` on the expected reruns (the first conjunct of `checkpoint_extraction_pair`). The simulator of the outer step does not rewind: it answers each query of the adversary once. **What is extracted** is the tables of the two commitments along the accepted path, not the witnesses of a run of the application. **The missing lemma for a run:** an extractor from tables that explain an accepted path to a valid run, which is what `lift` and `table` assume as a bound in the soundness statement; no statement in Lean returns a run.
 
 **Public parameters at the v1 sizes.** "v1" here means the sizes.
 
@@ -184,78 +237,99 @@ with `es` the 72 stages of `2^−119`: three draws before the argument and 69 of
 | 7 | The honest class is separated from the attack class | With one profile for both, a profile wide enough for the honest prover's table is wide enough for a table of any break. The soundness theorem has no honest premise. The honest statements are at profiles of their own (section 7) |
 | 8 | The attack profile at `k` has a control of `2^k`, and time and tape as the library's polynomials, with the values of section 5. The work is the control times the expected transitions on a seed, `258 · 2^k` | Changed on 2026-12-29 from one profile with a control of `2^64`. A control of `2^k` is a nonuniform machine of `2^k` units with advice. One transition runs up to `2^k` statement nodes, so the 258 expected transitions are no bound on the work (`v1Attack_work`). The library has no other measure of work for these machines |
 
-## 4. The budget
+Choices 3 and 8 were made for the statement over a fixed permutation. The statement of 2026-12-30 counts queries, has no work parameter and fixes no target. The owner has not decided a target or a cost model for it, and this record does not.
 
-Each budget number is an assumption with no evidence. No theorem, measurement or published analysis in this repository supports any of them. They were chosen so that the sum fits, and for no other reason.
+## 4. The bound, term by term
 
-**The work and the restorations.**
+The theorem's bound is a formula in the two query counts and the numbers of the hypotheses. Each number of a hypothesis is an assumption with no evidence. No target is fixed here.
+
+**The quantities.**
 
 | Quantity | Value | Lean | Label |
 |---|---|---|---|
-| Work `W` | `258 · 2^k` | `v1Work`, `v1Work_eq`, `v1Attack_work` | Proved: it is the control times the expected transitions on the 256 bits of a seed, and it bounds the statement nodes a machine of the class runs in expectation |
-| Verifier's calls `calls` | The Poseidon2 calls of the compiled outer game on its longest path, the largest over the 32-byte seeds. **The opening verifier's calls on its own channel are not in it**: `OpeningVerifier.Channel` has no count | `Row.calls`, `Row.calls_outer` | A definition from the codec `Row.codec`. It has no numeral, because the codec is a parameter. The opening proof's bytes are not read by the outer sponge, so it is below the earlier estimate of 800 to 1,000 for the whole proof (inferred) |
-| Runs of draws `D` | The least number such that no more than `D` draws of the committed game follow one another with no message between them, the opening argument's challenges included | `Row.runs`, hypothesis `runs` at `v1Runs = 72` | Assumed. Proved at 72 plus the number of the steps' challenges for every row, given a pair of tables (`Row.runsLe`). Proved at 72 for the toy row, which has no step (`v1ToyRow_runs`) |
-| Permutation calls `N` | `W + calls` | the argument of `v1ByteBudget` | Computed |
-| Restorations `n` | `D · (W + calls)`, at most `72 N` | `v1RowRestorations`, `Row.restorations`, `Row.restorations_le` | A definition. It has the form of the proved count over a uniform permutation (`Committed.final_uniform_le_sim`). **That theorem is about one sponge and does not give this number for the verifier with two transcripts.** It is the number that the hypothesis `fs` is stated at |
-| Grinding term | `P.ground W`, at most `W · sites / 2^128`, and at most `W / 2^102` with at most `2^26` proofs of work | `Row.ground`, `Row.ground_le`, `v1Ground_le`, hypothesis `grinds` | Proved as arithmetic from the row's plan, where each site is covered at 128 bits (`OpeningVerifier.GrindCovers`, a field of the row). That the plan's numbers are the opening argument's is checked against nothing |
+| Outer queries `T₁`, inner queries `T₂` | Parameters `outer`, `inner` | `IdealAdversary.Queries` | The adversary's forward and inverse queries of the outer permutation, and its queries of the inner oracle, on every path |
+| Advice `S` | 0 in `two_slot_ivc_sound`; a parameter in `two_slot_ivc_sound_with_advice` | `IdealAdversary.hint` | Bits that may depend on both oracles and not on the seed |
+| Verifier's calls `calls` | The outer permutation's calls of the compiled outer game on its longest path, the largest over the 32-byte seeds. The opening verifier's calls on its channel are not in it | `Row.calls` | A definition from the codec `Row.codec`. No numeral |
+| Outer calls `N` | `T₁ + calls` | | Computed |
+| Runs of the outer game | 73: the 72 draws outside the opening argument and the draw of the session words | hypothesis `outerRuns`, `IdealRow.shape_runsLe` | Proved where a pair of tables exists |
+| Restorations of the outer simulator | `73 · N` | `IdealRow.viewChance_le_hybrid`, `two_transcripts_uniform_le_sim` | **Proved, derived.** One run of draws for each query and each call |
+| Factor of the outer step | `permSlack(Q^16, N)`, at most `1 / (1 − N² / Q^16)` | the same theorems, `permSlack_le_inv` | **Proved, derived.** Within `2^−700` of 1 for `N ≤ 2^160` (computed) |
+| Error of the outer step | `(N² + N) / (Q^4 − 1)`, about `N² / 2^256` | `Duplex.spongeError 1 0 Q^12 Q^4 N` | **Proved, derived** |
+| Restorations `n` of the composed prover | `D · (T₁ + T₂ + calls)`, with `D` the least bound on the runs of the committed game | `v1IdealRestorations`, `Row.restorations` | A definition. It is the number that `step` is assumed at. It is not derived: the outer step alone gives `73 · N` |
+| Grinding term | `P.row.ground T₂`, at most `T₂ · sites / 2^128` | `Row.ground`, `Row.ground_le`, `v1Ground_le` | Proved as arithmetic from the row's plan. It is added to the error at which `step` is assumed |
 
-**Why 72 for the runs.** A run of draws is no longer than the draws of a whole path. A path of the committed game has three draws outside the argument, the 69 of its rounds, and those of the opening argument (`Argued.final_real_drawsLe`, `OpeningVerifier.game_drawsLe`). An opening argument with no draw gives 72. A real opening argument has draws of its own, and a message between them breaks a run, so its `D` may be below or above 72. The hypothesis `runs` asks 72. `Row.runsLe` proves 72 plus the number of challenges of the row's steps, which is the count of a whole path and not the least bound. A row whose steps start with an item and have runs of at most 72 challenges meets `runs` at 72, given a pair of tables (`Row.runsLe_items`). The three planned rows start with an item and have no three challenges in a row, so `runs` holds at them (`Interfaces.row_runs`, at `draws = 69`).
+**The bound as a formula** (Lean, `two_slot_ivc_sound`), with `u = 2^−119`:
 
-**The shares of the bound**, at `N` permutation calls, in units `u = 2^−119`.
+    permSlack(Q^16, N)
+      · ( slack · ( (n + 1) · (εopen + 72 u) + δsetup + kernel(attackC, n) + table(m) + lifterr )
+          + fserr + ground(T₂) )
+      + (N² + N) / (Q^4 − 1)
 
-| Term | Budget at `N` | In units `u` | Part of `N / 2^100` after the factor | Status |
+and with `S` bits of advice, `2^S` times it (Lean, `two_slot_ivc_sound_with_advice`).
+
+| Term | Proved or assumed | Where it comes from |
+|---|---|---|
+| `permSlack(Q^16, N)` | Proved | Outer step |
+| `(N² + N) / (Q^4 − 1)` | Proved | Outer step: collisions of capacities |
+| `72 u` for each of `n + 1` | The stage errors are proved (`v1FreeReduced_fits`). That they are multiplied by `n + 1` is the form of the opening assumption | `opening` |
+| `slack`, `fserr` | Assumed | `step`, the inner step |
+| `ground(T₂)` | The number is arithmetic on the row's plan. That it is the right error is assumed | `step` |
+| `εopen`, `δsetup` | Assumed | `opening` |
+| `kernel(attackC, n)` | Assumed | `opening`; Module-SIS behind it, with no reduction stated (row 4) |
+| `table(m)` | Assumed | `table` |
+| `lifterr` | Assumed | `lift` |
+| `2^S` | Proved | The guessing bound (`IdealRow.Sound.advice`) |
+
+**The bound at the earlier budget** (Lean, `two_slot_ivc_sound_within`, `v1ByteBudget`, `bound_le_of_within`, `v1ByteBudget_within`, `v1Ground_le`). With `M = T₁ + T₂ + calls`, a committed game with runs of at most 72 draws (`runs`), at most `2^26` proofs of work (`grinds`) and the seven error terms within `v1ByteBudget M`, the bound is at most
+
+    permSlack(Q^16, N) · M / 2^100 + (N² + N) / (Q^4 − 1)
+
+The budget is the earlier one with `M` in the place of the work `258 · 2^k + calls`. Its shares, in units `u`:
+
+| Term | Budget at `M` | In units `u` | Part of `M / 2^100` after the factor | Status |
 |---|---|---|---|---|
-| `slack` | 2 | factor | | Assumed |
-| `fserr` outside grinding | `N / 2^102` | 131,072 `N` | 25.0% | Assumed |
-| grinding term | at most `W / 2^102` | at most 131,072 `N` | at most 25.0% | Proved from the row's plan and `grinds` (`v1Ground_le`). It is added to the error at which `fs` is assumed |
+| `slack` | 2 | factor | | Assumed (`step`) |
+| `fserr` outside grinding | `M / 2^102` | 131,072 `M` | 25.0% | Assumed (`step`). **It no longer holds the outer transcript**: that part is proved and outside the budget |
+| grinding term | at most `T₂ / 2^102` | at most 131,072 `M` | at most 25.0% | Arithmetic from the plan and `grinds`; its meaning is assumed (`step`) |
 | `εopen` | `2^−113` for each restoration | 64 | 1.76% | Assumed |
 | stages | `72 / 2^119` for each restoration | 72 | 1.98% | Proved (`v1FreeReduced_fits`) |
-| `δsetup` | `N / 2^105` | 16,384 `N` | 6.25% | Assumed |
-| `kernel` | `N / 2^105` | 16,384 `N` | 6.25% | Assumed, at `attackC` and `n` restorations |
-| `table` | `N / 2^104` | 32,768 `N` | 12.5% | Assumed, at `tableRestorations` |
-| `lifterr` | `N / 2^105` | 16,384 `N` | 6.25% | Assumed |
-| unused | | 78,720 `N` − 272 | 15.0% | Computed |
+| `δsetup` | `M / 2^105` | 16,384 `M` | 6.25% | Assumed |
+| `kernel` | `M / 2^105` | 16,384 `M` | 6.25% | Assumed, at `attackC` and `n` restorations |
+| `table` | `M / 2^104` | 32,768 `M` | 12.5% | Assumed, at `tableRestorations` |
+| `lifterr` | `M / 2^105` | 16,384 `M` | 6.25% | Assumed |
+| unused | | 78,720 `M` − 272 | 15.0% | Computed |
+| outer step | `N² / 2^256`, outside the budget | at most `2^−73` `M` for `N ≤ 2^64` | below `2^−85`% | **Proved** |
 
-**The arithmetic** (Lean, `budget_arithmetic`, `v1Budget_bound`, `v1Budget_mono`, `bound_le_of_within`).
+So of the earlier bound, the part that was a Fiat-Shamir assumption about a fixed permutation is still half of the budget, and it is now the inner step in the ideal model. What the proof removed is the outer transcript from that assumption, the profile, and the factor 258. What is proved of the sum is the stage part, 1.98%, and the outer step's term.
 
-    (n + 1) · (εopen + stages)          ≤ (72 N + 1) · (64 + 72) u = (9,792 N + 136) u
-    + δsetup + kernel + table + lifterr  = (16,384 + 16,384 + 32,768 + 16,384) N u = 81,920 N u
-    inner sum                            ≤ (91,712 N + 136) u
-    slack · inner                        ≤ (183,424 N + 272) u
-    + fserr                              ≤ (445,568 N + 272) u
-    N / 2^100                            = 524,288 N u
+**Before and after** (computed, `calls` neglected, `T₁ + T₂ = T`).
 
-`v1Budget_bound` is the equality at the budget and `72 N` restorations. `bound_le_of_within` gives `finalBound ≤ N / 2^100` for error terms within the budget, `N ≥ 1`, at most `72 N` restorations and `0 ≤ slack`; the Fiat-Shamir hypothesis supplies `1 ≤ slack` and `0 ≤ fserr`. `v1Budget_mono` says that the budget at `N` is within the budget at every larger `N`. The table's `fserr` line is the sum of the two rows above it: `v1ByteBudget_within` shows that terms within `v1ByteBudget`, with a grinding term of at most `N / 2^102` added to the Fiat-Shamir error, are within `v1Budget`.
+| `T` | Before: `258 · T / 2^100`, a control of `T` | After, the stated bound `T / 2^100` | After, the budget's sum `445,568 T u` | Outer step's term `T² / 2^256` | Stage part before, `2 · 72 · 72 · 258 T u` | Stage part after, `2 · 72 · 72 T u` |
+|---|---|---|---|---|---|---|
+| `2^20` | `2^−71.99` | `2^−80.00` | `2^−80.23` | `2^−216` | `2^−77.65` | `2^−85.66` |
+| `2^40` | `2^−51.99` | `2^−60.00` | `2^−60.23` | `2^−176` | `2^−57.65` | `2^−65.66` |
+| `2^64` | `2^−27.99` | `2^−36.00` | `2^−36.23` | `2^−128` | `2^−33.65` | `2^−41.66` |
 
-**The bound at three values of `k`** (computed, with `calls` neglected; at `calls = 4,096` no figure below changes in its last digit).
+The 8.01 bits are `log₂ 258`. They come from counting queries in place of the statement nodes of a machine that asks no query. They are a change of the unit: the earlier column is at a control of `T`, which is a work of `258 T`. They are not a stronger claim about one adversary, and the numbers of the budget are assumed in both columns.
 
-| `k` | Work `W = 258 · 2^k` | Restorations `72 W` | Bound `W / 2^100` | Stage part | Fiat-Shamir error |
-|---|---|---|---|---|---|
-| 20 | `2^28.01` | `2^34.18` | `2^−71.99` | `2^−77.65` | `2^−72.99` |
-| 40 | `2^48.01` | `2^54.18` | `2^−51.99` | `2^−57.65` | `2^−52.99` |
-| 64 | `2^72.01` | `2^78.18` | `2^−27.99` | `2^−33.65` | `2^−28.99` |
+**The factor 72** (inferred; nothing in Lean checks it). The stage part is `(n + 1) · 72 u` with `n = 72 M`, so 72 enters twice: once as the runs of draws for each query and once as the sum of the 72 stage errors for each restoration. One of the two is slack. A restoration draws one challenge again and meets the bad set of one stage, so `n` restorations cost `n · max es` and the last path costs `Σ es`: `(n + 72) u` in place of `(n + 1) · 72 u`. That is `log₂ 72 = 6.17` bits on the stage part, from `2^−85.66` to `2^−91.83` at `T = 2^20`. **It is not proved, and it would not move the bound**: the stage part is 1.98% of the budget, so the sum goes from `2^−80.23` to `2^−80.27` at `T = 2^20`, `2^−60.27` at `2^40` and `2^−36.27` at `2^64`. The other 72 cannot go: with one restoration for each call the outer step is false for two draws read from one answer (Lean, `tests/Compression/GameCompileNecessity.lean`). The missing lemma is `checkpoint_extraction_pair` with the path's failure bounded by `n · (εopen + max es) + Σ es + δsetup`; the form `(n + 1)(εopen + Σ es)` is a conjunct of the opening assumption, which is assumed, so the change is a change of an assumption and was not made.
 
-The bound is below 1 for `k ≤ 91`, where the verifier's calls are below `2^98` (Lean, `bound_lt_one`). At `k = 92` it is above 1 and the theorem says nothing.
+**Why no fixed target** (Lean, `cap_arithmetic`, `restorations_le_of_target`). Unchanged: the stages are multiplied by `n + 1` and by a factor of at least 1, so a bound of at most `2^−100` forces `n ≤ 7280`.
 
-**Why no fixed target** (Lean, `cap_arithmetic`, `restorations_le_of_target`). The stages are multiplied by `n + 1` and by a factor of at least 1. So with every other term at zero, a bound of at most `2^−100` forces `(n + 1) · 72 ≤ 2^19`, that is `n ≤ 7280`. At 72 restorations for each permutation call that is 101 calls, fewer than the verifier's own. So no statement with the restorations of the proved step has a target of `2^−100` at these stages.
+## 5. The adversary class
 
-## 5. The attack profile
+The model bounds queries and not computation. Three hypotheses are computational: the kernel term of the opening assumption, the bound of the table game, and the printed families of `step` and `lift`. Each speaks of provers that one machine within a profile prints (`Restorer.Prints`). For an adversary that computes without bound between its queries they are false or empty. So the theorem is for the adversaries of a class `admits`, and `step` ties the class to the profile `X.attackC`.
 
-`v1Attack k` is a control of `2^k`, and the polynomial `X + 2` for both the tape and the expected number of transitions.
+- **The class is a parameter and none is named.** `two_slot_ivc_sound` holds for every class. For the empty class it says nothing. For the class of every adversary `step` is false wherever an adversary wins the hybrid game more often than `fserr`, because the family it asks for is printed within a bounded profile.
+- **What a named class would be** (inferred). The adversaries that a machine within a stated profile runs when its permutation and hash gates are answered by the oracles. Then `outer` and `inner` are at most the machine's work, and the family of `step` is the machine with the two simulators wired in. No such class is defined in Lean, and no theorem says that the simulators stay printed within a profile.
+- **Advice.** The hint is `S` bits about the two oracles. `two_slot_ivc_sound_with_advice` costs `2^S`. An honest reading of nonuniform advice at `S` in the thousands is therefore not covered.
+- **The earlier profile.** `v1Attack k`, `v1Work` and the statements about them stay in the file for `two_slot_ivc_sound_elements` and the truncated tables, which are still about a fixed permutation (section 7, item (a)).
+- **The honest prover.** No theorem says that an honest prover is an adversary of a class, or that it makes a stated number of queries.
 
-- **Control.** Choice 8. The classes are nested: a machine within the profile at `k` is within it at every larger `k` (`v1Attack_mono`).
-- **What the class bounds** (Lean, `statement_le_control`, `v1Attack_work`). One transition runs the statement tree of one label until a jump or a halt. That tree has at most `2^k` nodes. On the 256 bits of a seed the expected number of transitions is at most 258. So a machine of the class runs at most `258 · 2^k` statement nodes in expectation, and that product is its work. The 258 is no bound on the work. The first version of this record called the class narrow in time, and that was misleading: the class is wide in work, and what it excludes is a long loop over a small program.
-- **A node is not a bit operation.** A node is one push, pop, peek, load, branch, jump or halt. A pop reads a stack symbol and applies any function of the state and the symbol. States and symbols are each at most `2^k` values. A Poseidon2 permutation on 16 elements of 64 bits therefore takes several nodes, and the number of permutations a machine computes is below its work (inferred; Lean has no count of permutations, since the machine has no oracle).
-- **Advice.** The control holds up to about `k · 2^{3k}` bits: at most `2^k` nodes, each with a table of at most `2^k · 2^k` entries of `k` bits (computed from `controlSize` and Mathlib's `TM2.Stmt`). It is not `2^k` bits.
-- **Time.** `X + 2` is the least polynomial at which `Argued.weak_printer_of_floor` applies (`v1Attack_time`). The proof of the theorem uses nothing of the time or the tape. A larger time polynomial widens the class and raises the work, so `v1Work` would change with it.
-- **Tape.** The same polynomial, for the same reason.
-- **An honest proof is within the class from `k = 20`** (Lean, `v1Attack_weak_printer`; the number is computed). The profile at `k` admits a machine that prints one accepted honest proof where that proof has at most `2^k − 14` bits. A proof of 80,000 B is 640,000 bits, and `2^20 = 1,048,576` holds it while `2^19` does not. Below `k = 20` no machine of the class is shown to print an honest proof of that size.
-- **The range this record claims** (inferred; nothing checks it). The hypotheses are put forward for `k ≤ 78`. Two counts give it. A table with a break for each of the `2^256` seeds does not fit in `k · 2^{3k}` bits of advice while `3k + log₂ k < 256`, that is `k ≤ 83`. And if the Fiat-Shamir error has a term near the advice over the `2^256` seeds, as the known bounds for a salted hash with advice in idealized models suggest, that term is within the budget `N / 2^101` while `k · 2^{2k} ≤ 258 · 2^155`, that is `k ≤ 78`. The second premise was not checked against the literature. Above `k = 78` the theorem is still a Lean theorem and its hypotheses are not claimed here.
-- **What this does not settle.** Whether a machine within this profile can run an honest prover is not shown. Widening the profile is a change of two definitions, and the theorem's proof does not change. The assumptions do: they are then claimed for a larger class.
 
 ## 6. The assumption ledger
 
-Rows 1, 2, 5, 6, 15, 16 and 17 and the budget are the hypotheses of the theorem. The other rows are behind them or beside them.
+Rows 1, 2, 5, 6, 17, 18, 19 and 20 are the hypotheses of the theorem. Rows 11, 15 and 16 are the hypotheses of `two_slot_ivc_sound_within`. The other rows are behind them or beside them. Rows 1, 2 and 6 are now stated for provers whose oracle is a uniform outer permutation; their text below is otherwise unchanged.
 
 | # | Name | Statement | Status | Evidence | What would discharge it |
 |---|---|---|---|---|---|
@@ -263,7 +337,7 @@ Rows 1, 2, 5, 6, 15, 16 and 17 and the budget are the hypotheses of the theorem.
 | 2 | Opening argument's knowledge, two checkpoints. Hypothesis `opening` | `two_checkpoint_opening_assumption`. For a protocol in `Committed.InShapeAt 1` with stage costs `es`, the named strategy explains every accepted path, up to `(n + 1)(εopen + Σ es) + δsetup` and the kernel term, with at most `2 (n + 2) tree` expected reruns | Assumed. Not a published theorem. It extends ePrint 2026/1983, Theorem 10.45. Proved at `δsetup ≥ 1` (`two_checkpoint_opening_assumption_one`) and for truncated tables at errors 0 (`Argued.truncated_opening`) | False for an argument that accepts everything, on a toy protocol (`accepting_not_two_checkpoint_assumption`). Stage costs proved (`v1FreeReduced_fits`) | A written proof of the five hypotheses of DR-047, item (a), and of the path conclusion, item (b), reviewed by a cryptographer. Then the opening argument and the strategy as Lean definitions |
 | 3 | `OpeningKnowledge` for the game | For every real prover there is a strategy against the game with ideal openings that wins the event at most `ε` less often | **Not a premise** (choice 6). Not discharged for any game | With ideal openings the rest is proved (`rAlignedFree_sound`) | Nothing is needed for this theorem |
 | 4 | Kernel term, Module-SIS | The term `kernel` inside row 2. `Ajtai.solves_of_two_openings` proves that two openings within `B` give a kernel vector within `2B` | Assumed, at the budget `2^−105`. The term is not derived from Module-SIS and no reduction is stated (DR-047, item (f)). The opening argument's own matrices for a table of `2^29` cells are not listed anywhere (DR-047, item (e)) | `Ajtai.solution_of_two_openings` at rank 17 and width `2^19`, which matches none of the opening argument's instances | A schedule row pinned for `2^29` cells with one precommitted group, its Module-SIS inventory, estimates for each matrix, and a reduction that ties the solver's profile to the prover's |
-| 5 | Fiat-Shamir of the verifier with two transcripts. Hypothesis `fs` | `fiat_shamir_two_transcripts`, as `Row.FiatShamir`. For every machine within `v1Attack k` there is a family of provers of the committed game, printed within `attackC`, with at most `v1RowRestorations P k = D · (258 · 2^k + calls)` restorations, and the chance that the final verifier on bytes accepts a bad view is at most `slack` times the chance that the committed game does, plus `X.fserr + P.ground (258 · 2^k)`. The outer transcript is on Poseidon2 and the opening verifier on the row's channel. The budget is `slack ≤ 2` and `X.fserr ≤ (258 · 2^k + calls) / 2^102` | Assumed. A heuristic. It also asserts a printed family. It asserts three things beyond the step on one sponge (DR-053, section 6): a second fixed function that reads the outer transcript through 4 words only, grinding against hash calls, and bytes of variable length | Over a uniform permutation the step on one sponge is a theorem (`Committed.final_uniform_le_sim`). **No theorem gives the step for two transcripts, over uniform functions or otherwise.** Alone the row bounds nothing. It holds at the error 1 where the class holds a family (`fiat_shamir_bytes_one`) | Cannot be proved for fixed functions. To reduce it, a theorem over two uniform functions for the verifier with two transcripts, then the items of the earlier row |
+| 5 | The inner step of the Fiat-Shamir transformation, ideal model. Hypothesis `step` | `IdealRow.InnerStep`. For every adversary of the class with no advice and at most `outer` and `inner` queries there is a family of provers of the committed game, printed within `attackC`, with at most `n = v1IdealRestorations` restorations, such that the probability that the simulator of the adversary wins the hybrid game (`IdealRow.hybridShare`) is at most `slack` times the mean probability that the committed games accept the family, plus `fserr + ground(inner)`. In the hybrid game the outer messages and challenges are interactive, the 4 session words are a uniform draw, and the opening verifier reads the opening bytes on the channel of the inner oracle | **Assumed. Not proved.** The outer step that precedes it is proved: `two_transcripts_uniform_le_sim`, `IdealRow.viewChance_le_hybrid`, with `73 · N` restorations and the error `spongeError`, both derived | The published theorem of this kind for one duplex sponge is ePrint 2025/536, Theorem 6.1: error at most the state-restoration error at `t` queries plus `25 t² / |Σ|^c` and terms of the codec's bias (read from the paper's text). It has one transcript, no session from a second transcript and no proof of work, so it is not this proposition | A proof in Lean of three things: the duplex-sponge transformation for the opening verifier's channel once the inner oracle is a defined permutation with a defined duplex; that 4 uniform session words separate the at most `73 · N` sessions, a collision term near `(73 N)² / Q^4`; and that the composed prover is printed within `attackC` for the class |
 | 6 | Aligned path lift for succinct commitments. Hypothesis `lift` | `Argued.direct_close_aligned_lift`, which is `aligned_path_lift` at the maps `Argued.fineEmb`. For every printed family of provers of the committed game there is a printed family of provers of the table game with at most `m` restorations whose bad acceptance is at least the strategy's aligned share, less `lifterr`. It gives `explained_path_lift` (`Argued.explained_path_lift_of_direct_close_aligned`) | Assumed. An unfinished proof, not an assumption about a primitive. Proved at error 0 when tables are read off the messages (`aligned_path_lift_reader`, `Argued.truncated_aligned_lift`), which no succinct commitment allows | The structural half is proved (`Argued.fine_explained_aligned`). The statement has no kernel term and a worst-case count of restorations, which a rewinding lift does not fit (DR-050, item (a)) | An online extractor for the first commitment, or a table game whose prover sends the first table later. Probably a restated proposition with a kernel term and an expected-cost class |
 | 7 | Collision resistance of the fixed sponges | `two_slot_ideal_sponge_collision`. Every admitted machine prints a collision of one of the five sponges with probability at most `δ`, over a sampled seed | Assumed. Proved at `δ = 1` only. Not a separate premise: row 1 already covers a prover that wins by a collision | Every proved knowledge bound ends in "a valid history or a collision" (`V1RDirectCloseSound`, `v1RDirectCloseAlignedFreeIdealLane`). `CoinCollisionExtracted` on Poseidon2 is not bounded | A number at a named profile, taken as an assumption on Poseidon2 |
 | 8 | Ideal step circuits to deployed circuits | The proved bounds use refresh circuits with no verifier block and a final verifier that is given every certificate. The deployed circuits verify a certificate by rows. The gap is the open proposition `two_slot_direct_close_transfer`, and for the game `two_slot_table_game_transfer` | Assumed outright, inside row 1 | A satisfying refresh assignment holds a certificate that verifies on Poseidon2 (`RDeployedSound`). Completeness of the deployed scheme (`V1RComplete`) | A recursion theorem for a circuit that computes the permutation it is modelled on. None is known |
@@ -275,20 +349,25 @@ Rows 1, 2, 5, 6, 15, 16 and 17 and the budget are the hypotheses of the theorem.
 | 14 | An accumulator's content | A digest is the one exported by some satisfied refresh circuit (`IdealScheme.Written`). No statement ties it to a position of the extracted history | Inside row 1. Not stated (DR-051, section 23, item 2) | `walk_accumulated`, `coinClose_settled_trace` | `walk_accumulated` with the history's witness at that step |
 | 15 | Runs of draws of the committed game. Hypothesis `runs` | `Game.RunsLe 72` for the committed game of every 32-byte seed, the opening argument's challenges included: no more than 72 draws follow one another with no message between them | Assumed. A fact of the row's steps, which are a parameter. Proved at 72 plus the steps' challenges for every row, given a pair of tables (`Row.runsLe`). Proved at 72 for the toy row (`v1ToyRow_runs`) and, for the verifier of field elements, for the truncated tables (`v1_free_truncated_runs`) | The defined part of the game has 72 draws on a path (`Argued.final_real_drawsLe`) | Done for the three planned rows (`Interfaces.row_runs`, DR-053, section 10). Left: a row that Rust registers |
 | 16 | Number of proofs of work. Hypothesis `grinds` | The row's steps hold at most `2^26` proofs of work | Assumed. A number of the row's steps. Proved for the toy row, which has none (`v1ToyRow_grinds`) | With each site covered at 128 bits the grinding term is at most `work · sites / 2^128` (`OpeningVerifier.groundCost_le`, `Row.ground_le`) | The pinned row's grinding plan as a Lean value (DR-053, open item (a)) |
-| 17 | The verifier accepts something. Hypothesis of `Row.Accepting` | `Row.Accepting 80000`: at every 32-byte seed the verifier accepts some string of at most 80,000 B for some statement | Assumed. **Not used by the proof.** It restricts the statement to rows whose verifier is not the one that rejects everything. It is weaker than completeness: it asks one string at each seed, and nothing of the statement. Proved for the toy row (`v1ToyRow_accepting`) | The toy row | A completeness theorem for the pinned row at honest proofs within 80,000 B. That needs the row, the prover and item (e) of DR-053 |
+| 17 | The verifier accepts something. Hypothesis `_accepting` | `IdealRow.Accepting 80000`: at every outer permutation, inner oracle and 32-byte seed the verifier accepts some string of at most 80,000 B for some statement | Assumed. **Not used by the proof.** It restricts the statement to rows whose verifier is not the one that rejects everything (`rejecting_ideal_sound`). It is weaker than completeness. **Proved for no row**: the toy row's accepted string is an honest string for Poseidon2 alone | `Row.Accepting` on Poseidon2 for the toy row (`v1ToyRow_accepting`) | An honest prover for the row over every permutation, or a toy codec that is honest at every permutation |
+| 18 | The class of adversaries. Parameter `admits` | Any predicate on adversaries with no advice | A parameter. **The empty class satisfies `step` and the conclusion is then empty.** For the class of every adversary, `step` asks a printed family within a bounded profile for an unbounded computation and is false wherever such an adversary wins more often than `fserr` | None | A named class, for example the adversaries that a machine within a stated profile runs with oracle gates, and a proof that the simulator of the outer step and the prover of the inner step stay printed |
+| 19 | The outer codec's draws. Hypothesis `positive` | `Codec.Positive`: every draw of the outer game is decoded from at least one squeezed element | Assumed. An interface property of the field `codec` of the row | It holds of any codec that squeezes for each challenge | The codec as a definition |
+| 20 | Runs of draws of the outer game. Hypothesis `outerRuns` | `Game.RunsLe 73` for the outer game of every 32-byte seed: the 72 draws of a path outside the opening argument and the draw of the session words | Assumed in the theorem. **Proved where some pair of tables exists at the seed** (`IdealRow.shape_runsLe`, from `Argued.final_runsLe` and `v1FreeReduced_fits`) | A pair of tables exists at the reference block for a shape that hosts an accumulator (`v1ToyRow_runs` takes it from `v1_free_truncated_accepts`) | A pair of tables at every block, map and seed |
+| 21 | The outer queries are few. Hypothesis `few` | `outer + calls ≤ Q^12`, about `2^768` | A restriction on the parameters, not an assumption | | |
 
 
 **Why row 5 was restated** (the first claim is Lean; the rest is inferred). A restoration is one draw of a challenge (`Restorer.restore`), and 72 is one pass over the 72 stages. The first version asked row 5 at 72 restorations for a class with a control of `2^64`. It said that every machine of that class is matched by a prover that never retries a challenge, with the whole cost of the machine's search inside `fserr = 2^−101`. The proved step over a uniform permutation gives `D · (Q + calls)` restorations for `Q` queries. With `D = 72` and `calls` near 800 that is more than 72 restorations for an adversary that asks nothing. A machine that tries many first messages and keeps one whose challenges suit it was not covered at any useful work. The first version's own estimate of that doubt, `2^28` tries, was low: it took the tree's machine for one permutation, of a control near `2^36`, and a machine of the class may use wider symbols. So the row was very likely false, and the statement was changed.
 
+**What the proved outer step removed from the earlier list.** Queries are counted, so the inference from statement nodes to permutations is gone. The bound is on every path's queries, so expected work is gone. The outer permutation is uniform, so advice about a fixed permutation is gone from the statement with no advice, and advice is a stated parameter in the other. The outer simulator is constructed and its restorations are counted.
+
 **What still makes row 5 doubtful** (inferred; nothing checks any of it).
 
-- **Queries and work.** The restorations are those of the proved step at `Q = 258 · 2^k`. That a machine of the class computes at most that many permutations is inferred from the node count and is no theorem.
-- **Expected work.** The class bounds the expected number of transitions. The proved step takes a bound on every run's queries.
-- **The printed family.** The row asserts a family of provers that one machine within `attackC` prints. The proved step gives a simulator with coins that no machine prints.
-- **Advice.** The proved step is for a uniform permutation and an adversary with no advice about it. A machine of the class has up to `k · 2^{3k}` bits of advice about the fixed permutation. Section 5 gives the range of `k` at which a count suggests that this fits the budget.
-- **The seed as a salt.** A stored break serves one seed where the game and the tags bind the seed. The defined game does, through `rWords base seed`. The key is one key for every seed, by definition. The field `tag` of the row may ignore the seed, and then the outer transcript binds the seed only through the messages of the game (section 8, item 16).
-- **Two functions.** The opening verifier's challenges come from a second fixed function, seeded by 4 words of the outer transcript. The row gives no model of it: `Row.channel` is any function. The hypothesis is stated for whatever channel the row holds.
-- **A table of breaks.** By count the advice of a control of `2^k` holds fewer bits than a table of one break for each of the `2^256` seeds while `k ≤ 83`. The first version said "far fewer than the `2^256` seeds" for a control of `2^64` as if a unit were a bit. The conclusion stands at `k = 64`, by `2^198` bits against `2^256` entries, and the margin is smaller than that sentence suggested.
+- **The printed family.** The row asserts a family of provers that one machine within `attackC` prints. The proved outer step gives a simulator with coins that no machine prints, and the adversary of the model is not a machine. This is why the class is a parameter (row 18).
+- **The session words.** The proposition holds the claim that 4 words, `2^256` values, separate the sessions of up to `73 · N` restorations. Two restorations with one session give the opening verifier the same challenges for two outer transcripts. The term is near `(73 N)² / 2^256` and is not derived.
+- **The inner oracle is not a model of Keccak yet.** `IdealRow.channel` is any function of the inner oracle's value. Nothing says that the channel is a duplex on a permutation, that its capacity is 512 bits, or that its domain separation holds. For a channel that ignores the inner oracle the proposition is the earlier fixed-function hypothesis for the opening argument.
+- **Grinding.** The term `ground(inner)` is the allowance `inner · sites / 2^128`. It is derived from no model of the hash: that each proof of work costs `2^bits` queries of a uniform oracle is the content, and it is inside the assumed step.
+- **The seed as a salt.** As before: the field `tag` of the row may ignore the seed.
+- **Advice beyond the guessing bound.** `two_slot_ivc_sound_with_advice` multiplies by `2^S`. The route of the literature is ePrint 2018/226, Theorem 1 (read from the paper's text): a bound in the bit-fixing model with `P` fixed points passes to `S` bits of advice at an added `6 (S + log γ⁻¹) · T / P + γ`. No bound of this verifier in the bit-fixing model is proved, so nothing better than `2^S` is claimed.
 
 ## 7. What is shown about vacuity, and what is not
 
@@ -312,6 +391,15 @@ So parts whose verifier accepts an honest proof meet every hypothesis of the the
 - **One row meets `Row.Accepting`, `grinds` and `runs`.** `v1ToyRow` is a value of `V1Row` for every block. Its opening argument has no step and its check accepts every transcript, so the opening proof is the empty string and nothing reads the commitments. Its commit maps are constant. Its outer codec is chosen and not computed. Its outer transcript reads one bit of the proof, which selects one of two statements of no step: from the zero state to itself, which has a valid run, and from the zero state to the state of ones, which has none. The verifier accepts a proof of 959 B plus the aligned wire of the zero shape for each, at every seed (`v1ToyRow_accepts`). `runs` is proved at the reference block.
 - **The toy row is a broken verifier** (`v1ToyRow_broken`): at every seed it accepts a string for a statement with no valid run. So the conclusion of the theorem fails at the toy row for a machine that prints that string, and the four assumed statements cannot hold together at it within the budget where the profile admits such a machine (inferred from `v1ToyRow_broken`; the machine is not built). **The theorem is not stated at the toy row.**
 - **What this shows and what it does not.** The type `V1Row` is inhabited, the verifier on bytes accepts bytes, and the three hypotheses about the row alone can be met. It shows nothing about a row with a real opening argument. **No row is known at which every hypothesis of the theorem holds**, and none is known at which `table`, `opening`, `fs` and `lift` are proved. For the verifier on bytes there is no counterpart of the truncated instance of item (a).
+
+**(e) The statement in the ideal model, checked against degenerate objects** (Lean, `rejecting_ideal_sound`; the rest is inferred from the definitions).
+
+- **A verifier that rejects everything** has the conclusion at 0 for every class and fails `_accepting`. Excluded.
+- **The empty class** satisfies `step` with any numbers, and `Sound` then holds of no adversary. Not excluded by a hypothesis. A reader who claims `step` names the class.
+- **An inner oracle with one value** makes the inner oracle a fixed function. The model allows it: `Inner` is any finite inhabited type. The statement is then the earlier one for the opening verifier's channel, with the outer step still proved.
+- **The toy row** is a row on Poseidon2. As the field `row` of an ideal row it is not shown to have `_accepting`: its `elements` is an honest outer string for Poseidon2 and for no other permutation. It is also not shown broken in the ideal model. **No row is known to have `_accepting` in the ideal model.** The earlier statement had one, the broken toy row.
+- **A verifier that accepts everything** is not built in the ideal model. If one is, `step`, `opening`, `lift` and `table` cannot hold together at it for a class that holds an adversary printing one bad string, as before.
+
 
 **(c) Joint satisfiability is the assumption.** That the bound of the table game, the opening assumption, the Fiat-Shamir step and the lift hold for one reduction with error terms within the budget, for the succinct parts, is not proved and cannot be with what exists. Row 1 and row 5 are not provable at a fixed permutation at all. This record does not claim it. It is what a reader accepts or does not.
 
@@ -355,6 +443,26 @@ One difference is narrowed by a measurement, 2026-12-29.
 One difference is narrowed by a measurement and a definition, 2026-12-30.
 
 23. **The opening verifier's computation was an interface at every part.** Narrowed (DR-053, section 12). Values now: the transcript and the proofs of work, the challenge codec, and Stage 1 without the norm check. Measured: Lean's transcript gives every challenge and every word of a proof of work of the three real openings, and Lean's Stage 1 accepts at each of the 21 levels. Proved: two different Stage 1 round messages of degree `d` agree at no more than `d` challenges (`OpeningStageOne.advance_agree_card_le`). Left as interfaces: the public strings, the descriptor, `check` (Stage 1 is not wired in; the reduction, the ring-switch, the norm check, Stage 2, Stage 3 and the terminal check are not modelled), `bad`, and the commit maps. Rows 1, 5, 9, 10 and 12 to 18 are unchanged.
+
+Four differences are new or changed with the ideal model, 2026-12-30.
+
+24. **Item 7, the hash of the opening's challenges.** Narrowed. The channel is now a function of a uniform inner oracle (`IdealRow.channel`). Left: the Keccak duplex of the planned rows is a Lean value (`OpeningKeccak.channel`, item 23), but `IdealRow.channel` is not tied to it and no permutation under it is the ideal object, and the inner step is unproved.
+25. **Item 20, the opening verifier's calls.** Narrowed. The adversary's queries of the inner oracle are a parameter of the statement, `inner`. Left: the verifier's own calls on the channel are still not counted, because the channel has no count.
+26. **The model and the deployed functions.** New. The theorem is about a uniform outer permutation and a uniform inner oracle. The verifier whose bytes are measured uses Poseidon2 and Keccak. The step between them is heuristic and is stated once, in the theorem's docstring.
+27. **The size result is for one fixed permutation and the soundness result for all.** New. The measured proofs and the planned rows are honest proofs on Poseidon2. `_accepting` asks an accepted string at every permutation, and no honest prover is defined over a permutation that is a parameter.
+
+**Hypotheses that are still about something other than the real verifier.**
+
+| Hypothesis | What it is about | What the real verifier has |
+|---|---|---|
+| `table` | The table game of `v1FreeReduced`, whose register hashes by rows on the fixed Poseidon2 inside the circuits, for provers with a uniform outer oracle. The collisions of the five fixed sponges (row 7) and the step from ideal to deployed circuits (rows 8 and 9) are inside it | The same circuits. The hypothesis is still about a fixed function and mixes it with a uniform one that the game does not use for its register |
+| `opening` | The committed protocol of the row, whose commit maps, steps, bad sets and check are fields | Akita's commitment and opening argument, which no Lean definition gives |
+| `step` | The row's channel as any function of an inner oracle; a class of adversaries that is a parameter | Keccak in a defined duplex mode |
+| `lift` | The map between two trees of Lean games | No counterpart; a proof obligation, not a property of the verifier |
+| `positive`, `outerRuns` | The row's outer codec, a field; the outer game | The pinned transcript's encoding, which no Lean definition gives |
+| `_accepting` | Every permutation and oracle | One permutation, and an honest prover that is measured and not defined |
+| the row `P` | Any value of `OpeningInstance.IdealRow` | The pinned verifier. Nothing says that the row is its |
+
 
 ## 9. Measurements behind the 80,000 B claim
 
@@ -430,24 +538,25 @@ The tool agrees with DR-041's 130.65 and sits one block size below the textbook 
 
 1. **No zero knowledge** (choice 1).
 2. **Classical adversaries only** (choice 2).
-3. **The four assumed statements and the budget are proved for no row**, and the budget has no evidence (sections 4 and 6).
+3. **The four assumed statements are proved for no row**, and the numbers of the earlier budget have no evidence (sections 4 and 6).
 4. **The row is a parameter.** The theorem is about whatever commit maps, steps, bad sets, check, channel, grinding plan, format numbers, tag, outer codec and outer elements are supplied. Nothing says that a row is the pinned verifier's or that its commit maps bind. For the row of a real opening argument nothing is known to hold.
-5. **The hypothesis of `Row.Accepting` is weaker than completeness and the proof does not use it** (section 7, item (d)). It excludes the verifier that rejects everything from the statement. It does not exclude a verifier that accepts everything: the toy row meets it and is broken, and only the falsity of the assumed statements there excludes it. No theorem says that the verifier accepts an honest proof.
-6. **The bound is work over `2^100` and no fixed advantage** (choice 3). At a control of `2^64` it is `2^−28`.
-7. **Work is counted in statement nodes**, each on states and symbols of up to `2^k` values, and the advice is up to about `k · 2^{3k}` bits (section 5). The bound is not a count of bit operations or of permutations.
-8. **The Fiat-Shamir row is a heuristic at a fixed permutation**, and section 6 lists what still makes it doubtful. This record claims the hypotheses for `k ≤ 78` only, from two counts that nothing checks (section 5).
-9. **The verifier's calls and the runs of draws have no numeral.** `calls` is a definition from the outer codec and leaves out the opening verifier's hash calls. The hypothesis `runs` is proved at the three planned rows (`Interfaces.row_runs`) and is unproved for a row whose steps are a parameter (section 4).
+5. **The hypothesis `_accepting` is weaker than completeness, the proof does not use it, and no row is shown to have it in the ideal model** (section 7, item (e)). No theorem says that the verifier accepts an honest proof.
+6. **The bound is a function of the queries and no fixed advantage.** At the earlier budget and `2^64` queries it is `2^−36`. No target is decided.
+7. **The adversary is bounded by its queries and by a class that is a parameter.** No class is named, and the empty class makes the statement empty (section 5). Advice is covered by the guessing bound `2^S` alone.
+8. **The model is ideal and the inner step is unproved.** Replacing the uniform outer permutation and inner oracle by Poseidon2 and Keccak is heuristic. The inner step of the transformation is a hypothesis in the ideal model, and section 6 lists what makes it doubtful. The table game's hypothesis is still about Poseidon2 inside the circuits (section 8).
+9. **The verifier's calls and the runs of draws have no numeral.** `calls` is a definition from the outer codec and leaves out the opening verifier's hash calls. `outerRuns` is proved where a pair of tables exists (`IdealRow.shape_runsLe`). The hypothesis `runs` of `two_slot_ivc_sound_within` is proved at the three planned rows (`Interfaces.row_runs`).
 10. **The bound is a mean over the seed.**
 11. **No final proof object exists.** Every accepted string has at most 80,000 B because the verifier checks it; no theorem bounds an honest proof's bytes (section 8, item 11).
 12. **The evidence behind row 1 is about ideal objects** (DR-051, sections 19, 22 and 23).
 
 ## 13. Files and audits
 
-Files: `formal/ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lean`, `TwoSlotRFinalArguedParts.lean`, `TwoSlotRFinalArguedRuns.lean`, `formal/ProtogaLattice/Proofs/Compression/Opening/Transcripts.lean`, `ByteVerifier.lean`, `formal/tests/V1R/TwoSlotRFinalFreeSeparated.lean`, `formal/tests/V1R/TwoSlotIvcSound.lean`, `formal/tests/V1R/TwoSlotIvcSoundToy.lean`, and for the planned rows `formal/ProtogaLattice/Proofs/Compression/Opening/Pinned/` with `formal/tests/V1R/TwoSlotROpeningPinned.lean`. Audits: `formal/tests/Meta/FinalSeparatedAxioms.lean` and the audit lines of the test files, `formal/tests/V1R/TwoSlotROpeningInstance.lean` included. Every audited theorem depends on `propext`, `Classical.choice` and `Quot.sound` and on no other axiom.
+Files: `formal/ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lean`, `TwoSlotRFinalArguedParts.lean`, `TwoSlotRFinalArguedRuns.lean`, `formal/ProtogaLattice/Proofs/Compression/Opening/Transcripts.lean`, `ByteVerifier.lean`, `IdealLeaves.lean`, `IdealPermutation.lean`, `IdealPermutationRow.lean`, `IdealPermutationAdvice.lean`, `formal/tests/V1R/TwoSlotRFinalFreeSeparated.lean`, `formal/tests/V1R/TwoSlotIvcSound.lean`, `formal/tests/V1R/TwoSlotIvcSoundToy.lean`, and for the planned rows `formal/ProtogaLattice/Proofs/Compression/Opening/Pinned/` with `formal/tests/V1R/TwoSlotROpeningPinned.lean`. Audits: `formal/tests/Meta/FinalSeparatedAxioms.lean` and the audit lines of the test files, `formal/tests/V1R/TwoSlotROpeningInstance.lean` included. Every audited theorem depends on `propext`, `Classical.choice` and `Quot.sound` and on no other axiom.
 
 ## Changelog
 
 - 2026-12-30: **the opening transcript of the planned rows is a Lean value, and Stage 1 is a Lean function, both run on real bytes** (DR-053, section 12). Section 8: rows 4 and 7 narrowed again, item 23 new. `Step.draw` holds a number of squeezed bytes.
+- 2026-12-30: **the theorem restated in the ideal-permutation model.** The hypothesis `fs`, a Fiat-Shamir statement about the fixed Poseidon2 permutation and a fixed second function, is removed. The outer step is a Lean theorem over a uniform permutation (`two_transcripts_uniform_le_sim`, `IdealRow.viewChance_le_hybrid`): the adversary's opening bytes are kept out of the choice of the game by compiling the game that returns its path (`Game.leaves`), the simulator's restorations are `73 · (outer + calls)` and the error is `Duplex.spongeError`, both derived. The inner step is one named proposition in the same model, `IdealRow.InnerStep`, not proved. `two_slot_ivc_sound` keeps its name and is now about `IdealRow.verify`, for an adversary of a class with two query counts in place of the profile `v1Attack k`; the earlier theorem is deleted. New beside it: `two_slot_ivc_sound_with_advice` (the guessing bound `2^S`), `two_slot_ivc_knowledge` (knowledge at the committed tables), `two_slot_ivc_sound_within` (the bound at the earlier budget, `permSlack · M / 2^100 + spongeError`) and `rejecting_ideal_sound`. Sections 1, 2, 4, 5, 6, 7, 8 and 12 are rewritten for it. No target or cost model is decided.
 - 2026-12-29: **the three planned opening rows are Lean values, and the decoder ran on real bytes.** The steps, the grinding plan, the commitment profiles and the size sums of the rows that the planner wrote for the three maps are values and theorems (DR-053, section 10). The hypotheses `grinds` and `runs` hold at a planned row (`Interfaces.row_grinds`, `Interfaces.row_runs`, the latter by the new `Row.runsLe_items`). The bad sets, the check, the transcript, the commit maps and the outer tag, codec and elements stay interfaces, so the theorem's assumed statements are shown at no real row. Lean's decoder agrees with Akita's readers on three real openings and 53,867 altered strings (measured). Changed in this record: the table of hypotheses and section 4 for `runs`, ledger row 15, section 8 (items 4, 5, 6, 8, 11 and 19, new item 22), section 9 (the last bullet), limitation 9 and section 13.
 - 2026-12-29: **the theorem moved onto the verifier that reads the final proof's bytes.** A review showed that the statement about `Argued.directCloseFinalVerify` holds of a verifier that rejects everything and reads field elements through a free decoder. `two_slot_ivc_sound` is now about `OpeningInstance.Row.verify`: it refuses a string above 80,000 B, decodes with `OpeningFinalProof.decode`, runs the outer game on Poseidon2 and runs `OpeningVerifier.verify` on the opening bytes on a second transcript. The commitment type, the key as one key for every seed, the commit maps over interfaces and the opening argument as the game of a list of steps are the definitions of DR-053. What stays a parameter is one structure, `OpeningInstance.Row`. The Fiat-Shamir hypothesis is `fiat_shamir_two_transcripts`, with the grinding term as a summand of its error. New hypotheses of `Row.Accepting` and `grinds`; none removed. The earlier statement is kept as `two_slot_ivc_sound_elements` for the truncated tables. New in Lean: the module `Opening/ByteVerifier.lean`, the proof of `byte_composition`, `Row.byte_final_composition`, `accepted_length`, `v1Ground_le`, `v1ByteBudget`, and the toy row of `tests/V1R/TwoSlotIvcSoundToy.lean`, which meets `Row.Accepting`, `grinds` and `runs` and is a broken verifier. Changed in this record: the status line, the summary, sections 1, 2, 4, 6 (row 5, row 15, new rows 16 and 17), 7 (new item (d)), 8 (each item marked, two added), 12 and 13.
 - 2026-12-29: **the theorem restated as a bound of work over `2^100`.** A review found the Fiat-Shamir hypothesis of the first version very likely false: it asked 72 restorations, one pass with no retry, for every machine with a control of `2^64`, at an error of `2^−101`. The theorem is now a family in a work parameter `k`, with a control of `2^k`, a work of `258 · 2^k` statement nodes, the restorations `D · (work + calls)` of the proved step over a uniform permutation, a budget whose shares grow with the work, and the bound `(work + calls) / 2^100`. The first statement is no corollary and is deleted. New hypothesis `runs`. New in Lean: `Argued.FinalParts.calls`, `runs`, `restorations` and `uniform_atMost`, the module `Scheme.TwoSlotRFinalArguedRuns`, `v1_free_truncated_runs`, `two_slot_ivc_sound_truncated`, `rejecting_never_broken`, `v1Attack_work`. Changed in this record: the summary, sections 1, 2, 4, 5 and 12, choices 3 and 8, ledger rows 5 and 11 and the new row 15, the two notes after the ledger, section 7, and four differences added to section 8. Six sentences of the first version are corrected: "narrow in time" (sections 5 and 12), "the count of the honest family" for the restorations (section 4), "far fewer than the `2^256` seeds" (section 6), "a key of `2^20` ring elements" as the object's key (summary), the `2^28` estimate (section 6), and "evidence that the shape of the statement can be met" (section 7).

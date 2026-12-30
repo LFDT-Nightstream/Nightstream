@@ -487,7 +487,7 @@ argument's game against `inner` queries, that the 4 words separate the sessions 
 most `D · (outer + P.row.calls)` restorations of the simulator, and that the composed
 prover is printed within `attackC`. Its error has to hold the grinding term at `inner`
 queries, the collisions of the inner oracle's states and the collisions of two sessions.
-The published theorem of this kind for one duplex sponge is ePrint 2025/536, Theorem 5.1;
+The published theorem of this kind for one duplex sponge is ePrint 2025/536, Theorem 6.1;
 it has no session from a second transcript and no proof of work, so it is not this
 proposition.
 

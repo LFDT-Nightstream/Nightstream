@@ -826,8 +826,8 @@ theorem two_slot_ivc_sound (outer inner : ℕ)
 outer permutation and the inner oracle, at `2^advice` times the bound.** It is the guessing
 bound (`IdealRow.Sound.advice`), for adversaries whose versions at each advice string are
 of the class. It is useful below about 100 bits of advice and says nothing above. The
-bound of the literature for a random permutation with advice, of the form
-`(S · T + T²) / 2^c` in ePrint 2018/226, is not proved here for this verifier. -/
+route of ePrint 2018/226, Theorem 1, from the bit-fixing model is not proved for this
+verifier. -/
 theorem two_slot_ivc_sound_with_advice (advice outer inner : ℕ)
     (P : V1IdealRow base circuits B lays words μ s host) (admits : P.Class) {bound : ℝ}
     (sound : P.Sound admits v1ProofLimit outer inner bound) :

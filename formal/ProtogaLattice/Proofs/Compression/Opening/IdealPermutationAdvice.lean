@@ -20,9 +20,11 @@ Decision record: `paper/decisions/DR-052-two-slot-ivc-sound.md`, sections 11 and
 
 What is not here. The run's witnesses are not extracted: the strategy returns the tables of
 the two commitments. The factor `2^advice` is the guessing bound and is useless above about
-100 bits. The bound of the literature for advice about an ideal permutation, of the order of
-`advice · queries` times the error with no advice (ePrint 2018/226), is not proved for this
-game.
+100 bits. The literature's route for advice about a random permutation is ePrint 2018/226
+(Coretti, Dodis, Guo), Theorem 1: a bound in the bit-fixing model with `P` fixed points
+passes to `S` bits of advice at an added `6 (S + log γ⁻¹) · T / P + γ`, with `T` the
+combined queries of the adversary and the game. No bound of this verifier in the
+bit-fixing model is proved here, so that theorem is not applied.
 -/
 
 namespace ProtogaLattice.Exec.IVC.LaneTwoSlotIVC

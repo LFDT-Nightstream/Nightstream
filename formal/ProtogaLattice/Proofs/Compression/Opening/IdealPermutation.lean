@@ -27,11 +27,13 @@ What is left of the Fiat-Shamir step after this theorem is the inner step: from 
 game to the committed game whose opening argument is interactive
 (`OpeningInstance.IdealRow.InnerStep`).
 
-Read: ePrint 2019/1261, Theorem 8.2 (state-restoration soundness is at most round-by-round
-soundness) and Theorem 3.1 (the compiled argument's error from state-restoration
-soundness); ePrint 2025/536, Theorem 4.2 (Fiat-Shamir from a duplex sponge on an ideal
-permutation). The theorem here is the tree's `Game.compiled_aux_checked_sim` and not a
-transcription of either.
+Read: ePrint 2025/536 (Chiesa, Orrù), Theorem 6.1: the Fiat-Shamir transformation on a
+duplex sponge over an ideal permutation has soundness error at most the state-restoration
+soundness error of the interactive proof at `t` queries, plus `25 t² / |Σ|^c` and terms of
+the codec's bias; Theorem 6.2 is the same for knowledge soundness. ePrint 2019/1261
+(Holmgren): the introduction recalls that a round-by-round sound protocol is sound against
+state-restoration attacks, and Theorem 3.2 proves the converse. The theorem here is the
+tree's `Game.compiled_aux_checked_sim` and not a transcription of either.
 -/
 
 namespace ProtogaLattice.Compression

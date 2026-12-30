@@ -16,7 +16,7 @@ inside the opening argument.
 * `OpeningInstance.Row.runsLe_items`: **the committed game of a row has runs of at most
   `draws + 3` draws** where the row's steps start with an item and have runs of at most
   `draws + 3` challenges. With `draws = 69` it is the hypothesis `runs` of
-  `two_slot_ivc_sound`.
+  `two_slot_ivc_sound_within`.
 -/
 
 namespace ProtogaLattice.Compression.TGame

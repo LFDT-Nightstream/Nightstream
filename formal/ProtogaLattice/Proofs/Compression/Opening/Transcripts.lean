@@ -30,7 +30,8 @@ starts from the session (`crates/protogalattice/src/compress/transcript.rs:34-36
 * `sessionGame`: **the close of the outer transcript**: the draw of the 4 session words and a
   verdict that reads them.
 * `twoTranscriptAccepts`, `fiat_shamir_two_transcripts`: **the verifier with two transcripts
-  and the step that it needs.** The step is a hypothesis. Nothing proves it.
+  and the step that it needs.** The step is a hypothesis at a fixed function. Nothing
+  proves it. Its outer half over a uniform permutation is `two_transcripts_uniform_le_sim`.
 * `twoTranscriptAccepts_length`: **every string that it accepts is within the format bound.**
 * `withinLimit`, `withinLimit_iff`, `withinLimit_of_within`: the verifier that also refuses
   a string longer than a limit, and that an honest proof with `Within` passes that check.
@@ -301,9 +302,12 @@ theorem withinLimit_of_within (f : Format) {W : Type} (limit : ℕ)
 `fiat_shamir_bytes` at the verifier of each seed that refuses a string longer than `limit`
 and otherwise accepts by `twoTranscriptAccepts`. `S` is the committed protocol of the
 interactive game, with the opening argument's draws as moves; `T seed o` is the outer
-protocol at the opening bytes `o`. A hypothesis: nothing in the tree proves it, and the
-compile theorem `Committed.final_uniform_le_sim` does not give it over uniform functions
-either, because that theorem compiles the whole committed game on one sponge.
+protocol at the opening bytes `o`. A hypothesis at a fixed function `O`: nothing in the tree
+proves it. At a row it is `OpeningInstance.Row.FiatShamir`, the hypothesis `fs` of
+`OpeningInstance.Row.byte_final_composition`. Since 2026-12-30 it is no hypothesis of
+`two_slot_ivc_sound`. Over a uniform outer permutation its outer half is a theorem,
+`two_transcripts_uniform_le_sim`, and what is left is the proposition
+`OpeningInstance.IdealRow.InnerStep`, which is not proved.
 
 What it asserts beyond `fiat_shamir_fixed`:
 

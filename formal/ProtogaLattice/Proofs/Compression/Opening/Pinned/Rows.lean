@@ -42,7 +42,7 @@ the tables and the commit maps, `bad`, `check`, `State`, `channel`, `descriptor`
   state.
 * `Interfaces`, `Interfaces.row`, `Interfaces.row_grinds`, `Interfaces.row_runs`: the row of
   the final verifier at a choice of the interfaces, and the hypotheses `grinds` and `runs`
-  of `two_slot_ivc_sound` at it.
+  of `two_slot_ivc_sound_within` at it.
 -/
 
 namespace ProtogaLattice.Exec.IVC.Lane.OpeningPinned
@@ -328,15 +328,15 @@ def row : Row A sized where
 
 theorem row_format : I.row.format = pinnedFormat μ kind version := rfl
 
-/-- **The hypothesis `grinds` of `two_slot_ivc_sound` at a pinned row.** -/
+/-- **The hypothesis `grinds` of `two_slot_ivc_sound_within` at a pinned row.** -/
 theorem row_grinds : (grindBits I.row.steps).length ≤ 2 ^ 26 := by
   have counts := pinned_grinds
   show (grindBits (pinned μ).steps).length ≤ 2 ^ 26
   cases μ <;> omega
 
-/-- **The hypothesis `runs` of `two_slot_ivc_sound` at a pinned row**, with `draws + 3` for
-72: the committed game of a seed has runs of at most `draws + 3` draws where the outer game
-fits `draws` and some pair of tables exists. -/
+/-- **The hypothesis `runs` of `two_slot_ivc_sound_within` at a pinned row**, with
+`draws + 3` for 72: the committed game of a seed has runs of at most `draws + 3` draws where
+the outer game fits `draws` and some pair of tables exists. -/
 theorem row_runs {ε : ℝ} {draws : ℕ} (seed : List UInt8) (fits : (A seed).Fits ε draws)
     (tables : (S seed).First × (S seed).Main) :
     RunsLe (draws + 3) ((I.row.protocol seed).real (fixedKey I.row.key seed)) 0 := by

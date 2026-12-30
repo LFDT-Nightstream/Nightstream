@@ -83,6 +83,10 @@ import ProtogaLattice.Proofs.Compression.History.Transfer
 import ProtogaLattice.Proofs.Compression.Lib.LogUp
 import ProtogaLattice.Proofs.Compression.Opening.ByteVerifier
 import ProtogaLattice.Proofs.Compression.Opening.FinalProof
+import ProtogaLattice.Proofs.Compression.Opening.IdealLeaves
+import ProtogaLattice.Proofs.Compression.Opening.IdealPermutation
+import ProtogaLattice.Proofs.Compression.Opening.IdealPermutationAdvice
+import ProtogaLattice.Proofs.Compression.Opening.IdealPermutationRow
 import ProtogaLattice.Proofs.Compression.Opening.Instance
 import ProtogaLattice.Proofs.Compression.Opening.Keccak
 import ProtogaLattice.Proofs.Compression.Opening.Pinned.OneAccumulator

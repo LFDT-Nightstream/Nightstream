@@ -517,7 +517,7 @@ with the submitted commitment. No separate final RAM image is required.
 
 With matching boundaries, [createTraceAccepted](tools/starstream-bridge/Bridge.lean)
 gives an accepted trace with matching per-coroutine events and
-[RootsMatch](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/TraceCommitments.lean#L41-L51),
+[RootsMatch](https://github.com/LFDT-Nightstream/Starstream/blob/21c5004e847970f729d5f6a7e5ed2aeddb4bf2c9/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/TraceCommitments.lean#L41-L51),
 or an I/O hash break. That break can be a compression collision or a zero-IV
 preimage among the evaluated calls. Each supplied root now agrees with the
 corresponding interleaving event fold on the success branch.

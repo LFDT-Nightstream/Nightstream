@@ -4,7 +4,7 @@ set -euo pipefail
 src=$(cd "$(dirname "$0")" && pwd)
 nightstream=$(cd "$src/../.." && pwd)
 upstream=$(cd "${1:?Pass the Starstream repository and a new output directory}" && pwd)
-rev=fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3
+rev=21c5004e847970f729d5f6a7e5ed2aeddb4bf2c9
 mkdir "${2:?Pass a new output directory}"
 out=$(cd "$2" && pwd)
 starstream="$out/Starstream"

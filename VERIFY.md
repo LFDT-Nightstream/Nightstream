@@ -32,7 +32,7 @@ The [Rust workflow](.github/workflows/rust.yml) also covers checkpoint recovery,
 
 Nightly and manual runs of `ct-timing` build the [timing tests](crates/protogalattice/src/tests/ct_timing.rs) in release mode and run them one at a time. Each job gets a fresh GitHub-hosted ARM64 VM. The physical host can still be shared. Use a quiet machine for local runs.
 
-The push `release` job runs only `identical_sort_control` from this suite. The control also runs in `ct-timing`. Both groups sort the same fixed array of 256 integers. The control reports its result separately. It cannot pass or fail the kernel tests. Each kernel test still requires a finite `|t| < 4.5` for every sample group, including the full set.
+On pushes, the `release` job runs only the control from this suite. Both groups sort the same fixed array of 256 integers. The nightly and manual jobs report the control separately from the kernel tests. The control has no effect on their verdict. Each kernel test still requires a finite `|t| < 4.5` for every sample group, including the full set.
 
 Check the job log for [host snapshots](.github/timing-host.sh) before and after the test command, even when it fails. They show the OS, CPU, load, idle percentage, frequency and temperature where available. The median in each test report covers warm-up calls only.
 

@@ -338,8 +338,9 @@ The format bound of the final proof is `pinned_length_le`. It is above 80,000 B 
 | `nonResidue` | the value 2: the opening field is `F_q[u]/(u^2 − 2)` (Read: Akita's type TwoNr) |
 | `header`, `headerSize` | `PGL`, then a kind and a version that are parameters. Assumed: no source fixes them for the direct close |
 | `Key`, `key`, `Table₁`, `Table₂`, `table₁`, `table₂`, `commit₁`, `commit₂` | interfaces |
-| `bad`, `check` | interfaces. No bad set and no check of a stage or of the terminal is modelled for these rows |
-| `State`, `channel`, `descriptor`, `start` | interfaces. No Keccak transcript is defined |
+| `bad`, `check` | interfaces. Stage 1 without the norm check is a Lean function, tested on real bytes and not wired into `check` (section 12). No bad set is a value |
+| `State`, `channel`, `start` | values at `OpeningInstance.KeccakInterfaces`: the Keccak transcript of section 12, with the public strings between the items as the interface `between` |
+| `descriptor` | interface |
 | `tag`, `codec`, `elements` | interfaces. The direct close's outer part has no Rust |
 
 ## 11. The differential test of the decoder on real bytes
@@ -372,6 +373,60 @@ Measured, 2026-12-29. The harness, the logs and a report are outside this reposi
 
 **No fix of the stream model was needed.** The real bytes showed one error elsewhere in the model, the number of polynomials in the header of a commitment of the final proof (section 10). The regression vectors are `pinned_headers` and the measured nonces of `tests/V1R/TwoSlotROpeningPinned.lean`.
 
+## 12. The transcript, Stage 1 and the checks on real bytes
+
+2026-12-30. Labels: **proved** is a Lean theorem, **measured** is a run on this machine, **read** is read from source, **inferred** is concluded from a measurement.
+
+**The interface changed.** A challenge step is now its squeezed bytes: `Step.draw (bytes : ℕ)`, with `Tape bytes := Fin bytes → Fin 256`. Before, a step held an arbitrary type and a count, and no channel could be written for it. `Channel.squeeze` returns a tape. The map from the bytes to the verifier's challenge belongs to the check (open item (l)).
+
+**The transcript is a Lean value** (`Proofs/Compression/Opening/Keccak.lean`). `OpeningKeccak.channel` is `OpeningVerifier.Channel` at the transcript that the pinned verifier runs. Read: spongefish 0.8.0 `duplex_sponge.rs` (`DuplexSponge<KeccakF1600, 200, 136>` in overwrite mode), Akita `akita-transcript/src/proof_stream.rs` and `proof_stream/channel.rs`, Jolt `jolt-transcript/src/verifier.rs:100-121` and `pow.rs`. An item is absorbed as whole 8-byte words, a proof of work absorbs the nonce's word and squeezes 8 bytes, and the challenge after it continues the same run of squeezes. The public strings that the verifier absorbs between the items are the parameter `between`, a function of the transcript so far. `OpeningKeccak.boundChannel` carries `between` in the state, so one channel serves every statement (proved: `replay_bound`, `verify_bound`).
+
+**The channel test** (measured; `formal/scripts/opening_channel_check.lean`). A copy of Akita `d50f700` and Jolt `25d87ba` with one log line at each absorb and squeeze of the verifier's transcript, and no other change, verified the three openings of seed 1. The copy's record of the row is byte-identical to the unpatched verifier's. Lean replayed each opening on `OpeningKeccak.channel` at the pinned steps, with the descriptor and the public strings taken from the log.
+
+| Map | Challenges the same | Words of proofs of work the same | Public strings taken from the log |
+|---|---|---|---|
+| one table of `2^26` | 561 of 561 | 559 of 559 | 48 |
+| two tables of `2^25` | 561 of 561 | 559 of 559 | 48 |
+| one accumulator | 545 of 545 | 543 of 543 | 47 |
+
+The first public string is the instance binding. Lean's `AkitaRootSponge.preamble` at the session string and the 328-byte descriptor of the log ends with the logged bytes on the three maps.
+
+**Stage 1 is a Lean function** (`Proofs/Compression/Opening/StageOne.lean`, `OpeningStageOne.accepts`, `productStages`, `leafAccepts`). Read: `akita-verifier/src/stages/stage1.rs`, `akita-params/src/layout/digit_range.rs`, `akita-sumcheck/src/single.rs:7-15`, `akita-types/src/proof/stage1.rs:26-49`, `jolt-poly/src/omitted_constant.rs`, and the challenge codec `jolt-transcript/src/challenge.rs:188-215` (`OpeningStageOne.pool`). It covers the product stages of every level and the leaf stage of a level that is not secured by the Euclidean norm. The levels secured by the Euclidean norm (5 and 6 on the three maps, and 4 on the accumulator's) end Stage 1 with `stages/physical_l2_norm.rs`, which is not modelled.
+
+**The Stage 1 test** (measured; `formal/scripts/opening_stage_one_check.lean`). The script names the entries of Lean's transcript by the verifier's own records of the row (`rows/<map>.txt`).
+
+| Map | Levels | Leaf check accepts | Product stages accept, norm level | Claims before a stage equal to the absorbed public string |
+|---|---|---|---|---|
+| one table of `2^26` | 7 | 5 of 5 | 2 of 2 | 12 of 12 |
+| two tables of `2^25` | 7 | 5 of 5 | 2 of 2 | 12 of 12 |
+| one accumulator | 7 | 4 of 4 | 3 of 3 | 9 of 9 |
+
+- The number of ring coordinates of the equality point is not derived in Lean. Read: it is the base-2 logarithm of the relation's coefficient block (`akita-params/src/layout/relation_address.rs:171`). The script tries every number from 0 to the number of rounds, and exactly one accepts at each of the 21 levels: 6, or 7 at levels 1 and 4 of the two maps without an accumulator (inferred from that run).
+- 33 of the 143 public strings are derived in Lean and equal the log: the claim before each Stage 1 stage. The other 110 are taken from the log.
+
+@@MUTANTS@@
+
+**The bad challenges of a Stage 1 round** (proved; `Proofs/Compression/Opening/StageOneBound.lean`). The claim after a round is a polynomial in the round's challenge. Two different round messages of the same degree `d` give the same next claim at no more than `d` challenges (`OpeningStageOne.advance_agree_card_le`, from `agree_card_le` over any field). The degrees on the pinned rows are 2 and 4. This is a count of elements of the opening field. It is not yet a value of `OpeningVerifier.Bad`, which is a set of tapes: that needs the count of the tapes that `pool` maps to one element. `AkitaPoolCount.multiplicity` proves such a count for the pool of three elements of the key30 rows, and none is proved for the pools of one element (32 bytes) and of a point (up to 27 elements) of these rows.
+
+**No bad set of another challenge and no lattice assumption is stated here.** The ring-switch, Stage 2, Stage 3, the extension-opening reduction, the norm check and the terminal check are not modelled for these rows, so their bad sets are not defined. The assumptions of the commitment are those of section 9, unchanged.
+
+**What `OpeningInstance.Row` holds now** (`OpeningInstance.KeccakInterfaces`, `KeccakInterfaces.interfaces`, proved: `KeccakInterfaces.row_channel`).
+
+| Fields | Now |
+|---|---|
+| `State`, `channel`, `start` | values: `OpeningKeccak.Bound`, `boundChannel`, `boundStart` at the statement's `between` |
+| `between` (new, in `KeccakInterfaces`) | interface: the public strings after each prefix of the transcript, as a function of the statement. Lean derives 33 of 143 of them on the measured runs, in a script and not in this field |
+| `descriptor` | interface. The 328 bytes of each row are in the log and are not a generated Lean value |
+| `check` | interface. `OpeningStageOne.accepts` is one conjunct of it and is not wired in: the pinned steps carry no names of their entries, and the script takes the names from the verifier's records |
+| `bad` | interface |
+| the others | as in section 10 |
+
+**`Row.Accepting` is not proved, and this work does not give it.** The honest proof of seed 1 passes every proof of work on Lean's transcript and passes Lean's Stage 1 on the three maps (measured, by the interpreter). That is a run and not a theorem: it is at the log's public strings, and `Row.Accepting` is a statement about a prover for every seed. A proof by evaluation would also need `check` and `between` as values.
+
+**Where the model stops.** In the verifier's order: the transcript, the proofs of work, the challenge codec and Stage 1 without the norm check are modelled and tested. Not modelled for these rows: the statement's public strings (commitment digests, points, openings), the extension-opening reduction, the fold-challenge decoding, the ring-switch, the norm check, Stage 2, Stage 3, the terminal check beyond the decoding of its payload, and the commit maps. The key30 model under `Implementation/Compression/Akita/` has each of these for its own rows and its own reader; it was not adapted.
+
+**The logging copy is not in a repository.** It is two library checkouts with log lines, under `nightstream-design-scratch/top-theorem/differential/transcript-log/`, used through a `[patch]` file. No Rust of this repository changed.
+
 ## What Lean proves
 
 | Declaration | Statement |
@@ -401,14 +456,16 @@ Measured, 2026-12-29. The harness, the logs and a report are outside this reposi
 | `OpeningFinalProof.GroupProfile.header_size`, `OpeningFinalProof.GroupProfile.header_one`, `OpeningFinalProof.GroupProfile.read_iff`, `OpeningFinalProof.GroupProfile.encoded_size` | The commitment of a group of polynomials is 471 bytes with a canonical reader, and a group of one has the header of `CompressedProfile.Profile`. |
 | `OpeningPinned.game_runsLe`, `OpeningPinned.game_runsLe_message`, `TGame.protocol_real_runsLe`, `Argued.final_runsLe_items`, `Row.runsLe_items` | The committed game of a row whose opening starts with an item has the runs of the outer game. |
 | `OpeningInstance.Interfaces.row_grinds`, `OpeningInstance.Interfaces.row_runs` | The hypotheses `grinds` and `runs` of `two_slot_ivc_sound` at a planned row. |
+| `OpeningKeccak.squeeze_fst`, `OpeningKeccak.work_fst`, `OpeningKeccak.absorb_events`, `OpeningKeccak.replay_bound`, `OpeningKeccak.verify_bound`, `OpeningInstance.KeccakInterfaces.row_channel` | The Keccak channel returns what the sponge squeezes and records the transcript in order; the channel that carries the statement's public strings has the verifier of the statement's channel; a planned row at `KeccakInterfaces` runs it. |
+| `OpeningStageOne.agree_card_le`, `OpeningStageOne.eval_abovePolynomial`, `OpeningStageOne.advance_agree_card_le` | Two different Stage 1 round messages of degree `d` give the same next claim at no more than `d` challenges. |
 
-Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.lean`, `TwoSlotROpeningFinalProof.lean`, `TwoSlotROpeningVerifier.lean`, `TwoSlotROpeningInstance.lean`, `TwoSlotROpeningPinned.lean` or `TwoSlotIvcSoundToy.lean`.
+Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.lean`, `TwoSlotROpeningFinalProof.lean`, `TwoSlotROpeningVerifier.lean`, `TwoSlotROpeningInstance.lean`, `TwoSlotROpeningPinned.lean`, `TwoSlotROpeningChannel.lean` or `TwoSlotIvcSoundToy.lean`.
 
 ## Open items
 
 **(a) Narrowed. The rows of the direct close are pinned to the planner's files, not to Rust.** The steps, the grinding plan, the profiles and the size sums of the three planned rows are Lean values (section 10). Left: no Rust source selects a row for a final table of `2^29` with a group committed before, so nothing ties the rows to a deployed verifier, and the order of the items is that of one accepted opening's records.
 
-**(b) The opening verifier's algebra for that row is not modelled.** The stages and the terminal check are the parameter `check`. The existing Lean model covers six key30 rows of kind 15.
+**(b) Narrowed. The opening verifier's algebra for that row is modelled through Stage 1 only.** The challenge codec and Stage 1 without the norm check are Lean functions that accept the three real openings (section 12). Left: every later check, listed in section 12, and the wiring of Stage 1 into `check`, which needs names for the entries of the pinned steps. The existing Lean model covers six key30 rows of kind 15.
 
 **(c) `fiat_shamir_two_transcripts` is a hypothesis**, and it is now the hypothesis `fs` of the top theorem. It needs a cryptographer's review. Item 1 of section 6, the 4 session words as the only link, is the part with no counterpart in `fiat_shamir_fixed`. The number of restorations it is stated at has the form of the proved count on one sponge, and no theorem gives that count for two transcripts.
 
@@ -416,11 +473,11 @@ Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.
 
 **(i) The opening verifier's hash calls are not counted.** `OpeningVerifier.Channel` has no count, so `Row.calls` is the outer transcript's calls only.
 
-**(j) Narrowed. No row with a real opening argument is known to meet the top theorem's hypotheses.** A planned row meets `grinds` and `runs` (`Interfaces.row_grinds`, `Interfaces.row_runs`). `Row.Accepting` and the four assumed statements are not shown at it: they need the interfaces of section 10. The only closed value of `OpeningInstance.Row` in Lean is still the toy with no step, a broken verifier.
+**(j) Narrowed. No row with a real opening argument is known to meet the top theorem's hypotheses.** A planned row meets `grinds` and `runs` (`Interfaces.row_grinds`, `Interfaces.row_runs`). `Row.Accepting` and the four assumed statements are not shown at it: they need the interfaces of section 10, of which the state, the channel and the first state are now values (section 12). The only closed value of `OpeningInstance.Row` in Lean is still the toy with no step, a broken verifier.
 
-**(k) The public strings that the opening verifier absorbs between the items are not in the steps** (section 10).
+**(k) Narrowed. The public strings that the opening verifier absorbs between the items are the interface `between`** of `OpeningInstance.KeccakInterfaces`. With the strings of the verifier's log, Lean's transcript gives every challenge of the three real openings. Lean derives 33 of the 143 strings (section 12).
 
-**(l) A challenge is modelled as its squeezed bytes.** The map from the bytes to the challenge, and so the challenge's own distribution, is not modelled.
+**(l) Narrowed. A challenge is modelled as its squeezed bytes.** The map from the bytes to field challenges is `OpeningStageOne.pool`. Left: the map to a fold challenge, and the count of the tapes of one challenge, which a bad set of tapes needs.
 
 **(e) 80,000 B for honest proofs is a measured fact.** `OpeningFinalProof.Within` is the statement. A proof needs the distribution of the terminal response's coding and of the nonces.
 
@@ -432,6 +489,7 @@ Every theorem has a line of `#audit_axioms` in `tests/V1R/TwoSlotROpeningStream.
 
 ## Changelog
 
+- 2026-12-30: **the opening transcript is Keccak in Lean, and Stage 1 is a Lean function, both run on real bytes** (section 12). `Step.draw` now holds a number of squeezed bytes. New modules `Proofs/Compression/Opening/Keccak.lean`, `StageOne.lean` and `StageOneBound.lean`; `OpeningInstance.KeccakInterfaces` in `Pinned/Rows.lean`; scripts `formal/scripts/opening_channel_check.lean`, `opening_mutant_check.lean` and `opening_stage_one_check.lean`; audits in `tests/V1R/TwoSlotROpeningChannel.lean`. Open items (b), (k) and (l) are narrowed. The checks after Stage 1, the norm check, the bad sets as sets of tapes and the commit maps are open.
 - 2026-12-29: **the three planned rows as Lean values, and the decoder run on real bytes.** New modules under `Proofs/Compression/Opening/Pinned/`: `Steps`, `Runs`, `Rows` and the generated `Pinned.OneBlock`, `Pinned.TwoTables`, `Pinned.OneAccumulator`; new vectors `vectors/opening_rows/` with the emitter `vectors/opening_rows_emit.py` and the generator `formal/scripts/opening_rows.py`. The three size sums that `format_bound` took as hypotheses are proved (`pinned_sizes`), and with them the format bounds 82,724, 82,740 and 82,211 B (`pinned_length_le`). The grinding plan's bits and coverage are proved for each row. `Row.runsLe_items` gives the hypothesis `runs` of the top theorem at a planned row. The two profiles of `OpeningFinalProof.Format` and of `OpeningInstance.Row` are of the new type `OpeningFinalProof.GroupProfile`, which holds the number of polynomials of a commitment's group: a fix that the measured commitment of the map with two tables showed. `CompressedProfile.Profile` is unchanged. `OpeningStream.Slot` derives decidable equality. Measured: Lean's decoder and Akita's readers agree on the three openings of seed 1 and on 53,867 altered strings, with no disagreement. Changed in this record: the status line, the summary, sections 4, 8 and 9, new sections 10 and 11, the table of what Lean proves, open items (a) and (j), new open items (k) and (l).
 - 2026-12-29: **the final verifier on bytes, and the composition proved.** New module `Proofs/Compression/Opening/ByteVerifier.lean`: `OpeningInstance.Row`, `Row.verify`, `Row.Break`, `Row.Accepting`, `Row.byte_final_composition`. `byte_composition` is proved; the earlier definition of that name, a conclusion with no hypothesis, is renamed `ByteSound`. `twoTranscriptAccepts` loses its free function `outer` and takes a family of committed protocols indexed by the opening bytes. `fiat_shamir_two_transcripts` gains the limit. `two_slot_ivc_sound` of DR-052 is stated for `Row.verify`. Changed in this record: the status line, the summary, sections 6, 7 and 8, the table of what Lean proves, open items (c) and (d), new open items (i) and (j).
 - 2026-12-29: first version.

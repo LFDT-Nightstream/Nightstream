@@ -7,7 +7,7 @@ import ProtogaLattice.Implementation.Compression.Akita.Terminal.Openings.Check
 
 The Lean side of the mutant test of DR-053, section 12.
 
-    lake env lean --run scripts/opening_mutant_check.lean <map> <session> <opening> <log> <mutants> <out>
+    lake env lean --run scripts/opening_mutant_check.lean <map> <session> <opening> <log> <mutants> <out> [stream]
 
 `<map>`, `<session>`, `<opening>` and `<log>` are those of `opening_channel_check.lean`. A
 line of `<mutants>` is `<name> <offset> <removed bytes> <inserted hex or ->`.
@@ -18,7 +18,8 @@ items from the bytes one by one. It writes `<name> refuses <items>` when an item
 refuses, `<items>` being the number of items read before it, `<name> work <items>` when a
 proof of work fails, `<items>` counting that nonce, `<name> payload <items>` when every
 proof of work passes and `AkitaTerminalCheck.payload` refuses the terminal payload, and
-`<name> passes <items>` otherwise.
+`<name> passes <items>` otherwise. With `stream`, a mutant whose change lies in the terminal
+payload or in its length is not run: `<name> skipped <items>`.
 -/
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Exec.IVC.Lane.OpeningStream
@@ -105,8 +106,8 @@ def itemSteps : List Step → ℕ → List ℕ
   | _ :: rest, index => index :: itemSteps rest (index + 1)
 
 def main (args : List String) : IO UInt32 := do
-  let [name, session, opening, log, mutants, out] := args
-    | throw (IO.userError "usage: <map> <session> <opening> <log> <mutants> <out>")
+  let name :: session :: opening :: log :: mutants :: out :: more := args
+    | throw (IO.userError "usage: <map> <session> <opening> <log> <mutants> <out> [stream]")
   let some steps := stepsOf name | throw (IO.userError "no such map")
   let bytes := (← IO.FS.readBinFile opening).toList
   let (publics, binding) := publicStrings (← IO.FS.lines log)
@@ -129,6 +130,9 @@ def main (args : List String) : IO UInt32 := do
       | throw (IO.userError s!"no mutant: {line}")
     let offset := offset.toNat!
     let changed := bytes.take offset ++ hexBytes inserted ++ bytes.drop (offset + removed.toNat!)
+    if more == ["stream"] && payloadStart ≤ offset + 4 then
+      handle.putStrLn s!"{mutant} skipped {starts.size}"
+      continue
     let item := (starts.toList.filter (· ≤ offset)).length - 1
     let first := stepOfItem.getD item 0
     let state := saved.getD first (start between preamble)

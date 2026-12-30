@@ -404,7 +404,38 @@ The first public string is the instance binding. Lean's `AkitaRootSponge.preambl
 - The number of ring coordinates of the equality point is not derived in Lean. Read: it is the base-2 logarithm of the relation's coefficient block (`akita-params/src/layout/relation_address.rs:171`). The script tries every number from 0 to the number of rounds, and exactly one accepts at each of the 21 levels: 6, or 7 at levels 1 and 4 of the two maps without an accumulator (inferred from that run).
 - 33 of the 143 public strings are derived in Lean and equal the log: the claim before each Stage 1 stage. The other 110 are taken from the log.
 
-@@MUTANTS@@
+**The mutant test of the transcript and the proofs of work** (measured; `formal/scripts/opening_mutant_check.lean`). Lean replayed the 53,867 altered strings of section 11 on its transcript, each from the saved state before the first changed item, reading the items one by one, with the public strings of the unaltered run. The Rust side is the verdicts of section 11: the number of items that Akita's verifier logged before it stopped.
+
+| Outcome | one table | two tables | accumulator | all |
+|---|---|---|---|---|
+| Both stop at the same failed proof of work | 12,343 | 12,376 | 12,245 | 36,964 |
+| Both stop at the same refused item | 1,901 | 1,877 | 1,861 | 5,639 |
+| Both stop at the last item, whose length is altered | 44 | 43 | 42 | 129 |
+| Rust accepts and Lean passes (the unaltered proof) | 48 | 46 | 52 | 146 |
+| Rust stops at a check, before the proof of work where Lean stops; no public string in between | 205 | 203 | 235 | 643 |
+| Rust stops before Lean; a public string lies in between | 11 | 16 | 12 | 39 |
+| Lean's proof of work fails before Rust stops; a public string lies in between | 8 | 9 | 14 | 31 |
+| Lean passes every proof of work, Rust stops earlier at a check | 0 | 2 | 0 | 2 |
+| Lean passes every proof of work, Rust rejects after the last item | 1,022 | 1,003 | 942 | 2,967 |
+| Lean passes every proof of work and refuses the payload's coding (`AkitaTerminalCheck.payload`), Rust rejects after the last item | 97 | 121 | 108 | 326 |
+| Change in the terminal payload, not run in Lean | 2,276 | 2,260 | 2,445 | 6,981 |
+
+- **No altered string that Rust rejects passes a proof of work that Rust fails, and none is accepted by Rust.** On 42,878 strings the two stop at the same place.
+- **The 31 strings where Lean stops first are the limit of the test, not of the channel** (inferred). On each, the changed nonce passes its proof of work on both sides, and a public string that the verifier computes from the changed transcript lies before Lean's stop. Lean absorbed the string of the unaltered run there. The 39 of the row above have the same cause or a failed check; the run does not tell them apart.
+- **The 643 and the 2 are checks that the replay does not run.** Rust stops right after an item, at a check, and Lean goes on to the next proof of work. 326 of them are changes in the last items of Stage 1, treated below.
+- **The 2,967 and the 6,981 need the terminal check.** The run on changes of the payload was stopped for its cost, after the 3,293 strings of the two rows above, most of them changes of the payload (the interpreter takes about 1.5 s a string under load); the 6,981 left were skipped by the script's `stream` mode. The honest payload decodes with `AkitaTerminalCheck.payload` on the three maps, so the coding of the key30 terminal is that of these rows (measured).
+
+**The mutant test of Stage 1** (measured; `opening_stage_one_check.lean` with the mutants). For each altered string whose change lies in an item of children's claims or in a range image, Lean reran the level's Stage 1 on the changed item with the other entries of the unaltered run. That is exact: these items come before the next proof of work, so nothing else of the transcript has changed when the verifier checks them.
+
+| Outcome | all three maps |
+|---|---|
+| Lean's Stage 1 rejects, and Rust stops at that item | 326 |
+| The item's codec refuses, in Lean and in Rust | 23 |
+| Lean's product stages accept, Rust stops at that item | 12 |
+
+The 12 are changes of the range image of a level secured by the Euclidean norm (level 5 of the first map, level 6 of the accumulator's). That item belongs to the norm check, which is not modelled, and Lean's product stages do not read it. No altered string disagrees on a modelled check.
+
+**Model errors found by the real bytes: none in the channel and none in Stage 1.** The first runs matched. One error of the test harness was found and fixed: the verifier's records hold an item of no atoms on the norm levels, which is no item of the stream.
 
 **The bad challenges of a Stage 1 round** (proved; `Proofs/Compression/Opening/StageOneBound.lean`). The claim after a round is a polynomial in the round's challenge. Two different round messages of the same degree `d` give the same next claim at no more than `d` challenges (`OpeningStageOne.advance_agree_card_le`, from `agree_card_le` over any field). The degrees on the pinned rows are 2 and 4. This is a count of elements of the opening field. It is not yet a value of `OpeningVerifier.Bad`, which is a set of tapes: that needs the count of the tapes that `pool` maps to one element. `AkitaPoolCount.multiplicity` proves such a count for the pool of three elements of the key30 rows, and none is proved for the pools of one element (32 bytes) and of a point (up to 27 elements) of these rows.
 

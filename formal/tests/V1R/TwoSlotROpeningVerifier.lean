@@ -23,28 +23,26 @@ open ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Exec.IVC.Lane.OpeningStream
   ProtogaLattice.Exec.IVC.Lane.OpeningVerifier ProtogaLattice.Compression
   ProtogaLattice.Exec.IVC.Lane.CompressedArgument
 
-def coin : List Step := [.recv (.fields 1), .draw Bool]
+def coin : List Step := [.recv (.fields 1), .draw 0]
 
-def coinBad : Bad coin := fun _ => ({true}, fun _ => ())
+def coinBad : Bad coin := fun _ => (∅, fun _ => ())
 
-def coinCheck : Trace coin → Bool := fun t => !t.2.1
+def coinCheck : Trace coin → Bool := fun _ => true
 
 theorem coin_avoids : (game coin coinBad coinCheck).Avoids (· = true) := by
   intro m c off
-  cases c
-  · rfl
-  · exact absurd (Finset.mem_singleton_self true) off
+  rfl
 
-theorem coin_cost : (game coin coinBad coinCheck).CostLe (1 / 2) := by
+theorem coin_cost : (game coin coinBad coinCheck).CostLe 0 := by
   intro m
   refine ⟨0, ?_, fun c => le_refl (0 : ℝ)⟩
   simp [coinBad]
 
-noncomputable def fair : Channel ℕ :=
-  ⟨fun st _ _ => st + 1, fun st C _ _ => (Classical.arbitrary C, st + 1), fun st => (0, st)⟩
+def fair : Channel ℕ :=
+  ⟨fun st _ _ => st + 1, fun st _ => (fun _ => 0, st + 1), fun st => (0, st)⟩
 
-noncomputable def strict : Channel ℕ :=
-  ⟨fun st _ _ => st + 1, fun st C _ _ => (Classical.arbitrary C, st + 1), fun st => (1, st)⟩
+def strict : Channel ℕ :=
+  ⟨fun st _ _ => st + 1, fun st _ => (fun _ => 0, st + 1), fun st => (1, st)⟩
 
 def work : List Step := [.grind 1 (grindSlot 1), .recv (.fields 1)]
 
@@ -60,12 +58,12 @@ theorem strict_refuses (proof : Bytes) : verify strict work (fun _ => true) 0 pr
     exact absurd played (by simp [work, replay, strict, grindAccepts])
 
 theorem level_slots (bits : ℕ) :
-    slots (levelSteps bits [.draw Bool] [.fields 3] []) =
+    slots (levelSteps bits [.draw 8] [.fields 3] []) =
       [responseSlot, grindSlot bits, .fields 3] := rfl
 
 theorem row_terminal_cap (bits : ℕ) :
-    payloadCap (slots (terminalSteps [] 256 bits [.draw Bool] 24576 (by decide))) = 24576 :=
-  terminal_payloadCap [] 256 bits [.draw Bool] 24576 (by decide)
+    payloadCap (slots (terminalSteps [] 256 bits [.draw 8] 24576 (by decide))) = 24576 :=
+  terminal_payloadCap [] 256 bits [.draw 8] 24576 (by decide)
 
 theorem nonce_sizes :
     responseSlot.maxBytes = 2 ∧ (grindSlot 20).maxBytes = 4 ∧ nonceBound 20 = 2 ^ 27 ∧

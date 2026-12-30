@@ -40,7 +40,7 @@ def digest (length : ℕ) : Step := .recv (.bytes length)
 def work (bits : ℕ) : Step := .grind bits (grindSlot bits)
 
 /-- A challenge as the `bytes` bytes that the transcript squeezes for it. -/
-def squeeze (bytes : ℕ) : Step := .draw (Fin bytes → Fin 256)
+def squeeze (bytes : ℕ) : Step := .draw bytes
 
 /-- `count` rounds of a sum-check: `elements` field elements, a proof of work of `bits` bits
 and a challenge of 32 squeezed bytes. -/
@@ -63,7 +63,7 @@ def runsWithin (D : ℕ) : List Step → ℕ → Bool
   | [], _ => true
   | .recv _ :: rest, _ => runsWithin D rest 0
   | .grind _ _ :: rest, _ => runsWithin D rest 0
-  | @Step.draw _ _ _ :: rest, k => decide (k < D) && runsWithin D rest (k + 1)
+  | .draw _ :: rest, k => decide (k < D) && runsWithin D rest (k + 1)
 
 /-- **The game of a list of steps has runs of at most `D` draws** where `runsWithin` holds. -/
 theorem game_runsLe (D : ℕ) : ∀ (steps : List Step) (k : ℕ) (bad : Bad steps)
@@ -72,7 +72,7 @@ theorem game_runsLe (D : ℕ) : ∀ (steps : List Step) (k : ℕ) (bad : Bad ste
   | [], _, _, _, _ => trivial
   | .recv _ :: rest, _, bad, _, within => fun m => game_runsLe D rest 0 (bad m) _ within
   | .grind _ _ :: rest, _, bad, _, within => fun m => game_runsLe D rest 0 (bad m) _ within
-  | @Step.draw _ _ _ :: rest, k, bad, _, within => by
+  | .draw _ :: rest, k, bad, _, within => by
     rw [runsWithin, Bool.and_eq_true, decide_eq_true_eq] at within
     exact ⟨within.1, fun c => game_runsLe D rest (k + 1) (bad.2 c) _ within.2⟩
 
@@ -81,7 +81,7 @@ theorem runsWithin_mono {D D' : ℕ} (le : D ≤ D') : ∀ (steps : List Step) (
   | [], _, _ => rfl
   | .recv _ :: rest, _, within => runsWithin_mono le rest 0 within
   | .grind _ _ :: rest, _, within => runsWithin_mono le rest 0 within
-  | @Step.draw _ _ _ :: rest, k, within => by
+  | .draw _ :: rest, k, within => by
     rw [runsWithin, Bool.and_eq_true, decide_eq_true_eq] at within ⊢
     exact ⟨within.1.trans_le le, runsWithin_mono le rest (k + 1) within.2⟩
 

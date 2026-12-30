@@ -24,8 +24,7 @@ Read from source (Akita `d50f700`, Jolt `25d87ba`, paths under each crate's `src
 
 Interface only: the steps inside a stage and the terminal check are parameters (`stages`,
 `claims`, `check`). The transcript is the interface `Channel`; the Keccak sponge that
-instantiates it is `AkitaRootSponge` for the first draw of a root and is not instantiated
-here. The bad sets of the game are a parameter: the source defines none.
+instantiates it is `OpeningKeccak.channel` (`Opening/Keccak.lean`). The bad sets of the game are a parameter: the source defines none.
 
 * `Step`, `slots`, `Trace`, `Trace.values`: the steps, their items and a transcript.
 * `Bad`, `game`: **the interactive game of a list of steps.** A nonce is a message.
@@ -49,40 +48,48 @@ open ProtogaLattice.Exec ProtogaLattice.Exec.LaneAccCodec CompressedArgument Com
 (`akita-transcript/src/proof_stream.rs:389-427`). -/
 abbrev Ext : Type := Field × Field
 
+/-- The `bytes` bytes that the transcript squeezes for one challenge message
+(`akita-transcript/src/proof_stream.rs`, `PROTOCOL_VERSION`: every squeeze covers whole
+8-byte words). -/
+abbrev Tape (bytes : ℕ) : Type := Fin bytes → Fin 256
+
 /-- **One step of the opening verifier.** `recv` is an item of the proof stream, `grind` a
-nonce whose hash must have `bits` low zero bits, `draw` a challenge of a finite type. -/
-inductive Step : Type 1 where
+nonce whose hash must have `bits` low zero bits, `draw` a challenge message of `bytes`
+squeezed bytes. The map from the bytes to the verifier's challenge is part of the final
+check. -/
+inductive Step : Type where
   | recv (s : Slot)
   | grind (bits : ℕ) (s : Slot)
-  | draw (C : Type) [Fintype C] [Nonempty C]
+  | draw (bytes : ℕ)
+  deriving DecidableEq
 
 /-- The items of the proof stream of a list of steps. -/
 def slots : List Step → List Slot
   | [] => []
   | .recv s :: rest => s :: slots rest
   | .grind _ s :: rest => s :: slots rest
-  | @Step.draw _ _ _ :: rest => slots rest
+  | .draw _ :: rest => slots rest
 
 /-- **A transcript**: the value of each item and of each challenge, in order. -/
 def Trace : List Step → Type
   | [] => Unit
   | .recv s :: rest => s.Val × Trace rest
   | .grind _ s :: rest => s.Val × Trace rest
-  | @Step.draw C _ _ :: rest => C × Trace rest
+  | .draw bytes :: rest => Tape bytes × Trace rest
 
 /-- The items of a transcript. -/
 def Trace.values : (steps : List Step) → Trace steps → Values (slots steps)
   | [], _ => ()
   | .recv _ :: rest, t => (t.1, Trace.values rest t.2)
   | .grind _ _ :: rest, t => (t.1, Trace.values rest t.2)
-  | @Step.draw _ _ _ :: rest, t => Trace.values rest t.2
+  | .draw _ :: rest, t => Trace.values rest t.2
 
 /-- The bad set of each draw, as a function of the transcript before it. -/
 def Bad : List Step → Type
   | [] => Unit
   | .recv s :: rest => s.Val → Bad rest
   | .grind _ s :: rest => s.Val → Bad rest
-  | @Step.draw C _ _ :: rest => Finset C × (C → Bad rest)
+  | .draw bytes :: rest => Finset (Tape bytes) × (Tape bytes → Bad rest)
 
 /-- **The interactive game of a list of steps**, with a final check of the transcript. A
 nonce is a message of the prover: the interactive verifier does not read it. -/
@@ -91,14 +98,14 @@ def game : (steps : List Step) → Bad steps → (Trace steps → Bool) → Game
   | .recv s :: rest, bad, check => .recv s.Val fun m => game rest (bad m) fun t => check (m, t)
   | .grind _ s :: rest, bad, check =>
       .recv s.Val fun m => game rest (bad m) fun t => check (m, t)
-  | @Step.draw C fin ne :: rest, bad, check =>
-      @Game.draw _ C fin ne bad.1 fun c => game rest (bad.2 c) fun t => check (c, t)
+  | .draw bytes :: rest, bad, check =>
+      .draw (Tape bytes) bad.1 fun c => game rest (bad.2 c) fun t => check (c, t)
 
-/-- **A transcript's hash state as an interface**: it absorbs an item, it squeezes a
-challenge of a type, and it squeezes the 8 bytes of a proof of work as a number. -/
+/-- **A transcript's hash state as an interface**: it absorbs an item, it squeezes the bytes
+of a challenge message, and it squeezes the 8 bytes of a proof of work as a number. -/
 structure Channel (σ : Type) where
   absorb : σ → (s : Slot) → s.Val → σ
-  squeeze : σ → (C : Type) → [Fintype C] → [Nonempty C] → C × σ
+  squeeze : σ → (bytes : ℕ) → Tape bytes × σ
   work : σ → ℕ × σ
 
 /-- **The check of a proof of work**: the squeezed 8 bytes, as a little-endian number, have
@@ -115,9 +122,8 @@ def replay {σ : Type} (ch : Channel σ) :
       if grindAccepts bits (ch.work (ch.absorb st s v.1)).1 then
         (replay ch rest (ch.work (ch.absorb st s v.1)).2 v.2).map fun t => (v.1, t)
       else none
-  | @Step.draw C fin ne :: rest, st, v =>
-      (replay ch rest (@Channel.squeeze _ ch st C fin ne).2 v).map
-        fun t => ((@Channel.squeeze _ ch st C fin ne).1, t)
+  | .draw bytes :: rest, st, v =>
+      (replay ch rest (ch.squeeze st bytes).2 v).map fun t => ((ch.squeeze st bytes).1, t)
 
 /-- **The opening verifier on bytes**: it decodes the whole string as the stream of the
 steps' items, replays it on the transcript from a first state, and applies the final check. -/
@@ -165,7 +171,7 @@ theorem replay_values {σ : Type} (ch : Channel σ) :
     · obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp h
       exact Prod.ext rfl (replay_values ch rest _ v.2 u hu)
     · contradiction
-  | @Step.draw C _ _ :: rest, st, v, t, h => by
+  | .draw _ :: rest, st, v, t, h => by
     obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp h
     exact replay_values ch rest _ v u hu
 
@@ -258,8 +264,8 @@ theorem groundCost_le (calls : ℕ) (sites : List (ℕ × ℕ × ℕ))
 
 /-- A ground challenge: the nonce of a proof of work, then the draw
 (`akita-types/src/transcript_grinding/replay.rs:183-240`). -/
-def ground (bits : ℕ) (C : Type) [Fintype C] [Nonempty C] : List Step :=
-  [.grind bits (grindSlot bits), .draw C]
+def ground (bits bytes : ℕ) : List Step :=
+  [.grind bits (grindSlot bits), .draw bytes]
 
 /-- **The order of one level** (`akita-verifier/src/fold/mod.rs:110-119`): the fold-response
 nonce, the proof of work of the fold challenges, the fold challenges `folds`, the next
@@ -281,7 +287,7 @@ theorem slots_append : ∀ a b : List Step, slots (a ++ b) = slots a ++ slots b
   | [], _ => rfl
   | .recv s :: rest, b => congrArg (s :: ·) (slots_append rest b)
   | .grind _ s :: rest, b => congrArg (s :: ·) (slots_append rest b)
-  | @Step.draw _ _ _ :: rest, b => slots_append rest b
+  | .draw _ :: rest, b => slots_append rest b
 
 /-- **The payload cap of the terminal's stream is the response's cap and its parts' caps.** -/
 theorem terminal_payloadCap (claims : List Step) (e bits : ℕ) (folds : List Step) (cap : ℕ)

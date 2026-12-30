@@ -92,9 +92,9 @@ open ProtogaLattice.Tests.TwoSlotIvcSound
   ProtogaLattice.Exec.IVC.Lane.OpeningVerifier ProtogaLattice.Exec.IVC.Lane.OpeningFinalProof
   ProtogaLattice.Exec.IVC.Lane.OpeningStream
 
-/-- A transcript with no state: it squeezes an arbitrary challenge and the word 0. -/
-noncomputable def toyChannel : Channel Unit :=
-  ⟨fun _ _ _ => (), fun _ C _ _ => (Classical.arbitrary C, ()), fun _ => (0, ())⟩
+/-- A transcript with no state: it squeezes zero bytes and the word 0. -/
+def toyChannel : Channel Unit :=
+  ⟨fun _ _ _ => (), fun _ _ => (fun _ => 0, ()), fun _ => (0, ())⟩
 
 /-- The commit map that sends every table to the zero commitment. -/
 def toyCommit : Unit → Unit → Com := fun _ _ _ => ⟨0, by decide⟩

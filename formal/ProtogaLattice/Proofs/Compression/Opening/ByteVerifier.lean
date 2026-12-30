@@ -155,14 +155,14 @@ def grindBits : List Step → List ℕ
   | [] => []
   | .recv _ :: rest => grindBits rest
   | .grind bits _ :: rest => bits :: grindBits rest
-  | @Step.draw _ _ _ :: rest => grindBits rest
+  | .draw _ :: rest => grindBits rest
 
 /-- The number of challenges of a list of steps. -/
 def drawCount : List Step → ℕ
   | [] => 0
   | .recv _ :: rest => drawCount rest
   | .grind _ _ :: rest => drawCount rest
-  | @Step.draw _ _ _ :: rest => drawCount rest + 1
+  | .draw _ :: rest => drawCount rest + 1
 
 /-- **A path of the game of a list of steps has as many draws as the list has challenges.** -/
 theorem game_drawsLe : ∀ (steps : List Step) (bad : Bad steps) (check : Trace steps → Bool),
@@ -170,7 +170,7 @@ theorem game_drawsLe : ∀ (steps : List Step) (bad : Bad steps) (check : Trace 
   | [], _, _ => trivial
   | .recv _ :: rest, bad, _ => fun m => game_drawsLe rest (bad m) _
   | .grind _ _ :: rest, bad, _ => fun m => game_drawsLe rest (bad m) _
-  | @Step.draw _ _ _ :: rest, bad, _ =>
+  | .draw _ :: rest, bad, _ =>
       ⟨Nat.succ_pos _, fun c => game_drawsLe rest (bad.2 c) _⟩
 
 end ProtogaLattice.Exec.IVC.Lane.OpeningVerifier

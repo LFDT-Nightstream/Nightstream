@@ -1,6 +1,6 @@
 # Native Starstream benchmark
 
-Use the [Starstream ledger](https://github.com/LFDT-Nightstream/Starstream/pull/446)
+Use the [Starstream checkout in the README](../../../README.md#benchmark-a-starstream-transaction)
 to time a live `authorized_amount.create()`. The coordinator and the new
 UTXO each run one WASM coroutine. Interleaving supplies the third lane.
 The three lanes share one joint proof. Other programs can use different
@@ -13,9 +13,9 @@ From that Starstream checkout on macOS or Linux, with Python 3, Cargo and
 scripts/benchmark-create /tmp/create
 ```
 
-The runner fetches the pin in `nightstream.rev` and builds the release
-ledger test. Check the pin when testing a new Nightstream revision.
-The test uses the runtime's optimized prover with its default key handling.
+The runner fetches the revision in `nightstream.rev` and builds the ledger
+benchmark in release mode. Check the pin when testing a new Nightstream
+revision. The benchmark uses the optimized prover with its default key handling.
 It compiles the contract once and makes a fresh capture for every sample.
 The cold create includes circuit setup. Two warm creates reuse that setup.
 If the slower warm time exceeds the faster by more than 10%, the same

@@ -1612,7 +1612,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1RTwoSlotIvcSound` | `v1RTwoSlotIvcSound` | choice, Quot.sound, propext | setup | `fcefad19ef1ea903` | **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**: `two_slot_ivc_sound` for every work parameter, base list, pair of step circuits, block, layouts, words, aligned map, shape, row and reduction. |
+| `V1RTwoSlotIvcSound` | `v1RTwoSlotIvcSound` | choice, Quot.sound, propext | setup | `4ccfc310e981480a` | **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**: `two_slot_ivc_sound` for every work parameter, base list, pair of step circuits, block, layouts, words, aligned map, shape, row and reduction. |
 
 ## `tests.V1R.TwoSlotRAlignedTableGameTransfer`
 

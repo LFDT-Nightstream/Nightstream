@@ -2236,6 +2236,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ByteVerifier.lean](ProtogaLattice/Proofs/Compression/Opening/ByteVerifier.lean): The final verifier of the two-slot direct close on bytes, and its conditional bound
 * [FinalProof.lean](ProtogaLattice/Proofs/Compression/Opening/FinalProof.lean): The bytes of the final proof of the two-slot direct close
 * [Instance.lean](ProtogaLattice/Proofs/Compression/Opening/Instance.lean): The parameters of the final verifier from the opening verifier's objects
+* [Keccak.lean](ProtogaLattice/Proofs/Compression/Opening/Keccak.lean): The opening verifier's transcript: Keccak in overwrite mode
+* [StageOne.lean](ProtogaLattice/Proofs/Compression/Opening/StageOne.lean): The opening verifier's digit-range check (Stage 1) on decoded items and challenges
+* [StageOneBound.lean](ProtogaLattice/Proofs/Compression/Opening/StageOneBound.lean): The bad challenges of a Stage 1 round
 * [Stream.lean](ProtogaLattice/Proofs/Compression/Opening/Stream.lean): The byte format of an opening proof, for any schedule row
 * [Transcripts.lean](ProtogaLattice/Proofs/Compression/Opening/Transcripts.lean): The Fiat-Shamir step of a verifier with two transcripts
 * [Verifier.lean](ProtogaLattice/Proofs/Compression/Opening/Verifier.lean): The opening verifier as a list of steps: its game, its replay from bytes, and grinding
@@ -4620,6 +4623,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotRInstance.lean](tests/V1R/TwoSlotRInstance.lean): The instance of variant R at its sizes, and the certificate of its base step
 * [TwoSlotRNonVacuity.lean](tests/V1R/TwoSlotRNonVacuity.lean): Non-vacuity of deployed variant R's completeness at its sizes
 * [TwoSlotROpenAttacks.lean](tests/V1R/TwoSlotROpenAttacks.lean): The open propositions of the two-slot scheme: degenerate parameters refute them
+* [TwoSlotROpeningChannel.lean](tests/V1R/TwoSlotROpeningChannel.lean): The opening verifier's transcript and Stage 1: small instances and the audit
 * [TwoSlotROpeningFinalProof.lean](tests/V1R/TwoSlotROpeningFinalProof.lean): The bytes of the final proof on the aligned maps
 * [TwoSlotROpeningInstance.lean](tests/V1R/TwoSlotROpeningInstance.lean): The final verifier's parameters at the register's game, with the two transcripts' audit
 * [TwoSlotROpeningPinned.lean](tests/V1R/TwoSlotROpeningPinned.lean): The pinned opening rows: the first nonces of a measured proof, and the audit

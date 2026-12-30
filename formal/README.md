@@ -2235,6 +2235,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [ByteVerifier.lean](ProtogaLattice/Proofs/Compression/Opening/ByteVerifier.lean): The final verifier of the two-slot direct close on bytes, and its conditional bound
 * [FinalProof.lean](ProtogaLattice/Proofs/Compression/Opening/FinalProof.lean): The bytes of the final proof of the two-slot direct close
+* [IdealLeaves.lean](ProtogaLattice/Proofs/Compression/Opening/IdealLeaves.lean): A game that returns its own path, and the compiled verifier of a family of games of one shape
+* [IdealPermutation.lean](ProtogaLattice/Proofs/Compression/Opening/IdealPermutation.lean): The outer transcript of the verifier with two transcripts over a uniform permutation
+* [IdealPermutationAdvice.lean](ProtogaLattice/Proofs/Compression/Opening/IdealPermutationAdvice.lean): The ideal-permutation model: knowledge of the committed tables, and advice
+* [IdealPermutationRow.lean](ProtogaLattice/Proofs/Compression/Opening/IdealPermutationRow.lean): The final verifier on bytes in the ideal-permutation model
 * [Instance.lean](ProtogaLattice/Proofs/Compression/Opening/Instance.lean): The parameters of the final verifier from the opening verifier's objects
 * [Keccak.lean](ProtogaLattice/Proofs/Compression/Opening/Keccak.lean): The opening verifier's transcript: Keccak in overwrite mode
 * [StageOne.lean](ProtogaLattice/Proofs/Compression/Opening/StageOne.lean): The opening verifier's digit-range check (Stage 1) on decoded items and challenges

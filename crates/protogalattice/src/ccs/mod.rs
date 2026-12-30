@@ -505,6 +505,21 @@ impl ConstantColumn {
     }
 }
 
+#[cfg(feature = "prover")]
+pub(crate) fn column_sum<'a>(mut cells: impl ExactSizeIterator<Item = &'a Cell>, eq_rows: &[E]) -> [Fq; 2] {
+    assert!(u32::try_from(cells.len()).is_ok());
+    let Some(first) = cells.next() else { return [Fq::ZERO; 2] };
+    let Some(second) = cells.next() else {
+        let row = eq_rows[first.row as usize];
+        let weight = if first.val == Fq::ONE { row } else if first.val == -Fq::ONE { -row } else { row.scale(first.val) };
+        return [weight.re, weight.im];
+    };
+    sum_products([first, second].into_iter().chain(cells).map(|cell| (eq_rows[cell.row as usize], cell.val)))
+}
+
+#[cfg(feature = "prover")]
+use crate::backend::arithmetic::sum_products;
+
 /// The private cells grouped by column (Lean's `colWeightC`), public and built once with the setup:
 /// column `b`'s cells, matrix by matrix, so that the claims (`folding::decide::claims`,
 /// `backend::claims::secret_claims`) read each column's value once.
@@ -527,8 +542,6 @@ pub(crate) struct Columns {
 #[derive(Debug, Clone)]
 pub(crate) struct ColumnGroups {
     #[cfg(feature = "compress")]
-    plan: std::sync::OnceLock<Vec<u32>>,
-    #[cfg(feature = "compress")]
     patterns: std::sync::OnceLock<ColumnPatterns>,
     pub(crate) masks: Vec<u8>,
     pub(crate) offsets: Vec<u32>,
@@ -538,13 +551,98 @@ pub(crate) struct ColumnGroups {
 #[derive(Debug, Clone)]
 pub(crate) struct ColumnPatterns {
     pub(crate) codes: Vec<u32>,
+    #[cfg(target_arch = "x86_64")]
+    dense: DenseColumns,
     patterns: Vec<Vec<(u8, Fq)>>,
+    terms: alloc::boxed::Box<[u32]>,
+    factors: alloc::boxed::Box<[Fq]>,
     pub(crate) bytes: usize,
+}
+
+#[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+#[derive(Clone, Debug, Default)]
+struct DenseColumns {
+    runs: Vec<(u32, u32)>,
+    factors: Vec<alloc::boxed::Box<[Fq]>>,
+    bytes: usize,
+}
+
+#[cfg(all(feature = "prover", feature = "compress", target_arch = "x86_64"))]
+impl DenseColumns {
+    fn compile(columns: &Columns, groups: &ColumnGroups, private: &[Vec<Cell>], codes: &mut [u32], budget: usize) -> Self {
+        let mut table = Self::default();
+        let mut unique = std::collections::HashMap::new();
+        let mut values = Vec::new();
+        for (column, &mask) in groups.masks.iter().enumerate().skip(1) {
+            let start = groups.offsets[column] as usize;
+            let end = groups.offsets[column + 1] as usize;
+            let slice = &mut codes[start..end];
+            if !slice.contains(&ColumnPatterns::RAW) {
+                continue;
+            }
+            for (code, mut cells) in slice.iter_mut().zip(columns.occupied(private, column, mask)) {
+                if *code != ColumnPatterns::RAW || !(16..=65536).contains(&cells.len()) {
+                    continue;
+                }
+                let first = cells.next().expect("nonempty column");
+                values.clear();
+                values.push(first.val);
+                if !cells.all(|cell| {
+                    if first.row.checked_add(values.len() as u32) != Some(cell.row) {
+                        return false;
+                    }
+                    values.push(cell.val);
+                    true
+                }) {
+                    continue;
+                }
+                let next = table.bytes + size_of::<(u32, u32)>();
+                if next > budget || table.runs.len() >= 1 << ColumnPatterns::OFFSET_BITS {
+                    break;
+                }
+                let index = if let Some(&index) = unique.get(values.as_slice()) {
+                    table.bytes = next;
+                    index
+                } else {
+                    let bytes = next + size_of::<alloc::boxed::Box<[Fq]>>() + values.len() * size_of::<Fq>();
+                    if bytes > budget {
+                        continue;
+                    }
+                    table.bytes = bytes;
+                    let index = unique.len() as u32;
+                    unique.insert(values.clone(), index);
+                    index
+                };
+                *code = ColumnPatterns::PACKED | table.runs.len() as u32;
+                table.runs.push((first.row, index));
+            }
+        }
+        table.factors.resize_with(unique.len(), Default::default);
+        for (values, index) in unique {
+            table.factors[index as usize] = values.into_boxed_slice();
+        }
+        table.runs.shrink_to_fit();
+        table
+    }
+
+    #[inline]
+    fn evaluate(&self, index: usize, rows: &[E]) -> [Fq; 2] {
+        let (first, id) = self.runs[index];
+        let factors = &self.factors[id as usize];
+        let rows = &rows[first as usize..][..factors.len()];
+        crate::backend::arithmetic::weighted_sum(rows, factors)
+    }
 }
 
 #[cfg(all(feature = "prover", feature = "compress"))]
 impl ColumnPatterns {
     pub(crate) const RAW: u32 = u32::MAX;
+    const PACKED: u32 = 1 << 30;
+    const OFFSET_BITS: u32 = 23;
+    const ROW_BITS: u32 = 21;
+    const MAX_FACTORS: usize = 1 << (32 - Self::ROW_BITS);
+    const MAX_TERMS: usize = 1 << (30 - Self::OFFSET_BITS);
+    const TABLE_BYTES: usize = 32 << 20;
     const POS: u32 = 1 << 31;
     const NEG: u32 = 3 << 30;
     const ROW_MASK: u32 = (1 << 30) - 1;
@@ -573,7 +671,7 @@ impl ColumnPatterns {
                 key.clear();
                 key.push(((first.row % 64) as u8, first.val));
                 let compatible = column != 0
-                    && block < 1 << 15
+                    && block < 1 << 14
                     && second.into_iter().chain(cells).all(|cell| {
                         if cell.row >> 6 != block || key.len() >= 64 {
                             return false;
@@ -603,16 +701,121 @@ impl ColumnPatterns {
         for (key, i) in dict {
             patterns[i as usize] = key;
         }
-        let bytes = terms * size_of::<(u8, Fq)>() + codes.len() * size_of::<u32>() + patterns.len() * size_of::<Vec<(u8, Fq)>>();
-        Self { codes, patterns, bytes }
+        let pattern_bytes = terms * size_of::<(u8, Fq)>() + patterns.len() * size_of::<Vec<(u8, Fq)>>();
+        let mut factors = vec![Fq::ONE, -Fq::ONE];
+        let mut factor_ids = HashMap::from([(Fq::ONE, 0u32), (-Fq::ONE, 1)]);
+        #[cfg(target_arch = "x86_64")]
+        {
+            let mut counts = HashMap::<Fq, usize>::new();
+            for (column, &mask) in groups.masks.iter().enumerate().skip(1) {
+                let range = groups.offsets[column] as usize..groups.offsets[column + 1] as usize;
+                if !codes[range.clone()].contains(&Self::RAW) {
+                    continue;
+                }
+                for (&code, cells) in codes[range].iter().zip(columns.occupied(private, column, mask)) {
+                    if code != Self::RAW || !(3..16).contains(&cells.len()) {
+                        continue;
+                    }
+                    for cell in cells {
+                        if cell.val != Fq::ONE && cell.val != -Fq::ONE {
+                            if counts.len() < 1 << 17 {
+                                *counts.entry(cell.val).or_default() += 1;
+                            } else if let Some(count) = counts.get_mut(&cell.val) {
+                                *count += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            let mut frequent: Vec<_> = counts.into_iter().filter(|&(_, count)| count > 1).collect();
+            frequent.sort_unstable_by_key(|&(value, count)| (core::cmp::Reverse(count), value.get()));
+            for (value, _) in frequent.into_iter().take(Self::MAX_FACTORS - factors.len()) {
+                factor_ids.insert(value, factors.len() as u32);
+                factors.push(value);
+            }
+        }
+        let mut packed = Vec::new();
+        let budget = Self::TABLE_BYTES.saturating_sub(pattern_bytes + Self::MAX_FACTORS * size_of::<Fq>());
+        let limit = (budget / size_of::<u32>()).min(1 << Self::OFFSET_BITS);
+        for (column, &mask) in groups.masks.iter().enumerate().skip(1) {
+            let start = groups.offsets[column] as usize;
+            let end = groups.offsets[column + 1] as usize;
+            let slice = &mut codes[start..end];
+            if !slice.contains(&Self::RAW) {
+                continue;
+            }
+            for (code, cells) in slice.iter_mut().zip(columns.occupied(private, column, mask)) {
+                let count = cells.len();
+                let offset = packed.len();
+                if *code != Self::RAW || count >= Self::MAX_TERMS || offset + count > limit {
+                    continue;
+                }
+                for cell in cells {
+                    if cell.row >= 1 << Self::ROW_BITS {
+                        break;
+                    }
+                    let id = if let Some(&id) = factor_ids.get(&cell.val) {
+                        id
+                    } else if factors.len() < Self::MAX_FACTORS {
+                        let id = factors.len() as u32;
+                        factors.push(cell.val);
+                        factor_ids.insert(cell.val, id);
+                        id
+                    } else {
+                        break;
+                    };
+                    packed.push(cell.row | (id << Self::ROW_BITS));
+                }
+                if packed.len() == offset + count {
+                    *code = Self::PACKED | ((count as u32) << Self::OFFSET_BITS) | offset as u32;
+                } else {
+                    packed.truncate(offset);
+                }
+            }
+        }
+        let bytes = pattern_bytes + (codes.len() + packed.len()) * size_of::<u32>() + factors.len() * size_of::<Fq>();
+        #[cfg(target_arch = "x86_64")]
+        let dense = DenseColumns::compile(columns, groups, private, &mut codes, Self::TABLE_BYTES.saturating_sub(bytes));
+        #[cfg(target_arch = "x86_64")]
+        let bytes = bytes + dense.bytes;
+        Self {
+            codes, patterns, bytes, factors: factors.into_boxed_slice(), terms: packed.into_boxed_slice(),
+            #[cfg(target_arch = "x86_64")]
+            dense,
+        }
     }
+
     pub(crate) fn weights(&self, low: &[E]) -> Vec<E> {
         use rayon::prelude::*;
         crate::support::par::on_large_stacks(|| self.patterns.par_iter().map(|terms| terms.iter().fold(E::ZERO, |s, &(row, v)| s + low[row as usize].scale(v))).collect())
     }
-    pub(crate) fn read(code: u32, rows: &[E], high: &[E], values: &[E]) -> Option<[Fq; 2]> {
-        let value = if code < Self::POS {
+    #[inline]
+    pub(crate) fn read(&self, code: u32, rows: &[E], high: &[E], values: &[E]) -> Option<[Fq; 2]> {
+        let value = if code < Self::PACKED {
             values[(code & 0xffff) as usize] * high[(code >> 16) as usize]
+        } else if code < Self::POS {
+            let start = (code & ((1 << Self::OFFSET_BITS) - 1)) as usize;
+            let count = ((code - Self::PACKED) >> Self::OFFSET_BITS) as usize;
+            #[cfg(target_arch = "x86_64")]
+            if count == 0 {
+                return Some(self.dense.evaluate(start, rows));
+            }
+            let terms = &self.terms[start..start + count];
+            if count >= 3 {
+                return Some(sum_products(terms.iter().map(|&word| {
+                    (rows[(word & ((1 << Self::ROW_BITS) - 1)) as usize], self.factors[(word >> Self::ROW_BITS) as usize])
+                })));
+            }
+            let mut sum = E::ZERO;
+            for &word in terms {
+                let row = rows[(word & ((1 << Self::ROW_BITS) - 1)) as usize];
+                sum = match word >> Self::ROW_BITS {
+                    0 => sum + row,
+                    1 => sum - row,
+                    index => sum + row.scale(self.factors[index as usize]),
+                };
+            }
+            sum
         } else if code == Self::RAW {
             return None;
         } else {
@@ -645,24 +848,8 @@ impl Columns {
                 // Each set bit represents at least one distinct cell in the u32 cell index.
                 offsets.push(offsets.last().unwrap() + mask.count_ones());
             }
-            ColumnGroups { masks, offsets, plan: Default::default(), patterns: Default::default() }
+            ColumnGroups { masks, offsets, patterns: Default::default() }
         }))
-    }
-
-    #[cfg(all(feature = "compress", feature = "prover"))]
-    pub(crate) fn weight_plan<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>]) -> &'a [u32] {
-        groups.plan.get_or_init(|| {
-            let mut plan = Vec::with_capacity(*groups.offsets.last().unwrap() as usize);
-            for (column, &mask) in groups.masks.iter().enumerate() {
-                for mut cells in self.occupied(private, column, mask) {
-                    let head = cells.next().expect("occupied group");
-                    let unit = cells.next().is_none() && (head.val == Fq::ONE || head.val == -Fq::ONE);
-                    let code = if unit { head.row.checked_mul(2).map(|row| row | u32::from(head.val != Fq::ONE)) } else { None };
-                    plan.push(code.unwrap_or(u32::MAX));
-                }
-            }
-            plan
-        })
     }
 
     /// The index of `private`, whose columns lie below `size`: a counting sort by column, which
@@ -701,7 +888,7 @@ impl Columns {
     /// Cell lists in occupied matrix order. The setup's occupancy mask identifies the
     /// next matrix and, when each remaining group has one cell, its exact length.
     #[cfg(all(feature = "compress", feature = "prover"))]
-    pub(crate) fn occupied<'c>(&'c self, private: &'c [Vec<Cell>], b: usize, mut mask: u8) -> impl Iterator<Item = impl Iterator<Item = &'c Cell>> {
+    pub(crate) fn occupied<'c>(&'c self, private: &'c [Vec<Cell>], b: usize, mut mask: u8) -> impl Iterator<Item = impl ExactSizeIterator<Item = &'c Cell>> {
         let mut rest = &self.cells[self.starts[b] as usize..self.starts[b + 1] as usize];
         core::iter::from_fn(move || {
             if mask == 0 { return None; }
@@ -718,7 +905,7 @@ impl Columns {
 
     /// Column `b`'s cells as `(matrix, its cells there)`, each matrix with a cell in the column
     /// once, in order.
-    pub(crate) fn column<'c>(&'c self, private: &'c [Vec<Cell>], b: usize) -> impl Iterator<Item = (usize, impl Iterator<Item = &'c Cell>)> {
+    pub(crate) fn column<'c>(&'c self, private: &'c [Vec<Cell>], b: usize) -> impl Iterator<Item = (usize, impl ExactSizeIterator<Item = &'c Cell>)> {
         let mut rest = &self.cells[self.starts[b] as usize..self.starts[b + 1] as usize];
         core::iter::from_fn(move || {
             let &number = rest.first()?;
@@ -740,6 +927,75 @@ pub(crate) use prover_side::Rows;
 mod prover_side {
     use super::*;
 
+    #[cfg(feature = "compress")]
+    #[derive(Clone, Debug)]
+    struct RowPatterns {
+        column_offsets: Option<alloc::boxed::Box<[u32]>>,
+        columns: alloc::boxed::Box<[u32]>,
+        offsets: alloc::boxed::Box<[u32]>,
+        factors: alloc::boxed::Box<[Fq]>,
+    }
+
+    #[cfg(feature = "compress")]
+    impl RowPatterns {
+        fn compile(cells: &[Cell], starts: &[u32]) -> Option<Self> {
+            use std::collections::HashMap;
+            if !(1 << 14..=1 << 24).contains(&cells.len()) || starts.len() > cells.len() {
+                return None;
+            }
+            let mut patterns = HashMap::<Vec<Fq>, u32>::new();
+            let mut offsets = Vec::with_capacity(starts.len() - 1);
+            let mut factors = Vec::new();
+            let mut key = Vec::new();
+            for range in starts.windows(2) {
+                let row = &cells[range[0] as usize..range[1] as usize];
+                if row.len() > 2048 {
+                    return None;
+                }
+                if row.is_empty() {
+                    offsets.push(0);
+                    continue;
+                }
+                key.clear();
+                key.extend(row.iter().map(|c| c.val));
+                let offset = if let Some(&index) = patterns.get(key.as_slice()) {
+                    index
+                } else {
+                    if factors.len() + key.len() > 1 << 20 || patterns.len() >= 1 << 17 {
+                        return None;
+                    }
+                    let index = factors.len() as u32;
+                    factors.extend_from_slice(&key);
+                    patterns.insert(key.clone(), index);
+                    index
+                };
+                offsets.push(offset);
+            }
+            let mut columns = Vec::new();
+            let mut column_offsets = None;
+            if cfg!(target_arch = "x86_64") && starts.len() <= cells.len() / 4 {
+                let mut indices = Vec::with_capacity(starts.len() - 1);
+                let mut last = 0;
+                for range in starts.windows(2) {
+                    let row = &cells[range[0] as usize..range[1] as usize];
+                    if !row.is_empty() && !row.iter().map(|c| c.col).eq(columns[last..].iter().copied()) {
+                        last = columns.len();
+                        columns.extend(row.iter().map(|c| c.col));
+                    }
+                    indices.push(last as u32);
+                }
+                if columns.len() + indices.len() < cells.len() / 2 {
+                    column_offsets = Some(indices.into_boxed_slice());
+                }
+            }
+            if column_offsets.is_none() {
+                columns.clear();
+                columns.extend(cells.iter().map(|cell| cell.col));
+            }
+            Some(Self { columns: columns.into_boxed_slice(), column_offsets, offsets: offsets.into_boxed_slice(), factors: factors.into_boxed_slice() })
+        }
+    }
+
     /// The private cells grouped by row, matrix by matrix, public and built once with the prover's
     /// setup (`LaneSetup`): a row's sums, `M_l z`'s, read its cells in place, so the rows split over
     /// the threads.
@@ -748,6 +1004,8 @@ mod prover_side {
         /// Only an unordered matrix needs a permutation into stable row order. For a
         /// row-ordered matrix, the row offsets already index the original cells directly.
         permutations: Vec<Option<Vec<u32>>>,
+        #[cfg(feature = "compress")]
+        patterns: Vec<std::sync::OnceLock<Option<RowPatterns>>>,
         /// Matrix `l`'s row `j` occupies `starts[l][j]..starts[l][j + 1]` in row order.
         starts: Vec<Vec<u32>>,
         /// Each complete, public-free block of 64 ordered boolean gates gives A=z,
@@ -787,7 +1045,11 @@ mod prover_side {
                 })
                 .unzip();
             let used = private.iter().flatten().map(|c| c.row as usize + 1).max().unwrap_or(0);
-            Rows { permutations, starts, used, size, boolean_columns: Vec::new() }
+            Rows {
+                permutations, starts, used, size, boolean_columns: Vec::new(),
+                #[cfg(feature = "compress")]
+                patterns: (0..private.len()).map(|_| Default::default()).collect(),
+            }
         }
 
         pub(crate) fn index_boolean_columns(&mut self, matrices: &[Vec<Cell>], summary: &CcsSummary) {
@@ -801,7 +1063,7 @@ mod prover_side {
                     return None;
                 }
                 let base = self.row(matrices, 0, first).next()?.col;
-                let matches = (0..D).all(|slot| {
+                let matches = base != 0 && (0..D).all(|slot| {
                     let j = first + slot;
                     let Some(col) = base.checked_add(slot as u32) else { return false };
                     let mut a = self.row(matrices, 0, j);
@@ -831,23 +1093,41 @@ mod prover_side {
             range.map(move |i| &cells[permutation.as_ref().map_or(i, |indices| indices[i as usize]) as usize])
         }
 
-        pub(crate) fn visit_range(&self, private: &[Vec<Cell>], l: usize, start: usize, end: usize, mut f: impl FnMut(&Cell)) {
-            let starts = &self.starts[l];
-            let lo = starts[start.min(self.size)] as usize;
-            let hi = starts[end.min(self.size)] as usize;
-            let cells = &private[l];
-            match &self.permutations[l] {
-                None => {
-                    for cell in &cells[lo..hi] {
-                        f(cell);
-                    }
-                }
-                Some(indices) => {
-                    for &idx in &indices[lo..hi] {
-                        f(&cells[idx as usize]);
-                    }
-                }
+        #[cfg(feature = "compress")]
+        #[cfg(target_arch = "x86_64")]
+        pub(crate) fn repeated_columns(&self, l: usize) -> bool {
+            self.patterns[l].get().and_then(Option::as_ref).is_some_and(|p| p.column_offsets.is_some())
+        }
+
+        #[cfg(feature = "compress")]
+        pub(crate) fn has_row_patterns(&self, l: usize) -> bool {
+            self.patterns[l].get().is_some_and(Option::is_some)
+        }
+
+        #[cfg(feature = "compress")]
+        pub(crate) fn patterned_rows<'a>(&'a self, private: &[Vec<Cell>], l: usize, start: usize, end: usize) -> Option<impl Iterator<Item = (&'a [u32], &'a [Fq])>> {
+            if self.permutations[l].is_some() {
+                return None;
             }
+            let plan = self.patterns[l].get_or_init(|| RowPatterns::compile(&private[l], &self.starts[l])).as_ref()?;
+            let first = start.min(self.size);
+            let last = end.min(self.size);
+            let ranges = self.starts[l][first..=last].windows(2);
+            let columns = plan.column_offsets.as_deref().unwrap_or(&self.starts[l]);
+            Some(ranges.zip(&plan.offsets[first..last]).zip(&columns[first..last]).map(|((range, &offset), &start)| {
+                let cols = &plan.columns[start as usize..][..(range[1] - range[0]) as usize];
+                (cols, &plan.factors[offset as usize..][..cols.len()])
+            }))
+        }
+
+        #[cfg(feature = "compress")]
+        pub(crate) fn ordered_rows<'a>(&'a self, private: &'a [Vec<Cell>], l: usize, start: usize, end: usize) -> Option<impl Iterator<Item = &'a [Cell]>> {
+            if self.permutations[l].is_some() {
+                return None;
+            }
+            let starts = &self.starts[l][start.min(self.size)..=end.min(self.size)];
+            let cells = &private[l];
+            Some(starts.windows(2).map(move |range| &cells[range[0] as usize..range[1] as usize]))
         }
 
         /// Is there a private cell of this matrix in the public row interval?
@@ -867,6 +1147,92 @@ mod prover_side {
 mod column_pattern_tests {
     use super::*;
     use crate::support::sumcheck::eq_prefix;
+    #[test]
+    fn packed_columns_match_sparse_sums_and_fall_back_at_the_limits() {
+        let mut cells = Vec::new();
+        for (col, count) in [(1, 1), (2, 2), (3, 127), (4, 128)] {
+            for i in 0..count {
+                let val = [Fq::reduce(13), Fq::ONE, -Fq::ONE][i as usize % 3];
+                cells.push(Cell { col, row: i * 2, val });
+            }
+        }
+        cells.push(Cell { col: 5, row: 1 << ColumnPatterns::ROW_BITS, val: Fq::reduce(13) });
+        let private = [cells];
+        let columns = Columns::new(&private, 6);
+        let groups = columns.groups(&private).unwrap();
+        let plan = columns.patterns(groups, &private);
+        let rows = eq_prefix(&[E { re: Fq::reduce(11), im: Fq::reduce(5) }; 8], 256, 1);
+        for col in 1..=3 {
+            let code = plan.codes[col - 1];
+            assert!((ColumnPatterns::PACKED..ColumnPatterns::POS).contains(&code));
+            let cells = columns.occupied(&private, col, 1).next().unwrap();
+            assert_eq!(plan.read(code, &rows, &[], &[]), Some(column_sum(cells, &rows)));
+        }
+        assert_eq!(&plan.codes[3..], &[ColumnPatterns::RAW; 2]);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn dense_columns_share_factors_only_for_consecutive_rows() {
+        let mut cells = Vec::new();
+        for (col, first) in [(1, 29), (2, 101), (3, 7), (4, 201)] {
+            for i in 0..135 {
+                let row = first + i + u32::from(col == 3 && i >= 60);
+                let val = -Fq::reduce(u64::from(i + 10 + u32::from(col == 4)));
+                cells.push(Cell { col, row, val });
+            }
+        }
+        let private = [cells];
+        let columns = Columns::new(&private, 5);
+        let groups = columns.groups(&private).unwrap();
+        let plan = columns.patterns(groups, &private);
+        assert_eq!(plan.dense.runs, [(29, 0), (101, 0), (201, 1)]);
+        assert_eq!(plan.dense.factors.len(), 2);
+        assert_eq!(plan.codes[2], ColumnPatterns::RAW);
+        let rows = eq_prefix(&[E { re: Fq::reduce(29), im: -Fq::ONE }; 9], 512, 1);
+        for col in [1, 2, 4] {
+            let cells = columns.occupied(&private, col, 1).next().unwrap();
+            assert_eq!(plan.read(plan.codes[col - 1], &rows, &[], &[]), Some(column_sum(cells, &rows)));
+        }
+        let mut codes = vec![ColumnPatterns::RAW; 4];
+        let tiny = DenseColumns::compile(&columns, groups, &private, &mut codes, 127);
+        assert!(tiny.runs.is_empty());
+        assert_eq!(codes, [ColumnPatterns::RAW; 4]);
+    }
+
+    #[test]
+    fn exhausted_factor_table_keeps_original_cells() {
+        let count = ColumnPatterns::MAX_FACTORS;
+        let private = [(1..count).map(|i| Cell { col: i as u32, row: 0, val: Fq::reduce(i as u64 + 1) }).collect()];
+        let columns = Columns::new(&private, count);
+        let groups = columns.groups(&private).unwrap();
+        let plan = columns.patterns(groups, &private);
+        assert_eq!(plan.factors.len(), count);
+        assert_eq!(plan.terms.len(), count - 2);
+        assert_eq!(plan.codes.last(), Some(&ColumnPatterns::RAW));
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn repeated_short_columns_survive_the_factor_table_limit() {
+        let base = ColumnPatterns::MAX_FACTORS as u32;
+        let mut cells: Vec<_> = (1..base).map(|i| Cell { col: i, row: 0, val: Fq::reduce(u64::from(i) + 1) }).collect();
+        for col in base..base + 3 {
+            for (row, val) in [(2, -Fq::reduce(717)), (128, Fq::ONE), (179, -Fq::reduce(698))] {
+                cells.push(Cell { col, row, val });
+            }
+        }
+        let private = [cells];
+        let columns = Columns::new(&private, base as usize + 3);
+        let groups = columns.groups(&private).unwrap();
+        let plan = columns.patterns(groups, &private);
+        let rows = eq_prefix(&[E { re: Fq::reduce(23), im: -Fq::ONE }; 8], 256, 1);
+        for col in base as usize..base as usize + 3 {
+            let cells = columns.occupied(&private, col, 1).next().unwrap();
+            assert_eq!(plan.read(plan.codes[col - 1], &rows, &[], &[]), Some(column_sum(cells, &rows)));
+        }
+    }
+
     #[test]
     fn repeated_row_patterns_match_direct_sparse_evaluation() {
         let word = |n| Fq::reduce(n);
@@ -896,7 +1262,7 @@ mod column_pattern_tests {
                 let codes = &plan.codes[groups.offsets[col] as usize..groups.offsets[col + 1] as usize];
                 for (cells, &code) in columns.occupied(&private, col, groups.masks[col]).zip(codes) {
                     let reference = cells.fold(E::ZERO, |total, c| total + rows[c.row as usize].scale(c.val));
-                    if let Some(v) = ColumnPatterns::read(code, &rows, &hi, &weights) {
+                    if let Some(v) = plan.read(code, &rows, &hi, &weights) {
                         assert_eq!(v, [reference.re, reference.im]);
                     }
                 }

@@ -292,6 +292,37 @@ fn eq_tables_are_the_products_over_the_point() {
     }
 }
 
+#[cfg(feature = "compress")]
+#[test]
+fn direct_row_scratch_overwrites_the_active_prefix_at_each_point() {
+    use crate::support::sumcheck::{eq_at, fill_eq_prefix};
+
+    let mut rows = std::vec![E::ONE; 65_539];
+    for (seed, n) in [(1, 65_539), (2, 0), (3, 17), (4, 4097), (5, 65_539)] {
+        let point: Vec<_> = random_elements(17, seed).collect();
+        let tail = rows[n..].to_vec();
+        crate::support::par::on_large_stacks(|| fill_eq_prefix(&point, &mut rows[..n], 3));
+        for (i, &actual) in rows[..n].iter().enumerate() {
+            assert_eq!(actual, eq_at(&point, i));
+        }
+        assert_eq!(&rows[n..], tail);
+    }
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn partial_equality_rows_match_point_evaluation_inside_and_outside_the_pool() {
+    use crate::support::sumcheck::{eq_at, eq_prefix};
+
+    let point: Vec<_> = random_elements(19, 0xed).collect();
+    for len in [0, 1, 4095, 4097, 65_539] {
+        let expected: Vec<_> = (0..len).map(|x| eq_at(&point, x)).collect();
+        let prefix = || eq_prefix(&point, len, 3);
+        assert_eq!(prefix(), expected);
+        assert_eq!(crate::support::par::on_large_stacks(prefix), expected);
+    }
+}
+
 /// The setup's row index lists each row's cells in the matrix's order, and its used rows end at
 /// the last row with a cell. The cells are out of row order, one is repeated, and a row has none.
 #[test]
@@ -371,6 +402,21 @@ fn challenge_products_are_the_ring_products() {
             assert_eq!(got, *c.ring() * *d, "c {:?}, d {:?}", c.ring().centred(), d.centred());
         }
     }
+}
+
+#[test]
+fn boolean_copy_excludes_the_constant_column() {
+    use crate::ccs::{Cell, CcsSummary, Rows, row};
+    let mut private = std::vec![Vec::new(); 4];
+    for row in 0..64 {
+        let value = Cell { row, col: row, val: Fq::ONE };
+        private[0].push(value);
+        private[1].extend([Cell { row, col: 0, val: -Fq::ONE }, value]);
+    }
+    let summary = CcsSummary::unpadded(64, 64, std::vec![Vec::new(); 4], row::terms(), 0).unwrap();
+    let mut rows = Rows::new(&private, 64);
+    rows.index_boolean_columns(&private, &summary);
+    assert_eq!(rows.boolean_columns, [None]);
 }
 
 #[test]
@@ -461,6 +507,133 @@ fn four_point_ternary_range_matches_the_field_kernel() {
                 range_front(&digit, 2, &actual_lines, &mut actual);
                 range_front(&digit, 2, &reference_lines, &mut expected);
                 assert_eq!(actual.declassify(Reason::RoundMessage), expected.declassify(Reason::RoundMessage));
+            }
+        }
+    }
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn direct_rows_reduce_full_width_products_and_keep_the_constant_column() {
+    use crate::ccs::{Cell, Rows};
+
+    let words = [Fq::ZERO, -Fq::ONE, Fq::reduce(Q - 2), Fq::reduce(1 << 63), Fq::ONE];
+    let z = words.map(Secret::new);
+    let lengths = [0, 1, 1, 1, 2, 3, 4, 15, 17, 32, 33, 64, 127, 401, 2049, 0];
+    let mut matrix = Vec::new();
+    for (row, count) in lengths.into_iter().enumerate() {
+        for i in 0..count {
+            let col = [1, 1, 2, 3, 0, 4][(i + row) % 6];
+            let val = [-Fq::ONE, Fq::reduce(Q - 5), Fq::ONE, Fq::ZERO][(i + row) % 4];
+            matrix.push(Cell { row: row as u32, col, val });
+        }
+    }
+    let mut unordered = matrix.clone();
+    unordered.reverse();
+    let matrices = [matrix, unordered];
+    let index = Rows::new(&matrices, lengths.len());
+    assert!(index.ordered_rows(&matrices, 1, 0, lengths.len()).is_none());
+    assert_eq!(index.ordered_rows(&matrices, 0, 19, 23).unwrap().count(), 0);
+    for (row, cells) in index.ordered_rows(&matrices, 0, 0, 19).unwrap().enumerate() {
+        assert_eq!(cells.len(), lengths[row]);
+        let expected = index.row(&matrices, 1, row).fold(Fq::ZERO, |sum, cell| {
+            let x = if cell.col == 0 { Fq::ONE } else { words[cell.col as usize] };
+            sum + x * cell.val
+        });
+        assert_eq!(Secret::matrix_row(&z, cells.iter().map(|c| (c.col, c.val))).declassify(Reason::Export), expected);
+    }
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn repeated_row_factors_match_each_assignment_across_tile_boundaries() {
+    use crate::ccs::{Cell, Rows};
+
+    let mut cells = Vec::new();
+    for row in 0..4097u32 {
+        if row % 11 == 0 {
+            continue;
+        }
+        for j in 0..[1, 17, 64, 33, 401][row as usize % 5] {
+            cells.push(Cell { row, col: (row * 9 + j) % 513, val: -Fq::reduce(u64::from(j + row % 3) + 1) });
+        }
+    }
+    let mut unordered = cells.clone();
+    unordered.swap(0, cells.len() - 1);
+    let matrices = [cells, unordered];
+    let rows = Rows::new(&matrices, 4100);
+    assert!(rows.patterned_rows(&matrices, 1, 0, 4100).is_none());
+    for seed in [367, 387] {
+        let z: Vec<_> = random_elements(513, seed).map(|x| Secret::new(x.re)).collect();
+        for (first, end) in [(0, 2048), (2048, 4096), (4096, 4200)] {
+            let tiles = rows.patterned_rows(&matrices, 0, first, end).unwrap();
+            let mut count = 0;
+            for (row, (cols, factors)) in (first..).zip(tiles) {
+                let expected = rows.row(&matrices, 0, row).fold(Fq::ZERO, |sum, cell| {
+                    let x = if cell.col == 0 { Fq::ONE } else { z[cell.col as usize].declassify(Reason::Export) };
+                    sum + x * cell.val
+                });
+                let actual = Secret::matrix_row(&z, cols.iter().copied().zip(factors.iter().copied()));
+                assert_eq!(actual.declassify(Reason::Export), expected);
+                count += 1;
+            }
+            assert_eq!(count, end.min(4100) - first);
+        }
+    }
+}
+
+#[cfg(all(feature = "compress", target_arch = "x86_64"))]
+#[test]
+fn repeated_columns_refresh_the_witness_and_select_the_current_factors() {
+    use crate::ccs::{Cell, Rows};
+
+    let mut matrix = Vec::new();
+    for row in 0..257u32 {
+        if !row.is_multiple_of(9) {
+            let len = if row == 55 { 513 } else { 401 };
+            for i in 0..len {
+                let col = if i == 0 { 0 } else { i + row / 64 };
+                matrix.push(Cell { row, col, val: -Fq::reduce(u64::from(13 * i + row) + 1) });
+            }
+        }
+    }
+    let matrices = [matrix];
+    let index = Rows::new(&matrices, 260);
+    for seed in [449, 569] {
+        let words: Vec<_> = random_elements(520, seed).map(|x| x.re).collect();
+        let z: Vec<_> = words.iter().copied().map(Secret::new).collect();
+        for (first, end) in [(0, 130), (130, 260)] {
+            let mut out = std::vec![Secret::new(Fq::ZERO); end - first];
+            let patterns = index.patterned_rows(&matrices, 0, first, end).unwrap();
+            assert!(index.repeated_columns(0));
+            crate::backend::direct::fill_patterned_rows(&z, patterns, &mut out, index.repeated_columns(0));
+            for (row, value) in (first..end).zip(out) {
+                let expected = index.row(&matrices, 0, row).fold(Fq::ZERO, |sum, cell| {
+                    let x = if cell.col == 0 { Fq::ONE } else { words[cell.col as usize] };
+                    sum + x * cell.val
+                });
+                assert_eq!(value.declassify(Reason::Export), expected);
+            }
+        }
+    }
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn direct_pair_folds_preserve_secret_values_across_vector_boundaries() {
+    let z: Vec<_> = random_elements(2048, 821).collect();
+    let extension: Vec<_> = z.iter().copied().map(Secret::new).collect();
+    let base: Vec<_> = z.iter().map(|x| Secret::new(x.re)).collect();
+    for r in [E::ZERO, E::ONE, E { re: -Fq::ONE, im: -Fq::ONE }, z[0]] {
+        for n in [0, 1, 15, 16, 63, 64, 65, 127, 128, 129, 511, 512, 1024] {
+            let mut out = SecretVec::zeros(n);
+            Secret::bind_base_pairs(&base[..2 * n], r, &mut out);
+            for (&v, &[a, b]) in out.iter().zip(z.as_chunks::<2>().0) {
+                assert_eq!(v.declassify(Reason::Export), E::from_base(a.re) + r.scale(b.re - a.re));
+            }
+            Secret::bind_extension_pairs(&extension[..2 * n], r, &mut out);
+            for (&v, &[a, b]) in out.iter().zip(z.as_chunks::<2>().0) {
+                assert_eq!(v.declassify(Reason::Export), a + (b - a) * r);
             }
         }
     }

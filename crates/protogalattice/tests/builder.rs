@@ -166,3 +166,22 @@ fn seventh_power_assertion_checks_the_supplied_output() {
     assert!(circuit.execute(&[Fq::ONE], &[Secret::new(Fq::reduce(128))]).is_ok());
     assert_eq!(circuit.execute(&[Fq::ONE], &[Secret::new(Fq::reduce(127))]).unwrap_err(), ExecuteError::Unsatisfied);
 }
+
+#[test]
+fn gates_after_assertions_use_their_own_cells_and_all_assertions_are_checked() {
+    for gap in [1, 63, 64, 65, 1024] {
+        let mut b = StepBuilder::new(Row, 1, 1);
+        let x = b.input_state()[0];
+        let claimed = b.private_inputs()[0];
+        let square = b.square(x);
+        for _ in 0..gap {
+            b.assert_mul(x, x, claimed);
+        }
+        let cube = b.mul(square, x);
+        b.assert_eq(cube, Fq::reduce(27));
+        let circuit = b.finish(&[cube.into()]).unwrap();
+        let run = |value| circuit.execute(&[Fq::reduce(3)], &[Secret::new(Fq::reduce(value))]);
+        assert!(run(9).is_ok());
+        assert_eq!(run(8).unwrap_err(), ExecuteError::Unsatisfied);
+    }
+}

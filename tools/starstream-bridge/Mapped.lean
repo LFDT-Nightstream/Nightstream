@@ -15,18 +15,20 @@ open private checkEquations rows_of_constraints from scripts.Create.SourceEquati
 
 private def sourceRows := nativeRows ++ carryRows.flatten ++ pins
 
-private def checkCorrespondence (prog : Memory.Joint.Program) (ρ : Nat → Nat) (indices : Array Nat) :=
+private def checkEndpoints (prog : Memory.Joint.Program) (ρ : Nat → Nat) :=
   prog.width == 37 &&
     (List.range prog.width).all (fun i =>
-      ρ (100352 + i) == i && ρ (100389 + i) == prog.width + i) &&
-    checkEquations sourceRows prog.rows ρ indices
+      ρ (100352 + i) == i && ρ (100389 + i) == prog.width + i)
+
+private def checkCorrespondence (prog : Memory.Joint.Program) (ρ : Nat → Nat) (indices : Array Nat) :=
+  checkEndpoints prog ρ && checkEquations sourceRows prog.rows ρ indices
 
 private theorem batchOfView {prog : Memory.Joint.Program} {ρ : Nat → Nat} {indices : Array Nat}
     {g : Geometry} (app : Memory.AppView g prog.toAppShape)
     (check : checkCorrespondence prog ρ indices = true) (sat : ConstraintsHold app.env prog.rows) :
     ∃ b : Batch, Batch.input b = List.ofFn app.appIn ∧ Batch.output b = List.ofFn app.appOut ∧
       Batch.z b = app.env ∘ ρ := by
-  simp only [checkCorrespondence, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at check
+  simp only [checkCorrespondence, checkEndpoints, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at check
   obtain ⟨⟨width, endpoints⟩, rows⟩ := check
   have correct : RowsHold (app.env ∘ ρ) sourceRows := rows_of_constraints rows sat
   rw [sourceRows, Circuit.rowsHold_append, Circuit.rowsHold_append] at correct

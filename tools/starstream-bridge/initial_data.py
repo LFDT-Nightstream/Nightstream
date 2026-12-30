@@ -1,7 +1,10 @@
 import json
+import lzma
 import re
 import sys
 from pathlib import Path
+
+from template import FIXTURE
 
 
 def check_split(whole, split):
@@ -58,6 +61,23 @@ def initial_data(directory, export):
     if any(ram) or any(rom[8 * len(methods):]):
         raise ValueError("expected create without signers or input tokens")
 
+    with lzma.open(FIXTURE / "history.json.xz") as history:
+        coordinator, resource, _ = json.load(history)["lanes"]
+    endpoints = []
+    for i, record in enumerate((coordinator, resource)):
+        lane = json.loads((directory / str(i) / "capture.json").read_text())
+        a, b = lane["app_in"]
+        first = lane["values"][a:b]
+        last = record["app"]
+        if any(len(state) != 47 or any(type(x) is not int or not 0 <= x < 2**64 - 59 for x in state)
+               for state in (first, last)):
+            raise ValueError("invalid WASM endpoint")
+        endpoints.append(f"({first}, {last})")
+    links = [lane["history"][0] for lane in (coordinator, resource)]
+    for link in links:
+        if len(link) != 4 or any(type(x) is not int or not 0 <= x < 2**64 - 59 for x in link):
+            raise ValueError("invalid WASM history link")
+
     def vectors(vs):
         return "[" + ", ".join(f"!{v}" for v in vs) + "]"
 
@@ -80,6 +100,11 @@ private def createDigest : IoRows.Digest := !{commitment}
 private def createCarried : List Nat := {start}
 
 private def createRom : List Nat := {rom[:8 * len(methods)]}
+
+private def coordinatorLink : IoRows.Digest := !{links[0]}
+private def utxoLink : IoRows.Digest := !{links[1]}
+private def coordinatorEnds : List Nat × List Nat := {endpoints[0]}
+private def utxoEnds : List Nat × List Nat := {endpoints[1]}
 
 end JointBridge
 """

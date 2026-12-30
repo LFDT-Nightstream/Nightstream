@@ -11,18 +11,15 @@ use pgl_arith::{D, E, Fq};
 use base::{BaseChunk, BasePhase, BaseRun};
 use extension::{ExtPhase, ExtStorage};
 use crate::folding::LaneSetup;
-use crate::backend::{Assignment, BackendError, BaseProduct, RangeProduct, Reason, Secret, SecretVec};
+use crate::backend::{Assignment, BackendError, BaseProduct, Reason, Secret, SecretVec};
+use crate::backend::direct::{BASE_CHUNK, fill_patterned_rows};
 use crate::backend::merged::{Power, add, extend, f_at, kept};
-use super::{ProveError, padded};
+use super::{ProveError, padded_to};
 use super::rounds::Interp;
 use crate::support::sumcheck::{eq_prefix, eval, full_round};
 
-const BASE_CHUNK: usize = 2048;
-const EXT_CHUNK: usize = BASE_CHUNK / 2;
-
 pub(crate) struct DirectFresh<'s> {
     setup: &'s LaneSetup,
-    z: Assignment,
     z_priv: SecretVec<Fq>,
     public: Vec<Fq>,
 }
@@ -30,7 +27,6 @@ pub(crate) struct DirectFresh<'s> {
 impl Drop for DirectFresh<'_> {
     fn drop(&mut self) {
         self.z_priv.wipe_parallel();
-        self.z.wipe_parallel();
     }
 }
 
@@ -38,19 +34,21 @@ impl<'s> DirectFresh<'s> {
     pub(crate) fn new(setup: &'s LaneSetup, z: Assignment) -> Result<Self, ProveError> {
         crate::backend::with_dit(|| {
             let shape = setup.verifier_key().shape();
-            let (z, public) = padded(setup.assignment_len(), shape, z)?;
+            let (mut z_priv, public) = padded_to(setup.assignment_len(), shape, z, setup.direct_cols())?;
             let pub_end = 2 * shape.state_width();
-            let direct_cols = setup.direct_cols();
             let layout = setup.layout();
-            let mut z_priv = SecretVec::<Fq>::zeros(direct_cols);
-            crate::backend::chunks(crate::support::par::threads(), &mut z_priv, |first, piece| {
-                for (dst, c) in piece.iter_mut().zip(first..) {
-                    if c > pub_end && layout.width(c) > 0 {
-                        *dst = z[c];
+            use rayon::prelude::*;
+            const CHUNK: usize = 8192;
+            z_priv.par_chunks_mut(CHUNK).enumerate().for_each(|(index, piece)| {
+                crate::backend::with_dit(|| {
+                    for (dst, c) in piece.iter_mut().zip(index * CHUNK..) {
+                        if c <= pub_end || layout.width(c) == 0 {
+                            *dst = Secret::new(Fq::ZERO);
+                        }
                     }
-                }
+                })
             });
-            Ok(Self { setup, z, z_priv, public })
+            Ok(Self { setup, z_priv, public })
         })
     }
 
@@ -197,53 +195,6 @@ struct DirectFreshTables<'a> {
     phase: DirectPhase<'a>,
 }
 
-fn eval_lane_chunk(
-    z: &[Secret<E>],
-    mask: &[E],
-    eq_tail: &[E],
-    pair_base: usize,
-    r3: &mut [Secret<E>],
-    r4: &mut [Secret<E>],
-) {
-    let pairs = (z.len() / 2).min(mask.len() / 2);
-    let mut r3_acc = [RangeProduct::default(); 4];
-    let mut r4_acc = [RangeProduct::default(); 5];
-    let r3_len = r3.len();
-    let r4_len = r4.len();
-    for py in 0..pairs {
-        let i = 2 * py;
-        let j = i + 1;
-        let l0 = mask[i];
-        let l1 = mask[j];
-        if l0 == E::ZERO && l1 == E::ZERO {
-            continue;
-        }
-        let h = eq_tail[pair_base + py];
-        let (mut w, dw) = (z[i], z[j] - z[i]);
-        if l0 == l1 {
-            let hw = RangeProduct::weight(h * l0);
-            for acc in &mut r3_acc[..r3_len] {
-                acc.accumulate(w.ternary_range(), hw);
-                w = w + dw;
-            }
-        } else {
-            let mut lv = l0;
-            let dl = l1 - l0;
-            for acc in &mut r4_acc[..r4_len] {
-                acc.accumulate(w.ternary_range(), RangeProduct::weight(h * lv));
-                w = w + dw;
-                lv += dl;
-            }
-        }
-    }
-    for (o, acc) in r3.iter_mut().zip(&r3_acc[..r3_len]) {
-        *o = *o + acc.value();
-    }
-    for (o, acc) in r4.iter_mut().zip(&r4_acc[..r4_len]) {
-        *o = *o + acc.value();
-    }
-}
-
 impl<'a> DirectFreshTables<'a> {
     fn new(instances: &[&'a DirectFresh<'a>], alpha: &[E], gamma: E, betas: &[E], rounds: usize, points: usize) -> Self {
         use rayon::prelude::*;
@@ -325,7 +276,7 @@ impl<'a> DirectFreshTables<'a> {
                         let inst = instances[run_idx];
                         let rows = inst.setup.rows();
                         let private = inst.setup.private_matrices();
-                        let z = &inst.z;
+                        let z = &inst.z_priv;
                         let used_rows = inst.setup.direct_used_rows();
                         let pr = inst.setup.power_rows();
                         let s_count = inst.setup.verifier_key().shape().s();
@@ -333,7 +284,6 @@ impl<'a> DirectFreshTables<'a> {
                         let beta = betas[run_idx];
                         let end = (first + clen).min(used_rows);
                         let one = Secret::new(Fq::ONE);
-                        let neg_one = -Fq::ONE;
 
                         let all_bool = use_power_rows
                             && end == first + clen
@@ -367,17 +317,21 @@ impl<'a> DirectFreshTables<'a> {
                         } else {
                             for (l, mat) in mats.iter_mut().enumerate() {
                                 let Some(buf) = mat.as_mut() else { continue };
-                                rows.visit_range(private, l, first, end, |c| {
-                                    let off = c.row as usize - first;
-                                    let v = if c.col == 0 { one } else { z[c.col as usize] };
-                                    if c.val == Fq::ONE {
-                                        buf[off] = buf[off] + v;
-                                    } else if c.val == neg_one {
-                                        buf[off] = buf[off] - v;
-                                    } else {
+                                if let Some(patterns) = rows.patterned_rows(private, l, first, end) {
+                                    fill_patterned_rows(z, patterns, buf, #[cfg(target_arch = "x86_64")] rows.repeated_columns(l));
+                                } else if let Some(ordered) = rows.ordered_rows(private, l, first, end) {
+                                    for (dst, cells) in buf.iter_mut().zip(ordered) {
+                                        if !cells.is_empty() {
+                                            *dst = Secret::matrix_row(z, cells.iter().map(|c| (c.col, c.val)));
+                                        }
+                                    }
+                                } else {
+                                    for c in rows.interval(private, l, first, end) {
+                                        let off = c.row as usize - first;
+                                        let v = if c.col == 0 { one } else { z[c.col as usize] };
                                         buf[off] = buf[off] + v * c.val;
                                     }
-                                });
+                                }
                                 let pub_cells = &pub_by_mat[l];
                                 if !pub_cells.is_empty() {
                                     let lo = pub_cells.partition_point(|&(row, _, _)| (row as usize) < first);
@@ -386,7 +340,7 @@ impl<'a> DirectFreshTables<'a> {
                                         if r >= end {
                                             break;
                                         }
-                                        buf[r - first] = buf[r - first] + z[col as usize] * val;
+                                        buf[r - first] = buf[r - first] + Secret::new(inst.public[col as usize - 1] * val);
                                     }
                                 }
                             }

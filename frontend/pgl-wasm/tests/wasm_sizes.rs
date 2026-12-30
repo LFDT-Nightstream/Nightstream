@@ -221,3 +221,73 @@ fn a_run_steps_natively_through_the_segments_of_its_size() {
         assert_eq!(*run.state(), trace.last().unwrap().state_after);
     }
 }
+
+#[test]
+fn reused_segments_match_borrowed_steps_and_retry_after_rejection() {
+    use pgl_application::nebula::{live, Transition};
+    use pgl_wasm::nebula::{state_words, WasmStepError};
+
+    let (mut batch, mut witness) = (Vec::new(), Vec::new());
+    for (size, wat) in [
+        (WasmSize::Micro, fib(80)),
+        (WasmSize::Small, FIB.to_owned()),
+        (WasmSize::Medium, nops(300)),
+        (WasmSize::Large, nops(600)),
+        (WasmSize::Micro, FIB.to_owned()),
+    ] {
+        let (preload, initial, trace) = run_of(&wat);
+        let app = size.application().unwrap();
+        let program = app.program(&preload).unwrap();
+        let mut borrowed = live::Run::new(app.clone(), &program, initial);
+        let mut owned = live::Run::new(app, &program, initial);
+        let mut reference = size.segments(&trace).unwrap();
+        let mut segments = size
+            .segments_into(&trace, &mut batch, &mut witness)
+            .unwrap();
+        for segment in segments.by_ref() {
+            let inputs = segment.unwrap();
+            let expected = reference.next().unwrap().unwrap();
+            assert_eq!(inputs, expected);
+            let address = inputs.last().unwrap().z.as_ptr();
+            let mut invalid = inputs.clone();
+            invalid.last_mut().unwrap().next.pc ^= 1;
+            let prior = witness.clone();
+            assert!(matches!(
+                owned.steps_with(invalid, &mut witness, |app, state, input, memory| app
+                    .step(state, &input, memory)),
+                Err(live::RunError::Application(_))
+            ));
+            assert_eq!(owned.timestamp(), borrowed.timestamp());
+            assert_eq!(owned.state(), borrowed.state());
+            assert_eq!(witness, prior);
+            let actual = owned
+                .steps_with(inputs, &mut witness, |app, state, input, memory| {
+                    let step = app
+                        .r1cs()
+                        .step_owned(&state_words(*state), input.z, memory)?;
+                    if step.next != state_words(input.next) {
+                        return Err(WasmStepError::Next);
+                    }
+                    Ok(Transition {
+                        next: input.next,
+                        ports: step.ports,
+                        aux: step.aux,
+                    })
+                })
+                .unwrap();
+            assert_eq!(actual, borrowed.steps(&expected).unwrap());
+            assert_eq!(address, witness.as_ptr());
+            assert_eq!(owned.timestamp(), borrowed.timestamp());
+            assert_eq!(owned.state(), borrowed.state());
+        }
+        assert!(reference.next().is_none());
+        drop(segments);
+        assert!(batch.is_empty());
+        let address = witness.as_ptr();
+        assert!(matches!(
+            size.segments_into(&[], &mut batch, &mut witness),
+            Err(WasmApplicationError::EmptyTrace)
+        ));
+        assert_eq!(witness.as_ptr(), address);
+    }
+}

@@ -254,9 +254,11 @@ It does not cover compression, which copies the witnesses into plain buffers for
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
 Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
-Compression uses the CPU by default. Enabling the `metal` feature on Apple Silicon
-assumes a trusted local GPU and driver. Both masked operands and their masks reside
-on that device when Metal is active. GPU timings and the Akita
+The CPU is the default. Enabling `metal` or `cuda` assumes a trusted local GPU and driver.
+The GPU receives both masked operands and their masks. CUDA folding also places unmasked
+witnesses in device memory. The folding backend clears them before release. Compression
+does not wipe its copy of `W` on the GPU or the host. CI compiles the CUDA backend.
+Its hardware tests require an NVIDIA GPU. GPU timings and the Akita
 prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 ## 7. Adapted code
@@ -460,7 +462,7 @@ the theorem derives the ROM and relates the generated Rust denotation and
 [finite block witnesses](formal/scripts/Create/JointFinite.lean) to the same
 execution. The application relation evaluates the original products on the
 named state, private and shared port words. The ordered links and decoded ports agree.
-Correctness of guest WASM execution and the host ABI remain separate.
+WebAssembly instruction semantics and the host ABI remain outside this correspondence.
 
 The [registration check](formal/scripts/joint_registration.lean)
 uses [Native.certify_iff](formal/scripts/Create/JointAssignment.lean#L148)
@@ -476,16 +478,92 @@ specializes the correspondence to successful native certification, checked
 translation, layout and physical cells. The test exporter and comparison of
 the definition and assignment trace are trusted.
 
-For the [pinned Starstream create](tools/starstream-bridge/README.md),
-[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) uses
-the upstream Lean specification. It requires native certification, a checked
-row and endpoint map, the initial memory image, the captured application
-endpoints, compression correctness, commitment equality and ordered, in-range
-events bound to the decoded accesses. It gives the upstream I/O hash break
-alternative or an accepted trace with matching per-coroutine events. The
-[batch proof](tools/starstream-bridge/Batch.lean) reconstructs the omitted
-range checks. The live capture is an executable check of a public example.
-Its three lanes match the saved ordered create inputs and source rows.
+For the [pinned Starstream Small create](tools/starstream-bridge/README.md#memory-event-binding),
+[bound_of_satisfaction](tools/starstream-bridge/RegisteredBinding.lean) applies
+to every satisfying assignment of a successful ordered registration with
+checked routing, physical column zero equal to one and a successful static
+template check. The check covers the application rows, the endpoint and
+port maps and the slot plan. The row indices are untrusted.
+[The binding proof](tools/starstream-bridge/Binding.lean) derives slot order,
+padding, address ranges and event agreement with the decoded physical accesses.
+It requires no assumption that the planner inferred sound activation exclusions.
+
+[exportedCompression](tools/starstream-bridge/Compression.lean) derives all
+three width-12 [Poseidon2 event compressions](tools/starstream-bridge/EventCompression.lean)
+from satisfaction of the pinned single-step circuit. [Batch.sat](tools/starstream-bridge/Batch.lean)
+restores the omitted range checks and supplies those equations for each step.
+[createCommitment](tools/starstream-bridge/Commitment.lean) proves that
+Starstream’s transaction fold with that compression gives the captured digest
+for the pinned statement and roots.
+
+[traceOfAuthenticatedAssignment](tools/starstream-bridge/CertifiedTrace.lean)
+applies to every satisfying assignment under the same registration, routing,
+column zero and template checks as [bound_of_satisfaction](tools/starstream-bridge/RegisteredBinding.lean).
+It also requires [checkBoundary](tools/starstream-bridge/Boundaries.lean) on the
+assignment's eight public link words. This checks the registered Small ROM
+against the pinned method dictionary, fixes the prior link to zero and
+recomputes the one-batch link. The initial opening uses zero RAM and
+Starstream's initial carried state. The terminal opening binds the submitted
+RAM commitment and all 37 carried words. The check enforces the transaction
+end conditions and the four I/O words for the pinned statement and roots.
+
+[authenticatedBoundaries](tools/starstream-bridge/Boundaries.lean) derives
+the initial RAM, carried input and terminal opening, or gives a collision
+between the compared ordered link messages, initial or terminal opening
+messages, or initial RAM messages. On the matching branch,
+[ExecutedRam](tools/starstream-bridge/CertifiedTrace.lean) shows that executing
+the decoded accesses from the initial machine produces a final RAM image
+with the submitted commitment. No separate final RAM image is required.
+
+With matching boundaries, [createTraceAccepted](tools/starstream-bridge/Bridge.lean)
+gives an accepted trace with matching per-coroutine events and
+[RootsMatch](https://github.com/LFDT-Nightstream/Starstream/blob/fc127d2c86c5d8f4ce7b08ccae083254a4d2e8a3/starstream-interleaving-prover/refinement/TraceRefinement/Bridge/TraceCommitments.lean#L41-L51),
+or an I/O hash break. That break can be a compression collision or a zero-IV
+preimage among the evaluated calls. Each supplied root now agrees with the
+corresponding interleaving event fold on the success branch.
+
+[certifiedCreateTrace](tools/starstream-bridge/CertifiedTrace.lean) specializes
+this result to a successful native certificate.
+
+#### Coordinator and UTXO executions
+
+[certifiedCreateWithWasm](tools/starstream-bridge/WasmAgreement.lean)
+takes independent native certificates for `Coord(1)` and `Utxo(0)` alongside
+the interleaving certificate. Each guest needs the checked source mapping,
+boot image, static host equations, state pins and a public opening for its
+first ordered history link. Guest replay is a conclusion.
+
+[execution](tools/starstream-bridge/WasmExecution.lean) recovers the source
+products, named application step, memory run and link on the certified
+assignment. Given those source products and the two static checks,
+[replayRows](tools/starstream-bridge/WasmReplay.lean) proves all 512 host
+transitions and their continuity, including the shared compression inputs
+and outputs and the saved outer chain. This part needs no hash assumption.
+
+[fixedEnds](tools/starstream-bridge/WasmAgreement.lean) checks the pinned
+start, terminal conditions and coroutine root in the kernel.
+[authenticatedEnds](tools/starstream-bridge/WasmEndpoints.lean) binds the
+actual guest output to those checks or exhibits a collision between the
+compared ordered link messages or terminal openings.
+[rawFold](tools/starstream-bridge/WasmEvents.lean) gives the fold of the
+outer blocks before decoding.
+
+On the successful interleaving branch,
+[agreement](tools/starstream-bridge/WasmAgreement.lean) compares each raw
+stream with the canonical blocks from the same restored trace. Either a
+compared pair gives a compression collision or zero-IV preimage, or Lean
+derives canonical framing, the full guest replay check and equality with
+the corresponding events. The accepted trace has those exact owned events.
+The original interleaving boundary and I/O alternatives still apply.
+
+The [live check](tools/starstream-bridge/README.md#which-wasm-events-belong-to-the-trace)
+compares all lanes with the saved create. The approved templates, WASM
+column meanings, initial images, roles and association of the public links
+with the verified statement remain trusted. The theorem projects the
+assignment directly. The example also trusts local file transfer between
+the two Lean projects. The compiler, WebAssembly instruction semantics
+and host ABI remain outside the proof. Proof replay does not extract
+assignments.
 
 #### Submitted proofs
 

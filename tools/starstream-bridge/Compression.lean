@@ -1,47 +1,73 @@
 import Batch
+import EventCompression
 import TraceRefinement.Circuit.IoRows
 
-open StarstreamCircuit PGLApplication IoRows
+open ProtogaLattice ProtogaLattice.Exec Circuit StarstreamCircuit IoRows PGLApplication
 
 namespace JointBridge
 
-open private stable from Certificate
-open private Batch Batch.raw Batch.w Batch.rows Batch.unchanged Batch.width from Batch
+open private complete source_eq from Certificate
+open private normalizeRow normalize_holds from Normalizer
+open private Batch Batch.rows Batch.sat from Batch
+open private eventCompress compressionRows compression_sound EventPermutation.eval from EventCompression
 
-private theorem unchangedSlot (b : Batch) (i : Fin 16) (c : Nat) (h : stable c = true) :
-    circuit.env (Batch.w b i) c = circuit.env (Batch.raw b i) c := by
-  obtain ⟨_, lt, same⟩ := of_decide_eq_true h
-  rw [Batch.unchanged b i c lt same, Description.env,
-    dite_eq_left (show c < circuit.columnCount by rwa [Batch.width])]
-  rfl
+private def slotForms (s : Fin 3) : List (Lin Params.v1Modulus) :=
+  List.ofFn (fun i : Fin 4 =>
+    Lin.var (CircuitRow.column "COL_POSEIDON_INPUT_ROOT" (4 * s.val + i.val))) ++
+  List.ofFn (fun i : Fin 8 =>
+    Lin.var (CircuitRow.column "COL_EVENT_BLOCKS" (8 * s.val + i.val)))
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem compression (b : Batch) (i : Fin 16) (compress : Compress) :
-    ImplementsCompression compress (Batch.w b i) ↔ ImplementsCompression compress (Batch.raw b i) := by
-  have inputs : ∀ s : Fin 3, ∀ k : Fin 4,
-      stable (CircuitRow.column "COL_POSEIDON_INPUT_ROOT" (4 * s.val + k.val)) = true := by decide +kernel
-  have blocks : ∀ s : Fin 3, ∀ k : Fin 8,
-      stable (CircuitRow.column "COL_EVENT_BLOCKS" (8 * s.val + k.val)) = true := by decide +kernel
-  have outputs : ∀ s : Fin 3, ∀ k : Fin 4,
-      stable (CircuitRow.column "COL_EVENT_HASHES" (4 * s.val + k.val)) = true := by decide +kernel
-  apply forall_congr'
+private def target (s : Fin 3) (i : Fin 4) := CircuitRow.column "COL_EVENT_HASHES" (4 * s.val + i.val)
+private def auxiliaryStart (s : Fin 3) := 336 + 712 * s.val
+private def slotRows (s : Fin 3) := compressionRows (slotForms s) (auxiliaryStart s) (target s)
+private def slotSlice (s : Fin 3) := (complete.drop (575 + 716 * s.val)).take 716
+
+local instance : DecidableEq (Lin Params.v1Modulus) := by
+  rintro ⟨_, _⟩ ⟨_, _⟩
+  exact decidable_of_iff _ (iff_of_eq (Lin.mk.injEq ..)).symm
+
+local instance : DecidableEq (Row Params.v1Modulus) := by
+  rintro ⟨_, _, _, _⟩ ⟨_, _, _, _⟩
+  exact decidable_of_iff _ (iff_of_eq (Row.mk.injEq ..)).symm
+
+set_option maxHeartbeats 50000000 in
+set_option maxRecDepth 16384 in
+private theorem slot_checked (s : Fin 3) :
+    (slotRows s).map normalizeRow = slotSlice s := by
+  fin_cases s <;> decide +kernel
+
+private theorem exportedCompression {w : circuit.Assignment} (sat : circuit.Sat w) :
+    ImplementsCompression eventCompress w := by
+  have one : circuit.env w 0 = 1 := sat.1
+  have rows : RowsHold (circuit.env w) complete := by
+    rw [← source_eq]
+    intro r hr
+    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr
+    exact (normalize_holds _ one _).mpr (sat.2 _ (List.mem_map_of_mem ht))
   intro s
-  have left : slotOutput (Batch.w b i) s = slotOutput (Batch.raw b i) s :=
-    funext fun k => unchangedSlot b i _ (outputs s k)
-  have root : slotInput (Batch.w b i) s = slotInput (Batch.raw b i) s :=
-    funext fun k => unchangedSlot b i _ (inputs s k)
-  have block : slotBlock (Batch.w b i) s = slotBlock (Batch.raw b i) s :=
-    funext fun k => unchangedSlot b i _ (blocks s k)
-  rw [left, root, block]
+  have gates : RowsHold (circuit.env w) (slotRows s) := by
+    intro r hr
+    apply (normalize_holds _ one _).mp
+    have mem : normalizeRow r ∈ slotSlice s := by
+      rw [← slot_checked]
+      exact List.mem_map_of_mem hr
+    exact rows _ (List.mem_of_mem_drop (List.mem_of_mem_take mem))
+  have input : EventPermutation.eval (circuit.env w) (slotForms s) =
+      List.ofFn (slotInput w s) ++ List.ofFn (slotBlock w s) := by
+    simp only [EventPermutation.eval, slotForms, List.map_append, List.map_ofFn,
+      Function.comp_def, Lin.eval_var]
+    rfl
+  funext i
+  exact compression_sound (n := auxiliaryStart s) (target := target s) input gates i
 
-private theorem restoredCompression (b : Batch) (compress : Compress)
-    (raw : ∀ i, ImplementsCompression compress (Batch.raw b i)) :
-    ∀ w ∈ Batch.rows b, ImplementsCompression compress w := by
+private theorem restoredCompression (b : Batch) :
+    ∀ w ∈ Batch.rows b, ImplementsCompression eventCompress w := by
   intro w hw
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw
-  exact (compression b i compress).mpr (raw i)
+  exact exportedCompression (Batch.sat b i)
 
+#print axioms slot_checked
+#print axioms exportedCompression
 #print axioms restoredCompression
 
 end JointBridge

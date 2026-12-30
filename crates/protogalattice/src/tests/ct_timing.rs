@@ -244,8 +244,42 @@ fn ct_timing_lane_prover() {
             twisted_reads(&layout, &owners, &private, &columns, &g, &u0, w, GOLDEN_M, 1)
         }),
     ]);
+    check(&outcomes);
+}
 
-    for o in &outcomes {
+#[cfg(all(feature = "cuda", target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+#[test]
+#[ignore = "timing: run in release on a quiet machine with an NVIDIA GPU (see the module docs)"]
+fn ct_timing_cuda() {
+    use akita_cuda::{Cuda, RingProducts, Rings, Source};
+    use pgl_arith::rq::evaluations::POWERS;
+
+    const RINGS: usize = RingProducts::COLUMNS;
+    const PRODUCT_SLOTS: usize = 2 * (D - 1);
+    let mut rng = SplitMix64(SEED);
+    if !super::host_has_an_nvidia_gpu() {
+        return;
+    }
+    let cuda = Cuda::open().unwrap();
+    let products = RingProducts::new(cuda, &POWERS).unwrap();
+    let key: Vec<u64> = (0..KAPPA * RINGS * D).map(|_| rng.fq().get()).collect();
+    let key = Source::new(cuda, &key).unwrap();
+    let witness = |rng: &mut SplitMix64, class| {
+        let words: Vec<u64> = match class {
+            Class::Fixed => std::vec![0; RINGS * D],
+            Class::Random => (0..RINGS * D).map(|_| rng.ternary().get()).collect(),
+        };
+        Rings::from_words(cuda, &words).unwrap()
+    };
+    check(&[dudect("RingProducts::commit (κ = 17, m = 4096)", ROUNDS_COMMIT, &mut rng, witness, |w| {
+        let mut sums = std::vec![0; KAPPA * PRODUCT_SLOTS];
+        products.commit(&key, RINGS, w, &mut sums).unwrap();
+        sums
+    })]);
+}
+
+fn check(outcomes: &[Outcome]) {
+    for o in outcomes {
         println!(
             "{}: {} measurements per class (average) in {:.2} s, median {:.0} ns per call, uncropped test detects a mean difference of {:.1} ns",
             o.name, o.rounds, o.seconds, o.median_ns, o.detectable_ns

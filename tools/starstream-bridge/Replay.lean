@@ -1,6 +1,7 @@
 import Lean.Data.Json
 import Preload
 import Batch
+import WasmControls
 
 open Lean ProtogaLattice ProtogaLattice.Protocols.Memory
 open ProtogaLattice.Protocols.Memory.MemoryTrace StarstreamCircuit TraceRefinement
@@ -8,6 +9,7 @@ open ProtogaLattice.Protocols.Memory.MemoryTrace StarstreamCircuit TraceRefineme
 
 namespace JointBridge
 
+open private Wasm.checkGuests from WasmControls
 open private Batch.packed from Batch
 
 open private createPlan smallBinding from Preload
@@ -103,6 +105,7 @@ private def checkCapture : IO Unit := do
   unless events.length == 14 && Starstream.verify_trace (toSpecStatement createStatement) events do
     throw (IO.userError "Starstream rejected the decoded trace")
   IO.println s!"Starstream.verify_trace accepted {events.length} events"
+  Wasm.checkGuests rows
 
 #eval checkCapture
 

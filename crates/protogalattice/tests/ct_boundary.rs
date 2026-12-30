@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 /// round's evaluations cross as its coefficients, the step's and the compression's fresh
 /// sum-check's. The compression names each claim's values from the claims at its point, which
 /// cross there (`claim::at_zero`), and its witnesses, `U_n`'s and the last fresh instance's, cross
-/// as it writes them into `W` for Akita (`prover::commit`). The fresh commitment, the public
+/// as it writes them into `W` for Akita (`prover::commit`), or into the GPU's cells of `W`
+/// (`GpuWitness::gather`). The fresh commitment, the public
 /// state, a run's witness written out for storage, and a run's witness moved into an IVC's final
 /// proof, which v1 reveals (DR-002), cross in `prover/mod.rs` (`LaneRunState::into_rings`). The IVC crosses at the application's next state, in the block's
 /// run. Each kind of application block reveals one bit, whether its rows hold.
@@ -25,6 +26,7 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Claims", "prover/step.rs", "prove_on"),
     ("Claims", "prover/step.rs", "prove_on"),
     ("Commitment", "prover/mod.rs", "commitment"),
+    ("Export", "compress/gpu_witness/cuda.rs", "gather"),
     ("Export", "compress/prover.rs", "commit"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
     ("Export", "lifecycle/run/checkpoint.rs", "checkpoint"),
@@ -104,6 +106,21 @@ fn sites(needle: &str) -> Vec<(String, String, String)> {
     }
     out.sort();
     out
+}
+
+#[test]
+fn only_the_backend_imports_cpu_kernels() {
+    let root = src();
+    let backend = root.join("backend");
+    let mut files = Vec::new();
+    rust_files(&root, &mut files);
+    for file in files.into_iter().filter(|file| !file.starts_with(&backend)) {
+        let text = fs::read_to_string(&file).unwrap();
+        for name in ["pgl_arm64", "pgl_x86"] {
+            let used = text.lines().any(|line| !line.trim_start().starts_with("//") && line.contains(name));
+            assert!(!used, "{} references {name} outside the backend", file.display());
+        }
+    }
 }
 
 #[test]

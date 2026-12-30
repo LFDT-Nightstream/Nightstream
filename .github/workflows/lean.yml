@@ -1,28 +1,18 @@
 name: Lean
 
-# Every push to any branch. A pull request shows its branch's runs, so it starts none of its own,
-# which would run each check twice. The nightly schedule (default branch), three hours after the
-# Rust workflow's, and a manual run start `akita-w24` and nothing else.
-on:
-  push:
-  schedule:
-    - cron: '17 6 * * *'
-  workflow_dispatch:
+on: push
 
 permissions:
   contents: read
 
-# One run per branch and event: a newer push cancels the branch's earlier push runs, running or
-# queued, and never a scheduled or manual run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # A push that changes only Markdown `formal` does not read skips it, as in the Rust workflow
   # (.github/changes.py).
   changes:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       formal: ${{ steps.needs.outputs.formal }}
@@ -46,7 +36,7 @@ jobs:
   # them passed or `changes` skipped them all.
   proofs:
     needs: changes
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
     defaults:
       run:
@@ -102,6 +92,8 @@ jobs:
           lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
           lake env lean -DwarningAsError=true --run scripts/joint_checks.lean
+          bash scripts/check_current_imports.sh ProtogaLattice scripts.Create.DirectProof scripts.Create.FoldedProof \
+            scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
 
       - name: Build the frontend application circuit package and its exported fixture
         working-directory: frontend/lean
@@ -133,7 +125,7 @@ jobs:
   # job compares what it regenerated with the committed files.
   vectors:
     needs: changes
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
     defaults:
       run:
@@ -190,7 +182,7 @@ jobs:
 
   golden:
     needs: changes
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
     defaults:
       run:
@@ -226,7 +218,7 @@ jobs:
 
   formal:
     needs: [changes, proofs, vectors, golden]
-    if: ${{ !cancelled() && github.event_name == 'push' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Each Lean job passed, or the push changes nothing they read
@@ -239,35 +231,3 @@ jobs:
           else
             test "$JOBS" = 'success success success'
           fi
-
-  # The W24 Akita check (formal/akita296/README.md) took 6,295 s on one thread (measured
-  # 2026-12-05, one run), so a push does not run it.
-  akita-w24:
-    if: github.event_name != 'push'
-    runs-on: [self-hosted, Linux]
-    defaults:
-      run:
-        working-directory: formal
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python
-        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
-
-      - name: Install elan
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
-      - name: Use this runner's Lake folder
-        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
-
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
-
-      - name: Check the W24 Akita proof against pinned SuperNeo
-        env:
-          LEAN_NUM_THREADS: 1
-          MIMALLOC_PURGE_DELAY: 0
-        run: bash scripts/check_fresh_akita.sh --bounded-memory

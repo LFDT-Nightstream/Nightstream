@@ -62,9 +62,11 @@ EXTERNAL = {
     "fieldOrder", "production_error_lt", "production_rust_error_lt", "error_le_production",
     "compress_lane_ivc", "verify_lane_ivc_compressed", "CompressedReject", "Argument", "Encoding",
     "OutputHash", "StateWidth", "Steps", "Eval_K", "Eval_A", "ivc_lane_memory_segment",
-    "GatePolynomial.termData", "lowerExpression", "directConstraint",
+    "RunClaim.memory", "GatePolynomial.termData", "lowerExpression", "directConstraint",
 }
 REMOVED = {
+    "CloseBlock.v1Lane_sound",
+    "CompactLane.Direct.smallCreate_checkpoint_bound",
     "CompressStackError",
     "FPrimeV1",
     "MemoryGame",
@@ -79,7 +81,13 @@ REMOVED = {
     "V1StackBindArithmetic",
     "V1StackFoldChain",
     "V1StackSizes",
+    "WholeRun.registered_checkpoint_bound",
+    "WholeRun.registered_ideal_sound",
     "refresh_of_zeros",
+    "wholeRun_bad_frequency_v1",
+    "wholeRun_complete",
+    "wholeRun_round",
+    "wholeRun_sound",
 }
 HISTORY = [*sorted((REPO / "paper" / "decisions").glob("DR-*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")

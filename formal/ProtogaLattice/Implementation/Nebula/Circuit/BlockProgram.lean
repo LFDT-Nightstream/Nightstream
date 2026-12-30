@@ -11,9 +11,8 @@ Decision records: `paper/decisions/DR-029-starstream-prover.md`, unit S3,
 `paper/decisions/DR-033-superneo-configuration.md`, items 2 and 7, and
 `paper/decisions/DR-037-whole-run-memory.md`. SuperNeo's memory circuit
 (`Lifecycle/Nebula/MemoryCircuit.lean` at `4630ccf`) is its witness words, nine sponge children and
-the parent rows, for one Nebula step. The whole-run step and close blocks (`WholeRun.RunBlock`,
-`WholeRun.CloseBlock`) write the same checks as one block of rows `a · b − c + s⁷ = 0`
-(`Circuit.Block`) from the pieces here.
+the parent rows, for one Nebula step. The checks compile to rows
+`a · b − c + s⁷ = 0` (`Circuit.Block`).
 
 * `MemoryApp.textE`, `MemoryApp.wordsE`, `MemoryApp.opsLanes`, `MemoryApp.scanLanes`: a domain
   tag's words, witness words, and the operation and scan slots' lane bits, as polynomials, with

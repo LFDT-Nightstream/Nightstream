@@ -3,8 +3,8 @@
 **Accepted 2026-12-06. Superseded in Rust by [DR-038](DR-038-incremental-memory.md).**
 This replaced DR-029's segmented check and the unmerged touched-address
 experiment in [PR 90](https://github.com/dcSpark/ProtogaLattice/pull/90).
-The Lean results remain in use. Rust no longer ships this path or its
-vectors.
+[DR-056](DR-056-local-proof-replay.md) moved the Lean results and exporters
+to a frozen replay. The links below point to that revision.
 
 ## Why one close per run
 
@@ -43,8 +43,8 @@ segments exceeded the key. Interleaving used eight steps per block.
 
 ## What Lean establishes
 
-The [whole-run relation](../../formal/ProtogaLattice/Spec/Nebula/Memory/WholeRun.lean)
-and [memory claims](../../formal/ProtogaLattice/Claims/Nebula/Memory.lean)
+The [whole-run relation](https://github.com/LFDT-Nightstream/Nightstream/blob/72b62bf9d08a4b2915975bc870341a765b5dd119116b8eaee48228dfdd98970e/formal/ProtogaLattice/Spec/Nebula/Memory/WholeRun.lean)
+and [memory claims](https://github.com/LFDT-Nightstream/Nightstream/blob/72b62bf9d08a4b2915975bc870341a765b5dd119116b8eaee48228dfdd98970e/formal/ProtogaLattice/Claims/Nebula/Memory.lean)
 distinguish the following results.
 
 - Given a valid plan and acceptance, `wholeRun_sound` yields the claimed
@@ -65,7 +65,7 @@ distinguish the following results.
 
 ## Plan
 
-1. The circuit references cover [step and close refinement](../../formal/ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/),
+1. The circuit references cover [step and close refinement](https://github.com/LFDT-Nightstream/Nightstream/tree/72b62bf9d08a4b2915975bc870341a765b5dd119116b8eaee48228dfdd98970e/formal/ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/),
    completeness, sizes and the challenge game.
 2. Unit R0 covers span fit. R2 covers the frame of registered runs,
    the wire claim and one-step extraction for the close. See

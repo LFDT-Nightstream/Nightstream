@@ -63,6 +63,7 @@ Dates and measurements refer to the configuration at the time. Some sources cite
 | [DR-039](DR-039-starstream-change.md) | Spend Starstream change in three consecutive IVC steps | Retired | DR-041 replaces the transaction-specific history. |
 | [DR-040](DR-040-committed-boundary.md) | Open a DR-038 boundary without sending RAM | Implemented | DR-041 uses the committed boundary internally. |
 | [DR-041](DR-041-ordered-executions.md) | Prove ordered executions of one or more circuits | Implemented | Whole and segmented executions share the public lifecycle. |
+| [DR-056](DR-056-local-proof-replay.md) | Archive DR-037 and W24 | Implemented | The ordered proof audit uses 441 targets. Two pinned revisions preserve the earlier models. |
 
 ### Earlier designs and deferred alternatives
 
@@ -78,6 +79,6 @@ Dates and measurements refer to the configuration at the time. Some sources cite
 | [DR-020](DR-020-refresh.md) | A refresh fold lifts the 64-fold cap | Superseded | DR-027 removes refresh. |
 | [DR-024](DR-024-refresh-children.md) | 14 refresh children, shared with SuperNeo | Superseded | DR-027 removes refresh. |
 | [DR-031](DR-031-kappa-16.md) | Module-SIS rank κ = 16 | Accepted | DR-030 replaces the rank. |
-| [DR-037](DR-037-whole-run-memory.md) | Whole-run memory check without segments | Accepted | DR-038 replaces it in Rust. Lean retains the theorems. |
+| [DR-037](DR-037-whole-run-memory.md) | Whole-run memory check without segments | Superseded | DR-038 replaced the Rust code. DR-056 preserves the Lean results in a frozen replay. |
 
 DR-016, DR-021 and DR-036 refer to unmerged proposals for Rust extraction, WHIR compression and RV64 memory. Their numbers remain reserved.

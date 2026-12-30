@@ -123,8 +123,8 @@ fn direct_fresh_capacity_depends_on_packed_width_and_run_count() {
     assert_eq!(place_direct_fresh_runs(&[1; 65], V1_BLOCKS), Err(CompressError::Layout("more than 64 runs")));
 }
 
-/// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order, each its columns
-/// and its first chunk (Lean's `CompactLane.Direct.smallCreate` and `smallCreateSplit`).
+/// [DR-037’s six-lane layout](https://github.com/LFDT-Nightstream/Nightstream/blob/72b62bf9d08a4b2915975bc870341a765b5dd119116b8eaee48228dfdd98970e/formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean#L243-L252)
+/// gives the column count and first chunk of each lane.
 const SMALL_CREATE: [(usize, usize); 6] = [
     (2_369_167, 0),
     (1_233_770, 73),
@@ -134,8 +134,6 @@ const SMALL_CREATE: [(usize, usize); 6] = [
     (620_847, 259),
 ];
 
-/// Rust packs the Small create's six lanes' direct columns as Lean's `smallCreate` does: chunks of
-/// `2^15` cells at its offsets, in a table of `2^24` cells.
 #[test]
 fn the_small_creates_direct_chunks_are_leans() {
     let cols = SMALL_CREATE.map(|(cols, _)| cols);

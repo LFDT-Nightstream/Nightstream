@@ -80,7 +80,10 @@ bash scripts/check_paper2.sh /path/to/formal-math
 bash scripts/check_formal_math_tm2.sh /path/to/formal-math
 ```
 
-The [W24 Akita check](akita296/README.md) runs on schedule or by manual dispatch.
+[DR-056](../paper/decisions/DR-056-local-proof-replay.md#replay) gives the pinned
+revisions and commands for the DR-037 memory proofs and the W24 Akita model.
+The [active checks](../.github/workflows/lean.yml) use neither archive.
+
 For the paper's line references, see the [errata](../paper/errata.md) and the local
 copy described in [VERIFY.md](../VERIFY.md). [NOTICE](../NOTICE) credits the SuperNeo
 compression code. [PGLToMathlib](PGLToMathlib/README.md) holds generic lemmas for upstream use.

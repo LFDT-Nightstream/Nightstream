@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {"ProtogaLattice": ROOT, "PGLToMathlib": ROOT, "tests": ROOT,
-           "akita296": ROOT / "akita296", "comparator": ROOT / "comparator"}
+           "scripts": ROOT, "comparator": ROOT / "comparator"}
 IMPORT = re.compile(r"^(?:public )?import (\S+)", re.M)
 
 

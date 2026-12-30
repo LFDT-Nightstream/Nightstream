@@ -10,7 +10,7 @@ has fewer than `q` elements on a geometry that fits the field (`Geometry.FitsFie
 
 Owns packing and chain binding: equal chain roots over shaped records give equal records, or a
 collision between the two chain computations. It also owns the scan memory, the memory that IS or
-FS chunks describe: a segment's in SuperNeo, the whole run's in DR-037. -/
+FS chunks describe. -/
 
 namespace ProtogaLattice.Protocols.Memory
 

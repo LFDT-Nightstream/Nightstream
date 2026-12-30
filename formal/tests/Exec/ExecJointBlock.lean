@@ -75,6 +75,7 @@ end ProtogaLattice.Tests.ExecJointBlock
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.bitWord_toBool
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.canonical_bits
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.lane_bits
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.padSlot_tail private_in ProtogaLattice.Implementation.Nebula.Circuit.JointSlots
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.ValidSlot.wellFormed
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.checks_equations
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.gate_true

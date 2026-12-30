@@ -1,5 +1,5 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.BlockProgram
-import ProtogaLattice.Proofs.Nebula.Circuit.WholeRun.HonestRows
+import ProtogaLattice.Proofs.Nebula.Circuit.Encodings
 import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 
 /-!
@@ -7,6 +7,9 @@ import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 
 DR-038. The field equations for padding, reads, stores, bank bounds and local timestamps
 are equivalent to the decoded guards on bit inputs.
+
+`padSlot_tail` is adapted from SuperNeo at `4630ccf`,
+`NightstreamFPrime/Lifecycle/Nebula/HonestRows.lean` (Apache-2.0, see `NOTICE`).
 -/
 
 namespace ProtogaLattice.Exec.Memory.Joint
@@ -58,6 +61,12 @@ theorem lane_bits {s : OpSlotBits p} (bits : ∀ x ∈ s.lane, IsBit x) :
   refine ⟨bits _ (by simp), bits _ (by simp), bits _ (by simp), fun k => bits _ ?_,
     fun k => bits _ ?_, fun k => bits _ ?_, fun k => bits _ ?_⟩ <;> simp
 
+private theorem padSlot_tail (p : Geometry) : ∀ b ∈ (OpSlot.padSlot.bits p).tail, b = false := by
+  intro b member
+  simp only [OpSlot.padSlot, OpSlot.bits, bitsLE, Nat.zero_testBit, List.cons_append,
+    List.tail_cons, List.mem_cons, List.mem_append, List.mem_map, List.mem_range] at member
+  aesop
+
 theorem ValidSlot.wellFormed {prior : ℕ} {s : OpSlotBits p} (v : ValidSlot p prior s)
     (bounds : GeometryBounds p) (small : prior < 2^p.wTs) : s.WellFormed := by
   obtain ⟨_,store,_,_,r,w,_⟩ := lane_bits v.bits
@@ -71,7 +80,7 @@ theorem ValidSlot.wellFormed {prior : ℕ} {s : OpSlotBits p} (v : ValidSlot p p
       rw [eq, ← List.map_tail]
       exact List.mem_map_of_mem hx
     exact (StepWitness.toBool_false (v.bits x (List.mem_of_mem_tail hx))).mp
-      (WholeRun.RunHonest.padSlot_tail p _ mem)
+      (padSlot_tail p _ mem)
   · rcases store with h | h
     · have keep : bitsNat s.vw = bitsNat s.vr :=
         rows.readKeeps ((StepWitness.toBool_false (Or.inl h)).mpr h)

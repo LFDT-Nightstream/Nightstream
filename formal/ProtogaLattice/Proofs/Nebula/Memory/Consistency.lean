@@ -10,8 +10,8 @@ Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported 
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/Consistency.lean` (Apache-2.0;
 see `NOTICE`). Only the names and the imports differ.
 
-Owns sequential consistency of one checked run of operations (a segment in SuperNeo, the whole
-run in DR-037) and its converse. If the write stamps are consecutive, every operation has `rt < wt`
+The sequential consistency proofs cover a checked run of operations and its converse.
+If the write stamps are consecutive, every operation has `rt < wt`
 and is valid, and `IS ∪ WS = RS ∪ FS`, then the operations replay on the reference machine from the
 IS memory and end at the FS memory. The converse: an honest replay, with `rt` read from the current
 stamp, is balanced. No IS or FS timestamp range check is needed. -/

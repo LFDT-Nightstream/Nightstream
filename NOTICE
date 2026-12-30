@@ -1,13 +1,13 @@
 ProtogaLattice
 Copyright 2026 the ProtogaLattice authors
 
-This product includes code adapted from the following projects. Each adapted file names its source
-in its header or module docstring.
+This product includes code adapted from the following projects. The entries below identify the sources of adapted files and directories.
 
 SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache License 2.0
-  formal/akita296/
-      checkpoint extraction stages and the schedule comparison adapted from SuperNeo #296 at 68b0b0d,
-      formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita
+  Archived W24 Lean model (Nightstream b0f7381d, formal/akita296/)
+      Akita verification, checkpoint extraction, SHAKE, rejection sampling, schedule
+      checks and key30.aks from SuperNeo #296, Apache-2.0, 68b0b0d553297d83f1b6fbdd4216a032ce5f9e89.
+      The archived NOTICE lists source paths and adaptations.
   formal/ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean
       the span layout's packing at 2e4818e: one coordinate a bit or a centred value and 41 a field
       value, each column starting where the widths before it end, 64 coordinates to a ring element

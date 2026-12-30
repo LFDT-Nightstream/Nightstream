@@ -102,10 +102,6 @@ roots = [
   "tests.Exec.ExecJointSecurity",
   "tests.Exec.ExecMemory",
   "tests.Exec.ExecMemoryModel",
-  "tests.Exec.ExecMemoryRunComplete",
-  "tests.Exec.ExecMemoryClose",
-  "tests.Exec.ExecMemoryRun",
-  "tests.Exec.ExecMemorySpans",
   "tests.Exec.ExecBlockHistory",
   "tests.Exec.ExecLane",
   "tests.Exec.ExecLaneCircuit",
@@ -115,7 +111,6 @@ roots = [
   "tests.Exec.ExecHeterogeneousFresh",
   "tests.Exec.ExecDirectFile",
   "tests.Exec.ExecDirectFresh",
-  "tests.Exec.ExecRunCreate",
   "tests.Exec.ExecPieceInner",
   "tests.Exec.ExecPieceMetadata",
   "tests.Exec.ExecLaneKernels",
@@ -145,10 +140,6 @@ root = "ProtogaLattice.Implementation.Export.Circuits.CircuitVectorsMain"
 [[lean_exe]]
 name = "pgl-lane-package"
 root = "ProtogaLattice.Implementation.Export.Circuits.LanePackageVectorsMain"
-
-[[lean_exe]]
-name = "pgl-memory-run"
-root = "ProtogaLattice.Implementation.Export.Circuits.MemoryRunVectorsMain"
 
 [[lean_exe]]
 name = "pgl-piece-check"

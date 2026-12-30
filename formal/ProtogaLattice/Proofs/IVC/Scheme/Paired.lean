@@ -3,11 +3,9 @@ import ProtogaLattice.Proofs.IVC.Scheme.Lemma17
 /-!
 # Lemma 17's reverse extraction for two IVC claims on one tape
 
-Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit R2. DR-037's
-memory run is two IVC runs with their own keys: the step run and its one-step close. One prover
-names both claims on one tape. The reverse extraction runs on the step run's IVC, and then on the
-close's IVC from the step chain's last stage, so both extractions sit on the close chain's last
-tape. Its failures are those of the two chains, each on its own share of the last tape.
+Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit R2.
+One prover names two claims on one tape. The second reverse extraction starts at the first
+chain's last stage. Both extractions then use the second chain's last tape.
 
 * `Chain.root`, `Chain.claim_root`, `Chain.card_root`: the projection of a chain's last tape onto
   its first stage's tape, which keeps the claim, and keeps the share of every set of tapes, as

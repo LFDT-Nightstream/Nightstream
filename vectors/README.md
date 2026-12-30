@@ -4,6 +4,8 @@ A Rust implementation must reproduce the accepted outputs and reject the invalid
 
 Start with [the encoding conventions](#conventions) and [the step transcript](#the-steps-conventions-dr-007-dr-008-and-dr-015). For ordered executions, see [committed memory and history](#committed-boundaries-and-ordered-links-dr-041) and [Starstream create proofs](#dr-041-ordered-create-proofs).
 
+The [frozen replay](../paper/decisions/DR-056-local-proof-replay.md#replay) checks the historical DR-037 step and close exporters against their original hashes.
+
 ## Regenerate the files
 
 To check a committed family, run just its checker. To regenerate it, first [build Lean](../VERIFY.md#lean-statements-and-proofs). Run the following commands from `formal/`. The [Lean workflow](../.github/workflows/lean.yml) gives the build targets and order for a clean checkout, including the kind 15 and Akita fixtures.

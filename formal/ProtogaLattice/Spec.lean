@@ -26,7 +26,6 @@ import ProtogaLattice.Spec.Nebula.Memory.Setup
 import ProtogaLattice.Spec.Nebula.Memory.MemoryTrace
 import ProtogaLattice.Spec.Nebula.Memory.Records
 import ProtogaLattice.Spec.Nebula.Memory.SlotPlan
-import ProtogaLattice.Spec.Nebula.Memory.WholeRun
 import ProtogaLattice.Spec.Parameters.LaneSecurity
 import ProtogaLattice.Spec.Parameters.Memory
 import ProtogaLattice.Spec.Parameters.ModuleSISGame

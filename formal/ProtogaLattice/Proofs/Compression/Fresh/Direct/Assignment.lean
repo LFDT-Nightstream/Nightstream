@@ -19,8 +19,6 @@ chunk-aligned slices rather than expanding into ternary digits.
   witness, with per-draw density at most `(k + eCount + 2) / |E|`.
 * `DirectProfile.clearOne` takes `FPrimeSound`, CCS satisfaction and the ternary equation on
   uncovered lanes. The layout and CCS boolean rows then give one-step clearance.
-  `WholeRun.small_checkpoint_bound` in `RunFrame.lean` composes the games for the six whole-run
-  lanes of DR-037's Small create under its Akita checkpoint hypotheses.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh

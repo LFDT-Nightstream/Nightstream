@@ -27,8 +27,7 @@ Read each target with the hypotheses in [the audited inventory](formal/STATUS.md
 | Run | `LaneChainExtraction` (`9ca20c7ae6d8a53b`) and `V1LaneFoldChain` (`7d7a2d05d6a4d706`) cover up to 64 folds with Module-SIS bounds at most 16,777,216. |
 | Recursive verifier | `IVCLemma17` (`5086411fd3f0e4b3`) and `V1LaneKnowledge` (`557dc938da5634d6`) require DR-018's Assumption 1. See [Algorithm 5](#algorithm-5-ivc-verifier) for closure, layout and witness conditions, including those for `V1LaneComplete` (`75dd19bec68778bb`). |
 | Compressed proof | `LaneFinalKnowledge` (`51ac8076c2965e97`) uses Assumption 1. `LaneFinalRealSound` (`ec1a3e5ee25243db`) uses Akita opening knowledge. `LaneFinalRealKnowledge` (`9d971ec054c2d247`) and `V1LaneFinalKnowledge` (`2fa045cbe5b6ff64`) require both. The knowledge error for up to 64 runs is `63 ε + Q / 2^120` plus `εAkita` with Akita openings. |
-| Whole-run memory | `V1LaneRunMemory` (`961d56b9b43bcfc3`), `V1LaneRunMemoryBlock` (`47849899b984c597`) and `V1LaneRunMemoryJoined` (`c49a3fdabdca8770`) take Assumption 1. They concern DR-037. Rust uses [joint memory](#joint-memory-in-a-v1-lane-dr-038). |
-| Whole-run Starstream create | `WholeRunCreateRealSound` (`d81f72cdca56e60d`), `LinkedRunCreateRealSound` (`7fe3ea9755c4bebf`) and `LinkedRunCreateWireSound` (`5d93564767480999`) assume Akita opening knowledge. Registered live-opening results also require checkpoint coupling. |
+| Ordered executions | `V1JointCompiledSound` (`cd214d064f95e7bb`), `V1JointSelectedSound` (`7ae4e859787a60d4`) and `V1JointFileSound` (`4eb21d986aa701e7`) require Assumption 1. [DR-056](paper/decisions/DR-056-local-proof-replay.md) lists the boundary, layout and linkage conditions for DR-041 and the frozen DR-037 results. |
 
 Lean paths below are relative to `formal/ProtogaLattice/`.
 
@@ -590,7 +589,7 @@ The step's reasons are `index_at_cap`, `length`, `non_canonical` and `final_chec
 
 DR-035 defines an alternative encoding for the recursive lane verifier. The words are the v1 sequence with both Y rows removed and e replaced by c₀ = e + Y₀ + β₀Y₁. The digest domains are `ProtogaLattice/v2/acc-c0/poseidon2` and `ProtogaLattice/v2/state-c0/poseidon2`. The package has 3,715 input columns, 88,048 own columns and 88,119 rows. An attached application starts at column 91,772 and row 88,127. The verifier selects wire version 2 using its trusted key. A compressed batch uses one lane protocol for all runs. General compression uses the canonical lift with both Y rows zero and e = c₀ in the Akita statement.
 
-The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for DR-037's six whole-run lanes is `CompactRegisteredWholeRunSound` (`55171e5f1d30617e`). It holds for any registered layout whose batches cost at most 32 draws. `CompactRegisteredSmallCreateSound` (`382cee85a1bc8e73`) states it at the Small create's layout, which Rust computes and Lean checks.
+The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The historical registered bounds for DR-037, including the compact variant, are reproducible at the revision in [DR-056](paper/decisions/DR-056-local-proof-replay.md).
 
 ## Joint memory in a v1 lane (DR-038)
 

@@ -24,7 +24,7 @@ def copy_sources(source, tree, *paths):
 
 
 def sandbox(source, tree):
-    copy_sources(source, tree, "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "frontend", "crates")
+    copy_sources(source, tree, "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "frontend", "crates", "arm64", "x86")
     (tree / "vectors").symlink_to(source / "vectors", target_is_directory=True)
 
 

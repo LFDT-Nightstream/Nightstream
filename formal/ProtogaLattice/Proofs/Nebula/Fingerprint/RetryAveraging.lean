@@ -10,9 +10,7 @@ import ProtogaLattice.Proofs.Nebula.Memory.Binding
 Decision records: `paper/decisions/DR-029-starstream-prover.md`, unit S3, and
 `paper/decisions/DR-033-superneo-configuration.md`, item 2. Ported from SuperNeo at
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/RetryAveraging.lean`
-(Apache-2.0; see `NOTICE`). Only the names and the imports differ, except as follows. SuperNeo's
-bound for one segment's check is not ported: the whole-run game applies the averaging here to the
-run's one check, over independent copies of the fingerprint (`WholeRun.fingerprint_bound`).
+and `Game.lean` (Apache-2.0, see `NOTICE`).
 
 Owns the second part of the fingerprint bound: the records come after `η`,
 so they can depend on it. One call of the challenge game runs from a fixed
@@ -28,6 +26,14 @@ namespace ProtogaLattice.Protocols.Memory
 section Count
 
 open Classical
+
+/-- The frequency of an event over a finite outcome space. -/
+noncomputable def freq {Ω : Type} [Fintype Ω] (event : Ω → Prop) : ℚ≥0 :=
+  ((Finset.univ.filter event).card : ℚ≥0) / Fintype.card Ω
+
+theorem ChallengeGame.card_filter_prod {α β : Type} [Fintype α] [Fintype β] (p : α × β → Prop) :
+    (Finset.univ.filter p).card = ∑ a, (Finset.univ.filter fun b => p (a, b)).card := by
+  simp only [Finset.card_filter, Fintype.sum_prod_type]
 
 variable {C R : Type} [Fintype C] (play : C → Option R) (bad : R → Prop)
 

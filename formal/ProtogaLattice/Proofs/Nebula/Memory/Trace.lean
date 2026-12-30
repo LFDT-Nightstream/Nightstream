@@ -8,8 +8,7 @@ Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported 
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/Completeness.lean` (Apache-2.0;
 see `NOTICE`). Only the names and the imports differ.
 
-The trace lemmas of SuperNeo's completeness, which DR-037's whole-run completeness
-(`WholeRun.completeness`) applies to the run's steps: a reference execution replays as a trace
+A reference execution replays as a trace
 whose cells stay below their bounds (`Trace`, `trace_replay`, `trace_valid`), the honest slots of
 each step put each access's current cell stamp in `rt` (`honestSlots`, `honestRecords`), and the
 operations of any stretch of steps balance (`segment_balanced`). -/

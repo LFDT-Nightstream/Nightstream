@@ -12,6 +12,12 @@ fail() { echo "[check] $1" >&2; status=1; }
 
 python3 scripts/key30_bytes.py --check || fail "registered verifier key differs from key30.vk"
 
+build_inputs="$(find scripts -type f \( -name '*.py' -o -name '*.sh' \) ! -path scripts/check.sh)"
+if grep -nHE 'SUPERNEO_FORMAL|SuperNeo-deprecated|akita-fresh-superneo|akita-schedule-checks[.]patch|pgl-memory-run|akita296|AkitaModel|check_fresh_akita' \
+    $build_inputs lakefile.toml lake-manifest.json ../.github/workflows/lean.yml; then
+  fail "retired build input"
+fi
+
 LIB=ProtogaLattice
 STAGE=PGLToMathlib
 FILES="$( { find "$LIB" "$STAGE" tests -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"

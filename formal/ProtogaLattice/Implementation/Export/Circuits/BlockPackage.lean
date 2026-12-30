@@ -9,8 +9,7 @@ import ProtogaLattice.Spec.Parameters.Memory
 
 Decision records: `paper/decisions/DR-029-starstream-prover.md`, unit S3,
 `paper/decisions/DR-033-superneo-configuration.md`, items 2 and 7, and
-`paper/decisions/DR-037-whole-run-memory.md`, plan item 1. The parts of a memory block's package
-that `pgl-memory-run` writes for the whole-run step and close blocks.
+`paper/decisions/DR-037-whole-run-memory.md`, plan item 1.
 
 * `cellsCCS`: a block's cells in a CCS of `n` rows and columns, as `ccs.bin` holds them; Rust
   reads back the cells that lie on its rows and columns (`cellsCCS_cells`).
@@ -176,8 +175,8 @@ local instance (p : Geometry) : Decidable p.FieldValid :=
      fun h => ⟨h.exactCover, h.timestampRange, h.fieldEncoding, h.positive, h.laneBits,
        h.belowModulus⟩⟩
 
-/-- Validate a trace-selected WASM geometry for `RunBlock.block_refines` and DR-033's
-three-copy fingerprint. Bound the dimensions before computing powers of two. -/
+/-- Validate a trace-selected WASM geometry for DR-033's three-copy fingerprint.
+Reject oversized dimensions before computing powers of two. -/
 def automaticGeometry (r μ rows n sMax : ℕ) :
     Option {p : Geometry // p.FieldValid ∧ p.FitsWord Q ∧ p.Secure Q ∧ p.n * p.sMax ≤ 64} := do
   guard (r ≤ Params.WasmSize.large.shape.r ∧ μ ≤ Params.WasmSize.large.shape.μ ∧
@@ -187,8 +186,8 @@ def automaticGeometry (r μ rows n sMax : ℕ) :
     some ⟨p, h⟩
   else none
 
-/-- Every accepted automatic geometry supplies the field hypotheses of `RunBlock.block_refines`,
-the tuple packing and fingerprint bounds, and the v1 light-fold cap. -/
+/-- Accepted geometries satisfy field validity, tuple packing, DR-033's fingerprint bound
+and the v1 light-fold cap. -/
 theorem automaticGeometry_valid {r μ rows n sMax : ℕ} {p : Geometry}
     (accepted : (automaticGeometry r μ rows n sMax).map Subtype.val = some p) :
     p.FieldValid ∧ p.FitsWord Q ∧ p.Secure Q ∧ p.n * p.sMax ≤ 64 := by

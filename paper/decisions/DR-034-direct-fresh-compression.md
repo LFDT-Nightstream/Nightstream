@@ -46,19 +46,20 @@ See [equality factorization §1.1](https://eprint.iacr.org/2024/1210.pdf#page=3)
 
 ## Security
 
-[DR-038](DR-038-incremental-memory.md) uses three joint lanes for live
-Small create. The following six-lane result concerns DR-037's separate
+[DR-041](DR-041-ordered-executions.md) uses three ordered lanes for the
+native Small create. [DR-056](DR-056-local-proof-replay.md#replay) archives
+the following six-lane result for DR-037's separate
 step and close lanes. Its measured layout packed 278 chunks of `2^15`
 cells into `W` with 24 variables. Three degree-eight batches took
 22, 21 and 20 rounds, costing 32, 32 and 29 draws. Rust tests checked
 chunk placement and close setups. The step sizes and grouping came
 from one live run.
 
-[`WholeRun.registered_ideal_sound`](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean)
+[`WholeRun.registered_ideal_sound`](https://github.com/LFDT-Nightstream/Nightstream/blob/72b62bf9d08a4b2915975bc870341a765b5dd119116b8eaee48228dfdd98970e/formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean#L265-L280)
 bounds ideal failure by `queries × 32 / |Fq²|` with registered endpoints,
 supported rows, bounded degree and at most 32 draws per batch.
 `WholeRun.registered_checkpoint_bound` adds extraction misses and
-returned breaks. The [compact bound](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean)
+returned breaks. The [compact bound](https://github.com/LFDT-Nightstream/Nightstream/blob/72b62bf9d08a4b2915975bc870341a765b5dd119116b8eaee48228dfdd98970e/formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean#L201-L280)
 also requires circuit fit and packed column bounds.
 `CompactLane.Direct.smallCreate_checkpoint_bound` specializes it to
 the six lanes. Rust's 256-draw ceiling alone does not imply these bounds.

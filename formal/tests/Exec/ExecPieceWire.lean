@@ -54,7 +54,6 @@ def withExtras : Bytes :=
 #audit_axioms ProtogaLattice.Exec.IVC.RunWire.VerifiedBytes.version
 #audit_axioms ProtogaLattice.Exec.IVC.RunWire.VerifiedBytes.consumes
 #audit_axioms ProtogaLattice.Exec.IVC.RunWire.VerifiedBytes.validated
-#audit_axioms ProtogaLattice.Exec.IVC.RunWire.VerifiedBytes.carryLinks
 #audit_axioms ProtogaLattice.Exec.IVC.RunWire.VerifiedBytes.midpointsCanonical
 
 end ProtogaLattice.Tests.ExecPieceWire

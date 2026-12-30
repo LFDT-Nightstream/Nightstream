@@ -6,7 +6,7 @@ import ProtogaLattice.Implementation.Nebula.Circuit.PortApp
 Decision records: `paper/decisions/DR-029-starstream-prover.md`, unit S3, and
 `paper/decisions/DR-033-superneo-configuration.md`, item 2. Ported from SuperNeo at
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Lifecycle/Nebula/StepRefinement.lean`
-(Apache-2.0; see `NOTICE`). Only the names and the imports differ, except as follows. The ring is
+(Apache-2.0; see `NOTICE`). The ring is
 `Fin 3 → F` for DR-033's three copies: the step-start carry holds each copy's challenge and start
 products, each running product is stated for its copy `c` against the model's `opsFactors` and
 `scanFactor` over `F` on the copy's challenge, and the 42-word carry's offsets replace
@@ -542,6 +542,76 @@ theorem scanLaneBits_bits {slots : Fin p.bScan → ScanSlotBits p}
   simp only [scanLaneBits, List.mem_flatten, List.mem_ofFn] at member
   obtain ⟨_, ⟨j, rfl⟩, inLane⟩ := member
   exact bits j x inLane
+
+end StepWitness
+
+namespace StepWitness
+
+variable {p : Geometry} {a : AppShape} {w w' : StepWitness p a}
+
+/-- The running products of two witnesses agree when their products and start products agree. -/
+theorem opsProductAfter_of_agree (opsProducts : w.opsProducts = w'.opsProducts)
+    (start : ∀ pair < 2, ∀ copy < 3,
+      w.startProduct (6 + 3 * pair + copy) = w'.startProduct (6 + 3 * pair + copy))
+    {pair copy : ℕ} (hp : pair < 2) (hc : copy < 3) (k : ℕ) :
+    w.opsProductAfter pair copy k = w'.opsProductAfter pair copy k := by
+  unfold opsProductAfter
+  split_ifs
+  · exact start pair hp copy hc
+  · rw [opsProducts]
+  · rfl
+
+/-- The operation rows of `w'` hold on `w` when the two agree on what the rows read. -/
+theorem OpRows.of_agree (rows : w'.OpRows) (ops : w.ops = w'.ops) (tsBits : w.tsBits = w'.tsBits)
+    (opsProducts : w.opsProducts = w'.opsProducts) (tsIn : w.cIn 2 = w'.cIn 2)
+    (tsOut : w.cOut 2 = w'.cOut 2) (eta : ∀ c, w.eta c = w'.eta c)
+    (start : ∀ pair < 2, ∀ copy < 3,
+      w.startProduct (6 + 3 * pair + copy) = w'.startProduct (6 + 3 * pair + copy)) :
+    w.OpRows := by
+  have pad : w.pad = w'.pad := funext fun j => by simp only [StepWitness.pad, ops]
+  have cnt : w.cntBefore = w'.cntBefore := funext fun k => by simp only [cntBefore, pad]
+  have wt : w.wt = w'.wt := funext fun j => by simp only [StepWitness.wt, tsIn, cnt]
+  have gated : w.gatedWt = w'.gatedWt := funext fun j => by
+    simp only [StepWitness.gatedWt, pad, wt]
+  have global : w.globalIndex = w'.globalIndex := funext fun j => by
+    simp only [StepWitness.globalIndex, StepWitness.addr, StepWitness.isRam, ops]
+  have after := fun pair hp copy hc => opsProductAfter_of_agree opsProducts start (pair := pair)
+    (copy := copy) hp hc
+  exact {
+    opsBits := fun j => by rw [ops]; exact rows.opsBits j
+    diffBits := fun j => by rw [ops]; exact rows.diffBits j
+    tsBits := fun k => by rw [tsBits]; exact rows.tsBits k
+    readKeeps := fun j => by
+      simpa only [StepWitness.isWrite, StepWitness.vw, StepWitness.vr, ops] using rows.readKeeps j
+    fresh := fun j => by
+      simpa only [pad, wt, StepWitness.rt, StepWitness.diff, ops] using rows.fresh j
+    noRomWrite := fun j => by
+      simpa only [StepWitness.isWrite, StepWitness.isRam, ops] using rows.noRomWrite j
+    romRange := fun j k high => by
+      simpa only [StepWitness.isRam, ops] using rows.romRange j k high
+    ramRange := fun j k high => by
+      simpa only [StepWitness.isRam, ops] using rows.ramRange j k high
+    padZero := fun j => by simpa only [pad, ops] using rows.padZero j
+    readProduct := fun j c => by
+      rw [after 0 (by decide) c c.isLt, after 0 (by decide) c c.isLt, eta, global]
+      simpa only [StepWitness.rt, StepWitness.vr, ops] using rows.readProduct j c
+    writeProduct := fun j c => by
+      rw [after 1 (by decide) c c.isLt, after 1 (by decide) c c.isLt, eta, global, gated]
+      simpa only [StepWitness.vw, ops] using rows.writeProduct j c
+    tsOut := by rw [tsOut, tsIn, cnt]; exact rows.tsOut
+    tsRange := by rw [tsOut, tsBits]; exact rows.tsRange }
+
+theorem mul_eq_zero_iff (x y : F) : x * y = 0 ↔ x = 0 ∨ y = 0 := by
+  let : Fact (Nat.Prime fieldModulus) := ⟨Params.v1_prime⟩
+  have key : ∀ x y : ZMod fieldModulus, x * y = 0 ↔ x = 0 ∨ y = 0 := fun x y => mul_eq_zero
+  exact key x y
+
+theorem val_ne_zero {x : F} (h : x ≠ 0) : x.val ≠ 0 := fun zero => h (Fin.ext zero)
+
+theorem previousDigest_zero (i : Fin 4) : w.previousDigest 0 i = w.seenPrev ⟨i.val, by omega⟩ := by
+  simp only [previousDigest, dite_eq_left (show 0 + i.val < 12 by omega)]
+  congr 1
+  exact Fin.ext (by simp)
 
 end StepWitness
 

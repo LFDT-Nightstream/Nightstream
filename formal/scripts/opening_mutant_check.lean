@@ -12,12 +12,13 @@ The Lean side of the mutant test of DR-053, section 12.
 `<map>`, `<session>`, `<opening>` and `<log>` are those of `opening_channel_check.lean`. A
 line of `<mutants>` is `<name> <offset> <removed bytes> <inserted hex or ->`.
 
-For each mutant that the stream decodes, the script replays it on `OpeningKeccak.channel`
-with the public strings of the log of the unmutated run, from the saved state before the
-first changed item. It writes `<name> work <items>` when a proof of work fails, `<items>`
-being the number of items read up to that nonce, `<name> payload <items>` when every proof
-of work passes and `AkitaTerminalCheck.payload` refuses the terminal payload, and
-`<name> passes <items>` otherwise. A refused string is `<name> refuses -`.
+The script replays each mutant on `OpeningKeccak.channel` with the public strings of the log
+of the unmutated run, from the saved state before the first changed item, and reads the
+items from the bytes one by one. It writes `<name> refuses <items>` when an item's codec
+refuses, `<items>` being the number of items read before it, `<name> work <items>` when a
+proof of work fails, `<items>` counting that nonce, `<name> payload <items>` when every
+proof of work passes and `AkitaTerminalCheck.payload` refuses the terminal payload, and
+`<name> passes <items>` otherwise.
 -/
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Exec.IVC.Lane.OpeningStream
@@ -74,29 +75,29 @@ def statesBefore (ch : Channel State) :
       statesBefore ch rest (ch.work (ch.absorb st s v.1)).2 v.2 (saved.push st)
   | .draw bytes :: rest, st, v, saved => statesBefore ch rest (ch.squeeze st bytes).2 v (saved.push st)
 
-/-- The replay from the saved state before step `first`: the number of items read when a
-proof of work fails. -/
-def failedWork (ch : Channel State) (saved : Array State) (first : ℕ) :
-    (steps : List Step) → (index items : ℕ) → State → Values (slots steps) → Option ℕ
-  | [], _, _, _, _ => none
-  | .recv s :: rest, index, items, st, v =>
-      if index < first then failedWork ch saved first rest (index + 1) (items + 1) st v.2
-      else
-        let st := if index = first then saved.getD index st else st
-        failedWork ch saved first rest (index + 1) (items + 1) (ch.absorb st s v.1) v.2
-  | .grind bits s :: rest, index, items, st, v =>
-      if index < first then failedWork ch saved first rest (index + 1) (items + 1) st v.2
-      else
-        let st := if index = first then saved.getD index st else st
-        let worked := ch.work (ch.absorb st s v.1)
-        if grindAccepts bits worked.1 then
-          failedWork ch saved first rest (index + 1) (items + 1) worked.2 v.2
-        else some (items + 1)
-  | .draw bytes :: rest, index, items, st, v =>
-      if index < first then failedWork ch saved first rest (index + 1) items st v
-      else
-        let st := if index = first then saved.getD index st else st
-        failedWork ch saved first rest (index + 1) items (ch.squeeze st bytes).2 v
+/-- What the replay of a string's tail finds first. -/
+inductive Found where
+  | refused (items : ℕ)
+  | work (items : ℕ)
+  | passes
+
+/-- The replay of the bytes of the items from a step on: each item is read from the bytes
+by its codec as `OpeningStream.stream` reads it, and the replay stops at the first item that
+its codec refuses and at the first proof of work that fails. -/
+def replayBytes (ch : Channel State) : List Step → ℕ → State → Bytes → Found
+  | [], items, _, bs => if bs.isEmpty then .passes else .refused items
+  | .recv s :: rest, items, st, bs =>
+      match s.codec.read bs with
+      | none => .refused items
+      | some (value, tail) => replayBytes ch rest (items + 1) (ch.absorb st s value) tail
+  | .grind bits s :: rest, items, st, bs =>
+      match s.codec.read bs with
+      | none => .refused items
+      | some (value, tail) =>
+        let worked := ch.work (ch.absorb st s value)
+        if grindAccepts bits worked.1 then replayBytes ch rest (items + 1) worked.2 tail
+        else .work (items + 1)
+  | .draw bytes :: rest, items, st, bs => replayBytes ch rest items (ch.squeeze st bytes).2 bs
 
 def itemSteps : List Step → ℕ → List ℕ
   | [], _ => []
@@ -119,24 +120,23 @@ def main (args : List String) : IO UInt32 := do
   let stepOfItem := (itemSteps steps 0).toArray
   let payloadStart := starts.getD (starts.size - 1) 0 + 4
   let handle ← IO.FS.Handle.mk out .write
-  let honest := failedWork ch saved 0 steps 0 0 (start between preamble) values
+  let honest := replayBytes ch steps 0 (start between preamble) bytes
   let honestPayload := (AkitaTerminalCheck.payload (bytes.drop payloadStart)).isSome
-  handle.putStrLn s!"unmutated {match honest with | none => "passes" | some n => s!"work {n}"} payload {honestPayload}"
+  handle.putStrLn s!"unmutated {match honest with | .passes => "passes" | .work n => s!"work {n}" | .refused n => s!"refuses {n}"} payload {honestPayload}"
   handle.flush
   for line in (← IO.FS.lines mutants) do
     let [mutant, offset, removed, inserted] := line.splitOn " "
       | throw (IO.userError s!"no mutant: {line}")
     let offset := offset.toNat!
     let changed := bytes.take offset ++ hexBytes inserted ++ bytes.drop (offset + removed.toNat!)
-    match (stream (slots steps)).exact changed with
-    | none => handle.putStrLn s!"{mutant} refuses -"
-    | some changedValues =>
-      let item := (starts.toList.filter (· ≤ offset)).length - 1
-      let first := stepOfItem.getD item 0
-      match failedWork ch saved first steps 0 0 (start between preamble) changedValues with
-      | some items => handle.putStrLn s!"{mutant} work {items}"
-      | none =>
-        if (AkitaTerminalCheck.payload (changed.drop payloadStart)).isSome then
-          handle.putStrLn s!"{mutant} passes {starts.size}"
-        else handle.putStrLn s!"{mutant} payload {starts.size}"
+    let item := (starts.toList.filter (· ≤ offset)).length - 1
+    let first := stepOfItem.getD item 0
+    let state := saved.getD first (start between preamble)
+    match replayBytes ch (steps.drop first) item state (changed.drop (starts.getD item 0)) with
+    | .refused items => handle.putStrLn s!"{mutant} refuses {items}"
+    | .work items => handle.putStrLn s!"{mutant} work {items}"
+    | .passes =>
+      if (AkitaTerminalCheck.payload (changed.drop payloadStart)).isSome then
+        handle.putStrLn s!"{mutant} passes {starts.size}"
+      else handle.putStrLn s!"{mutant} payload {starts.size}"
   return 0

@@ -471,6 +471,9 @@ path = "../crates/protogalattice/src/circuit/memory/joint/generated.rs"
 name = "JointRustSource"
 roots = ["scripts.Create.JointRustSyntax"]
 needs = ["jointRust"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
 name = "RefreshResearch"
 roots = [
   "tests.Research.SingleRefresh",

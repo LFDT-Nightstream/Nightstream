@@ -152,7 +152,8 @@ def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Tabl
     if eq.size == 1 && blocks.size > 1 then
       eq := blocks.map (eq[0]! * ·)
       blocks := #[1]
-    slices := slices.map (·.bindAt r)
+    let bound := slices.map fun s => Task.spawn fun _ => s.bindAt r
+    slices := bound.map (·.get)
   let mut upper := mergeSlices slices eq[0]! xi lambda
   for _ in [:3] do
     let poly := upper.coefficients #[] #[] 0 0

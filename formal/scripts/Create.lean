@@ -66,13 +66,25 @@ private def weights (s : Sponge) (v : Blob) (taus : Array UInt64) :
     xi.toArray.map toWord, lam.toArray.map toWord, beta.toArray.map toWord⟩, next)
 
 open private prepareWith from scripts.Create.Weights
-open private WeightQuad WeightQuad.mk Weights Weights.quads proveWithWeights from scripts.Create.Main
+open private WeightOctet WeightOctet.mk WeightOctet.pair Weights Weights.octets proveWithWeights
+  from scripts.Create.Main
 
-private def prepareQuads (claims : Array Claim) (ch : Challenges) : IO (Array Weights × PreparedKey) := do
-  let push := fun (xs : Array WeightQuad) (a b c d : E) =>
-    xs.push (WeightQuad.mk a.re a.im b.re b.im c.re c.im d.re d.im)
-  let (quads, key) ← prepareWith (2^23) push claims ch
-  return (quads.map Weights.quads, key)
+private def extractOctets (xs : Array WeightOctet) (start stop : Nat) : Table := Id.run do
+  let mut result := Array.emptyWithCapacity (stop - start)
+  for p in xs[start/8:stop/8] do
+    for i in [:4] do
+      let (a,b) := WeightOctet.pair p i
+      result := (result.push a).push b
+  return result
+
+private def prepareOctets (claims : Array Claim) (ch : Challenges) :
+    IO (Array Weights × Thunk PreparedKey) := do
+  let push := fun (xs : Array WeightOctet) (a b c d e f g h : E) =>
+    xs.push (WeightOctet.mk a.re a.im b.re b.im c.re c.im d.re d.im
+      e.re e.im f.re f.im g.re g.im h.re h.im)
+  let (octets, folded, rowPoint, scale) ← prepareWith (2^22) push extractOctets claims ch
+  let key := Thunk.mk fun _ => (⟨extractOctets folded 0 (2^25), rowPoint, scale⟩ : PreparedKey)
+  return (octets.map Weights.octets, key)
 
 @[noinline] private def overlap {α β : Type} (child : Task α) (work : Unit → β) : β × α :=
   (work (), child.get)
@@ -220,9 +232,10 @@ private def compressWithKey (original : Akita.Committed) (key : Key)
   let v ← Akita.commit 2 (inverseSource ws inv)
   let vc ← blobOf v.bytes
   let (ch, u) ← weights t vc taus
-  let (tables, prep) ← prepareQuads (claims ++ last) ch
+  let (tables, prep) ← prepareOctets (claims ++ last) ch
   let (main, m) ← proveWithWeights ws inv tables taus ch.psi ch.xi ch.lambda ch.beta
     (draw "compress/round" "compress/rho") u
+  let prep := prep.get
   let k ← keyFactors ch main.point prep.folded
   let ([_], a) := runFrom m [
     .absorb "compress/value" (Circuit.eElems (ofWord main.value)),

@@ -84,10 +84,38 @@ private instance : Inhabited WeightQuad := ⟨⟨0,0,0,0,0,0,0,0⟩⟩
 @[inline] private def WeightQuad.second (p : WeightQuad) : E × E :=
   (⟨p.cRe, p.cIm⟩, ⟨p.dRe, p.dIm⟩)
 
+private structure WeightOctet where
+  aRe : UInt64
+  aIm : UInt64
+  bRe : UInt64
+  bIm : UInt64
+  cRe : UInt64
+  cIm : UInt64
+  dRe : UInt64
+  dIm : UInt64
+  eRe : UInt64
+  eIm : UInt64
+  fRe : UInt64
+  fIm : UInt64
+  gRe : UInt64
+  gIm : UInt64
+  hRe : UInt64
+  hIm : UInt64
+
+private instance : Inhabited WeightOctet := ⟨⟨0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0⟩⟩
+
+@[inline] private def WeightOctet.pair (p : WeightOctet) (i : Nat) : E × E :=
+  match i with
+  | 0 => (⟨p.aRe, p.aIm⟩, ⟨p.bRe, p.bIm⟩)
+  | 1 => (⟨p.cRe, p.cIm⟩, ⟨p.dRe, p.dIm⟩)
+  | 2 => (⟨p.eRe, p.eIm⟩, ⟨p.fRe, p.fIm⟩)
+  | _ => (⟨p.gRe, p.gIm⟩, ⟨p.hRe, p.hIm⟩)
+
 private inductive Weights where
   | dense (xs : Table)
   | pairs (xs : Array WeightPair)
   | quads (xs : Array WeightQuad)
+  | octets (xs : Array WeightOctet)
 
 private instance : Inhabited Weights := ⟨.dense #[]⟩
 
@@ -95,6 +123,7 @@ private def Weights.size : Weights → Nat
   | .dense xs => xs.size
   | .pairs xs => 2 * xs.size
   | .quads xs => 4 * xs.size
+  | .octets xs => 8 * xs.size
 
 @[inline] private def Weights.pair (weights : Weights) (i : Nat) : E × E :=
   match weights with
@@ -103,6 +132,7 @@ private def Weights.size : Weights → Nat
   | .quads xs =>
     let p := xs[i/4]!
     if i % 4 == 0 then p.first else p.second
+  | .octets xs => xs[i/8]!.pair (i / 2 % 4)
 
 private def Weights.bindAt (weights : Weights) (r : E) : Weights :=
   let fold : E × E → E := fun (a,b) => if a == b then a else a + r * (b - a)
@@ -113,6 +143,12 @@ private def Weights.bindAt (weights : Weights) (r : E) : Weights :=
     let left := fold p.first
     let right := fold p.second
     ⟨left.re, left.im, right.re, right.im⟩)
+  | .octets xs => .quads (xs.map fun p =>
+    let a := fold (p.pair 0)
+    let b := fold (p.pair 1)
+    let c := fold (p.pair 2)
+    let d := fold (p.pair 3)
+    ⟨a.re, a.im, b.re, b.im, c.re, c.im, d.re, d.im⟩)
 
 private structure Slice where
   witness : Table
@@ -134,7 +170,7 @@ private def Rows.pairFresh (rows : Rows) (xs : Table) : Rows := Id.run do
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
   let packRunning := match s.weights with
-    | .quads _ => true
+    | .octets _ => true
     | _ => false
   let weights := s.weights.bindAt r
   let rows := match s.rows with

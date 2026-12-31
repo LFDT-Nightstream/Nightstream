@@ -25,23 +25,27 @@ def Coefficients.add (a b : Coefficients) : Coefficients :=
   ⟨a.constant+b.constant,a.quadratic+b.quadratic,a.cubic+b.cubic⟩
 
 -- AkitaStageTwoRelation.output and AkitaStageTwoRounds.coefficients.
-def CubicBlock.coefficients (b : CubicBlock) : Coefficients := Id.run do
-  let mut c0 := 0
-  let mut c2 := 0
-  let mut c3 := 0
-  for i in [:b.w.size:2] do
-    let w := b.w[i]!
-    let dw := b.w[i+1]! - w
-    let l := b.linear[i]!
-    let dl := b.linear[i+1]! - l
-    let q := b.quadratic[i]!
-    let dq := b.quadratic[i+1]! - q
+@[macro_inline] private def foldCoefficients (initial : Coefficients) (count : Nat)
+    (witness linear quadratic : Nat → E) : Coefficients := Id.run do
+  let mut c0 := initial.constant
+  let mut c2 := initial.quadratic
+  let mut c3 := initial.cubic
+  for i in [:count:2] do
+    let w := witness i
+    let dw := witness (i+1) - w
+    let l := linear i
+    let dl := linear (i+1) - l
+    let q := quadratic i
+    let dq := quadratic (i+1) - q
     if w != 0 then c0 := c0 + w * (l + (w+1)*q)
     if dw != 0 then
       let cross := dw*dq
       c2 := c2 + dw*(dl+dw*q) + (1+w+w)*cross
       c3 := c3 + dw*cross
   return ⟨c0,c2,c3⟩
+
+def CubicBlock.coefficients (b : CubicBlock) : Coefficients :=
+  foldCoefficients ⟨0,0,0⟩ b.w.size (b.w[·]!) (b.linear[·]!) (b.quadratic[·]!)
 
 private def CubicBlock.bindAt (b : CubicBlock) (x : E) : CubicBlock :=
   ⟨bind b.w x, bind b.linear x, bind b.quadratic x⟩

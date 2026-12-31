@@ -7,7 +7,7 @@ namespace CreateHistory
 open ProtogaLattice ProtogaLattice.Exec
 open Poseidon2.Fast (W16 permute16 round16)
 
-private def pow7 (x : UInt64) : UInt64 :=
+@[inline] private def pow7 (x : UInt64) : UInt64 :=
   let x2 := Native.mulmod x x
   let x4 := Native.mulmod x2 x2
   Native.mulmod (Native.mulmod x4 x2) x

@@ -123,14 +123,15 @@ private def Slice.bindAt (s : Slice) (r : E) : Slice :=
   ⟨fold s.witness, s.weights.bindAt r, fold s.inverse, fold s.scaled,
     bind s.check r, bind s.sum r, rows⟩
 
-private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E) : Table := Id.run do
+private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E)
+    (start : Nat := 0) (stop : Nat := laneSize) : Table := Id.run do
   let mut a : E := 0
   let mut b : E := 0
   let mut c : E := 0
   let mut d : E := 0
   let factors := if s.inverse.isEmpty then #[] else blocks.map (xi * ·)
   let size := s.rows.size s.witness
-  for i in [:size:2] do
+  for i in [start:min size stop:2] do
     let left := s.rows.index i
     let right := if i + 1 < size then s.rows.index (i + 1) else s.witness.size
     let w := s.witness[left]!
@@ -213,8 +214,14 @@ private def proveWithWeights {σ : Type} (w : Witnesses) (inv : Inverses) (weigh
   let mut rho := #[]
   let mut state := start
   for _ in [:25] do
-    let jobs := slices.mapIdx fun i s => Task.spawn fun _ =>
-      s.coefficients eq blocks (entry xi i) (entry lambda i)
+    let jobs := (slices.mapIdx fun i s =>
+      let size := s.rows.size s.witness
+      let parts := if size ≥ 2^18 && size % 16 == 0 then
+        if s.inverse.isEmpty then 2 else 8
+        else 1
+      let span := size / parts
+      (Array.range parts).map fun j => Task.spawn fun _ =>
+        s.coefficients eq blocks (entry xi i) (entry lambda i) (j*span) ((j+1)*span)).flatten
     let poly := jobs.foldl (fun p job => p.zipWith (· + ·) job.get) (Array.replicate 4 0)
     let (r, next) := draw state poly
     rounds := rounds.push poly

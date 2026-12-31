@@ -134,6 +134,7 @@ private def innerDigits (x : Array UInt64) : Digits :=
 
 private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
+  let bias := packedOnes 2048 * 32768
   let mut pos := 0
   let mut sum := 0
   for j in [:positions] do
@@ -143,12 +144,15 @@ private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product
     if x.any (· != 0) then
       let digits := innerDigits x
       let a := matrix[4*j]!
-      let b := matrix[4*j+1]!
-      let c := matrix[4*j+2]!
-      let d := matrix[4*j+3]!
-      pos := pos + a*digits.a + b*digits.b + c*digits.c + d*digits.d
-      sum := sum + a + b + c + d
-  return reduce 2048 pos (sum * packedOnes 2048 * 32768)
+      pos := pos + a*digits.a
+      sum := sum + a
+      unless digits.b == bias && digits.c == bias && digits.d == bias do
+        let b := matrix[4*j+1]!
+        let c := matrix[4*j+2]!
+        let d := matrix[4*j+3]!
+        pos := pos + b*digits.b + c*digits.c + d*digits.d
+        sum := sum + b + c + d
+  return reduce 2048 pos (sum * bias)
 
 private def biasedDigit (x : UInt64) (k : Nat) : Nat :=
   let value := x.toNat

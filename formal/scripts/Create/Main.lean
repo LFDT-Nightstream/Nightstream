@@ -5,11 +5,14 @@ namespace CreateHistory.Compress
 open Prover
 open ProtogaLattice.Exec.Native
 
+private def pairCount : Nat := entries * entries
+
 private inductive Rows where
   | dense
   | running (ws : Array Nat)
   | fresh (bs : ByteArray)
   | paired (indices : Array Nat)
+  | packedRunning (quads : Array Nat)
   | packedFresh (indices : ByteArray)
 
 private def Rows.size (rows : Rows) (xs : Table) : Nat :=
@@ -18,6 +21,7 @@ private def Rows.size (rows : Rows) (xs : Table) : Nat :=
   | .running ws => ws.size
   | .fresh _ => laneSize
   | .paired indices => indices.size
+  | .packedRunning quads => 2 * quads.size
   | .packedFresh indices => indices.size
 
 @[inline] private def Rows.index (rows : Rows) (i : Nat) : Nat :=
@@ -26,6 +30,9 @@ private def Rows.size (rows : Rows) (xs : Table) : Nat :=
   | .running ws => code ws[i]!
   | .fresh bs => min bs[i]!.toNat 2
   | .paired indices => indices[i]!
+  | .packedRunning quads =>
+    let packed := quads[i/2]!
+    if i%2 == 0 then packed / pairCount else packed % pairCount
   | .packedFresh indices => indices[i]!.toNat
 
 private def Rows.bindAt (rows : Rows) (xs : Table) (r : E) : Table :=
@@ -35,6 +42,10 @@ private def Rows.bindAt (rows : Rows) (xs : Table) (r : E) : Table :=
   | .paired indices =>
     if xs.isEmpty then #[] else
       arrayOf (indices.size/2) fun j => value xs[indices[2*j]!]! xs[indices[2*j+1]!]!
+  | .packedRunning quads =>
+    if xs.isEmpty then #[] else
+      quads.map fun packed =>
+        value xs[packed / pairCount]! xs[packed % pairCount]!
   | _ =>
     if xs.isEmpty then #[] else
       let pairs := xs.map fun a => xs.map (value a)
@@ -122,17 +133,25 @@ private def Rows.pairFresh (rows : Rows) (xs : Table) : Rows := Id.run do
   return .packedFresh indices
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
+  let packRunning := match s.weights with
+    | .quads _ => true
+    | _ => false
+  let weights := s.weights.bindAt r
   let rows := match s.rows with
     | .fresh _ | .packedFresh _ => s.rows.pairFresh s.witness
     | .running ws =>
       if ws.size == laneSize then
-        Rows.paired (arrayOf (ws.size/2) fun j => code ws[2*j]! * entries + code ws[2*j+1]!)
+        let pair := fun i => code ws[i]! * entries + code ws[i+1]!
+        if packRunning then
+          Rows.packedRunning (arrayOf (ws.size/4) fun j => pair (4*j) * pairCount + pair (4*j+2))
+        else Rows.paired (arrayOf (ws.size/2) fun j => pair (2*j))
       else Rows.dense
     | _ => Rows.dense
   let fold := fun (xs : Table) => match rows with
-    | .paired _ | .packedFresh _ => xs.flatMap fun a => xs.map fun b => if a == b then a else a + r * (b - a)
+    | .paired _ | .packedRunning _ | .packedFresh _ =>
+      xs.flatMap fun a => xs.map fun b => if a == b then a else a + r * (b - a)
     | _ => s.rows.bindAt xs r
-  ⟨fold s.witness, s.weights.bindAt r, fold s.inverse, fold s.scaled,
+  ⟨fold s.witness, weights, fold s.inverse, fold s.scaled,
     bind s.check r, bind s.sum r, rows⟩
 
 private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E)

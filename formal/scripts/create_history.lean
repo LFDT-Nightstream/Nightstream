@@ -324,7 +324,7 @@ def main (args : List String) : IO Unit := do
   for (r, blockAt) in blocks, i in List.finRange 3 do
     let (registration, preparation) ← match preparations.find? (fun p => sameRegistration p.1 r) with
       | some p => pure p
-      | none => pure (r, ← IO.asTask (prepareLane circuit batchWidth r))
+      | none => pure (r, ← IO.asTask (prepareLane circuit batchWidth r) Task.Priority.max)
     preparations := preparations.push (registration, preparation)
     let task ← IO.asTask <| traceLane circuit preparation (blockAt registration) (histories i) fun j =>
       dir / s!"witness-{i}-{j}.bin"

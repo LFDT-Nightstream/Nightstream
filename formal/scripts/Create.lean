@@ -74,6 +74,19 @@ private def prepareQuads (claims : Array Claim) (ch : Challenges) : IO (Array We
   let (quads, key) ← prepareWith (2^23) push claims ch
   return (quads.map Weights.quads, key)
 
+private def prepareOpening (plan : List AkitaTerminalReplay.Run) :
+    BaseIO { check : CompressedVerifiedFile.VerifyOpening //
+      check = AkitaRegisteredCubic.verify false plan 0 AkitaSetupPage.pageSize } := do
+  let matrix := AkitaRecursiveMatrixSetup.derive 4096
+  have shared : AkitaRecursiveMatrixSetup.derive 4096 = matrix := rfl
+  return ⟨_, by
+    unfold AkitaRegisteredCubic.verify AkitaRecursiveSecondCubic.verify
+      AkitaRecursiveSecondCubic.ordinary AkitaRecursiveSecondCubic.extension
+      AkitaRecursiveSecondRange.verify AkitaRecursiveSecondSwitch.verify
+      AkitaRecursiveExtension.verify AkitaRecursiveExtension.dispatch AkitaRecursiveLinear.fixed
+    simp only [shared]
+    rfl⟩
+
 private def compressWithKey (original : Akita.Committed) (key : Key)
     (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) : IO (Proof × List Nat) := do
   let runs := withTab (fun i => CompressedTranscriptStatement.registeredParts (lanes i).pp
@@ -133,10 +146,12 @@ private def compressWithKey (original : Akita.Committed) (key : Key)
   unless session == List.ofFn replayed.session do throw (IO.userError "wrong session")
   let requests := arg.openings key.commitment.2.val (prep.rowPoint.toList.map ofWord)
     (List.ofFn replayed.rho) (List.ofFn replayed.zeta) replayed.column 27 0
-  let opening ← Akita.opening ![original,w,v] requests replayed.sessionBytes
   let plan := AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity - 1)
-  unless AkitaRegisteredCubic.verify false plan 0 AkitaSetupPage.pageSize key Akita.row
-      replayed.sessionBytes requests opening do
+  let setup ← BaseIO.asTask (prepareOpening plan)
+  let result ← (Akita.opening ![original,w,v] requests replayed.sessionBytes).toBaseIO
+  let verify ← IO.wait setup
+  let opening ← EIO.ofExcept result
+  unless verify.val key Akita.row replayed.sessionBytes requests opening do
     throw (IO.userError "Lean rejected the generated Akita opening")
   return ({arg with opening := ← blobOf opening}, session.map Fin.val)
 

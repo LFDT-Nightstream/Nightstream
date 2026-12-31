@@ -74,17 +74,120 @@ private def prepareQuads (claims : Array Claim) (ch : Challenges) : IO (Array We
   let (quads, key) ← prepareWith (2^23) push claims ch
   return (quads.map Weights.quads, key)
 
+@[noinline] private def overlap {α β : Type} (child : Task α) (work : Unit → β) : β × α :=
+  (work (), child.get)
+
+private def parallelRoot (matrix : Array (Fin Params.v1Modulus))
+    (relation : AkitaBinaryWeight.ResolveLinear) : AkitaBinaryWeight.ResolveLinear :=
+  fun key row session r d c s t scalar one mix two => do
+    let child := Task.spawn fun _ => relation key row session r d c s t scalar one mix two
+    let ((packing, compression), result) := overlap child fun _ =>
+      overlap (Task.spawn fun _ => AkitaCompressionLinear.weight row matrix s.alpha t.tau1 two.point)
+        fun _ => AkitaRegisteredWeights.packing row r d c s t two
+    let pack ← packing
+    let value ← compression
+    let other ← result
+    return other + pack + value
+
+private theorem parallelRoot_eq : AkitaRegisteredWeights.linear = parallelRoot := rfl
+
+private def parallelHandoff (linear : AkitaRecursiveCubic.Resolve)
+    (next : AkitaRecursiveHandoff.Next) : AkitaRecursiveCubic.Resolve :=
+  fun key row first response sw one p input c => do
+    let child := Task.spawn fun _ => do
+      let m ← AkitaRecursiveHandoff.prepare row sw.2 c
+      let signed ← AkitaRecursiveFold.readAt row 2 m.cursor m.remaining
+      guard (next key row m signed)
+    let (parent, result) := overlap child fun _ => linear key row first response sw one p input c
+    let v ← parent
+    result
+    return v
+
+private theorem parallelHandoff_eq : AkitaRecursiveHandoff.resolve = parallelHandoff := by
+  funext linear next key row first response sw one p input c
+  simp only [AkitaRecursiveHandoff.resolve, parallelHandoff, overlap, Task.spawn, bind_assoc]
+
+private def parallelRelation (prepare : AkitaOrdinaryRoot.Prepare) : AkitaBinaryWeight.ResolveLinear :=
+  fun key row session r d c s t scalar one mix two => do
+    let suffix := prepare key row session r d c s t scalar one mix two
+    let three ← AkitaStageThree.read key row two
+    let child := Task.spawn fun _ => suffix.verifyChild three
+    let (weight, checked) := overlap child fun _ => suffix.queryWeight three.point
+    let w ← weight
+    guard (three.outputClaim = three.prefixEval*w)
+    guard checked
+    AkitaRelationMatrix.weight row c s.alpha t.tau1 two.point three.setupClaim
+
+private theorem parallelRelation_eq : AkitaOrdinaryRoot.relation = parallelRelation := by
+  funext prepare key row session r d c s t scalar one mix two
+  simp only [AkitaOrdinaryRoot.relation, AkitaOrdinaryRoot.matrix, AkitaStageThree.checked,
+    parallelRelation, overlap, Task.spawn, bind_assoc, pure_bind]
+  rfl
+
+open AkitaRecursiveSecondCubic in
+private def parallelSecond (matrix : Option (Array CompressedPrefix.Field)) (next : PackedNext) : OrdinaryNext :=
+  fun key row batch signed sw r d =>
+    (matrix.bind fun m => (replay row (.packed batch) sw r d).bind fun (_,c) =>
+      let child := Task.spawn fun _ => next key row sw c
+      let (weights, checked) := overlap child fun _ => packedWeights row m batch signed sw c
+      weights.bind fun w => do
+        guard (checkTerminal row w r d c)
+        return checked).getD false
+
+private theorem parallelSecond_eq : AkitaRecursiveSecondCubic.ordinary =
+    parallelSecond (AkitaRecursiveMatrixSetup.derive 4096) := by
+  funext next key row batch signed sw r d
+  simp only [AkitaRecursiveSecondCubic.ordinary, AkitaRecursiveSecondCubic.checkedPacked,
+    AkitaRecursiveSecondCubic.check, parallelSecond, overlap, Task.spawn, Function.comp_def,
+    Option.map_bind, Option.map_some, Option.bind_eq_bind, Option.pure_def]
+
+open AkitaTerminalCheck in
+private def tabulatedEquations (pre : Predecessor) (p : Prepared) (a : Matrix) (r : Response) (zs : List Int) :
+    Decidable (equations pre p a r zs) := by
+  let z := withTab (ringZ zs) id
+  have tabulated : ringZ zs = z := rfl
+  unfold equations
+  rw [tabulated]
+  infer_instance
+
+open AkitaTerminalCheck in
+private def checkRows (pre : Predecessor) (p : Prepared) (a : Matrix) (r : Response) (zs : List Int) :
+    Option Unit :=
+  letI := tabulatedEquations pre p a r zs
+  guard (equations pre p a r zs)
+
+open AkitaTerminalCheck in
+private theorem tabulatedEquations_eq (pre : Predecessor) (p : Prepared) (a : Matrix)
+    (r : Response) (zs : List Int) :
+    guard (equations pre p a r zs) = checkRows pre p a r zs := by
+  unfold checkRows
+  rw [show decidableEquations pre p a r zs = tabulatedEquations pre p a r zs from Subsingleton.elim _ _]
+
 private def prepareOpening (plan : List AkitaTerminalReplay.Run) :
     BaseIO { check : CompressedVerifiedFile.VerifyOpening //
       check = AkitaRegisteredCubic.verify false plan 0 AkitaSetupPage.pageSize } := do
   let matrix := AkitaRecursiveMatrixSetup.derive 4096
+  let middle := AkitaMiddleCubic.setupPages 128 AkitaSetupPage.pageSize
+  let fifth := AkitaTerminalCheck.loadMatrixPages 8 AkitaSetupPage.pageSize
+  let final := AkitaTerminalCheck.loadMatrix AkitaSetupPage.pageSize
+  have middleEq : AkitaMiddleCubic.setupPages 128 AkitaSetupPage.pageSize = middle := rfl
+  have fifthEq : AkitaTerminalCheck.loadMatrixPages 8 AkitaSetupPage.pageSize = fifth := rfl
+  have finalEq : AkitaTerminalCheck.loadMatrix AkitaSetupPage.pageSize = final := rfl
   have shared : AkitaRecursiveMatrixSetup.derive 4096 = matrix := rfl
   return ⟨_, by
     unfold AkitaRegisteredCubic.verify AkitaRecursiveSecondCubic.verify
-      AkitaRecursiveSecondCubic.ordinary AkitaRecursiveSecondCubic.extension
+      AkitaRecursiveSecondCubic.extension
       AkitaRecursiveSecondRange.verify AkitaRecursiveSecondSwitch.verify
       AkitaRecursiveExtension.verify AkitaRecursiveExtension.dispatch AkitaRecursiveLinear.fixed
-    simp only [shared]
+      AkitaRecursiveCubic.verify AkitaRecursiveStageTwo.verify AkitaRecursiveStageOne.verify
+      AkitaRecursiveSwitch.verify AkitaRecursiveOpening.verify AkitaOrdinarySetup.verify
+      AkitaOrdinaryRoot.verify AkitaRegisteredWeights.fixed AkitaRegisteredWeights.verify
+      AkitaRegisteredCubic.afterSecond AkitaRegisteredCubic.terminal AkitaV29MiddleCubic.terminal
+      AkitaFifthCubic.verify AkitaFifthCubic.read AkitaTerminalRawMatrix.fixed
+      AkitaTerminalCubicOutput.verify AkitaTerminalRawRelation.verifyUsing
+      AkitaTerminalPhysicalRange.verify AkitaTerminalHandoff.verifyFrom AkitaTerminalReplay.verify
+    simp only [tabulatedEquations_eq, shared, middleEq, fifthEq, finalEq, parallelRoot_eq,
+      parallelHandoff_eq, parallelRelation_eq, parallelSecond_eq]
     rfl⟩
 
 private def compressWithKey (original : Akita.Committed) (key : Key)

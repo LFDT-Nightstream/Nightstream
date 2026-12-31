@@ -264,14 +264,28 @@ example : (CompressedProfile.catalog.lookup row).any (fun (w, v) =>
     [CompressedProfile.key30,w,v].all fun p =>
       p.inner.dimension == 2048 && p.inner.width % 4 == 0 && p.inner.width ≤ 4096) = true := by decide
 
+private def keyWorkers := 8
+
+private def keyBlocks (count : Nat) (block : Nat → Product) : Array Product :=
+  let jobs := (Array.range keyWorkers).map fun start => Task.spawn fun _ => Id.run do
+    let mut results := #[]
+    for i in [start:count:keyWorkers] do
+      results := results.push (block i)
+    return results
+  let stripes := jobs.map (·.get)
+  (Array.range count).map fun i => (stripes[i % keyWorkers]!)[i / keyWorkers]!
+
 def commit (group : Fin 3) (p : Source) : IO Committed := do
   let some (witness, inverse) := CompressedProfile.catalog.lookup row
     | throw (IO.userError "missing Akita root profile")
   let profile : Profile := (![CompressedProfile.key30, witness, inverse] : Fin 3 → Profile) group
   let a := packedMatrixWith (packFastAt innerWidth) profile.inner.dimension profile.inner.width
-  let jobs := (Array.range profile.geometry.blocks).map fun i =>
-    Task.spawn fun _ => innerBlockAt innerWidth innerShift p a i
-  let inner := jobs.map (·.get)
+  let block := innerBlockAt innerWidth innerShift p a
+  let threads := ((← IO.getEnv "LEAN_NUM_THREADS").bind String.toNat?).getD
+    (System.Platform.Internal.getHardwareConcurrency ()).toNat
+  let inner := if group == 0 && threads > keyWorkers then keyBlocks profile.geometry.blocks block else
+    let jobs := (Array.range profile.geometry.blocks).map fun i => Task.spawn fun _ => block i
+    jobs.map (·.get)
   let b := packedMatrix profile.outer.dimension profile.outer.width
   let tasks := (Array.range profile.geometry.slices).map fun i =>
     Task.spawn fun _ => outerBlock profile.outer.dimension b inner i

@@ -66,12 +66,13 @@ private def weights (s : Sponge) (v : Blob) (taus : Array UInt64) :
     xi.toArray.map toWord, lam.toArray.map toWord, beta.toArray.map toWord⟩, next)
 
 open private prepareWith from scripts.Create.Weights
-open private WeightPair WeightPair.mk Weights Weights.pairs proveWithWeights from scripts.Create.Main
+open private WeightQuad WeightQuad.mk Weights Weights.quads proveWithWeights from scripts.Create.Main
 
-private def preparePairs (claims : Array Claim) (ch : Challenges) : IO (Array Weights × PreparedKey) := do
-  let push := fun (xs : Array WeightPair) (a b : E) => xs.push (WeightPair.mk a.re a.im b.re b.im)
-  let (pairs, key) ← prepareWith (2^24) push claims ch
-  return (pairs.map Weights.pairs, key)
+private def prepareQuads (claims : Array Claim) (ch : Challenges) : IO (Array Weights × PreparedKey) := do
+  let push := fun (xs : Array WeightQuad) (a b c d : E) =>
+    xs.push (WeightQuad.mk a.re a.im b.re b.im c.re c.im d.re d.im)
+  let (quads, key) ← prepareWith (2^23) push claims ch
+  return (quads.map Weights.quads, key)
 
 private def compressWithKey (original : Akita.Committed) (key : Key)
     (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) : IO (Proof × List Nat) := do
@@ -103,7 +104,7 @@ private def compressWithKey (original : Akita.Committed) (key : Key)
   let v ← Akita.commit 2 (inverseSource ws inv)
   let vc ← blobOf v.bytes
   let (ch, u) ← weights t vc taus
-  let (tables, prep) ← preparePairs (claims ++ last) ch
+  let (tables, prep) ← prepareQuads (claims ++ last) ch
   let (main, m) ← proveWithWeights ws inv tables taus ch.psi ch.xi ch.lambda ch.beta
     (draw "compress/round" "compress/rho") u
   let k ← keyFactors ch main.point prep.folded

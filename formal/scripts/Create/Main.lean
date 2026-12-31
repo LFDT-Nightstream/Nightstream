@@ -52,27 +52,53 @@ private instance : Inhabited WeightPair := ⟨⟨0,0,0,0⟩⟩
 @[inline] private def WeightPair.unpack (p : WeightPair) : E × E :=
   (⟨p.leftRe, p.leftIm⟩, ⟨p.rightRe, p.rightIm⟩)
 
+private structure WeightQuad where
+  aRe : UInt64
+  aIm : UInt64
+  bRe : UInt64
+  bIm : UInt64
+  cRe : UInt64
+  cIm : UInt64
+  dRe : UInt64
+  dIm : UInt64
+
+private instance : Inhabited WeightQuad := ⟨⟨0,0,0,0,0,0,0,0⟩⟩
+
+@[inline] private def WeightQuad.first (p : WeightQuad) : E × E :=
+  (⟨p.aRe, p.aIm⟩, ⟨p.bRe, p.bIm⟩)
+
+@[inline] private def WeightQuad.second (p : WeightQuad) : E × E :=
+  (⟨p.cRe, p.cIm⟩, ⟨p.dRe, p.dIm⟩)
+
 private inductive Weights where
   | dense (xs : Table)
   | pairs (xs : Array WeightPair)
+  | quads (xs : Array WeightQuad)
 
 private instance : Inhabited Weights := ⟨.dense #[]⟩
 
 private def Weights.size : Weights → Nat
   | .dense xs => xs.size
   | .pairs xs => 2 * xs.size
+  | .quads xs => 4 * xs.size
 
 @[inline] private def Weights.pair (weights : Weights) (i : Nat) : E × E :=
   match weights with
   | .dense xs => (entry xs i, entry xs (i+1))
   | .pairs xs => xs[i/2]!.unpack
+  | .quads xs =>
+    let p := xs[i/4]!
+    if i % 4 == 0 then p.first else p.second
 
 private def Weights.bindAt (weights : Weights) (r : E) : Weights :=
+  let fold : E × E → E := fun (a,b) => if a == b then a else a + r * (b - a)
   match weights with
   | .dense xs => .dense (bind xs r)
-  | .pairs xs => .dense (xs.map fun p =>
-    let (a,b) := p.unpack
-    if a == b then a else a + r * (b - a))
+  | .pairs xs => .dense (xs.map fun p => fold p.unpack)
+  | .quads xs => .pairs (xs.map fun p =>
+    let left := fold p.first
+    let right := fold p.second
+    ⟨left.re, left.im, right.re, right.im⟩)
 
 private structure Slice where
   witness : Table

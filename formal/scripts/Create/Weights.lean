@@ -101,7 +101,7 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
     value := delta * value - wrap * coefficients[63 - i]!
   return lanes
 
-@[specialize] private def claimWeights {α : Type} (capacity : Nat) (push : Array α → E → E → Array α)
+@[specialize] private def claimWeights {α : Type} (capacity : Nat) (push : Array α → E → E → E → E → Array α)
     (claim : Claim) (omega folded : Table) (mu delta : E) : Array α := Id.run do
   let wrap := wrapFactor delta
   let low := equality (claim.point.extract 0 6) 64
@@ -128,11 +128,11 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
     let evaluation := omega[17]! * high[j]!
     let values := negacyclicShiftEvaluations delta wrap coefficients
     let weight := fun i => mu * (values[i]! + evaluation * eval[i]!)
-    for i in [:64:2] do
-      weights := push weights (weight i) (weight (i+1))
+    for i in [:64:4] do
+      weights := push weights (weight i) (weight (i+1)) (weight (i+2)) (weight (i+3))
   return weights
 
-@[specialize] private def prepareWith {α : Type} (capacity : Nat) (push : Array α → E → E → Array α)
+@[specialize] private def prepareWith {α : Type} (capacity : Nat) (push : Array α → E → E → E → E → Array α)
     (claims : Array Claim) (ch : Challenges) : IO (Array (Array α) × PreparedKey) := do
   unless claims.size == 6 && claims.all (fun claim => claim.point.size == 25 &&
       claim.assembly.cells.size == 4 && claim.assembly.spans[0]? == some 0) do
@@ -147,7 +147,7 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
 /-- The three running claims precede the three fresh claims. Each occupies one 25-variable cube.
 The returned weights cover the commitment, witness evaluation and private matrix terms. -/
 def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × PreparedKey) :=
-  prepareWith (2^25) (fun xs a b => (xs.push a).push b) claims ch
+  prepareWith (2^25) (fun xs a b c d => (((xs.push a).push b).push c).push d) claims ch
 
 structure KeyFactors where
   form : Table

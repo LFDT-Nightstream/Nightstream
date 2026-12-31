@@ -236,9 +236,12 @@ def main (args : List String) : IO Unit := do
   IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
   let registrations ← ((captures.zip apps).zip traces).mapM fun ((c, app), trace) =>
     IO.asTask (laneBlock c app trace.start)
+  let setupTask ← IO.asTask Compress.prepareCompression
   let circuit := circuitData ()
   let registered ← (registrations.mapM IO.wait).toIO
-  let blocks ← registered.mapM liftExcept
+  let blocks ← try registered.mapM liftExcept catch e =>
+    discard (IO.wait setupTask)
+    throw e
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1.spans.size) 0
   let mut preparations := #[]
   let mut tasks := #[]
@@ -250,7 +253,6 @@ def main (args : List String) : IO Unit := do
     let task ← IO.asTask <| traceLane circuit preparation (blockAt registration) (histories i) fun j =>
       dir / s!"witness-{i}-{j}.bin"
     tasks := tasks.push task
-  let setupTask ← IO.asTask Compress.prepareCompression
   let outcomes ← (tasks.mapM IO.wait).toIO
   let setup ← IO.wait setupTask
   let results ← outcomes.mapM liftExcept

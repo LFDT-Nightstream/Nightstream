@@ -118,25 +118,36 @@ private def dot (k : Table) (col : Words) : E := Id.run do
     if x != 0 then sum := sum + k[t]!.scale x
   return sum
 
-private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Table)
-    (a : Nat) : Table := Id.run do
-  let mut sum := Array.replicate (endRow cells) (0 : E)
+private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Table) :
+    Table × Table := Id.run do
+  let mut left := Array.replicate (endRow cells) (0 : E)
+  let mut right := Array.replicate (endRow cells) (0 : E)
   for m in [:4] do
-    let row := k[2 + 2*m + a]!
+    let a := k[2 + 2*m]!
+    let b := k[3 + 2*m]!
+    let mut used := Array.replicate w.spans.size false
+    for cell in cells[m]! do used := used.set! cell.col true
     let mut reads := Array.emptyWithCapacity w.spans.size
     let mut lane := 0
     for c in [:w.spans.size] do
-      reads := reads.push (if privateColumn c then dot row (w.column c lane) else 0)
+      if used[c]! && privateColumn c then
+        let col := w.column c lane
+        reads := reads.push (dot a col, dot b col)
+      else
+        reads := reads.push (0, 0)
       lane := lane + w.spans[c]!
     for cell in cells[m]! do
-      let term := reads[cell.col]!.scale cell.value.toUInt64
-      sum := sum.modify cell.row (· + term)
-  return sum
+      let (x, y) := reads[cell.col]!
+      let v := cell.value.toUInt64
+      left := left.modify cell.row (· + x.scale v)
+      right := right.modify cell.row (· + y.scale v)
+  return (left, right)
 
 def Witness.carried (w : Witness) (cells : Matrices) (point : Table) (k : Array Table) :
     Array Carried :=
+  let (left, right) := w.rowReadings cells k
   #[⟨w.digits.map base, point.extract 6 point.size, k[0]!, k[1]!⟩,
-    ⟨w.rowReadings cells k 0, point, #[1], #[0]⟩,
-    ⟨w.rowReadings cells k 1, point, #[0], #[1]⟩]
+    ⟨left, point, #[1], #[0]⟩,
+    ⟨right, point, #[0], #[1]⟩]
 
 end CreateHistory.Prover

@@ -70,14 +70,22 @@ def pack (x : Nat → Nat) : Nat → Nat → Nat
     match n with
     | 0 | 1 | 2 | _+3 => rfl
 
-def packedMatrix (d n : Nat) : Array Nat := Id.run do
-  let per := 4096 / d
-  let mut cols := Array.emptyWithCapacity n
-  for page in [:((n+per-1)/per)] do
+private def packedPages (d per start stop : Nat) : Array Nat := Id.run do
+  let mut cols := Array.emptyWithCapacity ((stop-start)*per)
+  for page in [start:stop] do
     let a := setupPage page
     for j in [:per] do
       cols := cols.push (pack (fun t => a[t]!.toNat) d.log2 (j*d))
   return cols
+
+def packedMatrix (d n : Nat) : Array Nat :=
+  let per := AkitaSetupPage.pageSize / d
+  let pages := (n+per-1)/per
+  let batch := 8
+  if pages ≤ batch then packedPages d per 0 pages else
+    let jobs := (Array.range ((pages+batch-1)/batch)).map fun i => Task.spawn fun _ =>
+      packedPages d per (i*batch) (min pages ((i+1)*batch))
+    jobs.flatMap (·.get)
 
 def packedOnes (d : Nat) : Nat := ((1 <<< (width*d)) - 1) / ((1 <<< width) - 1)
 

@@ -177,27 +177,7 @@ private def reduceLanes (mask even odd correction : Nat) : Product := Id.run do
     quotient := (quotient.push evens[i+1024]!).push odds[i+1024]!
   return ⟨image,quotient⟩
 
-private structure BlockTimes where
-  start : Nat
-  stop : Nat
-  read : Nat
-  pack : Nat
-  mul : Nat
-  add : Nat
-  reduce : Nat
-  dense : Nat
-  low : Nat
-  repeated : Nat
-
-@[specialize] private def innerBlockAt {m : Type → Type} [Monad m] (now : m Nat) (bits shift : Nat) (p : Source) (matrix : Array Nat) (block : Nat) : m (Product × BlockTimes) := do
-  let start ← now
-  let mut read := 0
-  let mut pack := 0
-  let mut mul := 0
-  let mut add := 0
-  let mut dense := 0
-  let mut low := 0
-  let mut repeats := 0
+private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
   let ones := onesAt bits 2048
   let digitMask := ones * 0xffff
@@ -208,39 +188,23 @@ private structure BlockTimes where
   let mut pos := 0
   let mut sum := 0
   for j in [:positions] do
-    let before ← now
     let mut x := Array.emptyWithCapacity 2048
     for k in [:32] do
       x := x ++ p (32 * (block*positions + j) + k)
-    let nonzero := x.any (· != 0)
-    let ready ← now
-    read := read + (ready - before)
-    if nonzero then
+    if x.any (· != 0) then
       let a := matrix[4*j]!
       sum := sum + a
       let uniform := x.size == 2048 && x.all (· == x[0]!)
       let mut term := 0
       if !uniform && x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
-        let digits := lowDigits bits x
-        let built ← now
-        pack := pack + (built - ready)
-        term := a * digits
-        let doneAt ← now
-        mul := mul + (doneAt - built)
-        low := low + 1
+        term := a * lowDigits bits x
       else
         let digits := if uniform then digitPlane x[0]! else innerDigits bits digitMask x
-        let built ← now
-        pack := pack + (built - ready)
         let b := matrix[4*j+1]!
         let c := matrix[4*j+2]!
         let d := matrix[4*j+3]!
         term := a*digits.a + b*digits.b + c*digits.c + d*digits.d
         sum := sum + b + c + d
-        let doneAt ← now
-        mul := mul + (doneAt - built)
-        if uniform then repeats := repeats + 1 else dense := dense + 1
-      let assembled ← now
       if uniform then
         repeated := repeated + term
       else if split then
@@ -248,17 +212,11 @@ private structure BlockTimes where
         odd := odd + ((term >>> bits) &&& mask)
       else
         pos := pos + term
-      let next ← now
-      add := add + (next - assembled)
-  let tailStart ← now
-  let product := if split then
-      reduceLanes mask pos odd (ones * (Native.P <<< shift) + repeated - sum * 32768)
-    else reduceAt bits shift 2048 (pos + repeated * ones) (sum * (ones * 32768))
-  let stop ← now
-  return (product, ⟨start, stop, read, pack, mul, add, stop - tailStart, dense, low, repeats⟩)
+  if split then
+    return reduceLanes mask pos odd (ones * (Native.P <<< shift) + repeated - sum * 32768)
+  return reduceAt bits shift 2048 (pos + repeated * ones) (sum * (ones * 32768))
 
-private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product :=
-  (Id.run (innerBlockAt (m := Id) (pure 0) width 53 p matrix block)).1
+private def innerBlock := innerBlockAt width 53
 
 private def biasedDigit (x : UInt64) (k : Nat) : Nat :=
   let value := x.toNat
@@ -310,18 +268,10 @@ def commit (group : Fin 3) (p : Source) : IO Committed := do
   let some (witness, inverse) := CompressedProfile.catalog.lookup row
     | throw (IO.userError "missing Akita root profile")
   let profile : Profile := (![CompressedProfile.key30, witness, inverse] : Fin 3 → Profile) group
-  let matrixStart ← IO.monoNanosNow
   let a := packedMatrixWith (packFastAt innerWidth) profile.inner.dimension profile.inner.width
-  let batchStart ← IO.monoNanosNow
-  let jobs ← (Array.range profile.geometry.blocks).mapM fun i =>
-    BaseIO.asTask (innerBlockAt IO.monoNanosNow innerWidth innerShift p a i)
-  let measured ← jobs.mapM fun job => do pure (← IO.wait job)
-  let inner := measured.map (·.1)
-  let batchStop ← IO.monoNanosNow
-  if (← IO.getEnv "PGL_PROFILE_INNER") == some "1" then
-    IO.eprintln s!"BATCH {group.val} {matrixStart} {batchStart} {batchStop} {profile.geometry.blocks} {a.size / 4}"
-    for (_,t) in measured do
-      IO.eprintln s!"BLOCK {group.val} {t.start} {t.stop} {t.read} {t.pack} {t.mul} {t.add} {t.reduce} {t.dense} {t.low} {t.repeated}"
+  let jobs := (Array.range profile.geometry.blocks).map fun i =>
+    Task.spawn fun _ => innerBlockAt innerWidth innerShift p a i
+  let inner := jobs.map (·.get)
   let b := packedMatrix profile.outer.dimension profile.outer.width
   let tasks := (Array.range profile.geometry.slices).map fun i =>
     Task.spawn fun _ => outerBlock profile.outer.dimension b inner i

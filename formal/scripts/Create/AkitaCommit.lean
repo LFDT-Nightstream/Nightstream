@@ -149,10 +149,38 @@ private def innerDigits (bits : Nat) (x : Array UInt64) : Digits :=
   let mask := onesAt bits 2048 * 0xffff
   ⟨words &&& mask, (words >>> 16) &&& mask, (words >>> 32) &&& mask, (words >>> 48) &&& mask⟩
 
+private def innerWidth := 93
+private def innerShift := 28
+
+example : 4 * 2048 * (2^64 - 1) * 65535 < 2^innerWidth ∧
+    4096 * (2^64 - 1) * 32768 ≤ Native.P <<< innerShift ∧
+    4096 * (2^64 - 1) * 65535 + (Native.P <<< innerShift) < 2^innerWidth ∧
+    2048 * 2^innerWidth + 1024 * 2^innerWidth < 2^(2*innerWidth) := by decide
+
+example (base low high ones : Nat) :
+    (low + high * base) * ((1 + base) * ones) =
+      (low + high * (base * base)) * ones + base * ((low + high) * ones) := by ring
+
+private def reduceLanes (mask even odd correction : Nat) : Product := Id.run do
+  let stride := 2 * innerWidth
+  let ones := onesAt stride 1024
+  let low := correction &&& mask
+  let high := (correction >>> innerWidth) &&& mask
+  let evens := unpack stride (even + (low + (high <<< stride)) * ones) 11 (Array.emptyWithCapacity 2048)
+  let odds := unpack stride (odd + (low + high) * ones) 11 (Array.emptyWithCapacity 2048)
+  let mut image := Array.emptyWithCapacity 2048
+  let mut quotient := Array.emptyWithCapacity 2048
+  for i in [:1024] do
+    image := (image.push (Native.submod evens[i]! evens[i+1024]!)).push (Native.submod odds[i]! odds[i+1024]!)
+    quotient := (quotient.push evens[i+1024]!).push odds[i+1024]!
+  return ⟨image,quotient⟩
+
 private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
   let ones := onesAt bits 2048
-  let bias := ones * 32768
+  let split := bits == innerWidth
+  let mask := if split then onesAt (2*innerWidth) 2048 * ((1 <<< innerWidth) - 1) else 0
+  let mut odd := 0
   let mut repeated := 0
   let mut pos := 0
   let mut sum := 0
@@ -164,25 +192,28 @@ private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (b
       let a := matrix[4*j]!
       sum := sum + a
       let uniform := x.size == 2048 && x.all (· == x[0]!)
+      let mut term := 0
       if !uniform && x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
-        pos := pos + a * lowDigits bits x
+        term := a * lowDigits bits x
       else
         let digits := if uniform then digitPlane x[0]! else innerDigits bits x
         let b := matrix[4*j+1]!
         let c := matrix[4*j+2]!
         let d := matrix[4*j+3]!
-        let term := a*digits.a + b*digits.b + c*digits.c + d*digits.d
+        term := a*digits.a + b*digits.b + c*digits.c + d*digits.d
         sum := sum + b + c + d
-        if uniform then repeated := repeated + term else pos := pos + term
-  return reduceAt bits shift 2048 (pos + repeated * ones) (sum * bias)
+      if uniform then
+        repeated := repeated + term
+      else if split then
+        pos := pos + (term &&& mask)
+        odd := odd + ((term >>> bits) &&& mask)
+      else
+        pos := pos + term
+  if split then
+    return reduceLanes mask pos odd (ones * (Native.P <<< shift) + repeated - sum * 32768)
+  return reduceAt bits shift 2048 (pos + repeated * ones) (sum * (ones * 32768))
 
 private def innerBlock := innerBlockAt width 53
-
-private def innerWidth := 104
-private def innerShift := 39
-
-example : 4096 * 2048 * (2^64 - 1) * 32768 ≤ Native.P <<< innerShift ∧
-    4096 * 2048 * (2^64 - 1) * 65535 + (Native.P <<< innerShift) < 2^innerWidth := by decide
 
 private def biasedDigit (x : UInt64) (k : Nat) : Nat :=
   let value := x.toNat

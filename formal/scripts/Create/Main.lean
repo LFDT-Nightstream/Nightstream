@@ -22,10 +22,18 @@ private def Rows.size (rows : Rows) (xs : Table) : Nat :=
   | .running ws => code ws[i]!
   | .fresh bs => min bs[i]!.toNat 2
 
-private def Rows.expand (rows : Rows) (xs : Table) : Table :=
+private def Rows.bindAt (rows : Rows) (xs : Table) (r : E) : Table :=
   match rows with
-  | .dense => xs
-  | _ => if xs.isEmpty then #[] else arrayOf (rows.size xs) fun i => xs[rows.index i]!
+  | .dense => bind xs r
+  | _ =>
+    if xs.isEmpty then #[] else
+      let value := fun (a b : E) => if a == b then a else a + r * (b - a)
+      let pairs := xs.map fun a => xs.map (value a)
+      let n := rows.size xs
+      arrayOf ((n+1)/2) fun j =>
+        let i := 2*j
+        let left := rows.index i
+        if i+1 < n then (pairs[left]!)[rows.index (i+1)]! else value xs[left]! 0
 
 private structure Slice where
   witness : Table
@@ -38,7 +46,7 @@ private structure Slice where
   deriving Inhabited
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
-  let fold := fun xs => bind (s.rows.expand xs) r
+  let fold := fun xs => s.rows.bindAt xs r
   ⟨fold s.witness, bind s.weights r, fold s.inverse, fold s.scaled,
     bind s.check r, bind s.sum r, .dense⟩
 

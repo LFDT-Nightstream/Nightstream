@@ -180,10 +180,11 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
+          set -o pipefail
           sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
-            scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean | xargs lake build --wfail
-          lake build pgl-vectors pgl-create-history pgl-kind15-profiles pgl-kind15-vector \
-            pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors pgl-lane-package
+            scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
+            xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles pgl-kind15-vector \
+              pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors pgl-lane-package
 
           lake env bash -e <<'VECTORS'
           .lake/build/bin/pgl-vectors

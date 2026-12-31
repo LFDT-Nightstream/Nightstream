@@ -41,7 +41,8 @@ private def Projection.block (p : Projection) (point : Table) (start : Nat) : Cu
       let mut v := (0:E)
       let offset := 32*j+k*bound
       if offset < p.witness.size then
-        for i in [:bound] do v := v + signed[p.radix*i+(p.witness[offset+i]!+half).toNat]!
+        v := signed[(p.witness[offset]!+half).toNat]!
+        for i in [1:bound] do v := v + signed[p.radix*i+(p.witness[offset+i]!+half).toNat]!
       w := w.push v
   return ⟨w,ls,qs⟩
 

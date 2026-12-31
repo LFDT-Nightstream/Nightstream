@@ -90,14 +90,16 @@ def inverseSource (w : Witnesses) (tables : Inverses) : Akita.Source := fun bloc
 def inverseAt (w : Witnesses) (inv : Inverses) (rho : Table) : Table := Id.run do
   let lo := equality (rho.extract 0 12) 4096
   let hi := equality (rho.extract 12 27) (3 * laneSize / 4096)
-  let mut bins := Array.replicate entries (0 : E)
-  for ws in w.running, lane in [:3] do
+  let jobs := (w.running.extract 0 3).mapIdx fun lane ws => Task.spawn fun _ => Id.run do
+    let mut bins := Array.replicate entries (0 : E)
     for j in [:laneSize / 4096] do
       let mut localBins := Array.replicate entries (0 : E)
       for i in [:4096] do
         localBins := localBins.modify (code ws[j * 4096 + i]!) (· + lo[i]!)
       let scale := hi[lane * (laneSize / 4096) + j]!
       for v in localBins, k in [:entries] do bins := bins.modify k (· + scale * v)
+    return bins
+  let bins := jobs.foldl (fun a job => a.zipWith (· + ·) job.get) (Array.replicate entries 0)
   return inv.map fun column => (bins.zipWith E.scale column).foldl (· + ·) 0
 
 end CreateHistory.Compress

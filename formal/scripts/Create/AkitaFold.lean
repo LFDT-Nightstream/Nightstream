@@ -5,15 +5,26 @@ namespace CreateHistory.Akita
 
 open Prover
 open ProtogaLattice.Exec Native IVC.Lane.AkitaRecursiveGroups
-open private biasedWord packFastAt from scripts.Create.AkitaCommit
+open private biasedWord packFastAt onesAt from scripts.Create.AkitaCommit
 
 example : 512 * 31 * 2^15 < (2^31 : Nat) := by decide
 
 private def narrowOnes (d : Nat) : Nat := (2^(32*d)-1)/(2^32-1)
 
-private def narrow (f : Nat → Nat) : Nat → Nat → Nat
-  | 0, i => f i
-  | n+1, i => narrow f n i + (narrow f n (i+2^n) <<< (32*2^n))
+@[inline] private def threeBitPair (x : Array UInt64) (bias : UInt64) (i : Nat) : UInt64 :=
+  addmod x[i]! bias ||| (addmod x[i+1]! bias <<< 3)
+
+@[inline] private def threeBitFour (x : Array UInt64) (bias : UInt64) (i : Nat) : UInt64 :=
+  threeBitPair x bias i ||| (threeBitPair x bias (i+2) <<< 6)
+
+private def narrow (x : Array UInt64) (bias : UInt64) (n : Nat) : Nat :=
+  if n ≥ 3 && x.all (fun w => addmod w bias < 8) then
+    let spread := onesAt (32-3) 8
+    let mask := narrowOnes 8 * 7
+    packFastAt 256 (fun i =>
+      let v := threeBitFour x bias (8*i) ||| (threeBitFour x bias (8*i+4) <<< 12)
+      (v.toNat * spread) &&& mask) (n-3) 0
+  else packFastAt 32 (fun i => (addmod x[i]! bias).toNat) n 0
 
 private def expand (n : Nat) : Nat → Array UInt64 → Array UInt64 :=
   match n with
@@ -53,13 +64,16 @@ private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
     let mask := narrowOnes 2048 * 0xffff
     #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
   else if g.depth == 6 then
-    let digits := x.map setupDigits
-    arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0
+    let groups := arrayOf 4 fun i => packFastAt 128 (fun k => setupDigits x[4*k+i]!) 8 0
+    let mask := onesAt 128 256 * 2047
+    arrayOf 6 fun plane =>
+      let stripe := fun i => (groups[i]! >>> (11*plane)) &&& mask
+      stripe 0 ||| (stripe 1 <<< 32) ||| (stripe 2 <<< 64) ||| (stripe 3 <<< 96)
   else if g.depth == 8 then
     let digits := digitRows g.shape.d g.sourceBits g.depth x
     arrayOf g.depth fun i =>
-      narrow (fun k => (digits[i*g.shape.d+k]! + 128).toNat) g.shape.d.log2 0
-  else #[narrow (fun k => (addmod x[k]! (1 <<< (g.sourceBits-1).toUInt64)).toNat) g.shape.d.log2 0]
+      packFastAt 32 (fun k => (digits[i*g.shape.d+k]! + 128).toNat) g.shape.d.log2 0
+  else #[narrow x (1 <<< (g.sourceBits-1).toUInt64) g.shape.d.log2]
 
 private def lowPlane (x : Array UInt64) : Nat :=
   let low := fun i => (biasedWord x[i]!).toUInt16.toUInt64

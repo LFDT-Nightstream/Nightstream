@@ -20,6 +20,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /formal/lean-toolchain
+            /formal/lake-manifest.json
+            /formal/scripts/doc_names.py
+            *.md
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"

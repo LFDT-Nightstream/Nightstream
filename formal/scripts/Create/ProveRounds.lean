@@ -130,10 +130,14 @@ def Tables.advance (ts : Tables) (r : E) : Tables :=
 
 def Tables.round (ts : Tables) (alpha : Array E) (scale gamma : E) : Table := Id.run do
   let point := alpha.extract 1 alpha.size
-  let nc := normCoeffs ts.digits point
+  let digits := ts.digits
+  let norm := Task.spawn fun _ => normCoeffs digits point
+  let columns := ts.carried
+  let carried := Task.spawn fun _ => columns.map Carried.coeffs
   let eq := equality point ((max ts.rows[0]!.size ts.rows[3]!.size + 1) / 2)
   let ab := productCoeffs ts.rows[0]! ts.rows[1]! ts.rows[2]! eq
   let s := powerCoeffs ts.rows[3]! eq
+  let nc := norm.get
   let mut polys := Array.replicate 9 (0 : E)
   let l := scale * ((1 : E) - alpha[0]!)
   let h := scale * alpha[0]! - l
@@ -141,8 +145,7 @@ def Tables.round (ts : Tables) (alpha : Array E) (scale gamma : E) : Table := Id
     let coeff := entry nc j + gamma * (entry ab j + s[j]!)
     polys := polys.modify j (· + l * coeff)
     polys := polys.modify (j+1) (· + h * coeff)
-  for p in ts.carried do
-    let acc := p.coeffs
+  for acc in carried.get do
     for j in [:3] do
       polys := polys.modify j (· + gamma * gamma * acc[j]!)
   return polys

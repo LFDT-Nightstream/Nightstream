@@ -225,10 +225,13 @@ def main (args : List String) : IO Unit := do
   let registered ← (registrations.mapM IO.wait).toIO
   let blocks ← registered.mapM liftExcept
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1) 0
-  let mut results := #[]
+  let mut tasks := #[]
   for (_, blockAt) in blocks, i in List.finRange 3 do
-    let result ← traceLane circuit batchWidth blockAt (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
-    results := results.push result
+    let task ← IO.asTask <| traceLane circuit batchWidth blockAt (histories i) fun j =>
+      dir / s!"witness-{i}-{j}.bin"
+    tasks := tasks.push task
+  let outcomes ← (tasks.mapM IO.wait).toIO
+  let results ← outcomes.mapM liftExcept
   let lanes ← three results
   let direct := fun i : Fin 3 =>
     let lane := lanes i

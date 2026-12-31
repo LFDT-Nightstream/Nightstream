@@ -5,6 +5,28 @@ namespace CreateHistory.Compress
 open Prover
 open ProtogaLattice.Exec.Native
 
+private inductive Rows where
+  | dense
+  | running (ws : Array Nat)
+  | fresh (bs : ByteArray)
+
+private def Rows.size (rows : Rows) (xs : Table) : Nat :=
+  match rows with
+  | .dense => xs.size
+  | .running ws => ws.size
+  | .fresh _ => laneSize
+
+@[inline] private def Rows.index (rows : Rows) (i : Nat) : Nat :=
+  match rows with
+  | .dense => i
+  | .running ws => code ws[i]!
+  | .fresh bs => min bs[i]!.toNat 2
+
+private def Rows.expand (rows : Rows) (xs : Table) : Table :=
+  match rows with
+  | .dense => xs
+  | _ => if xs.isEmpty then #[] else arrayOf (rows.size xs) fun i => xs[rows.index i]!
+
 private structure Slice where
   witness : Table
   weights : Table
@@ -12,20 +34,25 @@ private structure Slice where
   scaled : Table := #[]
   check : Table := #[]
   sum : Table := #[]
+  rows : Rows := .dense
   deriving Inhabited
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
-  ⟨bind s.witness r, bind s.weights r, bind s.inverse r, bind s.scaled r,
-    bind s.check r, bind s.sum r⟩
+  let fold := fun xs => bind (s.rows.expand xs) r
+  ⟨fold s.witness, bind s.weights r, fold s.inverse, fold s.scaled,
+    bind s.check r, bind s.sum r, .dense⟩
 
 private def Slice.coefficients (s : Slice) (eq : Table) (xi lambda : E) : Table := Id.run do
   let mut a : E := 0
   let mut b : E := 0
   let mut c : E := 0
   let mut d : E := 0
-  for i in [:s.witness.size:2] do
-    let w := s.witness[i]!
-    let dw := entry s.witness (i+1) - w
+  let size := s.rows.size s.witness
+  for i in [:size:2] do
+    let left := s.rows.index i
+    let right := if i + 1 < size then s.rows.index (i + 1) else s.witness.size
+    let w := s.witness[left]!
+    let dw := entry s.witness right - w
     let g := s.weights[i]!
     let dg := entry s.weights (i+1) - g
     if s.inverse.isEmpty then
@@ -33,10 +60,10 @@ private def Slice.coefficients (s : Slice) (eq : Table) (xi lambda : E) : Table 
       b := b + w*dg + dw*g
       c := c + dw*dg
     else
-      let v := s.inverse[i]!
-      let dv := entry s.inverse (i+1) - v
-      let k := s.scaled[i]!
-      let dk := entry s.scaled (i+1) - k
+      let v := s.inverse[left]!
+      let dv := entry s.inverse right - v
+      let k := s.scaled[left]!
+      let dk := entry s.scaled right - k
       let check := if eq.isEmpty then s.check[i]! else xi * eq[i]!
       let dc := if eq.isEmpty then s.check[i+1]! - check else xi * eq[i+1]! - check
       let m := if eq.isEmpty then s.sum[i]! else lambda
@@ -54,7 +81,7 @@ private def mergeSlices (slices : Array Slice) (eq : E) (xi lambda : Table) : Sl
   let collect := fun (f : Slice → Table) => (slices.map fun s => entry (f s) 0).push 0
   let selectors := fun (v : Table) => arrayOf 8 fun i => if i < 3 then v[i]! else 0
   ⟨collect Slice.witness, collect Slice.weights, collect Slice.inverse, collect Slice.scaled,
-    (selectors xi).map (· * eq), selectors lambda⟩
+    (selectors xi).map (· * eq), selectors lambda, .dense⟩
 
 private def combine (inv : Inverses) (coeff : Table) : Table :=
   arrayOf entries fun i =>
@@ -68,15 +95,10 @@ private def mainSlices (w : Witnesses) (inv : Inverses) (weights : Array Table)
   let ternary := #[base 0, base 1, base (P.toUInt64 - 1)]
   let slices := weights.mapIdx fun i table =>
     if i < w.running.size then
-      let ws := w.running[i]!
-      { witness := ws.map (fun n => digits[code n]!)
-        weights := table
-        inverse := ws.map (fun n => combined[code n]!)
-        scaled := ws.map (fun n => scaled[code n]!) : Slice }
+      { witness := digits, weights := table, inverse := combined, scaled
+        rows := .running w.running[i]! : Slice }
     else
-      let bs := w.fresh[i - w.running.size]!
-      let values := arrayOf laneSize fun j => ternary[min bs[j]!.toNat 2]!
-      { witness := values, weights := table }
+      { witness := ternary, weights := table, rows := .fresh w.fresh[i - w.running.size]! }
   let mut counts := #[]
   let mut g := #[]
   for hist in w.counts, k in [:3] do

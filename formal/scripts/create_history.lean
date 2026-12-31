@@ -239,10 +239,39 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
       input := output
   throw (IO.userError "missing final assignment")
 
+open Std.Internal.Parsec Std.Internal.Parsec.String in
+private def compactArray {α : Type} (item : Parser α) : Parser (Array α) := do
+  skipChar '['
+  let mut xs := #[]
+  if (← peek!) != ']' then
+    xs := xs.push (← item)
+    while (← peek!) == ',' do
+      skip
+      xs := xs.push (← item)
+  skipChar ']'
+  return xs
+
+open Std.Internal.Parsec.String in
+private def compactPair {α : Type} (value : Parser α) : Parser (Nat × α) := do
+  skipChar '['
+  let key ← Json.Parser.nat
+  skipChar ','
+  let x ← value
+  skipChar ']'
+  return (key, x)
+
+open Std.Internal.Parsec Std.Internal.Parsec.String in
+private def parseRows (text : String) : Except String (Array Rows) :=
+  let terms := compactArray (compactPair Json.Parser.nat)
+  let forms := compactArray (compactPair (Array.toList <$> terms))
+  let rows := compactArray (Array.toList <$> forms)
+  match Parser.run (compactArray rows <* eof) text with
+  | .ok xs => .ok xs
+  | .error _ => Json.parse text >>= Lean.fromJson?
+
 private def prepareLanes (dir : System.FilePath) (captures : Array Capture) (text : String) :
     IO (Array Nat × (Fin 3 → Fin 3 → State) × Array (Task (Except IO.Error LaneBlock))) := do
-  let rows ← IO.ofExcept (Json.parse text)
-  let #[wasm, interleaving] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) rows)
+  let #[wasm, interleaving] ← IO.ofExcept (parseRows text)
     | throw (IO.userError "expected WASM and interleaving constraints")
   let constraints := #[wasm, wasm, interleaving]
   let preparing ← (captures.zip constraints).mapM fun (c, rows) => IO.asTask do

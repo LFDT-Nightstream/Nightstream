@@ -31,6 +31,10 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
 
+      - name: Test the Lean timing report
+        continue-on-error: true
+        run: python3 -B .github/test_lean_timing.py
+
   # The Lean checks run as three jobs at once, each on its runner's own Lake folder
   # (.github/lake.sh), and `formal`, the check the branch protection requires, passes when each of
   # them passed or `changes` skipped them all.
@@ -63,12 +67,14 @@ jobs:
         run: lake exe cache get
 
       - name: Build the key-oracle, adaptive-stage and checkpoint modules sequentially
+        shell: &timed python3 ../.github/lean_timing.py {0}
         run: |
           lake build --wfail +ProtogaLattice.Proofs.Security.Oracle.Keys.KeyOracleProgramming
           lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Adaptive.ChildStage
           lake build --wfail +ProtogaLattice.Implementation.IVC.History.Checkpoint.Lookup.Expand
 
       - name: Build the history replay proofs sequentially
+        shell: *timed
         run: |
           lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Eight.Program
           lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Lambda.Rate
@@ -80,14 +86,17 @@ jobs:
           lake build --wfail +ProtogaLattice.Claims.History.PhysicalReplay
 
       - name: Build the physical history reduction and Akita frequency certificate sequentially
+        shell: *timed
         run: |
           lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Physical.Msis
           lake build --wfail +ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
 
       - name: Build the library, the tests and the axiom audit
+        shell: *timed
         run: lake build --wfail
 
       - name: Check ordered joint steps and the registered proof readers
+        shell: *timed
         run: |
           lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
@@ -96,21 +105,35 @@ jobs:
             scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
 
       - name: Build the frontend application circuit package and its exported fixture
+        shell: python3 ../../.github/lean_timing.py {0}
         working-directory: frontend/lean
         env:
           MATHLIB_NO_CACHE_ON_UPDATE: "1"
         run: lake build --wfail
 
       - name: Check public claim premises against the committed list
+        shell: *timed
         run: lake env lean tests/Meta/PremiseCensus.lean
 
       - name: STATUS.md lists every target with its exact axioms, assumptions and fingerprint
+        shell: *timed
         run: |
           python3 scripts/status.py --self-test
           python3 scripts/status.py --check
 
       - name: Every Lean name the documents and vectors cite exists, after the matching's self-test
+        shell: *timed
         run: python3 scripts/doc_names.py
+
+      - &upload-timing
+        name: Upload Lean timings
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-${{ github.job }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lean-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}.json
+          if-no-files-found: ignore
 
   # The lane emitters are compiled, and regenerate every Lean family on DR-030's lane cube:
   # `pgl-lane-package` writes v1's F' and its package, with pp on the reference and the mixed
@@ -149,6 +172,7 @@ jobs:
         run: lake exe cache get
 
       - name: Regenerate test vectors and check them against the committed files
+        shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
@@ -180,6 +204,8 @@ jobs:
           test -z "$(git status --porcelain -- ../vectors)"
           python3 ../vectors/manifest.py
 
+      - *upload-timing
+
   golden:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
@@ -206,6 +232,7 @@ jobs:
         run: lake exe cache get
 
       - name: Regenerate the golden circuit, setup and run, and check them against the committed files
+        shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
@@ -215,6 +242,8 @@ jobs:
           python3 ../vectors/manifest.py
           python3 ../vectors/golden_check.py
           python3 ../vectors/lane_golden_check.py
+
+      - *upload-timing
 
   formal:
     needs: [changes, proofs, vectors, golden]

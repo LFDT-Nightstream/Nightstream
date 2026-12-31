@@ -1,0 +1,179 @@
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+import lean_report as report
+
+REPO = {"full_name": "owner/repo"}
+RUN = dict(id=3, head_branch="nico/topic", head_sha="a" * 64, run_attempt=1, created_at="2026-12-31T01:00:00Z",
+           conclusion="success", head_repository=REPO, html_url="https://github.com/owner/repo/actions/runs/3")
+PR = dict(number=42, state="open", head=dict(ref=RUN["head_branch"], sha=RUN["head_sha"], repo=REPO))
+BOT = dict(login="github-actions[bot]", type="Bot")
+
+
+class LeanTiming(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.enterContext(patch.dict(os.environ, RUNNER_TEMP=tmp.name, GITHUB_JOB="proofs",
+                                     GITHUB_RUN_ID="3", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=RUN["head_sha"]))
+
+    def shell(self, contents):
+        script = self.folder / "step"
+        script.write_text(contents)
+        command = [sys.executable, Path(__file__).with_name("lean_timing.py"), script]
+        return subprocess.run(command, capture_output=True, text=True)
+
+    def test_builds_accumulate_and_keep_shell_failure(self):
+        first = self.shell("echo '✔ [7279/7330] Built ProtogaLattice.Proofs.X (1.0s)'\n"
+                           "echo '✔ [20/50] Built Mathlib.X (9s)'\n"
+                           "echo '✔ [21/50] Replayed ProtogaLattice.Cached (1s)'")
+        self.assertEqual(first.returncode, 0)
+        result = self.shell("echo 'ℹ [1/2] Built tests.X (150ms)' >&2\n(exit 17)\necho unreachable")
+        self.assertEqual(result.returncode, 17)
+        self.assertEqual(result.stdout, "ℹ [1/2] Built tests.X (150ms)\n")
+        record = json.loads((self.folder / "lean-3-1-proofs.json").read_bytes())
+        self.assertEqual(record["modules"], {"ProtogaLattice.Proofs.X": 1, "tests.X": .15})
+        self.assertGreater(record["wall"], 0)
+        self.assertGreater(record["peak_mib"], 0)
+        self.assertGreaterEqual(record["cpu"], 0)
+
+    def test_timing_write_failure_does_not_fail_build(self):
+        with patch.dict(os.environ, RUNNER_TEMP=str(self.folder / "missing")):
+            result = self.shell("echo done")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("done", result.stdout)
+        self.assertIn("::warning::", result.stdout)
+
+
+def archive(run, modules, **kwargs):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as bundle:
+        data = dict(wall=10, cpu=20, peak_mib=42, cache="b" * 64, sha=run["head_sha"], modules=modules)
+        bundle.writestr(f'lean-{run["id"]}-1-proofs.json', json.dumps(data | kwargs))
+    return stream.getvalue()
+
+
+class Report(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.summary = Path(tmp.name) / "summary"
+        self.enterContext(patch.dict(os.environ, GITHUB_REPOSITORY=REPO["full_name"],
+                                     GITHUB_STEP_SUMMARY=str(self.summary)))
+        self.history = [RUN | dict(id=i, head_branch="main", head_sha=str(i) * 64) for i in (2, 1)]
+        self.payloads = {3: archive(RUN, {"tests.A": 2, "tests.B": 10, "tests.New": 1}),
+                         2: archive(self.history[0], {"tests.A": 5}, wall=14),
+                         1: archive(self.history[1], {"tests.A": 1, "tests.B": 6})}
+        self.human = dict(id=8, user=dict(login="human"), body=report.MARKER + "\ntext")
+        self.comments = [self.human]
+        self.live = PR
+        self.run = RUN
+        self.writes = []
+        self.enterContext(patch.object(report, "api", self.api))
+
+    def api(self, path, method="GET", body=None):
+        if method != "GET":
+            self.writes.append((method, path, body))
+        elif path.startswith("actions/workflows/lean.yml/runs?"):
+            return {"workflow_runs": self.history if "branch=main" in path else [self.run]}
+        elif "/jobs?" in path:
+            return {"jobs": [dict(name="proofs", run_attempt=1, conclusion="success")]}
+        elif "/artifacts?" in path:
+            return {"artifacts": [dict(name="lean-proofs-1", id=int(path.split("/")[2]),
+                                       expired=False, size_in_bytes=500)]}
+        elif path.endswith("/zip"):
+            return self.payloads[int(path.split("/")[2])]
+        elif path.startswith("pulls?"):
+            return [PR]
+        elif path.startswith("issues/42/comments"):
+            start = (int(path.split("page=")[-1]) - 1) * 100
+            return self.comments[start:start + 100]
+        elif path == "pulls/42":
+            return self.live
+        else:
+            self.fail(path)
+
+    def test_late_open_then_update_once_across_pages(self):
+        report.main({"pull_request": PR})
+        self.assertEqual(self.writes[0][:2], ("POST", "issues/42/comments"))
+        body = self.writes[0][2]
+        self.assertEqual(body + "\n", self.summary.read_text())
+        self.assertIn("| proofs | success | 10.0 | 14.0 `222222222222` | -4.0 | 20.0 | 42.0 |", body)
+        self.assertIn("| `tests.B` | 10 | 6 | +4 | `111111111111` |", body)
+        self.assertIn("| `tests.A` | 2 | 5 | -3 |", body)
+        self.assertIn("**3** project modules in `proofs`, compared with **1**", body)
+        self.assertIn("matching timings for **2**", body)
+        self.assertNotIn("tests.A", body.split("### Slowest")[0])
+        self.comments = [self.human] * 99 + [dict(user=BOT, body="unrelated"), dict(id=9, user=BOT, body=body)]
+        report.main({"workflow_run": RUN})
+        self.assertEqual(len(self.writes), 1)
+        self.payloads[1] = archive(self.history[1], {"tests.B": 1}, cache="c" * 64)
+        report.main({"workflow_run": RUN})
+        self.assertEqual(self.writes[1][:2], ("PATCH", "issues/comments/9"))
+        self.assertIn("matching timings for **1**", self.writes[1][2])
+
+    def test_rerun_retains_unchanged_job_and_handles_missing_baseline(self):
+        self.history = []
+        self.run = RUN | dict(run_attempt=2)
+        self.payloads[3] = archive(RUN, {})
+        report.main({"workflow_run": self.run})
+        self.assertIn("No comparable main build", self.summary.read_text())
+        self.assertIn("rebuilt **0** project modules", self.summary.read_text())
+
+    def test_skipped_push_keeps_the_existing_comment(self):
+        with patch.object(report, "api", side_effect=[{"workflow_runs": [RUN]}, {"artifacts": []}]):
+            report.main({"workflow_run": RUN})
+        self.assertFalse(self.summary.exists())
+
+    def test_failed_job_keeps_partial_measurements_without_a_wall_delta(self):
+        timing = dict(wall=9, cpu=14, peak_mib=42, modules={})
+        jobs = dict(proofs=report.Job("success", timing), vectors=report.Job("failure", timing),
+                    golden=report.Job("failure", None))
+        baseline = {"vectors": report.Baseline(RUN["head_sha"], 20, 0)}
+        body = report.render(RUN | dict(conclusion="failure"), jobs, baseline, {})
+        self.assertIn("| vectors | failure | 9.0 | — | — | 14.0 | 42.0 |", body)
+        self.assertIn("| golden | failure | — | — | — | — | — |", body)
+
+    def test_rejects_wrong_run_head_repo_or_state(self):
+        for change in [dict(state="closed"), dict(head=PR["head"] | dict(sha="c" * 64)),
+                       dict(head=PR["head"] | dict(repo=dict(full_name="fork/repo"))),
+                       dict(head=PR["head"] | dict(ref="other"))]:
+            self.live = PR | change
+            report.main({"workflow_run": RUN})
+        self.live = PR
+        report.main({"workflow_run": RUN | dict(id=1)})
+        report.main({"workflow_run": RUN | dict(run_attempt=2)})
+        self.assertEqual(self.writes, [])
+
+    def test_unreachable_main_still_reports_this_build(self):
+        def unavailable(path, *args):
+            if "branch=main" in path:
+                raise subprocess.CalledProcessError(1, "gh")
+            return self.api(path, *args)
+
+        with patch.object(report, "api", unavailable), patch("sys.stdout", new=io.StringIO()):
+            report.main({"workflow_run": RUN})
+        self.assertIn("No comparable main build", self.summary.read_text())
+        self.assertIn("tests.B", self.writes[0][2])
+
+    def test_rejects_malformed_or_mismatched_artifact(self):
+        self.enterContext(patch("sys.stdout", new=io.StringIO()))
+        for payload in (archive(RUN, {"tests.X\n@mention": 1}), archive(RUN, {}, wall=float("nan")),
+                        archive(RUN, {}, sha="f" * 64), b"bad zip"):
+            self.payloads[3] = payload
+            report.main({"workflow_run": RUN})
+        self.assertEqual(self.writes, [])
+        self.assertFalse(self.summary.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

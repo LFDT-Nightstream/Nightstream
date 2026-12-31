@@ -72,13 +72,14 @@ private def Witness.column (w : Witness) (c lane : Nat) : Words := Id.run do
   return addPiece col w.digits (lane + first) (width - first) powers[first]!
 
 private def weightColumns (cells : Matrices) (rows : Table) (columns : Nat) : Array Table :=
-  cells.map fun matrix => Id.run do
+  let jobs := cells.map fun matrix => Task.spawn fun _ => Id.run do
     let mut weights := Array.replicate columns (0 : E)
     for cell in matrix do
       if privateColumn cell.col then
         let term := rows[cell.row]!.scale cell.value.toUInt64
         weights := weights.modify cell.col (· + term)
     return weights
+  jobs.map (·.get)
 
 private def accumulate (out : Table) (row : Words) (factor : E) : Table := Id.run do
   let mut sum := out

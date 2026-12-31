@@ -1,3 +1,4 @@
+import Batteries.Tactic.OpenPrivate
 import scripts.Create.AkitaCommit
 import scripts.Create.ProveWord
 
@@ -35,13 +36,33 @@ def binaryRows (x : Array UInt64) : ByteArray := Id.run do
     for v in x do out := out.push (0 - ((submod 0 v >>> k.toUInt64) &&& 1).toUInt8)
   return out
 
+open private width from scripts.Create.AkitaCommit
+
+@[inline] private def biasedPair (x : ByteArray) (i : Nat) : UInt64 :=
+  (x[i]! + 128).toUInt64 ||| ((x[i+1]! + 128).toUInt64 <<< 8)
+
+@[inline] private def biasedFour (x : ByteArray) (i : Nat) : UInt64 :=
+  biasedPair x i ||| (biasedPair x (i+2) <<< 16)
+
+private def spreadMultiplier := (2^((width-8)*8)-1) / (2^(width-8)-1)
+private def byteMask := packedOnes 8 * 255
+
+private def packSigned (x : ByteArray) : Nat → Nat → Nat
+  | 3, i =>
+    let word := biasedFour x i ||| (biasedFour x (i+4) <<< 32)
+    (word.toNat * spreadMultiplier) &&& byteMask
+  | n+4, i =>
+    let half := 2^(n+3)
+    (packSigned x (n+3) (i+half) <<< (width * half)) + packSigned x (n+3) i
+  | n, i => pack (fun k => (x[k]! + 128).toNat) n i
+
 def matrixRow (d cols : Nat) (matrix : Array Nat) (x : ByteArray)
     (offset length r : Nat) : Product := Id.run do
   let mut total := 0
   let mut sum := 0
   for j in [:length/d] do
     let a := matrix[r*cols+j]!
-    total := total + a * pack (fun k => (x[k]! + 128).toNat) d.log2 (offset+d*j)
+    total := total + a * packSigned x d.log2 (offset+d*j)
     sum := sum + a
   return reduce d total (sum * packedOnes d * 128)
 

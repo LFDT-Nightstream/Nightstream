@@ -131,8 +131,12 @@ private structure LaneResult extends Compress.FinalLane where
   firstAssignment : Array Nat
 
 private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings : Nat) : IO Unit := do
-  let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
-  IO.FS.writeBinFile path (Akita.encodeWords words)
+  let batch := 4096
+  IO.FS.withFile path .write fun file => do
+    for start in [:rings:batch] do
+      let n := min batch (rings - start) * 64
+      let words := Prover.arrayOf n fun i => witness[64 * start + i]!.toUInt64
+      file.write (Akita.encodeWords words)
 
 private def sameRegistration (a b : JointCircuit.Registration) : Bool :=
   a.inputs == b.inputs && a.spans == b.spans && a.defines == b.defines &&

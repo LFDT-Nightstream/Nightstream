@@ -32,12 +32,31 @@ jobs:
         run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
 
       - name: Test the Lean workflow helpers
+        if: steps.needs.outputs.formal == 'false'
         continue-on-error: true
-        run: python3 -B -m unittest discover -s .github -p 'test_lean*.py'
+        run: &test-helpers python3 -B -m unittest discover -s .github -p 'test_lean*.py'
 
-  # The Lean checks run as three jobs at once, each on its runner's own Lake folder
-  # (.github/lake.sh), and `formal`, the check the branch protection requires, passes when each of
-  # them passed or `changes` skipped them all.
+  helpers:
+    needs: changes
+    if: needs.changes.outputs.formal != 'false'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /formal/lean-toolchain
+            /formal/lake-manifest.json
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Test the Lean workflow helpers
+        run: *test-helpers
+
   proofs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
@@ -209,7 +228,7 @@ jobs:
       - *upload-timing
 
   golden:
-    needs: changes
+    needs: [changes, helpers]
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
     defaults:

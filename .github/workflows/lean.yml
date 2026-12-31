@@ -31,9 +31,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
 
-      - name: Test the Lean timing report
+      - name: Test the Lean workflow helpers
         continue-on-error: true
-        run: python3 -B .github/test_lean_timing.py
+        run: python3 -B -m unittest discover -s .github -p 'test_lean*.py'
 
   # The Lean checks run as three jobs at once, each on its runner's own Lake folder
   # (.github/lake.sh), and `formal`, the check the branch protection requires, passes when each of
@@ -66,7 +66,7 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Check the proof cache and rebuild stale targets sequentially
+      - name: Build proofs, the library, the tests and the axiom audit
         shell: &timed python3 ../.github/lean_timing.py {0}
         run: |
           targets=(
@@ -89,15 +89,15 @@ jobs:
           # Lake.noBuildCode https://github.com/leanprover/lean4/blob/v4.36.0/src/lake/Lake/Build/Run.lean#L278
           if (( status != 3 )); then
             printf '%s\n' "$report"
-            exit "$status"
+            (( status == 0 )) || exit "$status"
+          elif python3 ../.github/lean_memory.py; then
+            exec env LEAN_NUM_THREADS=8 lake build --wfail "${targets[@]}" @protogalattice
+          else
+            for target in "${targets[@]}"; do
+              lake build --wfail "$target"
+            done
           fi
-          for target in "${targets[@]}"; do
-            lake build --wfail "$target"
-          done
-
-      - name: Build the library, the tests and the axiom audit
-        shell: *timed
-        run: lake build --wfail
+          lake build --wfail
 
       - name: Check ordered joint steps and the registered proof readers
         shell: *timed

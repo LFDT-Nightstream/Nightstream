@@ -81,15 +81,27 @@ structure Carried where
   left : Table
   right : Table
 
-private def Carried.weights (p : Carried) : Table := Id.run do
+private def Carried.coeffs (p : Carried) : Table := Id.run do
   let n := p.left.size
   let count := (p.values.size + 1) / 2 * 2
   let hi := equality p.point ((count + n - 1) / n)
-  let mut weights := Array.emptyWithCapacity count
-  for e in hi do
-    for j in [:n] do
-      weights := weights.push (p.left[j]!.scale e.re + p.right[j]!.scale e.im)
-  return weights
+  let weight := fun (i : Nat) =>
+    let e := entry hi (i / n)
+    let j := i % n
+    p.left[j]!.scale e.re + p.right[j]!.scale e.im
+  let mut atZero : E := 0
+  let mut atOne : E := 0
+  let mut quadratic : E := 0
+  for i in [:p.values.size:2] do
+    let x := p.values[i]!
+    let y := entry p.values (i + 1)
+    if x != 0 || y != 0 then
+      let a := weight i
+      let b := weight (i + 1)
+      atZero := atZero + x * a
+      atOne := atOne + y * b
+      quadratic := quadratic + (y - x) * (b - a)
+  return #[atZero, atOne - atZero - quadratic, quadratic]
 
 private def Carried.advance (p : Carried) (r : E) : Carried := Id.run do
   let values := bind p.values r
@@ -124,7 +136,7 @@ def Tables.round (ts : Tables) (alpha : Array E) (scale gamma : E) : Table := Id
     polys := polys.modify j (· + l * coeff)
     polys := polys.modify (j+1) (· + h * coeff)
   for p in ts.carried do
-    let acc := productCoeffs p.values p.weights
+    let acc := p.coeffs
     for j in [:3] do
       polys := polys.modify j (· + gamma * gamma * acc[j]!)
   return polys

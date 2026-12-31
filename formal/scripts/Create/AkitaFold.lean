@@ -49,9 +49,14 @@ private def pairedPlanes (x : Array UInt64) : Nat → Nat → Nat × Nat
 
 private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
   if g.depth == 4 then
-    let (lo,hi) := pairedPlanes x 8 0
-    let mask := narrowOnes 2048 * 0xffff
-    #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
+    if x.size == 2048 && x.all (· == x[0]!) then
+      let p := digitBlock 32 x 0 0
+      let ones := narrowOnes 2048
+      #[ones*p.a, ones*p.b, ones*p.c, ones*p.d]
+    else
+      let (lo,hi) := pairedPlanes x 8 0
+      let mask := narrowOnes 2048 * 0xffff
+      #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
   else if g.depth == 6 then
     let digits := x.map setupDigits
     arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0

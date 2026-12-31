@@ -30,9 +30,17 @@ private def Projection.block (p : Projection) (point : Table) (start : Nat) : Cu
   let mut w := Array.emptyWithCapacity (len*count)
   let mut ls := Array.emptyWithCapacity (len*count)
   let mut qs := Array.emptyWithCapacity (len*count)
+  let mut factors : Array (Table × Table) := Array.replicate 4 (#[], #[])
   for j in [pos:pos+len] do
     let line := p.weights.getD j {power := 0}
-    let more := if line.factor.isEmpty then #[] else foldLow line.factor
+    let mut more := line.factor
+    unless point.isEmpty || line.factor.isEmpty do
+      let slot := j % factors.size
+      let (factor, folded) := factors[slot]!
+      if line.factor == factor then more := folded
+      else
+        more := foldLow line.factor
+        factors := factors.set! slot (line.factor, more)
     let batch := (if line.binary then p.beta+p.binary else p.beta)*p.high[j]!
     for k in [:count] do
       let l := line.power * powers[k]!

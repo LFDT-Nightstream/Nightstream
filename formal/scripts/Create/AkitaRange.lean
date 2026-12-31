@@ -54,26 +54,90 @@ private def imageBlocks (witness : ByteArray) : Array Table :=
     arrayOf (min size (witness.size - j*size)) fun i => images[witness[j*size+i]!.toNat]!
   jobs.map (·.get)
 
-private def leafRound (blocks : Array Table) (tau : Table) : Table := Id.run do
-  let pairs := (blocks[0]!.size+1)/2
-  let split := if blocks.size == 1 then tau.size else pairs.log2
+private def combineLeaves (count pairs : Nat) (tau : Table) (block : Nat → Table → Message) : Table := Id.run do
+  let split := if count == 1 then tau.size else pairs.log2
   let low := equality (tau.extract 0 split) pairs
-  let high := equality (tau.extract split tau.size) blocks.size
-  let jobs := blocks.map fun block => Task.spawn fun _ => leafBlock block low
+  let high := equality (tau.extract split tau.size) count
+  let jobs := arrayOf count fun j => Task.spawn fun _ => block j low
   let mut sum := Message.zero
   for job in jobs, w in high do sum := sum.addScaled job.get w
   return #[sum.c1,sum.c2,sum.c3,sum.c4]
+
+private def digitPairs (witness : ByteArray) (start size : Nat) : Option ByteArray := Id.run do
+  let mut out := ByteArray.emptyWithCapacity (size/2)
+  for i in [start:start+size:2] do
+    let a := witness[i]!
+    let b := witness[i+1]!
+    let a := min a (255-a)
+    let b := min b (255-b)
+    if a >= 4 || b >= 4 then return none
+    out := out.push (a+4*b)
+  return some out
+
+private def pairBytes (xs : ByteArray) : ByteArray := Id.run do
+  let mut out := ByteArray.emptyWithCapacity (xs.size/2)
+  for i in [:xs.size:2] do out := out.push (xs[i]! + 16*xs[i+1]!)
+  return out
+
+@[inline] private def bytePair (xs : ByteArray) (i : Nat) : Nat :=
+  xs[2*i]!.toNat + 256*xs[2*i+1]!.toNat
+
+private def leafPairs (values : Table) (xs : ByteArray) (low : Table) : Message := Id.run do
+  let mut weights := Array.replicate (values.size^2) (0:E)
+  let n := if values.size == 256 then xs.size/2 else xs.size
+  for i in [:n] do
+    let j := if values.size == 256 then bytePair xs i else xs[i]!.toNat
+    weights := weights.modify j (· + low[i]!)
+  let mut sum := Message.zero
+  for j in [:weights.size] do
+    let a := values[j%values.size]!
+    let b := values[j/values.size]!
+    if a != b then sum := sum.addScaled (leafMessage a (b-a)) weights[j]!
+  return sum
+
+private def pairValues (values : Table) (x : E) : Table :=
+  arrayOf (values.size^2) fun i =>
+    let a := values[i%values.size]!
+    let b := values[i/values.size]!
+    if a == b then a else a + x * (b-a)
+
+private def indexedRounds (witness : ByteArray) (tau : Table) :
+    Write (Array Table × Table × E) := do
+  let size := 2^22
+  let chunks := (witness.size+size-1)/size
+  let jobs := arrayOf chunks fun j => Task.spawn fun _ =>
+    digitPairs witness (j*size) (min size (witness.size-j*size))
+  let some pairs := (jobs.map (·.get)).mapM id | return (imageBlocks witness, #[], 0)
+  let mut point := #[]
+  let mut claim := (0:E)
+  let mut values := images.extract 0 4
+  let mut indices := pairs
+  for i in [:3] do
+    let message := combineLeaves indices.size (min size witness.size / 2^(i+1)) (tau.extract (i+1) tau.size)
+      fun j low => leafPairs values indices[j]! low
+    let (x,next) ← factored 0 i claim tau[i]! message
+    point := point.push x
+    claim := next
+    values := pairValues values x
+    if i == 0 then indices := (indices.map fun a => Task.spawn fun _ => pairBytes a).map (·.get)
+  let jobs := indices.map fun a => Task.spawn fun _ =>
+    arrayOf (a.size/2) fun i => values[bytePair a i]!
+  return (jobs.map (·.get), point, claim)
 
 private def stageOneFor (tailBits : Nat) (witness : ByteArray) (tau0 : Table) : Write (Table × E) := do
   unless witness.size > 0 && witness.size ≤ 2^tau0.size do
     throw (IO.userError "bad base-eight range domain")
   let tau := rotated tau0 tailBits
-  let mut blocks := imageBlocks witness
-  let mut point := #[]
-  let mut claim := (0 : E)
-  absorbE claim
-  for i in [:tau.size] do
-    let message := leafRound blocks (tau.extract (i+1) tau.size)
+  absorbE 0
+  let (initial, prefixPoint, startClaim) ← if witness.size >= 2^20 && witness.size % 8 == 0 then
+    indexedRounds witness tau
+  else pure (imageBlocks witness, #[], 0)
+  let mut blocks := initial
+  let mut point := prefixPoint
+  let mut claim := startClaim
+  for i in [point.size:tau.size] do
+    let message := combineLeaves blocks.size ((blocks[0]!.size+1)/2) (tau.extract (i+1) tau.size)
+      fun j low => leafBlock blocks[j]! low
     let (x, next) ← factored 0 i claim tau[i]! message
     point := point.push x
     claim := next

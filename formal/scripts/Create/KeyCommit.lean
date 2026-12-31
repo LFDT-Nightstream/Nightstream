@@ -27,6 +27,26 @@ def keyColumn (row : State) (column : Nat) : Array UInt64 := Id.run do
         if out.size == 64 then return out
   return out ++ Array.replicate (64 - out.size) 0
 
+private def addShiftedFour (signed : Vector UInt64 128) (shifts : ByteArray)
+    (cm : Array UInt64) (t : Nat) : Array UInt64 :=
+  let position := t.toUInt8 + 128
+  let rec loop (i : Nat) (a b c d : UInt64) : Array UInt64 :=
+    if h : i < shifts.size then
+      let coefficient (k : UInt8) : UInt64 :=
+        signed[(k &&& 127).toNat]'(by
+          rw [UInt8.toNat_and]
+          exact Nat.lt_succ_of_le Nat.and_le_right)
+      let k := position - shifts[i]
+      loop (i+1)
+        (Native.addmod a (coefficient k))
+        (Native.addmod b (coefficient (k+1)))
+        (Native.addmod c (coefficient (k+2)))
+        (Native.addmod d (coefficient (k+3)))
+    else
+      (((cm.set! t a).set! (t+1) b).set! (t+2) c).set! (t+3) d
+  termination_by shifts.size - i
+  loop 0 cm[t]! cm[t+1]! cm[t+2]! cm[t+3]!
+
 private def commitRow (digits : ByteArray) (live : Array Nat) (i : Nat) : Array UInt64 := Id.run do
   let row := keyRowSeed i
   let mut cm := Array.replicate 64 (0 : UInt64)
@@ -39,13 +59,10 @@ private def commitRow (digits : ByteArray) (live : Array Nat) (i : Nat) : Array 
       if digit != 0 then
         let shift := if digit == 1 then k else k + 64
         shifts := shifts.push shift.toUInt8
-    for t in [:64] do
-      let position := t.toUInt8 + 128
-      let mut sum := cm[t]!
-      for shift in shifts do
-        let degree := (position - shift) &&& 127
-        sum := Native.addmod sum signed[degree.toNat]!
-      cm := cm.set! t sum
+    if h : signed.size = 128 then
+      for t in [:64:4] do
+        cm := addShiftedFour ⟨signed, h⟩ shifts cm t
+    else return panic! "expected 128 signed coefficients"
   return cm
 
 /-- DR-011's `commit` on the v1 key. Each ring element occupies 64 consecutive signed

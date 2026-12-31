@@ -237,23 +237,23 @@ def main (args : List String) : IO Unit := do
   let outcomes ← (tasks.mapM IO.wait).toIO
   let setup ← IO.wait setupTask
   let results ← outcomes.mapM liftExcept
+  let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]
+  let all := results.toList.flatMap LaneResult.messages
+  let folds := results.map LaneResult.folds
+  let fresh := results.map (words ·.output)
   let lanes ← three results
-  let direct := fun i : Fin 3 =>
+  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (lanes i).part)
+  let direct := withTab (fun i : Fin 3 =>
     let lane := lanes i
-    (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
-  let final ← three (results.map LaneResult.toFinalLane)
+    (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)) id
+  let final := withTab (fun i => (lanes i).toFinalLane) id
   let directTask ← IO.asTask (DirectProve.prove direct)
   let compressed ← (EIO.ofExcept setup >>= fun compress =>
     compress final (fun i => histories i 2)).toBaseIO
   let directBytes ← EIO.ofExcept (← IO.wait directTask)
   IO.FS.writeBinFile (dir / "direct.bin") directBytes
-  let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]
   IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")
-  let all := results.toList.flatMap LaneResult.messages
   IO.FS.writeBinFile (dir / "messages.bin") ⟨all.toArray⟩
-  let folds := results.map LaneResult.folds
-  let fresh := results.map (words ·.output)
-  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (final i).part)
   let (proof, session) ← EIO.ofExcept compressed
   let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof
   IO.FS.writeBinFile (dir / "joint.bin") ⟨(wire ++ argument).toArray⟩

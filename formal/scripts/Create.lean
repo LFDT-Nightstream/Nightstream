@@ -64,12 +64,10 @@ private def weights (s : Sponge) (v : Blob) (taus : Array UInt64) :
   return (⟨taus, toWord omega, toWord delta, toWord mu, psi.toArray.map toWord,
     xi.toArray.map toWord, lam.toArray.map toWord, beta.toArray.map toWord⟩, next)
 
-def compress (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) :
-    IO (Proof × List Nat) := do
+private def compressWithKey (original : Akita.Committed) (key : Key)
+    (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) : IO (Proof × List Nat) := do
   let runs := withTab (fun i => CompressedTranscriptStatement.registeredParts (lanes i).pp
     ⟨3, 0, history i⟩ (lanes i).part) id
-  let original ← Akita.commit 0 Akita.keySource
-  let key ← Akita.setup original
   let ws ← witnesses (Array.ofFn (fun i => (lanes i).running)) (Array.ofFn (fun i => (lanes i).fresh))
   let w ← Akita.commit 1 ws.source
   let wc ← blobOf w.bytes
@@ -131,5 +129,15 @@ def compress (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) :
       replayed.sessionBytes requests opening do
     throw (IO.userError "Lean rejected the generated Akita opening")
   return ({arg with opening := ← blobOf opening}, session.map Fin.val)
+
+private def prepareCompression :
+    IO ((Fin 3 → FinalLane) → (Fin 3 → State) → IO (Proof × List Nat)) := do
+  let original ← Akita.commit 0 Akita.keySource
+  let key ← Akita.setup original
+  return compressWithKey original key
+
+def compress (lanes : Fin 3 → FinalLane) (history : Fin 3 → State) :
+    IO (Proof × List Nat) := do
+  (← prepareCompression) lanes history
 
 end CreateHistory.Compress

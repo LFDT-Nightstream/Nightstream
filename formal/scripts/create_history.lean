@@ -18,6 +18,7 @@ open ProtogaLattice.Exec.Memory.Joint.Endpoints (Root)
 open Lean (Json toJson)
 
 open CreateHistory
+open private Compress.prepareCompression in Compress.compress
 
 private def checkCapture (wire : ByteArray) (digest : Array ℕ) : IO Unit := do
   let bytes := (VCVio.Algorithms.Sha2.sha256 wire).data.map UInt8.toNat
@@ -221,9 +222,12 @@ def main (args : List String) : IO Unit := do
   IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
   let registrations ← ((captures.zip apps).zip traces).mapM fun ((c, app), trace) =>
     IO.asTask (laneBlock c app trace.start)
+  let setupTask ← IO.asTask Compress.prepareCompression
   let circuit := circuitData ()
   let registered ← (registrations.mapM IO.wait).toIO
-  let blocks ← registered.mapM liftExcept
+  let blocks ← try registered.mapM liftExcept catch e =>
+    discard (IO.wait setupTask)
+    throw e
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1) 0
   let mut tasks := #[]
   for (_, blockAt) in blocks, i in List.finRange 3 do
@@ -231,6 +235,7 @@ def main (args : List String) : IO Unit := do
       dir / s!"witness-{i}-{j}.bin"
     tasks := tasks.push task
   let outcomes ← (tasks.mapM IO.wait).toIO
+  let setup ← IO.wait setupTask
   let results ← outcomes.mapM liftExcept
   let lanes ← three results
   let direct := fun i : Fin 3 =>
@@ -238,7 +243,8 @@ def main (args : List String) : IO Unit := do
     (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
   let final ← three (results.map LaneResult.toFinalLane)
   let directTask ← IO.asTask (DirectProve.prove direct)
-  let compressed ← (Compress.compress final (fun i => histories i 2)).toBaseIO
+  let compressed ← (EIO.ofExcept setup >>= fun compress =>
+    compress final (fun i => histories i 2)).toBaseIO
   let directBytes ← EIO.ofExcept (← IO.wait directTask)
   IO.FS.writeBinFile (dir / "direct.bin") directBytes
   let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]

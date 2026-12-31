@@ -95,6 +95,14 @@ namespace CreateHistory
 
 open ProtogaLattice ProtogaLattice.Exec
 
+private def negativeCarryValues : Array Nat :=
+  (Array.range (4 * 64 + 1)).map (Native.P - ·)
+
+@[inline] private def carryValue (a b : Nat) : Nat :=
+  let value := if a ≥ b then (a - b) % Native.P else Native.P - (b - a)
+  if value < negativeCarryValues.size then value
+  else negativeCarryValues[Native.P - value]?.getD value
+
 private def carryBlock (twists : Array UInt64) (before : Array Nat) (digits : ByteArray)
     (lo hi : Nat) : Array Nat := Id.run do
   let mut out := Array.emptyWithCapacity ((hi - lo) * 64)
@@ -111,7 +119,7 @@ private def carryBlock (twists : Array UInt64) (before : Array Nat) (digits : By
         let positive := ((s >>> (16*j).toUInt64) &&& 65535).toNat
         let a := before[start + t + j]?.getD 0 + positive
         let b := 2 * nz.size
-        out := out.push (if a ≥ b then (a - b) % Native.P else Native.P - (b - a))
+        out := out.push (carryValue a b)
   return out
 
 /-- The witness update in `laneHonestStep`. Four coefficients of the negacyclic

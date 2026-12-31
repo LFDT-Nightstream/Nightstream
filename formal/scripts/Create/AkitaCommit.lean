@@ -80,8 +80,11 @@ structure Digits where
   c : Nat
   d : Nat
 
+private def biasedWord (w : UInt64) : UInt64 :=
+  w + 0x8000800080008000 + if w > 0x7fff7fff7fff7fff then 59 else 0
+
 private def digitPlane (w : UInt64) : Digits :=
-  let v := w + 0x8000800080008000 + if w > 0x7fff7fff7fff7fff then 59 else 0
+  let v := biasedWord w
   ⟨v.toUInt16.toNat, (v >>> 16).toUInt16.toNat, (v >>> 32).toUInt16.toNat, (v >>> 48).toNat⟩
 
 def digitBlock (bits : Nat) (x : Array UInt64) : Nat → Nat → Digits
@@ -92,6 +95,11 @@ def digitBlock (bits : Nat) (x : Array UInt64) : Nat → Nat → Digits
     let offset := bits * 2^n
     ⟨a.a + (b.a <<< offset), a.b + (b.b <<< offset), a.c + (b.c <<< offset), a.d + (b.d <<< offset)⟩
 
+private def innerDigits (x : Array UInt64) : Digits :=
+  let words := pack (fun i => (biasedWord x[i]!).toNat) 11 0
+  let mask := packedOnes 2048 * 0xffff
+  ⟨words &&& mask, (words >>> 16) &&& mask, (words >>> 32) &&& mask, (words >>> 48) &&& mask⟩
+
 private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
   let mut pos := 0
@@ -101,7 +109,7 @@ private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product
     for k in [:32] do
       x := x ++ p (32 * (block*positions + j) + k)
     if x.any (· != 0) then
-      let digits := digitBlock width x 11 0
+      let digits := innerDigits x
       let a := matrix[4*j]!
       let b := matrix[4*j+1]!
       let c := matrix[4*j+2]!

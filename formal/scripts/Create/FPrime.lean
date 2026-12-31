@@ -32,13 +32,58 @@ structure CircuitData where
   rows : Nat
   firstColumn : Nat
 
+private def sortedCells (j : Fin (2^25)) (f : Lin Q) : List (FqCell Q (2^25) (2^17)) :=
+  let ts := f.terms.mergeSort fun x y => x.1 ≤ y.1
+  if ts.IsChain (fun x y : ℕ × Fin Q => x.1 < y.1) ∧ ∀ t ∈ ts, 0 < t.1 ∧ t.2 ≠ 0 then
+    (if f.const = 0 then [] else [⟨j, 0, f.const⟩]) ++
+      ts.filterMap fun t => if h : t.1 < 2^17 then some ⟨j, ⟨t.1, h⟩, t.2⟩ else none
+  else f.cells j
+
+private theorem cells_perm (j : Fin (2^25)) (a : Fin Q) (xs ys : List (ℕ × Fin Q))
+    (h : xs.Perm ys) :
+    (Lin.mk a xs).cells (M := 2^17) j = (Lin.mk a ys).cells j := by
+  have cols : (Lin.mk a xs).cols (2^17) = (Lin.mk a ys).cols (2^17) := by
+    refine List.Perm.eq_of_pairwise' (Lin.cols_sorted _) (Lin.cols_sorted _) ?_
+    exact List.Perm.filterMap _ ((List.mergeSort_perm _ _).trans
+      (((h.map Prod.fst).cons 0).dedup.trans (List.mergeSort_perm _ _).symm))
+  have coeff (c : ℕ) : (Lin.mk a xs).coeffAt c = (Lin.mk a ys).coeffAt c := by
+    unfold Lin.coeffAt
+    exact congrArg (_ + ·) (((h.filter fun t => t.1 = c).map Prod.snd).sum_eq)
+  simp only [Lin.cells, cols, coeff]
+
+private theorem sortedCells_eq (j : Fin (2^25)) (f : Lin Q) :
+    sortedCells j f = f.cells j := by
+  unfold sortedCells
+  dsimp only
+  split
+  · rename_i h
+    let before := fun x y : ℕ × Fin Q => x.1 < y.1
+    let : Trans before before before := ⟨fun h k => lt_trans h k⟩
+    exact (Lin.cells_sorted j f.const _ (by decide : 0 < 2^17) h.1.pairwise h.2).symm.trans
+      (cells_perm j f.const _ _ (List.mergeSort_perm _ _))
+  · rfl
+
+private def prefixMatrix (rs : List (Row Q)) (i : Fin 4) :=
+  (Export.LanePackage.xc lane_h8 ⟨0, []⟩ [] [] rs).dk.cs.mats i
+
+private def prefixMatrixImpl (rs : List (Row Q)) (i : Fin 4) : List (FqCell Q (2^25) (2^17)) :=
+  let project : Row Q → Lin Q := ![Row.a, Row.b, Row.c, Row.s] i
+  let forms := (linkRows 4).map project ++ rs.map fun r => (project r).shift 9
+  forms.zipIdx.flatMap fun (f, j) => if h : j < 2^25 then sortedCells ⟨j, h⟩ f else []
+
+@[csimp] private theorem prefixMatrix_eq : prefixMatrix = prefixMatrixImpl := by
+  funext rs i
+  simp only [prefixMatrixImpl, sortedCells_eq]
+  change (compileCells (2^25) (2^17) 4 (linkRows 4 ++ rs.map (Row.shift 9))).mats i = _
+  simp only [compileCells, linRows, List.map_append, List.map_map]
+  fin_cases i <;> rfl
+
 set_option compiler.extract_closed false in
 def circuitData (_ : Unit) : CircuitData :=
   let ops := lfOps lane_h8 ⟨0, []⟩ []
   let rs := rows ops
-  let cs := (Export.LanePackage.xc lane_h8 ⟨0, []⟩ [] [] rs).dk.cs
   let cells := Array.ofFn fun i : Fin 4 =>
-    (cs.mats i).toArray.map fun c => (⟨c.row.val, c.col.val, c.val.val⟩ : Cell)
+    (prefixMatrix rs i).toArray.map fun c => (⟨c.row.val, c.col.val, c.val.val⟩ : Cell)
   ⟨ops, cells, 8 + rs.length, 9 + (laneInSlot Shape).width + width ops⟩
 
 structure Assembly where

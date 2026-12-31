@@ -18,6 +18,17 @@ structure Witnesses where
 @[inline] def code (x : Nat) : Nat :=
   if x ≤ bound then x + bound else x + bound - P
 
+@[inline] private def codeFast (x : Nat) : Nat :=
+  if x ≤ bound then x + bound else x - (P - bound)
+
+@[csimp] private theorem code_eq : code = codeFast := by
+  funext x
+  simp only [code, codeFast]
+  split
+  · rfl
+  · unfold bound P
+    omega
+
 def witnesses (running : Array (Array Nat)) (fresh : Array ByteArray) : IO Witnesses := do
   unless running.size == 3 && fresh.size == 3 && fresh.all (·.size == laneSize) do
     throw (IO.userError "expected three final witnesses")

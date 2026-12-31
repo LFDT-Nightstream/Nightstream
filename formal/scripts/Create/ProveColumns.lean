@@ -97,19 +97,33 @@ private def Witness.witnessClaim (w : Witness) (point : Table) : Table := Id.run
       if x != 0 then sum := sum.modify t (· + weight.scale x)
   return sum
 
--- ProtogaLattice.Exec.laneValC, with the matrix sum grouped by column (Claims.lean).
-def Witness.claims (w : Witness) (cells : Matrices) (point : Table) : Array Table := Id.run do
-  let weights := weightColumns cells (equality point (endRow cells)) w.spans.size
+private def Witness.claimBlock (w : Witness) (weights : Array Table) (start stop offset : Nat) :
+    Array Table := Id.run do
   let mut out := Array.replicate 4 (Array.replicate 64 (0 : E))
-  let mut lane := 0
-  for c in [:w.spans.size] do
+  let mut lane := offset
+  for c in [start:stop] do
     if privateColumn c then
       let col := w.column c lane
       for l in [:4] do
-        let weight := weights[l]![c]!
+        let weight := (weights[l]!)[c]!
         if weight != 0 then out := out.modify l (accumulate · col weight)
     lane := lane + w.spans[c]!
-  return #[w.witnessClaim point] ++ out
+  return out
+
+-- ProtogaLattice.Exec.laneValC, with the matrix sum grouped by column (Claims.lean).
+def Witness.claims (w : Witness) (cells : Matrices) (point : Table) : Array Table := Id.run do
+  let witness := Task.spawn fun _ => w.witnessClaim point
+  let weights := weightColumns cells (equality point (endRow cells)) w.spans.size
+  let mut jobs := #[]
+  let mut lane := 0
+  for start in [:w.spans.size:4096] do
+    let stop := min (start + 4096) w.spans.size
+    jobs := jobs.push (Task.spawn fun _ => w.claimBlock weights start stop lane)
+    for c in [start:stop] do lane := lane + w.spans[c]!
+  let mut out := Array.replicate 4 (Array.replicate 64 (0 : E))
+  for job in jobs do
+    out := out.zipWith (fun a b => a.zipWith (· + ·) b) job.get
+  return #[witness.get] ++ out
 
 private def dot (k : Table) (col : Words) : E := Id.run do
   let mut sum : E := 0

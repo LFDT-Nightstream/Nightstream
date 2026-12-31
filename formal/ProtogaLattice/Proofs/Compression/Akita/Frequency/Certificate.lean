@@ -23,9 +23,34 @@ theorem all_tiles (groups stride : Nat) (positive : 0 < stride) (f : Nat → Boo
 set_option Elab.async false in
 theorem table_roots : (table 64).roots = rootList := by decide +kernel
 
+private theorem all_of_lower_triangle (n : ℕ) (f : ℕ → ℕ → Bool) (swap : ∀ i j, f i j = f j i)
+    (h : (List.range n).all (fun i => (List.range (i+1)).all (f i)) = true) :
+    (List.range n).all (fun i => (List.range n).all (f i)) = true := by
+  apply List.all_eq_true.mpr
+  intro i hi
+  apply List.all_eq_true.mpr
+  intro j hj
+  rcases Nat.le_total j i with le | le
+  · exact List.all_eq_true.mp (List.all_eq_true.mp h i hi) j (List.mem_range.mpr (Nat.lt_succ_of_le le))
+  · rw [swap]
+    exact List.all_eq_true.mp (List.all_eq_true.mp h j hj) i (List.mem_range.mpr (Nat.lt_succ_of_le le))
+
+private def gramCell (roots : Array (ℤ × ℤ)) (i j : ℕ) : Bool :=
+  decide (|gramEntry roots i j - (if i=j then 32*P^2 else 0)| ≤ P^2/64)
+
+private theorem gram_of_lower_triangle (roots : Array (ℤ × ℤ))
+    (h : (List.range 64).all (fun i => (List.range (i+1)).all (gramCell roots i)) = true) :
+    (List.range 64).all (gramRow roots) = true := by
+  refine all_of_lower_triangle 64 (gramCell roots) ?_ h
+  intro i j
+  have swap : gramEntry roots i j = gramEntry roots j i := by
+    simp only [gramEntry, mul_comm]
+  simp only [gramCell, swap, eq_comm (a:=i) (b:=j)]
+
 set_option maxHeartbeats 6000000 in
 theorem gram_cert : (List.range 64).all (gramRow (table 64).roots) = true := by
   rw [table_roots]
+  apply gram_of_lower_triangle rootList
   apply all_tiles 16 4 (by decide)
   intro i
   fin_cases i <;> as_aux_lemma => decide +kernel
@@ -41,9 +66,16 @@ def closeOpposite (roots : Array (ℤ × ℤ)) (i : ℕ) :=
   let b := roots[(i+64)%128]!
   decide (|a.1+b.1| ≤ 2 ∧ |a.2+b.2| ≤ 2)
 
+private theorem closeProduct_comm (roots : Array (ℤ × ℤ)) (i j : ℕ) :
+    closeProduct roots i j = closeProduct roots j i := by
+  unfold closeProduct
+  apply decide_eq_decide.mpr
+  simp only [mulRe, mulIm, mul_comm, add_comm]
+
 set_option maxHeartbeats 6000000 in
 theorem close_product_cert : (List.range 128).all (fun i =>
     (List.range 128).all fun j => closeProduct rootList i j) = true := by
+  apply all_of_lower_triangle 128 (closeProduct rootList) (closeProduct_comm rootList)
   apply all_tiles 32 4 (by decide)
   intro i
   fin_cases i <;> as_aux_lemma => decide +kernel

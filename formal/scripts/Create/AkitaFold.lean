@@ -1,9 +1,11 @@
+import Batteries.Tactic.OpenPrivate
 import scripts.Create.AkitaPacking
 
 namespace CreateHistory.Akita
 
 open Prover
 open ProtogaLattice.Exec Native IVC.Lane.AkitaRecursiveGroups
+open private biasedWord from scripts.Create.AkitaCommit
 
 example : 512 * 31 * 2^15 < (2^31 : Nat) := by decide
 
@@ -25,10 +27,25 @@ private def residue (d : Nat) (sum : Int) : Array UInt64 :=
   let reduced := (p &&& (2^(32*d)-1)) + (narrowOnes d <<< 31) - (p >>> (32*d))
   expand d.log2 reduced (Array.emptyWithCapacity d)
 
+private def packLowHalves (lo hi : UInt64) : Nat :=
+  (lo.toUInt32.toUInt64 ||| (hi <<< 32)).toNat
+
+private def pairedPlanes (x : Array UInt64) : Nat → Nat → Nat × Nat
+  | 0, i =>
+    let a := biasedWord x[i]!
+    let b := biasedWord x[i+1]!
+    ⟨packLowHalves a b, packLowHalves (a >>> 32) (b >>> 32)⟩
+  | n+1, i =>
+    let half := 2 <<< n
+    let a := pairedPlanes x n i
+    let b := pairedPlanes x n (i+half)
+    ⟨a.1 + (b.1 <<< (32*half)), a.2 + (b.2 <<< (32*half))⟩
+
 private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
   if g.depth == 4 then
-    let p := digitBlock 32 x 11 0
-    #[p.a,p.b,p.c,p.d]
+    let (lo,hi) := pairedPlanes x 10 0
+    let mask := narrowOnes 2048 * 0xffff
+    #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
   else if g.depth == 6 then
     let digits := x.map setupDigits
     arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0

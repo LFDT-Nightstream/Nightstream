@@ -42,11 +42,12 @@ def setupDigits (x : UInt64) : Nat :=
 private def setupInner (matrix : Array Nat) (i : Nat) : Product := Id.run do
   let mut pos := 0
   let mut negative := 0
+  let mask := packedOnes 1024 * 2047
   for j in [:128] do
-    let digits := arrayOf 1024 fun k => setupDigits setupTable[(128*i+j)*1024+k]!
+    let digits := pack (fun k => setupDigits setupTable[(128*i+j)*1024+k]!) 10 0
     for plane in [:6] do
       let a := matrix[6*j+plane]!
-      pos := pos + a * pack (fun t => (digits[t]! >>> (11*plane)) % 2048) 10 0
+      pos := pos + a * ((digits >>> (11*plane)) &&& mask)
       negative := negative + a
   return reduce 1024 pos (negative * packedOnes 1024 * 1024)
 

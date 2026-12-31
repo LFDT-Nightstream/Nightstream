@@ -66,30 +66,34 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Build the key-oracle, adaptive-stage and checkpoint modules sequentially
+      - name: Check the proof cache and rebuild stale targets sequentially
         shell: &timed python3 ../.github/lean_timing.py {0}
         run: |
-          lake build --wfail +ProtogaLattice.Proofs.Security.Oracle.Keys.KeyOracleProgramming
-          lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Adaptive.ChildStage
-          lake build --wfail +ProtogaLattice.Implementation.IVC.History.Checkpoint.Lookup.Expand
-
-      - name: Build the history replay proofs sequentially
-        shell: *timed
-        run: |
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Eight.Program
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Lambda.Rate
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Trial
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Rate
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Initial.Rate
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Physical.Outcome
-          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Limits.History
-          lake build --wfail +ProtogaLattice.Claims.History.PhysicalReplay
-
-      - name: Build the physical history reduction and Akita frequency certificate sequentially
-        shell: *timed
-        run: |
-          lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Physical.Msis
-          lake build --wfail +ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
+          targets=(
+            +ProtogaLattice.Proofs.Security.Oracle.Keys.KeyOracleProgramming
+            +ProtogaLattice.Proofs.History.Extraction.Adaptive.ChildStage
+            +ProtogaLattice.Implementation.IVC.History.Checkpoint.Lookup.Expand
+            +ProtogaLattice.Proofs.History.Checkpoint.Replay.Eight.Program
+            +ProtogaLattice.Proofs.History.Checkpoint.Replay.Lambda.Rate
+            +ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Trial
+            +ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Rate
+            +ProtogaLattice.Proofs.History.Checkpoint.Replay.Initial.Rate
+            +ProtogaLattice.Proofs.History.Checkpoint.Physical.Outcome
+            +ProtogaLattice.Proofs.History.Checkpoint.Limits.History
+            +ProtogaLattice.Claims.History.PhysicalReplay
+            +ProtogaLattice.Proofs.History.Extraction.Physical.Msis
+            +ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
+          )
+          status=0
+          report=$(lake build --wfail --no-build "${targets[@]}" 2>&1) || status=$?
+          # Lake.noBuildCode https://github.com/leanprover/lean4/blob/v4.36.0/src/lake/Lake/Build/Run.lean#L278
+          if (( status != 3 )); then
+            printf '%s\n' "$report"
+            exit "$status"
+          fi
+          for target in "${targets[@]}"; do
+            lake build --wfail "$target"
+          done
 
       - name: Build the library, the tests and the axiom audit
         shell: *timed
@@ -176,30 +180,38 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
-          run_script() {
-            sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' "$1" | xargs lake build --wfail
-            lake env lean --run "$1"
-          }
-          lake exe pgl-vectors
-          run_script scripts/params_vectors.lean
-          run_script scripts/joint_memory_vectors.lean
+          sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
+            scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean | xargs lake build --wfail
+          lake build pgl-vectors pgl-create-history pgl-kind15-profiles pgl-kind15-vector \
+            pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors pgl-lane-package
+
+          lake env bash -e <<'VECTORS'
+          .lake/build/bin/pgl-vectors
+          lean --run scripts/params_vectors.lean
+          lean --run scripts/joint_memory_vectors.lean
           python3 ../vectors/joint_memory_check.py
-          python3 ../vectors/create_history_check.py --emit
-          lake exe pgl-kind15-profiles
-          run_script scripts/kind15_root_descriptors.lean
-          lake exe pgl-kind15-vector
-          lake exe pgl-akita-terminal-vector
-          lake exe pgl-circuit-vectors
-          lake exe pgl-lane-fs-vectors
-          lake exe pgl-lane-run-vectors
-          lake exe pgl-lane-package
+
+          python3 ../vectors/create_history_check.py --emit &
+          create_pid=$!
+          trap wait EXIT
+          .lake/build/bin/pgl-kind15-profiles
+          lean --run scripts/kind15_root_descriptors.lean
+          .lake/build/bin/pgl-kind15-vector
+          .lake/build/bin/pgl-akita-terminal-vector
+          .lake/build/bin/pgl-circuit-vectors
+          .lake/build/bin/pgl-lane-fs-vectors
+          .lake/build/bin/pgl-lane-run-vectors
+          .lake/build/bin/pgl-lane-package
           python3 ../vectors/lane_package_check.py --pack
-          lake exe pgl-lane-package --compact
+          .lake/build/bin/pgl-lane-package --compact
           python3 ../vectors/lane_package_check.py --compact --pack
           python3 ../vectors/lane_fs_check.py
           python3 ../vectors/lane_run_check.py
           python3 ../vectors/rq_check.py
           python3 ../vectors/circuit_check.py
+          wait "$create_pid"
+          VECTORS
+
           git status --porcelain -- ../vectors
           test -z "$(git status --porcelain -- ../vectors)"
           python3 ../vectors/manifest.py

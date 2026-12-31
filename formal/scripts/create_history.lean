@@ -134,23 +134,37 @@ private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings :
   let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
   IO.FS.writeBinFile path (Akita.encodeWords words)
 
+private def sameRegistration (a b : JointCircuit.Registration) : Bool :=
+  a.inputs == b.inputs && a.spans == b.spans && a.defines == b.defines &&
+    a.cells.isEqv b.cells fun m n => m.isEqv n fun x y =>
+      x.row == y.row && x.col == y.col && x.value == y.value
+
 private def laneBlock (c : Capture) (app : JointCircuit.Application) (start : Root) :
-    IO (Nat × (State → State → IO Block)) := do
+    IO (JointCircuit.Registration × (JointCircuit.Registration → State → State → IO Block)) := do
   let plan := JointCircuit.captureFragment c app
   let inputs ← JointCircuit.captureInputs plan.1 c app
   let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
-  return (circuit.spans.size, fun prior next => do
+  return (circuit, fun circuit prior next => do
     let before := (words prior).toArray
     let witness := inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
     let z ← IO.ofExcept (circuit.execute before witness)
     unless z.extract 5 9 == (words next).toArray do throw (IO.userError s!"{c.name} incorrect joint output")
     return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩)
 
-private def traceLane (circuit : CircuitData) (batchWidth : Nat) (blockAt : State → State → IO Block)
-    (history : Fin 3 → State) (witnessPath : Nat → System.FilePath) : IO LaneResult := do
-  let block ← blockAt 0 (history 0)
-  let assembly ← assembleBlock circuit block
+private def prepareLane (circuit : CircuitData) (batchWidth : Nat) (r : JointCircuit.Registration) :
+    IO (Assembly × State) := do
+  let assembly ← assembleMatrices circuit r.cells r.spans r.defines.size
   let pp ← state (← parameterDigest assembly.cells assembly.spans batchWidth)
+  return (assembly, pp)
+
+private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Error (Assembly × State)))
+    (blockAt : State → State → IO Block) (history : Fin 3 → State)
+    (witnessPath : Nat → System.FilePath) : IO LaneResult := do
+  let first ← (blockAt 0 (history 0)).toBaseIO
+  let prepared ← IO.wait preparation
+  let block ← EIO.ofExcept first
+  unless block.spans.size == block.values.size do throw (IO.userError "invalid application dimensions")
+  let (assembly, pp) ← EIO.ofExcept prepared
   let rings := (assembly.spans.foldl (· + ·) 0 + 63) / 64
   let shape := CreateHistory.Shape
   let kh := mergedKh shape.b shape.dk.cs.degree
@@ -228,10 +242,15 @@ def main (args : List String) : IO Unit := do
   let blocks ← try registered.mapM liftExcept catch e =>
     discard (IO.wait setupTask)
     throw e
-  let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1) 0
+  let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1.spans.size) 0
+  let mut preparations := #[]
   let mut tasks := #[]
-  for (_, blockAt) in blocks, i in List.finRange 3 do
-    let task ← IO.asTask <| traceLane circuit batchWidth blockAt (histories i) fun j =>
+  for (r, blockAt) in blocks, i in List.finRange 3 do
+    let (registration, preparation) ← match preparations.find? (fun p => sameRegistration p.1 r) with
+      | some p => pure p
+      | none => pure (r, ← IO.asTask (prepareLane circuit batchWidth r))
+    preparations := preparations.push (registration, preparation)
+    let task ← IO.asTask <| traceLane circuit preparation (blockAt registration) (histories i) fun j =>
       dir / s!"witness-{i}-{j}.bin"
     tasks := tasks.push task
   let outcomes ← (tasks.mapM IO.wait).toIO

@@ -32,13 +32,20 @@ private def commitRow (digits : ByteArray) (live : Array Nat) (i : Nat) : Array 
   let mut cm := Array.replicate 64 (0 : UInt64)
   for j in live do
     let a := keyColumn row j
+    let mut shifts := ByteArray.emptyWithCapacity 64
     for k in [:64] do
       let digit := digits[64 * j + k]!
       if digit != 0 then
-        for t in [:64] do
-          let index := (t + k) % 64
-          let add := (digit == 1) == (t + k < 64)
-          cm := cm.modify index fun x => if add then Native.addmod x a[t]! else Native.submod x a[t]!
+        let shift := if digit == 1 then k else k + 64
+        shifts := shifts.push shift.toUInt8
+    for t in [:64] do
+      let position := t.toUInt8 + 128
+      let mut sum := cm[t]!
+      for shift in shifts do
+        let degree := (position - shift) % 128
+        let x := a[(degree % 64).toNat]!
+        sum := if degree < 64 then Native.addmod sum x else Native.submod sum x
+      cm := cm.set! t sum
   return cm
 
 /-- DR-011's `commit` on the v1 key. Each ring element occupies 64 consecutive signed

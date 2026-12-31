@@ -40,6 +40,20 @@ The prover [verifies each fold](protogalattice/src/prover/step.rs) before
 updating the witness. Replaying the transcript costs a second pass but
 lets both sides use the same code to compute the next public accumulator.
 
+### Reuse within an F′ witness batch
+
+A [recipe](protogalattice/src/circuit/fprime/package/recipe.rs) can only
+read columns completed before its batch. At load time, identical encoded
+affine forms get the same slot. Wide integer operations share a slot when
+the encoded limbs and every division or remainder through that step match.
+The slot holds the full integer because later steps can still use its high
+limbs.
+
+Each evaluation starts with empty slots. A batch can use up to 65,536 slots
+across both kinds of results. The remaining operations evaluate directly.
+Trace batches and the cached first step’s dynamic expressions also evaluate
+directly. The existing row checks still run on the resulting assignment.
+
 ### Usage
 
 In the [three-step counter](protogalattice/examples/full_step.rs), step

@@ -178,6 +178,9 @@ impl<'b> Reader<'b> {
         }
         Ok(n)
     }
+    pub(crate) fn remaining(&self) -> &'b [u8] {
+        self.0
+    }
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

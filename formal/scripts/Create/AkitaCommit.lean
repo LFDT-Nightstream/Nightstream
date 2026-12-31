@@ -46,6 +46,30 @@ def pack (x : Nat → Nat) : Nat → Nat → Nat
   | 0, i => x i
   | n+1, i => pack x n i + (pack x n (i + 2^n) <<< (width * 2^n))
 
+@[inline] private def packPair (x : Nat → Nat) (i : Nat) : Nat :=
+  (x (i+1) <<< width) + x i
+
+@[inline] private def packFour (x : Nat → Nat) (i : Nat) : Nat :=
+  (packPair x (i+2) <<< (width * 2)) + packPair x i
+
+@[specialize] private def packFast (x : Nat → Nat) : Nat → Nat → Nat
+  | 0, i => x i
+  | 1, i => packPair x i
+  | 2, i => packFour x i
+  | 3, i => (packFour x (i+4) <<< (width * 4)) + packFour x i
+  | n+4, i =>
+    let half := 2^(n+3)
+    (packFast x (n+3) (i+half) <<< (width * half)) + packFast x (n+3) i
+
+@[csimp] private theorem pack_eq : @pack = @packFast := by
+  funext x n i
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    rw [pack, ih, ih, Nat.add_comm]
+    match n with
+    | 0 | 1 | 2 | _+3 => rfl
+
 def packedMatrix (d n : Nat) : Array Nat := Id.run do
   let per := 4096 / d
   let mut cols := Array.emptyWithCapacity n

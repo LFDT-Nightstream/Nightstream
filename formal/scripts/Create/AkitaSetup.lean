@@ -6,6 +6,8 @@ namespace CreateHistory.Akita
 
 open ProtogaLattice ProtogaLattice.Exec IVC.Lane AkitaStageThree CompressedArgument Prover
 
+open private signedRows from scripts.Create.AkitaMatrix
+
 private def slotPayload (cm : Committed) : AkitaStageThree.Payload :=
   fun i => Fin.ofNat Params.v1Modulus cm.last.image[i.val]!.toNat
 
@@ -24,12 +26,10 @@ private def prefixPayload (slot : Slot) : IO AkitaStageThree.Payload := do
   let size := s.d*s.cols/p.innerDigits
   unless p.innerBasisLog == 8 && size*s.blocks == 2^slot.rounds && size%4096 == 0 do
     throw (IO.userError "invalid byte-digit setup slot")
-  let matrix := packedMatrix s.d (s.cols*s.rank)
-  let jobs := arrayOf s.blocks fun b => Task.spawn fun _ =>
+  let inner := signedRows s fun b =>
     let values := slotValues (size*b) size
     let digits := digitRows s.d p.innerBasisLog p.innerDigits values
-    arrayOf s.rank fun r => matrixRow s.d s.cols matrix digits 0 digits.size r
-  let inner := jobs.flatMap (·.get)
+    (digits, 0)
   return slotPayload (makeCommitted 1 (fun _ => #[]) s inner)
 
 private def keyPart (bytes : List UInt8) : IO Blob := do

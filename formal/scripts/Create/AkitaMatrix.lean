@@ -36,7 +36,7 @@ def binaryRows (x : Array UInt64) : ByteArray := Id.run do
     for v in x do out := out.push (0 - ((submod 0 v >>> k.toUInt64) &&& 1).toUInt8)
   return out
 
-open private width from scripts.Create.AkitaCommit
+open private width packFastAt packedMatrixWith onesAt reduceAt from scripts.Create.AkitaCommit
 
 @[inline] private def biasedPair (x : ByteArray) (i : Nat) : UInt64 :=
   (x[i]! + 128).toUInt64 ||| ((x[i+1]! + 128).toUInt64 <<< 8)
@@ -44,17 +44,22 @@ open private width from scripts.Create.AkitaCommit
 @[inline] private def biasedFour (x : ByteArray) (i : Nat) : UInt64 :=
   biasedPair x i ||| (biasedPair x (i+2) <<< 16)
 
-private def spreadMultiplier := (2^((width-8)*8)-1) / (2^(width-8)-1)
-private def byteMask := packedOnes 8 * 255
-
-private def packSigned (x : ByteArray) : Nat → Nat → Nat
+private def packSignedAt (bits spread mask : Nat) (x : ByteArray) : Nat → Nat → Nat
   | 3, i =>
     let word := biasedFour x i ||| (biasedFour x (i+4) <<< 32)
-    (word.toNat * spreadMultiplier) &&& byteMask
+    (word.toNat * spread) &&& mask
   | n+4, i =>
     let half := 2^(n+3)
-    (packSigned x (n+3) (i+half) <<< (width * half)) + packSigned x (n+3) i
-  | n, i => pack (fun k => (x[k]! + 128).toNat) n i
+    (packSignedAt bits spread mask x (n+3) (i+half) <<< (bits * half)) +
+      packSignedAt bits spread mask x (n+3) i
+  | n, i => packFastAt bits (fun k => (x[k]! + 128).toNat) n i
+
+private def signedPacking (bits : Nat) :=
+  (onesAt (bits-8) 8, onesAt bits 8 * 255)
+
+private def packSigned :=
+  let (spread, mask) := signedPacking width
+  packSignedAt width spread mask
 
 def matrixRow (d cols : Nat) (matrix : Array Nat) (x : ByteArray)
     (offset length r : Nat) : Product := Id.run do
@@ -114,15 +119,41 @@ def makeCommitted (level : Nat) (source : Source) (s : Shape) (inner : Array Pro
   let last := if level < 5 then compressionMap 32 first.image else empty
   ⟨[],source,inner,outer,first,last⟩
 
+private def signedBits := 96
+private def signedShift := 29
+private def maxSignedBytes := 2^21
+
+example : 64 ≤ signedBits - 8 ∧ 64 ≤ width - 8 ∧
+    maxSignedBytes * (2^64 - 1) * 128 ≤ P <<< signedShift ∧
+    maxSignedBytes * (2^64 - 1) * 255 + (P <<< signedShift) < 2^signedBits := by decide
+
+private def signedRows (s : Shape) (block : Nat → ByteArray × Nat) : Array Product :=
+  let size := s.d*s.cols
+  let (bits, shift) :=
+    if size ≤ maxSignedBytes && s.d == 2^s.d.log2 then (signedBits, signedShift) else (width, 53)
+  let matrix := packedMatrixWith (packFastAt bits) s.d (s.cols*s.rank)
+  let bias := onesAt bits s.d * 128
+  let (spread, mask) := signedPacking bits
+  let depth := s.d.log2
+  let jobs := arrayOf s.blocks fun b => Task.spawn fun _ => Id.run do
+    let (x, offset) := block b
+    let mut totals := Array.replicate s.rank 0
+    let mut sums := Array.replicate s.rank 0
+    for j in [:min size (x.size-offset)/s.d] do
+      let digits := packSignedAt bits spread mask x depth (offset+s.d*j)
+      for r in [:s.rank] do
+        let a := matrix[r*s.cols+j]!
+        totals := totals.modify r (· + a * digits)
+        sums := sums.modify r (· + a)
+    return arrayOf s.rank fun r => reduceAt bits shift s.d totals[r]! (sums[r]! * bias)
+  jobs.flatMap (·.get)
+
 private def commitWitnessFor (s : Shape) (level : Nat) (witness : ByteArray) : IO Committed := do
   let size := s.d*s.cols
   unless 1 ≤ level ∧ level ≤ 7 ∧ (witness.size+size-1)/size == s.blocks ∧ witness.size%s.d == 0 do
     throw <| IO.userError s!"wrong Akita level {level} witness length {witness.size}"
-  let matrix := packedMatrix s.d (s.cols*s.rank)
-  let jobs := arrayOf (s.blocks*s.rank) fun i => Task.spawn fun _ =>
-    let offset := i/s.rank*size
-    matrixRow s.d s.cols matrix witness offset (min size (witness.size-offset)) (i%s.rank)
-  return makeCommitted level (byteSource witness) s (jobs.map (·.get))
+  let inner := signedRows s fun b => (witness, b*size)
+  return makeCommitted level (byteSource witness) s inner
 
 def commitWitness (level : Nat) (witness : ByteArray) : IO Committed :=
   commitWitnessFor (witnessShape level) level witness

@@ -25,6 +25,12 @@ private def signedSum (witness : ByteArray) (signed : Table) (half : UInt8) (rad
     let v := (⟨re,im⟩ : E) + signed[radix*i+(witness[offset+i]!+half).toNat]!
     signedSum witness signed half radix offset (i+1) v.re v.im n
 
+private def sameFactor (a b : Table) : Bool :=
+  withPtrEq a b (fun _ => a == b) (by
+    let : ReflBEq E := ⟨by intro x; change (x.re == x.re && x.im == x.im) = true; simp⟩
+    intro h
+    simp [h])
+
 @[macro_inline] private def Projection.foldRows {α : Type} (p : Projection) (point : Table) (start : Nat)
     (init : Nat → α) (step : α → Nat → (Nat → E) → (Nat → E) → (Nat → E) → α) : α := Id.run do
   let bound := 2^point.size
@@ -45,7 +51,7 @@ private def signedSum (witness : ByteArray) (signed : Table) (half : UInt8) (rad
     unless point.isEmpty || line.factor.isEmpty do
       let slot := j % factors.size
       let (factor, folded) := factors[slot]!
-      if line.factor == factor then more := folded
+      if sameFactor line.factor factor then more := folded
       else
         more := foldLow line.factor
         factors := factors.set! slot (line.factor, more)
@@ -57,6 +63,7 @@ private def signedSum (witness : ByteArray) (signed : Table) (half : UInt8) (rad
       let offset := 32*j+k*bound
       if offset ≥ p.witness.size then return (0:E)
       let v := signed[(p.witness[offset]!+half).toNat]!
+      if bound == 1 then return v
       return signedSum p.witness signed half p.radix offset 1 v.re v.im (bound-1)
     acc := step acc count witness linear (fun k => batch*low[k]!)
   return acc

@@ -35,9 +35,42 @@ private def Rows.bindAt (rows : Rows) (xs : Table) (r : E) : Table :=
         let left := rows.index i
         if i+1 < n then (pairs[left]!)[rows.index (i+1)]! else value xs[left]! 0
 
+private structure WeightPair where
+  leftRe : UInt64
+  leftIm : UInt64
+  rightRe : UInt64
+  rightIm : UInt64
+
+private instance : Inhabited WeightPair := ⟨⟨0,0,0,0⟩⟩
+
+@[inline] private def WeightPair.unpack (p : WeightPair) : E × E :=
+  (⟨p.leftRe, p.leftIm⟩, ⟨p.rightRe, p.rightIm⟩)
+
+private inductive Weights where
+  | dense (xs : Table)
+  | pairs (xs : Array WeightPair)
+
+private instance : Inhabited Weights := ⟨.dense #[]⟩
+
+private def Weights.size : Weights → Nat
+  | .dense xs => xs.size
+  | .pairs xs => 2 * xs.size
+
+@[inline] private def Weights.pair (weights : Weights) (i : Nat) : E × E :=
+  match weights with
+  | .dense xs => (entry xs i, entry xs (i+1))
+  | .pairs xs => xs[i/2]!.unpack
+
+private def Weights.bindAt (weights : Weights) (r : E) : Weights :=
+  match weights with
+  | .dense xs => .dense (bind xs r)
+  | .pairs xs => .dense (xs.map fun p =>
+    let (a,b) := p.unpack
+    if a == b then a else a + r * (b - a))
+
 private structure Slice where
   witness : Table
-  weights : Table
+  weights : Weights
   inverse : Table := #[]
   scaled : Table := #[]
   check : Table := #[]
@@ -47,7 +80,7 @@ private structure Slice where
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
   let fold := fun xs => s.rows.bindAt xs r
-  ⟨fold s.witness, bind s.weights r, fold s.inverse, fold s.scaled,
+  ⟨fold s.witness, s.weights.bindAt r, fold s.inverse, fold s.scaled,
     bind s.check r, bind s.sum r, .dense⟩
 
 private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E) : Table := Id.run do
@@ -62,8 +95,8 @@ private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E) :
     let right := if i + 1 < size then s.rows.index (i + 1) else s.witness.size
     let w := s.witness[left]!
     let dw := entry s.witness right - w
-    let g := s.weights[i]!
-    let dg := entry s.weights (i+1) - g
+    let (g, next) := s.weights.pair i
+    let dg := next - g
     if s.inverse.isEmpty then
       a := a + w*g
       b := b + w*dg + dw*g
@@ -94,14 +127,15 @@ private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E) :
 private def mergeSlices (slices : Array Slice) (eq : E) (xi lambda : Table) : Slice :=
   let collect := fun (f : Slice → Table) => (slices.map fun s => entry (f s) 0).push 0
   let selectors := fun (v : Table) => arrayOf 8 fun i => if i < 3 then v[i]! else 0
-  ⟨collect Slice.witness, collect Slice.weights, collect Slice.inverse, collect Slice.scaled,
+  let weights := (slices.map fun s => (s.weights.pair 0).1).push 0
+  ⟨collect Slice.witness, .dense weights, collect Slice.inverse, collect Slice.scaled,
     (selectors xi).map (· * eq), selectors lambda, .dense⟩
 
 private def combine (inv : Inverses) (coeff : Table) : Table :=
   arrayOf entries fun i =>
     ((inv.map (·[i]!)).zipWith (fun v (x : E) => x.scale v) coeff).foldl (· + ·) 0
 
-private def mainSlices (w : Witnesses) (inv : Inverses) (weights : Array Table)
+private def mainSlices (w : Witnesses) (inv : Inverses) (weights : Array Weights)
     (taus : Array UInt64) (psi lambda : Table) : Array Slice := Id.run do
   let combined := combine inv psi
   let scaled := combine inv (psi.zipWith E.scale taus)
@@ -119,7 +153,7 @@ private def mainSlices (w : Witnesses) (inv : Inverses) (weights : Array Table)
     for j in [:countStride] do
       counts := counts.push (base (hist[j]?.getD 0).toUInt64)
       g := g.push (0 - lambda[k]! * entry combined j)
-  return slices.push { witness := counts, weights := g }
+  return slices.push { witness := counts, weights := .dense g }
 
 structure MainProof where
   rounds : Array Table
@@ -127,10 +161,8 @@ structure MainProof where
   value : E
   inverses : Table
 
-/-- The cubic polynomial in `CompressedArgument.Argument.mainFinal`. The low 25
-coordinates fold inside each claim. The high three select the six claims and counts. -/
-def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Table) (taus : Array UInt64)
-    (psi xi lambda beta : Table) (draw : σ → Table → E × σ) (start : σ) :
+private def proveWithWeights {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Weights)
+    (taus : Array UInt64) (psi xi lambda beta : Table) (draw : σ → Table → E × σ) (start : σ) :
     IO (MainProof × σ) := do
   unless weights.size == 6 && weights.all (·.size == laneSize) && beta.size == 27 do
     throw (IO.userError "wrong three-run weight dimensions")
@@ -163,5 +195,12 @@ def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Tabl
     state := next
     upper := upper.bindAt r
   return (⟨rounds, rho, upper.witness[0]!, inverseAt w inv rho⟩, state)
+
+/-- The cubic polynomial in `CompressedArgument.Argument.mainFinal`. The low 25
+coordinates fold inside each claim. The high three select the six claims and counts. -/
+def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Table) (taus : Array UInt64)
+    (psi xi lambda beta : Table) (draw : σ → Table → E × σ) (start : σ) :
+    IO (MainProof × σ) :=
+  proveWithWeights w inv (weights.map .dense) taus psi xi lambda beta draw start
 
 end CreateHistory.Compress

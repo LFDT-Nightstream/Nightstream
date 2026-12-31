@@ -101,14 +101,15 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
     value := delta * value - wrap * coefficients[63 - i]!
   return lanes
 
-private def claimWeights (claim : Claim) (omega folded : Table) (mu delta : E) : Table := Id.run do
+@[specialize] private def claimWeights {α : Type} (capacity : Nat) (push : Array α → E → E → Array α)
+    (claim : Claim) (omega folded : Table) (mu delta : E) : Array α := Id.run do
   let wrap := wrapFactor delta
   let low := equality (claim.point.extract 0 6) 64
   let high := equality (claim.point.extract 6 25) (2^19)
   let eval := negacyclicShiftEvaluations delta wrap (arrayOf 64 fun i => if i == 0 then low[0]! else 0 - low[64-i]!)
   let columns := columnWeights claim omega
   let spans := claim.assembly.spans
-  let mut weights := Array.emptyWithCapacity (2^25)
+  let mut weights := Array.emptyWithCapacity capacity
   let mut col := 1
   let mut digit := 0
   for j in [:2^19] do
@@ -125,13 +126,14 @@ private def claimWeights (claim : Claim) (omega folded : Table) (mu delta : E) :
         col := col + 1
         digit := 0
     let evaluation := omega[17]! * high[j]!
-    for value in negacyclicShiftEvaluations delta wrap coefficients, e in eval do
-      weights := weights.push (mu * (value + evaluation * e))
+    let values := negacyclicShiftEvaluations delta wrap coefficients
+    let weight := fun i => mu * (values[i]! + evaluation * eval[i]!)
+    for i in [:64:2] do
+      weights := push weights (weight i) (weight (i+1))
   return weights
 
-/-- The three running claims precede the three fresh claims. Each occupies one 25-variable cube.
-The returned weights cover the commitment, witness evaluation and private matrix terms. -/
-def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × PreparedKey) := do
+@[specialize] private def prepareWith {α : Type} (capacity : Nat) (push : Array α → E → E → Array α)
+    (claims : Array Claim) (ch : Challenges) : IO (Array (Array α) × PreparedKey) := do
   unless claims.size == 6 && claims.all (fun claim => claim.point.size == 25 &&
       claim.assembly.cells.size == 4 && claim.assembly.spans[0]? == some 0) do
     throw (IO.userError "expected six v1 create claims")
@@ -139,8 +141,13 @@ def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × Prepar
   let omega := powersOf ch.omega 22
   let folded := foldedKey omega
   let jobs := claims.zipWith (fun claim mu =>
-    Task.spawn fun _ => claimWeights claim omega folded mu ch.delta) (powersOf ch.mu 6)
+    Task.spawn fun _ => claimWeights capacity push claim omega folded mu ch.delta) (powersOf ch.mu 6)
   return (jobs.map (·.get), ⟨folded, rowPoint, scale⟩)
+
+/-- The three running claims precede the three fresh claims. Each occupies one 25-variable cube.
+The returned weights cover the commitment, witness evaluation and private matrix terms. -/
+def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × PreparedKey) :=
+  prepareWith (2^25) (fun xs a b => (xs.push a).push b) claims ch
 
 structure KeyFactors where
   form : Table

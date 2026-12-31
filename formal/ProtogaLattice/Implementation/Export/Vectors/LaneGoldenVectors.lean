@@ -239,17 +239,19 @@ def rejectFile (run : RunOut) : Except String String := do
       ("lam_changed", (true, false, true)), ("mu0_changed", (true, false, true)),
       ("K_changed", (true, false, true)), ("cm_changed", (false, true, true)),
       ("bound_below_norm", (true, true, false))]
-  let rendered ← cases.mapM fun (label, inst, w', bnd) => do
-    if decides bnd inst w' then throw s!"decide_reject.json {label}: the final check accepts"
-    let (op, eq, nm) := clauses inst w' bnd
-    unless want.lookup label == some (op, eq, nm) do
-      throw s!"decide_reject.json {label}: the clauses that fail are not the expected ones"
-    pure (Json.mkObj [("label", Json.str label), ("run", Json.str "poseidon2_three_steps"),
-      ("ell0", toJson 6), ("ell1", toJson ell1), ("ellz", toJson ellz), ("m", toJson (2 ^ ell1)),
-      ("s", toJson 2), ("reads", toJson (2 + 2)), ("ell2", toJson 2), ("t", toJson 1),
-      ("kappa", toJson kap), ("acc", accJson inst), ("w", rings (List.ofFn w')),
-      ("bound", toJson bnd), ("accept", Json.bool false), ("opening", Json.bool op),
-      ("equation", Json.bool eq), ("norm", Json.bool nm)])
+  let checks : List (Task (Except String Json)) :=
+    cases.map fun (label, inst, w', bnd) => Task.spawn fun _ => do
+      if decides bnd inst w' then throw s!"decide_reject.json {label}: the final check accepts"
+      let (op, eq, nm) := clauses inst w' bnd
+      unless want.lookup label == some (op, eq, nm) do
+        throw s!"decide_reject.json {label}: the clauses that fail are not the expected ones"
+      pure (Json.mkObj [("label", Json.str label), ("run", Json.str "poseidon2_three_steps"),
+        ("ell0", toJson 6), ("ell1", toJson ell1), ("ellz", toJson ellz), ("m", toJson (2 ^ ell1)),
+        ("s", toJson 2), ("reads", toJson (2 + 2)), ("ell2", toJson 2), ("t", toJson 1),
+        ("kappa", toJson kap), ("acc", accJson inst), ("w", rings (List.ofFn w')),
+        ("bound", toJson bnd), ("accept", Json.bool false), ("opening", Json.bool op),
+        ("equation", Json.bool eq), ("norm", Json.bool nm)])
+  let rendered ← checks.mapM Task.get
   pure (render (header "decide_reject" rejectTheorems rendered.length) rendered)
 
 /-- The sizes: `m`, a round's message length and a proof's bytes. -/

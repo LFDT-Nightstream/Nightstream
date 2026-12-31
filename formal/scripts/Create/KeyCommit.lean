@@ -27,11 +27,11 @@ def keyColumn (row : State) (column : Nat) : Array UInt64 := Id.run do
         if out.size == 64 then return out
   return out ++ Array.replicate (64 - out.size) 0
 
-private def addShiftedFour (signed : Vector UInt64 128) (shifts : ByteArray)
+private def addShiftedEight (signed : Vector UInt64 128) (shifts : ByteArray)
     (cm : Array UInt64) (t : Nat) : Array UInt64 :=
   let position := t.toUInt8 + 128
-  let rec loop (i : Nat) (a b c d : UInt64) : Array UInt64 :=
-    if h : i < shifts.size then
+  let rec loop (i : Nat) (a b c d e f g h : UInt64) : Array UInt64 :=
+    if hi : i < shifts.size then
       let coefficient (k : UInt8) : UInt64 :=
         signed[(k &&& 127).toNat]'(by
           rw [UInt8.toNat_and]
@@ -42,28 +42,27 @@ private def addShiftedFour (signed : Vector UInt64 128) (shifts : ByteArray)
         (Native.addmod b (coefficient (k+1)))
         (Native.addmod c (coefficient (k+2)))
         (Native.addmod d (coefficient (k+3)))
+        (Native.addmod e (coefficient (k+4)))
+        (Native.addmod f (coefficient (k+5)))
+        (Native.addmod g (coefficient (k+6)))
+        (Native.addmod h (coefficient (k+7)))
     else
-      (((cm.set! t a).set! (t+1) b).set! (t+2) c).set! (t+3) d
+      let cm := (((cm.set! t a).set! (t+1) b).set! (t+2) c).set! (t+3) d
+      (((cm.set! (t+4) e).set! (t+5) f).set! (t+6) g).set! (t+7) h
   termination_by shifts.size - i
-  loop 0 cm[t]! cm[t+1]! cm[t+2]! cm[t+3]!
+  loop 0 cm[t]! cm[t+1]! cm[t+2]! cm[t+3]! cm[t+4]! cm[t+5]! cm[t+6]! cm[t+7]!
 
-private def commitRow (digits : ByteArray) (live : Array Nat) (i : Nat) : Array UInt64 := Id.run do
+private def commitRow (live : Array (Nat × ByteArray)) (i : Nat) (cm : Array UInt64) : Array UInt64 := Id.run do
   let row := keyRowSeed i
-  let mut cm := Array.replicate 64 (0 : UInt64)
-  for j in live do
+  let mut result := cm
+  for (j, shifts) in live do
     let column := keyColumn row j
     let signed := column ++ column.map (Native.submod 0)
-    let mut shifts := ByteArray.emptyWithCapacity 64
-    for k in [:64] do
-      let digit := digits[64 * j + k]!
-      if digit != 0 then
-        let shift := if digit == 1 then k else k + 64
-        shifts := shifts.push shift.toUInt8
     if h : signed.size = 128 then
-      for t in [:64:4] do
-        cm := addShiftedFour ⟨signed, h⟩ shifts cm t
+      for t in [:64:8] do
+        result := addShiftedEight ⟨signed, h⟩ shifts result t
     else return panic! "expected 128 signed coefficients"
-  return cm
+  return result
 
 /-- DR-011's `commit` on the v1 key. Each ring element occupies 64 consecutive signed
 ternary bytes, in increasing degree order. A malformed assignment raises an error. -/
@@ -78,7 +77,19 @@ def commitment (fresh : ByteArray) : IO (Array Nat) := do
         unless d == 1 || d == 255 do throw (IO.userError "invalid v1 ternary digit")
         used := true
     if used then live := live.push j
-  let jobs := (Array.range 17).map fun i => Task.spawn fun _ => commitRow fresh live i
-  return jobs.flatMap fun task => task.get.map UInt64.toNat
+  let batch := 16384
+  let mut blocks := Array.replicate 17 (Array.replicate 64 (0 : UInt64))
+  for start in [:live.size:batch] do
+    let mut columns := #[]
+    for index in [start:min live.size (start+batch)] do
+      let j := live[index]!
+      let mut shifts := ByteArray.emptyWithCapacity 64
+      for k in [:64] do
+        let d := fresh[64*j+k]!
+        if d != 0 then shifts := shifts.push (if d == 1 then k else k + 64).toUInt8
+      columns := columns.push (j, shifts)
+    let jobs := blocks.mapIdx fun i cm => Task.spawn fun _ => commitRow columns i cm
+    blocks := jobs.map (·.get)
+  return blocks.flatMap fun cm => cm.map UInt64.toNat
 
 end CreateHistory

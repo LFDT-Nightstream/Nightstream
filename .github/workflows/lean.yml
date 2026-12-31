@@ -198,8 +198,8 @@ jobs:
           prepare_pid=$!
           sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
             scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
-            xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles pgl-kind15-vector \
-              pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
+            xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles \
+              pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
 
           wait "$prepare_pid"
           lake env python3 ../.github/lean_vectors.py "$create" <<'VECTORS'
@@ -209,8 +209,6 @@ jobs:
           python3 ../vectors/joint_memory_check.py
           .lake/build/bin/pgl-kind15-profiles
           lean --run scripts/kind15_root_descriptors.lean
-          .lake/build/bin/pgl-kind15-vector
-          .lake/build/bin/pgl-akita-terminal-vector
           .lake/build/bin/pgl-circuit-vectors
           .lake/build/bin/pgl-lane-fs-vectors
           .lake/build/bin/pgl-lane-run-vectors
@@ -251,12 +249,12 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Regenerate and check the golden circuit, setup, run and both lane packages
+      - name: Check kind-15 and terminal vectors, regenerate and check golden fixtures and both lane packages
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
-          lake build --wfail pgl-lane-package
+          lake build --wfail pgl-lane-package pgl-kind15-vector pgl-akita-terminal-vector
           lake env bash -e <<'GOLDEN'
           check_package() {
             .lake/build/bin/pgl-lane-package "$@"
@@ -265,6 +263,11 @@ jobs:
           check_package &
           package_pid=$!
           trap wait EXIT
+          (
+            .lake/build/bin/pgl-kind15-vector
+            .lake/build/bin/pgl-akita-terminal-vector
+          ) &
+          kind15_pid=$!
           check_package --compact &
           compact_pid=$!
           lake exe pgl-lane-golden
@@ -274,6 +277,7 @@ jobs:
           wait "$golden_pid"
           wait "$package_pid"
           wait "$compact_pid"
+          wait "$kind15_pid"
           GOLDEN
 
           git status --porcelain -- ../vectors

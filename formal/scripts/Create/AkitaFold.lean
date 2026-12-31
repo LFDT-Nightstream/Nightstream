@@ -36,7 +36,7 @@ private def packLowHalves (lo hi : UInt64) : Nat :=
   ⟨packLowHalves a b, packLowHalves (a >>> 32) (b >>> 32)⟩
 
 @[inline] private def joinPlanes (a b : Nat × Nat) (bits : Nat) : Nat × Nat :=
-  ⟨(b.1 <<< bits) + a.1, (b.2 <<< bits) + a.2⟩
+  ⟨(b.1 <<< bits) ||| a.1, (b.2 <<< bits) ||| a.2⟩
 
 @[inline] private def pairedFour (x : Array UInt64) (i : Nat) : Nat × Nat :=
   joinPlanes (pairedWords x i) (pairedWords x (i+2)) 64

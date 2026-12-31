@@ -39,20 +39,29 @@ def setupSource : Source := fun i => setupTable.extract (64*i) (64*i+64)
 def setupDigits (x : UInt64) : Nat :=
   x.toNat + 1024*((2^66-1)/2047) - if x.toNat > P/2 then P else 0
 
+open private packFastAt onesAt reduceAt from scripts.Create.AkitaCommit
+
+private def setupWidth := 96
+private def setupShift := 30
+
+example : 768 * 1024 * (2^64 - 1) * 1024 ≤ P <<< setupShift ∧
+    768 * 1024 * (2^64 - 1) * 2047 + (P <<< setupShift) < 2^setupWidth := by decide
+
 private def setupInner (matrix : Array Nat) (i : Nat) : Product := Id.run do
   let mut pos := 0
   let mut negative := 0
-  let mask := packedOnes 1024 * 2047
+  let mask := onesAt setupWidth 1024 * 2047
   for j in [:128] do
-    let digits := pack (fun k => setupDigits setupTable[(128*i+j)*1024+k]!) 10 0
+    let digits := packFastAt setupWidth (fun k => setupDigits setupTable[(128*i+j)*1024+k]!) 10 0
     for plane in [:6] do
       let a := matrix[6*j+plane]!
       pos := pos + a * ((digits >>> (11*plane)) &&& mask)
       negative := negative + a
-  return reduce 1024 pos (negative * packedOnes 1024 * 1024)
+  return reduceAt setupWidth setupShift 1024 pos (negative * onesAt setupWidth 1024 * 1024)
 
 def commitSetup : Committed :=
-  let matrix := packedMatrix 1024 768
+  let matrix := arrayOf 768 fun j =>
+    packFastAt setupWidth (fun i => setupTable[i]!.toNat) 10 (j*1024)
   let jobs := arrayOf 64 fun i => Task.spawn fun _ => setupInner matrix i
   makeCommitted 1 setupSource setupLayout.shape (jobs.map (·.get))
 

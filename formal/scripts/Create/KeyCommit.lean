@@ -31,7 +31,8 @@ private def commitRow (digits : ByteArray) (live : Array Nat) (i : Nat) : Array 
   let row := keyRowSeed i
   let mut cm := Array.replicate 64 (0 : UInt64)
   for j in live do
-    let a := keyColumn row j
+    let column := keyColumn row j
+    let signed := column ++ column.map (Native.submod 0)
     let mut shifts := ByteArray.emptyWithCapacity 64
     for k in [:64] do
       let digit := digits[64 * j + k]!
@@ -42,9 +43,8 @@ private def commitRow (digits : ByteArray) (live : Array Nat) (i : Nat) : Array 
       let position := t.toUInt8 + 128
       let mut sum := cm[t]!
       for shift in shifts do
-        let degree := (position - shift) % 128
-        let x := a[(degree % 64).toNat]!
-        sum := if degree < 64 then Native.addmod sum x else Native.submod sum x
+        let degree := (position - shift) &&& 127
+        sum := Native.addmod sum signed[degree.toNat]!
       cm := cm.set! t sum
   return cm
 

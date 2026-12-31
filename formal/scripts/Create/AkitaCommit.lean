@@ -136,6 +136,14 @@ def digitBlock (bits : Nat) (x : Array UInt64) : Nat → Nat → Digits
     let offset := bits * 2^n
     ⟨a.a + (b.a <<< offset), a.b + (b.b <<< offset), a.c + (b.c <<< offset), a.d + (b.d <<< offset)⟩
 
+private def lowDigits (bits : Nat) (x : Array UInt64) : Nat :=
+  let low := fun i => (biasedWord x[i]!).toUInt16.toUInt64
+  let words := packFastAt bits (fun i =>
+    (low i ||| (low (i+512) <<< 16) ||| (low (i+1024) <<< 32) ||| (low (i+1536) <<< 48)).toNat) 9 0
+  let mask := onesAt bits 512 * 0xffff
+  let quarter := fun k => ((words >>> (16*k)) &&& mask) <<< (bits * 512 * k)
+  quarter 0 + quarter 1 + quarter 2 + quarter 3
+
 private def innerDigits (bits : Nat) (x : Array UInt64) : Digits :=
   let words := packFastAt bits (fun i => (biasedWord x[i]!).toNat) 11 0
   let mask := onesAt bits 2048 * 0xffff
@@ -153,18 +161,19 @@ private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (b
     for k in [:32] do
       x := x ++ p (32 * (block*positions + j) + k)
     if x.any (· != 0) then
-      let uniform := x.size == 2048 && x.all (· == x[0]!)
-      let digits := if uniform then digitPlane x[0]! else innerDigits bits x
       let a := matrix[4*j]!
-      let mut term := a * digits.a
       sum := sum + a
-      if uniform || digits.b != bias || digits.c != bias || digits.d != bias then
+      let uniform := x.size == 2048 && x.all (· == x[0]!)
+      if !uniform && x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
+        pos := pos + a * lowDigits bits x
+      else
+        let digits := if uniform then digitPlane x[0]! else innerDigits bits x
         let b := matrix[4*j+1]!
         let c := matrix[4*j+2]!
         let d := matrix[4*j+3]!
-        term := term + b*digits.b + c*digits.c + d*digits.d
+        let term := a*digits.a + b*digits.b + c*digits.c + d*digits.d
         sum := sum + b + c + d
-      if uniform then repeated := repeated + term else pos := pos + term
+        if uniform then repeated := repeated + term else pos := pos + term
   return reduceAt bits shift 2048 (pos + repeated * ones) (sum * bias)
 
 private def innerBlock := innerBlockAt width 53

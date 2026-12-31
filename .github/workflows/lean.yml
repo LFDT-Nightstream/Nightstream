@@ -139,17 +139,7 @@ jobs:
           path: ${{ runner.temp }}/lean-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}.json
           if-no-files-found: ignore
 
-  # The lane emitters are compiled, and regenerate every Lean family on DR-030's lane cube:
-  # `pgl-lane-package` writes v1's F' and its package, with pp on the reference and the mixed
-  # span layouts, in 101 s, `pgl-lane-fs-vectors` the step's vectors in 82 s,
-  # `pgl-lane-run-vectors` the runs in 23 s and `pgl-lane-golden` the golden circuit, setup and
-  # run at κ = 17 in 706 s (measured 2026-11-22, H7b2's units U1 and U2, at load averages of 2
-  # to 4). The `git status` check fails when a regenerated file differs from the committed one,
-  # so the committed vectors are Lean's. `lane_package_check.py --pack` compresses the package
-  # and checks it, both layouts' pp included, in 168 s at a 0.73 GB peak (measured 2026-11-22,
-  # with one file to compress again; vectors/README.md gives the other runs).
-  # `golden` runs `pgl-lane-golden`, the longest of them, beside the others in `vectors`. Each
-  # job compares what it regenerated with the committed files.
+  # The lane emitters in vectors and golden use the lane cube in paper/decisions/DR-030-hybrid-encoding.md.
   vectors:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
@@ -184,7 +174,7 @@ jobs:
           sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
             scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
             xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles pgl-kind15-vector \
-              pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors pgl-lane-package
+              pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
 
           lake env bash -e <<'VECTORS'
           .lake/build/bin/pgl-vectors
@@ -202,10 +192,6 @@ jobs:
           .lake/build/bin/pgl-circuit-vectors
           .lake/build/bin/pgl-lane-fs-vectors
           .lake/build/bin/pgl-lane-run-vectors
-          .lake/build/bin/pgl-lane-package
-          python3 ../vectors/lane_package_check.py --pack
-          .lake/build/bin/pgl-lane-package --compact
-          python3 ../vectors/lane_package_check.py --compact --pack
           python3 ../vectors/lane_fs_check.py
           python3 ../vectors/lane_run_check.py
           python3 ../vectors/rq_check.py
@@ -244,12 +230,27 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Regenerate the golden circuit, setup and run, and check them against the committed files
+      - name: Regenerate and check the golden circuit, setup, run and both lane packages
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
+          lake build --wfail pgl-lane-package
+          lake env bash -e <<'GOLDEN'
+          check_package() {
+            .lake/build/bin/pgl-lane-package "$@"
+            python3 ../vectors/lane_package_check.py "$@" --pack
+          }
+          check_package &
+          package_pid=$!
+          trap wait EXIT
+          check_package --compact &
+          compact_pid=$!
           lake exe pgl-lane-golden
+          wait "$package_pid"
+          wait "$compact_pid"
+          GOLDEN
+
           git status --porcelain -- ../vectors
           test -z "$(git status --porcelain -- ../vectors)"
           python3 ../vectors/manifest.py

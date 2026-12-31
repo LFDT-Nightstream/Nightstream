@@ -6,7 +6,9 @@ use crate::operations::OPERATIONS_REGION;
 use crate::tagged_r1cs_builder::{WasmConstraintScope, WasmConstraintTag};
 use pgl_application::FieldOps;
 use pgl_application::F;
-use pgl_application::{AuxiliaryBuilder, AuxiliaryLayout, ColumnWidth, ConstraintTag, R1csBuilder};
+use pgl_application::{
+    AuxiliaryBuilder, AuxiliaryLayout, ColumnFamilySpec, ColumnRegistry, ColumnWidth, ConstraintTag, R1csBuilder,
+};
 pub(super) use pgl_application::{ColumnId, LinearExpression as Lc};
 
 pub(super) struct CircuitBuilder {
@@ -15,6 +17,7 @@ pub(super) struct CircuitBuilder {
     tag: WasmConstraintTag,
     scope: &'static str,
     next_family: usize,
+    bit_groups: Vec<Vec<ColumnFamilySpec>>,
 }
 
 impl CircuitBuilder {
@@ -25,6 +28,7 @@ impl CircuitBuilder {
             tag: ConstraintTag::new(OPERATIONS_REGION, WasmConstraintScope::Always),
             scope: OPERATIONS_REGION,
             next_family: 0,
+            bit_groups: Vec::new(),
         }
     }
 
@@ -45,6 +49,12 @@ impl CircuitBuilder {
         Lc::var(self.rows.const_one_column())
     }
 
+    fn family_name(&mut self, role: &'static str) -> String {
+        let name = format!("{OPERATIONS_REGION}.{}.{}[{}]", self.scope, role, self.next_family);
+        self.next_family += 1;
+        name
+    }
+
     pub(super) fn allocate(
         &mut self,
         role: &'static str,
@@ -52,13 +62,50 @@ impl CircuitBuilder {
         len: usize,
         assign: impl Fn(&[F], &mut [F]) -> Result<(), String> + Send + Sync + 'static,
     ) -> Vec<ColumnId> {
-        let name = format!("{OPERATIONS_REGION}.{}.{}[{}]", self.scope, role, self.next_family);
-        self.next_family += 1;
+        let name = self.family_name(role);
         self.allocation
             .allocate(OPERATIONS_REGION, name, role, width, len, assign)
             .expect("operation family has a bounded, nonzero size")
             .map(ColumnId)
             .collect()
+    }
+
+    pub(super) fn alloc_bit_group<T>(
+        &mut self,
+        define: impl FnOnce(&mut dyn FnMut(&'static str, usize) -> Vec<ColumnId>) -> T,
+        assign: impl Fn(&[F], &mut [F]) -> Result<(), String> + Send + Sync + 'static,
+    ) -> T {
+        let mut families = Vec::new();
+        let mut start = self.allocation.column_count();
+        let columns = define(&mut |role, len| {
+            assert!((1..=64).contains(&len));
+            let family = ColumnFamilySpec {
+                region: OPERATIONS_REGION,
+                name: self.family_name(role).into(),
+                role,
+                width: ColumnWidth::Boolean,
+                start,
+                len,
+            };
+            let bits = (start..family.end()).map(ColumnId).collect::<Vec<_>>();
+            self.enforce_boolean(&bits);
+            start = family.end();
+            families.push(family);
+            bits
+        });
+        let first = &families[0];
+        self.allocation
+            .allocate(
+                first.region,
+                first.name.clone(),
+                first.role,
+                first.width,
+                start - first.start,
+                assign,
+            )
+            .expect("operation family has a bounded, nonzero size");
+        self.bit_groups.push(families);
+        columns
     }
 
     pub(super) fn alloc_bits(
@@ -69,16 +116,17 @@ impl CircuitBuilder {
     ) -> Vec<ColumnId> {
         assert!((1..=64).contains(&width));
         let columns = self.allocate(role, ColumnWidth::Boolean, width, move |input, output| {
-            let value = value(input)?;
-            for (bit, output) in output.iter_mut().enumerate() {
-                *output = F::from_u64((value >> bit) & 1);
-            }
+            write_bits(value(input)?, output);
             Ok(())
         });
-        for &column in &columns {
+        self.enforce_boolean(&columns);
+        columns
+    }
+
+    fn enforce_boolean(&mut self, columns: &[ColumnId]) {
+        for &column in columns {
             self.push_row(Lc::var(column), Lc::var(column).minus(&self.one()), Lc::zero());
         }
-        columns
     }
 
     pub(super) fn alloc_bit(
@@ -139,12 +187,21 @@ impl CircuitBuilder {
     }
     pub(super) fn finish(self) -> Result<(OperationRelation, AuxiliaryLayout), String> {
         let layout = self.allocation.finish().map_err(|e| e.to_string())?;
-        let relation = self
-            .rows
-            .build(layout.columns())
-            .map_err(|e| e.to_string())?;
-        let relation = OperationRelation::new(relation, layout.columns().clone()).map_err(|e| e.to_string())?;
+        let mut families = layout.columns().families().to_vec();
+        for group in self.bit_groups.into_iter().rev() {
+            let index = families.partition_point(|family| family.start < group[0].start);
+            families.splice(index..=index, group);
+        }
+        let columns = ColumnRegistry::new(families).map_err(|e| e.to_string())?;
+        let relation = self.rows.build(&columns).map_err(|e| e.to_string())?;
+        let relation = OperationRelation::new(relation, columns).map_err(|e| e.to_string())?;
         Ok((relation, layout))
+    }
+}
+
+pub(super) fn write_bits(value: u64, output: &mut [F]) {
+    for (bit, output) in output.iter_mut().enumerate() {
+        *output = F::from_u64((value >> bit) & 1);
     }
 }
 

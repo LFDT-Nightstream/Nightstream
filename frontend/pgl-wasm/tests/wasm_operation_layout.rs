@@ -70,3 +70,52 @@ fn assignment_overwrites_advice_without_changing_base_or_shape() {
         assert_eq!(witness, clean);
     }
 }
+
+#[test]
+fn integer_advice_keeps_its_named_bit_families() {
+    use pgl_application::ColumnWidth;
+    let circuit = operation_circuit().unwrap();
+    let columns = circuit.relation().columns();
+    let mut next = circuit.base_columns();
+    let mut index = 0;
+    for (role, count, len) in [
+        ("integer_word", 9, 64),
+        ("absolute_carry", 3, 1),
+        ("remainder_delta", 1, 64),
+        ("remainder_borrow", 1, 1),
+        ("integer_carry", 5, 24),
+        ("integer_exponent", 1, 6),
+    ] {
+        for _ in 0..count {
+            let family = columns.family_for_column(next).unwrap();
+            assert_eq!(family.name, format!("operations.shared_binary.{role}[{index}]"));
+            assert_eq!(family.role, role);
+            assert_eq!(family.width, ColumnWidth::Boolean);
+            assert_eq!((family.start, family.len), (next, len));
+            index += 1;
+            next += len;
+        }
+    }
+    assert_eq!(
+        columns.family_for_column(next).unwrap().name,
+        "operations.shared_binary.product[20]"
+    );
+}
+
+#[test]
+fn conflicting_integer_selectors_report_the_first_word_before_writing_advice() {
+    use pgl_wasm::{layout::selector_col, WasmOpcode};
+    let circuit = operation_circuit().unwrap();
+    let mut witness = vec![F::ZERO; circuit.relation().r1cs().column_count()];
+    witness[circuit.base_columns()..].fill(F::from_u64(333));
+    for opcode in [WasmOpcode::I32Mul, WasmOpcode::I64And] {
+        witness[selector_col(opcode).unwrap()] = F::ONE;
+    }
+    let before = witness.clone();
+    let error = circuit.assign(&mut witness).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "operation assignment failed: auxiliary family operations.shared_binary.integer_word[0]: multiple integer operations selected"
+    );
+    assert_eq!(witness, before);
+}

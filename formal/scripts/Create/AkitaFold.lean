@@ -30,20 +30,26 @@ private def residue (d : Nat) (sum : Int) : Array UInt64 :=
 private def packLowHalves (lo hi : UInt64) : Nat :=
   (lo.toUInt32.toUInt64 ||| (hi <<< 32)).toNat
 
+@[inline] private def pairedWords (x : Array UInt64) (i : Nat) : Nat × Nat :=
+  let a := biasedWord x[i]!
+  let b := biasedWord x[i+1]!
+  ⟨packLowHalves a b, packLowHalves (a >>> 32) (b >>> 32)⟩
+
+@[inline] private def joinPlanes (a b : Nat × Nat) (bits : Nat) : Nat × Nat :=
+  ⟨(b.1 <<< bits) + a.1, (b.2 <<< bits) + a.2⟩
+
+@[inline] private def pairedFour (x : Array UInt64) (i : Nat) : Nat × Nat :=
+  joinPlanes (pairedWords x i) (pairedWords x (i+2)) 64
+
 private def pairedPlanes (x : Array UInt64) : Nat → Nat → Nat × Nat
-  | 0, i =>
-    let a := biasedWord x[i]!
-    let b := biasedWord x[i+1]!
-    ⟨packLowHalves a b, packLowHalves (a >>> 32) (b >>> 32)⟩
+  | 0, i => joinPlanes (pairedFour x i) (pairedFour x (i+4)) 128
   | n+1, i =>
-    let half := 2 <<< n
-    let a := pairedPlanes x n i
-    let b := pairedPlanes x n (i+half)
-    ⟨a.1 + (b.1 <<< (32*half)), a.2 + (b.2 <<< (32*half))⟩
+    let half := 8 <<< n
+    joinPlanes (pairedPlanes x n i) (pairedPlanes x n (i+half)) (32*half)
 
 private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
   if g.depth == 4 then
-    let (lo,hi) := pairedPlanes x 10 0
+    let (lo,hi) := pairedPlanes x 8 0
     let mask := narrowOnes 2048 * 0xffff
     #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
   else if g.depth == 6 then

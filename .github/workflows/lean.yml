@@ -276,6 +276,10 @@ jobs:
           check_package --compact &
           compact_pid=$!
           lake exe pgl-lane-golden
+          python3 ../vectors/golden_check.py &
+          golden_pid=$!
+          python3 ../vectors/lane_golden_check.py
+          wait "$golden_pid"
           wait "$package_pid"
           wait "$compact_pid"
           GOLDEN
@@ -283,8 +287,6 @@ jobs:
           git status --porcelain -- ../vectors
           test -z "$(git status --porcelain -- ../vectors)"
           python3 ../vectors/manifest.py
-          python3 ../vectors/golden_check.py
-          python3 ../vectors/lane_golden_check.py
 
       - *upload-timing
 

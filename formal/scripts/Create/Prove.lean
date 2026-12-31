@@ -22,6 +22,12 @@ def ring (claims : Array Table) (i : Fin 10) : RqC Q 64 :=
     let a := (claims[i.val / 2]!)[t.val]!
     Fin.ofNat Q (if i.val % 2 = 0 then a.re else a.im).toNat
 
+private def freshBase (x : UInt64) : E :=
+  if x == 0 then 0
+  else if x == 1 then 1
+  else if x == (Native.P - 1).toUInt64 then base (Native.P - 1).toUInt64
+  else base x
+
 def rounds (st : Statement) (cells : Matrices) (old : Option Witness) (fresh : Witness) :
     Array (UPoly Ext) × Table := Id.run do
   let shape := v1LaneBase (ℓz := 17) (by decide) [] ⟨0, []⟩ []
@@ -42,7 +48,7 @@ def rounds (st : Statement) (cells : Matrices) (old : Option Witness) (fresh : W
       let k := Array.ofFn fun i : Fin 10 =>
         (Array.ofFn (kCoeffLC shape.idx (lin.ω i) beta)).map toWord
       w.carried cells ((Array.ofFn st.acc.r).map toWord) k
-  let mut tables : Tables := ⟨fresh.digits.map base, fresh.matrixRows cells state, carried⟩
+  let mut tables : Tables := ⟨fresh.digits.map freshBase, fresh.matrixRows cells state, carried⟩
   let mut transcript := s₃
   let mut scale : E := 1
   let mut polys := #[]
@@ -60,6 +66,26 @@ def rounds (st : Statement) (cells : Matrices) (old : Option Witness) (fresh : W
     point := point.push r
   return (polys, point)
 
+private def byteDigits : Words :=
+  arrayOf 256 fun b => if b == 255 then (Native.P - 1).toUInt64 else b.toUInt64
+
+private def freshDigits (digits : ByteArray) (count : Nat) : Words :=
+  arrayOf count fun i => byteDigits[digits[i]!.toNat]!
+
+private def digitOffset : UInt64 := 512
+
+private def smallWords : Words :=
+  arrayOf (2 * digitOffset.toNat) fun i => i.toUInt64 - digitOffset
+
+private def runningDigits (running : Array Nat) (count : Nat) : Words := Id.run do
+  let mut digits := Array.emptyWithCapacity count
+  for i in [:count] do
+    let x := running[i]!.toUInt64
+    let j := x + digitOffset
+    if j < smallWords.size.toUInt64 then digits := digits.push smallWords[j.toNat]!
+    else digits := digits.push x
+  return digits
+
 end Prover
 
 open Prover
@@ -71,12 +97,9 @@ def prove (statement : Statement) (cells : Matrices) (spans : Array Nat)
       (if statement.index == 0 then running.isEmpty else n ≤ running.size) do
     throw (IO.userError "wrong lane dimensions")
   let one := (Array.replicate 64 (0 : UInt64)).set! 0 1
-  let digits := arrayOf n fun i =>
-    let b := fresh[i]!
-    if b == 255 then 18446744073709551556 else b.toUInt64
-  let fr : Witness := ⟨digits, one, spans⟩
+  let fr : Witness := ⟨freshDigits fresh n, one, spans⟩
   let ac : Option Witness := if running.isEmpty then none else
-    some ⟨arrayOf n fun i => running[i]!.toUInt64,
+    some ⟨runningDigits running n,
       (Array.ofFn statement.acc.u.coeff).map (·.val.toUInt64), spans⟩
   let (polys, point) := rounds statement cells ac fr
   let ys := fr.claims cells point

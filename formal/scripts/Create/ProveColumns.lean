@@ -143,10 +143,19 @@ private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Tabl
       right := right.modify cell.row (· + y.scale v)
   return (left, right)
 
+private def carriedOffset : UInt64 := 512
+
+private def smallBases : Table :=
+  arrayOf (2 * carriedOffset.toNat) fun i => base (i.toUInt64 - carriedOffset)
+
+private def carriedBase (x : UInt64) : E :=
+  let i := x + carriedOffset
+  if i < smallBases.size.toUInt64 then smallBases[i.toNat]! else base x
+
 def Witness.carried (w : Witness) (cells : Matrices) (point : Table) (k : Array Table) :
     Array Carried :=
   let (left, right) := w.rowReadings cells k
-  #[⟨w.digits.map base, point.extract 6 point.size, k[0]!, k[1]!⟩,
+  #[⟨w.digits.map carriedBase, point.extract 6 point.size, k[0]!, k[1]!⟩,
     ⟨left, point, #[1], #[0]⟩,
     ⟨right, point, #[0], #[1]⟩]
 

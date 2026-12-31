@@ -126,12 +126,38 @@ def Witness.claims (w : Witness) (cells : Matrices) (point : Table) : Array Tabl
     out := out.zipWith (fun a b => a.zipWith (· + ·) b) job.get
   return #[witness.get] ++ out
 
-private def dot (k : Table) (col : Words) : E := Id.run do
-  let mut sum : E := 0
-  for t in [:64] do
-    let x := col[t]!
-    if x != 0 then sum := sum + k[t]!.scale x
-  return sum
+@[specialize] private def dotPair (a b : Table) (word : Nat → UInt64) (i : Nat)
+    (ar ai br bi : UInt64) : E × E :=
+  if h : i < 64 then
+    let x := word i
+    if x == 0 then dotPair a b word (i+1) ar ai br bi
+    else
+      let left := (⟨ar, ai⟩ : E) + a[i]!.scale x
+      let right := (⟨br, bi⟩ : E) + b[i]!.scale x
+      dotPair a b word (i+1) left.re left.im right.re right.im
+  else (⟨ar, ai⟩, ⟨br, bi⟩)
+termination_by 64 - i
+
+private def Witness.readColumn (w : Witness) (a b : Table) (c lane : Nat) : E × E :=
+  if c != 0 && w.spans[c]! == 1 then
+    let start := lane / 64 * 64
+    let lo := lane % 64
+    dotPair a b (fun j => shifted w.digits start (lo+j)) 0 0 0 0 0
+  else
+    let col := w.column c lane
+    dotPair a b (fun j => col[j]!) 0 0 0 0 0
+
+private def Witness.readColumns (w : Witness) (used : Array Bool) (a b : Table)
+    (start stop offset : Nat) : Array (E × E) := Id.run do
+  let mut reads := Array.emptyWithCapacity (stop-start)
+  let mut lane := offset
+  for c in [start:stop] do
+    if used[c]! && privateColumn c then
+      reads := reads.push (w.readColumn a b c lane)
+    else
+      reads := reads.push (0, 0)
+    lane := lane + w.spans[c]!
+  return reads
 
 private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Table) :
     Table × Table := Id.run do
@@ -142,15 +168,13 @@ private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Tabl
     let b := k[3 + 2*m]!
     let mut used := Array.replicate w.spans.size false
     for cell in cells[m]! do used := used.set! cell.col true
-    let mut reads := Array.emptyWithCapacity w.spans.size
+    let mut jobs := #[]
     let mut lane := 0
-    for c in [:w.spans.size] do
-      if used[c]! && privateColumn c then
-        let col := w.column c lane
-        reads := reads.push (dot a col, dot b col)
-      else
-        reads := reads.push (0, 0)
-      lane := lane + w.spans[c]!
+    for start in [:w.spans.size:4096] do
+      let stop := min (start + 4096) w.spans.size
+      jobs := jobs.push (Task.spawn fun _ => w.readColumns used a b start stop lane)
+      for c in [start:stop] do lane := lane + w.spans[c]!
+    let reads := jobs.flatMap (·.get)
     for cell in cells[m]! do
       let (x, y) := reads[cell.col]!
       let v := cell.value.toUInt64

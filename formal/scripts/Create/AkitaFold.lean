@@ -5,7 +5,7 @@ namespace CreateHistory.Akita
 
 open Prover
 open ProtogaLattice.Exec Native IVC.Lane.AkitaRecursiveGroups
-open private biasedWord from scripts.Create.AkitaCommit
+open private biasedWord packFastAt from scripts.Create.AkitaCommit
 
 example : 512 * 31 * 2^15 < (2^31 : Nat) := by decide
 
@@ -66,21 +66,30 @@ private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
       narrow (fun k => (digits[i*g.shape.d+k]! + 128).toNat) g.shape.d.log2 0
   else #[narrow (fun k => (addmod x[k]! (1 <<< (g.sourceBits-1).toUInt64)).toNat) g.shape.d.log2 0]
 
+private def lowPlane (x : Array UInt64) : Nat :=
+  let low := fun i => (biasedWord x[i]!).toUInt16.toUInt64
+  packFastAt 64 (fun i => packLowHalves (low (2*i)) (low (2*i+1))) 10 0
+
 private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
     (j : Nat) : Array (Array UInt64) := Id.run do
   let d := g.shape.d
   let mut values := Array.replicate g.depth (0:Int)
+  let bias := Int.ofNat (narrowOnes d <<< (g.sourceBits-1))
   let mut sum := (0:Int)
   for block in [:g.shape.blocks] do
     let mut x := Array.emptyWithCapacity d
     for i in [:d/64] do x := x ++ p ((block*g.positions+j)*(d/64)+i)
     if x.any (· != 0) then
-      let z := planes g x
       let c := challenges[block]!
-      for plane in [:g.depth] do
-        values := values.modify plane (· + c*Int.ofNat z[plane]!)
-      sum := sum+c
-  let correction := sum * Int.ofNat (narrowOnes d <<< (g.sourceBits-1))
+      if g.depth == 4 && g.sourceBits == 16 && d == 2048 && x.size == 2048 &&
+          x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
+        values := values.modify 0 (· + c*(Int.ofNat (lowPlane x) - bias))
+      else
+        let z := planes g x
+        for plane in [:g.depth] do
+          values := values.modify plane (· + c*Int.ofNat z[plane]!)
+        sum := sum+c
+  let correction := sum * bias
   return values.map fun x => residue d (x-correction)
 
 private def folded (g : Layout) (p : Source) (supports : Array Support) : Option (Array (Array UInt64)) := do

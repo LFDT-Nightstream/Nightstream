@@ -133,9 +133,8 @@ private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings :
   let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
   IO.FS.writeBinFile path (Akita.encodeWords words)
 
-private def laneBlock (c : Capture) (rows : Rows) (start : Root) :
+private def laneBlock (c : Capture) (app : JointCircuit.Application) (start : Root) :
     IO (Nat × (State → State → IO Block)) := do
-  let app ← JointCircuit.application c rows
   let plan := JointCircuit.captureFragment c app
   let inputs ← JointCircuit.captureInputs plan.1 c app
   let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
@@ -214,14 +213,17 @@ def main (args : List String) : IO Unit := do
   let #[wasm, interleaving] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) (← read "rows.json"))
     | throw (IO.userError "expected WASM and interleaving constraints")
   let constraints := #[wasm, wasm, interleaving]
-  let widths ← (captures.zip constraints).mapM fun (c, rows) => applicationWidth c rows
+  let apps ← (captures.zip constraints).mapM fun (c, rows) => JointCircuit.application c rows
+  let widths := apps.map (·.inputs.size)
   let traces ← ((captures.zip widths).zip constraints).mapM fun ((c, width), rows) =>
     laneTrace c width rows
   let histories ← three (← traces.mapM fun t => three t.states)
   IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
+  let registrations ← ((captures.zip apps).zip traces).mapM fun ((c, app), trace) =>
+    IO.asTask (laneBlock c app trace.start)
   let circuit := circuitData ()
-  let blocks ← ((captures.zip constraints).zip traces).mapM fun ((c, rows), trace) =>
-    laneBlock c rows trace.start
+  let registered ← (registrations.mapM IO.wait).toIO
+  let blocks ← registered.mapM liftExcept
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1) 0
   let mut results := #[]
   for (_, blockAt) in blocks, i in List.finRange 3 do

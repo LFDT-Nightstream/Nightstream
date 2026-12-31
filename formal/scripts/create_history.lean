@@ -139,11 +139,31 @@ private def sameRegistration (a b : JointCircuit.Registration) : Bool :=
     a.cells.isEqv b.cells fun m n => m.isEqv n fun x y =>
       x.row == y.row && x.col == y.col && x.value == y.value
 
-private def laneBlock (c : Capture) (app : JointCircuit.Application) (start : Root) :
-    IO (JointCircuit.Registration × (JointCircuit.Registration → State → State → IO Block)) := do
-  let plan := JointCircuit.captureFragment c app
-  let inputs ← JointCircuit.captureInputs plan.1 c app
-  let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
+private structure LanePlan where
+  layout : JointCircuit.Layout
+  fragment : JointCircuit.Fragment
+  rom : Vector Nat layout.rom
+
+private def samePlan (a b : LanePlan) : Bool :=
+  let l := a.layout
+  let r := b.layout
+  let eq (x y : JointCircuit.Linear) := x.const == y.const && x.terms == y.terms
+  l.rom == r.rom && l.ram == r.ram && l.slots == r.slots && l.width == r.width &&
+    l.inputs == r.inputs && l.bits == r.bits && a.rom.toArray == b.rom.toArray &&
+    a.fragment.output.isEqv b.fragment.output eq &&
+    a.fragment.gates.isEqv b.fragment.gates fun x y =>
+      eq x.a y.a && eq x.b y.b && eq x.c y.c && eq x.s y.s
+
+private abbrev LaneBlock :=
+  JointCircuit.Registration × (JointCircuit.Registration → State → State → IO Block)
+
+private def laneBlock (c : Capture) (app : JointCircuit.Application) (start : Root)
+    (layout : JointCircuit.Layout) (registration : Task (Except String JointCircuit.Registration)) :
+    IO LaneBlock := do
+  let inputs ← (JointCircuit.captureInputs layout c app).toBaseIO
+  let registered ← IO.wait registration
+  let inputs ← EIO.ofExcept inputs
+  let circuit ← IO.ofExcept registered
   return (circuit, fun circuit prior next => do
     let before := (words prior).toArray
     let witness := inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
@@ -215,29 +235,52 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
       input := output
   throw (IO.userError "missing final assignment")
 
+private def prepareLanes (dir : System.FilePath) (captures : Array Capture) (text : String) :
+    IO (Array Nat × (Fin 3 → Fin 3 → State) × Array (Task (Except IO.Error LaneBlock))) := do
+  let rows ← IO.ofExcept (Json.parse text)
+  let #[wasm, interleaving] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) rows)
+    | throw (IO.userError "expected WASM and interleaving constraints")
+  let constraints := #[wasm, wasm, interleaving]
+  let preparing ← (captures.zip constraints).mapM fun (c, rows) => IO.asTask do
+    let app ← JointCircuit.application c rows
+    let candidate := Task.spawn fun _ =>
+      let plan := JointCircuit.captureFragment c app
+      (⟨plan.1, plan.2, ⟨c.rom, rfl⟩⟩ : LanePlan)
+    let trace ← (laneTrace c app.inputs.size rows).toBaseIO
+    return (app, candidate, trace)
+  let prepared ← (preparing.mapM IO.wait).toIO
+  let lanes ← prepared.mapM liftExcept
+  let widths := lanes.map (·.1.inputs.size)
+  let traces ← lanes.mapM fun lane => liftExcept lane.2.2
+  let histories ← three (← traces.mapM fun t => three t.states)
+  IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
+  let mut plans := #[]
+  let mut registrations := #[]
+  for c in captures, (app, candidate, _) in lanes, trace in traces do
+    let key := candidate.get
+    let registration := match plans.find? (fun p => samePlan p.1 key) with
+      | some p => p.2
+      | none => Task.spawn fun _ => JointCircuit.registerOrdered key.layout key.fragment key.rom
+    plans := plans.push (key, registration)
+    registrations := registrations.push (← IO.asTask (laneBlock c app trace.start key.layout registration))
+  return (widths, histories, registrations)
+
 def main (args : List String) : IO Unit := do
   let [directory] := args | throw (IO.userError "expected the create fixture directory")
   let dir : System.FilePath := directory
-  let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
-  let input ← read "input.json"
+  let input ← IO.ofExcept (Json.parse (← IO.FS.readFile (dir / "input.json")))
   checkCapture (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
   let captures ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
-  let #[wasm, interleaving] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) (← read "rows.json"))
-    | throw (IO.userError "expected WASM and interleaving constraints")
-  let constraints := #[wasm, wasm, interleaving]
-  let apps ← (captures.zip constraints).mapM fun (c, rows) => JointCircuit.application c rows
-  let widths := apps.map (·.inputs.size)
-  let traces ← ((captures.zip widths).zip constraints).mapM fun ((c, width), rows) =>
-    laneTrace c width rows
-  let histories ← three (← traces.mapM fun t => three t.states)
-  IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
-  let registrations ← ((captures.zip apps).zip traces).mapM fun ((c, app), trace) =>
-    IO.asTask (laneBlock c app trace.start)
-  let setupTask ← IO.asTask Compress.prepareCompression
+  let rows ← IO.FS.readFile (dir / "rows.json")
+  let lanesTask ← IO.asTask do
+    let lanes ← prepareLanes dir captures rows
+    let setup ← IO.asTask Compress.prepareCompression
+    return (lanes, setup)
   let circuit := circuitData ()
+  let ((widths, histories, registrations), setupTask) ← EIO.ofExcept (← IO.wait lanesTask)
   let registered ← (registrations.mapM IO.wait).toIO
   let blocks ← try registered.mapM liftExcept catch e =>
     discard (IO.wait setupTask)

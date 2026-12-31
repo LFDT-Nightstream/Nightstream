@@ -21,17 +21,7 @@ fi
 LIB=ProtogaLattice
 STAGE=PGLToMathlib
 FILES="$( { find "$LIB" "$STAGE" tests -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
-LIB_FILES="$( { find "$LIB" "$STAGE" -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
 LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts comparator/Trusted comparator/Solution -name '*.lean' -type f; } | sort -u )"
-
-# Module names imported by a Lean file (comments stripped; several imports per line allowed).
-imports_of() {
-  sed -e 's/--.*//' "$1" \
-    | grep -E '^[[:space:]]*((public|meta|private)[[:space:]]+)*import[[:space:]]' \
-    | tr -s ' \t' '\n\n' \
-    | grep -E '^[A-Za-z_][A-Za-z0-9_.]*$' \
-    | grep -vxE 'import|public|meta|private|all' || true
-}
 
 # 1. Proof escape hatches, anywhere in the package (comments included: fail closed). The one
 #    exception is tests/Meta/AuditNegative.lean, whose fixtures exercise the rejections of
@@ -51,11 +41,6 @@ if [ -n "$hits" ]; then
   printf '%s\n' "$hits"
   fail "axiom declaration"
 fi
-for f in $LEAN_SOURCES; do
-  if imports_of "$f" | grep -Eq '^(tests\.Meta\.AuditNegative$|Challenge(\.|$))'; then
-    fail "$f imports a negative-test or comparator challenge fixture"
-  fi
-done
 
 # 2. Files below 1500 lines.
 if ! printf '%s\n' "$FILES" | xargs wc -l \
@@ -73,64 +58,9 @@ if [ "$libs" != "$strict" ]; then
   fail "every lean_lib must set autoImplicit = false, relaxedAutoImplicit = false"
 fi
 
-for f in $(find "$LIB" -name '*.lean' | sort); do
-  component="${f#"$LIB/"}"
-  component="${component%%[./]*}"
-  for imp in $(imports_of "$f"); do
-    case "$imp" in
-      "$LIB") fail "$f imports the root aggregator $LIB" ;;
-      tests|tests.*) fail "$f imports the test library $imp" ;;
-      "$LIB".*)
-        if [ ! -f "${imp//./\/}.lean" ]; then
-          fail "$f imports missing module $imp"
-        fi
-        case "$imp" in
-          "$LIB".Claims|"$LIB".Claims.*)
-            [ "$component" = Claims ] || fail "$f imports the public claims through $imp" ;;
-          "$LIB".Implementation|"$LIB".Implementation.Export|"$LIB".Implementation.Export.*)
-            case "$f" in
-              "$LIB"/Claims/*|"$LIB"/Claims.lean|"$LIB"/Implementation.lean) ;;
-              "$LIB"/Implementation/Export/*) ;;
-              *) fail "$f imports a vector emitter through $imp" ;;
-            esac ;;
-        esac ;;
-    esac
-  done
-done
-for f in $( { find "$STAGE" -name '*.lean'; echo "$STAGE.lean"; } | sort ); do
-  for imp in $(imports_of "$f"); do
-    case "$imp" in
-      Mathlib|Mathlib.*|"$STAGE"|"$STAGE".*) ;;
-      *) fail "$f imports $imp; $STAGE imports Mathlib and $STAGE only" ;;
-    esac
-  done
-done
-
-# 5. Every module is reachable from a lakefile root; an unimported file is never checked.
 roots="$(awk '/^[[:space:]]*roots?[[:space:]]*=/ { print; if ($0 ~ /\[/ && $0 !~ /\]/) inr = 1; next }
   inr { print; if ($0 ~ /\]/) inr = 0 }' lakefile.toml | grep -oE '"[A-Za-z0-9_.]+"' | tr -d '"')"
-# Here-strings, not `printf | head` or `printf | grep -q`: with pipefail, the reader's early exit
-# kills printf with SIGPIPE once the queue outgrows the pipe buffer (as in check 6 below).
-seen=""
-queue="$roots"
-while [ -n "$queue" ]; do
-  mod="$(head -n 1 <<< "$queue")"
-  queue="$(tail -n +2 <<< "$queue" | sed '/^$/d')"
-  [ -n "$mod" ] || continue
-  if grep -qxF "$mod" <<< "$seen"; then continue; fi
-  seen="$seen
-$mod"
-  file="$(printf '%s' "$mod" | tr . /).lean"
-  [ -f "$file" ] || continue
-  queue="$queue
-$(imports_of "$file")"
-done
-for f in $FILES; do
-  mod="$(printf '%s' "${f%.lean}" | tr / .)"
-  if ! grep -qxF "$mod" <<< "$seen"; then
-    fail "unreachable Lean module: $f"
-  fi
-done
+printf '%s\n\n%s\n' "$FILES" "$LEAN_SOURCES" | python3 scripts/check_imports.py $roots || status=1
 
 # 6. Every theorem of the library has an #audit_axioms line in tests/ that spells its full name,
 #    which #audit_axioms checks against the declaration the line resolves to. The full name is the

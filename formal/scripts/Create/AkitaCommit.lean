@@ -46,20 +46,22 @@ def pack (x : Nat → Nat) : Nat → Nat → Nat
   | 0, i => x i
   | n+1, i => pack x n i + (pack x n (i + 2^n) <<< (width * 2^n))
 
-@[inline] private def packPair (bits : Nat) (x : Nat → Nat) (i : Nat) : Nat :=
-  (x (i+1) <<< bits) + x i
+@[inline] private def packPair (join : Nat → Nat → Nat) (bits : Nat) (x : Nat → Nat) (i : Nat) : Nat :=
+  join (x (i+1) <<< bits) (x i)
 
-@[inline] private def packFour (bits : Nat) (x : Nat → Nat) (i : Nat) : Nat :=
-  (packPair bits x (i+2) <<< (bits * 2)) + packPair bits x i
+@[inline] private def packFour (join : Nat → Nat → Nat) (bits : Nat) (x : Nat → Nat) (i : Nat) : Nat :=
+  join (packPair join bits x (i+2) <<< (bits * 2)) (packPair join bits x i)
 
-@[specialize] private def packFastAt (bits : Nat) (x : Nat → Nat) : Nat → Nat → Nat
+@[specialize] private def packFastWith (join : Nat → Nat → Nat) (bits : Nat) (x : Nat → Nat) : Nat → Nat → Nat
   | 0, i => x i
-  | 1, i => packPair bits x i
-  | 2, i => packFour bits x i
-  | 3, i => (packFour bits x (i+4) <<< (bits * 4)) + packFour bits x i
+  | 1, i => packPair join bits x i
+  | 2, i => packFour join bits x i
+  | 3, i => join (packFour join bits x (i+4) <<< (bits * 4)) (packFour join bits x i)
   | n+4, i =>
     let half := 2^(n+3)
-    (packFastAt bits x (n+3) (i+half) <<< (bits * half)) + packFastAt bits x (n+3) i
+    join (packFastWith join bits x (n+3) (i+half) <<< (bits * half)) (packFastWith join bits x (n+3) i)
+
+@[inline] private def packFastAt := packFastWith Nat.add
 
 @[inline] private def packFast := packFastAt width
 
@@ -144,9 +146,9 @@ private def lowDigits (bits : Nat) (x : Array UInt64) : Nat :=
   let quarter := fun k => ((words >>> (16*k)) &&& mask) <<< (bits * 512 * k)
   quarter 0 + quarter 1 + quarter 2 + quarter 3
 
-private def innerDigits (bits : Nat) (x : Array UInt64) : Digits :=
-  let words := packFastAt bits (fun i => (biasedWord x[i]!).toNat) 11 0
-  let mask := onesAt bits 2048 * 0xffff
+private def innerDigits (bits mask : Nat) (x : Array UInt64) : Digits :=
+  let word := fun i => (biasedWord x[i]!).toNat
+  let words := if bits < 64 then packFastAt bits word 11 0 else packFastWith Nat.lor bits word 11 0
   ⟨words &&& mask, (words >>> 16) &&& mask, (words >>> 32) &&& mask, (words >>> 48) &&& mask⟩
 
 private def innerWidth := 93
@@ -178,6 +180,7 @@ private def reduceLanes (mask even odd correction : Nat) : Product := Id.run do
 private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
   let ones := onesAt bits 2048
+  let digitMask := ones * 0xffff
   let split := bits == innerWidth
   let mask := if split then onesAt (2*innerWidth) 2048 * ((1 <<< innerWidth) - 1) else 0
   let mut odd := 0
@@ -196,7 +199,7 @@ private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (b
       if !uniform && x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
         term := a * lowDigits bits x
       else
-        let digits := if uniform then digitPlane x[0]! else innerDigits bits x
+        let digits := if uniform then digitPlane x[0]! else innerDigits bits digitMask x
         let b := matrix[4*j+1]!
         let c := matrix[4*j+2]!
         let d := matrix[4*j+3]!

@@ -175,10 +175,17 @@ private def laneBlock (c : Capture) (app : JointCircuit.Application) (start : Ro
     unless z.extract 5 9 == (words next).toArray do throw (IO.userError s!"{c.name} incorrect joint output")
     return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩)
 
+private def markTime (stage : String) : IO Unit := do
+  if (← IO.getEnv "PGL_PROFILE_INNER") == some "1" then
+    IO.eprintln s!"PHASE {stage} {← IO.monoNanosNow}"
+
 private def prepareLane (circuit : CircuitData) (batchWidth : Nat) (r : JointCircuit.Registration) :
     IO (Assembly × State) := do
+  markTime "preparing"
   let assembly ← assembleMatrices circuit r.cells r.spans r.defines.size
+  markTime "assembly"
   let pp ← state (← parameterDigest assembly.cells assembly.spans batchWidth)
+  markTime "digest"
   return (assembly, pp)
 
 private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Error (Assembly × State)))
@@ -301,6 +308,7 @@ private def prepareLanes (dir : System.FilePath) (captures : Array Capture) (tex
 def main (args : List String) : IO Unit := do
   let [directory] := args | throw (IO.userError "expected the create fixture directory")
   let dir : System.FilePath := directory
+  markTime "startup"
   let input ← IO.ofExcept (Json.parse (← IO.FS.readFile (dir / "input.json")))
   checkCapture (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
@@ -308,16 +316,20 @@ def main (args : List String) : IO Unit := do
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
   let rows ← IO.FS.readFile (dir / "rows.json")
+  markTime "loaded"
   let lanesTask ← IO.asTask do
     let lanes ← prepareLanes dir captures rows
+    markTime "setup"
     let setup ← IO.asTask Compress.prepareCompression
     return (lanes, setup)
   let circuit := circuitData ()
+  markTime "circuit"
   let ((widths, histories, registrations), setupTask) ← EIO.ofExcept (← IO.wait lanesTask)
   let registered ← (registrations.mapM IO.wait).toIO
   let blocks ← try registered.mapM liftExcept catch e =>
     discard (IO.wait setupTask)
     throw e
+  markTime "registered"
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1.spans.size) 0
   let mut preparations := #[]
   let mut tasks := #[]
@@ -330,7 +342,9 @@ def main (args : List String) : IO Unit := do
       dir / s!"witness-{i}-{j}.bin"
     tasks := tasks.push task
   let outcomes ← (tasks.mapM IO.wait).toIO
+  markTime "lanes"
   let setup ← IO.wait setupTask
+  markTime "compressedSetup"
   let results ← outcomes.mapM liftExcept
   let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]
   let all := results.toList.flatMap LaneResult.messages
@@ -342,9 +356,11 @@ def main (args : List String) : IO Unit := do
     let lane := lanes i
     (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)) id
   let final := withTab (fun i => (lanes i).toFinalLane) id
+  markTime "direct"
   let directTask ← IO.asTask (DirectProve.prove direct)
   let compressed ← (EIO.ofExcept setup >>= fun compress =>
     compress final (fun i => histories i 2)).toBaseIO
+  markTime "compressed"
   let directBytes ← EIO.ofExcept (← IO.wait directTask)
   IO.FS.writeBinFile (dir / "direct.bin") directBytes
   IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")

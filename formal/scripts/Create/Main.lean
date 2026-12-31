@@ -50,11 +50,12 @@ private def Slice.bindAt (s : Slice) (r : E) : Slice :=
   ⟨fold s.witness, bind s.weights r, fold s.inverse, fold s.scaled,
     bind s.check r, bind s.sum r, .dense⟩
 
-private def Slice.coefficients (s : Slice) (eq : Table) (xi lambda : E) : Table := Id.run do
+private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E) : Table := Id.run do
   let mut a : E := 0
   let mut b : E := 0
   let mut c : E := 0
   let mut d : E := 0
+  let factors := if s.inverse.isEmpty then #[] else blocks.map (xi * ·)
   let size := s.rows.size s.witness
   for i in [:size:2] do
     let left := s.rows.index i
@@ -72,8 +73,13 @@ private def Slice.coefficients (s : Slice) (eq : Table) (xi lambda : E) : Table 
       let dv := entry s.inverse right - v
       let k := s.scaled[left]!
       let dk := entry s.scaled right - k
-      let check := if eq.isEmpty then s.check[i]! else xi * eq[i]!
-      let dc := if eq.isEmpty then s.check[i+1]! - check else xi * eq[i+1]! - check
+      let (check, dc) := if eq.isEmpty then
+          (s.check[i]!, s.check[i+1]! - s.check[i]!)
+        else
+          let factor := factors[i / eq.size]!
+          let j := i % eq.size
+          let check := factor * eq[j]!
+          (check, factor * eq[j+1]! - check)
       let m := if eq.isEmpty then s.sum[i]! else lambda
       let dm := if eq.isEmpty then s.sum[i+1]! - m else 0
       let h := k - w*v
@@ -129,23 +135,27 @@ def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Tabl
   unless weights.size == 6 && weights.all (·.size == laneSize) && beta.size == 27 do
     throw (IO.userError "wrong three-run weight dimensions")
   let mut slices := mainSlices w inv weights taus psi lambda
-  let mut eq := equality (beta.extract 0 25) laneSize
+  let mut eq := equality (beta.extract 0 12) (2^12)
+  let mut blocks := equality (beta.extract 12 25) (2^13)
   let mut rounds := #[]
   let mut rho := #[]
   let mut state := start
   for _ in [:25] do
     let jobs := slices.mapIdx fun i s => Task.spawn fun _ =>
-      s.coefficients eq (entry xi i) (entry lambda i)
+      s.coefficients eq blocks (entry xi i) (entry lambda i)
     let poly := jobs.foldl (fun p job => p.zipWith (· + ·) job.get) (Array.replicate 4 0)
     let (r, next) := draw state poly
     rounds := rounds.push poly
     rho := rho.push r
     state := next
     eq := bind eq r
+    if eq.size == 1 && blocks.size > 1 then
+      eq := blocks.map (eq[0]! * ·)
+      blocks := #[1]
     slices := slices.map (·.bindAt r)
   let mut upper := mergeSlices slices eq[0]! xi lambda
   for _ in [:3] do
-    let poly := upper.coefficients #[] 0 0
+    let poly := upper.coefficients #[] #[] 0 0
     let (r, next) := draw state poly
     rounds := rounds.push poly
     rho := rho.push r

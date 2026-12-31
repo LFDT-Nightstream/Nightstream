@@ -168,19 +168,23 @@ jobs:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
           set -o pipefail
+          create=$(mktemp -d)
+          trap 'wait; rm -rf -- "$create"' EXIT
+          python3 ../vectors/_create_history.py prepare "$create" &
+          prepare_pid=$!
           sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
             scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
             xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles pgl-kind15-vector \
               pgl-akita-terminal-vector pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
 
-          lake env bash -e <<'VECTORS'
-          .lake/build/bin/pgl-vectors
-          lean --run scripts/params_vectors.lean
-
-          python3 ../vectors/create_history_check.py --emit &
+          wait "$prepare_pid"
+          lake env bash -e -s "$create" <<'VECTORS'
+          .lake/build/bin/pgl-create-history "$1" &
           create_pid=$!
           trap wait EXIT
 
+          .lake/build/bin/pgl-vectors
+          lean --run scripts/params_vectors.lean
           lean --run scripts/joint_memory_vectors.lean
           python3 ../vectors/joint_memory_check.py
           .lake/build/bin/pgl-kind15-profiles
@@ -196,6 +200,7 @@ jobs:
           python3 ../vectors/circuit_check.py
           wait "$create_pid"
           VECTORS
+          python3 ../vectors/_create_history.py emit "$create"
 
           git status --porcelain -- ../vectors
           test -z "$(git status --porcelain -- ../vectors)"

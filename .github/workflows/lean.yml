@@ -176,12 +176,13 @@ jobs:
           lake env bash -e <<'VECTORS'
           .lake/build/bin/pgl-vectors
           lean --run scripts/params_vectors.lean
-          lean --run scripts/joint_memory_vectors.lean
-          python3 ../vectors/joint_memory_check.py
 
           python3 ../vectors/create_history_check.py --emit &
           create_pid=$!
           trap wait EXIT
+
+          lean --run scripts/joint_memory_vectors.lean
+          python3 ../vectors/joint_memory_check.py
           .lake/build/bin/pgl-kind15-profiles
           lean --run scripts/kind15_root_descriptors.lean
           .lake/build/bin/pgl-kind15-vector

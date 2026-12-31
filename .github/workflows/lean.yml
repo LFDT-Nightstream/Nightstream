@@ -131,26 +131,24 @@ jobs:
           lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
 
-      - name: Check ordered joint steps, imports, public claim premises, STATUS.md and citations
+      - name: Check ordered joint steps, imports, public claim premises, STATUS.md, citations and the frontend fixture
         shell: *timed
         run: |
           lake env lean -DwarningAsError=true --run scripts/joint_checks.lean &
           joint_pid=$!
           trap wait EXIT
+          (cd ../frontend/lean && MATHLIB_NO_CACHE_ON_UPDATE=1 lake build --wfail) &
+          frontend_pid=$!
           bash scripts/check_current_imports.sh ProtogaLattice scripts.Create.DirectProof scripts.Create.FoldedProof \
             scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
-          lake env lean tests/Meta/PremiseCensus.lean
+          lake env lean tests/Meta/PremiseCensus.lean &
+          census_pid=$!
           python3 scripts/status.py --self-test
           python3 scripts/status.py --check
           python3 scripts/doc_names.py
+          wait "$census_pid"
           wait "$joint_pid"
-
-      - name: Build the frontend application circuit package and its exported fixture
-        shell: python3 ../../.github/lean_timing.py {0}
-        working-directory: frontend/lean
-        env:
-          MATHLIB_NO_CACHE_ON_UPDATE: "1"
-        run: lake build --wfail
+          wait "$frontend_pid"
 
       - &upload-timing
         name: Upload Lean timings

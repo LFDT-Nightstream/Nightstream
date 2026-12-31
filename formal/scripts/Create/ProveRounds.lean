@@ -4,7 +4,12 @@ namespace CreateHistory.Prover
 
 open ProtogaLattice.Exec.Native
 
-private def normCoeffs (digits eq : Table) : Table := Id.run do
+private def normCoeffs (digits point : Table) : Table := Id.run do
+  let pairs := (digits.size + 1) / 2
+  let split := point.size / 2
+  let width := 1 <<< split
+  let lo := equality (point.extract 0 split) (min pairs width)
+  let hi := equality (point.extract split point.size) ((pairs + width - 1) / width)
   let mut c₀ : E := 0
   let mut c₁ : E := 0
   let mut c₂ : E := 0
@@ -15,7 +20,8 @@ private def normCoeffs (digits eq : Table) : Table := Id.run do
     if x != 0 || y != 0 then
       let d := y - x
       let z := x * x
-      let w := eq[i/2]!
+      let j := i / 2
+      let w := lo[j % width]! * hi[j / width]!
       c₀ := c₀ + w * (x * z - x)
       if d != 0 then
         let u := w * d
@@ -123,9 +129,9 @@ def Tables.advance (ts : Tables) (r : E) : Tables :=
   ⟨bind ts.digits r, ts.rows.map (bind · r), ts.carried.map (·.advance r)⟩
 
 def Tables.round (ts : Tables) (alpha : Array E) (scale gamma : E) : Table := Id.run do
-  let eq := equality (alpha.extract 1 alpha.size)
-    ((max ts.digits.size ts.rows[0]!.size + 1) / 2)
-  let nc := normCoeffs ts.digits eq
+  let point := alpha.extract 1 alpha.size
+  let nc := normCoeffs ts.digits point
+  let eq := equality point ((max ts.rows[0]!.size ts.rows[3]!.size + 1) / 2)
   let ab := productCoeffs ts.rows[0]! ts.rows[1]! ts.rows[2]! eq
   let s := powerCoeffs ts.rows[3]! eq
   let mut polys := Array.replicate 9 (0 : E)

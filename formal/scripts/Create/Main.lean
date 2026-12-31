@@ -9,25 +9,31 @@ private inductive Rows where
   | dense
   | running (ws : Array Nat)
   | fresh (bs : ByteArray)
+  | paired (indices : Array Nat)
 
 private def Rows.size (rows : Rows) (xs : Table) : Nat :=
   match rows with
   | .dense => xs.size
   | .running ws => ws.size
   | .fresh _ => laneSize
+  | .paired indices => indices.size
 
 @[inline] private def Rows.index (rows : Rows) (i : Nat) : Nat :=
   match rows with
   | .dense => i
   | .running ws => code ws[i]!
   | .fresh bs => min bs[i]!.toNat 2
+  | .paired indices => indices[i]!
 
 private def Rows.bindAt (rows : Rows) (xs : Table) (r : E) : Table :=
+  let value := fun (a b : E) => if a == b then a else a + r * (b - a)
   match rows with
   | .dense => bind xs r
+  | .paired indices =>
+    if xs.isEmpty then #[] else
+      arrayOf (indices.size/2) fun j => value xs[indices[2*j]!]! xs[indices[2*j+1]!]!
   | _ =>
     if xs.isEmpty then #[] else
-      let value := fun (a b : E) => if a == b then a else a + r * (b - a)
       let pairs := xs.map fun a => xs.map (value a)
       let n := rows.size xs
       arrayOf ((n+1)/2) fun j =>
@@ -79,9 +85,17 @@ private structure Slice where
   deriving Inhabited
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
-  let fold := fun xs => s.rows.bindAt xs r
+  let rows := match s.rows with
+    | .running ws =>
+      if ws.size == laneSize then
+        Rows.paired (arrayOf (ws.size/2) fun j => code ws[2*j]! * entries + code ws[2*j+1]!)
+      else Rows.dense
+    | _ => Rows.dense
+  let fold := fun (xs : Table) => match rows with
+    | .paired _ => xs.flatMap fun a => xs.map fun b => if a == b then a else a + r * (b - a)
+    | _ => s.rows.bindAt xs r
   ⟨fold s.witness, s.weights.bindAt r, fold s.inverse, fold s.scaled,
-    bind s.check r, bind s.sum r, .dense⟩
+    bind s.check r, bind s.sum r, rows⟩
 
 private def Slice.coefficients (s : Slice) (eq blocks : Table) (xi lambda : E) : Table := Id.run do
   let mut a : E := 0

@@ -134,7 +134,9 @@ private def innerDigits (x : Array UInt64) : Digits :=
 
 private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
-  let bias := packedOnes 2048 * 32768
+  let ones := packedOnes 2048
+  let bias := ones * 32768
+  let mut repeated := 0
   let mut pos := 0
   let mut sum := 0
   for j in [:positions] do
@@ -142,17 +144,19 @@ private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product
     for k in [:32] do
       x := x ++ p (32 * (block*positions + j) + k)
     if x.any (· != 0) then
-      let digits := innerDigits x
+      let uniform := x.size == 2048 && x.all (· == x[0]!)
+      let digits := if uniform then digitPlane x[0]! else innerDigits x
       let a := matrix[4*j]!
-      pos := pos + a*digits.a
+      let mut term := a * digits.a
       sum := sum + a
-      unless digits.b == bias && digits.c == bias && digits.d == bias do
+      if uniform || digits.b != bias || digits.c != bias || digits.d != bias then
         let b := matrix[4*j+1]!
         let c := matrix[4*j+2]!
         let d := matrix[4*j+3]!
-        pos := pos + b*digits.b + c*digits.c + d*digits.d
+        term := term + b*digits.b + c*digits.c + d*digits.d
         sum := sum + b + c + d
-  return reduce 2048 pos (sum * bias)
+      if uniform then repeated := repeated + term else pos := pos + term
+  return reduce 2048 (pos + repeated * ones) (sum * bias)
 
 private def biasedDigit (x : UInt64) (k : Nat) : Nat :=
   let value := x.toNat

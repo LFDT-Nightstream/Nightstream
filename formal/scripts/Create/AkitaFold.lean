@@ -49,14 +49,9 @@ private def pairedPlanes (x : Array UInt64) : Nat → Nat → Nat × Nat
 
 private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
   if g.depth == 4 then
-    if x.size == 2048 && x.all (· == x[0]!) then
-      let p := digitBlock 32 x 0 0
-      let ones := narrowOnes 2048
-      #[ones*p.a, ones*p.b, ones*p.c, ones*p.d]
-    else
-      let (lo,hi) := pairedPlanes x 8 0
-      let mask := narrowOnes 2048 * 0xffff
-      #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
+    let (lo,hi) := pairedPlanes x 8 0
+    let mask := narrowOnes 2048 * 0xffff
+    #[lo &&& mask, (lo >>> 16) &&& mask, hi &&& mask, (hi >>> 16) &&& mask]
   else if g.depth == 6 then
     let digits := x.map setupDigits
     arrayOf 6 fun plane => narrow (fun k => (digits[k]! >>> (11*plane)) % 2048) 10 0
@@ -74,6 +69,7 @@ private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
     (j : Nat) : Array (Array UInt64) := Id.run do
   let d := g.shape.d
   let mut values := Array.replicate g.depth (0:Int)
+  let mut repeated := Array.replicate g.depth (0:Int)
   let bias := Int.ofNat (narrowOnes d <<< (g.sourceBits-1))
   let mut sum := (0:Int)
   for block in [:g.shape.blocks] do
@@ -81,7 +77,13 @@ private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
     for i in [:d/64] do x := x ++ p ((block*g.positions+j)*(d/64)+i)
     if x.any (· != 0) then
       let c := challenges[block]!
-      if g.depth == 4 && g.sourceBits == 16 && d == 2048 && x.size == 2048 &&
+      if g.depth == 4 && x.size == 2048 && x.all (· == x[0]!) then
+        let digits := digitBlock 32 x 0 0
+        let z := #[digits.a, digits.b, digits.c, digits.d]
+        for plane in [:4] do
+          repeated := repeated.modify plane (· + c*Int.ofNat z[plane]!)
+        sum := sum+c
+      else if g.depth == 4 && g.sourceBits == 16 && d == 2048 && x.size == 2048 &&
           x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
         values := values.modify 0 (· + c*(Int.ofNat (lowPlane x) - bias))
       else
@@ -90,7 +92,8 @@ private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
           values := values.modify plane (· + c*Int.ofNat z[plane]!)
         sum := sum+c
   let correction := sum * bias
-  return values.map fun x => residue d (x-correction)
+  let ones := Int.ofNat (narrowOnes 2048)
+  return values.zipWith (fun x r => residue d (x+r*ones-correction)) repeated
 
 private def folded (g : Layout) (p : Source) (supports : Array Support) : Option (Array (Array UInt64)) := do
   let encoded := supports.map fun s =>

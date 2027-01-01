@@ -149,21 +149,21 @@ jobs:
         if: matrix.suite == 'Lane proofs'
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
 
-      - name: Cache joint memory compilation
+      - name: Cache prover compilation
         if: matrix.suite == 'Joint memory'
         uses: actions/cache@v4
-        with:
+        with: &prover-build
           path: target/release/incremental
-          key: rust-joint-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          key: rust-prover-incremental-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
 
       - name: Verify 64 joint memory prefixes
         if: matrix.suite == 'Joint memory'
         env:
           MALLOC_ARENA_MAX: "2"
           GLIBC_TUNABLES: glibc.malloc.hugetlb=1
+          CARGO_INCREMENTAL: "1"
         run: >-
           cargo test --locked --offline --release -p protogalattice --test joint_memory
-          --config profile.release.package.protogalattice.incremental=true
           --config profile.release.package.protogalattice.codegen-units=16
           -- --ignored --test-threads=1 --show-output
 
@@ -192,9 +192,19 @@ jobs:
           live::create_history::ordered_create_matches_lean_direct_and_folded_proofs
           -- --ignored --test-threads=1 --exact
 
+      - name: Restore prover compilation
+        if: matrix.suite == 'Single worker'
+        uses: actions/cache/restore@v4
+        with: *prover-build
+
       - name: Concurrent proofs on one Rayon worker
         if: matrix.suite == 'Single worker'
-        run: cargo test --locked --offline --release -p pgl-starstream --test only_global_worker -- --ignored --test-threads=1
+        env:
+          CARGO_INCREMENTAL: "1"
+        run: >-
+          cargo test --locked --offline --release -p pgl-starstream --test only_global_worker
+          --config profile.release.package.protogalattice.codegen-units=16
+          -- --ignored --test-threads=1
 
       - name: Lane checkpoints
         if: matrix.suite == 'Lane proofs'

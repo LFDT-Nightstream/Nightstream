@@ -205,7 +205,7 @@ jobs:
           sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
             scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
             xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles \
-              pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
+              pgl-circuit-vectors
 
           wait "$prepare_pid"
           lake env python3 ../.github/lean_vectors.py "$create" <<'VECTORS'
@@ -216,10 +216,6 @@ jobs:
           .lake/build/bin/pgl-kind15-profiles
           lean --run scripts/kind15_root_descriptors.lean
           .lake/build/bin/pgl-circuit-vectors
-          .lake/build/bin/pgl-lane-fs-vectors
-          .lake/build/bin/pgl-lane-run-vectors
-          python3 ../vectors/lane_fs_check.py
-          python3 ../vectors/lane_run_check.py
           python3 ../vectors/rq_check.py
           python3 ../vectors/circuit_check.py
           VECTORS
@@ -254,12 +250,13 @@ jobs:
 
       - *mathlib-cache
 
-      - name: Check kind-15 and terminal vectors, regenerate and check golden fixtures and both lane packages
+      - name: Check kind-15, terminal and lane vectors, golden fixtures and both lane packages
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
-          lake build --wfail pgl-lane-package pgl-kind15-vector pgl-akita-terminal-vector
+          lake build --wfail pgl-lane-package pgl-kind15-vector pgl-akita-terminal-vector \
+              pgl-lane-fs-vectors pgl-lane-run-vectors
           lake env bash -e <<'GOLDEN'
           check_package() {
             .lake/build/bin/pgl-lane-package "$@"
@@ -268,6 +265,13 @@ jobs:
           check_package &
           package_pid=$!
           trap wait EXIT
+          (
+            .lake/build/bin/pgl-lane-fs-vectors
+            .lake/build/bin/pgl-lane-run-vectors
+            python3 ../vectors/lane_fs_check.py
+            python3 ../vectors/lane_run_check.py
+          ) &
+          lanes_pid=$!
           (
             .lake/build/bin/pgl-kind15-vector
             .lake/build/bin/pgl-akita-terminal-vector
@@ -283,6 +287,7 @@ jobs:
           wait "$package_pid"
           wait "$compact_pid"
           wait "$kind15_pid"
+          wait "$lanes_pid"
           GOLDEN
 
           git status --porcelain -- ../vectors

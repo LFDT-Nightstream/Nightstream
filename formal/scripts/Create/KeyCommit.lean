@@ -17,14 +17,19 @@ def keyColumn (row : State) (column : Nat) : Array UInt64 := Id.run do
   let j := column.toUInt64
   let mut state := { row with a9 := row.a9 ||| (j <<< 40), a10 := row.a10 ||| (j >>> 24) }
   let mut out := Array.emptyWithCapacity 64
+  let append (v : UInt64) (xs : Array UInt64) :=
+    if v < Native.P.toUInt64 && xs.size < 64 then xs.push v else xs
   for _ in [:4] do
     state := state.keccakF
-    let block := state.toArray
-    for k in [:21] do
-      let v := block[k]!
-      if v < Native.P.toUInt64 then
-        out := out.push v
-        if out.size == 64 then return out
+    out := out
+      |> append state.a0 |> append state.a1 |> append state.a2
+      |> append state.a3 |> append state.a4 |> append state.a5
+      |> append state.a6 |> append state.a7 |> append state.a8
+      |> append state.a9 |> append state.a10 |> append state.a11
+      |> append state.a12 |> append state.a13 |> append state.a14
+      |> append state.a15 |> append state.a16 |> append state.a17
+      |> append state.a18 |> append state.a19 |> append state.a20
+  if out.size == 64 then return out
   return out ++ Array.replicate (64 - out.size) 0
 
 private def addShiftedEight (signed : Vector UInt64 128) (shifts : ByteArray)

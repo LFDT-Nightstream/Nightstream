@@ -8,8 +8,8 @@
 //! the fresh instance `u_i` (its commitment and public state) and the proof of the fold of `u_i`
 //! into `U_i`. Step 0 has no fold: `U_1 = U_0 = u_⊥`, the zero accumulator, and the fresh instance
 //! and the proof are zeros (`zeroProof`), since `F'` turns its verifier off at `i = 0`. From step
-//! 1 on, the fold is [`prove_lane`] on the previous step's assignment `w_i` at fold index `i − 1`,
-//! which lays the assignment's columns on their lanes (`encodeLaneC`). Lean's witness program then
+//! 1 on, the fold uses the previous step's assignment `w_i` at fold index `i − 1`
+//! with its columns laid on their lanes (`encodeLaneC`). Lean's witness program then
 //! gives `F'`'s columns of `w_{i+1}` and checks every row of `F'` on them, and the block's own
 //! columns follow, which `execute` checked against every row of the block. The assembled CCS's
 //! rows are those two sets, so `w_{i+1}` satisfies it. `finish` folds the last assignment at index

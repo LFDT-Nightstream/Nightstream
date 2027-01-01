@@ -304,9 +304,8 @@ fn on_fresh<R>(
     f(backend.open_lane_step(job)?)
 }
 
-/// A run's last fresh instance `u_n`, which its compressed final proof does not fold
-/// (`Implementation/Folding/Lane/Computation/Fresh.lean`; DR-033, item 6): the assignment, padded, and its public state. The
-/// step's kernels open on it from `u_⊥`, whose witness and claims are zero, so the merged
+/// The compressed final proof leaves `u_n` unfolded (`Implementation/Folding/Lane/Computation/Fresh.lean`,
+/// DR-033, item 6). For that last instance the step's kernels open from `u_⊥`, whose witness and claims are zero, so the merged
 /// sum-check's accumulator term is zero and so is its claimed sum `γ² v_acc`: `Q` is
 /// `eq(X, α) (NC(w̃₁) + γ F)`, the fresh sum-check of `freshGame`, and the claims at its end point
 /// are the fresh input's, `X_l(1, w₁)`. The CPU reuses the encoding committed into `W` and its original span-fit count.

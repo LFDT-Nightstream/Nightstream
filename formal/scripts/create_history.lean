@@ -185,6 +185,8 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
     (blockAt : State → State → IO Block) (history : Fin 3 → State)
     (witnessPath : Nat → System.FilePath) : IO LaneResult := do
   let first ← (blockAt 0 (history 0)).toBaseIO
+  let second ← (blockAt (history 0) (history 1)).toBaseIO
+  let third ← (blockAt (history 1) (history 2)).toBaseIO
   let prepared ← IO.wait preparation
   let block ← EIO.ofExcept first
   unless block.spans.size == block.values.size do throw (IO.userError "invalid application dimensions")
@@ -199,10 +201,9 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
   let mut folds := #[]
   let mut messages := []
   let mut firstAssignment := #[]
-  for i in List.finRange 3 do
+  for i in List.finRange 3, result in [.ok block, second, third] do
     let next := history i
-    let own ← if i.val == 0 then pure block.values else
-      pure (← blockAt step.prior next).values
+    let own := (← EIO.ofExcept result).values
     let output := withTab (hash pp (i.val + 1) 0 next running) id
     let vals := columns circuit step pp next input output
     let assignment := #[1] ++ (vals.extract 0 8).map Fin.val ++ vals.map Fin.val ++ own

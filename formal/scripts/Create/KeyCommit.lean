@@ -70,21 +70,19 @@ private def commitRow (live : Array (Nat × ByteArray)) (i : Nat) (cm : Array UI
     else return panic! "expected 128 signed coefficients"
   return result
 
-/-- DR-011's `commit` on the v1 key. Each ring element occupies 64 consecutive signed
-ternary bytes, in increasing degree order. A malformed assignment raises an error. -/
-def commitment (fresh : ByteArray) : IO (Array Nat) := do
+private def updateCommitment (fresh before : ByteArray) (prior : Array Nat) : IO (Array Nat) := do
   unless fresh.size == 2^25 do throw (IO.userError "wrong v1 assignment length")
   let mut live := #[]
   for j in [:2^19] do
     let mut used := false
     for k in [:64] do
       let d := fresh[64*j+k]!
-      if d != 0 then
-        unless d == 1 || d == 255 do throw (IO.userError "invalid v1 ternary digit")
-        used := true
+      unless d == 0 || d == 1 || d == 255 do throw (IO.userError "invalid v1 ternary digit")
+      if d != before[64*j+k]?.getD 0 then used := true
     if used then live := live.push j
   let batch := 16384
-  let mut blocks := Array.replicate 17 (Array.replicate 64 (0 : UInt64))
+  let mut blocks := (Array.range 17).map fun i =>
+    (Array.range 64).map fun k => prior[64*i+k]?.getD 0 |>.toUInt64
   for start in [:live.size:batch] do
     let mut columns := #[]
     for index in [start:min live.size (start+batch)] do
@@ -92,10 +90,18 @@ def commitment (fresh : ByteArray) : IO (Array Nat) := do
       let mut shifts := ByteArray.emptyWithCapacity 64
       for k in [:64] do
         let d := fresh[64*j+k]!
-        if d != 0 then shifts := shifts.push (if d == 1 then k else k + 64).toUInt8
+        let old := before[64*j+k]?.getD 0
+        if d != old then
+          if d != 0 then shifts := shifts.push (if d == 1 then k else k + 64).toUInt8
+          if old != 0 then shifts := shifts.push (if old == 1 then k + 64 else k).toUInt8
       columns := columns.push (j, shifts)
     let jobs := blocks.mapIdx fun i cm => Task.spawn fun _ => commitRow columns i cm
     blocks := jobs.map (·.get)
   return blocks.flatMap fun cm => cm.map UInt64.toNat
+
+/-- DR-011's `commit` on the v1 key. Each ring element occupies 64 consecutive signed
+ternary bytes, in increasing degree order. A malformed assignment raises an error. -/
+def commitment (fresh : ByteArray) : IO (Array Nat) := do
+  updateCommitment fresh .empty #[]
 
 end CreateHistory

@@ -18,6 +18,7 @@ open ProtogaLattice.Exec.Memory.Joint.Endpoints (Root)
 open Lean (Json toJson)
 
 open CreateHistory
+open private updateCommitment in CreateHistory.commitment
 open private Compress.prepareCompression in Compress.compress
 
 private def checkCapture (wire : ByteArray) (digest : Array ℕ) : IO Unit := do
@@ -201,6 +202,8 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
   let mut folds := #[]
   let mut messages := []
   let mut firstAssignment := #[]
+  let mut previousDigits := ByteArray.empty
+  let mut previousCommitment := #[]
   for i in List.finRange 3, result in [.ok block, second, third] do
     let next := history i
     let own := (← EIO.ofExcept result).values
@@ -209,7 +212,9 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
     let assignment := #[1] ++ (vals.extract 0 8).map Fin.val ++ vals.map Fin.val ++ own
     if i.val == 0 then firstAssignment := assignment
     let digits ← encode assembly.spans assignment
-    let cm ← commitment digits
+    let cm ← updateCommitment digits previousDigits previousCommitment
+    previousDigits := digits
+    previousCommitment := cm
     let fresh : Commitment := fun j => RqC.ofFn fun k =>
       Fin.ofNat Params.v1Modulus cm[64*j.val+k.val]!
     let freshBytes := Duplex.bytesOfElems (q := Params.v1Modulus)

@@ -16,11 +16,33 @@ structure E where
 
 @[inline] def E.sub (a b : E) : E := ⟨submod a.re b.re, submod a.im b.im⟩
 
-@[inline] def E.mul (a b : E) : E :=
-  let c := mulmod a.im b.im
-  ⟨addmod (mulmod a.re b.re) (addmod c c), addmod (mulmod a.re b.im) (mulmod a.im b.re)⟩
+@[inline] private def mulWord (a b : UInt64) : UInt64 :=
+  let h := (mulWide a b).1
+  let s := a * b + h * 59
+  let t := ((mulWide h 59).1 + if s < h * 59 then 1 else 0) * 59
+  let u := s + t
+  let u := if u < t then u + 59 else u
+  if u < 18446744073709551557 then u else u - 18446744073709551557
 
-@[inline] def E.scale (a : E) (b : UInt64) : E := ⟨mulmod a.re b, mulmod a.im b⟩
+private theorem mulWord_eq (a b : UInt64) : mulmod a b = mulWord a b := by
+  have low (x y : UInt64) : (mulWide x y).2 = x * y := by
+    apply UInt64.toNat_inj.mp
+    rw [UInt64.toNat_mul, ← mulWide_spec]
+    have := (mulWide x y).2.toNat_lt
+    omega
+  simp only [mulmod, low, mulWord]
+
+@[inline] private def product := mulmod
+
+@[csimp] private theorem product_eq : product = mulWord := by
+  funext a b
+  exact mulWord_eq a b
+
+@[inline] def E.mul (a b : E) : E :=
+  let c := product a.im b.im
+  ⟨addmod (product a.re b.re) (addmod c c), addmod (product a.re b.im) (product a.im b.re)⟩
+
+@[inline] def E.scale (a : E) (b : UInt64) : E := ⟨product a.re b, product a.im b⟩
 
 instance : Add E := ⟨E.add⟩
 instance : Sub E := ⟨E.sub⟩

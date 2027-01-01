@@ -35,6 +35,8 @@ use crate::circuit::builder::{ExecuteError, StepCircuit};
 use crate::folding::transcript::bundle::Commitment;
 use crate::folding::{LaneKey, LaneSetup};
 use crate::prover::{LaneRunState, ProveError, prove_lane};
+#[cfg(feature = "compress")]
+use crate::prover::PreparedFold;
 use crate::circuit::fprime::package::PackageError;
 use crate::ccs::shape::{Profile, StepShape};
 
@@ -164,6 +166,8 @@ pub struct LaneIvc<'a> {
     i: u32,
     run: LaneRunState,
     last: Option<Pending>,
+    #[cfg(feature = "compress")]
+    prepared: Option<PreparedFold<'a>>,
 }
 
 impl fmt::Debug for LaneIvc<'_> {
@@ -204,6 +208,8 @@ impl<'a> LaneIvc<'a> {
             i: 0,
             run,
             last: None,
+            #[cfg(feature = "compress")]
+            prepared: None,
         })
     }
 
@@ -243,10 +249,13 @@ impl<'a> LaneIvc<'a> {
         }
         let (next, own, own_range) = run_block(self.assembly.block(), &self.zi, private_inputs)?;
         let running = self.run.accumulator().clone();
-        let bundle = match &self.last {
-            None => None,
-            Some(p) => Some(prove_lane(setup, self.backend, &mut self.run, p.assignment(shape))?),
-        };
+        let bundle = self.last.as_ref().map(|p| {
+            #[cfg(feature = "compress")]
+            if let Some(prepared) = self.prepared.take() {
+                return prepared.fold(self.backend, &mut self.run);
+            }
+            prove_lane(setup, self.backend, &mut self.run, p.assignment(shape))
+        }).transpose()?;
         let fold = self.last.as_ref().zip(bundle.as_ref()).map(|(p, b)| (b.fresh(), &p.fprime[1..=2 * shape.state_width()], b.proof()));
         let states = [&self.z0[..], &self.zi, &next];
         let slot = input_slot(key, self.i, states, [running.digest(), self.run.accumulator().digest()], &running.words(), fold, key.tags().proof_words());
@@ -292,6 +301,20 @@ impl<'a> LaneIvc<'a> {
 
 #[cfg(feature = "compress")]
 impl<'a> LaneIvc<'a> {
+    pub(crate) fn prepare_folds(cpu: &'a Cpu, lanes: &mut [&mut Self]) -> Result<(), IvcError> {
+        if lanes.iter().any(|lane| lane.last.is_none()) {
+            return Ok(());
+        }
+        let inputs = lanes.iter().map(|lane| {
+            (lane.setup, lane.last_assignment().expect("a folding lane has a pending assignment"))
+        });
+        let prepared = PreparedFold::batch(cpu, inputs)?;
+        for (lane, fold) in lanes.iter_mut().zip(prepared) {
+            lane.prepared = Some(fold);
+        }
+        Ok(())
+    }
+
     pub(super) fn fresh_context(&self) -> (&'a LaneSetup, &'a dyn Backend) {
         (self.setup, self.backend)
     }

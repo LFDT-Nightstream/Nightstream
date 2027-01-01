@@ -11,7 +11,7 @@ pub(crate) mod rounds;
 mod step;
 
 #[cfg(feature = "compress")]
-pub(crate) use step::LaneFresh;
+pub(crate) use step::{LaneFresh, PreparedFold};
 #[cfg(test)]
 pub(crate) use step::prove_on;
 pub use step::{LaneRunState, decide_lane, prove_lane};

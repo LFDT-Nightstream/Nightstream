@@ -583,8 +583,13 @@ impl Run<'_> {
             let split_cpu =
                 batch[0].folds > 0 && self.prover.folding_backend().reference_cpu().is_some();
             if split_cpu {
+                let start = Instant::now();
+                let mut lanes: Vec<_> = batch.iter_mut().map(|job| &mut *job.ivc).collect();
+                LaneIvc::prepare_folds(&self.prover.folding.cpu, &mut lanes).map_err(Error::Ivc)?;
+                let elapsed = start.elapsed();
                 let folds: Vec<_> = batch.iter().map(|job| job.folds).collect();
                 for (job, count) in batch.iter_mut().zip(lane_threads(cpus.len(), &folds)) {
+                    job.timing.ivc += elapsed;
                     job.ivc.use_cpu(&cpus[count - 1]).map_err(Error::Ivc)?;
                 }
             }

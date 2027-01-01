@@ -557,13 +557,19 @@ jobs:
         run: cargo install --locked cargo-fuzz@0.13.2
 
       - name: Cache fuzz build
+        if: matrix.shard == 0
         uses: actions/cache@v4
-        with:
+        with: &fuzz-build
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             fuzz/target
           key: fuzz-nightly-2026-09-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('fuzz/Cargo.lock') }}
+
+      - name: Restore fuzz build
+        if: matrix.shard != 0
+        uses: actions/cache/restore@v4
+        with: *fuzz-build
 
       - name: Validate fuzz lockfile
         run: cargo metadata --locked --format-version 1 > /dev/null
@@ -574,11 +580,25 @@ jobs:
             cargo fuzz run "$(basename "$dir")" "$dir" -- -runs=0 -malloc_limit_mb=1024 -rss_limit_mb=2048 -timeout=10
           done
 
+      - name: Restore IVC seed build
+        id: seed
+        uses: actions/cache/restore@v4
+        with:
+          path: target/release
+          key: fuzz-ivc-nightly-2026-09-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+
       # The seed corpus reads the IVC vectors' final proof, which is git-ignored and written by
       # `ivc_vectors` (vectors/README.md), as the rust job does before its checker.
       - name: Generate final IVC proof
         working-directory: .
         run: cargo run --locked --release -p protogalattice --example ivc_vectors
+
+      - name: Save IVC seed build
+        if: matrix.shard == 0 && steps.seed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: target/release
+          key: ${{ steps.seed.outputs.cache-primary-key }}
 
       - name: Write seed corpus
         run: cargo run --locked --release --example seed_corpus

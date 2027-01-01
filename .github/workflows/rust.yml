@@ -20,7 +20,7 @@ permissions:
 # One run per branch and event: a newer push cancels the branch's earlier push runs, running or
 # queued, and never a nightly timing run.
 concurrency:
-  group: rust-memory-control-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,12 +49,6 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
 
-  # The Rust checks run as five jobs at once, and `rust`, the check the branch protection requires,
-  # passes when each of them passed or `changes` skipped them all.
-  #
-  # The dev builds carry no debug information and no incremental data, which leaves the saved
-  # build of the workspace's tests at 0.46 GiB compressed where both took 2.18 GiB (measured
-  # 2026-12-05). GitHub keeps 10 GiB of caches for the repository and evicts beyond that.
   tests:
     name: ARM64 workspace tests
     needs: changes
@@ -80,11 +74,26 @@ jobs:
           key: rust-tests-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: rust-tests-1.99.1-${{ runner.os }}-${{ runner.arch }}-
 
+      - &restore-git
+        name: Restore Cargo git sources
+        uses: actions/cache/restore@v4
+        id: sources
+        with:
+          path: ~/.cargo/git/db
+          key: cargo-git-${{ hashFiles('Cargo.lock') }}
+
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
+      - name: Save Cargo git sources
+        if: steps.sources.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cargo/git/db
+          key: ${{ steps.sources.outputs.cache-primary-key }}
+
       - name: Workspace tests
-        run: cargo test --offline --workspace
+        run: cargo test --locked --offline --workspace
 
       - name: ARM64 sum-check kernel
         run: cargo test --locked --offline --release --manifest-path arm64/Cargo.toml
@@ -100,7 +109,11 @@ jobs:
   # binary and of each example otherwise repeats. The checks compare outputs, which it leaves
   # unchanged.
   release:
-    name: End-to-end proofs
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [Lane proofs, Joint memory, Starstream proofs, Starstream history, Single worker]
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-24.04-arm
@@ -123,43 +136,70 @@ jobs:
           key: rust-release-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: rust-release-1.99.1-${{ runner.os }}-${{ runner.arch }}-
 
+      - *restore-git
+
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
       - name: Set up Python
+        if: matrix.suite == 'Starstream history'
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
       - name: Compact recursion and lane IVC
+        if: matrix.suite == 'Lane proofs'
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
 
       - name: Verify 64 joint memory prefixes
+        if: matrix.suite == 'Joint memory'
         env:
           MALLOC_ARENA_MAX: "2"
         run: cargo test --offline --release -p protogalattice --test joint_memory -- --ignored --test-threads=1
 
       - name: Direct, folded and resumed executions
+        if: matrix.suite == 'Lane proofs'
         run: cargo test --locked --offline --release -p protogalattice --lib joint::tests::ordered_ -- --ignored --test-threads=1
 
       - name: Proof encoding and statement binding
+        if: matrix.suite == 'Lane proofs'
         run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored
 
       - name: Starstream proofs and Lean comparisons
-        run: cargo test --offline --release -p pgl-starstream -- --ignored --test-threads=1
+        if: matrix.suite == 'Starstream proofs'
+        run: >-
+          cargo test --locked --offline --release -p pgl-starstream --
+          --ignored --test-threads=1 --exact
+          --skip live::create_history::ordered_create_matches_lean_direct_and_folded_proofs
+          --skip the_only_global_rayon_worker_can_prove_twice_at_once
+
+      - name: Compare ordered history with Lean
+        if: matrix.suite == 'Starstream history'
+        run: >-
+          cargo test --locked --offline --release -p pgl-starstream --lib
+          live::create_history::ordered_create_matches_lean_direct_and_folded_proofs
+          -- --ignored --test-threads=1 --exact
+
+      - name: Concurrent proofs on one Rayon worker
+        if: matrix.suite == 'Single worker'
+        run: cargo test --locked --offline --release -p pgl-starstream --test only_global_worker -- --ignored --test-threads=1
 
       - name: Lane checkpoints
+        if: matrix.suite == 'Lane proofs'
         run: cargo test --offline --release -p protogalattice --lib lane_checkpoint -- --ignored --test-threads=1
 
       - name: Generate lane IVC vectors
+        if: matrix.suite == 'Starstream history'
         run: cargo run --offline --release -p protogalattice --example ivc_vectors
 
       - name: Verify lane IVC in Python
+        if: matrix.suite == 'Starstream history'
         run: python3 vectors/ivc_check.py
 
       - name: Compare saved lane vectors
+        if: matrix.suite == 'Starstream history'
         run: git diff --exit-code -- vectors/ivc
 
       - name: Save build cache
-        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        if: matrix.suite == 'Lane proofs' && github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: target
@@ -189,6 +229,8 @@ jobs:
           key: rust-akita-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: rust-akita-1.99.1-${{ runner.os }}-${{ runner.arch }}-
 
+      - *restore-git
+
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
@@ -209,7 +251,11 @@ jobs:
           key: ${{ steps.build.outputs.cache-primary-key }}
 
   lint:
-    name: Clippy and platform checks
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [Clippy and platforms, x86-64 compression]
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-latest
@@ -236,21 +282,34 @@ jobs:
           key: rust-lint-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: rust-lint-1.99.1-${{ runner.os }}-${{ runner.arch }}-
 
+      - *restore-git
+
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
       - name: Set up Python
+        if: matrix.suite == 'x86-64 compression'
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
       - name: Clippy on all targets
+        if: matrix.suite == 'Clippy and platforms'
         run: |
           cargo clippy --offline --workspace --all-targets -- -D warnings
           cargo clippy --offline -p pgl-testvec --all-targets --all-features -- -D warnings
 
       - name: x86-64 prover and verifier
-        run: cargo test --locked --offline -p protogalattice --lib --test ct_boundary --test joint_memory
+        if: matrix.suite == 'Clippy and platforms'
+        run: >-
+          cargo test --locked --offline -p protogalattice --lib --test ct_boundary --test joint_memory --
+          --skip tests::compress_argument::honest_arguments::
+
+      - name: Compression proofs
+        if: matrix.suite == 'x86-64 compression'
+        run: >-
+          cargo test --locked --offline -p protogalattice --lib tests::compress_argument::honest_arguments::
 
       - name: Detect AVX-512 IFMA
+        if: matrix.suite == 'Clippy and platforms'
         id: cpu
         run: |
           rustc -o "$RUNNER_TEMP/ifma" - <<'RS'
@@ -273,22 +332,27 @@ jobs:
           cargo test --locked --offline --release
 
       - name: Clippy for x86-64 kernels
+        if: matrix.suite == 'Clippy and platforms'
         working-directory: x86
         run: cargo clippy --locked --offline --release --all-targets -- -D warnings
 
       - name: Timing probe tests and Clippy
+        if: matrix.suite == 'Clippy and platforms'
         working-directory: timing
         run: |
           cargo test --locked
           cargo clippy --offline --all-targets -- -D warnings
 
       - name: Browser Wasm verifier
+        if: matrix.suite == 'Clippy and platforms'
         run: cargo check --offline -p protogalattice --no-default-features --target wasm32-unknown-unknown
 
       - name: no_std Wasm verifier
+        if: matrix.suite == 'Clippy and platforms'
         run: cargo check --offline -p protogalattice --no-default-features --target wasm32v1-none
 
       - name: Verifier-only compression build
+        if: matrix.suite == 'Clippy and platforms'
         run: cargo check --offline -p protogalattice --no-default-features --features compress
 
       # Regenerating vectors/compressed/ (`--example compressed_vectors`) commits v1's key
@@ -298,10 +362,11 @@ jobs:
       # (`tests::compress_final::the_compressed_vectors_have_their_reasons`). The Python checker
       # reruns the checks that need no transcript, which give 30 of the 51 cases their reasons.
       - name: Compressed vectors in Python
+        if: matrix.suite == 'x86-64 compression'
         run: python3 vectors/compressed_check.py
 
       - name: Save build cache
-        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        if: matrix.suite == 'Clippy and platforms' && github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -324,6 +389,7 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        shell: /usr/bin/time -f peak_kib=%M bash -e {0}
     steps:
       - uses: actions/checkout@v7
 
@@ -427,6 +493,9 @@ jobs:
     name: Constant-time tests
     if: github.event_name != 'push'
     runs-on: self-hosted
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 30
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
@@ -446,7 +515,11 @@ jobs:
   # that takes 10 seconds fails the job, and the inputs libFuzzer saved are uploaded. Nightly, eight
   # targets fuzz for 80 minutes, and the timeout leaves 40 more for the builds and the replays.
   fuzz:
-    name: Fuzz tests
+    name: Fuzz tests (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'push' && '[0,1,2,3,4]' || '[0]') }}
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'push' || needs.changes.outputs.rust != 'false') }}
     runs-on: ubuntu-24.04-arm
@@ -457,6 +530,7 @@ jobs:
     defaults:
       run:
         working-directory: fuzz
+        shell: /usr/bin/time -f peak_kib=%M bash -e {0}
     steps:
       - uses: actions/checkout@v7
 
@@ -496,8 +570,15 @@ jobs:
         run: cargo run --locked --release --example seed_corpus
 
       - name: Fuzz each target
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
         run: |
-          for target in $(cargo fuzz list); do
+          targets=$(cargo fuzz list)
+          test -n "$targets"
+          mapfile -t names <<< "$targets"
+          for ((i = SHARD; i < ${#names[@]}; i += SHARDS)); do
+            target=${names[i]}
             cargo fuzz run "$target" -- -malloc_limit_mb=1024 -rss_limit_mb=2048 -timeout=10 \
               -max_total_time="$SECONDS_PER_TARGET"
           done
@@ -506,5 +587,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: fuzz-artifacts
+          name: fuzz-artifacts-${{ matrix.shard }}
           path: fuzz/artifacts

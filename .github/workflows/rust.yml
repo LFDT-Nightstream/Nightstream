@@ -10,13 +10,17 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch:
 
+defaults:
+  run:
+    shell: /usr/bin/time -f peak_kib=%M bash -e {0}
+
 permissions:
   contents: read
 
 # One run per branch and event: a newer push cancels the branch's earlier push runs, running or
 # queued, and never a nightly timing run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: rust-memory-control-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

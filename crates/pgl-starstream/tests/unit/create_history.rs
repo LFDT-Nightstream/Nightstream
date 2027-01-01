@@ -42,26 +42,29 @@ fn push_two_more(
 
 fn check_folds(
     tx: &RecordedCreate,
-    session: &TransactionRun<'_>,
+    session: TransactionRun<'_>,
     prefixes: [joint::Checkpoint; 2],
     proof: &TransactionProof,
 ) {
+    let layouts = &session.prover.layouts;
     let prover = &session.prover.inner;
     let verifier = prover.verifier();
     let expected_history: Value = from_slice(&vector("history.json.xz")).unwrap();
     let active = session.inner.as_ref().unwrap();
-    let histories = active.histories().unwrap();
+    let histories = active.histories().unwrap().to_vec();
+    let order = active.order().to_vec();
+    drop(session);
     assert_eq!(histories.len(), 3);
-    assert_eq!(active.order().len(), histories.len());
+    assert_eq!(order.len(), histories.len());
     assert_eq!(proof.runs.len(), 3 * histories.len());
     let [first, second] = prefixes;
     for (len, checkpoint) in [(1, first), (2, second)] {
         let resumed = prover.resume(&checkpoint).unwrap();
         drop(checkpoint);
-        assert_eq!(resumed.order(), active.order());
+        assert_eq!(resumed.order(), order);
         let restored = resumed.histories().unwrap();
         assert_eq!(restored.len(), histories.len());
-        for (prefix, frames) in restored.iter().zip(histories) {
+        for (prefix, frames) in restored.iter().zip(&histories) {
             assert_eq!(prefix, &frames[..len]);
         }
         let compressed = resumed.compress().unwrap();
@@ -76,7 +79,7 @@ fn check_folds(
             })
             .collect::<Vec<_>>();
         verifier
-            .verify(active.order(), &vec![&starts[..]; len], &compressed)
+            .verify(&order, &vec![&starts[..]; len], &compressed)
             .unwrap();
     }
     let blocks = [&tx.templates[0], &tx.templates[2]].map(|template| {
@@ -97,7 +100,7 @@ fn check_folds(
 
     let mut endpoints = Vec::new();
     for (index, (frames, (template, run))) in histories.iter().zip(tx.lanes()).enumerate() {
-        let program = active.order()[index];
+        let program = order[index];
         let key = verifier.key(program).unwrap();
         let shape = verifier.shape(program).unwrap();
         pp.push(key.lane_key().pp().words().map(Fq::get));
@@ -119,7 +122,7 @@ fn check_folds(
             "ops": ops,
         }));
 
-        let trace = session.prover.layouts[program].translate(run).unwrap();
+        let trace = layouts[program].translate(run).unwrap();
         let [step] = trace.steps.as_slice() else {
             panic!("expected one step")
         };
@@ -300,7 +303,7 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     let folded = session.compress().unwrap();
     verify_ordered(verifier, &statements, &folded);
     assert_eq!(direct.runs, folded.runs[..3]);
-    check_folds(&tx, &session, prefixes, &folded);
+    check_folds(&tx, session, prefixes, &folded);
     let mut reordered = folded;
     let second = &mut reordered.runs[3..6];
     assert_ne!(second[0], second[1]);

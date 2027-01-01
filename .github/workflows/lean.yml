@@ -13,20 +13,14 @@ jobs:
   # A push that changes only Markdown `formal` does not read skips it, as in the Rust workflow
   # (.github/changes.py).
   changes:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
     outputs:
       formal: ${{ steps.needs.outputs.formal }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.github/
-            /formal/lean-toolchain
-            /formal/lake-manifest.json
-            /formal/scripts/doc_names.py
-            *.md
+          persist-credentials: false
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -299,7 +293,7 @@ jobs:
   formal:
     needs: [changes, proofs, vectors, golden]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
     steps:
       - name: Each Lean job passed, or the push changes nothing they read
         env:

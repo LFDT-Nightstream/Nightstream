@@ -205,7 +205,7 @@ jobs:
               pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
 
           wait "$prepare_pid"
-          lake env python3 ../.github/lean_vectors.py "$create" <<'VECTORS'
+          LEAN_NUM_THREADS=12 lake env python3 ../.github/lean_vectors.py "$create" <<'VECTORS'
           .lake/build/bin/pgl-vectors
           lean --run scripts/params_vectors.lean
           lean --run scripts/joint_memory_vectors.lean

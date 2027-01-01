@@ -130,12 +130,12 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
       - name: Compact recursion and lane IVC
-        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1 --skip tests::lane_ivc::ivc_joint_memory
+        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
 
       - name: Verify 64 joint memory prefixes
         env:
           MALLOC_ARENA_MAX: "2"
-        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored --test-threads=1
+        run: cargo test --offline --release -p protogalattice --test joint_memory -- --ignored --test-threads=1
 
       - name: Direct, folded and resumed executions
         run: cargo test --locked --offline --release -p protogalattice --lib joint::tests::ordered_ -- --ignored --test-threads=1
@@ -248,7 +248,7 @@ jobs:
           cargo clippy --offline -p pgl-testvec --all-targets --all-features -- -D warnings
 
       - name: x86-64 prover and verifier
-        run: cargo test --locked --offline -p protogalattice --lib --test ct_boundary
+        run: cargo test --locked --offline -p protogalattice --lib --test ct_boundary --test joint_memory
 
       - name: Detect AVX-512 IFMA
         id: cpu

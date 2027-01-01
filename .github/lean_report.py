@@ -10,7 +10,8 @@ from urllib.parse import urlencode
 
 from lean_timing import MODULE
 
-JOBS = ("proofs", "vectors", "golden")
+JOBS = dict(line.split("=", 1) for line in Path(__file__).with_name("lean-jobs.env").read_text().splitlines())
+JOB_IDS = {label: name for name, label in JOBS.items()}
 MARKER = "<!-- nightstream-lean-timings -->"
 LIMIT = 2_000_000
 
@@ -63,9 +64,10 @@ def samples(run, requested=JOBS):
         return results
     jobs = api(root + "/jobs?filter=latest&per_page=100")["jobs"]
     for job in jobs:
-        name, attempt = job["name"], job["run_attempt"]
+        name = JOB_IDS.get(job["name"], job["name"])
         if name not in requested:
             continue
+        attempt = job["run_attempt"]
         artifact = artifacts.get(f"lean-{name}-{attempt}")
         data = None
         if artifact:
@@ -120,19 +122,19 @@ def module_table(title, names, rebuilt, modules):
 
 
 def render(run, current, previous, modules):
-    lines = [MARKER, "## Lean build timings", "",
+    lines = [MARKER, "## Lean timings", "",
              f'[{run["head_sha"][:12]}]({run["html_url"]}/attempts/{run["run_attempt"]}) · {run["conclusion"]}',
              "", "| Job | Status | Wall (s) | Main (s) | Δ (s) | CPU (s) | Peak RSS (MiB) |",
              "|---|---|---:|---:|---:|---:|---:|"]
     for job, (status, data) in current.items():
         if not data:
-            lines.append(f"| {job} | {status} | — | — | — | — | — |")
+            lines.append(f"| {JOBS[job]} | {status} | — | — | — | — | — |")
             continue
         comparison = "— | —"
         if job in previous and status == "success":
             base = previous[job]
             comparison = f'{base.wall:.1f} `{base.sha}` | {data["wall"] - base.wall:+.1f}'
-        lines.append(f'| {job} | {status} | {data["wall"]:.1f} | {comparison} | '
+        lines.append(f'| {JOBS[job]} | {status} | {data["wall"]:.1f} | {comparison} | '
                      f'{data["cpu"]:.1f} | {data["peak_mib"]:.1f} |')
 
     if not previous:
@@ -141,7 +143,7 @@ def render(run, current, previous, modules):
     if proof:
         rebuilt = proof["modules"]
         noun = "module" if len(rebuilt) == 1 else "modules"
-        count = f"Lake rebuilt **{len(rebuilt):,}** project {noun} in `proofs`"
+        count = f"Lake rebuilt **{len(rebuilt):,}** project {noun} in {JOBS['proofs']}"
         if "proofs" in previous:
             base = previous["proofs"]
             count += f", compared with **{base.rebuilt:,}** on `main` at `{base.sha}`"

@@ -61,8 +61,9 @@ private def commitRow (live : Array (Nat × ByteArray)) (i : Nat) (cm : Array UI
   let row := keyRowSeed i
   let mut result := cm
   for (j, shifts) in live do
-    let column := keyColumn row j
-    let signed := column ++ column.map (Native.submod 0)
+    let mut signed := keyColumn row j
+    for k in [:64] do
+      signed := signed.push (Native.submod 0 signed[k]!)
     if h : signed.size = 128 then
       for t in [:64:8] do
         result := addShiftedEight ⟨signed, h⟩ shifts result t

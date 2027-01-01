@@ -149,12 +149,23 @@ jobs:
         if: matrix.suite == 'Lane proofs'
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
 
+      - name: Cache joint memory compilation
+        if: matrix.suite == 'Joint memory'
+        uses: actions/cache@v4
+        with:
+          path: target/release/incremental
+          key: rust-joint-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+
       - name: Verify 64 joint memory prefixes
         if: matrix.suite == 'Joint memory'
         env:
           MALLOC_ARENA_MAX: "2"
           GLIBC_TUNABLES: glibc.malloc.hugetlb=1
-        run: cargo test --locked --offline --release -p protogalattice --test joint_memory -- --ignored --test-threads=1 --show-output
+        run: >-
+          cargo test --locked --offline --release -p protogalattice --test joint_memory
+          --config profile.release.package.protogalattice.incremental=true
+          --config profile.release.package.protogalattice.codegen-units=16
+          -- --ignored --test-threads=1 --show-output
 
       - name: Direct, folded and resumed executions
         if: matrix.suite == 'Lane proofs'

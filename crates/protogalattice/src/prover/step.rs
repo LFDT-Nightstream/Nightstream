@@ -194,23 +194,82 @@ impl fmt::Debug for LaneRunState {
 /// finished proof has passed [`verify_lane`](crate::verify_lane); on any error it is unchanged.
 /// `F = 0`.
 pub fn prove_lane(setup: &LaneSetup, backend: &dyn Backend, state: &mut LaneRunState, z: Assignment) -> Result<LaneBundle, ProveError> {
-    backend::with_dit(|| prove_step(setup, backend, state, z))
+    backend::with_dit(|| {
+        let shape = setup.verifier_key().shape();
+        if state.acc.index() >= shape.max_folds() {
+            return Err(ProveError::AccumulatorFull);
+        }
+        let (z, public) = padded(setup.assignment_len(), shape, z)?;
+        prove_step(setup, backend, state, &z, &public, None)
+    })
 }
 
-fn prove_step(setup: &LaneSetup, backend: &dyn Backend, state: &mut LaneRunState, z: Assignment) -> Result<LaneBundle, ProveError> {
+#[cfg(feature = "compress")]
+pub(crate) struct PreparedFold<'s> {
+    instance: LaneFresh<'s>,
+    rows: SecretVec<Rq>,
+}
+
+#[cfg(feature = "compress")]
+impl<'s> PreparedFold<'s> {
+    pub(crate) fn batch(cpu: &'s backend::Cpu, inputs: impl ExactSizeIterator<Item = (&'s LaneSetup, Assignment)>) -> Result<Vec<Self>, ProveError> {
+        if !(2..=backend::MAX_COMMIT_BATCH).contains(&inputs.len()) {
+            return Ok(Vec::new());
+        }
+        let mut instances = Vec::with_capacity(inputs.len());
+        for (setup, z) in inputs {
+            let (instance, ()) = LaneFresh::prepare(setup, cpu, z, |_| Ok(()))?;
+            instances.push(instance);
+        }
+        let key = instances[0].setup.key();
+        if !instances.iter().all(|i| key.shares_prepared_columns(i.setup.key())) {
+            return Ok(Vec::new());
+        }
+        let witnesses: Vec<_> = instances.iter().map(LaneFresh::witness).collect();
+        let rows = backend::with_dit(|| cpu.commit_batch(None, key, &witnesses)).map_err(BackendError::Device)?;
+        Ok(instances.into_iter().zip(rows).map(|(instance, rows)| Self { instance, rows }).collect())
+    }
+
+    pub(crate) fn fold(self, backend: &dyn Backend, state: &mut LaneRunState) -> Result<LaneBundle, ProveError> {
+        backend::with_dit(|| {
+            let instance = self.instance;
+            if state.acc.index() >= instance.setup.verifier_key().shape().max_folds() {
+                return Err(ProveError::AccumulatorFull);
+            }
+            let encoding = instance.encoding().ok_or(BackendError::ForeignWitness)?;
+            let prepared = CommittedEncoding { encoding, projected: instance.projected, rows: self.rows };
+            prove_step(instance.setup, backend, state, &instance.z, &instance.public, Some(prepared))
+        })
+    }
+}
+
+struct CommittedEncoding<'a> {
+    encoding: (&'a Witness, Secret<Fq>),
+    projected: bool,
+    rows: SecretVec<Rq>,
+}
+
+fn prove_step(
+    setup: &LaneSetup, backend: &dyn Backend, state: &mut LaneRunState,
+    z: &Assignment, public: &[Fq], prepared: Option<CommittedEncoding<'_>>,
+) -> Result<LaneBundle, ProveError> {
     let key = setup.verifier_key();
     let shape = key.shape();
-    if state.acc.index() >= shape.max_folds() {
-        return Err(ProveError::AccumulatorFull);
-    }
-    let (z, public) = padded(setup.assignment_len(), shape, z)?;
     let LaneRunState { acc, w, claims } = state;
     let (inst, lin) = (acc.instance(), linear(acc.instance()));
-    let mut kernels = backend::open_lane_step(backend, setup, inst, &lin.weights, claims, &mut **w, &z)?;
-
-    let fresh = commitment(key, kernels.commit()?)?;
+    let (mut kernels, rows) = if let Some(prepared) = prepared {
+        let mut job = backend::lane_job(setup, inst, &lin.weights, claims, &mut **w, z)?;
+        job.encoding = Some(prepared.encoding);
+        job.projected = prepared.projected;
+        (backend.open_lane_step(job)?, prepared.rows)
+    } else {
+        let mut kernels = backend::open_lane_step(backend, setup, inst, &lin.weights, claims, &mut **w, z)?;
+        let rows = kernels.commit()?;
+        (kernels, rows)
+    };
+    let fresh = commitment(key, rows)?;
     let pp = key.pp();
-    let stmt = StatementInput { pp: pp.words(), index: acc.index(), acc_digest: acc.digest(), fresh: fresh.elements(), state: &public };
+    let stmt = StatementInput { pp: pp.words(), index: acc.index(), acc_digest: acc.digest(), fresh: fresh.elements(), state: public };
     let (tape, at_rho) = prove_on(key, &stmt, inst, &lin, &mut *kernels, vec![Rq::ZERO; T])?;
 
     let (input_state, output_state) = public.split_at(shape.state_width());
@@ -245,9 +304,8 @@ fn on_fresh<R>(
     f(backend.open_lane_step(job)?)
 }
 
-/// A run's last fresh instance `u_n`, which its compressed final proof does not fold
-/// (`Implementation/Folding/Lane/Computation/Fresh.lean`; DR-033, item 6): the assignment, padded, and its public state. The
-/// step's kernels open on it from `u_⊥`, whose witness and claims are zero, so the merged
+/// The compressed final proof leaves `u_n` unfolded (`Implementation/Folding/Lane/Computation/Fresh.lean`,
+/// DR-033, item 6). For that last instance the step's kernels open from `u_⊥`, whose witness and claims are zero, so the merged
 /// sum-check's accumulator term is zero and so is its claimed sum `γ² v_acc`: `Q` is
 /// `eq(X, α) (NC(w̃₁) + γ F)`, the fresh sum-check of `freshGame`, and the claims at its end point
 /// are the fresh input's, `X_l(1, w₁)`. The CPU reuses the encoding committed into `W` and its original span-fit count.

@@ -18,6 +18,7 @@ open ProtogaLattice.Exec.Memory.Joint.Endpoints (Root)
 open Lean (Json toJson)
 
 open CreateHistory
+open private updateCommitment in CreateHistory.commitment
 open private Compress.prepareCompression in Compress.compress
 
 private def checkCapture (wire : ByteArray) (digest : Array ℕ) : IO Unit := do
@@ -185,6 +186,8 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
     (blockAt : State → State → IO Block) (history : Fin 3 → State)
     (witnessPath : Nat → System.FilePath) : IO LaneResult := do
   let first ← (blockAt 0 (history 0)).toBaseIO
+  let second ← (blockAt (history 0) (history 1)).toBaseIO
+  let third ← (blockAt (history 1) (history 2)).toBaseIO
   let prepared ← IO.wait preparation
   let block ← EIO.ofExcept first
   unless block.spans.size == block.values.size do throw (IO.userError "invalid application dimensions")
@@ -199,16 +202,19 @@ private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Err
   let mut folds := #[]
   let mut messages := []
   let mut firstAssignment := #[]
-  for i in List.finRange 3 do
+  let mut previousDigits := ByteArray.empty
+  let mut previousCommitment := #[]
+  for i in List.finRange 3, result in [.ok block, second, third] do
     let next := history i
-    let own ← if i.val == 0 then pure block.values else
-      pure (← blockAt step.prior next).values
+    let own := (← EIO.ofExcept result).values
     let output := withTab (hash pp (i.val + 1) 0 next running) id
     let vals := columns circuit step pp next input output
     let assignment := #[1] ++ (vals.extract 0 8).map Fin.val ++ vals.map Fin.val ++ own
     if i.val == 0 then firstAssignment := assignment
     let digits ← encode assembly.spans assignment
-    let cm ← commitment digits
+    let cm ← updateCommitment digits previousDigits previousCommitment
+    previousDigits := digits
+    previousCommitment := cm
     let fresh : Commitment := fun j => RqC.ofFn fun k =>
       Fin.ofNat Params.v1Modulus cm[64*j.val+k.val]!
     let freshBytes := Duplex.bytesOfElems (q := Params.v1Modulus)
@@ -301,6 +307,7 @@ private def prepareLanes (dir : System.FilePath) (captures : Array Capture) (tex
 def main (args : List String) : IO Unit := do
   let [directory] := args | throw (IO.userError "expected the create fixture directory")
   let dir : System.FilePath := directory
+  let commitment := Task.spawn fun _ => Akita.commitSetup
   let input ← IO.ofExcept (Json.parse (← IO.FS.readFile (dir / "input.json")))
   checkCapture (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
@@ -308,14 +315,14 @@ def main (args : List String) : IO Unit := do
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
   let rows ← IO.FS.readFile (dir / "rows.json")
-  let lanesTask ← IO.asTask do
-    let lanes ← prepareLanes dir captures rows
-    let setup ← IO.asTask Compress.prepareCompression
-    return (lanes, setup)
+  let lanesTask ← IO.asTask (prepareLanes dir captures rows)
+  let setupTask ← IO.mapTask (fun _ => Compress.prepareCompression) commitment
   let circuit := circuitData ()
-  let ((widths, histories, registrations), setupTask) ← EIO.ofExcept (← IO.wait lanesTask)
-  let registered ← (registrations.mapM IO.wait).toIO
-  let blocks ← try registered.mapM liftExcept catch e =>
+  let (widths, histories, blocks) ← try
+    let (widths, histories, registrations) ← EIO.ofExcept (← IO.wait lanesTask)
+    let registered ← (registrations.mapM IO.wait).toIO
+    pure (widths, histories, ← registered.mapM liftExcept)
+  catch e =>
     discard (IO.wait setupTask)
     throw e
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1.spans.size) 0

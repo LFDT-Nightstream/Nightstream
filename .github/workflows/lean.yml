@@ -1,4 +1,5 @@
 name: Lean
+run-name: Lean checks on ${{ github.ref_name }}
 
 on: push
 
@@ -13,37 +14,41 @@ jobs:
   # A push that changes only Markdown `formal` does not read skips it, as in the Rust workflow
   # (.github/changes.py).
   changes:
-    runs-on: ubuntu-latest
+    name: Changed files
+    runs-on: [self-hosted, Linux]
     outputs:
       formal: ${{ steps.needs.outputs.formal }}
+      proofs: ${{ steps.needs.outputs.proofs }}
+      vectors: ${{ steps.needs.outputs.vectors }}
+      golden: ${{ steps.needs.outputs.golden }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.github/
-            /formal/lean-toolchain
-            /formal/lake-manifest.json
-            /formal/scripts/doc_names.py
-            *.md
+          persist-credentials: false
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: The checks the changed files need
+      - name: Select Lean checks
         id: needs
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           BEFORE: ${{ github.event.before }}
-        run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
+        run: |
+          python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
+          labels="origin/$DEFAULT_BRANCH:.github/lean-jobs.env"
+          if git cat-file -e "$labels" 2>/dev/null; then
+            git show "$labels" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Test the Lean workflow helpers
+      - name: Test CI scripts
         if: steps.needs.outputs.formal == 'false'
         continue-on-error: true
-        run: &test-helpers python3 -B -m unittest discover -s .github -p 'test_lean*.py'
+        run: &test-helpers python3 -B -m unittest discover -s .github -p 'test_*.py'
 
   helpers:
+    name: Workflow tests
     needs: changes
     if: needs.changes.outputs.formal != 'false'
     runs-on: ubuntu-latest
@@ -61,10 +66,11 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Test the Lean workflow helpers
+      - name: Test CI scripts
         run: *test-helpers
 
   proofs:
+    name: ${{ needs.changes.outputs.proofs || 'proofs' }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
@@ -77,7 +83,7 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Static gates
+      - name: Verifier key and source rules
         run: bash scripts/check.sh
 
       - name: Install elan
@@ -86,13 +92,20 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Use this runner's Lake folder
+      - name: Restore Lake build
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
+      - &mathlib-cache
+        name: Fetch Mathlib cache
+        run: |
+          mathlib=.lake/packages/mathlib/.lake/build/lib/lean/Mathlib
+          if [[ ! -f .lake/mathlib-fetched || ! -s $mathlib.olean || ! -s $mathlib.trace ]]; then
+            rm -f .lake/mathlib-fetched
+            lake exe cache get
+            touch .lake/mathlib-fetched
+          fi
 
-      - name: Build proofs, the library, the tests and the axiom audit
+      - name: Proofs, tests and axiom audit
         shell: &timed python3 ../.github/lean_timing.py {0}
         run: |
           targets=(
@@ -125,30 +138,32 @@ jobs:
           fi
           lake build --wfail
 
-      - name: Build ordered joint steps and the registered proof readers
+      - name: Ordered steps and proof readers
         shell: *timed
         run: |
           lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
 
-      - name: Check ordered joint steps, imports, public claim premises, STATUS.md, citations and the frontend fixture
+      - name: Proof audits and frontend
         shell: *timed
         run: |
+          source ../.github/lean_checks.sh
+          suite "Proof audits and frontend"
           lake env lean -DwarningAsError=true --run scripts/joint_checks.lean &
           joint_pid=$!
           trap wait EXIT
           (cd ../frontend/lean && MATHLIB_NO_CACHE_ON_UPDATE=1 lake build --wfail) &
           frontend_pid=$!
-          bash scripts/check_current_imports.sh ProtogaLattice scripts.Create.DirectProof scripts.Create.FoldedProof \
+          check "Imports" bash scripts/check_current_imports.sh ProtogaLattice scripts.Create.DirectProof scripts.Create.FoldedProof \
             scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake env lean tests/Meta/PremiseCensus.lean &
           census_pid=$!
-          python3 scripts/status.py --self-test
-          python3 scripts/status.py --check
-          python3 scripts/doc_names.py
-          wait "$census_pid"
-          wait "$joint_pid"
-          wait "$frontend_pid"
+          check "Status script tests" python3 scripts/status.py --self-test
+          check "Audit proof status" python3 scripts/status.py --check
+          check "Lean names in documentation" python3 scripts/doc_names.py
+          check "Proof premises" wait "$census_pid"
+          check "Joint execution" wait "$joint_pid"
+          check "Frontend fixture" wait "$frontend_pid"
 
       - &upload-timing
         name: Upload Lean timings
@@ -162,6 +177,7 @@ jobs:
 
   # The lane emitters in vectors and golden use the lane cube in paper/decisions/DR-030-hybrid-encoding.md.
   vectors:
+    name: ${{ needs.changes.outputs.vectors || 'vectors' }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
@@ -180,51 +196,53 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Use this runner's Lake folder
+      - name: Restore Lake build
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
+      - *mathlib-cache
 
-      - name: Regenerate test vectors and check them against the committed files
+      - name: Starstream and protocol tests
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
+          source ../.github/lean_checks.sh
+          suite "Starstream and protocol tests"
           set -o pipefail
           create=$(mktemp -d)
           trap 'wait; rm -rf -- "$create"' EXIT
           python3 ../vectors/_create_history.py prepare "$create" &
           prepare_pid=$!
-          sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
-            scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
-            xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles \
-              pgl-circuit-vectors pgl-lane-fs-vectors pgl-lane-run-vectors
+          build_generators() {
+            sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' \
+              scripts/{params_vectors,joint_memory_vectors,kind15_root_descriptors}.lean |
+              xargs lake build --wfail pgl-vectors pgl-create-history pgl-kind15-profiles \
+                pgl-circuit-vectors
+          }
+          check "Build vector generators" build_generators
 
-          wait "$prepare_pid"
-          lake env python3 ../.github/lean_vectors.py "$create" <<'VECTORS'
-          .lake/build/bin/pgl-vectors
-          lean --run scripts/params_vectors.lean
-          lean --run scripts/joint_memory_vectors.lean
-          python3 ../vectors/joint_memory_check.py
-          .lake/build/bin/pgl-kind15-profiles
-          lean --run scripts/kind15_root_descriptors.lean
-          .lake/build/bin/pgl-circuit-vectors
-          .lake/build/bin/pgl-lane-fs-vectors
-          .lake/build/bin/pgl-lane-run-vectors
-          python3 ../vectors/lane_fs_check.py
-          python3 ../vectors/lane_run_check.py
-          python3 ../vectors/rq_check.py
-          python3 ../vectors/circuit_check.py
+          check "Starstream inputs" wait "$prepare_pid"
+          check "Starstream proofs and test vectors" lake env python3 ../.github/lean_vectors.py "$create" <<'VECTORS'
+          source ../.github/lean_checks.sh
+          check "Generate ring and codec vectors" .lake/build/bin/pgl-vectors
+          check "Protocol parameters" lean --run scripts/params_vectors.lean
+          check "Generate joint memory vectors" lean --run scripts/joint_memory_vectors.lean
+          check "Joint memory in Python" python3 ../vectors/joint_memory_check.py
+          check "Akita profiles and extension opening" .lake/build/bin/pgl-kind15-profiles
+          check "Akita root descriptors" lean --run scripts/kind15_root_descriptors.lean
+          check "Generate circuit vectors" .lake/build/bin/pgl-circuit-vectors
+          check "Ring and codecs in Python" python3 ../vectors/rq_check.py
+          check "Circuits in Python" python3 ../vectors/circuit_check.py
           VECTORS
 
           git status --porcelain -- ../vectors
-          test -z "$(git status --porcelain -- ../vectors)"
-          python3 ../vectors/manifest.py
+          check "Compare saved proofs and vectors" test -z "$(git status --porcelain -- ../vectors)"
+          check "File manifest" python3 ../vectors/manifest.py
 
       - *upload-timing
 
   golden:
+    name: ${{ needs.changes.outputs.golden || 'golden' }}
     needs: [changes, helpers]
     if: ${{ !cancelled() && needs.changes.outputs.formal != 'false' }}
     runs-on: [self-hosted, Linux]
@@ -243,55 +261,64 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Use this runner's Lake folder
+      - name: Restore Lake build
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
+      - *mathlib-cache
 
-      - name: Check kind-15 and terminal vectors, regenerate and check golden fixtures and both lane packages
+      - name: Akita replay and lane tests
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
         run: |
-          lake build --wfail pgl-lane-package pgl-kind15-vector pgl-akita-terminal-vector
+          source ../.github/lean_checks.sh
+          suite "Akita replay and lane tests"
+          check "Build lane and Akita tools" lake build --wfail pgl-lane-package pgl-kind15-vector pgl-akita-terminal-vector \
+              pgl-lane-fs-vectors pgl-lane-run-vectors
           lake env bash -e <<'GOLDEN'
-          check_package() {
-            .lake/build/bin/pgl-lane-package "$@"
-            python3 ../vectors/lane_package_check.py "$@" --pack
-          }
-          check_package &
+          source ../.github/lean_checks.sh
+          lanes=$(mktemp -d)
+          trap 'wait; rm -rf -- "$lanes"' EXIT
+          python3 ../.github/lean_package.py &
           package_pid=$!
-          trap wait EXIT
           (
-            .lake/build/bin/pgl-kind15-vector
-            .lake/build/bin/pgl-akita-terminal-vector
+            check "Generate lane transcripts" .lake/build/bin/pgl-lane-fs-vectors "$lanes"
+            check "Compare lane transcript bytes" diff -qr "$lanes" ../vectors/lane_fs
+            check "Generate lane runs" .lake/build/bin/pgl-lane-run-vectors
+            check "Transcript tags in Python" python3 ../vectors/lane_fs_check.py
+            check "Lane runs in Python" python3 ../vectors/lane_run_check.py
+          ) &
+          lanes_pid=$!
+          (
+            check "64-step replay and invalid inputs" .lake/build/bin/pgl-kind15-vector
+            check "Replay terminal verification" .lake/build/bin/pgl-akita-terminal-vector
           ) &
           kind15_pid=$!
-          check_package --compact &
+          python3 ../.github/lean_package.py --compact &
           compact_pid=$!
-          lake exe pgl-lane-golden
+          check "Generate reference circuit" lake exe pgl-lane-golden
           python3 ../vectors/golden_check.py &
           golden_pid=$!
-          python3 ../vectors/lane_golden_check.py
-          wait "$golden_pid"
-          wait "$package_pid"
-          wait "$compact_pid"
+          check "Lane steps in Python" python3 ../vectors/lane_golden_check.py
+          check "Circuit setup in Python" wait "$golden_pid"
+          check "Lane package bytes" wait "$package_pid"
+          check "Compact lane package bytes" wait "$compact_pid"
           wait "$kind15_pid"
+          wait "$lanes_pid"
           GOLDEN
 
           git status --porcelain -- ../vectors
-          test -z "$(git status --porcelain -- ../vectors)"
-          python3 ../vectors/manifest.py
+          check "Compare saved test vectors" test -z "$(git status --porcelain -- ../vectors)"
+          check "File manifest" python3 ../vectors/manifest.py
 
       - *upload-timing
 
   formal:
     needs: [changes, proofs, vectors, golden]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
     steps:
-      - name: Each Lean job passed, or the push changes nothing they read
+      - name: Required Lean checks
         env:
           FORMAL: ${{ needs.changes.outputs.formal }}
           JOBS: ${{ needs.proofs.result }} ${{ needs.vectors.result }} ${{ needs.golden.result }}

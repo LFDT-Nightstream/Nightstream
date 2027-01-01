@@ -21,7 +21,7 @@ The crate has its own empty `[workspace]` table. It is not a member of the root 
 
 ## What CI runs
 
-The `fuzz` job in `.github/workflows/rust.yml` runs on every push, and nightly on the default branch. It checks that this crate's `Cargo.lock` is current, replays every directory of `regressions/`, writes the seed corpus, and fuzzes each target from it: 60 seconds a target on a push, 10 minutes nightly. Each target runs as one process, not in fork mode, so the first crash, out-of-memory input or timeout stops the job and fails it. The job then uploads `artifacts/` as `fuzz-artifacts`, and the steps under "Reproduce and minimize a failing input" apply to it. Every run starts from the seeds: no corpus carries over between runs.
+The `fuzz` job in `.github/workflows/rust.yml` runs on every push, and nightly on the default branch. It checks that this crate's `Cargo.lock` is current, replays every directory of `regressions/`, writes the seed corpus, and fuzzes each target from it: 60 seconds a target on a push, 10 minutes nightly. Each target runs as one process, not in fork mode, so the first crash, out-of-memory input or timeout stops the job and fails it. The job then uploads `artifacts/` as `fuzz-artifacts-<shard>`, and the steps under "Reproduce and minimize a failing input" apply to it. Every run starts from the seeds: no corpus carries over between runs.
 
 Run every command below from the `fuzz/` directory.
 

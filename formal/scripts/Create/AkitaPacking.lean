@@ -30,9 +30,11 @@ def layouts : Nat → Array Layout
   | 1 => #[setupLayout,⟨witnessShape 1,256,3,1,4,256⟩]
   | _ => #[⟨witnessShape 2,64,3,1,4,128⟩]
 
-def setupTable : Array UInt64 :=
+private def setupWords : Thunk (Array UInt64) := Thunk.mk fun _ =>
   (arrayOf 2048 fun i => Task.spawn fun _ => setupPage i).foldl (fun xs t => xs ++ t.get)
     (Array.emptyWithCapacity (2^23))
+
+@[macro_inline] def setupTable : Array UInt64 := setupWords.get
 
 def setupSource : Source := fun i => setupTable.extract (64*i) (64*i+64)
 
@@ -59,11 +61,13 @@ private def setupInner (matrix : Array Nat) (i : Nat) : Product := Id.run do
       negative := negative + a
   return reduceAt setupWidth setupShift 1024 pos (negative * onesAt setupWidth 1024 * 1024)
 
-def commitSetup : Committed :=
+private def setupCommitment : Thunk Committed := Thunk.mk fun _ =>
   let matrix := arrayOf 768 fun j =>
     packFastAt setupWidth (fun i => setupTable[i]!.toNat) 10 (j*1024)
   let jobs := arrayOf 64 fun i => Task.spawn fun _ => setupInner matrix i
   makeCommitted 1 setupSource setupLayout.shape (jobs.map (·.get))
+
+@[macro_inline] def commitSetup : Committed := setupCommitment.get
 
 structure Weights where
   low : Table

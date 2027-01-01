@@ -66,6 +66,8 @@ private def weights (s : Sponge) (v : Blob) (taus : Array UInt64) :
     xi.toArray.map toWord, lam.toArray.map toWord, beta.toArray.map toWord⟩, next)
 
 open private prepareWith from scripts.Create.Weights
+open private witnessSource inverseSourceWith inverseAtWith from scripts.Create.Lookup
+open private MainInputs.mk Rows.codes packCodes codeAt from scripts.Create.Main
 open private WeightOctet WeightOctet.mk WeightOctet.pair Weights Weights.octets proveWithWeights
   from scripts.Create.Main
 
@@ -207,7 +209,10 @@ private def compressWithKey (original : Akita.Committed) (key : Key)
   let runs := withTab (fun i => CompressedTranscriptStatement.registeredParts (lanes i).pp
     ⟨3, 0, history i⟩ (lanes i).part) id
   let ws ← witnesses (Array.ofFn (fun i => (lanes i).running)) (Array.ofFn (fun i => (lanes i).fresh))
-  let w ← Akita.commit 1 ws.source
+  let packed := (ws.running.map fun xs => Task.spawn fun _ => packCodes xs).map (·.get)
+  let inputs := MainInputs.mk (packed.map Rows.codes) ws.fresh ws.counts (inverseAtWith packed codeAt)
+  let digits := Prover.arrayOf entries fun i => Native.submod i.toUInt64 bound.toUInt64
+  let w ← Akita.commit 1 (witnessSource packed ws.fresh ws.counts fun xs i => digits[codeAt xs i]!)
   let wc ← blobOf w.bytes
   let mut s := start key runs wc
   let mut fresh := #[]
@@ -229,11 +234,11 @@ private def compressWithKey (original : Akita.Committed) (key : Key)
     | throw (IO.userError "missing lookup challenges")
   let taus := ts.toArray.map (·.val.toUInt64)
   let inv ← lookupTable taus
-  let v ← Akita.commit 2 (inverseSource ws inv)
+  let v ← Akita.commit 2 (inverseSourceWith packed codeAt inv)
   let vc ← blobOf v.bytes
   let (ch, u) ← weights t vc taus
   let (tables, prep) ← prepareOctets (claims ++ last) ch
-  let (main, m) ← proveWithWeights ws inv tables taus ch.psi ch.xi ch.lambda ch.beta
+  let (main, m) ← proveWithWeights inputs inv tables taus ch.psi ch.xi ch.lambda ch.beta
     (draw "compress/round" "compress/rho") u
   let prep := prep.get
   let k ← keyFactors ch main.point prep.folded

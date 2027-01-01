@@ -1296,7 +1296,7 @@ Run from the repository root.
 python3 -B vectors/joint_memory_check.py
 python3 vectors/manifest.py
 cargo test --locked -p protogalattice --lib ordered_boundaries_match_lean
-cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored
+cargo test --locked --release -p protogalattice --test joint_memory -- --ignored
 ```
 
 The release test compresses and verifies each nonempty prefix of one running prover.

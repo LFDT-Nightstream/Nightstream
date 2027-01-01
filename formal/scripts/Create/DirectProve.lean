@@ -9,7 +9,7 @@ open ProtogaLattice ProtogaLattice.Exec IVC Lane CompressedPrefix CompressedTran
 open Prover
 open private RegisteredLane RegisteredLane.mk uncoveredLanes check verifyOpening
   from scripts.Create.DirectCheck
-open private productCoeffs powerCoeffs from scripts.Create.ProveRounds
+open private powerCoeffs from scripts.Create.ProveRounds
 open private Compress.chunk Compress.rounds from scripts.Create
 attribute [local instance] Circuit.fact_nonSquare_v1
 
@@ -42,8 +42,11 @@ private def prepare (lane : LaneInput) (n : Nat) : IO Run := do
   if uncovered.isEmpty then throw (IO.userError "expected uncovered direct columns")
   return ⟨lane, uncovered, ((z.size + 2^15 - 1) / 2^15) * 2^15, input⟩
 
+private def packedWidth (runs : Array Run) : Nat :=
+  runs.foldl (fun n run => n + run.width) 0
+
 private def pack (runs : Array Run) : IO (Array UInt64) := do
-  let size := runs.foldl (fun n run => n + run.width) 0
+  let size := packedWidth runs
   let vars := DirectFile.live.witnessVars
   unless Nat.clog 2 size == vars do throw (IO.userError "wrong direct witness size")
   let mut witness := Array.emptyWithCapacity (2^vars)
@@ -62,8 +65,9 @@ private structure Fresh where
 
 private def freshTables (run : Run) : Fresh := Id.run do
   let z := run.lane.assignment
-  let mut x := Array.replicate z.size (0 : E)
-  let mut mask := Array.replicate z.size (0 : E)
+  let length := run.uncovered.back! + 1
+  let mut x := Array.replicate length (0 : E)
+  let mut mask := Array.replicate length (0 : E)
   for i in run.uncovered do
     x := x.set! i (base z[i]!.toUInt64)
     mask := mask.set! i 1
@@ -72,8 +76,10 @@ private def freshTables (run : Run) : Fresh := Id.run do
   let tables := cells.map fun matrix => Id.run do
     let mut rows := Array.replicate n (0 : E)
     for c in matrix do
-      let term := Native.mulmod c.value.toUInt64 z[c.col]!.toUInt64
-      rows := rows.modify c.row fun e => base (Native.addmod e.re term)
+      let value := z[c.col]!.toUInt64
+      if value != 0 then
+        let term := if c.value == 1 then value else Native.mulmod c.value.toUInt64 value
+        rows := rows.modify c.row fun e => base (Native.addmod e.re term)
     return rows
   return ⟨x, mask, tables⟩
 
@@ -105,13 +111,31 @@ private def maskCoeffs (values mask eq : Table) : Table := Id.run do
       c₄ := c₄ + v * e
   return #[c₀, c₁, c₂, c₃, c₄]
 
+private def rowCoeffs (a b c eq : Table) : Table := Id.run do
+  let mut left : E := 0
+  let mut right : E := 0
+  let mut quadratic : E := 0
+  for i in [:a.size:2] do
+    let x := a[i]!
+    let y := b[i]!
+    let x' := entry a (i + 1)
+    let y' := entry b (i + 1)
+    let l := x * y - c[i]!
+    let h := x' * y' - entry c (i + 1)
+    let w := eq[i/2]!
+    if l != 0 then left := left + w * l
+    if h != 0 then right := right + w * h
+    if x != x' && y != y' then quadratic := quadratic + w * ((x' - x) * (y' - y))
+  return #[left, right - left - quadratic, quadratic]
+
 private def quotient (tables : Array Fresh) (tail : Table) (scale gamma beta : E) : Table := Id.run do
   let mut out := Array.replicate 8 (0 : E)
   let mut factor := scale
+  let size := tables.foldl (fun n t => max n (max t.x.size t.rows[0]!.size)) 0
+  let eq := equality tail ((size + 1) / 2)
   for t in tables do
-    let eq := equality tail ((max t.x.size t.rows[0]!.size + 1) / 2)
     let nc := maskCoeffs t.x t.mask eq
-    let ab := productCoeffs t.rows[0]! t.rows[1]! t.rows[2]! eq
+    let ab := rowCoeffs t.rows[0]! t.rows[1]! t.rows[2]! eq
     let s := powerCoeffs t.rows[3]! eq
     for j in [:8] do
       let coeff := entry nc j + gamma * (entry ab j + s[j]!)
@@ -121,14 +145,17 @@ private def quotient (tables : Array Fresh) (tail : Table) (scale gamma beta : E
 
 private def named (run : Run) (t : Fresh) (rho : Table) : Table := Id.run do
   let cells := run.lane.assembly.cells
-  let eq := equality rho (endRow cells)
+  let split := rho.size / 2
+  let width := 1 <<< split
+  let lo := equality (rho.extract 0 split) width
+  let hi := equality (rho.extract split rho.size) ((endRow cells + width - 1) / width)
   let mut values := #[t.x[0]!]
   for matrix in cells, row in t.rows do
     let mut v := row[0]!
     for c in matrix do
       if c.col ≤ 8 then
         let term := Native.mulmod c.value.toUInt64 run.lane.assignment[c.col]!.toUInt64
-        v := v - eq[c.row]!.scale term
+        v := v - (lo[c.row % width]! * hi[c.row / width]!).scale term
     values := values.push v
   return values
 
@@ -169,7 +196,7 @@ private def fresh (runs : Array Run) (n : Nat) (start : DirectFile.Sponge) : IO 
   return ⟨messages, runs.zipWith (fun run table => named run table rho) tables, rho, s⟩
 
 private def weights (runs : Array Run) (points : Array Table) (omega mu : E) : Table := Id.run do
-  let mut out := Array.replicate (2^DirectFile.live.witnessVars) (0 : E)
+  let mut out := Array.replicate (packedWidth runs) (0 : E)
   let mut offset := 0
   let mut factor : E := 1
   for run in runs, point in points do
@@ -180,13 +207,41 @@ private def weights (runs : Array Run) (points : Array Table) (omega mu : E) : T
     let mut power := factor
     for matrix in a.cells do
       power := power * omega
+      let mut prior := eq.size
+      let mut weight : E := 0
       for c in matrix do
         if c.col > 8 then
-          let term := power * eq[c.row]!.scale c.value.toUInt64
-          out := out.modify (offset + c.col) (· + term)
+          if prior != c.row then
+            prior := c.row
+            weight := power * eq[c.row]!
+          let j := offset + c.col
+          if c.value == 1 then out := out.modify j (· + weight)
+          else if c.value == Params.v1Modulus - 1 then out := out.modify j (· - weight)
+          else out := out.modify j (· + weight.scale c.value.toUInt64)
     factor := factor * mu
     offset := offset + run.width
   return out
+
+@[inline] private def mainCoeffs (b : Table) (get : Nat → E) : Table := Id.run do
+  let mut left : E := 0
+  let mut right : E := 0
+  let mut quadratic : E := 0
+  for i in [:b.size:2] do
+    let x := get i
+    let y := if i + 1 < b.size then get (i + 1) else 0
+    if x != 0 || y != 0 then
+      let u := b[i]!
+      let v := entry b (i + 1)
+      if x != 0 then left := left + x * u
+      if y != 0 then right := right + y * v
+      if x != y then quadratic := quadratic + (y - x) * (v - u)
+  return #[left, right - left - quadratic, quadratic]
+
+private def bindPacked (packed : Array UInt64) (width : Nat) (r : E) : Table :=
+  arrayOf (width / 2) fun i =>
+    let x := packed[2*i]!
+    let y := packed[2*i+1]!
+    if x == y then base x else base x + r.scale (Native.submod y x)
 
 private structure Main where
   messages : Array Table
@@ -201,19 +256,19 @@ private def mainCheck (runs : Array Run) (points claims : Array Table) (packed :
   let (omega, t) := DirectFile.draw absorbed
   let (mu, u) := DirectFile.draw t
   let mut value := DirectFile.evaluate (values.map (DirectFile.evaluate · omega)) mu
-  let mut w := packed.map base
+  let mut w : Table := #[]
   let mut g := weights runs points (toWord omega) (toWord mu)
   let mut messages := #[]
   let mut point := #[]
   let mut s := u
   for i in [:DirectFile.live.witnessVars] do
-    let q := productCoeffs w g
+    let q := if i == 0 then mainCoeffs g (fun j => base packed[j]!) else mainCoeffs g (fun j => w[j]!)
     let some (challenge, y, next) := DirectFile.round s value (q.toList.map ofWord)
       | throw (IO.userError s!"direct main sum mismatch at round {i}")
     let r := toWord challenge
     messages := messages.push #[q[0]!, q[2]!]
     point := point.push r
-    w := Prover.bind w r
+    w := if i == 0 then bindPacked packed g.size r else Prover.bind w r
     g := Prover.bind g r
     value := y
     s := next

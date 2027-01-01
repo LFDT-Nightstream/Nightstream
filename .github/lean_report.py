@@ -8,9 +8,11 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlencode
 
+import rust_report
 from lean_timing import MODULE
 
-JOBS = ("proofs", "vectors", "golden")
+JOBS = dict(line.split("=", 1) for line in Path(__file__).with_name("lean-jobs.env").read_text().splitlines())
+JOB_IDS = {label: name for name, label in JOBS.items()}
 MARKER = "<!-- nightstream-lean-timings -->"
 LIMIT = 2_000_000
 
@@ -32,18 +34,34 @@ def api(path, method="GET", body=None):
     if body is not None:
         command.extend(["--input", "-"])
         payload = json.dumps({"body": body}).encode()
+    if path.endswith("/logs"):
+        command.append("--allow-escape-sequences")
+        with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
+            result = process.stdout.read(8_000_000)
+            if len(result) == 8_000_000:
+                process.kill()
+                return b""
+            if process.wait():
+                return b""
+            return result
     result = subprocess.check_output(command, input=payload)
     return result if path.endswith("/zip") else json.loads(result)
 
 
-def read_sample(artifact, filename, sha):
+def read_json(artifact, filename):
     if artifact["expired"] or artifact["size_in_bytes"] > LIMIT:
         return None
     payload = api(f'actions/artifacts/{artifact["id"]}/zip')
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         if archive.namelist() != [filename] or archive.getinfo(filename).file_size > LIMIT:
             raise ValueError("unexpected timing archive")
-        data = json.loads(archive.read(filename))
+        return json.loads(archive.read(filename))
+
+
+def read_sample(artifact, filename, sha):
+    data = read_json(artifact, filename)
+    if data is None:
+        return None
     if data["sha"] != sha or not re.fullmatch("[0-9a-f]{64}", data["cache"]):
         raise ValueError("invalid build identity")
     modules = data["modules"]
@@ -63,9 +81,10 @@ def samples(run, requested=JOBS):
         return results
     jobs = api(root + "/jobs?filter=latest&per_page=100")["jobs"]
     for job in jobs:
-        name, attempt = job["name"], job["run_attempt"]
+        name = JOB_IDS.get(job["name"], job["name"])
         if name not in requested:
             continue
+        attempt = job["run_attempt"]
         artifact = artifacts.get(f"lean-{name}-{attempt}")
         data = None
         if artifact:
@@ -120,19 +139,19 @@ def module_table(title, names, rebuilt, modules):
 
 
 def render(run, current, previous, modules):
-    lines = [MARKER, "## Lean build timings", "",
+    lines = [MARKER, "## Lean timings", "",
              f'[{run["head_sha"][:12]}]({run["html_url"]}/attempts/{run["run_attempt"]}) · {run["conclusion"]}',
              "", "| Job | Status | Wall (s) | Main (s) | Δ (s) | CPU (s) | Peak RSS (MiB) |",
              "|---|---|---:|---:|---:|---:|---:|"]
     for job, (status, data) in current.items():
         if not data:
-            lines.append(f"| {job} | {status} | — | — | — | — | — |")
+            lines.append(f"| {JOBS[job]} | {status} | — | — | — | — | — |")
             continue
         comparison = "— | —"
         if job in previous and status == "success":
             base = previous[job]
             comparison = f'{base.wall:.1f} `{base.sha}` | {data["wall"] - base.wall:+.1f}'
-        lines.append(f'| {job} | {status} | {data["wall"]:.1f} | {comparison} | '
+        lines.append(f'| {JOBS[job]} | {status} | {data["wall"]:.1f} | {comparison} | '
                      f'{data["cpu"]:.1f} | {data["peak_mib"]:.1f} |')
 
     if not previous:
@@ -141,7 +160,7 @@ def render(run, current, previous, modules):
     if proof:
         rebuilt = proof["modules"]
         noun = "module" if len(rebuilt) == 1 else "modules"
-        count = f"Lake rebuilt **{len(rebuilt):,}** project {noun} in `proofs`"
+        count = f"Lake rebuilt **{len(rebuilt):,}** project {noun} in {JOBS['proofs']}"
         if "proofs" in previous:
             base = previous["proofs"]
             count += f", compared with **{base.rebuilt:,}** on `main` at `{base.sha}`"
@@ -181,32 +200,45 @@ def publish(number, run, body):
         api(f'issues/comments/{target["id"]}', "PATCH", body)
 
 
-def main(event):
-    pr = event.get("pull_request")
-    branch = pr["head"]["ref"] if pr else event["workflow_run"]["head_branch"]
-    query = urlencode(dict(event="push", branch=branch, per_page=1))
-    runs = api(f"actions/workflows/lean.yml/runs?{query}")["workflow_runs"]
-    if not runs:
-        return
-    run = runs[0]
-    repo = os.environ["GITHUB_REPOSITORY"]
-    if (run["conclusion"] not in ("success", "failure") or run["head_branch"] != branch
-            or run["head_repository"]["full_name"] != repo):
-        return
-    if pr:
-        if pr["head"]["sha"] != run["head_sha"] or pr["head"]["repo"]["full_name"] != repo:
-            return
-    elif any(run[key] != event["workflow_run"][key] for key in ("id", "run_attempt")):
-        return
+def lean_section(run):
     current = samples(run)
     if not any(job.timing for job in current.values()):
-        return
+        return ""
     try:
         previous, modules = baseline(run, current)
     except subprocess.CalledProcessError:
         print("::warning::Could not fetch Lean timings from main")
         previous, modules = {}, {}
-    body = render(run, current, previous, modules)
+    return render(run, current, previous, modules).removeprefix(MARKER + "\n")
+
+
+def main(event):
+    pr = event.get("pull_request")
+    trigger = event.get("workflow_run")
+    branch = pr["head"]["ref"] if pr else trigger["head_branch"]
+    repo = os.environ["GITHUB_REPOSITORY"]
+    sha = pr["head"]["sha"] if pr else trigger["head_sha"]
+    if pr and pr["head"]["repo"]["full_name"] != repo:
+        return
+    query = urlencode(dict(event="push", branch=branch, per_page=1))
+    builds = {}
+    for workflow in ("lean", "rust"):
+        runs = api(f"actions/workflows/{workflow}.yml/runs?{query}")["workflow_runs"]
+        if not runs:
+            continue
+        latest = runs[0]
+        if (latest["conclusion"] in ("success", "failure") and latest["head_branch"] == branch
+                and latest["head_sha"] == sha and latest["head_repository"]["full_name"] == repo):
+            builds[workflow] = latest
+    if not builds or (trigger and not any(
+            (r["id"], r["run_attempt"]) == (trigger["id"], trigger["run_attempt"]) for r in builds.values())):
+        return
+    run = next(iter(builds.values()))
+    lean = lean_section(builds["lean"]) if "lean" in builds else ""
+    rust = rust_report.report(builds["rust"], api, read_json) if "rust" in builds else ""
+    if not (lean or rust):
+        return
+    body = MARKER + "\n" + "\n\n".join(filter(None, (rust, lean)))
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
         print(body, file=summary)
     owner = repo.split("/")[0]

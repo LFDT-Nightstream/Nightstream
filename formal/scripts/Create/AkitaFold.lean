@@ -5,7 +5,7 @@ namespace CreateHistory.Akita
 
 open Prover
 open ProtogaLattice.Exec Native IVC.Lane.AkitaRecursiveGroups
-open private biasedWord packFastAt onesAt from scripts.Create.AkitaCommit
+open private biasedWord packFastAt onesAt packedPages from scripts.Create.AkitaCommit
 
 example : 512 * 31 * 2^15 < (2^31 : Nat) := by decide
 
@@ -77,12 +77,30 @@ private def planes (g : Layout) (x : Array UInt64) : Array Nat :=
 
 private def lowPlane (x : Array UInt64) : Nat :=
   let low := fun i => (biasedWord x[i]!).toUInt16.toUInt64
-  packFastAt 64 (fun i => packLowHalves (low (2*i)) (low (2*i+1))) 10 0
+  let pair := fun i => low i ||| (low (i+1024) <<< 16)
+  let words := packFastAt 64 (fun i => packLowHalves (pair (2*i)) (pair (2*i+1))) 9 0
+  let mask := narrowOnes 1024 * 0xffff
+  (words &&& mask) ||| (((words >>> 16) &&& mask) <<< (32*1024))
+
+private def windowSize := 8
+
+private def addPlane (g : Layout) (windows : Nat) (challenge : Int) (support : Support)
+    (plane digits : Nat) (bins : Array Int) : Array Int := Id.run do
+  if windows == 1 then return bins.modify plane (路 + challenge*Int.ofNat digits)
+  let shifted := arrayOf windowSize fun offset => Int.ofNat (digits <<< (32*g.stride*offset))
+  let mut out := bins
+  for (k,s) in support do
+    let i := plane*windows + k/windowSize
+    let v := shifted[k%windowSize]!
+    out := if s < 0 then out.modify i (路 - v) else out.modify i (路 + v)
+  return out
 
 private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
+    (supports : Array Support) (windows : Nat)
     (j : Nat) : Array (Array UInt64) := Id.run do
   let d := g.shape.d
-  let mut values := Array.replicate g.depth (0:Int)
+  let mut bins := Array.replicate (windows*g.depth) (0:Int)
+  let mut lowSum := (0:Int)
   let mut repeated := Array.replicate g.depth (0:Int)
   let bias := Int.ofNat (narrowOnes d <<< (g.sourceBits-1))
   let mut sum := (0:Int)
@@ -99,12 +117,19 @@ private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
         sum := sum+c
       else if g.depth == 4 && g.sourceBits == 16 && d == 2048 && x.size == 2048 &&
           x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
-        values := values.modify 0 (路 + c*(Int.ofNat (lowPlane x) - bias))
+        bins := addPlane g windows c supports[block]! 0 (lowPlane x) bins
+        lowSum := lowSum+c
       else
         let z := planes g x
         for plane in [:g.depth] do
-          values := values.modify plane (路 + c*Int.ofNat z[plane]!)
+          bins := addPlane g windows c supports[block]! plane z[plane]! bins
         sum := sum+c
+  let mut values := if windows == 1 then bins else arrayOf g.depth fun plane => Id.run do
+    let mut value := (0:Int)
+    for k in [:windows] do
+      value := value + (bins[plane*windows+k]! <<< (32*g.stride*k*windowSize))
+    return value
+  values := values.modify 0 (路 - lowSum*bias)
   let correction := sum * bias
   let ones := Int.ofNat (narrowOnes 2048)
   return values.zipWith (fun x r => residue d (x+r*ones-correction)) repeated
@@ -112,7 +137,9 @@ private def foldPosition (g : Layout) (p : Source) (challenges : Array Int)
 private def folded (g : Layout) (p : Source) (supports : Array Support) : Option (Array (Array UInt64)) := do
   let encoded := supports.map fun s =>
     s.foldl (fun acc v => acc + v.2 * Int.ofNat (2^(32*g.stride*v.1))) (0:Int)
-  let jobs := arrayOf g.positions fun j => Task.spawn fun _ => foldPosition g p encoded j
+  let windows := if g.depth == 4 && g.subring == 128 &&
+      supports.all (路.all fun (k,s) => k < g.subring && s.natAbs == 1) then g.subring/windowSize else 1
+  let jobs := arrayOf g.positions fun j => Task.spawn fun _ => foldPosition g p encoded supports windows j
   let z := jobs.flatMap (路.get)
   let radix := 2^g.shape.width
   let limit := radix^g.foldDepth
@@ -136,17 +163,32 @@ private def shiftHigh (d stride : Nat) (supports : Array Support) (rows : Nat 鈫
 
 private def aQuotients (g : Layout) (z : Array (Array UInt64)) : Array (Array UInt64) :=
   let s := g.shape
-  let matrix := packedMatrix s.d (s.cols*s.rank)
-  let jobs := arrayOf s.cols fun j => Task.spawn fun _ =>
-    pack (fun i => (addmod (z[j]!)[i]! 134217728).toNat) s.d.log2 0
-  let inputs := jobs.map (路.get)
+  let per := IVC.Lane.AkitaSetupPage.pageSize / s.d
+  let batch := max 1 (16*per)
+  let chunks := (s.cols+batch-1)/batch
+  let jobs := arrayOf (s.rank*chunks) fun i => Task.spawn fun _ => Id.run do
+    let r := i/chunks
+    let start := i%chunks*batch
+    let stop := min s.cols (start+batch)
+    let offset := r*s.cols
+    let first := (offset+start)/per
+    let last := (offset+stop+per-1)/per
+    let matrix := packedPages pack s.d per first last
+    let mut pos := 0
+    let mut sum := 0
+    for j in [start:stop] do
+      let a := matrix[offset+j-first*per]!
+      let input := pack (fun k => (addmod (z[j]!)[k]! 134217728).toNat) s.d.log2 0
+      pos := pos + a*input
+      sum := sum + a
+    return (pos,sum)
   arrayOf s.rank fun r => Id.run do
     let mut pos := 0
     let mut sum := 0
-    for j in [:s.cols] do
-      let a := matrix[r*s.cols+j]!
-      pos := pos + a*inputs[j]!
-      sum := sum + a
+    for j in [:chunks] do
+      let (a,b) := jobs[r*chunks+j]!.get
+      pos := pos + a
+      sum := sum + b
     return (reduce s.d pos (sum * packedOnes s.d <<< 27)).quotient
 
 structure PackedFold where

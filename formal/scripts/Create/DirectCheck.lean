@@ -127,6 +127,133 @@ private def evaluateLane (lane : RegisteredLane) (input : State) (named : Chunk 
   (freshResidual b.gamma (select lane rows) (fun j => (v j).1 + named j),
    ∑ j : Fin 5, (v j).2 * omega ^ j.val)
 
+open CreateHistory.Prover (toWord ofWord)
+
+private abbrev WordE := CreateHistory.Prover.E
+
+@[inline] private def times (x y : WordE) : WordE :=
+  let p := Native.mulmod x.im y.im
+  ⟨Native.addmod (Native.mulmod x.re y.re) (Native.mulmod 2 p),
+   Native.addmod (Native.mulmod x.re y.im) (Native.mulmod x.im y.re)⟩
+
+private theorem word_add (x y : E) : toWord (x + y) = toWord x + toWord y := by
+  change toWord (Fq2.add x y) = _
+  rw [← Fq2.addNative_eq (show Params.v1Modulus = Native.P from rfl) x y]
+  simp [toWord, Fq2.addNative, Fq2.ofWord, Fq2.word]
+  rfl
+
+private theorem word_mul (x y : E) : toWord (x * y) = times (toWord x) (toWord y) := by
+  change toWord (Fq2.mul x y) = _
+  rw [← Fq2.mulNative_eq (show Params.v1Modulus = Native.P from rfl) x y]
+  simp [toWord, Fq2.mulNative, Fq2.ofWord, Fq2.word]
+  rfl
+
+private theorem unpack_word (x : E) : ofWord (toWord x) = x := by
+  have h (a : Fin Params.v1Modulus) : Fin.ofNat Params.v1Modulus a.val.toUInt64.toNat = a := by
+    apply Fin.ext
+    change (Fq2.word a).toNat % _ = _
+    rw [Fq2.toNat_word (show Params.v1Modulus = Native.P from rfl), Nat.mod_eq_of_lt a.isLt]
+  exact congrArg₂ Fq2.mk (h x.re) (h x.im)
+
+private def wordAt (t : Array WordE) (i : ℕ) : WordE := t[i]?.getD 0
+
+private theorem word_read (t : Array E) (i : ℕ) :
+    wordAt (t.map toWord) i = toWord (readAt t i) := by
+  simp only [wordAt,readAt,Array.getElem?_map]
+  cases t[i]? <;> rfl
+
+private def wordTable : List E → Array WordE
+  | [] => #[1]
+  | r :: rest =>
+    let tail := wordTable rest
+    let left := toWord (1 - r)
+    let right := toWord r
+    Array.ofFn fun i : Fin (2 * tail.size) =>
+      times (if i.val % 2 = 1 then right else left) (wordAt tail (i.val / 2))
+
+private theorem word_table (p : List E) : wordTable p = (eqTable p).map toWord := by
+  induction p with
+  | nil => simp [wordTable,eqTable]; rfl
+  | cons r t ih =>
+    apply Array.ext
+    · simp [wordTable, eqTable, ih]
+    · intro i hi hj
+      simp only [wordTable,eqTable,ih,Array.getElem_map,Array.getElem_ofFn,word_read,readAt]
+      split <;> simp [word_mul]
+
+private def wordProject (known : Array WordE) (start : ℕ) (rows columns : Array WordE)
+    (cells : Array Cell) : WordE × WordE :=
+  cells.foldl (fun (p : WordE × WordE) c =>
+    let w := times (wordAt rows c.row) (toWord (coefficient c))
+    if c.col ≤ 8 then (p.1 + times w (wordAt known c.col), p.2)
+    else (p.1, p.2 + times w (wordAt columns (start + c.col)))) (0,0)
+
+private theorem word_project (lane : RegisteredLane) (input : State) (start : ℕ)
+    (rows columns : Array E) (j : Fin 5) :
+    wordProject (Array.ofFn fun i : Fin 9 => toWord (publicColumn lane input i.val)) start (rows.map toWord) (columns.map toWord)
+      (laneEntries lane j) =
+    Prod.map toWord toWord (project lane input start (readAt rows) (readAt columns) j) := by
+  unfold wordProject project
+  apply Array.foldl_hom (Prod.map toWord toWord) (init := (0,0))
+  intro x y
+  split
+  · have h : y.col < 9 := by omega
+    have get (f : Fin 9 → WordE) : wordAt (Array.ofFn f) y.col = f ⟨y.col,h⟩ := by
+      simp [wordAt,Array.getElem?_eq_getElem (show y.col < (Array.ofFn f).size by simpa), Array.getElem_ofFn]
+    simp [get,word_read,word_add,word_mul]
+  · simp [word_read,word_add,word_mul]
+
+private structure LaneEvaluator where
+  run : RegisteredLane → State → Chunk 5 → ℕ → Batch → E → E × E
+
+private def laneAt (p : List E) : LaneEvaluator :=
+  let columns := eqTable p
+  ⟨fun lane input named start b omega => evaluateLane lane input named start b omega columns⟩
+
+namespace CreateHistory.DirectCheck
+
+@[scoped simp] private theorem laneAt_run (p : List E) (lane : RegisteredLane) (input : State)
+    (named : Chunk 5) (start : ℕ) (b : Batch) (omega : E) :
+    (laneAt p).run lane input named start b omega =
+      evaluateLane lane input named start b omega (eqTable p) := rfl
+
+end CreateHistory.DirectCheck
+
+private def publicWords (lane : RegisteredLane) (input : State) : Array WordE :=
+  let s := lane.statement
+  let output := LaneCost.UpdateInput.Fresh.hash lane.pp 1 s.z0 s.zn laneInitAcc
+  let words := Array.ofFn (Fin.append input output)
+  Array.ofFn fun i : Fin 9 =>
+    toWord (if i.val = 0 then 1 else Fq2.ofBase (words[i.val-1]?.getD 0))
+
+private theorem publicWords_eq (lane : RegisteredLane) (input : State) :
+    publicWords lane input = Array.ofFn fun i : Fin 9 => toWord (publicColumn lane input i.val) := rfl
+
+private def wordLaneAt (p : List E) : LaneEvaluator :=
+  let columns := wordTable p
+  ⟨fun lane input named start b omega =>
+    let rows := wordTable b.rho
+    let known := publicWords lane input
+    let values := Array.ofFn fun j =>
+      Prod.map ofWord ofWord (wordProject known start rows columns (laneEntries lane j))
+    let v := fun j : Fin 5 => values[j.val]?.getD (0,0)
+    (freshResidual b.gamma (select lane (ofWord ∘ wordAt rows)) (fun j => (v j).1 + named j),
+     ∑ j : Fin 5, (v j).2 * omega ^ j.val)⟩
+
+@[csimp] private theorem laneAt_eq : laneAt = wordLaneAt := by
+  funext p
+  unfold laneAt wordLaneAt
+  apply congrArg LaneEvaluator.mk
+  funext lane input named start b omega
+  have pair (v : E × E) : Prod.map ofWord ofWord (Prod.map toWord toWord v) = v := by
+    cases v
+    simp [unpack_word]
+  simp only [evaluateLane,publicWords_eq,word_table,word_project,pair]
+  have h : ofWord ∘ wordAt ((eqTable b.rho).map toWord) = readAt (eqTable b.rho) := by
+    funext i
+    simp [word_read,unpack_word]
+  rw [h]
+
 private def terminal (lanes : Fin 3 → RegisteredLane)
     (f : Proof) (d : Replay) : Except String Unit := do
   let [wasm, interleaving] := d.fresh | throw "expected the two create batches"
@@ -137,14 +264,14 @@ private def terminal (lanes : Fin 3 → RegisteredLane)
   unless rounds (lanes 0) == n && rounds (lanes 1) == n && rounds (lanes 2) == m &&
       wasm.rho.length == n && wasm.alpha.length == n && interleaving.rho.length == m &&
       interleaving.alpha.length == m do throw "unexpected direct sum-check shape"
-  let columns := eqTable d.rho
-  let atLane := fun i b => evaluateLane (lanes i) (f.input i) (f.named i)
-    (offset lanes i) b d.omega columns
-  let a := atLane 0 wasm
-  let b := atLane 1 wasm
+  let evaluate := laneAt d.rho
+  let atLane := fun (e : LaneEvaluator) i b => e.run (lanes i) (f.input i) (f.named i)
+    (offset lanes i) b d.omega
+  let a := atLane evaluate 0 wasm
+  let b := atLane evaluate 1 wasm
   unless wasm.value == Compression.Lib.eqEval wasm.alpha wasm.rho * (a.1 + wasm.beta * b.1) do
     throw "fresh terminal rejected at lane 1"
-  let c := atLane 2 interleaving
+  let c := atLane evaluate 2 interleaving
   unless interleaving.value == Compression.Lib.eqEval interleaving.alpha interleaving.rho * c.1 do
     throw "fresh terminal rejected at lane 2"
   unless d.mainValue == f.witnessValue * (a.2 + d.mu * b.2 + d.mu^2 * c.2) do

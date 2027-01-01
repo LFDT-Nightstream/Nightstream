@@ -42,26 +42,29 @@ fn push_two_more(
 
 fn check_folds(
     tx: &RecordedCreate,
-    session: &TransactionRun<'_>,
+    session: TransactionRun<'_>,
     prefixes: [joint::Checkpoint; 2],
     proof: &TransactionProof,
 ) {
+    let layouts = &session.prover.layouts;
     let prover = &session.prover.inner;
     let verifier = prover.verifier();
     let expected_history: Value = from_slice(&vector("history.json.xz")).unwrap();
     let active = session.inner.as_ref().unwrap();
-    let histories = active.histories().unwrap();
+    let histories = active.histories().unwrap().to_vec();
+    let order = active.order().to_vec();
+    drop(session);
     assert_eq!(histories.len(), 3);
-    assert_eq!(active.order().len(), histories.len());
+    assert_eq!(order.len(), histories.len());
     assert_eq!(proof.runs.len(), 3 * histories.len());
     let [first, second] = prefixes;
     for (len, checkpoint) in [(1, first), (2, second)] {
         let resumed = prover.resume(&checkpoint).unwrap();
         drop(checkpoint);
-        assert_eq!(resumed.order(), active.order());
+        assert_eq!(resumed.order(), order);
         let restored = resumed.histories().unwrap();
         assert_eq!(restored.len(), histories.len());
-        for (prefix, frames) in restored.iter().zip(histories) {
+        for (prefix, frames) in restored.iter().zip(&histories) {
             assert_eq!(prefix, &frames[..len]);
         }
         let compressed = resumed.compress().unwrap();
@@ -76,7 +79,7 @@ fn check_folds(
             })
             .collect::<Vec<_>>();
         verifier
-            .verify(active.order(), &vec![&starts[..]; len], &compressed)
+            .verify(&order, &vec![&starts[..]; len], &compressed)
             .unwrap();
     }
     let blocks = [&tx.templates[0], &tx.templates[2]].map(|template| {
@@ -97,7 +100,7 @@ fn check_folds(
 
     let mut endpoints = Vec::new();
     for (index, (frames, (template, run))) in histories.iter().zip(tx.lanes()).enumerate() {
-        let program = active.order()[index];
+        let program = order[index];
         let key = verifier.key(program).unwrap();
         let shape = verifier.shape(program).unwrap();
         pp.push(key.lane_key().pp().words().map(Fq::get));
@@ -119,7 +122,7 @@ fn check_folds(
             "ops": ops,
         }));
 
-        let trace = session.prover.layouts[program].translate(run).unwrap();
+        let trace = layouts[program].translate(run).unwrap();
         let [step] = trace.steps.as_slice() else {
             panic!("expected one step")
         };
@@ -300,7 +303,7 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
     let folded = session.compress().unwrap();
     verify_ordered(verifier, &statements, &folded);
     assert_eq!(direct.runs, folded.runs[..3]);
-    check_folds(&tx, &session, prefixes, &folded);
+    check_folds(&tx, session, prefixes, &folded);
     let mut reordered = folded;
     let second = &mut reordered.runs[3..6];
     assert_ne!(second[0], second[1]);
@@ -309,4 +312,74 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
         verifier.verify(&statements, &reordered),
         Err(LiveError::Verification(_))
     ));
+}
+
+#[test]
+#[ignore = "times warm proofs of the recorded Starstream create in release mode"]
+fn warm_create_proofs() {
+    use std::time::Instant;
+
+    let tx = capture();
+    let prover = tx.prover();
+    drop(tx.templates);
+    let input = Transaction::new(&tx.wasm, &tx.interleaving);
+    let starts = tx
+        .wasm
+        .each_ref()
+        .map(|(role, run)| (*role, run.start.clone()));
+    let statements = [(); 3].map(|_| Statement::new(&starts, &tx.interleaving.start));
+    let verifier = prover.verifier();
+    let direct = vector("direct.bin");
+    let folded = vector("joint.bin");
+    let measure = |count, expected: &[u8]| {
+        let start = Instant::now();
+        let mut run = prover.start();
+        for _ in 0..count {
+            run.push(&input).unwrap();
+        }
+        let pushed = Instant::now();
+        let proof = run.compress().unwrap();
+        let compressed = Instant::now();
+        verifier.verify(&statements[..count], &proof).unwrap();
+        let verified = Instant::now();
+        assert!(proof.joint == expected);
+        let sample = json!({
+            "push_ns": (pushed - start).as_nanos(),
+            "compress_ns": (compressed - pushed).as_nanos(),
+            "verify_ns": (verified - compressed).as_nanos(),
+            "bytes": proof.joint.len(),
+        });
+        (sample, proof.runs)
+    };
+    let (_, claims) = measure(1, &direct);
+    let expected = [claims.as_slice(); 3].concat();
+    assert_eq!(measure(3, &folded).1, expected);
+
+    let separate = || {
+        [(); 3].map(|_| {
+            let (sample, runs) = measure(1, &direct);
+            assert_eq!(runs, claims);
+            sample
+        })
+    };
+    let together = || {
+        let (sample, runs) = measure(3, &folded);
+        assert_eq!(runs, expected);
+        sample
+    };
+    let mut pairs = Vec::new();
+    for round in 0..3 {
+        let (direct, folded) = if round % 2 == 0 {
+            (separate(), together())
+        } else {
+            let sample = together();
+            (separate(), sample)
+        };
+        pairs.push(json!({"direct": direct, "folded": folded}));
+    }
+    let data = json!(pairs);
+    if let Some(path) = std::env::var_os("PGL_PROOF_TIMINGS") {
+        std::fs::write(path, data.to_string()).unwrap();
+    }
+    println!("{data}");
 }

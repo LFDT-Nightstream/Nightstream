@@ -826,6 +826,10 @@ impl ColumnPatterns {
     }
 }
 impl Columns {
+    pub(crate) fn used_columns(&self) -> usize {
+        self.starts.len() - 1
+    }
+
     #[cfg(all(feature = "prover", feature = "compress"))]
     pub(crate) fn patterns<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>]) -> &'a ColumnPatterns {
         groups.patterns.get_or_init(|| ColumnPatterns::compile(self, groups, private))
@@ -862,14 +866,16 @@ impl Columns {
             total += cells.len() as u32;
         }
         first.push(total);
-        let mut starts = vec![0u32; size + 1];
+        let used = private.iter().flatten().map(|c| c.col as usize + 1).max().unwrap_or(0);
+        assert!(used <= size);
+        let mut starts = vec![0u32; used + 1];
         for c in private.iter().flatten() {
             starts[c.col as usize + 1] += 1;
         }
-        for b in 0..size {
+        for b in 0..used {
             starts[b + 1] += starts[b];
         }
-        let mut next = starts[..size].to_vec();
+        let mut next = starts[..used].to_vec();
         let mut cells = vec![0u32; total as usize];
         for (matrix, list) in private.iter().zip(&first) {
             for (k, c) in matrix.iter().enumerate() {
@@ -906,7 +912,11 @@ impl Columns {
     /// Column `b`'s cells as `(matrix, its cells there)`, each matrix with a cell in the column
     /// once, in order.
     pub(crate) fn column<'c>(&'c self, private: &'c [Vec<Cell>], b: usize) -> impl Iterator<Item = (usize, impl ExactSizeIterator<Item = &'c Cell>)> {
-        let mut rest = &self.cells[self.starts[b] as usize..self.starts[b + 1] as usize];
+        let mut rest = if b < self.used_columns() {
+            &self.cells[self.starts[b] as usize..self.starts[b + 1] as usize]
+        } else {
+            &[]
+        };
         core::iter::from_fn(move || {
             let &number = rest.first()?;
             let l = self.first.partition_point(|&f| f <= number) - 1;
@@ -1258,7 +1268,7 @@ mod column_pattern_tests {
             let hi = eq_prefix(&point[6..], 4, 1);
             let low = eq_prefix(&point[..6], 64, 1);
             let weights = plan.weights(&low);
-            for col in 0..8 {
+            for col in 0..groups.masks.len() {
                 let codes = &plan.codes[groups.offsets[col] as usize..groups.offsets[col + 1] as usize];
                 for (cells, &code) in columns.occupied(&private, col, groups.masks[col]).zip(codes) {
                     let reference = cells.fold(E::ZERO, |total, c| total + rows[c.row as usize].scale(c.val));

@@ -124,6 +124,11 @@ jobs:
       - name: Three-step compact recursion and v1 IVC on the lane cube in release
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1 --skip tests::lane_ivc::ivc_joint_memory
 
+      - name: Report timing for two identical sorts
+        run: |
+          bash .github/timing-host.sh cargo test --locked --offline --release -p protogalattice --lib \
+            tests::ct_timing::identical_sort_control -- --exact --ignored --nocapture
+
       - name: Compress and verify all 64 joint memory prefixes in a fresh process
         env:
           MALLOC_ARENA_MAX: "2"
@@ -407,7 +412,7 @@ jobs:
 
   ct-timing:
     if: github.event_name != 'push'
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
@@ -419,8 +424,13 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: dudect on the commitment, the lane encoding, its digits, the scaled sums, the dot reads and the twisted reads, in release
-        run: cargo test --locked -p protogalattice --release -- --ignored --nocapture ct_timing
+      - name: Build the release tests
+        run: cargo test --locked -p protogalattice --release --no-run
+
+      - name: Run the timing tests and the identical sort control in release
+        run: |
+          bash .github/timing-host.sh cargo test --locked -p protogalattice --release -- \
+            --ignored --nocapture --test-threads=1 ct_timing
 
   # fuzz/README.md's targets, from the seed corpus, after the regression inputs: 60 seconds each
   # on a push, 10 minutes nightly. A crash, an allocation over 1 GiB, an RSS over 2 GiB or an input

@@ -252,7 +252,7 @@ reasons against [test vectors](vectors/README.md). Three boundaries matter when 
 Constant-time behaviour rests on code review, manual inspection of release assembly, ARM's data-independent timing (DIT) enabled by `lane::prove_lane` and `lane::decide_lane` where supported, the CPU backend's blinded commitment, and the dudect test in `crates/protogalattice/src/tests/ct_timing.rs`.
 It does not cover compression, which copies the witnesses into plain buffers for Akita's commitment and opening. Those are not constant time, and the buffers are not wiped.
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
-Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
+Release assembly inspection is manual and not enforced in CI. The `ct-timing` job runs nightly and on manual dispatch in a fresh GitHub-hosted ARM64 VM.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
 The CPU is the default. Enabling `metal` or `cuda` assumes a trusted local GPU and driver.
 The GPU receives both masked operands and their masks. CUDA folding also places unmasked

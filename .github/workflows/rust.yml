@@ -120,6 +120,7 @@ jobs:
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
       CARGO_PROFILE_RELEASE_LTO: "off"
+      BUILD_CACHE: ${{ (matrix.suite == 'Joint memory' || matrix.suite == 'Single worker') && 'prover' || 'release' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -133,8 +134,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: target
-          key: rust-release-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: rust-release-1.99.1-${{ runner.os }}-${{ runner.arch }}-
+          key: rust-${{ env.BUILD_CACHE }}-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-${{ env.BUILD_CACHE }}-1.99.1-${{ runner.os }}-${{ runner.arch }}-
 
       - *restore-git
 
@@ -149,22 +150,15 @@ jobs:
         if: matrix.suite == 'Lane proofs'
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
 
-      - name: Cache prover compilation
-        if: matrix.suite == 'Joint memory'
-        uses: actions/cache@v4
-        with: &prover-build
-          path: target/release/incremental
-          key: rust-prover-incremental-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
-
       - name: Verify 64 joint memory prefixes
         if: matrix.suite == 'Joint memory'
         env:
           MALLOC_ARENA_MAX: "2"
           GLIBC_TUNABLES: glibc.malloc.hugetlb=1
           CARGO_INCREMENTAL: "1"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: >-
           cargo test --locked --offline --release -p protogalattice --test joint_memory
-          --config profile.release.package.protogalattice.codegen-units=16
           -- --ignored --test-threads=1 --show-output
 
       - name: Direct, folded and resumed executions
@@ -192,18 +186,13 @@ jobs:
           live::create_history::ordered_create_matches_lean_direct_and_folded_proofs
           -- --ignored --test-threads=1 --exact
 
-      - name: Restore prover compilation
-        if: matrix.suite == 'Single worker'
-        uses: actions/cache/restore@v4
-        with: *prover-build
-
       - name: Concurrent proofs on one Rayon worker
         if: matrix.suite == 'Single worker'
         env:
           CARGO_INCREMENTAL: "1"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: >-
           cargo test --locked --offline --release -p pgl-starstream --test only_global_worker
-          --config profile.release.package.protogalattice.codegen-units=16
           -- --ignored --test-threads=1
 
       - name: Lane checkpoints
@@ -223,7 +212,9 @@ jobs:
         run: git diff --exit-code -- vectors/ivc
 
       - name: Save build cache
-        if: matrix.suite == 'Lane proofs' && github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        if: >-
+          steps.build.outputs.cache-hit != 'true' &&
+          (matrix.suite == 'Joint memory' || (matrix.suite == 'Lane proofs' && github.ref == 'refs/heads/main'))
         uses: actions/cache/save@v4
         with:
           path: target

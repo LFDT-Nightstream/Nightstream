@@ -92,6 +92,19 @@ def archive(run, modules, job="proofs", attempt=1, **kwargs):
     return stream.getvalue()
 
 
+class JobLogs(unittest.TestCase):
+    @patch.dict(os.environ, GITHUB_REPOSITORY=REPO["full_name"])
+    def test_reads_colored_rust_logs_without_printing_them(self):
+        log = b"\x1b[36;1mcargo test\x1b[0m\n2027-01-01T01:01:01Z peak_kib=12345\n"
+        with patch.object(subprocess, "Popen") as command:
+            process = command.return_value.__enter__.return_value
+            process.stdout = io.BytesIO(log)
+            process.wait.return_value = 0
+            self.assertEqual(report.rust_report.peak({"id": 4}, report.api), 12345)
+            self.assertIn("--allow-escape-sequences", command.call_args.args[0])
+            self.assertIs(command.call_args.kwargs["stdout"], subprocess.PIPE)
+
+
 class Report(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

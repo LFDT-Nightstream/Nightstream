@@ -3,6 +3,7 @@ import json
 import os
 import platform
 import re
+from operator import itemgetter
 from pathlib import Path
 from statistics import median
 
@@ -42,6 +43,15 @@ def total(sample):
     return prove(sample) + sample["verify_ns"]
 
 
+def folding_cost(separate, folded):
+    def ratio(metric):
+        return median(map(metric, folded)) / median(map(metric, separate))
+
+    return (f"**Folding vs three direct proofs** · {ratio(prove):.2f}× proving time · "
+            f"{ratio(itemgetter('verify_ns')) - 1:+.1%} verification time · "
+            f"{ratio(itemgetter('bytes')) - 1:+.1%} proof bytes")
+
+
 def render(data, previous=None, *, compare=False):
     lines = ["## Warm Starstream proofs", "",
              "Recorded `authorized_amount.create()` on Linux ARM64. Each create runs two WASM lanes and interleaving.",
@@ -49,7 +59,8 @@ def render(data, previous=None, *, compare=False):
              "|---|---:|---:|---:|---:|---:|" + ("---:|" if compare else "")]
     stages = []
     old = measurements(previous) if previous else None
-    for i, samples in enumerate(measurements(data)):
+    current = measurements(data)
+    for i, samples in enumerate(current):
         times = [total(s) for s in samples]
         elapsed = median(times)
         per_create = elapsed / (1 if i == 0 else 3)
@@ -64,7 +75,8 @@ def render(data, previous=None, *, compare=False):
         stages.append(f"| {LABELS[i]} | {median(s['push_ns'] for s in samples) / 1e9:.2f} s | "
                       f"{median(s['compress_ns'] for s in samples) / 1e9:.2f} s | "
                       f"{min(times) / 1e9:.2f}–{max(times) / 1e9:.2f} s | {len(samples)} |")
-    lines += ["", f"Peak RSS **{data['peak_kib'] / 2**20:.2f} GiB** for the benchmark process including warm-up. "
+    lines += ["", folding_cost(current[1], current[2]), "",
+              f"Peak RSS **{data['peak_kib'] / 2**20:.2f} GiB** for the benchmark process including warm-up. "
               + (f"Compared with `main` at `{previous['sha'][:12]}`." if previous
                  else "No comparable main run yet." if compare else ""),
               "", "<details><summary>Proof stages and sample ranges</summary>", "",

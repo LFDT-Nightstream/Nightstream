@@ -35,6 +35,7 @@ def api(path, method="GET", body=None):
         command.extend(["--input", "-"])
         payload = json.dumps({"body": body}).encode()
     if path.endswith("/logs"):
+        command.append("--allow-escape-sequences")
         with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
             result = process.stdout.read(8_000_000)
             if len(result) == 8_000_000:

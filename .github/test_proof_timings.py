@@ -22,6 +22,7 @@ class ProofTimings(unittest.TestCase):
         self.assertIn("1 folded (3 creates) | 3.01 s | 20.0 ms | **3.03 s** | 1.01 s", body)
         self.assertIn("4.09–10.09 s | 3 |", body)
         self.assertIn("1.00 GiB", body)
+        self.assertIn("0.60× proving time · -66.7% verification time · -66.7% proof bytes", body)
         self.assertNotIn("vs main", proof_timings.render(data))
 
     def test_rejects_incomplete_and_malformed_samples(self):

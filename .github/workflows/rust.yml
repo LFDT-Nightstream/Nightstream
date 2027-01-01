@@ -338,7 +338,7 @@ jobs:
           lscpu | grep -E 'Architecture:|CPU\(s\):|Model name:|Thread\(s\)|Flags:'
           nproc
           uptime
-          cat /sys/fs/cgroup/{cpu.max,memory.max}
+          cat /sys/fs/cgroup/{cpu.max,memory.max} || true
           if [[ $MODE == phases ]]; then
             python3 .github/profile_fold.py
           else
@@ -347,23 +347,41 @@ jobs:
           /usr/bin/time -v cargo test --locked --offline --release -p pgl-starstream --lib \
             live::create_history::warm_create_proofs -- --ignored --exact --nocapture
 
-  capacity:
-    name: Linux proof capacity
+  linux-fold:
+    name: Linux ARM64 proof profile
     needs: changes
     if: *rust-push
     runs-on: [self-hosted, Linux]
     defaults:
       run:
         shell: bash
+    env: *prover-env
     steps:
-      - name: Check available CPUs and memory
+      - uses: actions/checkout@v7
+      - *install-rust
+      - *fetch
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Measure warm proofs
+        env:
+          MALLOC_ARENA_MAX: "2"
+          RUSTFLAGS: -Ctarget-cpu=native
         run: |
-          lscpu | grep -E 'Architecture:|CPU\(s\):|Model name:|Thread\(s\)'
-          nproc
+          lscpu | head -25
           cat /sys/fs/cgroup/{cpu.max,memory.max} || true
-          free -g
-          command -v cargo || true
-          command -v /usr/bin/time || true
+          cat > "$RUNNER_TEMP/measure.py" <<'PY'
+          import resource, subprocess, sys
+          subprocess.run(sys.argv[1:], check=True)
+          print("peak_kib=", resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, sep="")
+          PY
+          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="python3 $RUNNER_TEMP/measure.py"
+          for test in control phases; do
+            if [[ $test == phases ]]; then python3 .github/profile_fold.py; fi
+            uptime
+            cargo test --locked --offline --release -p pgl-starstream --lib \
+              live::create_history::warm_create_proofs -- --ignored --exact --nocapture
+          done
 
   akita:
     name: Akita compatibility

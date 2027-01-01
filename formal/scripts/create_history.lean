@@ -315,16 +315,14 @@ def main (args : List String) : IO Unit := do
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
   let rows ← IO.FS.readFile (dir / "rows.json")
-  let lanesTask ← IO.asTask do
-    let lanes ← prepareLanes dir captures rows
-    let setup ← IO.asTask do
-      discard (IO.wait commitment)
-      Compress.prepareCompression
-    return (lanes, setup)
+  let lanesTask ← IO.asTask (prepareLanes dir captures rows)
+  let setupTask ← IO.mapTask (fun _ => Compress.prepareCompression) commitment
   let circuit := circuitData ()
-  let ((widths, histories, registrations), setupTask) ← EIO.ofExcept (← IO.wait lanesTask)
-  let registered ← (registrations.mapM IO.wait).toIO
-  let blocks ← try registered.mapM liftExcept catch e =>
+  let (widths, histories, blocks) ← try
+    let (widths, histories, registrations) ← EIO.ofExcept (← IO.wait lanesTask)
+    let registered ← (registrations.mapM IO.wait).toIO
+    pure (widths, histories, ← registered.mapM liftExcept)
+  catch e =>
     discard (IO.wait setupTask)
     throw e
   let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1.spans.size) 0

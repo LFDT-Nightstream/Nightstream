@@ -283,11 +283,9 @@ def commit (group : Fin 3) (p : Source) : IO Committed := do
   let block := innerBlockAt innerWidth innerShift p a
   let threads := ((← IO.getEnv "LEAN_NUM_THREADS").bind String.toNat?).getD
     (System.Platform.Internal.getHardwareConcurrency ()).toNat
-  if (← IO.getEnv "PGL_PROFILE_INNER") == some "1" then IO.eprintln s!"PHASE group-{group}-start {← IO.monoNanosNow}"
   let inner := if group == 0 && threads > keyWorkers then keyBlocks profile.geometry.blocks block else
     let jobs := (Array.range profile.geometry.blocks).map fun i => Task.spawn fun _ => block i
     jobs.map (·.get)
-  if (← IO.getEnv "PGL_PROFILE_INNER") == some "1" then IO.eprintln s!"PHASE group-{group}-inner {← IO.monoNanosNow}"
   let b := packedMatrix profile.outer.dimension profile.outer.width
   let tasks := (Array.range profile.geometry.slices).map fun i =>
     Task.spawn fun _ => outerBlock profile.outer.dimension b inner i
@@ -295,7 +293,6 @@ def commit (group : Fin 3) (p : Source) : IO Committed := do
   let first := compressionMap 64 (outer.flatMap (·.image))
   let last := compressionMap 32 first.image
   let bytes := CompressedProfile.encode profile fun i => Fin.ofNat Params.v1Modulus last.image[i.val]!.toNat
-  if (← IO.getEnv "PGL_PROFILE_INNER") == some "1" then IO.eprintln s!"PHASE group-{group}-end {← IO.monoNanosNow}"
   return ⟨bytes,p,inner,outer,first,last⟩
 
 end CreateHistory.Akita

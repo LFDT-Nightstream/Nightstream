@@ -439,6 +439,14 @@ fn new_folds(previous_steps: u32, added_steps: usize) -> usize {
     added_steps - usize::from(previous_steps == 0)
 }
 
+fn fold_width(threads: usize, lanes: usize) -> usize {
+    if lanes < threads && lanes > threads / 2 && threads.is_multiple_of(2) {
+        threads / 2
+    } else {
+        lanes
+    }
+}
+
 fn lane_threads(threads: usize, folds: &[usize]) -> Vec<usize> {
     let lanes = folds.len();
     debug_assert!((1..=threads).contains(&lanes));
@@ -587,27 +595,42 @@ impl Run<'_> {
                 let mut lanes: Vec<_> = batch.iter_mut().map(|job| &mut *job.ivc).collect();
                 LaneIvc::prepare_folds(&self.prover.folding.cpu, &mut lanes).map_err(Error::Ivc)?;
                 let elapsed = start.elapsed();
-                let folds: Vec<_> = batch.iter().map(|job| job.folds).collect();
-                for (job, count) in batch.iter_mut().zip(lane_threads(cpus.len(), &folds)) {
+                for job in batch.iter_mut() {
                     job.timing.ivc += elapsed;
-                    job.ivc.use_cpu(&cpus[count - 1]).map_err(Error::Ivc)?;
                 }
             }
-            std::thread::scope(|scope| {
-                let handles: Vec<_> = batch
-                    .iter_mut()
-                    .map(|job| scope.spawn(move || job.advance()))
-                    .collect();
-                for handle in handles {
-                    handle.join().expect("lane worker panicked")?;
+            let width = if split_cpu && batch.iter().all(|j| j.folds == batch[0].folds) {
+                fold_width(cpus.len(), batch.len())
+            } else {
+                batch.len()
+            };
+            for group in batch.chunks_mut(width) {
+                if let [job] = group {
+                    job.advance()?;
+                    continue;
                 }
-                Ok::<_, Error>(())
-            })?;
-            if split_cpu {
-                for job in batch {
-                    job.ivc
-                        .use_cpu(&self.prover.folding.cpu)
-                        .map_err(Error::Ivc)?;
+                if split_cpu {
+                    let folds: Vec<_> = group.iter().map(|job| job.folds).collect();
+                    for (job, count) in group.iter_mut().zip(lane_threads(cpus.len(), &folds)) {
+                        job.ivc.use_cpu(&cpus[count - 1]).map_err(Error::Ivc)?;
+                    }
+                }
+                std::thread::scope(|scope| {
+                    let handles: Vec<_> = group
+                        .iter_mut()
+                        .map(|job| scope.spawn(move || job.advance()))
+                        .collect();
+                    for handle in handles {
+                        handle.join().expect("lane worker panicked")?;
+                    }
+                    Ok::<_, Error>(())
+                })?;
+                if split_cpu {
+                    for job in group {
+                        job.ivc
+                            .use_cpu(&self.prover.folding.cpu)
+                            .map_err(Error::Ivc)?;
+                    }
                 }
             }
         }
@@ -730,7 +753,15 @@ impl Run<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{lane_threads, new_folds};
+    use super::{fold_width, lane_threads, new_folds};
+
+    #[test]
+    fn split_equal_folds_when_some_lanes_would_get_only_one_worker() {
+        assert_eq!(fold_width(4, 3), 2);
+        assert_eq!(fold_width(4, 4), 4);
+        assert_eq!(fold_width(12, 3), 3);
+        assert_eq!(fold_width(1, 1), 1);
+    }
     use alloc::vec;
     #[test]
     fn only_the_first_step_of_an_empty_lane_skips_folding() {

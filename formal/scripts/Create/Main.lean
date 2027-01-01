@@ -7,9 +7,19 @@ open ProtogaLattice.Exec.Native
 
 private def pairCount : Nat := entries * entries
 
+private def packCodes (ws : Array Nat) : Array Nat :=
+  let pair := fun i => code ws[i]! * entries + code ws[i+1]!
+  arrayOf (ws.size/4) fun j => pair (4*j) * pairCount + pair (4*j+2)
+
+@[inline] private def codeAt (quads : Array Nat) (i : Nat) : Nat :=
+  let word := quads[i/4]!
+  let pair := if i%4 < 2 then word / pairCount else word % pairCount
+  if i%2 == 0 then pair / entries else pair % entries
+
 private inductive Rows where
   | dense
   | running (ws : Array Nat)
+  | codes (quads : Array Nat)
   | fresh (bs : ByteArray)
   | paired (indices : Array Nat)
   | packedRunning (quads : Array Nat)
@@ -19,6 +29,7 @@ private def Rows.size (rows : Rows) (xs : Table) : Nat :=
   match rows with
   | .dense => xs.size
   | .running ws => ws.size
+  | .codes quads => 4 * quads.size
   | .fresh _ => laneSize
   | .paired indices => indices.size
   | .packedRunning quads => 2 * quads.size
@@ -28,6 +39,7 @@ private def Rows.size (rows : Rows) (xs : Table) : Nat :=
   match rows with
   | .dense => i
   | .running ws => code ws[i]!
+  | .codes quads => codeAt quads i
   | .fresh bs => min bs[i]!.toNat 2
   | .paired indices => indices[i]!
   | .packedRunning quads =>
@@ -169,18 +181,13 @@ private def Rows.pairFresh (rows : Rows) (xs : Table) : Rows := Id.run do
   return .packedFresh indices
 
 private def Slice.bindAt (s : Slice) (r : E) : Slice :=
-  let packRunning := match s.weights with
-    | .octets _ => true
-    | _ => false
   let weights := s.weights.bindAt r
   let rows := match s.rows with
     | .fresh _ | .packedFresh _ => s.rows.pairFresh s.witness
+    | .codes quads => Rows.packedRunning quads
     | .running ws =>
       if ws.size == laneSize then
-        let pair := fun i => code ws[i]! * entries + code ws[i+1]!
-        if packRunning then
-          Rows.packedRunning (arrayOf (ws.size/4) fun j => pair (4*j) * pairCount + pair (4*j+2))
-        else Rows.paired (arrayOf (ws.size/2) fun j => pair (2*j))
+        Rows.paired (arrayOf (ws.size/2) fun j => code ws[2*j]! * entries + code ws[2*j+1]!)
       else Rows.dense
     | _ => Rows.dense
   let fold := fun (xs : Table) => match rows with
@@ -243,16 +250,22 @@ private def combine (inv : Inverses) (coeff : Table) : Table :=
   arrayOf entries fun i =>
     ((inv.map (·[i]!)).zipWith (fun v (x : E) => x.scale v) coeff).foldl (· + ·) 0
 
-private def mainSlices (w : Witnesses) (inv : Inverses) (weights : Array Weights)
+private structure MainInputs where
+  running : Array Rows
+  fresh : Array ByteArray
+  counts : Array (Array Nat)
+  evaluate : Inverses → Table → Table
+
+private def mainSlices (w : MainInputs) (inv : Inverses) (weights : Array Weights)
     (taus : Array UInt64) (psi lambda : Table) : Array Slice := Id.run do
   let combined := combine inv psi
   let scaled := combine inv (psi.zipWith E.scale taus)
   let digits := arrayOf entries fun i => base (submod i.toUInt64 bound.toUInt64)
   let ternary := #[base 0, base 1, base (P.toUInt64 - 1)]
   let slices := weights.mapIdx fun i table =>
-    if i < w.running.size then
+    if h : i < w.running.size then
       { witness := digits, weights := table, inverse := combined, scaled
-        rows := .running w.running[i]! : Slice }
+        rows := w.running[i] : Slice }
     else
       { witness := ternary, weights := table, rows := .fresh w.fresh[i - w.running.size]! }
   let mut counts := #[]
@@ -269,7 +282,7 @@ structure MainProof where
   value : E
   inverses : Table
 
-private def proveWithWeights {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Weights)
+private def proveWithWeights {σ : Type} (w : MainInputs) (inv : Inverses) (weights : Array Weights)
     (taus : Array UInt64) (psi xi lambda beta : Table) (draw : σ → Table → E × σ) (start : σ) :
     IO (MainProof × σ) := do
   unless weights.size == 6 && weights.all (·.size == laneSize) && beta.size == 27 do
@@ -308,13 +321,14 @@ private def proveWithWeights {σ : Type} (w : Witnesses) (inv : Inverses) (weigh
     rho := rho.push r
     state := next
     upper := upper.bindAt r
-  return (⟨rounds, rho, upper.witness[0]!, inverseAt w inv rho⟩, state)
+  return (⟨rounds, rho, upper.witness[0]!, w.evaluate inv rho⟩, state)
 
 /-- The cubic polynomial in `CompressedArgument.Argument.mainFinal`. The low 25
 coordinates fold inside each claim. The high three select the six claims and counts. -/
 def proveMain {σ : Type} (w : Witnesses) (inv : Inverses) (weights : Array Table) (taus : Array UInt64)
     (psi xi lambda beta : Table) (draw : σ → Table → E × σ) (start : σ) :
     IO (MainProof × σ) :=
-  proveWithWeights w inv (weights.map .dense) taus psi xi lambda beta draw start
+  let inputs := MainInputs.mk (w.running.map .running) w.fresh w.counts (inverseAt w)
+  proveWithWeights inputs inv (weights.map .dense) taus psi xi lambda beta draw start
 
 end CreateHistory.Compress

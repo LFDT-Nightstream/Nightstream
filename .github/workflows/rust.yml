@@ -315,10 +315,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [phases, native, x86]
+        mode: [phases, batch]
     needs: changes
     if: *rust-push
-    runs-on: ${{ matrix.mode == 'x86' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    runs-on: ubuntu-24.04-arm
     env: *prover-env
     steps:
       - uses: actions/checkout@v7
@@ -342,7 +342,8 @@ jobs:
           if [[ $MODE == phases ]]; then
             python3 .github/profile_fold.py
           else
-            export RUSTFLAGS="-Ctarget-cpu=native"
+            git fetch --depth=1 origin d8fda0383a878ef6f6161d2df76c80ca6647bb0d12cec67a09f602c213f9ed70
+            git restore --source=FETCH_HEAD -- crates/protogalattice/src/joint/prove.rs
           fi
           /usr/bin/time -v cargo test --locked --offline --release -p pgl-starstream --lib \
             live::create_history::warm_create_proofs -- --ignored --exact --nocapture
@@ -376,8 +377,13 @@ jobs:
           print("peak_kib=", resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, sep="")
           PY
           export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="python3 $RUNNER_TEMP/measure.py"
-          for test in control phases; do
-            if [[ $test == phases ]]; then python3 .github/profile_fold.py; fi
+          for test in control trim compact; do
+            echo "$test"
+            if [[ $test == trim ]]; then export MALLOC_MMAP_THRESHOLD_=131072; fi
+            if [[ $test == compact ]]; then
+              export MALLOC_ARENA_MAX=1
+              export MALLOC_TRIM_THRESHOLD_=65536
+            fi
             uptime
             cargo test --locked --offline --release -p pgl-starstream --lib \
               live::create_history::warm_create_proofs -- --ignored --exact --nocapture

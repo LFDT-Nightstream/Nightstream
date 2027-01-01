@@ -13,6 +13,8 @@ def instrument(file, start, stages):
         if index:
             code = ('std::eprintln!("STAGE {:?} ' + label + ' {}", std::thread::current().id(), '
                     'clock.elapsed().as_micros()); ' + code)
+        if file == "compress/prover.rs":
+            code += ' std::eprintln!("RSS ' + label + ' {:?}", std::fs::read_to_string("/proc/self/status").unwrap().lines().filter(|l| l.starts_with("VmRSS:") || l.starts_with("VmHWM:")).collect::<Vec<_>>());'
         if index == len(stages) - 1:
             code = code.split(' let clock')[0]
         section = section[:pos] + code + '\n' + section[pos:]
@@ -21,7 +23,7 @@ def instrument(file, start, stages):
 
 instrument("prover/step.rs", "fn prove_step(", [
     ("let key = setup", ""),
-    ("let fresh = commitment", "open"),
+    ("let (mut kernels, rows)", "open"),
     ("let pp = key", "commit"),
     ("let (input_state, output_state)", "sum_and_claims"),
     ("kernels.next_witness", "self_check"),
@@ -34,7 +36,7 @@ instrument("prover/step.rs", "fn prove_on<", [
 ])
 instrument("lifecycle/run.rs", "pub fn step(&mut self,", [
     ("let setup:", ""),
-    ("let bundle = match", "block"),
+    ("let bundle = self.last", "block"),
     ("let fold = self.last", "fold"),
     ("self.last = Some(Pending", "assignment"),
 ])
@@ -56,4 +58,8 @@ instrument("compress/prover.rs", "pub(crate) fn prove_prepared(", [
     ("let uses = Uses", "inverse_values"),
     ("let opening = self.key.akita.open", "key_product"),
     ("Ok(Proof {", "opening"),
+])
+instrument("joint/prove.rs", "if split_cpu {", [
+    ("let start = Instant", ""),
+    ("let elapsed = start", "batch_commit"),
 ])

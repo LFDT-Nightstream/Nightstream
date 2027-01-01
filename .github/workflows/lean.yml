@@ -1,4 +1,5 @@
 name: Lean
+run-name: Lean checks on ${{ github.ref_name }}
 
 on: push
 
@@ -25,7 +26,7 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: The checks the changed files need
+      - name: Determine whether Lean checks are needed
         id: needs
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -71,7 +72,7 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Static gates
+      - name: Check the verifier key and Lean source rules
         run: bash scripts/check.sh
 
       - name: Install elan
@@ -80,7 +81,7 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Use this runner's Lake folder
+      - name: Reuse the runner's Lake build
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
       - &mathlib-cache
@@ -93,7 +94,7 @@ jobs:
             touch .lake/mathlib-fetched
           fi
 
-      - name: Build proofs, the library, the tests and the axiom audit
+      - name: Build proofs, tests and the axiom audit
         shell: &timed python3 ../.github/lean_timing.py {0}
         run: |
           targets=(
@@ -126,13 +127,13 @@ jobs:
           fi
           lake build --wfail
 
-      - name: Build ordered joint steps and the registered proof readers
+      - name: Build ordered steps and proof readers
         shell: *timed
         run: |
           lake build --wfail scripts.Create.JointOrderedEquivalence scripts.Create.JointAssignment
           lake build --wfail +scripts.Create.DirectProof +scripts.Create.FoldedProof
 
-      - name: Check ordered joint steps, imports, public claim premises, STATUS.md, citations and the frontend fixture
+      - name: Check proof dependencies, documentation and the frontend fixture
         shell: *timed
         run: |
           lake env lean -DwarningAsError=true --run scripts/joint_checks.lean &
@@ -181,12 +182,12 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Use this runner's Lake folder
+      - name: Reuse the runner's Lake build
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
       - *mathlib-cache
 
-      - name: Regenerate test vectors and check them against the committed files
+      - name: Regenerate Starstream proofs and protocol test vectors
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
@@ -239,12 +240,12 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Use this runner's Lake folder
+      - name: Reuse the runner's Lake build
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
       - *mathlib-cache
 
-      - name: Check kind-15, terminal and lane vectors, golden fixtures and both lane packages
+      - name: Compare Akita and lane fixtures with the reference files
         shell: *timed
         env:
           PYTHONDONTWRITEBYTECODE: 1
@@ -293,7 +294,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: [self-hosted, Linux]
     steps:
-      - name: Each Lean job passed, or the push changes nothing they read
+      - name: Check required Lean job results
         env:
           FORMAL: ${{ needs.changes.outputs.formal }}
           JOBS: ${{ needs.proofs.result }} ${{ needs.vectors.result }} ${{ needs.golden.result }}

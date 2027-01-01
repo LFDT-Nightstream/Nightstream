@@ -111,15 +111,16 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
     (folded : Array α) (mu delta : E) : Array α := Id.run do
   let wrap := wrapFactor delta
   let low := equality (claim.point.extract 0 6) 64
-  let high := equality (claim.point.extract 6 25) (2^19)
+  let mut high := equality (claim.point.extract 6 25) (2^19)
   let eval := negacyclicShiftEvaluations delta wrap (arrayOf 64 fun i => if i == 0 then low[0]! else 0 - low[64-i]!)
-  let columns := columnWeights claim omega
+  let mut columns := columnWeights claim omega
   let spans := claim.assembly.spans
   let mut weights := Array.emptyWithCapacity capacity
   let mut col := 1
   let mut digit := 0
   for j in [:2^19] do
     let mut coefficients := extract folded (64*j) (64*j+64)
+    let first := col
     for lane in [:64] do
       if col == spans.size then break
       let term := columns[col]!.scale threes[digit]!
@@ -131,7 +132,11 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
       if digit == spans[col]! then
         col := col + 1
         digit := 0
-    let evaluation := omega[17]! * high[j]!
+    for consumed in [first:col] do
+      columns := columns.set! consumed 0
+    let (factor, rest) := high.swapAt! j 0
+    high := rest
+    let evaluation := omega[17]! * factor
     let values := negacyclicShiftEvaluations delta wrap coefficients
     let weight := fun i => mu * (values[i]! + evaluation * eval[i]!)
     for i in [:64:8] do

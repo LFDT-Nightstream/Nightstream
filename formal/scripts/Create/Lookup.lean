@@ -18,6 +18,17 @@ structure Witnesses where
 @[inline] def code (x : Nat) : Nat :=
   if x ≤ bound then x + bound else x + bound - P
 
+@[inline] private def codeFast (x : Nat) : Nat :=
+  if x ≤ bound then x + bound else x - (P - bound)
+
+@[csimp] private theorem code_eq : code = codeFast := by
+  funext x
+  simp only [code, codeFast]
+  split
+  · rfl
+  · unfold bound P
+    omega
+
 def witnesses (running : Array (Array Nat)) (fresh : Array ByteArray) : IO Witnesses := do
   unless running.size == 3 && fresh.size == 3 && fresh.all (·.size == laneSize) do
     throw (IO.userError "expected three final witnesses")
@@ -79,14 +90,16 @@ def inverseSource (w : Witnesses) (tables : Inverses) : Akita.Source := fun bloc
 def inverseAt (w : Witnesses) (inv : Inverses) (rho : Table) : Table := Id.run do
   let lo := equality (rho.extract 0 12) 4096
   let hi := equality (rho.extract 12 27) (3 * laneSize / 4096)
-  let mut bins := Array.replicate entries (0 : E)
-  for ws in w.running, lane in [:3] do
+  let jobs := (w.running.extract 0 3).mapIdx fun lane ws => Task.spawn fun _ => Id.run do
+    let mut bins := Array.replicate entries (0 : E)
     for j in [:laneSize / 4096] do
       let mut localBins := Array.replicate entries (0 : E)
       for i in [:4096] do
         localBins := localBins.modify (code ws[j * 4096 + i]!) (· + lo[i]!)
       let scale := hi[lane * (laneSize / 4096) + j]!
       for v in localBins, k in [:entries] do bins := bins.modify k (· + scale * v)
+    return bins
+  let bins := jobs.foldl (fun a job => a.zipWith (· + ·) job.get) (Array.replicate entries 0)
   return inv.map fun column => (bins.zipWith E.scale column).foldl (· + ·) 0
 
 end CreateHistory.Compress

@@ -46,33 +46,76 @@ def pack (x : Nat → Nat) : Nat → Nat → Nat
   | 0, i => x i
   | n+1, i => pack x n i + (pack x n (i + 2^n) <<< (width * 2^n))
 
-def packedMatrix (d n : Nat) : Array Nat := Id.run do
-  let per := 4096 / d
-  let mut cols := Array.emptyWithCapacity n
-  for page in [:((n+per-1)/per)] do
+@[inline] private def packPair (join : Nat → Nat → Nat) (bits : Nat) (x : Nat → Nat) (i : Nat) : Nat :=
+  join (x (i+1) <<< bits) (x i)
+
+@[inline] private def packFour (join : Nat → Nat → Nat) (bits : Nat) (x : Nat → Nat) (i : Nat) : Nat :=
+  join (packPair join bits x (i+2) <<< (bits * 2)) (packPair join bits x i)
+
+@[specialize] private def packFastWith (join : Nat → Nat → Nat) (bits : Nat) (x : Nat → Nat) : Nat → Nat → Nat
+  | 0, i => x i
+  | 1, i => packPair join bits x i
+  | 2, i => packFour join bits x i
+  | 3, i => join (packFour join bits x (i+4) <<< (bits * 4)) (packFour join bits x i)
+  | n+4, i =>
+    let half := 2^(n+3)
+    join (packFastWith join bits x (n+3) (i+half) <<< (bits * half)) (packFastWith join bits x (n+3) i)
+
+@[inline] private def packFastAt := packFastWith Nat.add
+
+@[inline] private def packFast := packFastAt width
+
+@[csimp] private theorem pack_eq : @pack = @packFast := by
+  funext x n i
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    rw [pack, ih, ih, Nat.add_comm]
+    match n with
+    | 0 | 1 | 2 | _+3 => rfl
+
+@[specialize] private def packedPages (packWords : (Nat → Nat) → Nat → Nat → Nat)
+    (d per start stop : Nat) : Array Nat := Id.run do
+  let mut cols := Array.emptyWithCapacity ((stop-start)*per)
+  for page in [start:stop] do
     let a := setupPage page
     for j in [:per] do
-      cols := cols.push (pack (fun t => a[t]!.toNat) d.log2 (j*d))
+      cols := cols.push (packWords (fun t => a[t]!.toNat) d.log2 (j*d))
   return cols
 
-def packedOnes (d : Nat) : Nat := ((1 <<< (width*d)) - 1) / ((1 <<< width) - 1)
+@[inline] private def packedMatrixWith (packWords : (Nat → Nat) → Nat → Nat → Nat) (d n : Nat) : Array Nat :=
+  let per := AkitaSetupPage.pageSize / d
+  let pages := (n+per-1)/per
+  let batch := 8
+  if pages ≤ batch then packedPages packWords d per 0 pages else
+    let jobs := (Array.range ((pages+batch-1)/batch)).map fun i => Task.spawn fun _ =>
+      packedPages packWords d per (i*batch) (min pages ((i+1)*batch))
+    jobs.flatMap (·.get)
 
-private def unpack (words : Nat) (n : Nat) (acc : Array UInt64) : Array UInt64 :=
+def packedMatrix (d n : Nat) : Array Nat := packedMatrixWith pack d n
+
+private def onesAt (bits d : Nat) : Nat := ((1 <<< (bits*d)) - 1) / ((1 <<< bits) - 1)
+
+def packedOnes (d : Nat) : Nat := onesAt width d
+
+private def unpack (bits words : Nat) (n : Nat) (acc : Array UInt64) : Array UInt64 :=
   match n with
   | 0 => acc.push ((words % Native.P).toUInt64)
   | n+1 =>
-    let offset := width * 2^n
-    unpack (words >>> offset) n (unpack (words &&& ((1 <<< offset)-1)) n acc)
+    let offset := bits * 2^n
+    unpack bits (words >>> offset) n (unpack bits (words &&& ((1 <<< offset)-1)) n acc)
 
 structure Product where
   image : Array UInt64
   quotient : Array UInt64
   deriving Inhabited
 
-def reduce (d pos neg : Nat) : Product :=
-  let offset := packedOnes (d+d) * (Native.P <<< 53)
-  let full := unpack (offset + pos - neg) (d.log2 + 1) (Array.emptyWithCapacity (d+d))
+private def reduceAt (bits shift d pos neg : Nat) : Product :=
+  let offset := onesAt bits (d+d) * (Native.P <<< shift)
+  let full := unpack bits (offset + pos - neg) (d.log2 + 1) (Array.emptyWithCapacity (d+d))
   ⟨(Array.range d).map (fun i => Native.submod full[i]! full[i+d]!), full.extract d (d+d)⟩
+
+def reduce (d pos neg : Nat) : Product := reduceAt width 53 d pos neg
 
 structure Digits where
   a : Nat
@@ -80,8 +123,11 @@ structure Digits where
   c : Nat
   d : Nat
 
+private def biasedWord (w : UInt64) : UInt64 :=
+  w + 0x8000800080008000 + if w > 0x7fff7fff7fff7fff then 59 else 0
+
 private def digitPlane (w : UInt64) : Digits :=
-  let v := w + 0x8000800080008000 + if w > 0x7fff7fff7fff7fff then 59 else 0
+  let v := biasedWord w
   ⟨v.toUInt16.toNat, (v >>> 16).toUInt16.toNat, (v >>> 32).toUInt16.toNat, (v >>> 48).toNat⟩
 
 def digitBlock (bits : Nat) (x : Array UInt64) : Nat → Nat → Digits
@@ -92,8 +138,53 @@ def digitBlock (bits : Nat) (x : Array UInt64) : Nat → Nat → Digits
     let offset := bits * 2^n
     ⟨a.a + (b.a <<< offset), a.b + (b.b <<< offset), a.c + (b.c <<< offset), a.d + (b.d <<< offset)⟩
 
-private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
+private def lowDigits (bits : Nat) (x : Array UInt64) : Nat :=
+  let low := fun i => (biasedWord x[i]!).toUInt16.toUInt64
+  let words := packFastAt bits (fun i =>
+    (low i ||| (low (i+512) <<< 16) ||| (low (i+1024) <<< 32) ||| (low (i+1536) <<< 48)).toNat) 9 0
+  let mask := onesAt bits 512 * 0xffff
+  let quarter := fun k => ((words >>> (16*k)) &&& mask) <<< (bits * 512 * k)
+  quarter 0 + quarter 1 + quarter 2 + quarter 3
+
+private def innerDigits (bits mask : Nat) (x : Array UInt64) : Digits :=
+  let word := fun i => (biasedWord x[i]!).toNat
+  let words := if bits < 64 then packFastAt bits word 11 0 else packFastWith Nat.lor bits word 11 0
+  ⟨words &&& mask, (words >>> 16) &&& mask, (words >>> 32) &&& mask, (words >>> 48) &&& mask⟩
+
+private def innerWidth := 93
+private def innerShift := 28
+
+example : 4 * 2048 * (2^64 - 1) * 65535 < 2^innerWidth ∧
+    4096 * (2^64 - 1) * 32768 ≤ Native.P <<< innerShift ∧
+    4096 * (2^64 - 1) * 65535 + (Native.P <<< innerShift) < 2^innerWidth ∧
+    2048 * 2^innerWidth + 1024 * 2^innerWidth < 2^(2*innerWidth) := by decide
+
+example (base low high ones : Nat) :
+    (low + high * base) * ((1 + base) * ones) =
+      (low + high * (base * base)) * ones + base * ((low + high) * ones) := by ring
+
+private def reduceLanes (mask even odd correction : Nat) : Product := Id.run do
+  let stride := 2 * innerWidth
+  let ones := onesAt stride 1024
+  let low := correction &&& mask
+  let high := (correction >>> innerWidth) &&& mask
+  let evens := unpack stride (even + (low + (high <<< stride)) * ones) 11 (Array.emptyWithCapacity 2048)
+  let odds := unpack stride (odd + (low + high) * ones) 11 (Array.emptyWithCapacity 2048)
+  let mut image := Array.emptyWithCapacity 2048
+  let mut quotient := Array.emptyWithCapacity 2048
+  for i in [:1024] do
+    image := (image.push (Native.submod evens[i]! evens[i+1024]!)).push (Native.submod odds[i]! odds[i+1024]!)
+    quotient := (quotient.push evens[i+1024]!).push odds[i+1024]!
+  return ⟨image,quotient⟩
+
+private def innerBlockAt (bits shift : Nat) (p : Source) (matrix : Array Nat) (block : Nat) : Product := Id.run do
   let positions := matrix.size/4
+  let ones := onesAt bits 2048
+  let digitMask := ones * 0xffff
+  let split := bits == innerWidth
+  let mask := if split then onesAt (2*innerWidth) 2048 * ((1 <<< innerWidth) - 1) else 0
+  let mut odd := 0
+  let mut repeated := 0
   let mut pos := 0
   let mut sum := 0
   for j in [:positions] do
@@ -101,14 +192,31 @@ private def innerBlock (p : Source) (matrix : Array Nat) (block : Nat) : Product
     for k in [:32] do
       x := x ++ p (32 * (block*positions + j) + k)
     if x.any (· != 0) then
-      let digits := digitBlock width x 11 0
       let a := matrix[4*j]!
-      let b := matrix[4*j+1]!
-      let c := matrix[4*j+2]!
-      let d := matrix[4*j+3]!
-      pos := pos + a*digits.a + b*digits.b + c*digits.c + d*digits.d
-      sum := sum + a + b + c + d
-  return reduce 2048 pos (sum * packedOnes 2048 * 32768)
+      sum := sum + a
+      let uniform := x.size == 2048 && x.all (· == x[0]!)
+      let mut term := 0
+      if !uniform && x.all (fun w => biasedWord w >>> 16 == 0x800080008000) then
+        term := a * lowDigits bits x
+      else
+        let digits := if uniform then digitPlane x[0]! else innerDigits bits digitMask x
+        let b := matrix[4*j+1]!
+        let c := matrix[4*j+2]!
+        let d := matrix[4*j+3]!
+        term := a*digits.a + b*digits.b + c*digits.c + d*digits.d
+        sum := sum + b + c + d
+      if uniform then
+        repeated := repeated + term
+      else if split then
+        pos := pos + (term &&& mask)
+        odd := odd + ((term >>> bits) &&& mask)
+      else
+        pos := pos + term
+  if split then
+    return reduceLanes mask pos odd (ones * (Native.P <<< shift) + repeated - sum * 32768)
+  return reduceAt bits shift 2048 (pos + repeated * ones) (sum * (ones * 32768))
+
+private def innerBlock := innerBlockAt width 53
 
 private def biasedDigit (x : UInt64) (k : Nat) : Nat :=
   let value := x.toNat
@@ -152,13 +260,32 @@ structure Committed where
 
 def row := (28,29)
 
+example : (CompressedProfile.catalog.lookup row).any (fun (w, v) =>
+    [CompressedProfile.key30,w,v].all fun p =>
+      p.inner.dimension == 2048 && p.inner.width % 4 == 0 && p.inner.width ≤ 4096) = true := by decide
+
+private def keyWorkers := 8
+
+private def keyBlocks (count : Nat) (block : Nat → Product) : Array Product :=
+  let jobs := (Array.range keyWorkers).map fun start => Task.spawn fun _ => Id.run do
+    let mut results := #[]
+    for i in [start:count:keyWorkers] do
+      results := results.push (block i)
+    return results
+  let stripes := jobs.map (·.get)
+  (Array.range count).map fun i => (stripes[i % keyWorkers]!)[i / keyWorkers]!
+
 def commit (group : Fin 3) (p : Source) : IO Committed := do
   let some (witness, inverse) := CompressedProfile.catalog.lookup row
     | throw (IO.userError "missing Akita root profile")
   let profile : Profile := (![CompressedProfile.key30, witness, inverse] : Fin 3 → Profile) group
-  let a := packedMatrix profile.inner.dimension profile.inner.width
-  let jobs := (Array.range profile.geometry.blocks).map fun i => Task.spawn fun _ => innerBlock p a i
-  let inner := jobs.map (·.get)
+  let a := packedMatrixWith (packFastAt innerWidth) profile.inner.dimension profile.inner.width
+  let block := innerBlockAt innerWidth innerShift p a
+  let threads := ((← IO.getEnv "LEAN_NUM_THREADS").bind String.toNat?).getD
+    (System.Platform.Internal.getHardwareConcurrency ()).toNat
+  let inner := if group == 0 && threads > keyWorkers then keyBlocks profile.geometry.blocks block else
+    let jobs := (Array.range profile.geometry.blocks).map fun i => Task.spawn fun _ => block i
+    jobs.map (·.get)
   let b := packedMatrix profile.outer.dimension profile.outer.width
   let tasks := (Array.range profile.geometry.slices).map fun i =>
     Task.spawn fun _ => outerBlock profile.outer.dimension b inner i

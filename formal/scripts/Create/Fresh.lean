@@ -33,11 +33,12 @@ def proveFresh (assembly : Assembly) (acc : Running) (running : Array Nat)
       count ≤ digits.size && count ≤ running.size do
     throw (IO.userError "wrong final lane dimensions")
   let zero := Array.replicate 64 (0 : UInt64)
-  let fr : Witness := ⟨arrayOf count (fun i =>
-    let b := digits[i]!
-    if b == 255 then 18446744073709551556 else b.toUInt64), zero, assembly.spans⟩
+  let words := arrayOf 256 fun b => if b == 255 then (Native.P - 1).toUInt64 else b.toUInt64
+  let bases := words.map base
+  let fr : Witness := ⟨arrayOf count (fun i => words[digits[i]!.toNat]!), zero, assembly.spans⟩
+  let fresh := arrayOf count fun i => bases[digits[i]!.toNat]!
   let state := (Array.ofFn (Fin.append input output)).map (·.val.toUInt64)
-  let mut tables : Tables := ⟨fr.digits.map base, fr.matrixRows assembly.cells state, #[]⟩
+  let mut tables : Tables := ⟨fresh, fr.matrixRows assembly.cells state, #[]⟩
   let ([aw, [gr, gi]], init) := runFrom start
     [.squeezeE "compress/alpha" 25, .squeezeE "compress/gamma" 1]
     | throw (IO.userError "missing fresh challenges")

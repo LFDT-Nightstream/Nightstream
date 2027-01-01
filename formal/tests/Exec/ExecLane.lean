@@ -459,6 +459,8 @@ run_cmd do
 #audit_axioms ProtogaLattice.Exec.laneHolds_iff
 -- Implementation.Folding.Lane.Computation.Prover
 #audit_axioms ProtogaLattice.Exec.claimsOfTab_eq
+#audit_axioms ProtogaLattice.Exec.ringRows_eq private_in ProtogaLattice.Implementation.Folding.Lane.Computation.Prover
+#audit_axioms ProtogaLattice.Exec.laneValC_eq_laneValRows private_in ProtogaLattice.Implementation.Folding.Lane.Computation.Prover
 #audit_axioms ProtogaLattice.Exec.toRq_laneValC
 #audit_axioms ProtogaLattice.Exec.toZ_pubZC
 #audit_axioms ProtogaLattice.Exec.toMv_laneVPoly

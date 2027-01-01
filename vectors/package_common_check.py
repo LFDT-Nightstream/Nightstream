@@ -166,10 +166,16 @@ def m4(a, b, c, d):
 def ext16(x):
     """M_E = circ(2 M4, M4, M4, M4) on 16 elements, unreduced: each block's M4 x_b plus the four
     blocks' sum."""
-    a, b, c, d = m4(*x[0:4]), m4(*x[4:8]), m4(*x[8:12]), m4(*x[12:16])
-    s0, s1, s2, s3 = (p + q + r + t for p, q, r, t in zip(a, b, c, d))
-    return [a[0] + s0, a[1] + s1, a[2] + s2, a[3] + s3, b[0] + s0, b[1] + s1, b[2] + s2, b[3] + s3,
-            c[0] + s0, c[1] + s1, c[2] + s2, c[3] + s3, d[0] + s0, d[1] + s1, d[2] + s2, d[3] + s3]
+    a0, a1, a2, a3 = m4(*x[0:4])
+    b0, b1, b2, b3 = m4(*x[4:8])
+    c0, c1, c2, c3 = m4(*x[8:12])
+    d0, d1, d2, d3 = m4(*x[12:16])
+    s0 = a0 + b0 + c0 + d0
+    s1 = a1 + b1 + c1 + d1
+    s2 = a2 + b2 + c2 + d2
+    s3 = a3 + b3 + c3 + d3
+    return [a0 + s0, a1 + s1, a2 + s2, a3 + s3, b0 + s0, b1 + s1, b2 + s2, b3 + s3,
+            c0 + s0, c1 + s1, c2 + s2, c3 + s3, d0 + s0, d1 + s1, d2 + s2, d3 + s3]
 
 
 def fast_perm(x):
@@ -178,10 +184,14 @@ def fast_perm(x):
     x = ext16(x)
     for rc in FULL_RC[:HALF]:
         x = ext16([pow(v + c, p2.ALPHA, Q) for v, c in zip(x, rc)])
+    d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15 = SIGNED_DIAG
     for c in PARTIAL_RC:
         x[0] = pow(x[0] + c, p2.ALPHA, Q)
         t = sum(x)
-        x = [t + d * v for d, v in zip(SIGNED_DIAG, x)]
+        x = [t + d0 * x[0], t + d1 * x[1], t + d2 * x[2], t + d3 * x[3],
+             t + d4 * x[4], t + d5 * x[5], t + d6 * x[6], t + d7 * x[7],
+             t + d8 * x[8], t + d9 * x[9], t + d10 * x[10], t + d11 * x[11],
+             t + d12 * x[12], t + d13 * x[13], t + d14 * x[14], t + d15 * x[15]]
     for rc in FULL_RC[HALF:]:
         x = ext16([pow(v + c, p2.ALPHA, Q) for v, c in zip(x, rc)])
     return [v % Q for v in x]

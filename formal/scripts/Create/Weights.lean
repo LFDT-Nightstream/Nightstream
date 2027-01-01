@@ -54,16 +54,21 @@ private def rowCoordinates (omega : E) : IO (Table × E) := do
     power := power * power
   return (point, scale)
 
-private def foldedKey (powers : Table) : Table :=
+private abbrev PushOctet (α : Type) := Array α → E → E → E → E → E → E → E → E → Array α
+
+@[specialize] private def foldedKey {α : Type} (capacity : Nat)
+    (push : PushOctet α) (powers : Table) : Array α :=
   let seeds := arrayOf 17 keyRowSeed
   let jobs := arrayOf 32 fun shard => Task.spawn fun _ => Id.run do
-    let mut result := Array.emptyWithCapacity (2^20)
+    let mut result := Array.emptyWithCapacity (capacity / 32)
     for j in [shard * 2^14 : (shard + 1) * 2^14] do
       let mut block := Array.replicate 64 (0 : E)
       for seed in seeds, weight in powers do
         for value in keyColumn seed j, i in [:64] do
           block := block.modify i (· + weight.scale value)
-      result := result ++ block
+      for i in [:64:8] do
+        result := push result block[i]! block[i+1]! block[i+2]! block[i+3]!
+          block[i+4]! block[i+5]! block[i+6]! block[i+7]!
     return result
   jobs.flatMap (·.get)
 
@@ -101,18 +106,20 @@ private def negacyclicShiftEvaluations (delta wrap : E) (coefficients : Table) :
     value := delta * value - wrap * coefficients[63 - i]!
   return lanes
 
-private def claimWeights (claim : Claim) (omega folded : Table) (mu delta : E) : Table := Id.run do
+@[specialize] private def claimWeights {α : Type} (capacity : Nat) (push : PushOctet α)
+    (extract : Array α → Nat → Nat → Table) (claim : Claim) (omega : Table)
+    (folded : Array α) (mu delta : E) : Array α := Id.run do
   let wrap := wrapFactor delta
   let low := equality (claim.point.extract 0 6) 64
   let high := equality (claim.point.extract 6 25) (2^19)
   let eval := negacyclicShiftEvaluations delta wrap (arrayOf 64 fun i => if i == 0 then low[0]! else 0 - low[64-i]!)
   let columns := columnWeights claim omega
   let spans := claim.assembly.spans
-  let mut weights := Array.emptyWithCapacity (2^25)
+  let mut weights := Array.emptyWithCapacity capacity
   let mut col := 1
   let mut digit := 0
   for j in [:2^19] do
-    let mut coefficients := folded.extract (64*j) (64*j+64)
+    let mut coefficients := extract folded (64*j) (64*j+64)
     for lane in [:64] do
       if col == spans.size then break
       let term := columns[col]!.scale threes[digit]!
@@ -125,22 +132,33 @@ private def claimWeights (claim : Claim) (omega folded : Table) (mu delta : E) :
         col := col + 1
         digit := 0
     let evaluation := omega[17]! * high[j]!
-    for value in negacyclicShiftEvaluations delta wrap coefficients, e in eval do
-      weights := weights.push (mu * (value + evaluation * e))
+    let values := negacyclicShiftEvaluations delta wrap coefficients
+    let weight := fun i => mu * (values[i]! + evaluation * eval[i]!)
+    for i in [:64:8] do
+      weights := push weights (weight i) (weight (i+1)) (weight (i+2)) (weight (i+3))
+        (weight (i+4)) (weight (i+5)) (weight (i+6)) (weight (i+7))
   return weights
 
-/-- The three running claims precede the three fresh claims. Each occupies one 25-variable cube.
-The returned weights cover the commitment, witness evaluation and private matrix terms. -/
-def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × PreparedKey) := do
+@[specialize] private def prepareWith {α : Type} (capacity : Nat) (push : PushOctet α)
+    (extract : Array α → Nat → Nat → Table) (claims : Array Claim) (ch : Challenges) :
+    IO (Array (Array α) × Array α × Table × E) := do
   unless claims.size == 6 && claims.all (fun claim => claim.point.size == 25 &&
       claim.assembly.cells.size == 4 && claim.assembly.spans[0]? == some 0) do
     throw (IO.userError "expected six v1 create claims")
   let (rowPoint, scale) ← rowCoordinates ch.omega
   let omega := powersOf ch.omega 22
-  let folded := foldedKey omega
+  let folded := foldedKey capacity push omega
   let jobs := claims.zipWith (fun claim mu =>
-    Task.spawn fun _ => claimWeights claim omega folded mu ch.delta) (powersOf ch.mu 6)
-  return (jobs.map (·.get), ⟨folded, rowPoint, scale⟩)
+    Task.spawn fun _ => claimWeights capacity push extract claim omega folded mu ch.delta) (powersOf ch.mu 6)
+  return (jobs.map (·.get), folded, rowPoint, scale)
+
+/-- The three running claims precede the three fresh claims. Each occupies one 25-variable cube.
+The returned weights cover the commitment, witness evaluation and private matrix terms. -/
+def prepare (claims : Array Claim) (ch : Challenges) : IO (Array Table × PreparedKey) := do
+  let (weights, folded, rowPoint, scale) ← prepareWith (2^25) (fun xs a b c d e f g h =>
+    (((((((xs.push a).push b).push c).push d).push e).push f).push g).push h)
+    (fun xs start stop => xs.extract start stop) claims ch
+  return (weights, ⟨folded, rowPoint, scale⟩)
 
 structure KeyFactors where
   form : Table

@@ -72,13 +72,14 @@ private def Witness.column (w : Witness) (c lane : Nat) : Words := Id.run do
   return addPiece col w.digits (lane + first) (width - first) powers[first]!
 
 private def weightColumns (cells : Matrices) (rows : Table) (columns : Nat) : Array Table :=
-  cells.map fun matrix => Id.run do
+  let jobs := cells.map fun matrix => Task.spawn fun _ => Id.run do
     let mut weights := Array.replicate columns (0 : E)
     for cell in matrix do
       if privateColumn cell.col then
         let term := rows[cell.row]!.scale cell.value.toUInt64
         weights := weights.modify cell.col (· + term)
     return weights
+  jobs.map (·.get)
 
 private def accumulate (out : Table) (row : Words) (factor : E) : Table := Id.run do
   let mut sum := out
@@ -97,46 +98,104 @@ private def Witness.witnessClaim (w : Witness) (point : Table) : Table := Id.run
       if x != 0 then sum := sum.modify t (· + weight.scale x)
   return sum
 
--- ProtogaLattice.Exec.laneValC, with the matrix sum grouped by column (Claims.lean).
-def Witness.claims (w : Witness) (cells : Matrices) (point : Table) : Array Table := Id.run do
-  let weights := weightColumns cells (equality point (endRow cells)) w.spans.size
+private def Witness.claimBlock (w : Witness) (weights : Array Table) (start stop offset : Nat) :
+    Array Table := Id.run do
   let mut out := Array.replicate 4 (Array.replicate 64 (0 : E))
-  let mut lane := 0
-  for c in [:w.spans.size] do
+  let mut lane := offset
+  for c in [start:stop] do
     if privateColumn c then
       let col := w.column c lane
       for l in [:4] do
-        let weight := weights[l]![c]!
+        let weight := (weights[l]!)[c]!
         if weight != 0 then out := out.modify l (accumulate · col weight)
     lane := lane + w.spans[c]!
-  return #[w.witnessClaim point] ++ out
+  return out
 
-private def dot (k : Table) (col : Words) : E := Id.run do
-  let mut sum : E := 0
-  for t in [:64] do
-    let x := col[t]!
-    if x != 0 then sum := sum + k[t]!.scale x
-  return sum
+-- ProtogaLattice.Exec.laneValC, with the matrix sum grouped by column (Claims.lean).
+def Witness.claims (w : Witness) (cells : Matrices) (point : Table) : Array Table := Id.run do
+  let witness := Task.spawn fun _ => w.witnessClaim point
+  let weights := weightColumns cells (equality point (endRow cells)) w.spans.size
+  let mut jobs := #[]
+  let mut lane := 0
+  for start in [:w.spans.size:4096] do
+    let stop := min (start + 4096) w.spans.size
+    jobs := jobs.push (Task.spawn fun _ => w.claimBlock weights start stop lane)
+    for c in [start:stop] do lane := lane + w.spans[c]!
+  let mut out := Array.replicate 4 (Array.replicate 64 (0 : E))
+  for job in jobs do
+    out := out.zipWith (fun a b => a.zipWith (· + ·) b) job.get
+  return #[witness.get] ++ out
 
-private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Table)
-    (a : Nat) : Table := Id.run do
-  let mut sum := Array.replicate (endRow cells) (0 : E)
+@[specialize] private def dotPair (a b : Table) (word : Nat → UInt64) (i : Nat)
+    (ar ai br bi : UInt64) : E × E :=
+  if h : i < 64 then
+    let x := word i
+    if x == 0 then dotPair a b word (i+1) ar ai br bi
+    else
+      let left := (⟨ar, ai⟩ : E) + a[i]!.scale x
+      let right := (⟨br, bi⟩ : E) + b[i]!.scale x
+      dotPair a b word (i+1) left.re left.im right.re right.im
+  else (⟨ar, ai⟩, ⟨br, bi⟩)
+termination_by 64 - i
+
+private def Witness.readColumn (w : Witness) (a b : Table) (c lane : Nat) : E × E :=
+  if c != 0 && w.spans[c]! == 1 then
+    let start := lane / 64 * 64
+    let lo := lane % 64
+    dotPair a b (fun j => shifted w.digits start (lo+j)) 0 0 0 0 0
+  else
+    let col := w.column c lane
+    dotPair a b (fun j => col[j]!) 0 0 0 0 0
+
+private def Witness.readColumns (w : Witness) (used : Array Bool) (a b : Table)
+    (start stop offset : Nat) : Array (E × E) := Id.run do
+  let mut reads := Array.emptyWithCapacity (stop-start)
+  let mut lane := offset
+  for c in [start:stop] do
+    if used[c]! && privateColumn c then
+      reads := reads.push (w.readColumn a b c lane)
+    else
+      reads := reads.push (0, 0)
+    lane := lane + w.spans[c]!
+  return reads
+
+private def Witness.rowReadings (w : Witness) (cells : Matrices) (k : Array Table) :
+    Table × Table := Id.run do
+  let mut left := Array.replicate (endRow cells) (0 : E)
+  let mut right := Array.replicate (endRow cells) (0 : E)
   for m in [:4] do
-    let row := k[2 + 2*m + a]!
-    let mut reads := Array.emptyWithCapacity w.spans.size
+    let a := k[2 + 2*m]!
+    let b := k[3 + 2*m]!
+    let mut used := Array.replicate w.spans.size false
+    for cell in cells[m]! do used := used.set! cell.col true
+    let mut jobs := #[]
     let mut lane := 0
-    for c in [:w.spans.size] do
-      reads := reads.push (if privateColumn c then dot row (w.column c lane) else 0)
-      lane := lane + w.spans[c]!
+    for start in [:w.spans.size:4096] do
+      let stop := min (start + 4096) w.spans.size
+      jobs := jobs.push (Task.spawn fun _ => w.readColumns used a b start stop lane)
+      for c in [start:stop] do lane := lane + w.spans[c]!
+    let reads := jobs.flatMap (·.get)
     for cell in cells[m]! do
-      let term := reads[cell.col]!.scale cell.value.toUInt64
-      sum := sum.modify cell.row (· + term)
-  return sum
+      let (x, y) := reads[cell.col]!
+      let v := cell.value.toUInt64
+      left := left.modify cell.row (· + x.scale v)
+      right := right.modify cell.row (· + y.scale v)
+  return (left, right)
+
+private def carriedOffset : UInt64 := 512
+
+private def smallBases : Table :=
+  arrayOf (2 * carriedOffset.toNat) fun i => base (i.toUInt64 - carriedOffset)
+
+private def carriedBase (x : UInt64) : E :=
+  let i := x + carriedOffset
+  if i < smallBases.size.toUInt64 then smallBases[i.toNat]! else base x
 
 def Witness.carried (w : Witness) (cells : Matrices) (point : Table) (k : Array Table) :
     Array Carried :=
-  #[⟨w.digits.map base, point.extract 6 point.size, k[0]!, k[1]!⟩,
-    ⟨w.rowReadings cells k 0, point, #[1], #[0]⟩,
-    ⟨w.rowReadings cells k 1, point, #[0], #[1]⟩]
+  let (left, right) := w.rowReadings cells k
+  #[⟨w.digits.map carriedBase, point.extract 6 point.size, k[0]!, k[1]!⟩,
+    ⟨left, point, #[1], #[0]⟩,
+    ⟨right, point, #[0], #[1]⟩]
 
 end CreateHistory.Prover

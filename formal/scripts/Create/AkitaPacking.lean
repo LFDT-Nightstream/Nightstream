@@ -39,19 +39,29 @@ def setupSource : Source := fun i => setupTable.extract (64*i) (64*i+64)
 def setupDigits (x : UInt64) : Nat :=
   x.toNat + 1024*((2^66-1)/2047) - if x.toNat > P/2 then P else 0
 
+open private packFastAt onesAt reduceAt from scripts.Create.AkitaCommit
+
+private def setupWidth := 96
+private def setupShift := 30
+
+example : 768 * 1024 * (2^64 - 1) * 1024 ≤ P <<< setupShift ∧
+    768 * 1024 * (2^64 - 1) * 2047 + (P <<< setupShift) < 2^setupWidth := by decide
+
 private def setupInner (matrix : Array Nat) (i : Nat) : Product := Id.run do
   let mut pos := 0
   let mut negative := 0
+  let mask := onesAt setupWidth 1024 * 2047
   for j in [:128] do
-    let digits := arrayOf 1024 fun k => setupDigits setupTable[(128*i+j)*1024+k]!
+    let digits := packFastAt setupWidth (fun k => setupDigits setupTable[(128*i+j)*1024+k]!) 10 0
     for plane in [:6] do
       let a := matrix[6*j+plane]!
-      pos := pos + a * pack (fun t => (digits[t]! >>> (11*plane)) % 2048) 10 0
+      pos := pos + a * ((digits >>> (11*plane)) &&& mask)
       negative := negative + a
-  return reduce 1024 pos (negative * packedOnes 1024 * 1024)
+  return reduceAt setupWidth setupShift 1024 pos (negative * onesAt setupWidth 1024 * 1024)
 
 def commitSetup : Committed :=
-  let matrix := packedMatrix 1024 768
+  let matrix := arrayOf 768 fun j =>
+    packFastAt setupWidth (fun i => setupTable[i]!.toNat) 10 (j*1024)
   let jobs := arrayOf 64 fun i => Task.spawn fun _ => setupInner matrix i
   makeCommitted 1 setupSource setupLayout.shape (jobs.map (·.get))
 
@@ -70,6 +80,15 @@ private def weights (g : Layout) (point : Table) : Weights :=
   ⟨equality (axes.extract 0 a) g.stride,equality (axes.extract a b) g.subring,
     equality (axes.extract b c) g.positions,equality (axes.extract c axes.size) g.shape.blocks⟩
 
+private def packChunk (chunk : Array UInt64) (fused : Table) (i j : Nat) (re im : UInt64) : Nat → E
+  | 0 => ⟨re, im⟩
+  | n+1 =>
+    let x := chunk[i]!
+    if x == 0 then packChunk chunk fused (i+1) (j+1) re im n
+    else
+      let v := (⟨re, im⟩ : E) + fused[j]!.scale x
+      packChunk chunk fused (i+1) (j+1) v.re v.im n
+
 private def packBlock (g : Layout) (s : Source) (fused : Table) (block : Nat) : Table := Id.run do
   let mut out := Array.replicate g.subring (0:E)
   for j in [:g.positions] do
@@ -77,11 +96,8 @@ private def packBlock (g : Layout) (s : Source) (fused : Table) (block : Nat) : 
       let chunk := s ((block*g.positions+j)*(g.shape.d/64)+t)
       for i in [:64/g.stride] do
         let k := (64/g.stride)*t+i
-        let mut v := out[k]!
-        for z in [:g.stride] do
-          let x := chunk[i*g.stride+z]!
-          if x != 0 then v := v + fused[j*g.stride+z]!.scale x
-        out := out.set! k v
+        let v := out[k]!
+        out := out.set! k (packChunk chunk fused (i*g.stride) (j*g.stride) v.re v.im g.stride)
   return out
 
 structure Packed where

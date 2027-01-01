@@ -18,6 +18,7 @@ open ProtogaLattice.Exec.Memory.Joint.Endpoints (Root)
 open Lean (Json toJson)
 
 open CreateHistory
+open private Compress.prepareCompression in Compress.compress
 
 private def checkCapture (wire : ByteArray) (digest : Array ℕ) : IO Unit := do
   let bytes := (VCVio.Algorithms.Sha2.sha256 wire).data.map UInt8.toNat
@@ -130,27 +131,64 @@ private structure LaneResult extends Compress.FinalLane where
   firstAssignment : Array Nat
 
 private def writeWitness (path : System.FilePath) (witness : Array Nat) (rings : Nat) : IO Unit := do
-  let words := Prover.arrayOf (rings * 64) fun i => witness[i]!.toUInt64
-  IO.FS.writeBinFile path (Akita.encodeWords words)
+  let batch := 4096
+  IO.FS.withFile path .write fun file => do
+    for start in [:rings:batch] do
+      let n := min batch (rings - start) * 64
+      let words := Prover.arrayOf n fun i => witness[64 * start + i]!.toUInt64
+      file.write (Akita.encodeWords words)
 
-private def laneBlock (c : Capture) (rows : Rows) (start : Root) :
-    IO (Nat × (State → State → IO Block)) := do
-  let app ← JointCircuit.application c rows
-  let plan := JointCircuit.captureFragment c app
-  let inputs ← JointCircuit.captureInputs plan.1 c app
-  let circuit ← IO.ofExcept (JointCircuit.registerOrdered plan.1 plan.2 ⟨c.rom, rfl⟩)
-  return (circuit.spans.size, fun prior next => do
+private def sameRegistration (a b : JointCircuit.Registration) : Bool :=
+  a.inputs == b.inputs && a.spans == b.spans && a.defines == b.defines &&
+    a.cells.isEqv b.cells fun m n => m.isEqv n fun x y =>
+      x.row == y.row && x.col == y.col && x.value == y.value
+
+private structure LanePlan where
+  layout : JointCircuit.Layout
+  fragment : JointCircuit.Fragment
+  rom : Vector Nat layout.rom
+
+private def samePlan (a b : LanePlan) : Bool :=
+  let l := a.layout
+  let r := b.layout
+  let eq (x y : JointCircuit.Linear) := x.const == y.const && x.terms == y.terms
+  l.rom == r.rom && l.ram == r.ram && l.slots == r.slots && l.width == r.width &&
+    l.inputs == r.inputs && l.bits == r.bits && a.rom.toArray == b.rom.toArray &&
+    a.fragment.output.isEqv b.fragment.output eq &&
+    a.fragment.gates.isEqv b.fragment.gates fun x y =>
+      eq x.a y.a && eq x.b y.b && eq x.c y.c && eq x.s y.s
+
+private abbrev LaneBlock :=
+  JointCircuit.Registration × (JointCircuit.Registration → State → State → IO Block)
+
+private def laneBlock (c : Capture) (app : JointCircuit.Application) (start : Root)
+    (layout : JointCircuit.Layout) (registration : Task (Except String JointCircuit.Registration)) :
+    IO LaneBlock := do
+  let inputs ← (JointCircuit.captureInputs layout c app).toBaseIO
+  let registered ← IO.wait registration
+  let inputs ← EIO.ofExcept inputs
+  let circuit ← IO.ofExcept registered
+  return (circuit, fun circuit prior next => do
     let before := (words prior).toArray
     let witness := inputs ++ before ++ (words start).toArray ++ Array.replicate JointProgram.indexBits 0
     let z ← IO.ofExcept (circuit.execute before witness)
     unless z.extract 5 9 == (words next).toArray do throw (IO.userError s!"{c.name} incorrect joint output")
     return ⟨circuit.cells, circuit.spans, circuit.defines.size, z.extract 9 z.size⟩)
 
-private def traceLane (circuit : CircuitData) (batchWidth : Nat) (blockAt : State → State → IO Block)
-    (history : Fin 3 → State) (witnessPath : Nat → System.FilePath) : IO LaneResult := do
-  let block ← blockAt 0 (history 0)
-  let assembly ← assembleBlock circuit block
+private def prepareLane (circuit : CircuitData) (batchWidth : Nat) (r : JointCircuit.Registration) :
+    IO (Assembly × State) := do
+  let assembly ← assembleMatrices circuit r.cells r.spans r.defines.size
   let pp ← state (← parameterDigest assembly.cells assembly.spans batchWidth)
+  return (assembly, pp)
+
+private def traceLane (circuit : CircuitData) (preparation : Task (Except IO.Error (Assembly × State)))
+    (blockAt : State → State → IO Block) (history : Fin 3 → State)
+    (witnessPath : Nat → System.FilePath) : IO LaneResult := do
+  let first ← (blockAt 0 (history 0)).toBaseIO
+  let prepared ← IO.wait preparation
+  let block ← EIO.ofExcept first
+  unless block.spans.size == block.values.size do throw (IO.userError "invalid application dimensions")
+  let (assembly, pp) ← EIO.ofExcept prepared
   let rings := (assembly.spans.foldl (· + ·) 0 + 63) / 64
   let shape := CreateHistory.Shape
   let kh := mergedKh shape.b shape.dk.cs.degree
@@ -201,46 +239,117 @@ private def traceLane (circuit : CircuitData) (batchWidth : Nat) (blockAt : Stat
       input := output
   throw (IO.userError "missing final assignment")
 
+open Std.Internal.Parsec Std.Internal.Parsec.String in
+private def compactArray {α : Type} (item : Parser α) : Parser (Array α) := do
+  skipChar '['
+  let mut xs := #[]
+  if (← peek!) != ']' then
+    xs := xs.push (← item)
+    while (← peek!) == ',' do
+      skip
+      xs := xs.push (← item)
+  skipChar ']'
+  return xs
+
+open Std.Internal.Parsec.String in
+private def compactPair {α : Type} (value : Parser α) : Parser (Nat × α) := do
+  skipChar '['
+  let key ← Json.Parser.nat
+  skipChar ','
+  let x ← value
+  skipChar ']'
+  return (key, x)
+
+open Std.Internal.Parsec Std.Internal.Parsec.String in
+private def parseRows (text : String) : Except String (Array Rows) :=
+  let terms := compactArray (compactPair Json.Parser.nat)
+  let forms := compactArray (compactPair (Array.toList <$> terms))
+  let rows := compactArray (Array.toList <$> forms)
+  match Parser.run (compactArray rows <* eof) text with
+  | .ok xs => .ok xs
+  | .error _ => Json.parse text >>= Lean.fromJson?
+
+private def prepareLanes (dir : System.FilePath) (captures : Array Capture) (text : String) :
+    IO (Array Nat × (Fin 3 → Fin 3 → State) × Array (Task (Except IO.Error LaneBlock))) := do
+  let #[wasm, interleaving] ← IO.ofExcept (parseRows text)
+    | throw (IO.userError "expected WASM and interleaving constraints")
+  let constraints := #[wasm, wasm, interleaving]
+  let preparing ← (captures.zip constraints).mapM fun (c, rows) => IO.asTask do
+    let app ← JointCircuit.application c rows
+    let candidate := Task.spawn fun _ =>
+      let plan := JointCircuit.captureFragment c app
+      (⟨plan.1, plan.2, ⟨c.rom, rfl⟩⟩ : LanePlan)
+    let trace ← (laneTrace c app.inputs.size rows).toBaseIO
+    return (app, candidate, trace)
+  let prepared ← (preparing.mapM IO.wait).toIO
+  let lanes ← prepared.mapM liftExcept
+  let widths := lanes.map (·.1.inputs.size)
+  let traces ← lanes.mapM fun lane => liftExcept lane.2.2
+  let histories ← three (← traces.mapM fun t => three t.states)
+  IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
+  let mut plans := #[]
+  let mut registrations := #[]
+  for c in captures, (app, candidate, _) in lanes, trace in traces do
+    let key := candidate.get
+    let registration := match plans.find? (fun p => samePlan p.1 key) with
+      | some p => p.2
+      | none => Task.spawn fun _ => JointCircuit.registerOrdered key.layout key.fragment key.rom
+    plans := plans.push (key, registration)
+    registrations := registrations.push (← IO.asTask (laneBlock c app trace.start key.layout registration))
+  return (widths, histories, registrations)
+
 def main (args : List String) : IO Unit := do
   let [directory] := args | throw (IO.userError "expected the create fixture directory")
   let dir : System.FilePath := directory
-  let read := fun name : String => do IO.ofExcept (Json.parse (← IO.FS.readFile (dir / name)))
-  let input ← read "input.json"
+  let input ← IO.ofExcept (Json.parse (← IO.FS.readFile (dir / "input.json")))
   checkCapture (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
   let captures ← IO.ofExcept (input.getObjValAs? (Array Capture) "lanes")
   unless captures.map (·.name) == #["Coord(1)", "Utxo(0)", "interleaving"] do
     throw (IO.userError "expected the coordinator, UTXO and interleaving in order")
-  let #[wasm, interleaving] ← IO.ofExcept (Lean.fromJson? (α := Array Rows) (← read "rows.json"))
-    | throw (IO.userError "expected WASM and interleaving constraints")
-  let constraints := #[wasm, wasm, interleaving]
-  let widths ← (captures.zip constraints).mapM fun (c, rows) => applicationWidth c rows
-  let traces ← ((captures.zip widths).zip constraints).mapM fun ((c, width), rows) =>
-    laneTrace c width rows
-  let histories ← three (← traces.mapM fun t => three t.states)
-  IO.FS.writeFile (dir / "history.json") ((Json.mkObj [("lanes", toJson (traces.map LaneTrace.description))]).compress ++ "\n")
+  let rows ← IO.FS.readFile (dir / "rows.json")
+  let lanesTask ← IO.asTask do
+    let lanes ← prepareLanes dir captures rows
+    let setup ← IO.asTask Compress.prepareCompression
+    return (lanes, setup)
   let circuit := circuitData ()
-  let blocks ← ((captures.zip constraints).zip traces).mapM fun ((c, rows), trace) =>
-    laneBlock c rows trace.start
-  let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1) 0
-  let mut results := #[]
-  for (_, blockAt) in blocks, i in List.finRange 3 do
-    let result ← traceLane circuit batchWidth blockAt (histories i) fun j => dir / s!"witness-{i}-{j}.bin"
-    results := results.push result
-  let lanes ← three results
-  let direct := fun i : Fin 3 =>
-    let lane := lanes i
-    (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)
-  IO.FS.writeBinFile (dir / "direct.bin") (← DirectProve.prove direct)
-  let final ← three (results.map LaneResult.toFinalLane)
+  let ((widths, histories, registrations), setupTask) ← EIO.ofExcept (← IO.wait lanesTask)
+  let registered ← (registrations.mapM IO.wait).toIO
+  let blocks ← try registered.mapM liftExcept catch e =>
+    discard (IO.wait setupTask)
+    throw e
+  let batchWidth := circuit.firstColumn + blocks.foldl (fun n block => max n block.1.spans.size) 0
+  let mut preparations := #[]
+  let mut tasks := #[]
+  for (r, blockAt) in blocks, i in List.finRange 3 do
+    let (registration, preparation) ← match preparations.find? (fun p => sameRegistration p.1 r) with
+      | some p => pure p
+      | none => pure (r, ← IO.asTask (prepareLane circuit batchWidth r) Task.Priority.max)
+    preparations := preparations.push (registration, preparation)
+    let task ← IO.asTask <| traceLane circuit preparation (blockAt registration) (histories i) fun j =>
+      dir / s!"witness-{i}-{j}.bin"
+    tasks := tasks.push task
+  let outcomes ← (tasks.mapM IO.wait).toIO
+  let setup ← IO.wait setupTask
+  let results ← outcomes.mapM liftExcept
   let parameters := Json.mkObj [("aux", toJson widths), ("pp", toJson (results.map (words ·.pp)))]
-  IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")
   let all := results.toList.flatMap LaneResult.messages
-  IO.FS.writeBinFile (dir / "messages.bin") ⟨all.toArray⟩
   let folds := results.map LaneResult.folds
   let fresh := results.map (words ·.output)
-  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (final i).part)
-  let (proof, session) ← Compress.compress final (fun i => histories i 2)
+  let lanes ← three results
+  let wire := CompressedPrefix.header ++ CompressedPrefix.bytes 3 Compress.steps (fun i => (lanes i).part)
+  let direct := withTab (fun i : Fin 3 =>
+    let lane := lanes i
+    (⟨lane.assembly, lane.pp, histories i 0, lane.firstAssignment⟩ : DirectProve.LaneInput)) id
+  let final := withTab (fun i => (lanes i).toFinalLane) id
+  let directTask ← IO.asTask (DirectProve.prove direct)
+  let compressed ← (EIO.ofExcept setup >>= fun compress =>
+    compress final (fun i => histories i 2)).toBaseIO
+  let directBytes ← EIO.ofExcept (← IO.wait directTask)
+  IO.FS.writeBinFile (dir / "direct.bin") directBytes
+  IO.FS.writeFile (dir / "parameters.json") (parameters.compress ++ "\n")
+  IO.FS.writeBinFile (dir / "messages.bin") ⟨all.toArray⟩
+  let (proof, session) ← EIO.ofExcept compressed
   let argument := (CompressedArgument.argumentCodec Compress.steps (fun _ => true)).encode proof
   IO.FS.writeBinFile (dir / "joint.bin") ⟨(wire ++ argument).toArray⟩
   let json := Json.mkObj [("lanes", toJson folds), ("fresh", toJson fresh), ("session", toJson session)]

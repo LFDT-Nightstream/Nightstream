@@ -74,6 +74,48 @@ def laneValC (L : LaneLayoutC ℓz (2 ^ ℓ₁) N) (cs : FqCCS q (2 ^ (ℓ₀ + 
         (finProdFinEquiv.symm i).2)
     (finProdFinEquiv.symm i).1
 
+private def ringRows {n : ℕ} (cells : List (FqCell q n (2 ^ ℓz)))
+    (col : Fin (2 ^ ℓz) → RqC q N) : Vector (RqC q N) n :=
+  cells.foldr (fun c rows =>
+    rows.set c.row.val (RqC.scale c.val (col c.col) + rows[c.row.val])) (Vector.replicate n 0)
+
+omit [NeZero N] in
+private theorem ringRows_eq {ℓn : ℕ} (C : FqCCS q (2 ^ ℓn) (2 ^ ℓz) s) (l : Fin s)
+    (col : Fin (2 ^ ℓz) → RqC q N) :
+    ringRows (C.mats l) col = Vector.ofFn (mulVecRing C l col) := by
+  apply Vector.ext
+  intro i hi
+  rw [Vector.getElem_ofFn, mulVecRing, ringRows]
+  induction C.mats l with
+  | nil => simp
+  | cons c cells ih =>
+    rw [List.foldr_cons, Vector.getElem_set, List.filter_cons]
+    by_cases h : c.row = ⟨i, hi⟩
+    · simp [h, ih]
+    · simp [h, show c.row.val ≠ i from fun e => h (Fin.ext e), ih]
+
+private def laneColumn (L : LaneLayoutC ℓz (2 ^ ℓ₁) N) (u : RqC q N)
+    (w : Fin (2 ^ ℓ₁) → RqC q N) (c : Fin (2 ^ ℓz)) : RqC q N :=
+  if c.val = 0 then u else
+    ∑ i : Fin (L.span.width ((binEquiv ℓz).symm c)),
+      let lane := L.span.lane ⟨(binEquiv ℓz).symm c, i⟩
+      RqC.scale (Fin.ofNat q (3 ^ (i : ℕ)))
+        (negaTwRC (fun t => if t = lane.2 then 1 else 0) * w lane.1)
+
+private def laneValRows (L : LaneLayoutC ℓz (2 ^ ℓ₁) N) (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s)
+    (ρ : Fin (ℓ₀ + ℓ₁) → Fq2 q r) (u : RqC q N) (w : Fin (2 ^ ℓ₁) → RqC q N)
+    (i : Fin ((s + 1) * 2)) : RqC q N :=
+  Fin.cases (motive := fun _ => RqC q N)
+    (claimsOfVec (Vector.ofFn w) (fun j => ρ (Fin.natAdd ℓ₀ j)) (finProdFinEquiv.symm i).2)
+    (fun l => withTab (laneColumn L u w) fun col =>
+      claimsOfTab (ringRows ((privCCS cs).mats l) col) (eqVec ρ) (finProdFinEquiv.symm i).2)
+    (finProdFinEquiv.symm i).1
+
+@[csimp] private theorem laneValC_eq_laneValRows : @laneValC = @laneValRows := by
+  funext q r N hq hr hN ℓ₀ ℓ₁ ℓz s L cs ρ u w i
+  simp only [laneValRows, ringRows_eq]
+  rfl
+
 theorem toRq_laneValC (L : LaneLayoutC ℓz (2 ^ ℓ₁) N) (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s)
     (ρ : Fin (ℓ₀ + ℓ₁) → Fq2 q r) (u : RqC q N) (w : Fin (2 ^ ℓ₁) → RqC q N)
     (i : Fin ((s + 1) * 2)) :

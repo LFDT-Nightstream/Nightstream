@@ -5,7 +5,36 @@ import ProtogaLattice.Implementation.Transcript.Hash.Poseidon2Fast
 namespace CreateHistory
 
 open ProtogaLattice ProtogaLattice.Exec
-open Poseidon2.Fast (W16 permute16)
+open Poseidon2.Fast (W16 permute16 round16)
+
+@[inline] private def pow7 (x : UInt64) : UInt64 :=
+  let x2 := Native.mulmod x x
+  let x4 := Native.mulmod x2 x2
+  Native.mulmod (Native.mulmod x4 x2) x
+
+private theorem powAlpha (x : UInt64) : Poseidon2.Fast.pow x Poseidon2.v1.alpha = pow7 x := by
+  have mulOne (y : UInt64) : Native.mulmod 1 (Native.mulmod y y) = Native.mulmod y y := by
+    apply UInt64.toNat_inj.mp
+    rw [Native.mulmod_toNat, UInt64.toNat_one, one_mul, Nat.mod_eq_of_lt (Native.mulmod_lt y y)]
+  simp [mulOne, show Poseidon2.v1.alpha = 7 from rfl, Poseidon2.Fast.pow, pow7]
+
+private def specializedRound :
+    {f : Array W16 → W16 → Nat → W16 → W16 // f = fun rc d r w => round16 Poseidon2.v1 rc d r w} := by
+  simp only [round16, powAlpha]
+  exact ⟨_, rfl⟩
+
+private def permuteV1 : W16 → W16 := permute16 Poseidon2.v1
+
+private def permuteFast (w : W16) : W16 :=
+  let T := Poseidon2.Fast.tablesOf Poseidon2.v1
+  (List.range (Poseidon2.v1.fullRounds + Poseidon2.v1.partialRounds)).foldl
+    (fun s r => specializedRound.val T.1 T.2 r s) (Poseidon2.Fast.external16 w)
+
+@[csimp] private theorem permuteV1_eq : permuteV1 = permuteFast := by
+  funext w
+  unfold permuteFast
+  rw [specializedRound.property]
+  rfl
 
 private def seed := (List.range 32).map Nat.toUInt8
 
@@ -14,7 +43,7 @@ private structure DuplexState where
   rate : Array UInt64
 
 private def absorbBlock (s : W16) (x : Array UInt64) : W16 :=
-  permute16 Poseidon2.v1
+  permuteV1
     ⟨Native.addmod s.x0 x[0]!, Native.addmod s.x1 x[1]!, Native.addmod s.x2 x[2]!,
      Native.addmod s.x3 x[3]!, Native.addmod s.x4 x[4]!, Native.addmod s.x5 x[5]!,
      Native.addmod s.x6 x[6]!, Native.addmod s.x7 x[7]!, Native.addmod s.x8 x[8]!,

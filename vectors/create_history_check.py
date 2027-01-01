@@ -10,6 +10,7 @@ import struct
 import subprocess
 import tempfile
 
+from _create_history import _prepare
 import common_check as cc
 import lane_fs_check as lf
 import lane_package_check as package
@@ -144,12 +145,13 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
-        shutil.copyfile(ORDERED / "authorized-amount.wasm", directory / "authorized-amount.wasm")
-        for name in ("input.json", "rows.json"):
-            with lzma.open(ORDERED / (name + ".xz")) as src, (directory / name).open("wb") as dest:
-                shutil.copyfileobj(src, dest)
+        _prepare(ORDERED, directory)
         subprocess.run(["lake", "exe", "pgl-create-history", directory], cwd=ROOT / "formal", check=True)
-        compare_or_emit(directory, args.emit)
+        _finish(directory, args.emit)
+
+
+def _finish(directory, emit):
+    compare_or_emit(directory, emit)
     print("Checked DR-041 committed boundaries, ordered links and the direct prefix")
     print("Checked three Starstream creates, two folds per lane and the joint prefix")
 

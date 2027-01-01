@@ -4,7 +4,12 @@ namespace CreateHistory.Prover
 
 open ProtogaLattice.Exec.Native
 
-private def normCoeffs (digits eq : Table) : Table := Id.run do
+private def normCoeffs (digits point : Table) : Table := Id.run do
+  let pairs := (digits.size + 1) / 2
+  let split := point.size / 2
+  let width := 1 <<< split
+  let lo := equality (point.extract 0 split) (min pairs width)
+  let hi := equality (point.extract split point.size) ((pairs + width - 1) / width)
   let mut c₀ : E := 0
   let mut c₁ : E := 0
   let mut c₂ : E := 0
@@ -15,7 +20,8 @@ private def normCoeffs (digits eq : Table) : Table := Id.run do
     if x != 0 || y != 0 then
       let d := y - x
       let z := x * x
-      let w := eq[i/2]!
+      let j := i / 2
+      let w := lo[j % width]! * hi[j / width]!
       c₀ := c₀ + w * (x * z - x)
       if d != 0 then
         let u := w * d
@@ -81,15 +87,27 @@ structure Carried where
   left : Table
   right : Table
 
-private def Carried.weights (p : Carried) : Table := Id.run do
+private def Carried.coeffs (p : Carried) : Table := Id.run do
   let n := p.left.size
   let count := (p.values.size + 1) / 2 * 2
   let hi := equality p.point ((count + n - 1) / n)
-  let mut weights := Array.emptyWithCapacity count
-  for e in hi do
-    for j in [:n] do
-      weights := weights.push (p.left[j]!.scale e.re + p.right[j]!.scale e.im)
-  return weights
+  let weight := fun (i : Nat) =>
+    let e := entry hi (i / n)
+    let j := i % n
+    p.left[j]!.scale e.re + p.right[j]!.scale e.im
+  let mut atZero : E := 0
+  let mut atOne : E := 0
+  let mut quadratic : E := 0
+  for i in [:p.values.size:2] do
+    let x := p.values[i]!
+    let y := entry p.values (i + 1)
+    if x != 0 || y != 0 then
+      let a := weight i
+      let b := weight (i + 1)
+      atZero := atZero + x * a
+      atOne := atOne + y * b
+      quadratic := quadratic + (y - x) * (b - a)
+  return #[atZero, atOne - atZero - quadratic, quadratic]
 
 private def Carried.advance (p : Carried) (r : E) : Carried := Id.run do
   let values := bind p.values r
@@ -111,11 +129,15 @@ def Tables.advance (ts : Tables) (r : E) : Tables :=
   ⟨bind ts.digits r, ts.rows.map (bind · r), ts.carried.map (·.advance r)⟩
 
 def Tables.round (ts : Tables) (alpha : Array E) (scale gamma : E) : Table := Id.run do
-  let eq := equality (alpha.extract 1 alpha.size)
-    ((max ts.digits.size ts.rows[0]!.size + 1) / 2)
-  let nc := normCoeffs ts.digits eq
+  let point := alpha.extract 1 alpha.size
+  let digits := ts.digits
+  let norm := Task.spawn fun _ => normCoeffs digits point
+  let columns := ts.carried
+  let carried := Task.spawn fun _ => columns.map Carried.coeffs
+  let eq := equality point ((max ts.rows[0]!.size ts.rows[3]!.size + 1) / 2)
   let ab := productCoeffs ts.rows[0]! ts.rows[1]! ts.rows[2]! eq
   let s := powerCoeffs ts.rows[3]! eq
+  let nc := norm.get
   let mut polys := Array.replicate 9 (0 : E)
   let l := scale * ((1 : E) - alpha[0]!)
   let h := scale * alpha[0]! - l
@@ -123,8 +145,7 @@ def Tables.round (ts : Tables) (alpha : Array E) (scale gamma : E) : Table := Id
     let coeff := entry nc j + gamma * (entry ab j + s[j]!)
     polys := polys.modify j (· + l * coeff)
     polys := polys.modify (j+1) (· + h * coeff)
-  for p in ts.carried do
-    let acc := productCoeffs p.values p.weights
+  for acc in carried.get do
     for j in [:3] do
       polys := polys.modify j (· + gamma * gamma * acc[j]!)
   return polys

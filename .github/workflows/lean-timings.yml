@@ -1,0 +1,36 @@
+name: Lean timings
+
+on:
+  workflow_run:
+    workflows: [Lean]
+    types: [completed]
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+jobs:
+  report:
+    if: >-
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'pull_request_target' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    concurrency:
+      group: lean-timings-${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Report Lean timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/lean_report.py

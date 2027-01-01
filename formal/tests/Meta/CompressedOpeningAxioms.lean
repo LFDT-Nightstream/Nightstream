@@ -498,10 +498,13 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFilteredEnergy.sample_sum
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFilteredEnergy.selected_energy
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFilteredEnergy.sparse_dot
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.all_of_lower_triangle private_in ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.all_tiles
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.closeProduct_comm private_in ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.close_opposite_cert
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.close_product_cert
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.gram_cert
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.gram_of_lower_triangle private_in ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.opposite_error
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.residual_cert
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaFrequencyCertificate.table_roots

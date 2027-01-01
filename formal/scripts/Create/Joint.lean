@@ -108,12 +108,124 @@ private def takeBits (n : ℕ) : Emit Linear := do
   modify fun b => {b with bit := start + n}
   return pack start n
 
+section
+
+open ProtogaLattice.Exec.Poseidon2 Fin.CommRing
+
+variable {q : ℕ}
+
+private theorem insert_comm_of_mem (t u : ℕ × Fin q) (xs : List (ℕ × Fin q))
+    (h : t.1 ∈ xs.map Prod.fst) :
+    Lin.insertTerm t (Lin.insertTerm u xs) = Lin.insertTerm u (Lin.insertTerm t xs) := by
+  induction xs with
+  | nil => simp at h
+  | cons x xs ih =>
+    by_cases ht : x.1 = t.1 <;> by_cases hu : x.1 = u.1
+    · simp [Lin.insertTerm, ← ht, ← hu, add_right_comm]
+    · simp [Lin.insertTerm, ← ht, hu]
+    · simp [Lin.insertTerm, ht, ← hu]
+    · simp only [List.map_cons, List.mem_cons] at h
+      simp [Lin.insertTerm, ht, hu, ih (h.resolve_left (Ne.symm ht))]
+
+private theorem mem_insert (i : ℕ) (t : ℕ × Fin q) (xs : List (ℕ × Fin q)) :
+    i ∈ (Lin.insertTerm t xs).map Prod.fst ↔ i = t.1 ∨ i ∈ xs.map Prod.fst := by
+  induction xs with
+  | nil => simp [Lin.insertTerm]
+  | cons x xs ih =>
+    by_cases h : x.1 = t.1
+    · simp [Lin.insertTerm, h]
+    · simp [Lin.insertTerm, h, ih, or_left_comm]
+
+private theorem insert_foldl (t : ℕ × Fin q) (xs init : List (ℕ × Fin q))
+    (h : t.1 ∈ init.map Prod.fst) :
+    xs.foldl (flip Lin.insertTerm) (Lin.insertTerm t init) =
+      Lin.insertTerm t (xs.foldl (flip Lin.insertTerm) init) := by
+  induction xs generalizing init with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.foldl_cons, flip, ← insert_comm_of_mem t x init h]
+    exact ih _ ((mem_insert _ _ _).mpr (.inr h))
+
+private theorem foldl_insert (t : ℕ × Fin q) (xs init : List (ℕ × Fin q)) :
+    (Lin.insertTerm t xs).foldl (flip Lin.insertTerm) init =
+      Lin.insertTerm t (xs.foldl (flip Lin.insertTerm) init) := by
+  induction xs generalizing init with
+  | nil => rfl
+  | cons x xs ih =>
+    by_cases h : x.1 = t.1
+    · have add : Lin.insertTerm (x.1, x.2 + t.2) init =
+          Lin.insertTerm t (Lin.insertTerm x init) := by
+        induction init with
+        | nil => simp [Lin.insertTerm, h]
+        | cons y ys hy =>
+          by_cases e : y.1 = x.1
+          · simp [Lin.insertTerm, e, h, add_assoc]
+          · simp [Lin.insertTerm, e, ← h, hy]
+      rw [Lin.insertTerm, ite_eq_left h, List.foldl_cons, List.foldl_cons]
+      change xs.foldl _ (Lin.insertTerm _ init) = _
+      rw [add]
+      exact insert_foldl t xs _ ((mem_insert _ _ _).mpr (.inl h.symm))
+    · rw [Lin.insertTerm, ite_eq_right h, List.foldl_cons, List.foldl_cons]
+      exact ih _
+
+private theorem foldl_compact (xs init : List (ℕ × Fin q)) :
+    (xs.foldr Lin.insertTerm []).foldl (flip Lin.insertTerm) init =
+      xs.foldr Lin.insertTerm init := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => rw [List.foldr_cons, List.foldr_cons, foldl_insert, ih]
+
+variable [NeZero q]
+
+private def compactInternal (diagonal : List ℕ) (s : List (Lin q)) : List (Lin q) :=
+  let total := (sumG s).compact
+  (List.range s.length).map fun i =>
+    let d := Lin.smul (Fin.ofNat q (diagonal.getD i 0)) (s.getD i 0)
+    ⟨total.const + d.const, total.terms.foldl (flip Lin.insertTerm) d.compact.terms⟩
+
+private theorem compactInternal_eq (diagonal : List ℕ) (s : List (Lin q)) :
+    (internalG Lin.smul diagonal s).map Lin.compact = compactInternal diagonal s := by
+  unfold internalG compactInternal
+  rw [List.map_map]
+  apply List.map_congr_left
+  intro i _
+  simp only [Function.comp_apply, Lin.compact, foldl_compact]
+  exact congrArg (Lin.mk _) List.foldr_append
+
+private def permRoundImpl (P : ProtogaLattice.Exec.Poseidon2.Params) (r : ℕ) (st : PermRun q) : PermRun q :=
+  let g := sboxIn (fun f c => f + Lin.ofConst c) P r st.forms
+  let ys := (List.range g.length).map fun i => (Lin.var (st.next + i) : Lin q)
+  let forms := if isFull P r then (externalG Lin.smul ys).map Lin.compact
+    else compactInternal P.diagonal ((List.range st.forms.length).map fun i =>
+      if i = 0 then ys.getD 0 0 else st.forms.getD i 0)
+  ⟨forms, st.next + g.length, st.inputs ++ g⟩
+
+private theorem permRound_eq : @permRound = @permRoundImpl := by
+  funext q _ P r st
+  simp only [permRound, permRoundImpl, layer]
+  split
+  · rfl
+  · rw [compactInternal_eq]
+
+private def runForms (P : ProtogaLattice.Exec.Poseidon2.Params) (xs : List (Lin q)) (n : ℕ) :=
+  permRun P xs n
+
+private def runFormsShared (P : ProtogaLattice.Exec.Poseidon2.Params) (xs : List (Lin q)) (n : ℕ) : PermRun q :=
+  (List.range (P.fullRounds + P.partialRounds)).foldl (fun st r => permRoundImpl P r st)
+    ⟨externalG Lin.smul xs, n, []⟩
+
+@[csimp] private theorem runForms_eq : @runForms = @runFormsShared := by
+  funext q _ P xs n
+  simp only [runForms, permRun, permAt, permRound_eq, runFormsShared]
+
+end
+
 private def digest (domain : ℕ) (input : Array Linear) : Emit (Array Linear) := do
   let mut state := (Joint.initial domain input.size).map Lin.ofConst
   for offset in [0:input.size:12] do
     let chunk := input.extract offset (offset + 12)
     let start := (List.range 16).map fun j => state.getD j 0 + chunk[j]?.getD 0
-    let run := permRun ProtogaLattice.Exec.Poseidon2.v1 start (← get).next
+    let run := runForms ProtogaLattice.Exec.Poseidon2.v1 start (← get).next
     for form in run.inputs do discard <| bindValue form true
     state := run.forms
   return (state.take 4).toArray

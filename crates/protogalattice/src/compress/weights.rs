@@ -239,6 +239,8 @@ fn direct_matrix_columns(
         });
         return;
     };
+    let (out, padding) = out.split_at_mut(out.len().min(groups.masks.len()));
+    padding.fill(E::ZERO);
     let plan = cols.patterns(groups, private);
     let (lo, hi) = point.split_at(point.len().min(LANE_VARS));
     let values = plan.weights(&eq_table(lo, 1));

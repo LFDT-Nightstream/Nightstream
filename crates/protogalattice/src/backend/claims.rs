@@ -56,6 +56,7 @@ fn threes(n: usize) -> Vec<Fq> {
 
 /// Public row weights at one sum-check point, packed by column in ascending matrix order.
 pub struct SparseColumnWeights<'a> {
+    width: usize,
     groups: &'a crate::ccs::ColumnGroups,
     values: Vec<[Fq; 2]>,
     #[cfg(feature = "compress")]
@@ -65,7 +66,8 @@ pub struct SparseColumnWeights<'a> {
 impl<'a> SparseColumnWeights<'a> {
     #[cfg(feature = "compress")]
     pub(crate) fn new(setup: &'a crate::folding::LaneSetup, point: &[E], budget: usize, threads: usize) -> Option<Self> {
-        let count = setup.layout().columns();
+        let columns = setup.columns();
+        let count = columns.used_columns();
         let private = setup.private_matrices();
         if count == 0 || private.len() > u8::BITS as usize || budget == 0 {
             return None;
@@ -79,7 +81,6 @@ impl<'a> SparseColumnWeights<'a> {
         if max_groups > remaining / size_of::<[Fq; 2]>() {
             return None;
         }
-        let columns = setup.columns();
         let groups = columns.groups(private)?;
         let entries = groups.offsets[count] as usize;
         const TILE: usize = 256;
@@ -141,6 +142,7 @@ impl<'a> SparseColumnWeights<'a> {
         #[cfg(feature = "compress")]
         let pattern_bytes = patterns.as_ref().map_or(0, |p| p.0.bytes);
         Some(Self {
+            width: setup.layout().columns(),
             groups,
             values,
             #[cfg(feature = "compress")]
@@ -160,13 +162,12 @@ impl<'a> SparseColumnWeights<'a> {
 
     /// The matrix and its two base-field coordinates for each occupied group of this column.
     pub fn column(&self, column: usize) -> impl Iterator<Item = (usize, &[Fq; 2])> {
-        let mut mask = self.groups.masks[column];
-        let start = self.groups.offsets[column] as usize;
-        let end = self.groups.offsets[column + 1] as usize;
-        (start..end).map(move |i| {
+        assert!(column < self.width);
+        let (values, mut mask) = self.parts(column);
+        values.iter().map(move |value| {
             let matrix = mask.trailing_zeros() as usize;
             mask &= mask - 1;
-            (matrix, &self.values[i])
+            (matrix, value)
         })
     }
 
@@ -180,8 +181,9 @@ impl<'a> SparseColumnWeights<'a> {
     }
 
     fn parts(&self, column: usize) -> (&[[Fq; 2]], u8) {
+        let Some(&mask) = self.groups.masks.get(column) else { return (&[], 0) };
         let offsets = &self.groups.offsets[column..=column + 1];
-        (&self.values[offsets[0] as usize..offsets[1] as usize], self.groups.masks[column])
+        (&self.values[offsets[0] as usize..offsets[1] as usize], mask)
     }
 }
 
@@ -636,10 +638,14 @@ mod tests {
         let mut matrices = vec![Vec::new(); 8];
         matrices[0] = vec![cell(2), cell(0)];
         matrices[7] = vec![cell(2), cell(2), cell(3)];
-        let columns = Columns::new(&matrices, 4);
+        let columns = Columns::new(&matrices, 12);
+        assert_eq!(columns.column(&matrices, 11).count(), 0);
         let groups = columns.groups(&matrices).unwrap();
         assert_eq!(groups.masks, [1, 0, 129, 128]);
         assert_eq!(groups.offsets, [0, 1, 1, 3, 4]);
+        let weights = SparseColumnWeights { width: 12, groups, values: vec![[Fq::ONE; 2]; 4], pattern_bytes: 0 };
+        assert_eq!(weights.column(2).map(|(m, _)| m).collect::<Vec<_>>(), [0, 7]);
+        assert_eq!(weights.column(11).count(), 0);
         for (column, &mask) in groups.masks.iter().enumerate() {
             let expected: Vec<Vec<_>> = columns.column(&matrices, column).map(|(_, cells)| cells.collect()).collect();
             let actual: Vec<Vec<_>> = columns.occupied(&matrices, column, mask).map(Iterator::collect).collect();

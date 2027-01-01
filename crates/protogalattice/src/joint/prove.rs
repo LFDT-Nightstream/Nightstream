@@ -755,6 +755,7 @@ impl Run<'_> {
 #[cfg(test)]
 mod tests {
     use super::{fold_width, lane_threads, new_folds};
+    use alloc::vec;
 
     #[test]
     fn split_equal_folds_when_some_lanes_would_get_only_one_worker() {
@@ -763,7 +764,7 @@ mod tests {
         assert_eq!(fold_width(12, 3), 3);
         assert_eq!(fold_width(1, 1), 1);
     }
-    use alloc::vec;
+
     #[test]
     fn only_the_first_step_of_an_empty_lane_skips_folding() {
         assert_eq!(new_folds(0, 1), 0);

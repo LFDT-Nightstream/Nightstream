@@ -344,7 +344,7 @@ fn ordered_identical_executions() {
 fn ordered_three_executions_keep_shared_positions_distinct() {
     let setup = setup();
     let order = [0, 0, 1];
-    let prover = Prover::load(&setup, vec![circuit(1), circuit(2)]).unwrap();
+    let mut prover = Prover::load(&setup, vec![circuit(1), circuit(2)]).unwrap();
     let verifier = Verifier::load(&setup, vec![circuit(1), circuit(2)]).unwrap();
     let starts = [start(3, 10), start(8, 20), start(5, 1)];
     let traces = [
@@ -368,6 +368,15 @@ fn ordered_three_executions_keep_shared_positions_distinct() {
         .verify(&order, &[&starts, &starts, &starts], &proof)
         .unwrap();
     assert_eq!(proof.claims, vec![expected; 3]);
+    let batched = run.checkpoint().unwrap();
+    drop(run);
+    prover.set_thread_limit(1);
+    let mut serial = prover.start(&order).unwrap();
+    for _ in 0..3 {
+        serial.push(&input).unwrap();
+    }
+    assert!(serial.checkpoint().unwrap().lanes == batched.lanes);
+
     let mut swapped = starts.clone();
     swapped.swap(0, 1);
     proof.claims[1].swap(0, 1);

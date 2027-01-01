@@ -1,8 +1,8 @@
-name: Lean timings
+name: CI timings
 
 on:
   workflow_run:
-    workflows: [Lean]
+    workflows: [Lean, Rust]
     types: [completed]
   pull_request_target:
     types: [opened, reopened]
@@ -30,7 +30,7 @@ jobs:
           ref: refs/heads/${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: .github
-      - name: Report Lean timings
+      - name: Report CI timings
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B .github/lean_report.py

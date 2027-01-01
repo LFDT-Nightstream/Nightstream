@@ -313,3 +313,73 @@ fn ordered_create_matches_lean_direct_and_folded_proofs() {
         Err(LiveError::Verification(_))
     ));
 }
+
+#[test]
+#[ignore = "times warm proofs of the recorded Starstream create in release mode"]
+fn warm_create_proofs() {
+    use std::time::Instant;
+
+    let tx = capture();
+    let prover = tx.prover();
+    drop(tx.templates);
+    let input = Transaction::new(&tx.wasm, &tx.interleaving);
+    let starts = tx
+        .wasm
+        .each_ref()
+        .map(|(role, run)| (*role, run.start.clone()));
+    let statements = [(); 3].map(|_| Statement::new(&starts, &tx.interleaving.start));
+    let verifier = prover.verifier();
+    let direct = vector("direct.bin");
+    let folded = vector("joint.bin");
+    let measure = |count, expected: &[u8]| {
+        let start = Instant::now();
+        let mut run = prover.start();
+        for _ in 0..count {
+            run.push(&input).unwrap();
+        }
+        let pushed = Instant::now();
+        let proof = run.compress().unwrap();
+        let compressed = Instant::now();
+        verifier.verify(&statements[..count], &proof).unwrap();
+        let verified = Instant::now();
+        assert!(proof.joint == expected);
+        let sample = json!({
+            "push_ns": (pushed - start).as_nanos(),
+            "compress_ns": (compressed - pushed).as_nanos(),
+            "verify_ns": (verified - compressed).as_nanos(),
+            "bytes": proof.joint.len(),
+        });
+        (sample, proof.runs)
+    };
+    let (_, claims) = measure(1, &direct);
+    let expected = [claims.as_slice(); 3].concat();
+    assert_eq!(measure(3, &folded).1, expected);
+
+    let separate = || {
+        [(); 3].map(|_| {
+            let (sample, runs) = measure(1, &direct);
+            assert_eq!(runs, claims);
+            sample
+        })
+    };
+    let together = || {
+        let (sample, runs) = measure(3, &folded);
+        assert_eq!(runs, expected);
+        sample
+    };
+    let mut pairs = Vec::new();
+    for round in 0..3 {
+        let (direct, folded) = if round % 2 == 0 {
+            (separate(), together())
+        } else {
+            let sample = together();
+            (separate(), sample)
+        };
+        pairs.push(json!({"direct": direct, "folded": folded}));
+    }
+    let data = json!(pairs);
+    if let Some(path) = std::env::var_os("PGL_PROOF_TIMINGS") {
+        std::fs::write(path, data.to_string()).unwrap();
+    }
+    println!("{data}");
+}

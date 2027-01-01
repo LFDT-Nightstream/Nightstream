@@ -107,6 +107,7 @@ class Report(unittest.TestCase):
         self.comments = [self.human]
         self.live = PR
         self.run = RUN
+        self.rust_runs = []
         self.writes = []
         self.enterContext(patch.object(report, "api", self.api))
 
@@ -115,6 +116,8 @@ class Report(unittest.TestCase):
             self.writes.append((method, path, body))
         elif path.startswith("actions/workflows/lean.yml/runs?"):
             return {"workflow_runs": self.history if "branch=main" in path else [self.run]}
+        elif path.startswith("actions/workflows/rust.yml/runs?"):
+            return {"workflow_runs": self.rust_runs}
         elif "/jobs?" in path:
             return {"jobs": [dict(name="proofs", run_attempt=1, conclusion="success")]}
         elif "/artifacts?" in path:
@@ -151,6 +154,22 @@ class Report(unittest.TestCase):
         self.assertEqual(self.writes[1][:2], ("PATCH", "issues/comments/9"))
         self.assertIn("matching timings for **1**", self.writes[1][2])
 
+    def test_rust_updates_the_same_comment_only_for_this_commit(self):
+        rust = RUN | dict(id=4)
+        self.rust_runs = [rust | dict(head_sha="b" * 64)]
+        with patch.object(report.rust_report, "report", return_value="## Rust checks") as render:
+            report.main({"workflow_run": RUN})
+            render.assert_not_called()
+            self.comments.append(dict(id=9, user=BOT, body=self.writes[0][2]))
+            self.rust_runs = [rust]
+            report.main({"workflow_run": rust})
+            render.assert_called_once()
+        self.assertEqual(self.writes[1][:2], ("PATCH", "issues/comments/9"))
+        body = self.writes[1][2]
+        self.assertTrue(body.startswith(report.MARKER + "\n## Rust checks"))
+        self.assertIn("## Lean timings", body)
+        self.assertEqual(body.count(report.MARKER), 1)
+
     def test_job_titles_and_ids_across_runs(self):
         run = RUN | dict(run_attempt=2)
         main = self.history[0]
@@ -186,7 +205,8 @@ class Report(unittest.TestCase):
         self.assertIn("rebuilt **0** project modules", self.summary.read_text())
 
     def test_skipped_push_keeps_the_existing_comment(self):
-        with patch.object(report, "api", side_effect=[{"workflow_runs": [RUN]}, {"artifacts": []}]):
+        calls = [{"workflow_runs": [RUN]}, {"workflow_runs": []}, {"artifacts": []}]
+        with patch.object(report, "api", side_effect=calls):
             report.main({"workflow_run": RUN})
         self.assertFalse(self.summary.exists())
 

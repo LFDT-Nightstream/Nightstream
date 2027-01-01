@@ -19,8 +19,10 @@ fn every_prefix_on_one_lane() {
     let mut spans = block.fields();
     spans[..shape.bit_inputs()].fill(Span::Lane);
     spans[shape.private_inputs() + 8..shape.private_inputs() + 14].fill(Span::Lane);
-    let (ccs, program, inputs) = pgl_testvec::circuit_files(&pgl_testvec::lane_package_meta());
-    let lane = Package::from_bytes(&ccs, &program, inputs).unwrap();
+    let lane = {
+        let (ccs, program, inputs) = pgl_testvec::circuit_files(&pgl_testvec::lane_package_meta());
+        Package::from_bytes(&ccs, &program, inputs).unwrap()
+    };
     let assembly = LaneAssembly::new(lane, block, &spans).unwrap();
     let seed = core::array::from_fn(|i| i as u8);
     let key = LaneIvcKey::new(assembly.clone(), seed);

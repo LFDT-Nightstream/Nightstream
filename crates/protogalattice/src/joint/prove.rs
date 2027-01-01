@@ -425,11 +425,53 @@ struct Job<'a, 'p> {
     folds: usize,
 }
 
-impl Job<'_, '_> {
+impl<'p> Job<'_, 'p> {
     fn advance(&mut self) -> Result<(), Error> {
         for step in self.steps {
             self.progress
                 .advance(self.shape, self.ivc, step, self.timing)?;
+        }
+        Ok(())
+    }
+
+    fn advance_all(jobs: &mut [Self]) -> Result<(), Error> {
+        if let [job] = jobs {
+            return job.advance();
+        }
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = jobs
+                .iter_mut()
+                .map(|job| scope.spawn(move || job.advance()))
+                .collect();
+            for handle in handles {
+                handle.join().expect("lane worker panicked")?;
+            }
+            Ok(())
+        })
+    }
+
+    fn fold_on_cpu(batch: &mut [Self], prover: &'p Prover) -> Result<(), Error> {
+        let cpu = &prover.folding.cpu;
+        let cpus = &prover.cpus_by_thread_count;
+        let start = Instant::now();
+        let mut lanes: Vec<_> = batch.iter_mut().map(|job| &mut *job.ivc).collect();
+        LaneIvc::prepare_folds(cpu, &mut lanes).map_err(Error::Ivc)?;
+        let elapsed = start.elapsed();
+        let width = if batch.iter().all(|job| job.folds == batch[0].folds) {
+            fold_width(cpus.len(), batch.len())
+        } else {
+            batch.len()
+        };
+        for group in batch.chunks_mut(width) {
+            let folds: Vec<_> = group.iter().map(|job| job.folds).collect();
+            for (job, count) in group.iter_mut().zip(lane_threads(cpus.len(), &folds)) {
+                job.timing.ivc += elapsed;
+                job.ivc.use_cpu(&cpus[count - 1]).map_err(Error::Ivc)?;
+            }
+            Self::advance_all(group)?;
+            for job in group {
+                job.ivc.use_cpu(cpu).map_err(Error::Ivc)?;
+            }
         }
         Ok(())
     }
@@ -584,54 +626,13 @@ impl Run<'_> {
             .chunks_mut(cpus.len())
             .chain(folding.chunks_mut(cpus.len()))
         {
-            if let [job] = batch {
-                job.advance()?;
-                continue;
-            }
-            let split_cpu =
-                batch[0].folds > 0 && self.prover.folding_backend().reference_cpu().is_some();
-            if split_cpu {
-                let start = Instant::now();
-                let mut lanes: Vec<_> = batch.iter_mut().map(|job| &mut *job.ivc).collect();
-                LaneIvc::prepare_folds(&self.prover.folding.cpu, &mut lanes).map_err(Error::Ivc)?;
-                let elapsed = start.elapsed();
-                for job in batch.iter_mut() {
-                    job.timing.ivc += elapsed;
-                }
-            }
-            let width = if split_cpu && batch.iter().all(|j| j.folds == batch[0].folds) {
-                fold_width(cpus.len(), batch.len())
+            if batch.len() > 1
+                && batch[0].folds > 0
+                && self.prover.folding_backend().reference_cpu().is_some()
+            {
+                Job::fold_on_cpu(batch, self.prover)?;
             } else {
-                batch.len()
-            };
-            for group in batch.chunks_mut(width) {
-                if let [job] = group {
-                    job.advance()?;
-                    continue;
-                }
-                if split_cpu {
-                    let folds: Vec<_> = group.iter().map(|job| job.folds).collect();
-                    for (job, count) in group.iter_mut().zip(lane_threads(cpus.len(), &folds)) {
-                        job.ivc.use_cpu(&cpus[count - 1]).map_err(Error::Ivc)?;
-                    }
-                }
-                std::thread::scope(|scope| {
-                    let handles: Vec<_> = group
-                        .iter_mut()
-                        .map(|job| scope.spawn(move || job.advance()))
-                        .collect();
-                    for handle in handles {
-                        handle.join().expect("lane worker panicked")?;
-                    }
-                    Ok::<_, Error>(())
-                })?;
-                if split_cpu {
-                    for job in group {
-                        job.ivc
-                            .use_cpu(&self.prover.folding.cpu)
-                            .map_err(Error::Ivc)?;
-                    }
-                }
+                Job::advance_all(batch)?;
             }
         }
         Ok(())

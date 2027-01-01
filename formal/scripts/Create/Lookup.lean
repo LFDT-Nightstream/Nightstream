@@ -83,6 +83,9 @@ def lookupTable (taus : Array UInt64) : IO Inverses := do
     tables := tables.push values
   return tables
 
+@[noinline] private def inverseWord (column : Array UInt64) (i : Nat) : UInt64 :=
+  column[i]!
+
 @[specialize] private def inverseSourceWith (running : Array (Array Nat))
     (index : Array Nat → Nat → Nat) (tables : Inverses) : Akita.Source := fun block =>
   let lane := 64 * block / laneSize
@@ -90,7 +93,7 @@ def lookupTable (taus : Array UInt64) : IO Inverses := do
   if lane % 4 == 3 || lane ≥ 16 then Array.replicate 64 0 else
     let ws := running[lane % 4]!
     let inv := tables[lane / 4]!
-    arrayOf 64 fun j => inv[index ws (start+j)]!
+    arrayOf 64 fun j => inverseWord inv (index ws (start+j))
 
 def inverseSource (w : Witnesses) (tables : Inverses) : Akita.Source :=
   inverseSourceWith w.running (fun xs i => code xs[i]!) tables

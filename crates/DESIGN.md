@@ -141,6 +141,14 @@ on the next run. [Starstream’s caller](https://github.com/LFDT-Nightstream/Sta
 clears the batch and witness buffers after each instance. The 128 MiB
 cap applies only to their combined capacity between captures.
 
+The [WASM integer assignment](../frontend/pgl-wasm/src/operations/r1cs/shared.rs)
+computes advice once per row. One callback writes all 20 adjacent bit
+families, so each row reads the operands and selects the operation once.
+`Advice::map_bits` gives allocation and assignment the same order and
+widths. The [circuit builder](../frontend/pgl-wasm/src/operations/r1cs/builder.rs)
+keeps the individual names and ranges in the relation and reports
+assignment errors under the first family.
+
 ## Open questions and risks
 
 ### Constant time after compilation (open question 8)

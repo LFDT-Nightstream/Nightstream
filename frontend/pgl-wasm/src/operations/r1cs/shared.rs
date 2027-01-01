@@ -1,13 +1,11 @@
 //! Ported from SuperNeo-deprecated at commit `730c07e9`, `crates/neo-wasm/src/operations/r1cs/shared.rs`
 //! (Apache-2.0; see `NOTICE`).
 
-use std::sync::Arc;
-
 use pgl_application::ColumnWidth;
 use pgl_application::FieldOps;
 use pgl_application::F;
 
-use super::builder::{bits_u64, eval_bit, CircuitBuilder, ColumnId, Lc};
+use super::builder::{bits_u64, eval_bit, write_bits, CircuitBuilder, ColumnId, Lc};
 use super::{opcode_lc, ops_lc, Inputs};
 use crate::layout::COL_DIV_TRAP;
 use crate::WasmOpcode;
@@ -65,13 +63,29 @@ fn shifts(op: Op) -> bool {
     matches!(op, Op::Shl | Op::ShrU | Op::ShrS | Op::Rotl | Op::Rotr)
 }
 
-struct Advice {
-    words: [u64; 9],
-    abs_carries: [u64; 3],
-    delta: u64,
-    borrow: u64,
-    carries: [u64; 5],
-    exponent: u64,
+#[derive(Default)]
+struct Advice<T = u64> {
+    words: [T; 9],
+    abs_carries: [T; 3],
+    delta: T,
+    borrow: T,
+    carries: [T; 5],
+    exponent: T,
+}
+
+impl Advice {
+    fn map_bits<T>(self, mut map: impl FnMut(&'static str, usize, u64) -> T) -> Advice<T> {
+        Advice {
+            words: self.words.map(|value| map("integer_word", 64, value)),
+            abs_carries: self
+                .abs_carries
+                .map(|value| map("absolute_carry", 1, value)),
+            delta: map("remainder_delta", 64, self.delta),
+            borrow: map("remainder_borrow", 1, self.borrow),
+            carries: self.carries.map(|value| map("integer_carry", 24, value)),
+            exponent: map("integer_exponent", 6, self.exponent),
+        }
+    }
 }
 
 struct Assignment {
@@ -282,42 +296,30 @@ fn bind(builder: &mut CircuitBuilder, gate: &Lc, target: &[ColumnId], source: &[
 
 pub(super) fn enforce(builder: &mut CircuitBuilder, inputs: &Inputs) -> Result<(), String> {
     use Op::*;
-    let assignment = Arc::new(Assignment {
+    let assignment = Assignment {
         left: inputs.left64.clone(),
         right: inputs.right64.clone(),
-    });
-    let advice = (0..9)
-        .map(|index| {
-            let assignment = Arc::clone(&assignment);
-            builder.alloc_bits("integer_word", 64, move |z| Ok(assignment.advice(z)?.words[index]))
-        })
-        .collect::<Vec<_>>();
-    let abs_carries = (0..3)
-        .map(|index| {
-            let assignment = Arc::clone(&assignment);
-            builder.alloc_bits("absolute_carry", 1, move |z| {
-                Ok(assignment.advice(z)?.abs_carries[index])
-            })[0]
-        })
-        .collect::<Vec<_>>();
-    let delta = {
-        let assignment = Arc::clone(&assignment);
-        builder.alloc_bits("remainder_delta", 64, move |z| Ok(assignment.advice(z)?.delta))
     };
-    let borrow = {
-        let assignment = Arc::clone(&assignment);
-        builder.alloc_bits("remainder_borrow", 1, move |z| Ok(assignment.advice(z)?.borrow))[0]
-    };
-    let carries = (0..5)
-        .map(|index| {
-            let assignment = Arc::clone(&assignment);
-            builder.alloc_bits("integer_carry", 24, move |z| Ok(assignment.advice(z)?.carries[index]))
-        })
-        .collect::<Vec<_>>();
-    let exponent = {
-        let assignment = Arc::clone(&assignment);
-        builder.alloc_bits("integer_exponent", 6, move |z| Ok(assignment.advice(z)?.exponent))
-    };
+    let Advice {
+        words: advice,
+        abs_carries,
+        delta,
+        borrow,
+        carries,
+        exponent,
+    } = builder.alloc_bit_group(
+        |allocate| Advice::default().map_bits(|role, len, _| allocate(role, len)),
+        move |z, output| {
+            let mut offset = 0;
+            assignment.advice(z)?.map_bits(|_, len, value| {
+                write_bits(value, &mut output[offset..offset + len]);
+                offset += len;
+            });
+            Ok(())
+        },
+    );
+    let abs_carries = abs_carries.map(|bits| bits[0]);
+    let borrow = borrow[0];
     let count32 = ops_lc(&[WasmOpcode::I32Clz, WasmOpcode::I32Ctz]);
     let count64 = ops_lc(&[WasmOpcode::I64Clz, WasmOpcode::I64Ctz]);
     let zero32 = Lc::var(builder.alloc_product(&count32, &Lc::var(advice[0][5])));

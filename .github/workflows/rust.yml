@@ -310,6 +310,61 @@ jobs:
           path: ${{ runner.temp }}/proofs.json
           if-no-files-found: error
 
+  profile:
+    name: Profile folding (${{ matrix.mode }})
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [phases, native, x86]
+    needs: changes
+    if: *rust-push
+    runs-on: ${{ matrix.mode == 'x86' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    env: *prover-env
+    steps:
+      - uses: actions/checkout@v7
+      - *install-rust
+      - *restore-release
+      - *restore-git
+      - *fetch
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Trace proof phases
+        env:
+          MODE: ${{ matrix.mode }}
+          MALLOC_ARENA_MAX: "2"
+        run: |
+          lscpu | grep -E 'Architecture:|CPU\(s\):|Model name:|Thread\(s\)|Flags:'
+          nproc
+          uptime
+          cat /sys/fs/cgroup/{cpu.max,memory.max}
+          if [[ $MODE == phases ]]; then
+            python3 .github/profile_fold.py
+          else
+            export RUSTFLAGS="-Ctarget-cpu=native"
+          fi
+          /usr/bin/time -v cargo test --locked --offline --release -p pgl-starstream --lib \
+            live::create_history::warm_create_proofs -- --ignored --exact --nocapture
+
+  capacity:
+    name: Linux proof capacity
+    needs: changes
+    if: *rust-push
+    runs-on: [self-hosted, Linux]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check available CPUs and memory
+        run: |
+          lscpu | grep -E 'Architecture:|CPU\(s\):|Model name:|Thread\(s\)'
+          nproc
+          cat /sys/fs/cgroup/{cpu.max,memory.max} || true
+          free -g
+          command -v cargo || true
+          command -v /usr/bin/time || true
+
   akita:
     name: Akita compatibility
     needs: changes

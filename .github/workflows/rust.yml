@@ -38,7 +38,7 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Determine whether Rust checks are needed
+      - name: Select Rust checks
         id: needs
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -52,7 +52,7 @@ jobs:
   # build of the workspace's tests at 0.46 GiB compressed where both took 2.18 GiB (measured
   # 2026-12-05). GitHub keeps 10 GiB of caches for the repository and evicts beyond that.
   tests:
-    name: Workspace and ARM64 tests
+    name: ARM64 workspace tests
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-24.04-arm
@@ -68,7 +68,7 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Restore cached build
+      - name: Restore build cache
         id: build
         uses: actions/cache/restore@v4
         with:
@@ -79,10 +79,10 @@ jobs:
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
-      - name: Run workspace tests
+      - name: Workspace tests
         run: cargo test --offline --workspace
 
-      - name: Test the ARM64 sum-check kernel
+      - name: ARM64 sum-check kernel
         run: cargo test --locked --offline --release --manifest-path arm64/Cargo.toml
 
       - name: Save build cache
@@ -96,7 +96,7 @@ jobs:
   # binary and of each example otherwise repeats. The checks compare outputs, which it leaves
   # unchanged.
   release:
-    name: End-to-end proof tests (release)
+    name: End-to-end proofs
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-24.04-arm
@@ -111,7 +111,7 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Restore cached build
+      - name: Restore build cache
         id: build
         uses: actions/cache/restore@v4
         with:
@@ -125,31 +125,34 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Test compact recursion and v1 lane IVC
+      - name: Compact recursion and lane IVC
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1 --skip tests::lane_ivc::ivc_joint_memory
 
-      - name: Compress and verify 64 joint memory prefixes
+      - name: Verify 64 joint memory prefixes
         env:
           MALLOC_ARENA_MAX: "2"
         run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored --test-threads=1
 
-      - name: Verify direct, folded and resumed ordered executions
+      - name: Direct, folded and resumed executions
         run: cargo test --locked --offline --release -p protogalattice --lib joint::tests::ordered_ -- --ignored --test-threads=1
 
-      - name: Check direct proof encoding and statement binding
+      - name: Proof encoding and statement binding
         run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored
 
-      - name: Compare proofs with Lean and prove Starstream runs
+      - name: Starstream proofs and Lean comparisons
         run: cargo test --offline --release -p pgl-starstream -- --ignored --test-threads=1
 
-      - name: Verify lane checkpoints
+      - name: Lane checkpoints
         run: cargo test --offline --release -p protogalattice --lib lane_checkpoint -- --ignored --test-threads=1
 
-      - name: Regenerate and verify lane IVC vectors
-        run: |
-          cargo run --offline --release -p protogalattice --example ivc_vectors
-          python3 vectors/ivc_check.py
-          git diff --exit-code -- vectors/ivc
+      - name: Generate lane IVC vectors
+        run: cargo run --offline --release -p protogalattice --example ivc_vectors
+
+      - name: Verify lane IVC in Python
+        run: python3 vectors/ivc_check.py
+
+      - name: Compare saved lane vectors
+        run: git diff --exit-code -- vectors/ivc
 
       - name: Save build cache
         if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
@@ -159,7 +162,7 @@ jobs:
           key: ${{ steps.build.outputs.cache-primary-key }}
 
   akita:
-    name: Akita reference checks
+    name: Akita compatibility
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-24.04-arm
@@ -174,7 +177,7 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Restore cached build
+      - name: Restore build cache
         id: build
         uses: actions/cache/restore@v4
         with:
@@ -188,10 +191,10 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Compare the extension example with the saved bytes
+      - name: Compare extension opening bytes
         run: cargo run --offline --release -p pgl-testvec --example akita_extension --features akita-vectors -- --check
 
-      - name: Replay the 64-step proof and check both saved outputs
+      - name: Compare 64-step proof traces
         run: CARGO_NET_OFFLINE=true python3 vectors/akita_terminal_emit.py --check
 
       - name: Save build cache
@@ -202,7 +205,7 @@ jobs:
           key: ${{ steps.build.outputs.cache-primary-key }}
 
   lint:
-    name: Clippy, x86-64 tests and verifier builds
+    name: Clippy and platform checks
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-latest
@@ -219,7 +222,7 @@ jobs:
             --target wasm32-unknown-unknown --target wasm32v1-none
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Restore cached build
+      - name: Restore build cache
         id: build
         uses: actions/cache/restore@v4
         with:
@@ -235,12 +238,12 @@ jobs:
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
-      - name: Run Clippy with warnings as errors
+      - name: Clippy on all targets
         run: |
           cargo clippy --offline --workspace --all-targets -- -D warnings
           cargo clippy --offline -p pgl-testvec --all-targets --all-features -- -D warnings
 
-      - name: Test the x86-64 prover, verifier and backend boundary
+      - name: x86-64 prover and verifier
         run: cargo test --locked --offline -p protogalattice --lib --test ct_boundary
 
       - name: Detect AVX-512 IFMA
@@ -253,34 +256,35 @@ jobs:
           RS
           "$RUNNER_TEMP/ifma" >> "$GITHUB_OUTPUT"
 
-      - name: Test AVX-512 field kernels
+      - name: AVX-512 field kernels
         if: steps.cpu.outputs.ifma == 'true'
         working-directory: x86
         run: cargo test --locked --offline --release
 
-      - name: Test fallback field kernels
+      - name: Fallback field kernels
         if: steps.cpu.outputs.ifma == 'false'
         working-directory: x86
         run: |
           echo "::warning::This runner lacks AVX-512 IFMA. Vector kernels used the Rust fallback."
           cargo test --locked --offline --release
 
-      - name: Lint x86-64 field kernels
+      - name: Clippy for x86-64 kernels
         working-directory: x86
         run: cargo clippy --locked --offline --release --all-targets -- -D warnings
 
-      - name: Test and lint the timing probe
+      - name: Timing probe tests and Clippy
         working-directory: timing
         run: |
           cargo test --locked
           cargo clippy --offline --all-targets -- -D warnings
 
-      - name: Check browser and no_std Wasm verifier builds
-        run: |
-          cargo check --offline -p protogalattice --no-default-features --target wasm32-unknown-unknown
-          cargo check --offline -p protogalattice --no-default-features --target wasm32v1-none
+      - name: Browser Wasm verifier
+        run: cargo check --offline -p protogalattice --no-default-features --target wasm32-unknown-unknown
 
-      - name: Check verifier compression without the prover
+      - name: no_std Wasm verifier
+        run: cargo check --offline -p protogalattice --no-default-features --target wasm32v1-none
+
+      - name: Verifier-only compression build
         run: cargo check --offline -p protogalattice --no-default-features --features compress
 
       # Regenerating vectors/compressed/ (`--example compressed_vectors`) commits v1's key
@@ -289,7 +293,7 @@ jobs:
       # manifest pins them. The `tests` job runs Rust's verifier on every case
       # (`tests::compress_final::the_compressed_vectors_have_their_reasons`). The Python checker
       # reruns the checks that need no transcript, which give 30 of the 51 cases their reasons.
-      - name: Check compressed vectors with Python
+      - name: Compressed vectors in Python
         run: python3 vectors/compressed_check.py
 
       - name: Save build cache
@@ -324,7 +328,7 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal --component clippy --component rustfmt
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Restore cached build
+      - name: Restore build cache
         id: build
         uses: actions/cache/restore@v4
         with:
@@ -335,13 +339,13 @@ jobs:
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
-      - name: Check formatting
+      - name: Formatting
         run: cargo fmt --check
 
-      - name: Run Clippy with warnings as errors
+      - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
 
-      - name: Run frontend tests
+      - name: Frontend tests
         run: cargo test --locked
 
       - name: Save build cache
@@ -356,7 +360,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check required Rust job results
+      - name: Required Rust checks
         env:
           RUST: ${{ needs.changes.outputs.rust }}
           JOBS: ${{ needs.tests.result }} ${{ needs.release.result }} ${{ needs.akita.result }} ${{ needs.lint.result }} ${{ needs.frontend.result }}
@@ -368,7 +372,7 @@ jobs:
           fi
 
   msrv:
-    name: Minimum Rust version with CUDA
+    name: Minimum Rust version
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-latest
@@ -377,12 +381,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install the minimum Rust version
+      - name: Install minimum Rust version
         run: |
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal --component clippy
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Run Clippy with CUDA enabled
+      - name: Clippy with CUDA
         run: cargo clippy --locked --workspace --all-targets --features protogalattice/cuda -- -D warnings
 
   dependencies:
@@ -406,7 +410,7 @@ jobs:
           cargo install --locked cargo-deny@0.20.2
           cargo install --locked --features "${{ runner.os == 'macOS' && 'vendored-openssl' || '' }}" cargo-geiger@0.13.0
 
-      - name: Check dependency policy and RustSec advisories
+      - name: Dependency policy and RustSec advisories
         run: cargo deny check
 
       # Report only. cargo-geiger exits 1 on a warning that it never scanned zeroize's README.md,
@@ -430,7 +434,7 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
           bash "$GITHUB_WORKSPACE/.github/cc.sh"
 
-      - name: Run dudect timing tests
+      - name: dudect timing tests
         run: cargo test --locked -p protogalattice --release -- --ignored --nocapture ct_timing
 
   # fuzz/README.md's targets, from the seed corpus, after the regression inputs: 60 seconds each
@@ -460,7 +464,7 @@ jobs:
       - name: Install cargo-fuzz
         run: cargo install --locked cargo-fuzz@0.13.2
 
-      - name: Cache the fuzz build
+      - name: Cache fuzz build
         uses: actions/cache@v4
         with:
           path: |
@@ -469,10 +473,10 @@ jobs:
             fuzz/target
           key: fuzz-nightly-2026-09-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('fuzz/Cargo.lock') }}
 
-      - name: Check the fuzz lockfile
+      - name: Validate fuzz lockfile
         run: cargo metadata --locked --format-version 1 > /dev/null
 
-      - name: Replay the regression inputs
+      - name: Replay regression inputs
         run: |
           for dir in regressions/*/; do
             cargo fuzz run "$(basename "$dir")" "$dir" -- -runs=0 -malloc_limit_mb=1024 -rss_limit_mb=2048 -timeout=10
@@ -480,11 +484,11 @@ jobs:
 
       # The seed corpus reads the IVC vectors' final proof, which is git-ignored and written by
       # `ivc_vectors` (vectors/README.md), as the rust job does before its checker.
-      - name: Generate the final IVC proof
+      - name: Generate final IVC proof
         working-directory: .
         run: cargo run --locked --release -p protogalattice --example ivc_vectors
 
-      - name: Write the seed corpus
+      - name: Write seed corpus
         run: cargo run --locked --release --example seed_corpus
 
       - name: Fuzz each target
@@ -494,7 +498,7 @@ jobs:
               -max_total_time="$SECONDS_PER_TARGET"
           done
 
-      - name: Upload the inputs that failed
+      - name: Upload failing inputs
         if: failure()
         uses: actions/upload-artifact@v4
         with:

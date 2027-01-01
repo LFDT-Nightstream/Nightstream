@@ -86,8 +86,15 @@ jobs:
       - name: Use this runner's Lake folder
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
+      - &mathlib-cache
+        name: Fetch Mathlib cache
+        run: |
+          mathlib=.lake/packages/mathlib/.lake/build/lib/lean/Mathlib
+          if [[ ! -f .lake/mathlib-fetched || ! -s $mathlib.olean || ! -s $mathlib.trace ]]; then
+            rm -f .lake/mathlib-fetched
+            lake exe cache get
+            touch .lake/mathlib-fetched
+          fi
 
       - name: Build proofs, the library, the tests and the axiom audit
         shell: &timed python3 ../.github/lean_timing.py {0}
@@ -180,8 +187,7 @@ jobs:
       - name: Use this runner's Lake folder
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
+      - *mathlib-cache
 
       - name: Regenerate test vectors and check them against the committed files
         shell: *timed
@@ -243,8 +249,7 @@ jobs:
       - name: Use this runner's Lake folder
         run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
 
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
+      - *mathlib-cache
 
       - name: Check kind-15 and terminal vectors, regenerate and check golden fixtures and both lane packages
         shell: *timed

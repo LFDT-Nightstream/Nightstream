@@ -312,7 +312,7 @@ jobs:
 
   linux-fold:
     name: Linux ARM64 proof profile
-    needs: changes
+    needs: [changes, msrv]
     if: *rust-push
     runs-on: [self-hosted, Linux]
     defaults:
@@ -321,6 +321,8 @@ jobs:
     env: *prover-env
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 20
       - *install-rust
       - *fetch
       - name: Set up Python
@@ -330,20 +332,36 @@ jobs:
         env:
           MALLOC_ARENA_MAX: "2"
           RUSTFLAGS: -Ctarget-cpu=native
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_INCREMENTAL: "0"
         run: |
           lscpu | head -25
           cat /sys/fs/cgroup/{cpu.max,memory.max} || true
-          cat > "$RUNNER_TEMP/measure.py" <<'PY'
-          import resource, subprocess, sys
-          subprocess.run(sys.argv[1:], check=True)
-          print("peak_kib=", resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, sep="")
+          control=3fde3bbbc77201f06f6cf89d1dcf2b96dc91c3803fb9a4147523d708cf0ab3e1
+          for revision in head control; do
+            if [[ $revision == control ]]; then
+              git restore --source="$control" --worktree -- crates/protogalattice/src
+            fi
+            cargo test --locked --offline --release -p pgl-starstream --lib --no-run --message-format=json > "$RUNNER_TEMP/build.json"
+            python3 - "$revision" <<'PY'
+          import json, os, pathlib, shutil, sys
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          with open(root / 'build.json') as source:
+              binary, = [x['executable'] for x in map(json.loads, source) if x.get('executable')]
+          shutil.copy2(binary, root / (sys.argv[1] + '-warm-proof'))
           PY
-          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="python3 $RUNNER_TEMP/measure.py"
-          for trial in 1 2; do
-            echo "Trial $trial"
+          done
+          git restore --source=HEAD --worktree -- crates/protogalattice/src
+          for revision in head control control head; do
+            echo "Sample $revision"
             uptime
-            cargo test --locked --offline --release -p pgl-starstream --lib \
-              live::create_history::warm_create_proofs -- --ignored --exact --nocapture
+            python3 - "$RUNNER_TEMP/$revision-warm-proof" <<'PY'
+          import resource, subprocess, sys
+          subprocess.run([sys.argv[1], 'live::create_history::warm_create_proofs', '--ignored', '--exact', '--nocapture'], check=True)
+          usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+          print("peak_kib=", usage.ru_maxrss, sep="")
+          print("cpu_s=", usage.ru_utime + usage.ru_stime, sep="")
+          PY
           done
 
   akita:

@@ -438,7 +438,7 @@ pub(crate) fn twisted_reads(
         sum.add(p, x);
         sum.value()
     };
-    fill(threads, layout.columns(), g.len(), |first, tables| {
+    fill(threads, columns.used_columns(), g.len(), |first, tables| {
         let mut held: Option<usize> = None;
         let mut copies = SecretVec::<Rq>::zeros(2 * g.len());
         let mut xp = Secret::new(Pieces::ZERO);
@@ -618,6 +618,16 @@ pub(crate) fn pub_z(layout: &Layout, state_width: usize, z: &[Secret<Fq>]) -> Se
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn column_tables_end_after_the_last_private_cell() {
+        let cell = |col| Cell { row: 0, col, val: Fq::ONE };
+        assert_eq!(Columns::new(&[vec![]], 8).used_columns(), 0);
+        assert_eq!(Columns::new(&[vec![cell(0)]], 8).used_columns(), 1);
+        let private = [vec![cell(5), cell(2)], vec![cell(2)]];
+        assert_eq!(Columns::new(&private, 8).used_columns(), 6);
+        assert_eq!(Columns::new(&private, 6).used_columns(), 6);
+    }
 
     #[cfg(feature = "compress")]
     #[test]

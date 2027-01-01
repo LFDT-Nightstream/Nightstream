@@ -826,6 +826,11 @@ impl ColumnPatterns {
     }
 }
 impl Columns {
+    #[cfg(feature = "prover")]
+    pub(crate) fn used_columns(&self) -> usize {
+        self.starts.partition_point(|&offset| (offset as usize) < self.cells.len())
+    }
+
     #[cfg(all(feature = "prover", feature = "compress"))]
     pub(crate) fn patterns<'a>(&self, groups: &'a ColumnGroups, private: &[Vec<Cell>]) -> &'a ColumnPatterns {
         groups.patterns.get_or_init(|| ColumnPatterns::compile(self, groups, private))

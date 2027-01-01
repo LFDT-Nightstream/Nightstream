@@ -153,7 +153,8 @@ jobs:
         if: matrix.suite == 'Joint memory'
         env:
           MALLOC_ARENA_MAX: "2"
-        run: cargo test --offline --release -p protogalattice --test joint_memory -- --ignored --test-threads=1
+          GLIBC_TUNABLES: glibc.malloc.hugetlb=1
+        run: cargo test --locked --offline --release -p protogalattice --test joint_memory -- --ignored --test-threads=1 --show-output
 
       - name: Direct, folded and resumed executions
         if: matrix.suite == 'Lane proofs'
@@ -173,6 +174,8 @@ jobs:
 
       - name: Compare ordered history with Lean
         if: matrix.suite == 'Starstream history'
+        env:
+          MALLOC_ARENA_MAX: "2"
         run: >-
           cargo test --locked --offline --release -p pgl-starstream --lib
           live::create_history::ordered_create_matches_lean_direct_and_folded_proofs

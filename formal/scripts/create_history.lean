@@ -302,6 +302,7 @@ private def prepareLanes (dir : System.FilePath) (captures : Array Capture) (tex
 def main (args : List String) : IO Unit := do
   let [directory] := args | throw (IO.userError "expected the create fixture directory")
   let dir : System.FilePath := directory
+  let commitment := Task.spawn fun _ => Akita.commitSetup
   let input ← IO.ofExcept (Json.parse (← IO.FS.readFile (dir / "input.json")))
   checkCapture (← IO.FS.readBinFile (dir / "authorized-amount.wasm"))
     (← IO.ofExcept (input.getObjValAs? (Array ℕ) "digest"))
@@ -311,7 +312,9 @@ def main (args : List String) : IO Unit := do
   let rows ← IO.FS.readFile (dir / "rows.json")
   let lanesTask ← IO.asTask do
     let lanes ← prepareLanes dir captures rows
-    let setup ← IO.asTask Compress.prepareCompression
+    let setup ← IO.asTask do
+      discard (IO.wait commitment)
+      Compress.prepareCompression
     return (lanes, setup)
   let circuit := circuitData ()
   let ((widths, histories, registrations), setupTask) ← EIO.ofExcept (← IO.wait lanesTask)

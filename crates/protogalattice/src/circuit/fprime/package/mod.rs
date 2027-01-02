@@ -250,7 +250,7 @@ impl Package {
         c[..inputs.len()].copy_from_slice(inputs);
         for &(at, batch, index) in &plan.operations {
             match &self.recipes[batch] {
-                Recipe::Exprs(es) => c[at] = es[index].eval(c),
+                Recipe::Exprs(es, _) => c[at] = es[index].eval(c, &mut recipe::Scratch::default()),
                 recipe @ Recipe::Trace(_) => {
                     recipe.run(c, at);
                 }
@@ -303,7 +303,7 @@ impl Package {
                         operations.push((at, batch, 0));
                     }
                 }
-                Recipe::Exprs(es) => {
+                Recipe::Exprs(es, _) => {
                     for (i, e) in es.iter().enumerate() {
                         if e.uses_dynamic(&dynamic) {
                             dynamic[at + i] = true;

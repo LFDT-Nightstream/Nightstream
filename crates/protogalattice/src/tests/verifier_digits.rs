@@ -3,6 +3,27 @@ use crate::folding::{Layout, Span};
 use alloc::{vec, vec::Vec};
 
 #[test]
+fn digit_weights_only_need_the_occupied_block_prefix() {
+    use super::equality;
+    let point: Vec<_> = (0..5).map(|i| E { re: Fq::reduce(i + 2), im: Fq::reduce(19 - i) }).collect();
+    let form: [E; D] = core::array::from_fn(|i| point[i % point.len()]);
+    let full = equality(&point, 32);
+    for (columns, expected) in [
+        (Layout::from_spans(8, 32, 41, 1, &[]).unwrap(), 0),
+        (Layout::from_spans(8, 32, 41, 1, &[Span::Lane]).unwrap(), 1),
+        (Layout::from_spans(8, 32, 41, 1, &[Span::Field; 4]).unwrap(), 3),
+        (Layout::new(32, &[vec![], vec![(16, 5), (1, 0)], vec![]]).unwrap(), 17),
+        (Layout::new(32, &[vec![], vec![(31, 63)]]).unwrap(), 32),
+    ] {
+        let used = columns.elements_of(columns.columns());
+        assert_eq!(used, expected);
+        let short = crate::support::sumcheck::eq_prefix(&point, used, 1);
+        assert_eq!(short, &full[..used]);
+        assert_eq!(verifier_digits(&columns, &short, &form), verifier_digits(&columns, &full, &form));
+    }
+}
+
+#[test]
 fn verifier_column_weights_match_every_lane() {
     fn value(i: usize) -> E {
         E { re: Fq::from_i64((19 * i + 7) as i64), im: Fq::from_i64(-((11 * i + 3) as i64)) }

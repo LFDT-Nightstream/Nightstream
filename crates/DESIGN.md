@@ -54,6 +54,12 @@ pending assignment alongside the running claims. It borrows the run, so
 the prover can continue after proving a prefix. Neither format guarantees
 zero knowledge.
 
+**Block weights for compressed verification.** In the general verifier, `matrix_part` needs
+block weights only through the last digit of the layout. `Layout::elements_of` includes the
+second block of a straddling span and takes the maximum block index across scattered lanes.
+The verifier builds that prefix with `eq_prefix`. Every omitted high index bit is zero, so
+the corresponding factor still contributes to each weight.
+
 ## Ordered execution
 
 In [DR-041](../paper/decisions/DR-041-ordered-executions.md), two lanes can
